@@ -139,6 +139,30 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelectorAll('[data-attendance-row] img').length).toBe(1);
   });
 
+  it('lets the lead assessor punch in, then out, on the Attendance tab (2026-12-01)', async () => {
+    await create({ ...details(), attendanceAssessors: [{ ConsultantId: 'SA1', AssessorType: 'Lead Assessor', AssessorName: 'R Sharma' }], attendance: [] });
+    await openTab('Attendance');
+    expect(el.querySelector('[data-punch-out]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-punch-in]')!.click();
+    const req = http.expectOne(BASE + '/attendance');
+    expect(req.request.body).toEqual({ type: 'LOGIN' });
+    req.flush({ message: 'Punched in.' });
+    await settle(fixture);
+    const now = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const today = `${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    await reload({ ...details(), attendanceAssessors: [{ ConsultantId: 'SA1', AssessorType: 'Lead Assessor' }],
+      attendance: [{ ConsultantId: 'SA1', RowNumber: 1, TimeStamps: today, LoginTime: '09:42 AM', LogoutTime: null }] });
+    expect(el.querySelector('[data-punch-in]')).toBeNull();
+    expect(el.querySelector('[data-punch-out]')).not.toBeNull();
+  });
+
+  it('shows no punch buttons to the co-assessor (2026-12-01)', async () => {
+    await create(details(false));
+    await openTab('Attendance');
+    expect(el.querySelector('[data-punch]')).toBeNull();
+  });
+
   it('is read-only for the co-assessor', async () => {
     await create(details(false));
     expect(el.querySelector('.alert-info')!.textContent).toContain('Only the lead assessor');

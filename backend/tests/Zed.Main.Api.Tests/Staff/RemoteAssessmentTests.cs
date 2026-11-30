@@ -598,6 +598,33 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).StatusCode);
     }
 
+    [Fact]
+    public async Task Lead_punches_in_then_out_once_a_day_and_the_final_submit_needs_both()
+    {
+        // 2026-12-01 (the owner): remote attendance is recorded on the web page.
+        var lead = await As("ASSESSOR1");
+        Assert.Equal("Invalid request.", await (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LUNCH" })).ProblemTitle());
+        Assert.Equal("Please punch in first.", await (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGOUT" })).ProblemTitle());
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "login" })).StatusCode);
+        var insert = _host.Sql.Calls.Last(c => c.Name == RemoteAssessmentController.InsertPunchSql);
+        Assert.Equal("LOGIN", FakeSql.Arg(insert.Args, "Type"));
+        Assert.Equal("ASSESSOR1", FakeSql.Arg(insert.Args, "UserId"));
+        Assert.Equal("Remote assessment (web)", FakeSql.Arg(insert.Args, "Comments"));
+
+        _host.Sql.Queries[RemoteAssessmentController.TodayPunchesSql] = _ => ["LOGIN"];
+        Assert.Equal("You have already punched in today.", await (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGIN" })).ProblemTitle());
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGOUT" })).StatusCode);
+        _host.Sql.Queries[RemoteAssessmentController.TodayPunchesSql] = _ => ["LOGIN", "LOGOUT"];
+        Assert.Equal("You have already punched out today.", await (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGOUT" })).ProblemTitle());
+
+        const string missing = "Please punch out on the Attendance tab before the final submit.";
+        _host.Sql.Queries[RemoteAssessmentController.AttendanceCompleteSql] = _ => [missing];
+        Assert.Equal(missing, await (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR3")).PostAsJsonAsync(Base + "/attendance", new { type = "LOGIN" })).StatusCode); // not this unit's
+    }
+
     /// <summary>An onsite Silver unit in NC round 1: requirement 52 and product 32 are the round's, requirement 53 the first assessment's.</summary>
     private const string NcUnit = "/api/staff/remote/ZEDMSME000002/Silver";
 

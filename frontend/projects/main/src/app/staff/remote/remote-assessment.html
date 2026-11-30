@@ -418,6 +418,14 @@
 
         <!-- ===================================================== attendance (2026-11-16) -->
         @if (tab() === 'attendance') {
+          <!-- 2026-12-01 (the owner): the lead assessor punches in and out here; the final submit needs both. -->
+          @if (canPunch()) {
+            <div class="ra-punch" data-punch>
+              <span>{{ punchState() === 'done' ? ('You have punched in and out today.' | t: 'staff.remote.attendance.punch.doneText') : ('Punch in when the assessment starts and punch out when it ends. The final submit needs both.' | t: 'staff.remote.attendance.punch.note') }}</span>
+              @if (punchState() === 'in') { <button type="button" class="btn btn-primary" data-punch-in [disabled]="busy()" (click)="punch('LOGIN')">{{ 'Punch in' | t: 'staff.remote.attendance.punchInButton' }}</button> }
+              @if (punchState() === 'out') { <button type="button" class="btn btn-primary" data-punch-out [disabled]="busy()" (click)="punch('LOGOUT')">{{ 'Punch out' | t: 'staff.remote.attendance.punchOutButton' }}</button> }
+            </div>
+          }
           @for (who of d.attendanceAssessors ?? []; track $index) {
             <h6 class="mt-2">{{ who['AssessorName'] || who['ConsultantId'] }} ({{ who['ConsultantId'] }}) - {{ who['AssessorType'] }}</h6>
             @if (attendanceOf(who).length) {

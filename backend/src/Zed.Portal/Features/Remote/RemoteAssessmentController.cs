@@ -1263,8 +1263,10 @@ public sealed partial class RemoteAssessmentController(
         // meeting photos through the app's procedure and its own confirm procedure checks the closing meeting.
         if (allowed && !MeetingMode && !InNcRound(record) && !OnsiteReview(record))
         {
-            message = (await db.QuerySqlAsync<string?>(MeetingsCompleteSql,
-                new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
+            var unit = new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) };
+            message = (await db.QuerySqlAsync<string?>(MeetingsCompleteSql, unit, ct)).FirstOrDefault()
+                // 2026-12-01: and the lead's punch-in and punch-out of the Attendance tab (RemoteAssessmentController.Attendance).
+                ?? (await db.QuerySqlAsync<string?>(AttendanceCompleteSql, unit, ct)).FirstOrDefault();
             allowed = message is null;
         }
         // With NcCount >= 5 the procedure returns an extra "0" set before the real answer; the old action read the second set.

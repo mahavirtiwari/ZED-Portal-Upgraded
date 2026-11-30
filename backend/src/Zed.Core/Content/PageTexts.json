@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9789,
+  "count": 9791,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41904,48 +41904,6 @@
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.siteNc.answeredText",
-      "standard": "The MSME has answered NC {round}, raised at the site assessment. It is reviewed on the site assessment page.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.siteNc.openButton",
-      "standard": "Review NC {round}",
-      "kind": "button",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.siteNc.waitingText",
-      "standard": "NC {round} was raised at the site assessment and waits for the MSME. It is reviewed on the site assessment page.",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "round"
-      ],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -92430,6 +92388,78 @@
       ]
     },
     {
+      "key": "staff.remote.attendance.punch.doneText",
+      "standard": "You have punched in and out today.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.attendance.punch.note",
+      "standard": "Punch in when the assessment starts and punch out when it ends. The final submit needs both.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.attendance.punchInButton",
+      "standard": "Punch in",
+      "kind": "button",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.attendance.punchOutButton",
+      "standard": "Punch out",
+      "kind": "button",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.attendance.punchedIn.notice",
+      "standard": "Punched in.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.attendance.punchedOut.notice",
+      "standard": "Punched out.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.backButton",
       "standard": "Back",
       "kind": "button",
@@ -94829,18 +94859,6 @@
       "key": "staff.remote.product.uploadPhotoButton",
       "standard": "Upload Product Photo",
       "kind": "button",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.product.verified.label",
-      "standard": "Verified:",
-      "kind": "label",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",

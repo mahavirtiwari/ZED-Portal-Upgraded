@@ -161,6 +161,11 @@ export class RemoteApi {
     return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/site-exterior/validate`, { isVerified, remarks });
   }
 
+  /** 2026-12-01: the lead assessor's punch-in (LOGIN) or punch-out (LOGOUT) of a remote assessment. */
+  punch(zedId: string, certification: string, type: 'LOGIN' | 'LOGOUT'): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/attendance`, { type });
+  }
+
   ofiComments(zedId: string, certification: string, sectionId: number, comments: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.base(zedId, certification)}/sections/${sectionId}/ofi`, { comments });
   }

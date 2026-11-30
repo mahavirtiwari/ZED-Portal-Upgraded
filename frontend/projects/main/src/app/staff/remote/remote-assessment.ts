@@ -249,6 +249,28 @@ export class RemoteAssessmentPage {
    */
   protected readonly canAddEvidence = computed(() => this.canAssess() && !this.data()?.onsiteReview);
 
+  /**
+   * 2026-12-01 (the owner): a remote assessment's lead assessor punches in and out on the Attendance tab (no SA app visit);
+   * the final submit needs both. Not for surveillance (meeting link) or an onsite review (the app's attendance).
+   */
+  protected readonly canPunch = computed(() => this.canAddEvidence() && !this.meetingMode());
+  /** What the lead can do today: punch in, punch out, or nothing left ("done"). */
+  protected readonly punchState = computed<'in' | 'out' | 'done'>(() => {
+    const lead = (this.data()?.attendanceAssessors ?? []).find((a) => a['AssessorType'] === 'Lead Assessor');
+    const now = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const today = `${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}`; // the server's "dd MMM yyyy"
+    const row = lead ? this.attendanceOf(lead).find((a) => a['TimeStamps'] === today) : undefined;
+    return row?.['LogoutTime'] ? 'done' : row?.['LoginTime'] ? 'out' : 'in';
+  });
+
+  protected punch(type: 'LOGIN' | 'LOGOUT'): void {
+    const d = this.data();
+    if (!d || this.busy()) return;
+    const done = type === 'LOGIN' ? t('staff.remote.attendance.punchedIn.notice', 'Punched in.') : t('staff.remote.attendance.punchedOut.notice', 'Punched out.');
+    void this.run(this.api.punch(d.zedId, d.certification, type), () => this.notice.set({ ok: true, text: done }), false);
+  }
+
   /** The NC tab: the lead assessor, once the MSME has submitted the round. */
   protected readonly canAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && !!this.nc()?.submitted);
   /** NC tab: the round's parameters that have requirements in it. */
