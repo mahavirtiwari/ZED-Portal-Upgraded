@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9764,
+  "count": 9762,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -79077,30 +79077,6 @@
       "key": "staff.monitoring.refreshButton",
       "standard": "Refresh",
       "kind": "button",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.row.awaitingAgency.chip",
-      "standard": "Agency to allot the desktop assessor",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.row.awaitingAssessor.chip",
-      "standard": "Waiting for the desktop assessor to accept",
-      "kind": "label",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",

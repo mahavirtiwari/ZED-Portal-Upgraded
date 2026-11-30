@@ -69,7 +69,7 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
         "RowNumber", "ZedId", "Certification", "PUnitName", "UnitAddress",
         "AgencyName", "CertificationBodyUserId", "ModeOfAssessment",
         "DesktopAssessorName", "DesktopAssessorId", "SiteAssessorName", "SiteAssessorId", "CoAssessorName", "CoAssessorId",
-        "SameUdyamAddress", "DocVerifiAllot", "SaAssessmentDate", "CertificationStatus", "NcStatus", "NcCount", "AwaitingAgency",
+        "SameUdyamAddress", "DocVerifiAllot", "SaAssessmentDate", "CertificationStatus", "NcStatus", "NcCount",
     ];
 
     private static readonly string[] ConsultancyFields =
@@ -142,13 +142,6 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
         // with "=", so a NULL level would count nothing), rows joined and counts added, as the header bell counts them.
         var (rows, counts) = allLevels ? await AllLevelsAsync(status, ncDate, ct) : await OneLevelAsync(level!, status, ncDate, ct);
         var master = IsRole(UserRole.MasterAdmin);
-        // 2026-11-30: main's Master Admin also sees the cases waiting at their agency (MonitoringInsights.AwaitingAgency).
-        if (master && host.System == PortalSystem.Main && ncDate is null)
-        {
-            var waiting = await AwaitingAgencyAsync(allLevels ? await PortalLevelsAsync(ct) : [level!], ct);
-            counts["NotStarted"] = Count(counts, "NotStarted") + waiting.Count;
-            if (status is null or 2) rows.AddRange(waiting);
-        }
         var fields = host.System switch
         {
             PortalSystem.Consultancy => ConsultancyFields,
@@ -221,72 +214,6 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
             foreach (var f in CountFields) counts[f] = Convert.ToInt32(counts[f], System.Globalization.CultureInfo.InvariantCulture) + Count(c, f);
         }
         return (rows, counts);
-    }
-
-    /// <summary>
-    /// 2026-11-30: main's cases allotted to an agency that nobody has accepted yet (<see cref="MonitoringInsights.AwaitingAgency"/>),
-    /// as rows of SP_MONITORING_GET_LIST (its columns the page shows), marked AwaitingAgency.
-    /// </summary>
-    internal static readonly string AwaitingAgencySql = $"""
-        SELECT P.Id, P.ZedId, P.ZedId AS RejectedZedId, P.Certification, M.PUnitName,
-               CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, ', ', M.PPin) AS UnitAddress,
-               U.UserName AS AgencyName, P.CertificationBodyUserId, P.ModeOfAssessment,
-               UA.UserName AS DesktopAssessorName, P.DesktopAssessorId, M.SameUdyamAddress, P.CertificationStatus, P.NcStatus, P.NcCount,
-               M.OwnerName AS UnitSpocName, M.MobileNo AS UnitSpocMobileNo, M.EmailId AS UnitSpocEmailId
-        FROM dbo.MsmeCertifications P
-        INNER JOIN dbo.Msme M ON M.ZedId = P.ZedId
-        LEFT JOIN dbo.Users U ON U.UserId = P.CertificationBodyUserId
-        LEFT JOIN dbo.Users UA ON UA.UserId = P.DesktopAssessorId
-        WHERE P.Certification IN @Levels AND {MonitoringInsights.AwaitingAgency("P")}
-        ORDER BY P.CertificationStatusDate DESC;
-        """;
-
-    /// <summary>One row of <see cref="AwaitingAgencySql"/>.</summary>
-    public sealed class AwaitingRow
-    {
-        public int Id { get; init; }
-        public string? ZedId { get; init; }
-        public string? RejectedZedId { get; init; }
-        public string? Certification { get; init; }
-        public string? PUnitName { get; init; }
-        public string? UnitAddress { get; init; }
-        public string? AgencyName { get; init; }
-        public string? CertificationBodyUserId { get; init; }
-        public string? ModeOfAssessment { get; init; }
-        public string? DesktopAssessorName { get; init; }
-        public string? DesktopAssessorId { get; init; }
-        public int? SameUdyamAddress { get; init; }
-        public int? CertificationStatus { get; init; }
-        public int? NcStatus { get; init; }
-        public int? NcCount { get; init; }
-        public string? UnitSpocName { get; init; }
-        public string? UnitSpocMobileNo { get; init; }
-        public string? UnitSpocEmailId { get; init; }
-
-        /// <summary>As a row of the procedure (the page's columns), marked AwaitingAgency.</summary>
-        public IDictionary<string, object?> ToRow() => new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Id"] = Id, ["ZedId"] = ZedId, ["RejectedZedId"] = RejectedZedId, ["Certification"] = Certification, ["PUnitName"] = PUnitName,
-            ["UnitAddress"] = UnitAddress, ["AgencyName"] = AgencyName, ["CertificationBodyUserId"] = CertificationBodyUserId,
-            ["ModeOfAssessment"] = ModeOfAssessment, ["DesktopAssessorName"] = DesktopAssessorName, ["DesktopAssessorId"] = DesktopAssessorId,
-            ["SameUdyamAddress"] = SameUdyamAddress, ["CertificationStatus"] = CertificationStatus, ["NcStatus"] = NcStatus, ["NcCount"] = NcCount,
-            ["UnitSpocName"] = UnitSpocName, ["UnitSpocMobileNo"] = UnitSpocMobileNo, ["UnitSpocEmailId"] = UnitSpocEmailId, ["AwaitingAgency"] = true,
-        };
-    }
-
-    /// <summary>The cases of <see cref="AwaitingAgencySql"/>; none when they cannot be read (the list stays the procedure's).</summary>
-    private async Task<List<IDictionary<string, object?>>> AwaitingAgencyAsync(IReadOnlyList<string> levels, CancellationToken ct)
-    {
-        if (levels.Count == 0) return [];
-        try
-        {
-            return [.. (await db.QuerySqlAsync<AwaitingRow>(AwaitingAgencySql, new { Levels = levels }, ct)).Select(r => r.ToRow())];
-        }
-        catch (System.Data.Common.DbException ex)
-        {
-            log.LogWarning(ex, "Cases waiting at their agency not readable for monitoring");
-            return [];
-        }
     }
 
     private static int Count(Dictionary<string, object?> counts, string field) =>

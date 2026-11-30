@@ -36,8 +36,10 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
     /// <param name="PoStopped">2026-11-18 (expenditure monitoring): the agency's (organisation's) purchase order for this level is used
     /// up, so it cannot be allotted this level (<paramref name="PoMessage"/> says why); <paramref name="PoLeft"/>: its PO cases left
     /// (null: no PO for the level, no limit).</param>
+    /// <param name="States">2026-11-30: an assessor's applicable states (none = every one, <see cref="Users.AssessorAreas"/>).</param>
+    /// <param name="NicSectors">2026-11-30: an assessor's NIC sectors, 2-digit codes (none = every one).</param>
     public sealed record Person(string UserId, string UserName, string? SectorActivity = null, IReadOnlyList<Users.AssessorScope.Item>? Assessments = null,
-        bool PoStopped = false, string? PoMessage = null, int? PoLeft = null);
+        bool PoStopped = false, string? PoMessage = null, int? PoLeft = null, IReadOnlyList<string>? States = null, IReadOnlyList<string>? NicSectors = null);
 
     /// <summary>Allot screen (Assessment/Allot): records waiting for an agency or re-allotment.</summary>
     [HttpGet("allot")]
@@ -260,9 +262,12 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
     /// procedure (TimeDuration 'Reallot': no desktop assessor accepted it within 72 hours). A desktop assessment in progress and on time
     /// is no longer listed nor re-allotted (re-allotting sent it back to 2 and removed its assessor). The units waiting at their agency
     /// after the desktop stage come from SiteRejections, as before.
+    /// <para>2026-11-30 (the owner, zedv3 ZEDM000024: auto-allotted at its documents' submit, it was on no Master Admin page): a case
+    /// stays on the list to re-allot until its agency accepts it (allots its desktop assessor); after that only when stuck.</para>
     /// </summary>
     internal static bool Allottable(IDictionary<string, object?> r) =>
         string.IsNullOrWhiteSpace(r.Text("CertificationBodyUserId"))
+        || string.IsNullOrWhiteSpace(r.Text("DesktopAssessorId"))
         || string.Equals(r.Text("TimeDuration"), "Reallot", StringComparison.OrdinalIgnoreCase)
         || !string.IsNullOrWhiteSpace(r.Text("ReasonForRejection"))
         || !string.IsNullOrWhiteSpace(r.Text("DesktopReasonForRejection"));

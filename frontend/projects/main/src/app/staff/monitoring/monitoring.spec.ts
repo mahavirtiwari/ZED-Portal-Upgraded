@@ -90,23 +90,6 @@ describe('MonitoringPage', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
   });
 
-  // 2026-11-30 (zedv3): a case allotted to an agency that nobody has accepted yet shows under "Scheduled, not started".
-  it('says what a case waiting at its agency is waiting for', async () => {
-    await setup('2');
-    listRequest().flush({ units: [
-      unit(1, { CertificationStatus: 2, AwaitingAgency: true, AgencyName: 'QCI', CertificationBodyUserId: 'ZEDAA0083' }),
-      unit(2, { CertificationStatus: 2, AwaitingAgency: true, DesktopAssessorName: 'A. Assessor', DesktopAssessorId: 'ZEDBA0001' }),
-      unit(3, { CertificationStatus: 2, DesktopAssessorName: 'B. Assessor', DesktopAssessorId: 'ZEDBA0002' }),
-    ], counts, canManage: true });
-    await settle();
-    const rows = [...el.querySelectorAll('tbody tr')];
-    expect(rows[0].textContent).toContain('Agency to allot the desktop assessor');
-    expect(rows[0].textContent).toContain('ZEDAA0083');
-    expect(rows[1].textContent).toContain('Waiting for the desktop assessor to accept');
-    expect(rows[2].textContent).not.toContain('Agency to allot');
-    expect(rows[2].textContent).not.toContain('Waiting for the desktop assessor');
-  });
-
   it('the header bell opens the asked stage (?status=4)', async () => {
     await setup('4');
     expect(listRequest().request.params.get('status')).toBe('4');

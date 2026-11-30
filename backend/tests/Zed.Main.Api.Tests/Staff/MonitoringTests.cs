@@ -133,51 +133,6 @@ public sealed class MonitoringTests : IDisposable
         Assert.Equal(4 * levels.Count, body.GetProperty("counts").GetProperty("Nc").GetInt32());
     }
 
-    [Fact]
-    public async Task Master_admin_sees_the_cases_waiting_at_their_agency_as_not_started()
-    {
-        // 2026-11-30 (zedv3): ZEDM000024, auto-allotted at its documents' submit, was on no Master Admin page: the procedure lists
-        // DesktopAccepted = 1 only, and the allot list keeps an allotted case only once it is stuck.
-        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.MonitoringController.AwaitingAgencySql] = args =>
-        [
-            new { Id = 24, ZedId = "ZEDM000024", RejectedZedId = "ZEDM000024", Certification = "Bronze", PUnitName = "Sri Lakshmi Metal Finishers",
-                  UnitAddress = "Bengaluru", AgencyName = "QCI", CertificationBodyUserId = "ZEDAA0083", ModeOfAssessment = (string?)null,
-                  DesktopAssessorName = (string?)null, DesktopAssessorId = (string?)null, SameUdyamAddress = (int?)0, CertificationStatus = (int?)2,
-                  NcStatus = (int?)null, NcCount = (int?)0, UnitSpocName = "Goutham", UnitSpocMobileNo = "9000000000", UnitSpocEmailId = "u@x.test" },
-        ];
-        var client = await SignIn("ADMIN1");
-        var body = await client.GetFromJsonAsync<JsonElement>("/api/staff/monitoring?certification=Bronze&status=2");
-        var unit = Assert.Single(body.GetProperty("units").EnumerateArray());
-        Assert.Equal("ZEDM000024", unit.GetProperty("ZedId").GetString());
-        Assert.Equal("ZEDAA0083", unit.GetProperty("CertificationBodyUserId").GetString());
-        Assert.True(unit.GetProperty("AwaitingAgency").GetBoolean());
-        Assert.Equal(2, body.GetProperty("counts").GetProperty("NotStarted").GetInt32());
-        Assert.Contains(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Staff.Monitoring.MonitoringController.AwaitingAgencySql);
-
-        // Counted on the other tabs, not listed there.
-        var nc = await client.GetFromJsonAsync<JsonElement>("/api/staff/monitoring?certification=Bronze&status=4");
-        Assert.DoesNotContain(nc.GetProperty("units").EnumerateArray(), u => u.GetProperty("ZedId").GetString() == "ZEDM000024");
-        Assert.Equal(2, nc.GetProperty("counts").GetProperty("NotStarted").GetInt32());
-
-        // An agency's monitoring stays the procedure's (its pending cases are on its own allotment page).
-        var agency = await (await SignIn("AGENCYDA")).GetFromJsonAsync<JsonElement>("/api/staff/monitoring?certification=Bronze&status=2");
-        Assert.Empty(agency.GetProperty("units").EnumerateArray());
-        Assert.Equal(1, agency.GetProperty("counts").GetProperty("NotStarted").GetInt32());
-    }
-
-    [Fact]
-    public void The_cases_waiting_at_their_agency_are_allotted_and_neither_accepted_nor_rejected()
-    {
-        var where = Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.AwaitingAgency("P");
-        Assert.Contains("P.CertificationStatus = 2", where);
-        Assert.Contains("ISNULL(P.CertificationBodyUserId, '') <> ''", where);
-        Assert.Contains("ISNULL(P.DesktopAccepted, 0) <> 1", where);
-        Assert.Contains("ISNULL(P.ReasonForRejection, '') = ''", where);
-        Assert.Contains("ISNULL(P.DesktopReasonForRejection, '') = ''", where);
-        // The stage cards count them for the Master Admin only (no agency filter).
-        Assert.Contains("@AgencyId IS NULL AND " + where.Replace("P.", "C."), Zed.Portal.Features.Staff.Monitoring.MonitoringInsights.FactsSql(Zed.Core.Http.PortalSystem.Main));
-    }
-
     [Theory]
     [InlineData("?certification=Platinum&status=4")]
     [InlineData("?certification=Silver&status=9")]

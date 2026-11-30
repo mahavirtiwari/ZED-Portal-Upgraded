@@ -34,12 +34,15 @@ public sealed class WorkflowReviewTests
     [Fact]
     public void The_master_admin_re_allots_only_stuck_cases()
     {
-        Dictionary<string, object?> Row(string? agency, string? time = null, string? reason = null, string? daReason = null) => new()
+        Dictionary<string, object?> Row(string? agency, string? time = null, string? reason = null, string? daReason = null, string? assessor = "DA1") => new()
         {
             ["CertificationBodyUserId"] = agency, ["TimeDuration"] = time, ["ReasonForRejection"] = reason, ["DesktopReasonForRejection"] = daReason,
+            ["DesktopAssessorId"] = agency is null ? null : assessor,
         };
         Assert.True(AssessmentAllotmentController.Allottable(Row(null)));                       // not allotted yet
-        Assert.False(AssessmentAllotmentController.Allottable(Row("AG1")));                     // with its agency, on time
+        // 2026-11-30 (the owner): allotted, and the agency has not accepted it yet (no desktop assessor): listed, to re-allot.
+        Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", assessor: null)));
+        Assert.False(AssessmentAllotmentController.Allottable(Row("AG1")));                     // accepted by its agency, on time
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", time: "Reallot")));     // no assessor accepted within 72 hours
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", reason: "No capacity")));
         Assert.True(AssessmentAllotmentController.Allottable(Row("AG1", daReason: "Conflict of interest")));
