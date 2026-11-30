@@ -507,79 +507,96 @@
                           }
                         </div>
 
-                        <div class="zp-block zp-evidences">
-                          <div class="zp-block-head">{{ 'Evidences (desktop assessment)' | t: 'staff.saDetails.params.evidences.heading' }}</div>
-                          @if (evidencesOf(r, d.evidences).length) {
-                            <table class="zp-ev-table">
-                              <thead><tr><th>{{ 'Document' | t: 'staff.saDetails.params.evidences.column.document' }}</th><th>{{ 'Generated at' | t: 'staff.saDetails.params.evidences.column.generated' }}</th></tr></thead>
-                              <tbody>
-                                @for (e of evidencesOf(r, d.evidences); track t(e, 'Id')) {
-                                  <tr class="zp-ev-row">
-                                    <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'staff.saDetails.params.evidences.column.document'">
-                                      @if (t(e, 'FileUrl')) {
-                                        <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.saDetails.viewPdfLink') }}</span></a>
-                                      } @else {
-                                        {{ t(e, 'EvidenceName') }}
-                                      }
-                                    </td>
-                                    <td [attr.data-label]="'Generated at' | t: 'staff.saDetails.params.evidences.column.generated'">{{ t(e, 'SyncedDate') || '—' }}</td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
-                          } @else {
-                            <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'staff.saDetails.params.noDocuments.empty' }}</div>
-                          }
-                        </div>
-
-                        @if (!pn.exempted(s)) {
-                          <div class="zp-block zp-site-photos">
-                            <div class="zp-block-head">{{ 'Photos (site assessment)' | t: 'staff.saDetails.params.photos.heading' }}</div>
-                            @if (requirementPhotos(r).length) {
-                              <div class="zp-block-body zp-photos">
-                                @for (pp of requirementPhotos(r); track $index) {
-                                  <div class="zp-photo">
-                                    @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.saDetails.params.photo.alt'" /></button> }
-                                    <span>{{ pp.name }}</span>
-                                    <span class="zp-muted">{{ 'Generated at {date}' | t: 'staff.saDetails.params.photo.generated.text' : { date: pp.createdDate } }}</span>
-                                  </div>
-                                }
-                              </div>
-                            } @else {
-                              <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'staff.saDetails.params.noDocuments.empty' }}</div>
-                            }
-                          </div>
-                        }
-                      </div>
-
-                      <div class="zp-foot">
-                        <div class="zp-conf zp-da">
-                          <div class="zp-label">{{ 'Desktop conformance' | t: 'staff.saDetails.params.desktopConformance.label' }}</div>
-                          <div class="zp-row">
-                            @if (t(r, 'Conformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'Conformance')">{{ t(r, 'Conformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
-                          </div>
-                        </div>
-                        <div class="zp-remarks zp-da">
-                          <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.saDetails.params.desktopRemarks.label' }} @if (t(r, 'UpdatedDate')) { <span class="zp-muted">· {{ t(r, 'UpdatedDate') }}</span> }</div>
-                          <div class="zp-row"><span>{{ t(r, 'AssessorRemarks') || '—' }}</span></div>
-                        </div>
-                        @if (!pn.exempted(s)) {
-                          <div class="zp-conf zp-sa">
-                            <div class="zp-label">{{ 'Site conformance' | t: 'staff.saDetails.params.siteConformance.label' }}</div>
-                            <div class="zp-row">
-                              @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                        <!-- 2026-11-30 (the owner's option A): the desktop and the site assessment of the requirement side by side, each half
+                             with its coloured header, its evidence and its own conformance and remarks. -->
+                        <div class="zp-stages">
+                          <section class="zp-stage zp-stage-da" [attr.aria-label]="'Desktop assessment' | t: 'staff.saDetails.params.stage.desktop.title'">
+                            <div class="zp-stage-head">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+                              <span class="zp-stage-title">{{ 'Desktop assessment' | t: 'staff.saDetails.params.stage.desktop.title' }}</span>
+                              <span class="zp-stage-note">{{ 'Documents from the unit' | t: 'staff.saDetails.params.stage.desktop.note' }}</span>
                             </div>
-                          </div>
-                          <div class="zp-remarks zp-sa">
-                            <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
-                            <div class="zp-row">
-                              <span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span>
-                              @if (review().editRemarks) {
-                                <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
+                            <div class="zp-block zp-evidences">
+                              <div class="zp-block-head">{{ 'Evidences' | t: 'staff.saDetails.params.stage.desktop.evidences' }}</div>
+                              @if (evidencesOf(r, d.evidences).length) {
+                                <table class="zp-ev-table">
+                                  <thead><tr><th>{{ 'Document' | t: 'staff.saDetails.params.evidences.column.document' }}</th><th>{{ 'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn' }}</th></tr></thead>
+                                  <tbody>
+                                    @for (e of evidencesOf(r, d.evidences); track t(e, 'Id')) {
+                                      <tr class="zp-ev-row">
+                                        <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'staff.saDetails.params.evidences.column.document'">
+                                          @if (t(e, 'FileUrl')) {
+                                            <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.saDetails.viewPdfLink') }}</span></a>
+                                          } @else {
+                                            {{ t(e, 'EvidenceName') }}
+                                          }
+                                        </td>
+                                        <td [attr.data-label]="'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn'">{{ t(e, 'SyncedDate') || '—' }}</td>
+                                      </tr>
+                                    }
+                                  </tbody>
+                                </table>
+                              } @else {
+                                <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'staff.saDetails.params.noDocuments.empty' }}</div>
                               }
                             </div>
-                          </div>
-                        }
+                            <div class="zp-foot zp-stage-foot">
+                              <div class="zp-conf zp-da">
+                                <div class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.stage.desktop.conformance' }}</div>
+                                <div class="zp-row">
+                                  @if (t(r, 'Conformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'Conformance')">{{ t(r, 'Conformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                                </div>
+                              </div>
+                              <div class="zp-remarks zp-da">
+                                <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.saDetails.params.desktopRemarks.label' }} @if (t(r, 'UpdatedDate')) { <span class="zp-muted">· {{ t(r, 'UpdatedDate') }}</span> }</div>
+                                <div class="zp-row"><span>{{ t(r, 'AssessorRemarks') || '—' }}</span></div>
+                              </div>
+                            </div>
+                          </section>
+
+                          @if (!pn.exempted(s)) {
+                            <section class="zp-stage zp-stage-sa" [attr.aria-label]="'Site assessment' | t: 'staff.saDetails.params.stage.site.title'">
+                              <div class="zp-stage-head">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
+                                <span class="zp-stage-title">{{ 'Site assessment' | t: 'staff.saDetails.params.stage.site.title' }}</span>
+                                <span class="zp-stage-note">{{ 'Photos taken on site' | t: 'staff.saDetails.params.stage.site.note' }}</span>
+                              </div>
+                              <div class="zp-block zp-site-photos">
+                                <div class="zp-block-head">{{ 'Photos' | t: 'staff.saDetails.params.stage.site.photos' }}</div>
+                                @if (requirementPhotos(r).length) {
+                                  <div class="zp-block-body zp-photos">
+                                    @for (pp of requirementPhotos(r); track $index) {
+                                      <div class="zp-photo">
+                                        @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.saDetails.params.photo.alt'" /></button> }
+                                        <span>{{ pp.name }}</span>
+                                        <span class="zp-muted">{{ 'Taken at {date}' | t: 'staff.saDetails.params.stage.site.takenAt' : { date: pp.createdDate } }}</span>
+                                      </div>
+                                    }
+                                  </div>
+                                } @else {
+                                  <div class="zp-block-empty">{{ 'No photos taken' | t: 'staff.saDetails.params.noPhotos.empty' }}</div>
+                                }
+                              </div>
+                              <div class="zp-foot zp-stage-foot">
+                                <div class="zp-conf zp-sa">
+                                  <div class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.stage.site.conformance' }}</div>
+                                  <div class="zp-row">
+                                    @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                                  </div>
+                                </div>
+                                <div class="zp-remarks zp-sa">
+                                  <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
+                                  <div class="zp-row">
+                                    <span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span>
+                                    @if (review().editRemarks) {
+                                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
+                                    }
+                                  </div>
+                                </div>
+                              </div>
+                            </section>
+                          }
+                        </div>
                       </div>
                     </article>
                   } @empty {

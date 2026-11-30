@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9762,
+  "count": 9767,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -100350,18 +100350,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.desktopConformance.label",
-      "standard": "Desktop conformance",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.params.desktopRemarks.label",
       "standard": "Desktop assessor remarks",
       "kind": "label",
@@ -100389,30 +100377,6 @@
       "key": "staff.saDetails.params.evidences.column.document",
       "standard": "Document",
       "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.evidences.column.generated",
-      "standard": "Generated at",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.evidences.heading",
-      "standard": "Evidences (desktop assessment)",
-      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -100548,6 +100512,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.noPhotos.empty",
+      "standard": "No photos taken",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.notGiven.chip",
       "standard": "Not given",
       "kind": "label",
@@ -100596,32 +100572,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.photo.generated.text",
-      "standard": "Generated at {date}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.photos.heading",
-      "standard": "Photos (site assessment)",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.params.req.empty",
       "standard": "No requirements in this parameter.",
       "kind": "note",
@@ -100646,8 +100596,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.siteConformance.label",
-      "standard": "Site conformance",
+      "key": "staff.saDetails.params.siteRemarks.label",
+      "standard": "Site assessor remarks",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -100658,9 +100608,119 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.siteRemarks.label",
-      "standard": "Site assessor remarks",
+      "key": "staff.saDetails.params.stage.desktop.conformance",
+      "standard": "Conformance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.desktop.evidences",
+      "standard": "Evidences",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.desktop.note",
+      "standard": "Documents from the unit",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.desktop.title",
+      "standard": "Desktop assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.desktop.uploadedColumn",
+      "standard": "Uploaded at",
       "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.conformance",
+      "standard": "Conformance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.note",
+      "standard": "Photos taken on site",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.photos",
+      "standard": "Photos",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.takenAt",
+      "standard": "Taken at {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.title",
+      "standard": "Site assessment",
+      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

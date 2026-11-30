@@ -123,6 +123,25 @@ body .btn.zp-btn:hover, body .btn.zp-btn:focus-visible { background: var(--zt-so
 // 2026-11-12: a box with nothing in it but its "No checkpoints." / "No documents." line is left out (less clutter).
 .zp-block:has(> .zp-block-empty) { display: none; }
 
+// ---- 2026-11-30 (the owner's option A): a requirement's desktop and site assessment in two halves --------------------------
+// Each half: a coloured header (blue desktop, green site) with its icon, title and note, its evidence, then its own conformance
+// and remarks. Side by side from ~700px, stacked below. An exempted parameter has the desktop half only (full width).
+.zp-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 10px; }
+.zp-stage { --zp-stage: #2f5fb3; --zp-stage-bg: #ebf1fb; --zp-stage-ink: #1d4383;
+  display: flex; flex-direction: column; min-width: 0; border: 1px solid $zp-line; border-radius: 8px; overflow: hidden; background: #fff; }
+.zp-stage-sa { --zp-stage: #1f8a5b; --zp-stage-bg: #e8f5ee; --zp-stage-ink: #145c3c; }
+.zp-stage-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; background: var(--zp-stage-bg);
+  border-bottom: 2px solid var(--zp-stage); color: var(--zp-stage-ink); }
+.zp-stage-head svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.zp-stage-title { font-size: 13px; font-weight: 700; }
+.zp-stage-note { margin-left: auto; font-size: 11px; font-weight: 600; opacity: 0.85; }
+.zp-stage > .zp-block { border: 0; border-radius: 0; }
+.zp-stage > .zp-block .zp-block-head { background: none; border-bottom-color: $zp-row-line; }
+// In a half its empty line stays: "No photos taken" says something there.
+.zp-stage > .zp-block:has(> .zp-block-empty) { display: block; }
+.zp-stage-foot { margin-top: auto; grid-template-columns: minmax(110px, auto) minmax(0, 1fr); }
+@media (max-width: 767px) { .zp-stage-foot { grid-template-columns: minmax(0, 1fr); } }
+
 // ---- NC rounds: the requirement's non-conformance conversation (assessor left, unit right, oldest first) ------------------
 .zp-chat { background: #fbfdfd; border: 1px solid $zp-soft-line; border-radius: 8px; overflow: hidden; }
 .zp-chat-list { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; }

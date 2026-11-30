@@ -278,6 +278,15 @@ describe('SaDetailsPage', () => {
     expect(card.querySelector('.zp-foot .zp-conf.zp-da .zp-chip')!.textContent!.trim()).toBe('Yes');
     expect(card.querySelector('.zp-foot .zp-conf.zp-sa .zp-chip')!.textContent!.trim()).toBe('Yes');
     expect(card.querySelector('.zp-foot .zp-remarks.zp-sa')!.textContent).toContain('Seen on site');
+    // 2026-11-30 (option A): two halves, each with its header, its evidence and its own conformance and remarks.
+    const da = card.querySelector('.zp-stage-da')!, sa = card.querySelector('.zp-stage-sa')!;
+    expect(da.querySelector('.zp-stage-title')!.textContent!.trim()).toBe('Desktop assessment');
+    expect(sa.querySelector('.zp-stage-title')!.textContent!.trim()).toBe('Site assessment');
+    expect(da.querySelector('.zp-ev-table a')).not.toBeNull();
+    expect(da.querySelector('.zp-site-photos')).toBeNull();
+    expect(sa.querySelector('.zp-site-photos img')).not.toBeNull();
+    expect(sa.querySelector('.zp-conf.zp-sa')).not.toBeNull();
+    expect(da.querySelector('.zp-conf.zp-da')).not.toBeNull();
 
     items[1].click();
     await settle();
