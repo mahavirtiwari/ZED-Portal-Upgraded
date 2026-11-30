@@ -310,7 +310,9 @@ export class RemoteAssessmentPage {
   protected readonly currentTab = computed(() => this.tabs().find((x) => x.id === this.tab()) ?? this.tabs()[0]);
   protected readonly daSelfies = computed(() => (this.data()?.daPhotos ?? []).filter((p) => text(p, 'PhotoType') === 'Selfie'));
   protected readonly daSiteExterior = computed(() => (this.data()?.daPhotos ?? []).filter((p) => text(p, 'PhotoType') === 'SiteExteriorPhotos'));
-  protected readonly mapUrl = computed(() => mapUrl(this.data()?.location?.['Latitude'], this.data()?.location?.['Longitude']));
+  protected readonly mapUrl = computed(() => mapUrl(this.coords().lat, this.coords().lng));
+  /** The unit's coordinates (its Site Exterior photo, as at desktop assessment) as the server sends them. */
+  protected readonly coords = computed(() => ({ lat: text(this.data()?.location ?? {}, 'Latitude'), lng: text(this.data()?.location ?? {}, 'Longitude') }));
   /**
    * Surveillance Overview (that portal's Remote/Index.cshtml): the site assessment's location (ZedSaLatitude/ZedSaLongitude)
    * and, once the assessor recorded one, the surveillance assessment's (SurLatitude/SurLongitude).

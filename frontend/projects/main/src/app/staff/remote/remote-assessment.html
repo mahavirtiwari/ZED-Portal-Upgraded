@@ -157,9 +157,14 @@
                   </tbody>
                 </table>
               </div>
-              <div class="zed-card">
+              <!-- 2026-12-01 (ZEDM000023): the coordinates themselves, as the desktop assessment showed them, with the map link. -->
+              <div class="zed-card" data-unit-location>
                 <div class="card-head"><h4>{{ 'Location' | t: 'staff.remote.location.heading' }}</h4></div>
                 @if (mapUrl()) {
+                  <dl class="coords">
+                    <dt>{{ 'Latitude' | t: 'staff.remote.location.latitude.label' }}</dt><dd>{{ coords().lat }}</dd>
+                    <dt>{{ 'Longitude' | t: 'staff.remote.location.longitude.label' }}</dt><dd>{{ coords().lng }}</dd>
+                  </dl>
                   <a class="btn btn-outline-primary btn-sm map-link" [href]="mapUrl()" target="_blank" rel="noopener noreferrer">{{ "Open the unit's location in Google Maps" | t: 'staff.remote.location.googleLink' }}</a>
                 } @else {
                   <p class="muted mb-0">{{ 'No location recorded.' | t: 'staff.remote.location.empty' }}</p>

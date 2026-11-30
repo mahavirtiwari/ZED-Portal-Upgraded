@@ -76,6 +76,8 @@ public sealed class RemoteAssessmentTests : IDisposable
     private bool _raisesNc;
     private readonly List<Dictionary<string, object?>> _photos = [];
     private long _nextPhotoId = 1000;
+    // Set 8 of SP_ASSESSMENT_DA_DETAILS (the unit's photos, first round).
+    private object[] _daPhotoRows = [new { Id = 91L, PhotoType = "Selfie", PhotoId = "7", Latitude = "1.1" }, new { Id = 92L, PhotoType = "ProductPhotos", PhotoId = "8" }];
 
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01];
     private static string JpegDataUrl => "data:image/jpeg;base64," + Convert.ToBase64String(Jpeg);
@@ -121,7 +123,7 @@ public sealed class RemoteAssessmentTests : IDisposable
             [new { SectionCode = "1", RequirementCode = "1", OptionCode = "1", OptionName = "Point" }],
             [],
             [new { Id = 81L, SectionCode = "1", RequirementCode = "1", EvidenceName = "Policy", EvidenceId = "E9", SyncedDate = DateTime.Today }],
-            [new { Id = 91L, PhotoType = "Selfie", PhotoId = "7", Latitude = "1.1" }, new { Id = 92L, PhotoType = "ProductPhotos", PhotoId = "8" }],
+            [.. _daPhotoRows],
             [new { Latitude = "26.1", Longitude = "80.2" }]);
         _host.Sql.Procs["SP_ASSESSMENT_SA_DETAILS"] = _ => FakeSql.Sets(
             [new { Id = 61L, Name = "Site Exterior Photo", src = @"https://old.example/SaPhotos\ZEDMSME000001\Silver\a.jpg", AssessorId = "ASSESSOR1" }],
@@ -244,6 +246,29 @@ public sealed class RemoteAssessmentTests : IDisposable
         var permissions = body.GetProperty("permissions");
         Assert.True(permissions.GetProperty("canAssess").GetBoolean());
         Assert.False(permissions.TryGetProperty("videoConfigured", out _)); // no video call any more
+    }
+
+    /// <summary>
+    /// 2026-12-01 (the owner, ZEDM000023 Bronze): the location is the unit's Site Exterior photo coordinates, as the desktop
+    /// assessor saw them, not set 9 (the product photo once the case is remote); set 9 only when that photo has none.
+    /// </summary>
+    [Fact]
+    public async Task Location_is_the_site_exterior_photo_coordinates_seen_at_desktop_assessment()
+    {
+        var lead = await As("ASSESSOR1");
+        var fallback = (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("location");
+        Assert.Equal("26.1", fallback.GetProperty("Latitude").GetString());
+        Assert.Equal("80.2", fallback.GetProperty("Longitude").GetString());
+
+        _daPhotoRows =
+        [
+            new { Id = 90L, PhotoType = "SiteExteriorPhotos", PhotoId = "5", Latitude = "0", Longitude = "0", NcCount = 0 },
+            new { Id = 91L, PhotoType = "SiteExteriorPhotos", PhotoId = "6", Latitude = "28.6139", Longitude = "77.2090", NcCount = 0 },
+            new { Id = 92L, PhotoType = "ProductPhotos", PhotoId = "8", Latitude = "26.1", Longitude = "80.2", NcCount = 0 },
+        ];
+        var location = (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("location");
+        Assert.Equal("28.6139", location.GetProperty("Latitude").GetString());
+        Assert.Equal("77.2090", location.GetProperty("Longitude").GetString());
     }
 
     [Fact]

@@ -110,6 +110,21 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelector('a.map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=26.1,80.2');
   });
 
+  it('shows the unit coordinates beside the map link (2026-12-01, ZEDM000023)', async () => {
+    await create({ ...details(), location: { Latitude: '28.6139', Longitude: '77.2090' } });
+    const card = el.querySelector('[data-unit-location]')!;
+    expect(Array.from(card.querySelectorAll('dl.coords dd')).map((d) => d.textContent!.trim())).toEqual(['28.6139', '77.2090']);
+    expect(card.querySelector('a.map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.6139,77.209');
+  });
+
+  it('says plainly that no location was recorded instead of a map link (2026-12-01)', async () => {
+    await create({ ...details(), location: null });
+    const card = el.querySelector('[data-unit-location]')!;
+    expect(card.querySelector('a.map-link')).toBeNull();
+    expect(card.querySelector('dl.coords')).toBeNull();
+    expect(card.textContent).toContain('No location recorded.');
+  });
+
   it("shows the assessors' punch-in / punch-out on the Attendance tab (2026-11-16)", async () => {
     await create({
       ...details(),

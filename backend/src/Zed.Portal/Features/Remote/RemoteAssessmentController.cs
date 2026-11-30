@@ -417,10 +417,21 @@ public sealed partial class RemoteAssessmentController(
     private Dictionary<string, object?>? LocationOf(ResultSets da)
     {
         var lat = da[9].FirstOrDefault();
-        if (!MeetingMode) return lat is null ? null : Pick(lat, ["Latitude", "Longitude"]);
+        if (!MeetingMode)
+        {
+            var site = da[8].FirstOrDefault(p => p.Text("PhotoType") == "SiteExteriorPhotos" && p.Text("NcCount") is "" or "0"
+                && Coordinate(p.Text("Latitude")) && Coordinate(p.Text("Longitude")));
+            return site is not null ? Pick(site, ["Latitude", "Longitude"]) : lat is null ? null : Pick(lat, ["Latitude", "Longitude"]);
+        }
         var zed = da[22].FirstOrDefault();
         if (lat is null && zed is null) return null;
         Dictionary<string, object?> location = lat is null ? [] : Pick(lat, ["Latitude", "Longitude", "SurLatitude", "SurLongitude"]);
+    /// <remarks>
+    /// 2026-12-01 (the owner, ZEDM000023 Bronze): on Main the location is the coordinates of the unit's Site Exterior photo
+    /// (set 8, first round), the row set 9 reads while the case is still at desktop assessment. Once ModeOfAssessment turns
+    /// 'Remote Assessment' set 9 reads the product photo instead, so the remote page showed other (or no) coordinates than
+    /// the desktop assessor saw. Set 9 stays the fallback for a unit whose Site Exterior photo carries none.
+    /// </remarks>
         if (zed is not null)
             foreach (var (k, v) in Pick(zed, ["ZedSaLatitude", "ZedSaLongitude"])) location[k] = v;
         return location;
@@ -433,6 +444,10 @@ public sealed partial class RemoteAssessmentController(
     /// does (<see cref="ForAssessor"/>: SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS), so the unit's PROCEED in the ZED MSME app
     /// opens without the assessor having to change anything on the page first.
     /// </summary>
+    /// <summary>A recorded latitude or longitude: a number other than 0 (0 is not a place a unit can be).</summary>
+    private static bool Coordinate(string value) =>
+        double.TryParse(value.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) && d != 0;
+
     [HttpPost("joined")]
     public async Task<ActionResult<MessageResponse>> Joined(string zedId, string certification, CancellationToken ct)
     {
