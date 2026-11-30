@@ -111,8 +111,12 @@ export function profileCompleteness(facts: CompletenessFacts): { percent: number
     : t('msme.profile.completeness.moreManyNote', '{hint}; {count} more details missing.', { hint, count: more }) };
 }
 
-/** Status meaning "certified" per level (as the dashboard): 6 for Bronze, 16 for the others. */
-const certifiedStatus = (code: string): number => (code === 'Bronze' ? 6 : 16);
+/**
+ * Status meaning "certified" per level (as the dashboard): 6 when the unit's case is certified at the desktop stage, 16 after
+ * a site / remote visit (2026-11-30: the server's desktopPath; without it, Bronze 6 and the others 16).
+ */
+const certifiedStatus = (code: string, desktopPath?: Record<string, boolean>): number =>
+  (desktopPath && code in desktopPath ? desktopPath[code] : code === 'Bronze') ? 6 : 16;
 
 /**
  * MSME "Enterprise profile". Port of Views/Msme/ViewProfile.cshtml; 2026-11-17 the user's approved design: a left section
@@ -166,7 +170,7 @@ export class ProfilePage {
     const d = this.dash();
     if (!d) return null;
     const codes = ['Bronze', 'Silver', 'Gold', ...(d.levels ?? []).map((l) => l.code)];
-    const code = codes.filter((c) => Number(d.certStatus?.[`${c}Status`] ?? 0) === certifiedStatus(c)).pop();
+    const code = codes.filter((c) => Number(d.certStatus?.[`${c}Status`] ?? 0) === certifiedStatus(c, d.desktopPath)).pop();
     return code ? { code, name: levelName(code), logo: levelLogo(code) } : null;
   });
 

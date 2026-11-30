@@ -32,7 +32,7 @@ describe('DashboardPage', () => {
 
   async function render(certStatus: Record<string, unknown>, msme: Record<string, unknown> = {}, reCertification = 0,
                         incentives: object = { builtIn: [], incentives: [] }, levels: object[] = [], basic: Record<string, unknown> = {},
-                        levelFees: Record<string, number | null> = {}, certifiedOn?: Record<string, string>, schemes: object = NO_SCHEMES) {
+                        levelFees: Record<string, number | null> = {}, certifiedOn?: Record<string, string>, schemes: object = NO_SCHEMES, extra: object = {}) {
     fixture = TestBed.createComponent(DashboardPage);
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
@@ -43,6 +43,7 @@ describe('DashboardPage', () => {
       basicInfo: { UdyogAadharNo: 'UDYAM-UP-29-0003915', ReCertification: reCertification, ...basic },
       certStatus: { BronzeStatus: 0, SilverStatus: 0, GoldStatus: 0, ...certStatus },
       ...(certifiedOn ? { certifiedOn } : {}),
+      ...extra,
     });
     for (const r of http.match('/api/msme/dashboard/incentives')) r.flush(incentives);
     for (const r of http.match('/api/public/levels')) r.flush(levels);
@@ -460,6 +461,33 @@ describe('DashboardPage', () => {
     const last = [...el.querySelectorAll('.ns-card')].pop()!;
     expect(last.querySelector('h3')!.textContent).toBe('Continue handholding');
     expect(last.querySelector('a')!.getAttribute('href')).toBe('/msme/handholding');
+  });
+
+  // 2026-11-30 (zedv3): a Bronze certified after its onsite visit is at 16; it showed "under assessment" and Handholding locked.
+  it('counts a Bronze with a visit as certified at 16 and opens handholding', async () => {
+    const chip = (title: string) => [...el.querySelectorAll('.inc-card')].find((c) => c.querySelector('h4')!.textContent!.trim() === title)!
+      .querySelector('.inc-chip')!.textContent!.trim();
+    const eligible = { IsEligibleForBenefits: 1 };
+    const site = { desktopPath: { Bronze: false, Silver: false, Gold: false } };
+    await render({ BronzeStatus: 16 }, { IsBronzePaymentDone: 1 }, 0, undefined, [], eligible, {}, undefined, NO_SCHEMES, site);
+    expect(card('bronze').textContent).toContain('Certified');
+    expect(chip('Handholding Support')).toBe('Open');
+    expect(el.textContent).not.toContain('under assessment');
+    expect(card('silver').classList).not.toContain('plant-activity-disabled');
+    fixture.destroy();
+
+    // On its way to the visit (desktop approved, 6): in progress, not certified; Silver waits.
+    await render({ BronzeStatus: 6 }, { IsBronzePaymentDone: 1 }, 0, undefined, [], eligible, {}, undefined, NO_SCHEMES, site);
+    expect(card('bronze').textContent).toContain('In progress');
+    expect(chip('Handholding Support')).not.toBe('Open');
+    expect(card('silver').classList).toContain('plant-activity-disabled');
+    fixture.destroy();
+
+    // A Desktop-only Silver is certified at 6.
+    await render({ BronzeStatus: 0, SilverStatus: 6 }, { IsSilverPaymentDone: 1 }, 0, undefined, [], eligible, {}, undefined, NO_SCHEMES,
+      { desktopPath: { Bronze: true, Silver: true, Gold: false } });
+    expect(card('silver').textContent).toContain('Certified');
+    expect(chip('Handholding Support')).toBe('Open');
   });
 
   // 2026-11-20 (the product owner): the Financial Assistance card opens the framework's scheme; the old page only for an

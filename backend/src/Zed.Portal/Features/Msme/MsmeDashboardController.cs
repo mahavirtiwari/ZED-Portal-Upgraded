@@ -51,6 +51,13 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
         /// yyyy-MM-dd), for "Certified 14 Nov 2026", the validity end and the next surveillance on the dashboard.
         /// </summary>
         public IReadOnlyDictionary<string, string> CertifiedOn { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>
+        /// 2026-11-30 (zedv3: a Bronze certified after its onsite visit, status 16, showed "under assessment" and kept Handholding
+        /// locked): per level code, true when the unit's case is on the desktop path (certified at 6), false when it has a visit
+        /// (certified at 16). By the case's own record and flow (<see cref="DesktopPathSql"/>), else by the level's flow.
+        /// </summary>
+        public IReadOnlyDictionary<string, bool> DesktopPath { get; init; } = new Dictionary<string, bool>();
     }
 
     /// <param name="Status">As {Code}Status: the certification row's status, else the payment flag (0 / 1).</param>
@@ -86,18 +93,53 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
             levels.Add(new LevelState(level.Code, level.Name, level.AssessmentMode, level.IsEnabled, s.PaymentDone, s.Value,
                 LevelSurveillance.DashboardStatus(sur), sur is { Paid: true } ? 1 : 0));
         }
-        return response with { Levels = levels, CertifiedOn = await CertifiedOnAsync(ct) };
+        return response with { Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct) };
     }
 
-    public sealed record CertifiedRow(string? Level, int? Status, DateTime? At);
+    public sealed record CertifiedRow(string? Level, int? Status, DateTime? At, string? DaCertificateNo = null, string? CertificationPhase = null);
 
     /// <summary>
-    /// The certification rows that are certified (Bronze at 6, the other levels at 16, as the dashboard reads {Code}Status) and
-    /// the date of that status; a later row of the same level wins.
+    /// The certification rows at a certified status and the date of that status; a later row of the same level wins. Which
+    /// of them are certified: <see cref="Documents.DocumentLevels.IsCertifiedRecord"/> (16, or 6 with its desktop certificate),
+    /// whatever the level (2026-11-30: Bronze with a visit is certified at 16, a Desktop-only Silver at 6).
     /// </summary>
     internal const string CertifiedOnSql =
-        "SELECT Certification AS Level, CertificationStatus AS Status, CertificationStatusDate AS At FROM dbo.MsmeCertifications " +
-        "WHERE ZedId = @ZedId AND CertificationStatus IN (6, 16) AND CertificationStatusDate IS NOT NULL ORDER BY Id;";
+        "SELECT Certification AS Level, CertificationStatus AS Status, CertificationStatusDate AS At, DaCertificateNo, CertificationPhase " +
+        "FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND CertificationStatus IN (6, 16) AND CertificationStatusDate IS NOT NULL ORDER BY Id;";
+
+    public sealed record DesktopPathRow(string? Level, bool DesktopPath);
+
+    /// <summary>
+    /// The latest record of each level and whether it is on the desktop path: certified at the desktop (its certificate number,
+    /// or 6 with a certification phase), or a Desktop-only case (dbo.FN_V4_FLOW_DESKTOP of its own flow, migration 0117) before
+    /// its desktop final submit or rejected there. The ZED MSME app's rule (Main.MobileApi BronzeVisitAppStatus), for every level.
+    /// </summary>
+    internal const string DesktopPathSql = """
+        SELECT c.Certification AS Level,
+               CAST(CASE WHEN c.DaCertificateNo IS NOT NULL OR (c.CertificationStatus = 6 AND ISNULL(c.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))
+                          OR (dbo.FN_V4_FLOW_DESKTOP(c.AssessmentFlow, c.Certification) = 1 AND (ISNULL(c.CertificationStatus, 0) < 6 OR c.CertificationStatus IN (7, 99)))
+                         THEN 1 ELSE 0 END AS bit) AS DesktopPath
+        FROM (SELECT C.*, ROW_NUMBER() OVER (PARTITION BY C.Certification ORDER BY C.Id DESC) AS Rn
+              FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId) c
+        WHERE c.Rn = 1;
+        """;
+
+    /// <summary>Every level's path: its latest record's (<see cref="DesktopPathSql"/>), else its flow (<see cref="LevelRegistry.IsDesktop"/>).</summary>
+    private async Task<IReadOnlyDictionary<string, bool>> DesktopPathAsync(CancellationToken ct)
+    {
+        var paths = LevelRegistry.All.ToDictionary(l => l.Code, l => LevelRegistry.IsDesktop(l.Code), StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var r in await db.QuerySqlAsync<DesktopPathRow>(DesktopPathSql, new { ZedId }, ct))
+                if (LevelRegistry.All.FirstOrDefault(l => string.Equals(l.Code, r.Level?.Trim(), StringComparison.OrdinalIgnoreCase)) is { } level)
+                    paths[level.Code] = r.DesktopPath;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Assessment paths of {ZedId} not readable (is migration 0117 applied?): the levels' flows apply", ZedId);
+        }
+        return paths;
+    }
 
     /// <summary>2026-11-18: the date each level was certified (none on an error: the dashboard then shows no dates).</summary>
     private async Task<IReadOnlyDictionary<string, string>> CertifiedOnAsync(CancellationToken ct)
@@ -109,8 +151,8 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
             {
                 var level = r.Level?.Trim();
                 if (string.IsNullOrEmpty(level) || r.At is not { } at) continue;
-                var certified = string.Equals(level, "Bronze", StringComparison.OrdinalIgnoreCase) ? r.Status == 6 : r.Status == 16;
-                if (certified) dates[level] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                if (Documents.DocumentLevels.IsCertifiedRecord(r.Status, r.DaCertificateNo, r.CertificationPhase))
+                    dates[level] = at.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             }
         }
         catch (DbException ex)

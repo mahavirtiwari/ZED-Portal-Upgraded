@@ -24,6 +24,11 @@ interface DashboardData {
   certStatus: Row;
   /** 2026-11-18 (the user's applicant designs): when each certified level was certified (level code → yyyy-MM-dd). */
   certifiedOn?: Record<string, string | null>;
+  /**
+   * 2026-11-30: per level, true when the unit's case is certified at the desktop stage (6), false when it has a site or remote
+   * visit (16), by the case's own record and flow. Missing (older server): Bronze and the Admin's desktop levels are desktop.
+   */
+  desktopPath?: Record<string, boolean>;
 }
 
 /**
@@ -125,35 +130,15 @@ const SITE_STEPS: StepRule[] = [
   { doneAbove: 15, currentFrom: 14, currentTo: 15, label: 'Certified' },
 ];
 
-/** A level the Admin added with desktop assessment only: the site levels' statuses without the site visit. */
-const DESKTOP_V4_STEPS: StepRule[] = [
+/**
+ * A case certified at the desktop stage (Desktop only flow): certified at 6. 2026-11-30: for every level whose case is on the
+ * desktop path, not Bronze alone (a Bronze with a visit takes SITE_STEPS and is certified at 16).
+ */
+const DESKTOP_STEPS: StepRule[] = [
   { doneAbove: 1, currentFrom: 0, currentTo: 1, label: 'Details' },
-  { doneAbove: 14, currentFrom: 1, currentTo: 14, label: 'Desktop' },
-  { doneAbove: 15, currentFrom: 14, currentTo: 15, label: 'Certified' },
+  { doneAbove: 4, currentFrom: 1, currentTo: 4, label: 'Assessment' },
+  { doneAbove: 5, currentFrom: 4, currentTo: 5, label: 'Certified' },
 ];
-
-const STEPS: Record<string, StepRule[]> = {
-  Bronze: [
-    { doneAbove: 1, currentFrom: 0, currentTo: 1, label: 'Details' },
-    { doneAbove: 4, currentFrom: 1, currentTo: 4, label: 'Assessment' },
-    { doneAbove: 5, currentFrom: 4, currentTo: 5, label: 'Certified' },
-  ],
-  Silver: [
-    { doneAbove: 1, currentFrom: 0, currentTo: 1, label: 'Details' },
-    { doneAbove: 5, currentFrom: 1, currentTo: 5, label: 'Desktop' },
-    { doneAbove: 14, currentFrom: 6, currentTo: 14, label: 'Site visit' },
-    { doneAbove: 15, currentFrom: 14, currentTo: 15, label: 'Certified' },
-  ],
-  Gold: [
-    { doneAbove: 1, currentFrom: 0, currentTo: 1, label: 'Details' },
-    { doneAbove: 5, currentFrom: 1, currentTo: 5, label: 'Desktop' },
-    { doneAbove: 14, currentFrom: 6, currentTo: 14, label: 'Site visit' },
-    { doneAbove: 15, currentFrom: 14, currentTo: 15, label: 'Certified' },
-  ],
-};
-
-/** Status code meaning "certified" per level (MsmeCertifications.CertificationStatus): 6 for Bronze, 16 for the others (as ZED-X). */
-const completedStatus = (level: Level): number => (level === 'Bronze' ? 6 : 16);
 
 /**
  * MSME dashboard. Port of Views/Msme/Dashboard.cshtml: unit summary, certification cards,
@@ -245,10 +230,7 @@ export class DashboardPage {
   protected readonly schemes = signal<SchemesDashboard | null>(null);
 
   /** True once any level is certified; unlocks most incentives. */
-  protected readonly anyCertified = computed(() =>
-    this.num('BronzeStatus') === 6 || this.num('SilverStatus') === 16 || this.num('GoldStatus') === 16
-      || this.status('ZEDX') === completedStatus('ZEDX'),
-  );
+  protected readonly anyCertified = computed(() => ['Bronze', 'Silver', 'Gold', 'ZEDX'].some((l) => this.certified(l)));
 
   /** 2026-11-17: /msme/dashboard?apply=Silver opens the apply flow of that level (when it may be applied for). */
   private readonly route = inject(ActivatedRoute);
@@ -316,10 +298,10 @@ export class DashboardPage {
 
   /** True when the unit is certified at a level the incentive applies to. */
   protected eligibleFor(c: IncentiveCard): boolean {
-    return (c.applicableForBronze && this.num('BronzeStatus') === 6)
-      || (c.applicableForSilver && this.num('SilverStatus') === 16)
-      || (c.applicableForGold && this.num('GoldStatus') === 16)
-      || (!!c.applicableForZEDX && this.status('ZEDX') === completedStatus('ZEDX'));
+    return (c.applicableForBronze && this.certified('Bronze'))
+      || (c.applicableForSilver && this.certified('Silver'))
+      || (c.applicableForGold && this.certified('Gold'))
+      || (!!c.applicableForZEDX && this.certified('ZEDX'));
   }
 
   /** "Bronze, Silver" (or: "Bronze or Silver"). */
@@ -443,7 +425,26 @@ export class DashboardPage {
   }
 
   protected certified(level: Level): boolean {
-    return this.status(level) === completedStatus(level);
+    return this.status(level) === this.completedStatus(level);
+  }
+
+  /** The case is certified at the desktop stage (the server's desktopPath; before it, Bronze and the Admin's desktop levels). */
+  protected desktopPath(level: Level): boolean {
+    const path = this.data()?.desktopPath;
+    const key = path && (Object.keys(path).find((k) => k === level) ?? Object.keys(path).find((k) => k.toLowerCase() === level.toLowerCase()));
+    if (path && key) return !!path[key];
+    if (level === 'Bronze') return true;
+    return !isLegacyLevel(level) && this.publicLevels().find((l) => l.code === level)?.assessmentMode === 'Desktop';
+  }
+
+  /** Status meaning "certified" (MsmeCertifications.CertificationStatus): 6 on the desktop path, 16 after a visit. */
+  protected completedStatus(level: Level): number {
+    return this.desktopPath(level) ? 6 : 16;
+  }
+
+  /** The case's rejected status: 7 at the desktop, 17 at the visit. */
+  private rejectedStatus(level: Level): number {
+    return this.desktopPath(level) ? 7 : 17;
   }
 
   /** "Last refreshed on 17 Nov 2026, 06:06 AM" under the title. */
@@ -525,20 +526,20 @@ export class DashboardPage {
   /** Paid and on its way to the certificate (below the level's certified status). */
   private inProgress(level: Level): boolean {
     const s = this.status(level);
-    return this.paid(level) && s > 0 && s < completedStatus(level);
+    return this.paid(level) && s > 0 && s < this.completedStatus(level);
   }
 
   /** The status chip of a level's card. */
   private chip(level: Level): LevelCardVm['chip'] {
     if (this.levelDisabled(level)) return { label: t('msme.dashboard.chip.locked', 'Locked'), tone: 'locked' };
     const s = this.status(level);
-    if (s === completedStatus(level)) {
+    if (s === this.completedStatus(level)) {
       // 2026-11-18 (the user's applicant designs): "CERTIFIED · 14 NOV 2026" once the date is known.
       const on = this.certifiedOn(level);
       return { label: on ? t('msme.dashboard.chip.certifiedOn', 'Certified · {date}', { date: formatDate(on, 'd MMM y', 'en-US') }) : t('msme.dashboard.chip.certified', 'Certified'), tone: 'done' };
     }
     if (s === 0) return this.recommended() === level ? { label: t('msme.dashboard.chip.ready', 'Ready to apply'), tone: 'ready' } : { label: t('msme.dashboard.chip.notStarted', 'Not started'), tone: 'new' };
-    return s > 0 && s < completedStatus(level) ? { label: t('msme.dashboard.chip.inProgress', 'In progress'), tone: 'prog' } : null;
+    return s > 0 && s < this.completedStatus(level) ? { label: t('msme.dashboard.chip.inProgress', 'In progress'), tone: 'prog' } : null;
   }
 
   /** One card of "My Certifications" per enabled level. */
@@ -729,7 +730,7 @@ export class DashboardPage {
     for (const level of this.levels()) {
       if (!this.paid(level)) continue;
       const s = this.status(level);
-      if (s === completedStatus(level) || s === 7 || s === 17) continue;
+      if (s === this.completedStatus(level) || s === 7 || s === 17) continue;
       // 2026-11-14: basic information, documents and NC answers are entered in the ZED MSME app (no web entry).
       if (s <= 1)
         return { level, kind: 'entry', text: t('msme.dashboard.nextSteps.entry.text', 'Complete Basic Information & Documents in the ZED MSME app and final submit.'), action: 'DETAILS',
@@ -761,10 +762,11 @@ export class DashboardPage {
     return '';
   }
 
-  /** Bronze, Silver and Gold their own; ZED-X and the Admin's levels by their assessment (desktop, or desktop and site). */
+  /** 2026-11-30: by the case's path (certified at the desktop, or after a site / remote visit), for every level. */
   protected steps(level: Level): StepRule[] {
-    if (isLegacyLevel(level)) return STEPS[level] ?? SITE_STEPS;
-    return this.publicLevels().find((l) => l.code === level)?.assessmentMode === 'Desktop' ? DESKTOP_V4_STEPS : SITE_STEPS;
+    if (!this.desktopPath(level)) return SITE_STEPS;
+    // Bronze's middle step as before ("Assessment"); the other levels' "Desktop".
+    return level === 'Bronze' ? DESKTOP_STEPS : DESKTOP_STEPS.map((r, i) => (i === 1 ? { ...r, label: 'Desktop' } : r));
   }
 
   /**
@@ -776,7 +778,9 @@ export class DashboardPage {
     // Two certifications never run at once: ZED-X (and every level the Admin added, 2026-11-08) and Bronze/Silver/Gold
     // exclude each other while one of them is in progress. ZED-X is the highest level: once certified it closes the three,
     // as Gold does Bronze and Silver; so does a level the Admin added. The server checks the same (Certifications.BlockedBy).
-    const inProgress = (l: Level, v: number) => v > 0 && (l === 'Bronze' ? v < 6 || v === 7 : v < 16 || v === 17);
+    // 2026-11-30: certified / rejected by the case's path (6 / 7 at the desktop, 16 / 17 after a visit), for every level.
+    const done = (l: Level) => this.completedStatus(l), rejected = (l: Level) => this.rejectedStatus(l);
+    const inProgress = (l: Level, v: number) => v > 0 && (v < done(l) || v === rejected(l));
     const v4 = this.levels().filter((l) => !isLegacyLevel(l));
     if (!isLegacyLevel(level)) {
       return this.status(level) < 1
@@ -785,11 +789,12 @@ export class DashboardPage {
     if (this.status(level) < 1 && v4.some((l) => this.status(l) > 0)) return true;
     switch (level) {
       case 'Bronze':
-        return (b < 1 && s > 0 && (s <= 16 || s === 17)) || (b < 1 && g > 0 && g <= 16) || g === 16 || s === 16 || g === 17;
+        return (b < 1 && s > 0 && (s <= done('Silver') || s === rejected('Silver'))) || (b < 1 && g > 0 && g <= done('Gold'))
+          || g === done('Gold') || s === done('Silver') || g === rejected('Gold');
       case 'Silver':
-        return (s < 1 && b > 0 && (b < 6 || b === 7)) || (s < 1 && g > 0 && g <= 16) || g === 16 || g === 17;
+        return (s < 1 && inProgress('Bronze', b)) || (s < 1 && g > 0 && g <= done('Gold')) || g === done('Gold') || g === rejected('Gold');
       case 'Gold':
-        return (g < 1 && s > 0 && (s < 16 || s === 17)) || (g < 1 && b > 0 && (b < 6 || b === 7));
+        return (g < 1 && inProgress('Silver', s)) || (g < 1 && inProgress('Bronze', b));
       default:
         return false;
     }

@@ -184,16 +184,41 @@ public sealed class MsmeDashboardTests : IDisposable
 
         _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.CertifiedOnSql] = _ =>
         [
-            new { Level = "Bronze", Status = (int?)6, At = (DateTime?)new DateTime(2026, 11, 14, 10, 30, 0) },
-            // Silver at 6 has passed its desktop check only: not certified.
-            new { Level = "Silver", Status = (int?)6, At = (DateTime?)new DateTime(2026, 11, 15) },
-            new { Level = "ZEDX", Status = (int?)16, At = (DateTime?)new DateTime(2027, 1, 2) },
+            new { Level = "Bronze", Status = (int?)6, At = (DateTime?)new DateTime(2026, 11, 14, 10, 30, 0), DaCertificateNo = "ZED/B/1", CertificationPhase = (string?)"ACTIVE" },
+            // Silver at 6 has passed its desktop check only (no certificate, phase PENDING): not certified.
+            new { Level = "Silver", Status = (int?)6, At = (DateTime?)new DateTime(2026, 11, 15), DaCertificateNo = (string?)null, CertificationPhase = (string?)"PENDING" },
+            // 2026-11-30: Gold certified at the desktop (Desktop only flow) counts.
+            new { Level = "Gold", Status = (int?)6, At = (DateTime?)new DateTime(2026, 11, 20), DaCertificateNo = "ZED/G/1", CertificationPhase = (string?)null },
+            new { Level = "ZEDX", Status = (int?)16, At = (DateTime?)new DateTime(2027, 1, 2), DaCertificateNo = (string?)null, CertificationPhase = (string?)null },
         ];
         var on = (await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("certifiedOn");
         Assert.Equal("2026-11-14", on.GetProperty("Bronze").GetString());
         Assert.False(on.TryGetProperty("Silver", out _));
+        Assert.Equal("2026-11-20", on.GetProperty("Gold").GetString());
         Assert.Equal("2027-01-02", on.GetProperty("ZEDX").GetString());
         var call = _host.Sql.Calls.Last(c => c.Name == Zed.Portal.Features.Msme.MsmeDashboardController.CertifiedOnSql);
+        Assert.Equal("ZEDMSME000001", FakeSql.Arg(call.Args, "ZedId"));
+    }
+
+    [Fact]
+    public async Task Dashboard_gives_each_level_its_assessment_path()
+    {
+        // 2026-11-30 (zedv3): a Bronze certified after its onsite visit (16) showed "under assessment" and Handholding locked:
+        // the dashboard took Bronze as certified at 6 only. The server now says per level where the case is certified.
+        var client = await SignedInAsync();
+        var none = (await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("desktopPath");
+        Assert.Equal(Zed.Core.Data.LevelRegistry.IsDesktop("Bronze"), none.GetProperty("Bronze").GetBoolean());
+        Assert.Equal(Zed.Core.Data.LevelRegistry.IsDesktop("Silver"), none.GetProperty("Silver").GetBoolean());
+
+        _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.DesktopPathSql] = _ =>
+        [
+            new { Level = "Bronze", DesktopPath = false },
+            new { Level = "Silver", DesktopPath = true },
+        ];
+        var path = (await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("desktopPath");
+        Assert.False(path.GetProperty("Bronze").GetBoolean());
+        Assert.True(path.GetProperty("Silver").GetBoolean());
+        var call = _host.Sql.Calls.Last(c => c.Name == Zed.Portal.Features.Msme.MsmeDashboardController.DesktopPathSql);
         Assert.Equal("ZEDMSME000001", FakeSql.Arg(call.Args, "ZedId"));
     }
 

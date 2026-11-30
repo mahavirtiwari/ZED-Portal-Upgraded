@@ -32,6 +32,8 @@ export interface ProfileDashboard {
   certStatus: ProfileRow;
   /** The V4 levels (ZED-X and the Admin's), after Bronze, Silver and Gold. */
   levels?: { code: string; name: string }[];
+  /** 2026-11-30: per level, the unit's case is certified at the desktop stage (6) rather than after a visit (16). */
+  desktopPath?: Record<string, boolean>;
 }
 
 /** Client for api/msme/profile (Zed.Main.Api MsmeProfileController). The ZED ID comes from the sign-in cookie. */
