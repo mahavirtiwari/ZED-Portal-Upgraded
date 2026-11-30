@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9767,
+  "count": 9770,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -99745,6 +99745,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.finalRemarks.heading",
+      "standard": "Site assessor's final remarks",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.head.fallbackTitle",
       "standard": "Assessment details",
       "kind": "heading",
@@ -117667,6 +117679,18 @@
       ]
     },
     {
+      "key": "staff.unitView.stage.agencyQc.label",
+      "standard": "Agency quality check",
+      "kind": "label",
+      "portal": "staff",
+      "page": "unitView",
+      "pageName": "Unit view",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.layout.ts"
+      ]
+    },
+    {
       "key": "staff.unitView.stage.allotted.label",
       "standard": "Allotted",
       "kind": "label",
@@ -117747,6 +117771,18 @@
       "key": "staff.unitView.stage.noneRaised.note",
       "standard": "None raised",
       "kind": "note",
+      "portal": "staff",
+      "page": "unitView",
+      "pageName": "Unit view",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.layout.ts"
+      ]
+    },
+    {
+      "key": "staff.unitView.stage.remoteAssessment.label",
+      "standard": "Remote assessment",
+      "kind": "label",
       "portal": "staff",
       "page": "unitView",
       "pageName": "Unit view",

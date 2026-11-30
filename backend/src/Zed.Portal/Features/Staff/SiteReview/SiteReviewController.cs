@@ -253,6 +253,8 @@ public sealed class SiteReviewController(
         var msme = Pick(main, MsmeFields);
         // 2026-11-17 (staff redesign): the page's result and stage tracker show "Certified" only for a certified record.
         msme["IsCertified"] = record.IsCertified;
+        // 2026-11-30: the stage tracker follows the case's own flow (no "Desktop verified" for an Onsite or Remote only case).
+        msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow) ?? await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
         if (!qc)
         {
             foreach (var f in StaffNameFields) msme[f] = Value(main, f);

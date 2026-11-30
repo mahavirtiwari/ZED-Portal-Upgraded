@@ -15,9 +15,9 @@ public sealed class SiteReviewTests : IDisposable
 
     private object _record = Record(15, 1);
 
-    private static object Record(int status, int nc) => new
+    private static object Record(int status, int nc, string? flow = null) => new
     {
-        ZedId = Zed, Certification = "Silver", CertificationStatus = status, NcCount = nc, NcStatus = 0,
+        ZedId = Zed, Certification = "Silver", CertificationStatus = status, NcCount = nc, NcStatus = 0, AssessmentFlow = flow,
         Nc1Status = 2, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0, Nc5Status = 0,
         DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null,
         CertificationBodyUserId = "AGENCYSV", SiteAssessorId = "ASSESSORSV", CoAssessorId = (string?)null, IsAutoReject = (bool?)null,
@@ -207,6 +207,18 @@ public sealed class SiteReviewTests : IDisposable
         Assert.False((await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("IsCertified").GetBoolean());
         _record = Record(16, 1);
         Assert.True((await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("IsCertified").GetBoolean());
+    }
+
+    /// <summary>2026-11-30: the stage tracker follows the case's own flow (an Onsite only case has no "Desktop verified").</summary>
+    [Fact]
+    public async Task Review_page_sends_the_cases_flow()
+    {
+        var client = await As("AGENCYSV");
+        _record = Record(15, 0, "Onsite");
+        Assert.Equal("Onsite", (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("AssessmentFlow").GetString());
+        // No flow of its own (taken before migration 0117): the level's (Silver: Desktop + Onsite by default).
+        _record = Record(15, 0);
+        Assert.Equal("DesktopOnsite", (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("msme").GetProperty("AssessmentFlow").GetString());
     }
 
     [Fact]

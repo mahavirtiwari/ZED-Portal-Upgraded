@@ -120,6 +120,22 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 Raised 11 Nov 2026 · Unit replied 12 Nov 2026 Closed');
   });
 
+  // 2026-11-30 (zedv3, an Onsite only Bronze case at the agency's quality check stayed on "Desktop verified").
+  it("follows the case's flow: no desktop step for an Onsite only case, the agency's quality check before Certified", async () => {
+    await open(details({ msme: { ...details().msme, AssessmentFlow: 'Onsite', BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', CertificationStatus: 15, NcCount: 0 } }));
+    const steps = Array.from(el.querySelectorAll('zed-step-tracker .st-step'));
+    expect(steps.map((s) => s.querySelector('.st-label')!.textContent!.trim())).toEqual(['Documents submitted', 'Site visit', 'NCs closed', 'Agency quality check', 'Certified']);
+    expect(steps.map((s) => s.classList.contains('st-done'))).toEqual([true, true, true, false, false]);
+    expect(steps[2].textContent).toContain('None raised');
+  });
+
+  it('keeps the desktop step of a Desktop + Remote case, ticked once the case moved past it', async () => {
+    await open(details({ msme: { ...details().msme, AssessmentFlow: 'DesktopRemote', BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', CertificationStatus: 14, NcCount: 1 } }));
+    const steps = Array.from(el.querySelectorAll('zed-step-tracker .st-step'));
+    expect(steps.map((s) => s.querySelector('.st-label')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Remote assessment', 'NCs closed', 'Agency quality check', 'Certified']);
+    expect(steps.map((s) => s.classList.contains('st-done'))).toEqual([true, true, true, false, false, false]);
+  });
+
   it("shows each assessor's days with the selfies in a preview and where they were taken (2026-11-16)", async () => {
     const selfie = FILES + 'mobileapi/Attendance/ZEDMSME000001/Silver/55.jpg';
     await open(details({
@@ -148,6 +164,9 @@ describe('SaDetailsPage', () => {
     await settle();
     expect(el.textContent).toContain('Has a quality policy');
     expect(button('Reject')).toBeUndefined();
+    // 2026-11-30: the final remarks box says whose remarks they are.
+    expect(el.querySelector('.sa-final-remarks-head')!.textContent).toContain("Site assessor's final remarks");
+    expect(el.querySelector('.sa-final-remarks-text')!.textContent).toContain('All good');
 
     // Edit Remarks buttons: requirement, OFI comments, summary.
     const edits = Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks');

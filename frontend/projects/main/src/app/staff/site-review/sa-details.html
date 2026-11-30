@@ -622,7 +622,11 @@
           </div>
 
           @if (t(msme(), 'SaAssessorRemarks')) {
-            <div class="alert alert-success mt-3">{{ t(msme(), 'SaAssessorRemarks') }}</div>
+            <!-- 2026-11-30 (the owner): the box says whose remarks they are (the site assessor's final remarks at the final submit). -->
+            <div class="alert alert-success mt-3 sa-final-remarks">
+              <div class="zp-label sa-final-remarks-head">{{ "Site assessor's final remarks" | t: 'staff.saDetails.finalRemarks.heading' }}</div>
+              <div class="sa-final-remarks-text">{{ t(msme(), 'SaAssessorRemarks') }}</div>
+            </div>
           }
           <div class="submit-bar">
             @if (review().editRemarks) {

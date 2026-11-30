@@ -66,10 +66,11 @@ export function ncLines(m: Row): NcLine[] {
   return out;
 }
 
-function ncStep(m: Row): { step: TrackerStep; done: boolean } {
+/** `reviewed`: the assessment was submitted to the agency (status 15/16), so no NC is still to come. */
+function ncStep(m: Row, reviewed = false): { step: TrackerStep; done: boolean } {
   const n = num(m, 'NcCount');
   const open = ncOpen(m);
-  const done = !open && (n > 0 || finished(m));
+  const done = !open && (n > 0 || finished(m) || reviewed);
   const note = n > 0 ? t('staff.unitView.stage.ncClosed.note', '{closed} of {total}', { closed: open ? n - 1 : n, total: n })
     : done ? t('staff.unitView.stage.noneRaised.note', 'None raised') : null;
   return { step: { label: t('staff.unitView.stage.ncClosed.label', 'NCs closed'), note }, done };
@@ -95,10 +96,40 @@ export function desktopStage(m: Row): UnitStage {
   ]);
 }
 
-/** Site: documents submitted, desktop verified, site visit (its date), NCs closed, certified. */
+/** The flows of a case (CaseFlows / LevelFlows on the server). */
+const FLOWS = ['Desktop', 'Remote', 'Onsite', 'DesktopRemote', 'DesktopOnsite'];
+
+/**
+ * Site: documents submitted, desktop verified, site visit (its date), NCs closed, certified.
+ * 2026-11-30 (zedv3, an Onsite-only Bronze case at the agency's quality check stayed on "Desktop verified"): the steps follow
+ * the case's own flow (the server's AssessmentFlow, migration 0117): "Desktop verified" only when the flow has a desktop step
+ * (done also once the case moved past it), the visit is "Site visit" or "Remote assessment", and "Agency quality check" (status
+ * 15) comes before "Certified". Without AssessmentFlow (an older server) the steps are as before.
+ */
 export function siteStage(m: Row): UnitStage {
   const certified = flag(m, 'IsCertified');
-  const visited = num(m, 'NcCount') > 0 || finished(m) || [14, 15, 16].includes(num(m, 'CertificationStatus'));
+  const status = num(m, 'CertificationStatus');
+  const visited = num(m, 'NcCount') > 0 || finished(m) || [14, 15, 16].includes(status);
+  const flow = FLOWS.find((f) => f.toLowerCase() === text(m, 'AssessmentFlow').toLowerCase());
+  if (flow) {
+    const reviewed = status === 15 || status === 16;
+    const pastDesktop = !!text(m, 'DesktopVerificationCompleted') || visited || (status >= 6 && status !== 7 && status !== 99);
+    const remote = flow === 'Remote' || flow === 'DesktopRemote';
+    const parts: { step: TrackerStep; done: boolean }[] = [dated(t('staff.unitView.stage.submitted.label', 'Documents submitted'), text(m, 'BasicInfoStatus'))];
+    if (flow.startsWith('Desktop')) {
+      parts.push({ step: { label: t('staff.unitView.stage.desktopVerified.label', 'Desktop verified'), note: shortDay(text(m, 'DesktopVerificationCompleted')) || null }, done: pastDesktop });
+    }
+    if (flow !== 'Desktop') {
+      const label = remote ? t('staff.unitView.stage.remoteAssessment.label', 'Remote assessment') : t('staff.unitView.stage.siteVisit.label', 'Site visit');
+      parts.push({ step: { label, note: shortDay(text(m, 'AssessmentDate')) || null }, done: visited });
+    }
+    parts.push(
+      ncStep(m, reviewed),
+      { step: { label: t('staff.unitView.stage.agencyQc.label', 'Agency quality check'), note: null }, done: certified || status === 16 },
+      { step: { label: t('staff.unitView.stage.certified.label', 'Certified'), note: text(m, 'CompletedOn') ? t('staff.unitView.stage.completed.note', 'Completed {date}', { date: shortDay(text(m, 'CompletedOn')) }) : null }, done: certified },
+    );
+    return stage(parts);
+  }
   return stage([
     dated(t('staff.unitView.stage.submitted.label', 'Documents submitted'), text(m, 'BasicInfoStatus')),
     dated(t('staff.unitView.stage.desktopVerified.label', 'Desktop verified'), text(m, 'DesktopVerificationCompleted')),
