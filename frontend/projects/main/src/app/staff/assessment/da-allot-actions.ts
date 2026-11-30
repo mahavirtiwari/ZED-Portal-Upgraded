@@ -2,7 +2,7 @@ import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { text } from './assessment-shared';
 import { AgencyRejection, Person, RejectionReason, Row, serves } from './assessment.api';
-import { mayAssess } from '../users/assessor-scope';
+import { coversUnit, mayAssess } from '../users/assessor-scope';
 import { ConfirmAsk, ConfirmResult } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -19,7 +19,8 @@ import { TextPipe, t } from '../../content/page-text';
 export function assessorsForUnit(unit: Row, assessors: Person[], bronzeAssessors: Person[]): Person[] {
   const level = text(unit, 'Certification');
   const list = level === 'Bronze' ? bronzeAssessors : assessors;
-  return list.filter((a) => serves(a, unit['SectorCategory']) && mayAssess(a, level, 'Desktop'));
+  // 2026-11-30: and who cover the unit's plant state and NIC sector.
+  return list.filter((a) => serves(a, unit['SectorCategory']) && mayAssess(a, level, 'Desktop') && coversUnit(a, unit));
 }
 
 /**

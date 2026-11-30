@@ -158,6 +158,61 @@ public sealed class SiteAssessmentTests : IDisposable
         Assert.Equal(["ASR1", "ASR2"], body.GetProperty("assessors").EnumerateArray().Select(a => a.GetProperty("userId").GetString()));
     }
 
+    /// <summary>
+    /// 2026-11-30 (zedv3): an assessor ticked for Bronze onsite only (a Bronze Assessor, the procedure's third list) was never
+    /// offered; and the assessors are offered and allotted by the states and NIC sectors the agency set on them.
+    /// </summary>
+    [Fact]
+    public async Task Bronze_assessors_are_offered_and_assessors_are_limited_to_their_states_and_sectors()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = args => FakeSql.Sets(
+            [new { ZedId = "ZEDM000016", Certification = "Bronze", PUnitName = "Ferro Metals", UnitAddress = "Durg", SiteAssessorId = (string?)null,
+                   ReasonForRejection = (string?)null, PStateName = "CHHATTISGARH", TwoDigitActivity = "24", Activity = "Manufacturing" }],
+            [new { UserId = "ASR1", UserName = "Lead One" }],
+            [new { UserId = "ZEDAS3658", UserName = "Assessor 2" }, new { UserId = "ASR1", UserName = "Lead One" }]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorScope.ByRoleSql] = _ =>
+            [new { UserId = "ZEDAS3658", AssessmentModes = "Bronze=O", AssessorType = "BronzeAssessor" },
+             new { UserId = "ASR1", AssessmentModes = "Bronze=O;Silver=D,O", AssessorType = "Assessor" }];
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorScope.OfUserSql] = args => FakeSql.Arg(args, "UserId") == "ZEDAS3658"
+            ? [new { UserId = "ZEDAS3658", AssessmentModes = "Bronze=O", AssessorType = "BronzeAssessor" }]
+            : [new { UserId = "ASR1", AssessmentModes = "Bronze=O;Silver=D,O", AssessorType = "Assessor" }];
+        // The unit's Bronze case has an onsite visit (its own flow, migration 0117).
+        _host.Sql.Queries[Zed.Portal.Features.CertLevels.CaseFlows.ReadSql] = _ => [new { AssessmentFlow = "DesktopOnsite" }];
+        // ASR1 covers Karnataka only; Assessor 2 has no states set (every one) and sector 24.
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorAreas.Sql] = _ =>
+            [new { UserId = "ASR1", Kind = "S", Value = "KARNATAKA" }, new { UserId = "ZEDAS3658", Kind = "N", Value = "24" }];
+
+        var client = await SignIn("AGENCY1");
+        var body = await client.GetFromJsonAsync<JsonElement>("/api/staff/site-assessment/allotments");
+        var assessors = body.GetProperty("assessors").EnumerateArray().ToList();
+        Assert.Equal(["ASR1", "ZEDAS3658"], assessors.Select(a => a.GetProperty("userId").GetString()));   // once each
+        Assert.Equal(["KARNATAKA"], assessors[0].GetProperty("states").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(["24"], assessors[1].GetProperty("nicSectors").EnumerateArray().Select(s => s.GetString()));
+        var unit = Assert.Single(body.GetProperty("units").EnumerateArray());
+        Assert.Equal("CHHATTISGARH", unit.GetProperty("PlantState").GetString());
+        Assert.Equal("24", unit.GetProperty("NicSector").GetString());
+
+        var outside = await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", Allotment("ZEDM000016", "Bronze", "ASR1", null));
+        Assert.Equal(HttpStatusCode.BadRequest, outside.StatusCode);
+        Assert.Equal("ASR1 does not cover CHHATTISGARH. The agency can add the state on the assessor's page.", await outside.ProblemTitle());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA"));
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/staff/site-assessment/allotments", Allotment("ZEDM000016", "Bronze", "ZEDAS3658", null))).StatusCode);
+        Assert.Equal("ZEDAS3658", FakeSql.Arg(Assert.Single(CallsTo("SP_ASSESSMENT_ACCEPT_UNIT_FOR_SA")), "SiteAssessorId"));
+    }
+
+    [Fact]
+    public void An_assessor_covers_a_unit_by_its_states_and_sectors()
+    {
+        var areas = new Zed.Portal.Features.Staff.Users.AssessorAreas.Areas(["Karnataka"], ["24", "25"]);
+        Assert.True(Zed.Portal.Features.Staff.Users.AssessorAreas.Covers(areas, " KARNATAKA ", "24"));
+        Assert.False(Zed.Portal.Features.Staff.Users.AssessorAreas.Covers(areas, "Goa", "24"));
+        Assert.False(Zed.Portal.Features.Staff.Users.AssessorAreas.Covers(areas, "Karnataka", "10"));
+        Assert.True(Zed.Portal.Features.Staff.Users.AssessorAreas.Covers(Zed.Portal.Features.Staff.Users.AssessorAreas.Areas.None, "Goa", "10"));
+        Assert.True(Zed.Portal.Features.Staff.Users.AssessorAreas.Covers(areas, null, null));   // the unit's not known: no limit
+        Assert.Equal("24", Zed.Portal.Features.Staff.Users.AssessorAreas.UnitSector(" 24 - Manufacture of basic metals"));
+    }
+
     [Fact]
     public async Task Assessor_list_is_scoped_to_the_signed_in_assessor()
     {

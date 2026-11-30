@@ -18,6 +18,9 @@ export interface Assessor {
   sectorActivity?: string | null;
   /** 2026-11-14: the levels and modes the assessor may do (absent = not limited, e.g. surveillance). */
   assessments?: { level: string; modes: string[] }[] | null;
+  /** 2026-11-30: the assessor's applicable states and NIC sectors (2 digits); empty = every one. */
+  states?: string[] | null;
+  nicSectors?: string[] | null;
 }
 
 export interface AllotmentsResponse {

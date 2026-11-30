@@ -1,6 +1,5 @@
 using Zed.Core.Data;
 using Zed.Portal.Features.Msme;
-using Zed.Portal.Features.Staff.Monitoring;
 using Zed.Portal.Features.Staff.MsmeProfile;
 
 namespace Zed.Main.Api.Tests;
@@ -41,11 +40,10 @@ public sealed class RowMappingDbTests
     }
 
     [Fact]
-    public async Task The_cases_waiting_at_their_agency_map()
+    public async Task The_assessors_states_and_sectors_map()
     {
         if (Db() is not { } db) return;
-        await db.QuerySqlAsync<MonitoringController.AwaitingRow>(MonitoringController.AwaitingAgencySql, new { Levels = new[] { "Bronze", "Silver", "Gold", "ZEDX" } });
-        await db.QuerySqlAsync<MonitoringInsights.Fact>(MonitoringInsights.FactsSql(Zed.Core.Http.PortalSystem.Main),
-            new { Levels = new[] { "Bronze", "Silver", "Gold", "ZEDX" }, AgencyId = (string?)null });
+        var ids = (await db.QuerySqlAsync<IdRow>("SELECT TOP (50) UserId AS ZedId FROM dbo.Users WHERE RoleId = 3;")).Select(r => r.ZedId!.Trim()).ToList();
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.AssessorAreas.Row>(Zed.Portal.Features.Staff.Users.AssessorAreas.Sql, new { Ids = ids });
     }
 }

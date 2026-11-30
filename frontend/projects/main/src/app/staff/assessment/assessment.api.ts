@@ -22,6 +22,9 @@ export interface Person {
   poMessage?: string | null;
   /** The PO's cases left; null without a PO (no limit). */
   poLeft?: number | null;
+  /** 2026-11-30: an assessor's applicable states and NIC sectors (2 digits); empty = every one. */
+  states?: string[] | null;
+  nicSectors?: string[] | null;
 }
 
 /** Whether a person with this sector type may assess a unit of this category (as the server checks). */

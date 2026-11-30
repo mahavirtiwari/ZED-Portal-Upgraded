@@ -53,16 +53,25 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         var types = await Users.UserSectorActivity.SectorTypesAsync(db, log, ct);
         var rows = Pick(sets[0], [.. ListFields, .. extra]);
         foreach (var (row, raw) in rows.Zip(sets[0]))
+        {
             row["SectorCategory"] = Users.UserSectorActivity.UnitCategory(raw.Text("Activity"), raw.Text("TwoDigitActivity"), types);
+            // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).
+            row["PlantState"] = raw.Text("PStateName").Trim();
+            row["NicSector"] = Users.AssessorAreas.UnitSector(raw.Text("TwoDigitActivity"));
+        }
         var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
         List<Person> WithActivity(List<Person> people) => people.Select(p => p with { SectorActivity = activities.GetValueOrDefault(p.UserId) }).ToList();
         if (Surveillance) return new DaAllotmentResponse(rows, WithActivity(People(sets[1])), WithActivity(People(sets[1])));
         // 2026-11-14: one kind of assessor. Both lists hold all the agency's assessors with their levels and modes; the page
         // offers, for each unit, those ticked for its level at the desktop.
         var scopes = await Users.AssessorScope.ByRoleAsync(db, log, ct);
-        var all = WithActivity(AllAssessors(sets)).Select(p => p with
+        var people = AllAssessors(sets);
+        var areas = await Users.AssessorAreas.OfAsync(db, people.Select(p => p.UserId), log, ct);
+        var all = WithActivity(people).Select(p => p with
         {
             Assessments = scopes.TryGetValue(p.UserId, out var s) ? Users.AssessorScope.Items(s) : [],
+            States = areas.GetValueOrDefault(p.UserId)?.States ?? [],
+            NicSectors = areas.GetValueOrDefault(p.UserId)?.NicSectors ?? [],
         }).ToList();
         return new DaAllotmentResponse(rows, all, all);
     }
@@ -98,6 +107,10 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         var activity = await Users.UserSectorActivity.OfUserAsync(db, assessor.UserId, log, ct);
         if (!Users.UserSectorActivity.Serves(activity, category))
             return this.Problem400($"This assessor assesses {activity} units only; the unit is {category}.");
+        // 2026-11-30: the assessor must cover the unit's plant state and NIC sector (none listed: every one). Main only.
+        if (!Surveillance && Users.AssessorAreas.Refusal(assessor.UserName, await Users.AssessorAreas.OfUserAsync(db, assessor.UserId, log, ct),
+                row.Text("PStateName"), Users.AssessorAreas.UnitSector(row.Text("TwoDigitActivity"))) is { } outside)
+            return this.Problem400(outside);
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA",
             new { ZedId = req.ZedId, Certification = level, DesktopAssessorId = assessor.UserId }, ct);

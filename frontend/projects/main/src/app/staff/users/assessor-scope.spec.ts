@@ -1,4 +1,6 @@
-import { mayAssess, scopeChips } from './assessor-scope';
+import { coversUnit, mayAssess, scopeChips } from './assessor-scope';
+import { siteAssessorsFor } from '../site-assessment/sa-allot-actions';
+import { assessorsForUnit } from '../assessment/da-allot-actions';
 import { typeOfTicks } from './assessor-form';
 import { levelFlowsFor } from '../settings/certification-levels';
 
@@ -23,5 +25,20 @@ describe('assessor levels and modes (2026-11-14)', () => {
     expect(levelFlowsFor('Bronze', ['Desktop', 'DesktopOnsite'])).toEqual(['Desktop', 'DesktopOnsite']);
     expect(levelFlowsFor('Gold', ['Desktop', 'DesktopOnsite'])).toEqual(['Desktop', 'DesktopOnsite']);
     expect(levelFlowsFor('PLATINUM', ['Desktop', 'DesktopOnsite'])).toEqual(['Desktop', 'DesktopOnsite']);
+  });
+
+  // 2026-11-30 (the owner): assessors by the states and NIC sectors the agency set on them, as the agencies.
+  it('offers an assessor only for the units in its states and NIC sectors', () => {
+    const unit = { Certification: 'Bronze', PlantState: 'CHHATTISGARH', NicSector: '24', AssessmentMode: 'Onsite' };
+    const ticks = [{ level: 'Bronze', modes: ['Desktop', 'Onsite'] }];
+    const karnataka = { userId: 'A1', userName: 'One', assessments: ticks, states: ['KARNATAKA'], nicSectors: [] };
+    const everywhere = { userId: 'A2', userName: 'Two', assessments: ticks, states: [], nicSectors: ['24'] };
+    const otherSector = { userId: 'A3', userName: 'Three', assessments: ticks, states: ['Chhattisgarh'], nicSectors: ['10'] };
+    expect(coversUnit(karnataka, unit)).toBe(false);
+    expect(coversUnit(everywhere, unit)).toBe(true);
+    expect(coversUnit(otherSector, unit)).toBe(false);
+    expect(coversUnit(karnataka, { Certification: 'Bronze' })).toBe(true);   // the unit's not known: no limit
+    expect(siteAssessorsFor(unit, [karnataka, everywhere, otherSector], false).map((a) => a.userId)).toEqual(['A2']);
+    expect(assessorsForUnit(unit, [], [karnataka, everywhere, otherSector]).map((a) => a.userId)).toEqual(['A2']);
   });
 });

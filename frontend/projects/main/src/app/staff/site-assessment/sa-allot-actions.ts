@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AllotRequest, Assessor, ONSITE, REMOTE, Row, SITE_SYSTEM, isWebLink, todayIso } from './site-assessment.api';
-import { mayAssess } from '../users/assessor-scope';
+import { coversUnit, mayAssess } from '../users/assessor-scope';
 import { ConfirmAsk } from '../confirm-dialog';
 import type { RejectionReason } from '../assessment/assessment.api';
 import { REJECT_REMARKS_MAX } from '../assessment/da-allot-actions';
@@ -36,7 +36,9 @@ export function siteAssessorsFor(unit: Row, assessors: Assessor[], surveillance:
   const level = str(unit['Certification']);
   return assessors.filter((a) => (!category || !a.sectorActivity || a.sectorActivity === 'Both' || a.sectorActivity === category)
     // A meeting-link surveillance keeps today's list (no mode to tick for it).
-    && (surveillance && !siteOnsiteVisit(unit, surveillance) ? true : mayAssess(a, level, siteRemoteUnit(unit, surveillance) ? 'Remote' : 'Onsite')));
+    && (surveillance && !siteOnsiteVisit(unit, surveillance) ? true : mayAssess(a, level, siteRemoteUnit(unit, surveillance) ? 'Remote' : 'Onsite'))
+    // 2026-11-30: and who cover the unit's plant state and NIC sector (main sends them).
+    && coversUnit(a, unit));
 }
 
 /**

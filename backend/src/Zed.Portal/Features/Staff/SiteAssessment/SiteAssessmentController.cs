@@ -78,7 +78,10 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
 
     /// <param name="SectorActivity">V4: Manufacturing, Services or Both (null: not set, no limit).</param>
     /// <param name="Assessments">2026-11-14: the levels and modes the assessor may do (<see cref="Users.AssessorScope"/>).</param>
-    public sealed record Assessor(string UserId, string UserName, string? SectorActivity = null, IReadOnlyList<Users.AssessorScope.Item>? Assessments = null);
+    /// <param name="States">2026-11-30: the assessor's applicable states (none = every one, <see cref="Users.AssessorAreas"/>).</param>
+    /// <param name="NicSectors">2026-11-30: the assessor's NIC sectors, 2-digit codes (none = every one).</param>
+    public sealed record Assessor(string UserId, string UserName, string? SectorActivity = null, IReadOnlyList<Users.AssessorScope.Item>? Assessments = null,
+        IReadOnlyList<string>? States = null, IReadOnlyList<string>? NicSectors = null);
 
     public sealed record AllotmentsResponse(IReadOnlyList<Dictionary<string, object?>> Units, IReadOnlyList<Assessor> Assessors);
 
@@ -99,24 +102,35 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             var types = await Users.UserSectorActivity.SectorTypesAsync(db, log, ct);
             var rows = Pick(sets[0], AllotmentFields);
             foreach (var (row, raw) in rows.Zip(sets[0]))
+            {
                 row["SectorCategory"] = Users.UserSectorActivity.UnitCategory(raw.Text("Activity"), raw.Text("TwoDigitActivity"), types);
+                // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).
+                row["PlantState"] = raw.Text("PStateName").Trim();
+                row["NicSector"] = Users.AssessorAreas.UnitSector(raw.Text("TwoDigitActivity"));
+            }
             var activities = await Users.UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
             // 2026-11-14: each assessor's levels and modes; the page offers, for each unit, those ticked for its level onsite.
             var scopes = await Users.AssessorScope.ByRoleAsync(db, log, ct);
-            // 2026-11-14: each unit's mode from its level's flow (Remote / Onsite) and, for a remote one, its saved link.
-            var flows = await Users.AssessorScope.FlowsAsync(db, log, ct);
             var links = await MeetingLinksAsync(rows, ct);
             foreach (var row in rows)
             {
                 var level = row.Text("Certification").Trim();
-                var isRemote = IsRemoteFlow(flows.GetValueOrDefault(level) ?? CertLevels.LevelFlows.DesktopOnsite);
+                // 2026-11-14: each unit's mode (Remote / Onsite) and, for a remote one, its saved link. 2026-11-30: by the case's own
+                // flow (migration 0117), as the allotment checks it; the level's flow only for a case without one.
+                var isRemote = IsRemoteFlow(await CertLevels.CaseFlows.FlowAsync(db, row.Text("ZedId").Trim(), level, log, ct));
                 row["AssessmentMode"] = isRemote ? "Remote" : "Onsite";
                 if (isRemote && links.TryGetValue(UnitKey(row.Text("ZedId"), level), out var link)) row["MeetingLink"] = link;
             }
-            return new AllotmentsResponse(rows, Assessors(sets).Select(a => a with
+            // 2026-11-30 (zedv3: an assessor ticked for Bronze onsite only was not offered): all the agency's assessors, the old
+            // Assessor and Bronze Assessor lists together (only Bronze ticked makes a Bronze Assessor); the ticks decide.
+            var all = AllAssessors(sets);
+            var areas = await Users.AssessorAreas.OfAsync(db, all.Select(a => a.UserId), log, ct);
+            return new AllotmentsResponse(rows, all.Select(a => a with
             {
                 SectorActivity = activities.GetValueOrDefault(a.UserId),
                 Assessments = scopes.TryGetValue(a.UserId, out var s) ? Users.AssessorScope.Items(s) : [],
+                States = areas.GetValueOrDefault(a.UserId)?.States ?? [],
+                NicSectors = areas.GetValueOrDefault(a.UserId)?.NicSectors ?? [],
             }).ToList());
         }
 
@@ -221,7 +235,8 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         if (unit.Text("SiteAssessorId").Length == 0 && unit.Text("ReasonForRejection").Length > 0)
             return this.Problem400("This unit cannot be allotted.");
 
-        var assessors = Assessors(sets);
+        // Main: the old two lists together (2026-11-30); Surveillance: its one list.
+        var assessors = Surveillance ? Assessors(sets) : AllAssessors(sets);
         if (!assessors.Any(a => string.Equals(a.UserId, lead, StringComparison.OrdinalIgnoreCase)) ||
             (co is not null && !assessors.Any(a => string.Equals(a.UserId, co, StringComparison.OrdinalIgnoreCase))))
             return this.Problem400("Please select an assessor of your agency.");
@@ -244,6 +259,10 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
                 if (!Users.AssessorScope.Has(await Users.AssessorScope.OfUserAsync(db, id!, log, ct), certification!,
                         remote ? Users.AssessorScope.RemoteMode : Users.AssessorScope.OnsiteMode))
                     return this.Problem400($"{id} is not ticked for {Zed.Core.Data.LevelRegistry.NameOf(certification)} {(remote ? "remote" : "onsite")} assessment. The agency can tick it on the assessor's page.");
+                // 2026-11-30: the assessor must cover the unit's plant state and NIC sector (none listed: every one).
+                if (Users.AssessorAreas.Refusal(id!, await Users.AssessorAreas.OfUserAsync(db, id!, log, ct), unit.Text("PStateName"),
+                        Users.AssessorAreas.UnitSector(unit.Text("TwoDigitActivity"))) is { } outside)
+                    return this.Problem400(outside);
             }
         }
 
@@ -411,4 +430,12 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
     /// <summary>Second result set: the agency's active site assessors (Users.CreatedBy = agency).</summary>
     private static List<Assessor> Assessors(ResultSets sets) =>
         sets[1].Select(r => new Assessor(r.Text("UserId"), r.Text("UserName"))).Where(a => a.UserId.Length > 0).ToList();
+
+    /// <summary>
+    /// Main: the second and third result sets together (the old Assessors and Bronze Assessors, with the site permission), once
+    /// each. 2026-11-30: an assessor ticked for Bronze only is a Bronze Assessor and was in the third set only, never offered.
+    /// </summary>
+    private static List<Assessor> AllAssessors(ResultSets sets) =>
+        sets[1].Concat(sets.Count > 2 ? sets[2] : []).Select(r => new Assessor(r.Text("UserId"), r.Text("UserName")))
+            .Where(a => a.UserId.Length > 0).GroupBy(a => a.UserId, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
 }
