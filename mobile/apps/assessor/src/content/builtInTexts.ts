@@ -11,6 +11,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.siteTour.missingSection": "\"{{Section}}\" ({{Captured}} of {{Required}} photos)",
   // Login: two days before the site assessment (Main)
   "app.assessor.login.windowNote": "You can only login 2 days prior to your allocated Site Assessment date",
+  // Opening meeting: remarks not entered (Main)
+  "app.assessor.meeting.noRemarks": "Please enter the opening meeting remarks",
+  // Opening meeting: no participant from the unit (Main)
+  "app.assessor.meeting.noUnitParticipant": "Please add at least one participant from the unit (besides the assessors)",
   // Bronze surveillance: Home and list: section heading (Main)
   "app.assessor.bronze.home.title": "Bronze Surveillance",
   // Bronze surveillance: Home and list: section note (Main)

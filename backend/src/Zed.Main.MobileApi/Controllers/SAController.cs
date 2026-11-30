@@ -715,8 +715,11 @@ public sealed partial class SAController(
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (st.OpenMeetingSubmitted) return Fail(OpenSubmitted + request.zedId);
+        // 2026-11-30: photo, remarks and a participant from the unit; the assessors always among the participants (SAController.OpenMeeting.cs).
+        var assessors = await MeetingAssessorsAsync(request.zedId!, request.certificationType!, ct);
+        if (CheckOpenMeeting(request, assessors, out var attended) is { } incomplete) return Fail(incomplete);
 
-        var participants = Participants(request.startParticipants);
+        var participants = Participants(attended);
         var photos = await SaveMeetingPhotosAsync(request, ct);
         return LegacyJson(await SaveMeetingAsync(request, participants, photos, "Open Meeting", request.inputComment, ct));
     });

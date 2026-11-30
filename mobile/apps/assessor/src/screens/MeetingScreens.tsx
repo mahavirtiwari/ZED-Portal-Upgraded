@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, type Coordinates } from '@zed/shared';
+import { htmlToPlain, isNetworkAvailable, isNetworkError, isSuccess, useAppText, useBrandTheme, useNavigation, useRoute, useUi, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { randomUuid } from '../util/uuid';
 import {
@@ -15,6 +15,9 @@ import { FAILED_TO_SUBMIT, newPhotoInformation, SAVED_LOCALLY, type Participant,
 import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
 
 const COMMENT_MAX = 500;
+
+/** A participant's name compared case- and spacing-blind (the assessor rows). */
+export const nameKey = (name: string | null | undefined) => (name ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 
 // ------------------------------------------------------------------ building blocks of the on-site screens (also used by Attendance and Final Comments)
 
@@ -201,11 +204,27 @@ export function MeetingScreen() {
   const request = useRef<SubmitAssessmentRequest>((params.fromSiteImages ? meetingDraft(app) : null) ?? newAssessmentRequest(app)).current;
   const [photo, setPhoto] = useState<PhotoInformation>(() => newPhotoInformation(randomUuid));
   const [coords, setCoords] = useState<Coordinates | null>(null);
+  // 2026-11-30 (the product owner): the assessors are always participants and cannot be deleted; the opening meeting needs a
+  // participant from the unit and its remarks (SA/SubmitStartAssessment refuses it otherwise).
+  const assessorRows = useMemo<Participant[]>(
+    () =>
+      (d.assessors ?? [])
+        .filter(a => a && (a.assessorName ?? '').trim())
+        .map(a => ({ name: a.assessorName, designation: a.userType === '1' ? 'Lead Assessor' : 'Assessor' })),
+    [d.assessors],
+  );
+  const assessorKeys = useMemo(() => new Set(assessorRows.map(a => nameKey(a.name))), [assessorRows]);
+  const isAssessor = (p: Participant) => assessorKeys.has(nameKey(p.name));
   const [participants, setParticipants] = useState<Participant[]>(() => {
-    if (isClose && d.openMeetingParticipants?.length) return d.openMeetingParticipants.map(p => ({ name: p.name, designation: p.designation }));
-    return (d.assessors ?? []).filter(Boolean).map(a => ({ name: a.assessorName, designation: a.userType === '1' ? 'Lead Assessor' : 'Assessor' }));
+    if (!isClose || !d.openMeetingParticipants?.length) return assessorRows;
+    const opening = d.openMeetingParticipants.map(p => ({ name: p.name, designation: p.designation }));
+    // Closing: the opening meeting's people, with any assessor missing from it put back in front.
+    return [...assessorRows.filter(a => !opening.some(p => nameKey(p.name) === nameKey(a.name))), ...opening];
   });
   const [comment, setComment] = useState('');
+  const noRemarks = useAppText('app.assessor.meeting.noRemarks');
+  const noUnitParticipant = useAppText('app.assessor.meeting.noUnitParticipant');
+  const unitPresent = participants.some(p => !isAssessor(p));
   // showAlert of this screen also leaves it (for the offline message and a mocked location alike).
   const leave = (message: string) => ui.alert(null, message, [{ text: 'OK', onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
   const { capture } = useInlineCapture({ onConnectionFailure: leave });
@@ -261,6 +280,14 @@ export function MeetingScreen() {
     }
     if (participants.length === 0) {
       ui.toast('Please enter at least one Participant details');
+      return false;
+    }
+    if (!isClose && !comment.trim()) {
+      ui.toast(htmlToPlain(noRemarks?.html ?? '').trim() || 'Please enter the opening meeting remarks');
+      return false;
+    }
+    if (!isClose && !unitPresent) {
+      ui.toast(htmlToPlain(noUnitParticipant?.html ?? '').trim() || 'Please add at least one participant from the unit (besides the assessors)');
       return false;
     }
     if (isClose) {
@@ -353,15 +380,17 @@ export function MeetingScreen() {
                   </Text>
                   <Text style={z.sub}>{p.designation}</Text>
                 </View>
-                <Pressable
-                  onPress={() => deleteParticipant(i)}
-                  hitSlop={8}
-                  style={[styles.deleteTouch, isClose && { backgroundColor: C.dangerBg }]}
-                  accessibilityLabel="Delete participant"
-                  testID={`participant-${i}-delete`}
-                >
-                  <ZIcon name="close" size={16} color={isClose ? C.danger : C.tMuted} />
-                </Pressable>
+                {isAssessor(p) ? null : (
+                  <Pressable
+                    onPress={() => deleteParticipant(i)}
+                    hitSlop={8}
+                    style={[styles.deleteTouch, isClose && { backgroundColor: C.dangerBg }]}
+                    accessibilityLabel="Delete participant"
+                    testID={`participant-${i}-delete`}
+                  >
+                    <ZIcon name="close" size={16} color={isClose ? C.danger : C.tMuted} />
+                  </Pressable>
+                )}
               </View>
             ))
           )}
@@ -397,7 +426,7 @@ export function MeetingScreen() {
             <Field value={comment} onChangeText={setComment} multiline maxLength={COMMENT_MAX} autoCapitalize="sentences" placeholder="Add meeting remarks" testID="meeting-comment" />
           </View>
         ) : null}
-        <SubmitButton title={isClose ? 'Proceed' : 'Submit'} ready={captured && participants.length > 0} onPress={onSubmit} style={{ marginTop: 8 }} testID="meeting-submit" />
+        <SubmitButton title={isClose ? 'Proceed' : 'Submit'} ready={captured && participants.length > 0 && (isClose || (unitPresent && !!comment.trim()))} onPress={onSubmit} style={{ marginTop: 8 }} testID="meeting-submit" />
       </ZScroll>
     </Page>
   );

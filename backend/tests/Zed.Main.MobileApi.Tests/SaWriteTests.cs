@@ -464,6 +464,37 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal("", AssessorTestHost.Tvp(args, "ParticipantsList")!.Rows[0]["Designation"]);
     }
 
+    /// <summary>
+    /// 2026-11-30 (the product owner): no opening meeting without its photo, its remarks and a participant from the unit; the
+    /// assessors are always participants (added when left out).
+    /// </summary>
+    [Fact]
+    public async Task Open_meeting_needs_photo_remarks_and_a_unit_participant_and_keeps_the_assessors()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        _t.Fake.Queries[SAController.MeetingAssessorsSql] = _ => [new { SiteAssessorId = Lead, LeadName = "Ravi Kumar", CoAssessorId = Co, CoName = "Asha Rao" }];
+        object Request(string? comment = "start", bool photo = true, params string[] names) => new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = comment,
+            assessmentPhotos = photo ? new[] { Photo("m1", "Opening Meeting Photo") } : [],
+            startParticipants = names.Select(n => new { name = n, designation = "Manager" }).ToArray(),
+        };
+
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(photo: false, names: ["Unit Head"])), SAController.OpenMeetingNoPhoto);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(comment: "  ", names: ["Unit Head"])), SAController.OpenMeetingNoRemarks);
+        // Only the assessors (any case or spacing of their names) is not enough.
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(names: ["Ravi Kumar", " asha  rao "])), SAController.OpenMeetingNoUnitParticipant);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request()), SAController.OpenMeetingNoUnitParticipant);
+        Assert.DoesNotContain(_t.Fake.Calls, c => c.Name == "SP_SA_APP_INSERT_OPEN_MEETING");
+        Assert.Empty(_t.AllFiles());
+
+        // The co-assessor was deleted in the app: put back, in front of the unit's people.
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", Request(names: ["Ravi Kumar", "Unit Head"])));
+        var list = AssessorTestHost.Tvp(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "ParticipantsList")!;
+        Assert.Equal(["Asha Rao", "Ravi Kumar", "Unit Head"], list.Rows.Cast<System.Data.DataRow>().Select(r => (string)r["Name"]));
+        Assert.Equal("Assessor", list.Rows[0]["Designation"]);
+    }
+
     /// <summary>2026-11-21 (the product owner): one onsite assessment at a time; another one's days covering today block the start.</summary>
     [Fact]
     public async Task Starting_is_refused_while_another_onsite_assessment_covers_today()
@@ -497,6 +528,7 @@ public sealed class SaWriteTests : IDisposable
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", new
         {
             saId = Lead, zedId = Zed, certificationType = "Silver", assessmentPhotos = new[] { Photo("m1", "..\\..\\..\\x") },
+            inputComment = "start", startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
         }), "Invalid Data.");
         AssertNotAllotted(await _t.Json("/SA/SubmitStartAssessment", new { saId = Other, zedId = Zed, certificationType = "Silver" }),
             "SP_SA_APP_INSERT_OPEN_MEETING");

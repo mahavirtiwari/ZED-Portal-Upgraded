@@ -45,6 +45,7 @@ public sealed class SurveillanceSaTests : IDisposable
         {
             userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = "start",
             assessmentPhotos = new[] { new { photoId = "m1", name = "Opening Meeting Photo", photo = AssessorTestHost.JpegBase64, timeStamp = "t" } },
+            startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
         });
         Assert.Equal("1", e.GetProperty("status").GetString());
         Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "Opening Meeting Photo.jpg")));
@@ -98,8 +99,9 @@ public sealed class SurveillanceMainHostTests : IDisposable
         t.Fake.Procs["SP_SA_APP_CHECK_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = false }]);
         var e = await t.Json("/SA/SubmitStartAssessment", new
         {
-            userType = 1, saId = "ZEDAS0001", zedId = "ZEDMSME000001", certificationType = "Silver",
+            userType = 1, saId = "ZEDAS0001", zedId = "ZEDMSME000001", certificationType = "Silver", inputComment = "start",
             assessmentPhotos = new[] { new { photoId = "m1", name = "Opening Meeting Photo", photo = AssessorTestHost.JpegBase64 } },
+            startParticipants = new[] { new { name = "Unit Head", designation = "Manager" } },
         });
         Assert.Equal("1", e.GetProperty("status").GetString());
         Assert.True(File.Exists(t.FileUnderRoot("SaPhotos", "ZEDMSME000001", "Silver", "Opening Meeting Photo_m1.jpg")));

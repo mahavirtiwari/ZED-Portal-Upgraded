@@ -393,6 +393,11 @@ public static partial class ContentCatalogue
             "\"{{Section}}\" ({{Captured}} of {{Required}} photos)", "Section", "Captured", "Required"),
         App("app.assessor.login.windowNote", "Login: two days before the site assessment", AssessorApp, Main,
             "You can only login 2 days prior to your allocated Site Assessment date"),
+        // 2026-11-30: the opening meeting needs its remarks and a participant from the unit (the assessors are added and locked).
+        App("app.assessor.meeting.noRemarks", "Opening meeting: remarks not entered", AssessorApp, Main,
+            "Please enter the opening meeting remarks"),
+        App("app.assessor.meeting.noUnitParticipant", "Opening meeting: no participant from the unit", AssessorApp, Main,
+            "Please add at least one participant from the unit (besides the assessors)"),
 
         // Assessor app: Bronze surveillance (2026-11-21: the retired ZED Surveillance app's steps in ZED SA; the steps themselves
         // keep the app.msme.* texts above, from the surveillance host)
