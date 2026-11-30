@@ -52,6 +52,37 @@ describe('RegisteredMsmePage', () => {
     sessionStorage.removeItem('zed.adminPortal');
   });
 
+  it('reloads the list from the page head Refresh with the same search and page (2026-12-01)', async () => {
+    await render(10);
+    const input = el.querySelector('#search') as HTMLInputElement;
+    input.value = 'Acme';
+    input.dispatchEvent(new Event('input'));
+    (el.querySelector('#searchBy') as HTMLSelectElement).value = 'Unit Name';
+    el.querySelector('#searchBy')!.dispatchEvent(new Event('change'));
+    await settle();
+    (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme').flush({ rows: [row], totalCounts: 31, pageNo: 1, pageSize: 10 });
+    await settle();
+    (el.querySelector('.zed-pager button[aria-label="Page 2"]') as HTMLButtonElement).click();
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme').flush({ rows: [row], totalCounts: 31, pageNo: 2, pageSize: 10 });
+    await settle();
+
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    expect(refresh.querySelector('zed-dash-icon')).not.toBeNull();
+    refresh.click();
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme');
+    expect(req.request.params.get('searchBy')).toBe('Unit Name');
+    expect(req.request.params.get('search')).toBe('Acme');
+    expect(req.request.params.get('pageNo')).toBe('2');
+    req.flush({ rows: [{ ...row, PUnitName: 'Acme Renamed' }], totalCounts: 31, pageNo: 2, pageSize: 10 });
+    await settle();
+    expect(el.textContent).toContain('Acme Renamed');
+  });
+
   it('shows QC users the list and current-portal links but no admin column or actions', async () => {
     await render(17);
     expect(el.textContent).toContain('Acme');

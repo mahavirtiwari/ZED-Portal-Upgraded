@@ -17,6 +17,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 /**
  * Registered MSMEs. Port of Views/Dashboard/RegisteredMsme.cshtml (paged by the procedure). SuperAdmin also
@@ -26,7 +27,7 @@ import { staffCrumbs } from '../staff-crumbs';
 @Component({
   selector: 'zed-staff-registered-msme',
   providers: [dashboardSystemProvider(['registered-msme'])],
-  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, TextPipe],
+  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   templateUrl: './registered-msme.html',
   styles: `

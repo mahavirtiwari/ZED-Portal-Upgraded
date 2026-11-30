@@ -1,7 +1,12 @@
 <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
 <zed-dashboard-portal-switch [screens]="['history']" />
 <!-- 2026-11-17 (the user's staff design 13): the search, then the unit's header, its timeline and the summary beside it. -->
-<zed-page-head [crumbs]="crumbs()" [title]="heading()" [subtitle]="'The certification journey of a unit, event by event, across the portals.' | t: 'staff.history.sub'" />
+<zed-page-head [crumbs]="crumbs()" [title]="heading()" [subtitle]="'The certification journey of a unit, event by event, across the portals.' | t: 'staff.history.sub'">
+  <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the unit shown, its history again. -->
+  @if (searched()) {
+    <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.history.refreshButton' }}</button>
+  }
+</zed-page-head>
 
 <form class="hs-card hs-search" (ngSubmit)="search()" role="search">
   <div class="hs-box">

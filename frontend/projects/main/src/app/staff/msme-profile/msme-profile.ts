@@ -9,6 +9,7 @@ import { EditHistoryTable } from '../../msme/edit-history/edit-history';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { dashboardSetting } from '../admin-portal';
 import { PageHead } from '../../msme/shared/page-head';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
 import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress, joinAddress } from '../address';
@@ -139,7 +140,7 @@ export const PROFILE_SECTIONS: InfoSection[] = [
  */
 @Component({
   selector: 'zed-staff-msme-profile',
-  imports: [FormsModule, RouterLink, EditHistoryTable, SamePanUnits, PageHead, TextPipe],
+  imports: [FormsModule, RouterLink, EditHistoryTable, SamePanUnits, PageHead, DashIcon, TextPipe],
   templateUrl: './msme-profile.html',
   styleUrl: './msme-profile.css',
 })
@@ -215,6 +216,13 @@ export class StaffMsmeProfilePage {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** The Refresh button: the profile read again. */
+  protected refresh(): void {
+    this.loading.set(true);
+    this.error.set('');
+    void this.load();
   }
 
   private get url(): string {

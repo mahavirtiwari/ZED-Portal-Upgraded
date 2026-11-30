@@ -70,6 +70,26 @@ describe('incentive pages', () => {
     expect(el.textContent).toContain('No incentive has been reported for the units yet.');
   });
 
+  it('reloads the API incentives from the page head Refresh with the filters applied (2026-12-01)', async () => {
+    await create(IncentiveSubmissionsPage);
+    http.expectOne((r) => r.url === '/api/staff/schemes/incentives/submissions').flush([]);
+    await settle();
+    const state = el.querySelector('#incState') as HTMLSelectElement;
+    state.value = '9';
+    state.dispatchEvent(new Event('change'));
+    await settle();
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    expect(refresh.querySelector('zed-dash-icon')).not.toBeNull();
+    refresh.click();
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/schemes/incentives/submissions');
+    expect(req.request.params.get('state')).toBe('9');
+    req.flush([{ PUnitName: 'Acme', PStateName: 'UP', UdyamNo: 'UDYAM-UP-29-0003915', DisbursedDate: '2026-01-05T00:00:00', DisbursedAmount: 1000 }]);
+    await settle();
+    expect(el.querySelector('tbody')!.textContent).toContain('Acme');
+  });
+
   const typeIn = (id: string, value: string) => {
     const input = el.querySelector(`#${id}`) as HTMLInputElement;
     input.value = value;

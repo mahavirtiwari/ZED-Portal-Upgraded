@@ -82,4 +82,17 @@ describe('StaffRoleDocumentsPage', () => {
     await settle(fixture);
     expect(el.textContent).toContain('No documents have been shared with you yet.');
   });
+  it('reads the documents again from the page head Refresh, keeping the search (2026-12-01)', async () => {
+    const { fixture, http, el } = await render();
+    http.expectOne('/api/staff/documents').flush(docs.slice(0, 2));
+    await settle(fixture);
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    await settle(fixture);
+    http.expectOne('/api/staff/documents').flush(docs);
+    await settle(fixture);
+    expect(el.textContent).toContain('Scheme guidelines');
+    http.verify();
+  });
 });

@@ -2,7 +2,10 @@
 <zed-dashboard-portal-switch [screens]="['registered-msme']" />
 <!-- 2026-11-26 (the user: "Please enhance UI and design"): the staff list design (page head, count, filters card, list card). -->
 <zed-page-head [crumbs]="crumbs()" [title]="'Registered MSME' | t: 'staff.registeredMsme.title'"
-               [subtitle]="'Units registered on the portal with their certification level and status.' | t: 'staff.registeredMsme.sub'" />
+               [subtitle]="'Units registered on the portal with their certification level and status.' | t: 'staff.registeredMsme.sub'">
+  <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the list again, same filters, search and page. -->
+  <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.registeredMsme.refreshButton' }}</button>
+</zed-page-head>
 <zed-list-counts [counts]="counts()" class="rm-counts" />
 
 <form class="zed-card" (ngSubmit)="doSearch()">

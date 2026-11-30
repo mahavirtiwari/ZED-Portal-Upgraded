@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { DashboardPortalSwitchComponent } from './dashboard-portal-switch';
 import { PageHead } from '../msme/shared/page-head';
 import { staffCrumbs } from './staff-crumbs';
+import { DashIcon } from '../msme/dashboard/dash-icon';
 import { ChipFilter, FilterChip } from './chip-filter';
 import { TextPipe, t } from '../content/page-text';
 
@@ -40,11 +41,14 @@ const VIDEO_URL = /youtube\.com|youtu\.be|vimeo\.com|dailymotion\.com|\.(mp4|web
  */
 @Component({
   selector: 'zed-staff-role-documents',
-  imports: [FormsModule, DatePipe, DashboardPortalSwitchComponent, PageHead, ChipFilter, TextPipe],
+  imports: [FormsModule, DatePipe, DashboardPortalSwitchComponent, PageHead, ChipFilter, DashIcon, TextPipe],
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
     <zed-dashboard-portal-switch [screens]="['documents']" />
-    <zed-page-head [crumbs]="crumbs()" [title]="'Documents' | t: 'staff.documents.title'" [subtitle]="'Guidelines, documents and videos shared with you by the ZED team.' | t: 'staff.documents.sub'" />
+    <zed-page-head [crumbs]="crumbs()" [title]="'Documents' | t: 'staff.documents.title'" [subtitle]="'Guidelines, documents and videos shared with you by the ZED team.' | t: 'staff.documents.sub'">
+      <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the documents again, the search and type kept. -->
+      <button type="button" class="btn btn-ph refresh-link" [disabled]="reloading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.documents.refreshButton' }}</button>
+    </zed-page-head>
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
     }
@@ -160,19 +164,24 @@ export class StaffRoleDocumentsPage {
     return ext ? ext.toUpperCase() : t('staff.documents.badge.file', 'File');
   }
   protected readonly loaded = signal(false);
+  protected readonly reloading = signal(false);
   protected readonly error = signal('');
 
   constructor() {
     void this.load();
   }
 
-  private async load(): Promise<void> {
+  /** The documents (on open and from the Refresh button). */
+  protected async load(): Promise<void> {
+    this.reloading.set(true);
+    this.error.set('');
     try {
       this.documents.set(await firstValueFrom(this.http.get<StaffDocument[]>('/api/staff/documents')));
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loaded.set(true);
+      this.reloading.set(false);
     }
   }
 }

@@ -11,6 +11,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { formatCount } from './charts';
 
 /**
@@ -19,7 +20,7 @@ import { formatCount } from './charts';
  */
 @Component({
   selector: 'zed-staff-financial-support',
-  imports: [ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, TextPipe],
+  imports: [ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   providers: [dashboardSystemProvider(['financial-support'])],
   template: `
@@ -27,7 +28,10 @@ import { formatCount } from './charts';
     <zed-dashboard-portal-switch [screens]="['financial-support']" />
     <!-- 2026-11-26 (the user: "Please enhance UI and design"): the staff list design (page head, totals, filters card, list card). -->
     <zed-page-head [crumbs]="crumbs()" [title]="'Financial Support' | t: 'staff.financialSupport.title'"
-                   [subtitle]="handholding ? ('Handholding fee, amount paid by the unit and the financial support given, per paid milestone.' | t: 'staff.financialSupport.handholding.sub') : ('Certification fee, amount paid by the unit and the financial support given, per unit.' | t: 'staff.financialSupport.sub')" />
+                   [subtitle]="handholding ? ('Handholding fee, amount paid by the unit and the financial support given, per paid milestone.' | t: 'staff.financialSupport.handholding.sub') : ('Certification fee, amount paid by the unit and the financial support given, per unit.' | t: 'staff.financialSupport.sub')">
+      <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the list again, same filters, search and page. -->
+      <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.financialSupport.refreshButton' }}</button>
+    </zed-page-head>
     <zed-list-counts [counts]="counts()" class="fs-counts" />
     <div class="zed-card">
       <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
@@ -122,11 +126,13 @@ export class FinancialSupportPage {
     void this.load();
   }
 
-  protected async load(): Promise<void> {
+  /** keepPage: the Refresh button (2026-12-01), which keeps the search and the page shown. */
+  protected async load(keepPage = false): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.pager.set(await firstValueFrom(this.handholding ? this.api.financialSupportHandholding(this.filter()) : this.api.financialSupport(this.filter())));
+      const rows = await firstValueFrom(this.handholding ? this.api.financialSupportHandholding(this.filter()) : this.api.financialSupport(this.filter()));
+      if (keepPage) this.pager.refresh(rows); else this.pager.set(rows);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {

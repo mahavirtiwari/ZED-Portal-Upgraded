@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9774,
+  "count": 9781,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46568,6 +46568,18 @@
       ]
     },
     {
+      "key": "staff.documents.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "documents",
+      "pageName": "Documents",
+      "placeholders": [],
+      "files": [
+        "staff/staff-documents.ts"
+      ]
+    },
+    {
       "key": "staff.documents.search.placeholder",
       "standard": "Search documents",
       "kind": "placeholder",
@@ -56052,6 +56064,18 @@
       ]
     },
     {
+      "key": "staff.failedTransactions.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
       "key": "staff.failedTransactions.reward.no",
       "standard": "No",
       "kind": "text",
@@ -59111,6 +59135,18 @@
       ]
     },
     {
+      "key": "staff.financialSupport.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "financialSupport",
+      "pageName": "Financial support",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/financial-support.ts"
+      ]
+    },
+    {
       "key": "staff.financialSupport.search.label",
       "standard": "Search",
       "kind": "label",
@@ -60116,6 +60152,18 @@
       "key": "staff.history.recent.label",
       "standard": "Recent:",
       "kind": "label",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.html"
+      ]
+    },
+    {
+      "key": "staff.history.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
       "portal": "staff",
       "page": "history",
       "pageName": "History",
@@ -80264,6 +80312,18 @@
       ]
     },
     {
+      "key": "staff.msmeProfile.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.html"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.section.activityTitle",
       "standard": "Selected unit activity (NIC)",
       "kind": "heading",
@@ -91527,6 +91587,18 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.resendButton",
       "standard": "Resend Details",
       "kind": "button",
@@ -96230,6 +96302,18 @@
       "key": "staff.reports.loadingText",
       "standard": "Please wait ... large reports may take a few minutes.",
       "kind": "note",
+      "portal": "staff",
+      "page": "reports",
+      "pageName": "Reports",
+      "placeholders": [],
+      "files": [
+        "staff/reports/reports.ts"
+      ]
+    },
+    {
+      "key": "staff.reports.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
       "portal": "staff",
       "page": "reports",
       "pageName": "Reports",

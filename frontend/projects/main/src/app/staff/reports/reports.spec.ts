@@ -36,6 +36,27 @@ describe('ReportsPage', () => {
 
   afterEach(() => http.verify());
 
+  it('reads the report list again from the page head Refresh, keeping the search (2026-12-01)', async () => {
+    const q = el.querySelector('#reports-search') as HTMLInputElement;
+    q.value = 'certified';
+    q.dispatchEvent(new Event('input'));
+    await settle();
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    await settle();
+    expect(refresh.disabled).toBe(true);
+    http.expectOne('/api/staff/reports').flush([
+      { id: 'list-of-registered-msme', name: 'List Of ZED Cases In-Progress' },
+      { id: 'list-of-certified-msme', name: 'List Of ZED Certified MSME' },
+      { id: 'list-of-certified-gold', name: 'List Of Gold Certified MSME' },
+    ]);
+    await settle();
+    expect(refresh.disabled).toBe(false);
+    expect(el.querySelectorAll('tbody tr').length).toBe(2);
+    expect(el.querySelector('tbody')!.textContent).toContain('Gold');
+  });
+
   it('lists the reports of the role', () => {
     const rows = [...el.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td')].map((td) => td.textContent!.trim()));
     expect(rows).toEqual([['1', 'List Of ZED Cases In-Progress', 'Download'], ['2', 'List Of ZED Certified MSME', 'Download']]);

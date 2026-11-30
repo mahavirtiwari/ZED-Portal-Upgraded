@@ -46,6 +46,26 @@ describe('FailedTransactionsPage', () => {
 
   afterEach(() => http.verify());
 
+  it('reloads from the page head Refresh, keeping the search box (2026-12-01)', async () => {
+    const search = el.querySelector('#ft-search') as HTMLInputElement;
+    search.value = 'TX2';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/failed-transactions').flush([
+      base,
+      { ...base, RowNumber: 2, ZedId: 'ZEDMSME000002', TransactionId: 'TX2', PUnitName: 'Beta Works' },
+    ]);
+    await settle();
+    expect((el.querySelector('#ft-search') as HTMLInputElement).value).toBe('TX2');
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    expect(el.querySelector('tbody')!.textContent).toContain('Beta Works');
+  });
+
   it('offers the update only where the old page did', () => {
     const rows = [...el.querySelectorAll('tbody tr')];
     expect(rows.length).toBe(3);

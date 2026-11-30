@@ -9,6 +9,7 @@ import { DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 /**
  * "API Incentives Submitted" for the super admin. Port of Views/Incentive/Submissions.cshtml
@@ -19,13 +20,14 @@ import { staffCrumbs } from '../staff-crumbs';
  */
 @Component({
   selector: 'zed-staff-incentive-submissions',
-  imports: [FormsModule, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, TextPipe],
+  imports: [FormsModule, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
     <zed-dashboard-portal-switch [screens]="['incentive-submissions']" />
     <zed-page-head [crumbs]="crumbs()" [title]="'API Incentives Submitted' | t: 'staff.incentiveSubmissions.title'" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph" (click)="search()">{{ 'Refresh' | t: 'staff.incentiveSubmissions.refreshButton' }}</button>
+      <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the shared page head button with its icon; the list again, same filters and page. -->
+      <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.incentiveSubmissions.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="counts()" class="is-counts" />
     <form class="zed-card is-filters" (ngSubmit)="search()">
@@ -131,6 +133,13 @@ export class IncentiveSubmissionsPage {
 
   constructor() {
     void this.search();
+  }
+
+  /** The Refresh button: the list again with the filters applied, staying on the page shown when it still exists. */
+  protected async refresh(): Promise<void> {
+    const page = this.view.pageNo();
+    await this.search();
+    this.view.pageNo.set(Math.min(page, this.view.lastPage()));
   }
 
   protected async search(): Promise<void> {

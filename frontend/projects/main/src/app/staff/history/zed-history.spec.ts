@@ -100,7 +100,34 @@ describe('ZedHistoryPage', () => {
 
   afterEach(() => http.verify());
 
+  it('reads the history of the unit shown again from the page head Refresh (2026-12-01)', async () => {
+    await search('ZEDMSME000001');
+    http.expectOne('/api/staff/history/ZEDMSME000001').flush([row({ Description: 'Registered on portal' })]);
+    await settle();
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(el.querySelectorAll('.tl-item').length).toBe(1);
+    // Another ID typed but not searched: Refresh keeps the unit shown.
+    const input = el.querySelector('#zedId') as HTMLInputElement;
+    input.value = 'ZEDMSME000777';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    await settle();
+    http.expectOne('/api/staff/history/ZEDMSME000001').flush([
+      row({ Description: 'Registered on portal' }),
+      row({ CreatedDate: '2024-02-01T10:00:00', CertificationType: 'Bronze', StatusType: 'ApplicationReceived', Description: 'Payment received' }),
+    ]);
+    await settle();
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush(null, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(el.querySelectorAll('.tl-item').length).toBe(2);
+  });
+
   it('does not send ZED IDs with wildcard characters', async () => {
+    expect(el.querySelector('zed-page-head .refresh-link')).toBeNull();
     await search('ZED%');
     http.expectNone(() => true);
     expect(el.textContent).toContain('Please enter a valid ZED ID.');

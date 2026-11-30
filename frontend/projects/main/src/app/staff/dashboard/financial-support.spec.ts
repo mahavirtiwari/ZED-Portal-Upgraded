@@ -38,6 +38,26 @@ describe('FinancialSupportPage (2026-11-26)', () => {
 
   afterEach(() => http.verify());
 
+  it('reloads from the page head Refresh, keeping the search box (2026-12-01)', async () => {
+    const search = el.querySelector('#fs-search') as HTMLInputElement;
+    search.value = 'Pump';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/dashboard/financial-support').flush([
+      { Certification: 'Silver', PUnitName: 'Pump Engineers', ZedId: 'ZEDM000005', ZedIdStatus: 'Active', CertificationFee: 40000, Amount: 8000, FinancialSupport: 32000 },
+      { Certification: 'Gold', PUnitName: 'Pump Works', ZedId: 'ZEDM000009', ZedIdStatus: 'Active', CertificationFee: 60000, Amount: 0, FinancialSupport: 60000 },
+      { Certification: 'Bronze', PUnitName: 'Old Unit', ZedId: 'ZEDM000002', ZedIdStatus: 'Rejected', CertificationFee: 10000, Amount: 0, FinancialSupport: 10000 },
+    ]);
+    await settle();
+    expect((el.querySelector('#fs-search') as HTMLInputElement).value).toBe('Pump');
+    expect(el.querySelector('tbody')!.textContent).toContain('Pump Works');
+    expect(el.querySelector('tbody')!.textContent).not.toContain('Old Unit');
+  });
+
   it('writes the amounts with Indian grouping, a dash where there is none, and marks a rejected unit', () => {
     const amounts = [...el.querySelectorAll('tbody tr')].map((r) => [...r.querySelectorAll('td.amount')].map((c) => c.textContent!.trim()));
     expect(amounts).toEqual([['40,000', '8,000', '32,000'], ['10,000', '0', '10,000'], ['—', '—', '1,25,000']]);

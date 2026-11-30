@@ -10,6 +10,7 @@ import { ListFilter } from '../dashboard/dashboard.api';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -40,14 +41,17 @@ async function blobError(err: unknown): Promise<string> {
  */
 @Component({
   selector: 'zed-staff-reports',
-  imports: [FormsModule, DashboardPortalSwitchComponent, PageHead, ListCounts, ListFiltersBar, TextPipe],
+  imports: [FormsModule, DashboardPortalSwitchComponent, PageHead, ListCounts, ListFiltersBar, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   // The level list of the portal chosen on the switch (Handholding: its levels).
   providers: [dashboardSystemProvider(['reports'])],
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
     <zed-dashboard-portal-switch [screens]="['reports']" />
-    <zed-page-head [crumbs]="crumbs()" [title]="'Reports' | t: 'staff.reports.title'" [subtitle]="'The reports of your role, each downloaded as an Excel file.' | t: 'staff.reports.sub'" />
+    <zed-page-head [crumbs]="crumbs()" [title]="'Reports' | t: 'staff.reports.title'" [subtitle]="'The reports of your role, each downloaded as an Excel file.' | t: 'staff.reports.sub'">
+      <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the report list again, the filters and search kept. -->
+      <button type="button" class="btn btn-ph refresh-link" [disabled]="reloading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.reports.refreshButton' }}</button>
+    </zed-page-head>
     <zed-list-counts class="rp-counts" [counts]="counts()" />
     <!-- 2026-11-26 (the user: "Please put filters like statuses, date range, size, gender, etc."): applied to every download where
          the report has the column; the file's Filters sheet says what was applied (ReportFilters). -->
@@ -147,6 +151,7 @@ export class ReportsPage {
   protected readonly search = signal('');
   protected readonly shown = computed(() => searchRows(this.reports(), this.search()));
   protected readonly loaded = signal(false);
+  protected readonly reloading = signal(false);
   protected readonly error = signal('');
   protected readonly downloading = signal<string | null>(null);
 
@@ -191,13 +196,17 @@ export class ReportsPage {
     void this.load();
   }
 
-  private async load(): Promise<void> {
+  /** The report list (on open and from the Refresh button). */
+  protected async load(): Promise<void> {
+    this.reloading.set(true);
+    this.error.set('');
     try {
       this.reports.set(await firstValueFrom(this.http.get<ReportItem[]>('/api/staff/reports')));
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loaded.set(true);
+      this.reloading.set(false);
     }
   }
 

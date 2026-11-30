@@ -13,6 +13,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 export const PG_TYPES: readonly { readonly value: string; readonly label: string }[] = [
   { value: 'Unified Payments', get label() { return t('staff.failedTransactions.pgType.upi', 'UPI'); } },
@@ -34,7 +35,7 @@ function today(): string {
  */
 @Component({
   selector: 'zed-staff-failed-transactions',
-  imports: [FormsModule, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, TextPipe],
+  imports: [FormsModule, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   templateUrl: './failed-transactions.html',
   styles: `
@@ -81,11 +82,13 @@ export class FailedTransactionsPage {
     void this.load();
   }
 
-  protected async load(): Promise<void> {
+  /** keepPage: the Refresh button (2026-12-01), which keeps the search and the page shown. */
+  protected async load(keepPage = false): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
-      this.pager.set(await firstValueFrom(this.api.failedTransactions(this.filter())));
+      const rows = await firstValueFrom(this.api.failedTransactions(this.filter()));
+      if (keepPage) this.pager.refresh(rows); else this.pager.set(rows);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {

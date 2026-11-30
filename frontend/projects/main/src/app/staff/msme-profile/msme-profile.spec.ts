@@ -64,6 +64,22 @@ describe('staff MSME profile', () => {
     expect(el.querySelector('[data-field="MobileNo"]')?.textContent?.trim()).toBe('9412345133');
   });
 
+  it('reads the profile again from the page head Refresh (2026-12-01)', async () => {
+    const { fixture, http } = create('ZEDMSME000001', 10);
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({ unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Unit One' }, enterprise: {}, certifications: ['Silver'] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const refresh = el.querySelector('zed-page-head .refresh-link') as HTMLButtonElement;
+    expect(refresh.textContent!.trim()).toBe('Refresh');
+    refresh.click();
+    fixture.detectChanges();
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({ unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Unit One Renamed' }, enterprise: {}, certifications: ['Silver'] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-field="PUnitName"]')?.textContent).toContain('Unit One Renamed');
+  });
+
   it('shows an agency no ZED ID history link', async () => {
     const { fixture, http } = create('ZEDMSME000001', 2);
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({ unit: { ZedId: 'ZEDMSME000001' }, enterprise: {}, certifications: ['Silver'] });

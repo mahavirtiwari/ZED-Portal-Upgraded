@@ -10,6 +10,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { PORTAL_SYSTEM } from '../../portal-system';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { staffCrumbs } from '../staff-crumbs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import type { StaffMsmeProfile } from '../msme-profile/msme-profile';
@@ -213,7 +214,7 @@ export function keyDates(events: TimelineEvent[]): KeyDate[] {
  */
 @Component({
   selector: 'zed-staff-zed-history',
-  imports: [FormsModule, DatePipe, RouterLink, DashboardPortalSwitchComponent, PageHead, ChipFilter, TextPipe],
+  imports: [FormsModule, DatePipe, RouterLink, DashboardPortalSwitchComponent, PageHead, ChipFilter, DashIcon, TextPipe],
   templateUrl: './zed-history.html',
   styleUrl: './zed-history.css',
 })
@@ -339,6 +340,22 @@ export class ZedHistoryPage {
     } finally {
       this.loading.set(false);
       this.loaded.set(true);
+    }
+  }
+
+  /** 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the shown unit's history again, its actor chip kept. */
+  protected async refresh(): Promise<void> {
+    const id = this.searched();
+    if (!id || this.loading()) return;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      this.rows.set(await firstValueFrom(this.http.get<HistoryRow[]>(`/api/staff/history/${encodeURIComponent(id)}`)));
+      if (this.rows().length) void this.loadProfile(id);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.loading.set(false);
     }
   }
 
