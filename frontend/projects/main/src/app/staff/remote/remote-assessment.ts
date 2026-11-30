@@ -13,7 +13,8 @@ import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
-import { FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row } from './remote.api';
+import { BasicFilter, BasicStatus, basicRows, filtered, isMulti, items, shown } from './basic-info-rows';
+import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row } from './remote.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
@@ -86,22 +87,13 @@ export const SURVEILLANCE_TABS: { id: RemoteTab; no: number; readonly title: str
   { id: 'attendance', no: 8, get title() { return t('staff.remote.tab.attendance.title', 'Attendance'); } },
 ];
 
-/** Basic Info rows: DA answer column, remote answer column, Yes/No choice. */
-export const BASIC_INFO: { readonly label: string; da: string; sa: string; yesNo: boolean }[] = [
-  { get label() { return t('staff.remote.basic.audits.label', 'Whether 3rd Party Financial Audits are conducted?'); }, da: 'AuditsConducted', sa: 'SaAuditsConducted', yesNo: true },
-  { get label() { return t('staff.remote.basic.domesticCustomers.label', 'Key Domestic Customers'); }, da: 'DomesticCustomers', sa: 'SaDomesticCustomers', yesNo: false },
-  { get label() { return t('staff.remote.basic.internationalCustomers.label', 'Key International Customers'); }, da: 'InternationalCustomers', sa: 'SaInternationalCustomers', yesNo: false },
-  { get label() { return t('staff.remote.basic.outsourced.label', 'Processed Outsourced, if any?'); }, da: 'OutsourcedProcesses', sa: 'SaOutsourcedProcesses', yesNo: false },
-  { get label() { return t('staff.remote.basic.energySources.label', 'Energy Source(s) Used'); }, da: 'EnergySources', sa: 'SaEnergySources', yesNo: false },
-  { get label() { return t('staff.remote.basic.capacityUnits.label', 'Manufacturing Capacity Units'); }, da: 'ManufacturingCapacityUnits', sa: 'SaManufacturingCapacityUnits', yesNo: false },
-  { get label() { return t('staff.remote.basic.capacityValue.label', 'Manufacturing Capacity Value'); }, da: 'ManufacturingCapacityValue', sa: 'SaManufacturingCapacityValue', yesNo: false },
-  { get label() { return t('staff.remote.basic.utilizationUnits.label', 'Monthly Utilization Units'); }, da: 'MonthlyUtilizationUnits', sa: 'SaMonthlyUtilizationUnits', yesNo: false },
-  { get label() { return t('staff.remote.basic.utilizationValue.label', 'Monthly Utilization Value'); }, da: 'MonthlyUtilizationValue', sa: 'SaMonthlyUtilizationValue', yesNo: false },
-];
-
 interface Capture { target: PhotoTarget; targetId: number | null; image: string; name: string; fixedName: boolean }
 interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number }
-interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean }
+/**
+ * 2026-12-01: a Basic Info answer is edited with its App Forms type (field): Yes/No, the Admin's options, checkboxes
+ * (picked), a number; unit is the unit's own answer ("Use unit's answer").
+ */
+interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean; field?: BasicField; unit?: string; picked?: string[] }
 interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed: boolean; ticked: string[] }
 
 /**
@@ -155,7 +147,30 @@ export class RemoteAssessmentPage {
       }), 'li')
       : [];
   });
-  protected readonly basicInfo = BASIC_INFO;
+  /** 2026-12-01 (option A): the Basic Info comparison table, its filter chip and the chips' counts. */
+  protected readonly basicRows = computed(() => basicRows(this.data()));
+  protected readonly basicFilter = signal<BasicFilter>('all');
+  protected readonly basicShown = computed(() => filtered(this.basicRows(), this.basicFilter()));
+  protected readonly basicCount = computed(() => ({
+    capture: filtered(this.basicRows(), 'capture').length,
+    differs: filtered(this.basicRows(), 'differs').length,
+  }));
+  protected readonly shownAnswer = shown;
+  protected readonly multi = isMulti;
+
+  /** The Match column's chip (none for a row without one). */
+  protected chipOf(s: BasicStatus): { label: string; tone: 'good' | 'warn' | '' } | null {
+    switch (s) {
+      case 'same': return { label: t('staff.remote.basic.status.same', 'Same'), tone: 'good' };
+      case 'captured': return { label: t('staff.remote.basic.status.captured', 'Captured'), tone: 'good' };
+      case 'valid': return { label: t('staff.remote.basic.status.valid', 'Valid'), tone: 'good' };
+      case 'differs': return { label: t('staff.remote.basic.status.differs', 'Differs'), tone: 'warn' };
+      case 'notValid': return { label: t('staff.remote.basic.status.notValid', 'Not valid'), tone: 'warn' };
+      case 'capture': return { label: t('staff.remote.basic.status.capture', 'To capture'), tone: '' };
+      case 'notChecked': return { label: t('staff.remote.basic.status.notChecked', 'Not checked'), tone: '' };
+      default: return null;
+    }
+  }
 
   protected readonly data = signal<RemoteDetails | null>(null);
 
@@ -658,9 +673,31 @@ export class RemoteAssessmentPage {
     await this.run(call, () => this.choice.set(null));
   }
 
-  protected openBasicInfo(row: (typeof BASIC_INFO)[number]): void {
+  protected openBasicInfo(field: BasicField): void {
+    if (!field.editable || !field.sa) return;
     this.modalError.set('');
-    this.textEdit.set({ kind: 'basicInfo', id: null, column: row.sa, title: row.label, value: text(this.msme(), row.sa), yesNo: row.yesNo });
+    const value = text(this.msme(), field.sa);
+    this.textEdit.set({
+      kind: 'basicInfo', id: null, column: field.sa, title: field.label, value, yesNo: field.type === 'yesno', field,
+      unit: field.da ? shown(field, text(this.msme(), field.da)) : '', picked: isMulti(field) ? items(value) : undefined,
+    });
+  }
+
+  /** The options of a Basic Info answer: the Admin's, plus a saved answer no longer among them. */
+  protected answerOptions(e: TextEdit): string[] {
+    const options = e.field?.options ?? [];
+    return e.value && !options.includes(e.value) && !e.picked ? [...options, e.value] : options;
+  }
+
+  protected togglePick(e: TextEdit, option: string, on: boolean): void {
+    e.picked = on ? [...(e.picked ?? []), option] : (e.picked ?? []).filter((x) => x !== option);
+  }
+
+  /** "Use unit's answer": the desktop answer into the dialog. */
+  protected useUnitAnswer(e: TextEdit): void {
+    const unit = e.field?.da ? text(this.msme(), e.field.da) : '';
+    e.value = e.picked ? '' : unit;
+    if (e.picked) e.picked = items(unit);
   }
 
   protected openOfi(section: Row): void {
@@ -698,6 +735,11 @@ export class RemoteAssessmentPage {
     const ok = await this.run(this.api.addParticipant(this.zedId, this.certification, meeting.id, p.name.trim(), p.designation.trim()), () => undefined, false);
     if (ok) this.participant[key] = { name: '', designation: '' };
   }
+    if (e.picked) e.value = e.picked.join(',');
+    if (e.field && ['number', 'decimal'].includes(e.field.type) && e.value.trim() && !Number.isFinite(Number(e.value))) {
+      this.modalError.set(t('staff.remote.text.numberError', 'Please enter a number.'));
+      return;
+    }
 
   /** The fairness box and (2026-11-17) every item of the Admin's assessor final submit checklist ticked. */
   protected canSubmit(f: FinalSubmitEdit): boolean {

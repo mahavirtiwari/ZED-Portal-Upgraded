@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9784,
+  "count": 9789,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -92442,44 +92442,8 @@
       ]
     },
     {
-      "key": "staff.remote.basic.audits.label",
-      "standard": "Whether 3rd Party Financial Audits are conducted?",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.capacityUnits.label",
-      "standard": "Manufacturing Capacity Units",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.capacityValue.label",
-      "standard": "Manufacturing Capacity Value",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.column.description",
-      "standard": "Description",
+      "key": "staff.remote.basic.chip.all",
+      "standard": "All",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92490,8 +92454,68 @@
       ]
     },
     {
-      "key": "staff.remote.basic.column.responses",
-      "standard": "Responses",
+      "key": "staff.remote.basic.chip.capture",
+      "standard": "Not captured",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.chip.differs",
+      "standard": "Differs from unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.column.action",
+      "standard": "Action",
+      "kind": "button",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.column.match",
+      "standard": "Match",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.column.question",
+      "standard": "Question",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.column.remote",
+      "standard": "Remote answer",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92503,7 +92527,7 @@
     },
     {
       "key": "staff.remote.basic.column.serial",
-      "standard": "S.No",
+      "standard": "No.",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92514,8 +92538,8 @@
       ]
     },
     {
-      "key": "staff.remote.basic.da.label",
-      "standard": "DA",
+      "key": "staff.remote.basic.column.unit",
+      "standard": "Unit's answer (desktop)",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92526,27 +92550,29 @@
       ]
     },
     {
-      "key": "staff.remote.basic.domesticCustomers.label",
-      "standard": "Key Domestic Customers",
+      "key": "staff.remote.basic.count.label",
+      "standard": "{count} items",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
-      "placeholders": [],
+      "placeholders": [
+        "count"
+      ],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.html"
       ]
     },
     {
-      "key": "staff.remote.basic.energySources.label",
-      "standard": "Energy Source(s) Used",
-      "kind": "label",
+      "key": "staff.remote.basic.emptyFilter",
+      "standard": "Nothing to show for this filter.",
+      "kind": "text",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.html"
       ]
     },
     {
@@ -92564,18 +92590,6 @@
       ]
     },
     {
-      "key": "staff.remote.basic.exterior.label",
-      "standard": "Site Exterior Photos",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.basic.exterior.uploadAria",
       "standard": "Site exterior photo",
       "kind": "tooltip",
@@ -92588,33 +92602,9 @@
       ]
     },
     {
-      "key": "staff.remote.basic.internationalCustomers.label",
-      "standard": "Key International Customers",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.outsourced.label",
-      "standard": "Processed Outsourced, if any?",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.products.label",
-      "standard": "Product manufactured",
-      "kind": "label",
+      "key": "staff.remote.basic.filterAria",
+      "standard": "Show",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92624,9 +92614,9 @@
       ]
     },
     {
-      "key": "staff.remote.basic.rawMaterialImported.label",
-      "standard": "Whether Raw Material is Imported?",
-      "kind": "label",
+      "key": "staff.remote.basic.group.business",
+      "standard": "Business details",
+      "kind": "text",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92636,9 +92626,9 @@
       ]
     },
     {
-      "key": "staff.remote.basic.rawMaterials.column.country",
-      "standard": "Name of Country",
-      "kind": "label",
+      "key": "staff.remote.basic.group.photos",
+      "standard": "Photos",
+      "kind": "text",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92648,9 +92638,9 @@
       ]
     },
     {
-      "key": "staff.remote.basic.rawMaterials.column.name",
-      "standard": "Raw Material Name",
-      "kind": "label",
+      "key": "staff.remote.basic.group.products",
+      "standard": "Products",
+      "kind": "text",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92660,9 +92650,9 @@
       ]
     },
     {
-      "key": "staff.remote.basic.rawMaterials.column.percent",
-      "standard": "% of Raw Material Imported",
-      "kind": "label",
+      "key": "staff.remote.basic.none",
+      "standard": "None",
+      "kind": "note",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92672,13 +92662,40 @@
       ]
     },
     {
-      "key": "staff.remote.basic.rawMaterials.label",
-      "standard": "Raw Materials",
-      "kind": "label",
+      "key": "staff.remote.basic.notAsked",
+      "standard": "Not asked in the remote assessment",
+      "kind": "text",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
       "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.notCaptured",
+      "standard": "Not captured",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.productOf.label",
+      "standard": "Product {number} of {total}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "number",
+        "total"
+      ],
       "files": [
         "staff/remote/remote-assessment.html"
       ]
@@ -92686,18 +92703,6 @@
     {
       "key": "staff.remote.basic.remarks.label",
       "standard": "Remarks:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.remote.label",
-      "standard": "REMOTE",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92723,42 +92728,6 @@
       "key": "staff.remote.basic.selfie.alt",
       "standard": "Selfie",
       "kind": "tooltip",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.selfie.designation.label",
-      "standard": "Designation:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.selfie.label",
-      "standard": "MSME Representative Selfie",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.selfie.name.label",
-      "standard": "Name:",
-      "kind": "label",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -92816,8 +92785,8 @@
       ]
     },
     {
-      "key": "staff.remote.basic.utilizationUnits.label",
-      "standard": "Monthly Utilization Units",
+      "key": "staff.remote.basic.status.capture",
+      "standard": "To capture",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -92828,8 +92797,68 @@
       ]
     },
     {
-      "key": "staff.remote.basic.utilizationValue.label",
-      "standard": "Monthly Utilization Value",
+      "key": "staff.remote.basic.status.captured",
+      "standard": "Captured",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.status.differs",
+      "standard": "Differs",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.status.notChecked",
+      "standard": "Not checked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.status.notValid",
+      "standard": "Not valid",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.status.same",
+      "standard": "Same",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.status.valid",
+      "standard": "Valid",
       "kind": "label",
       "portal": "staff",
       "page": "remote",
@@ -95221,6 +95250,18 @@
       ]
     },
     {
+      "key": "staff.remote.text.numberError",
+      "standard": "Please enter a number.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.text.ofi.title",
       "standard": "OFI Comments",
       "kind": "heading",
@@ -95245,8 +95286,32 @@
       ]
     },
     {
+      "key": "staff.remote.text.unitAnswer.label",
+      "standard": "Unit's answer:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.text.updateButton",
       "standard": "Update",
+      "kind": "button",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.text.useUnitButton",
+      "standard": "Use unit's answer",
       "kind": "button",
       "portal": "staff",
       "page": "remote",

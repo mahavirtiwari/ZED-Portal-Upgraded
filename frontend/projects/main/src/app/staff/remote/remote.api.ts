@@ -77,6 +77,27 @@ export interface RemoteDetails {
    * details (SiteReviewApi, ncRounds); the lead assessor's answers go through this API.
    */
   nc?: { round: number; submitted: boolean } | null;
+  /** 2026-12-01: the Basic Info tab's rows, as Admin → App Forms sets the unit's Basic Information form (wording, order, fields asked). */
+  basicFields?: BasicField[];
+}
+
+/**
+ * A row of the Basic Info tab (RemoteAssessmentController.BasicField). Photos and repeating entries are drawn by key
+ * (representativeSelfie, siteExteriorPhotos, productDetailsList, rawMaterialsList); the rest are one answer each: the unit's in
+ * msme[da], the remote one in msme[sa], saved through basic-info when editable.
+ */
+export interface BasicField {
+  key: string;
+  label: string;
+  type: string;
+  help?: string;
+  options?: string[];
+  whenField?: string;
+  whenEquals?: string;
+  da?: string;
+  sa?: string;
+  editable: boolean;
+  columns?: { key: string; label: string }[];
 }
 
 /** Surveillance: the old page allowed up to 6 recording links. */

@@ -253,243 +253,140 @@
           @if (!d.nc) { <zed-form-checks kind="remote" [zedId]="zedId" [certification]="certification" /> }
           <!-- 2026-11-17: the other ZED units of the same PAN, before the site exterior photos. -->
           <zed-same-pan [zedId]="zedId" />
-          <div class="table-responsive">
-          <table class="table table-bordered table-zed basic-info">
-            <thead><tr><th class="text-center">{{ 'S.No' | t: 'staff.remote.basic.column.serial' }}</th><th>{{ 'Description' | t: 'staff.remote.basic.column.description' }}</th><th>{{ 'Responses' | t: 'staff.remote.basic.column.responses' }}</th></tr></thead>
+          <!-- 2026-12-01 (the owner, option A): one comparison table; the questions as Admin → App Forms sets the unit's form. -->
+          @let rows = basicRows();
+          <div class="bi-bar" role="group" [attr.aria-label]="'Show' | t: 'staff.remote.basic.filterAria'">
+            <span class="bi-count">{{ '{count} items' | t: 'staff.remote.basic.count.label' : { count: rows.length } }}</span>
+            <button type="button" class="bi-filter" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.remote.basic.chip.all' }} <span>{{ rows.length }}</span></button>
+            <button type="button" class="bi-filter" [class.on]="basicFilter() === 'capture'" [attr.aria-pressed]="basicFilter() === 'capture'" (click)="basicFilter.set('capture')">{{ 'Not captured' | t: 'staff.remote.basic.chip.capture' }} <span>{{ basicCount().capture }}</span></button>
+            <button type="button" class="bi-filter" [class.on]="basicFilter() === 'differs'" [attr.aria-pressed]="basicFilter() === 'differs'" (click)="basicFilter.set('differs')">{{ 'Differs from unit' | t: 'staff.remote.basic.chip.differs' }} <span>{{ basicCount().differs }}</span></button>
+          </div>
+          <table class="table bi-cmp basic-info">
+            <colgroup><col class="c-no" /><col class="c-q" /><col /><col /><col class="c-m" /><col class="c-a" /></colgroup>
+            <thead><tr><th>{{ 'No.' | t: 'staff.remote.basic.column.serial' }}</th><th>{{ 'Question' | t: 'staff.remote.basic.column.question' }}</th><th>{{ "Unit's answer (desktop)" | t: 'staff.remote.basic.column.unit' }}</th><th>{{ 'Remote answer' | t: 'staff.remote.basic.column.remote' }}</th><th>{{ 'Match' | t: 'staff.remote.basic.column.match' }}</th><th><span class="visually-hidden">{{ 'Action' | t: 'staff.remote.basic.column.action' }}</span></th></tr></thead>
             <tbody>
-              <tr>
-                <td class="text-center">1</td>
-                <td>{{ 'MSME Representative Selfie' | t: 'staff.remote.basic.selfie.label' }}</td>
-                <td>
-                  <table class="table table-bordered mb-0">
-                    <tbody>
-                      <tr>
-                        <td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td>
-                        <td>
-                          @for (p of daSelfies(); track t(p, 'Id')) {
-                            @if (t(p, 'Url')) { <button type="button" class="btn btn-link p-0 evidence-img" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.remote.basic.selfie.alt'" height="60" /></button> }
-                          }
-                        </td>
-                      </tr>
-                      <tr>
-                        <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                        <td>
-                          @for (s of d.selfies; track $index) {
-                            <div class="evidence-img">
-                              @if (s.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(s.url)"><img [src]="s.url" [alt]="'Remote selfie' | t: 'staff.remote.basic.remoteSelfie.alt'" /></button> }
-                              @if (s.representativeName || !meetingMode()) {
-                                <p class="sub-heading"><strong>{{ 'Name:' | t: 'staff.remote.basic.selfie.name.label' }}</strong> {{ s.representativeName }}</p>
-                                <p class="sub-heading"><strong>{{ 'Designation:' | t: 'staff.remote.basic.selfie.designation.label' }}</strong> {{ s.designation }}</p>
-                              }
-                              @if (s.sitePhotoUrl) {
-                                <p class="sub-heading mb-1"><strong>{{ 'Site exterior photo:' | t: 'staff.remote.basic.selfie.sitePhoto.label' }}</strong></p>
-                                <button type="button" class="btn btn-link p-0" (click)="preview.set(s.sitePhotoUrl)"><img [src]="s.sitePhotoUrl" [alt]="'Site exterior photo taken with the selfie' | t: 'staff.remote.basic.selfie.sitePhoto.alt'" /></button>
-                              }
-                            </div>
-                          }
-                          @if (meetingMode() && canAddEvidence()) {
-                            <label class="btn btn-primary btn-sm upload-selfie">
-                              {{ 'Upload Selfie on Site' | t: 'staff.remote.basic.selfie.uploadButton' }}
-                              <input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Selfie on site' | t: 'staff.remote.basic.selfie.uploadAria'" (change)="uploadPhoto('Selfie', null, $any($event.target))" />
-                            </label>
-                          }
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center">1</td>
-                <td>{{ 'Site Exterior Photos' | t: 'staff.remote.basic.exterior.label' }}</td>
-                <td>
-                  <table class="table table-bordered mb-0">
-                    <tbody>
-                      <tr>
-                        <td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td>
-                        <td>
-                          @for (p of daSiteExterior(); track t(p, 'Id'); let i = $index) {
-                            <div class="evidence-img">
-                              @if (t(p, 'Url')) { <button type="button" class="btn btn-link p-0" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.remote.exterior.alt'" height="60" /></button> }
-                              <p class="sub-heading">{{ 'Site Exterior Photo {number}' | t: 'staff.remote.exterior.photo.label' : { number: i + 1 } }}</p>
-                            </div>
-                          }
-                        </td>
-                        <td>
-                          <div><span class="muted">{{ 'Verified:' | t: 'staff.remote.basic.verified.label' }}</span> {{ t(daSiteExterior()[0], 'IsVerified') }}</div>
-                          <div><span class="muted">{{ 'Remarks:' | t: 'staff.remote.basic.remarks.label' }}</span> {{ t(daSiteExterior()[0], 'AssessorRemarks') }}</div>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                        <td>
-                          @for (pp of d.siteExteriorPhotos; track pp.id) {
-                            <div class="evidence-img">
-                              @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Site exterior' | t: 'staff.remote.exterior.alt'" /></button> }
-                              <p class="sub-heading">
-                                {{ pp.name }}
-                                @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
-                              </p>
-                            </div>
-                          }
-                          @if (canAddEvidence() && !meetingMode() && d.siteExteriorPhotos.length < 2) {
-                            <label class="btn btn-primary btn-sm capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site exterior photo' | t: 'staff.remote.basic.exterior.uploadAria'" (change)="pickPhoto('SiteExterior', null, 'Site Exterior Photo', false, $any($event.target))" /></label>
-                          }
-                        </td>
-                        <td>
-                          <div><span class="muted">{{ 'Verified:' | t: 'staff.remote.basic.verified.label' }}</span> {{ t(msme(), 'IsSaVerified') }}</div>
-                          <div><span class="muted">{{ 'Remarks:' | t: 'staff.remote.basic.remarks.label' }}</span> {{ t(msme(), 'SaAssessorRemarks') }}</div>
-                          @if (canAssess()) {
-                            <button type="button" class="btn btn-outline-primary btn-sm validate-exterior" (click)="openSiteExterior()">{{ t(msme(), 'IsSaVerified') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
-                          }
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center">1</td>
-                <td>{{ basicInfo[0].label }}</td>
-                <td>
-                  <table class="table table-bordered table-striped mb-0">
-                    <tbody>
-                      <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td><td>{{ t(msme(), basicInfo[0].da) }}</td></tr>
-                      <tr>
-                        <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                        <td>
-                          {{ t(msme(), basicInfo[0].sa) }}
-                          @if (canAssess()) {
-                            <button type="button" class="btn btn-outline-primary btn-sm ms-2 edit-basic" (click)="openBasicInfo(basicInfo[0])">{{ t(msme(), basicInfo[0].sa) ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button>
-                          }
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center">2</td>
-                <td>{{ 'Product manufactured' | t: 'staff.remote.basic.products.label' }}</td>
-                <td>
-                  <table class="table table-bordered table-striped mb-0 products">
-                    <tbody>
-                      @for (p of d.products; track t(p, 'Id'); let i = $index) {
-                        <tr>
-                          <th colspan="3">{{ i + 1 }}. {{ t(p, 'ProductName') }} <span class="float-end">{{ 'Exported: {value}' | t: 'staff.remote.basic.exported.label' : { value: t(p, 'Exported') } }}</span></th>
-                        </tr>
-                        <tr>
-                          <td class="text-center">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td>
-                          <td>
-                            @if (t(p, 'PhotoUrl')) {
-                              <button type="button" class="btn btn-link p-0" (click)="preview.set(t(p, 'PhotoUrl'))"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product photo' | t: 'staff.remote.product.photo.alt'" height="50" /></button><br />
+              @for (r of basicShown(); track r.no; let first = $first; let i = $index) {
+                @if (first || basicShown()[i - 1].group !== r.group) {
+                  <tr class="bi-group"><td colspan="6">{{ r.group === 'photos' ? ('Photos' | t: 'staff.remote.basic.group.photos') : r.group === 'products' ? ('Products' | t: 'staff.remote.basic.group.products') : ('Business details' | t: 'staff.remote.basic.group.business') }}</td></tr>
+                }
+                <tr [class.bi-differs]="r.status === 'differs' || r.status === 'notValid'" [attr.data-basic]="r.field.key">
+                  <td class="bi-no">{{ r.no }}</td>
+                  @switch (r.field.key) {
+                    @case ('representativeSelfie') {
+                      <td class="bi-q">{{ r.field.label }}</td>
+                      <td>
+                        @for (p of daSelfies(); track t(p, 'Id')) {
+                          @if (t(p, 'Url')) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.remote.basic.selfie.alt'" /></button> }
+                        } @empty { <span class="muted">{{ 'None' | t: 'staff.remote.basic.none' }}</span> }
+                      </td>
+                      <td>
+                        @for (s of d.selfies; track $index) {
+                          <div class="bi-item">
+                            @if (s.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(s.url)"><img [src]="s.url" [alt]="'Remote selfie' | t: 'staff.remote.basic.remoteSelfie.alt'" /></button> }
+                            @if (s.representativeName || s.designation) { <div>{{ s.representativeName }}{{ s.designation ? ', ' + s.designation : '' }}</div> }
+                            @if (s.sitePhotoUrl) {
+                              <div class="muted">{{ 'Site exterior photo:' | t: 'staff.remote.basic.selfie.sitePhoto.label' }}</div>
+                              <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(s.sitePhotoUrl)"><img [src]="s.sitePhotoUrl" [alt]="'Site exterior photo taken with the selfie' | t: 'staff.remote.basic.selfie.sitePhoto.alt'" /></button>
                             }
-                            <!-- As the old page: the PDF icon turns blue once the description was opened (SaveTimestamp). -->
-                            @if (t(p, 'DescriptionKind') === 'pdf') {
-                              <a class="product-description" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener">
-                                <span class="pdf-chip" [class.opened]="descriptionOpened(p)"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.remote.product.descriptionLink' }}</span>
-                              </a>
-                            } @else if (t(p, 'DescriptionKind') === 'image') {
-                              <button type="button" class="btn btn-link p-0" (click)="preview.set(t(p, 'DescriptionUrl'))"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.remote.product.description.alt'" height="60" /></button>
-                            }
-                          </td>
-                          <td>
-                            @if (t(p, 'IsVerified')) { <strong>{{ 'Conformance:' | t: 'staff.remote.product.conformance.label' }}</strong> {{ t(p, 'IsVerified') }}<br /><strong>{{ 'Assessor Remark:' | t: 'staff.remote.product.remark.label' }}</strong><br />{{ t(p, 'AssessorRemarks') }} }
-                          </td>
-                        </tr>
-                        <tr>
-                          <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                          <td>
-                            @for (pp of photosOf(p); track pp.id) {
-                              <div>
-                                @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Product photo' | t: 'staff.remote.product.photo.alt'" height="50" /></button> }
-                                @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
-                                <br /><small>{{ pp.name }}</small>
-                              </div>
-                            }
-                            @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Photo').length) {
-                              <label class="btn btn-primary btn-sm capture">{{ 'Upload Product Photo' | t: 'staff.remote.product.uploadPhotoButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product photo' | t: 'staff.remote.product.photoAria'" (change)="pickPhoto('ProductPhoto', id(p), 'Product Photo', true, $any($event.target))" /></label>
-                            }
-                            @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Description Photo').length) {
-                              <label class="btn btn-primary btn-sm capture">{{ 'Upload Description Photo' | t: 'staff.remote.product.uploadDescriptionButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product description photo' | t: 'staff.remote.product.descriptionAria'" (change)="pickPhoto('ProductDescriptionPhoto', id(p), 'Product Description Photo', true, $any($event.target))" /></label>
-                            }
-                          </td>
-                          <td>
-                            @if (t(p, 'IsSaVerified')) { <strong>{{ 'Verified:' | t: 'staff.remote.product.verified.label' }}</strong> {{ t(p, 'IsSaVerified') }}<br /><strong>{{ 'Assessor Remark:' | t: 'staff.remote.product.remark.label' }}</strong><br />{{ t(p, 'SaAssessorRemarks') }}<br /> }
-                            @if (canAssess()) {
-                              <button type="button" class="btn btn-outline-primary btn-sm validate-product" (click)="openProduct(p)">{{ t(p, 'IsSaVerified') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              @for (b of basicInfo.slice(1, 3); track b.sa; let i = $index) {
-                <tr>
-                  <td class="text-center">{{ i + 3 }}</td>
-                  <td>{{ b.label }}</td>
-                  <td>
-                    <table class="table table-bordered table-striped mb-0">
-                      <tbody>
-                        <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td><td>{{ t(msme(), b.da) }}</td></tr>
-                        <tr>
-                          <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                          <td>
-                            {{ t(msme(), b.sa) }}
-                            @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm ms-2 edit-basic" (click)="openBasicInfo(b)">{{ t(msme(), b.sa) ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button> }
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              }
-              <tr>
-                <td class="text-center">5</td>
-                <td>{{ 'Whether Raw Material is Imported?' | t: 'staff.remote.basic.rawMaterialImported.label' }}</td>
-                <td>{{ t(msme(), 'RawMaterialImported') }}</td>
-              </tr>
-              @if (t(msme(), 'RawMaterialImported') === 'Yes') {
-                <tr>
-                  <td class="text-center"></td>
-                  <td>{{ 'Raw Materials' | t: 'staff.remote.basic.rawMaterials.label' }}</td>
-                  <td>
-                    <table class="table table-striped mb-0">
-                      <thead><tr><th>{{ 'Raw Material Name' | t: 'staff.remote.basic.rawMaterials.column.name' }}</th><th>{{ '% of Raw Material Imported' | t: 'staff.remote.basic.rawMaterials.column.percent' }}</th><th>{{ 'Name of Country' | t: 'staff.remote.basic.rawMaterials.column.country' }}</th></tr></thead>
-                      <tbody>
-                        @for (r of d.rawMaterials; track $index) {
-                          <tr><td>{{ t(r, 'RawMaterialName') }}</td><td>{{ t(r, 'Percentage') }}</td><td>{{ t(r, 'CountryName') }}</td></tr>
+                          </div>
+                        } @empty { <span class="muted">{{ 'Not captured' | t: 'staff.remote.basic.notCaptured' }}</span> }
+                        @if (meetingMode() && canAddEvidence()) {
+                          <label class="btn btn-primary btn-sm upload-selfie">
+                            {{ 'Upload Selfie on Site' | t: 'staff.remote.basic.selfie.uploadButton' }}
+                            <input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Selfie on site' | t: 'staff.remote.basic.selfie.uploadAria'" (change)="uploadPhoto('Selfie', null, $any($event.target))" />
+                          </label>
                         }
-                      </tbody>
-                    </table>
-                  </td>
+                      </td>
+                      <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
+                      <td></td>
+                    }
+                    @case ('siteExteriorPhotos') {
+                      <td class="bi-q">{{ r.field.label }}</td>
+                      <td>
+                        @for (p of daSiteExterior(); track t(p, 'Id'); let n = $index) {
+                          @if (t(p, 'Url')) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(t(p, 'Url'))"><img [src]="t(p, 'Url')" [alt]="'Site Exterior Photo {number}' | t: 'staff.remote.exterior.photo.label' : { number: n + 1 }" /></button> }
+                        }
+                        @if (t(daSiteExterior()[0], 'IsVerified')) { <div class="muted">{{ 'Verified:' | t: 'staff.remote.basic.verified.label' }} {{ t(daSiteExterior()[0], 'IsVerified') }}</div> }
+                        @if (t(daSiteExterior()[0], 'AssessorRemarks')) { <div class="muted">{{ 'Remarks:' | t: 'staff.remote.basic.remarks.label' }} {{ t(daSiteExterior()[0], 'AssessorRemarks') }}</div> }
+                      </td>
+                      <td>
+                        @for (pp of d.siteExteriorPhotos; track pp.id) {
+                          <span class="bi-item">
+                            @if (pp.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Site exterior' | t: 'staff.remote.exterior.alt')" /></button> }
+                            @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
+                          </span>
+                        }
+                        @if (canAddEvidence() && !meetingMode() && d.siteExteriorPhotos.length < 2) {
+                          <label class="btn btn-outline-primary btn-sm capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site exterior photo' | t: 'staff.remote.basic.exterior.uploadAria'" (change)="pickPhoto('SiteExterior', null, 'Site Exterior Photo', false, $any($event.target))" /></label>
+                        }
+                        @if (t(msme(), 'SaAssessorRemarks')) { <div class="muted">{{ 'Remarks:' | t: 'staff.remote.basic.remarks.label' }} {{ t(msme(), 'SaAssessorRemarks') }}</div> }
+                      </td>
+                      <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
+                      <td class="bi-act">@if (canAssess()) { <button type="button" class="btn btn-primary btn-sm validate-exterior" (click)="openSiteExterior()">{{ t(msme(), 'IsSaVerified') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }</td>
+                    }
+                    @case ('productDetailsList') {
+                      @let p = r.product!;
+                      <td class="bi-q">{{ t(p, 'ProductName') }}<span class="bi-sub">{{ 'Product {number} of {total}' | t: 'staff.remote.basic.productOf.label' : { number: r.productIndex! + 1, total: d.products.length } }} · {{ 'Exported: {value}' | t: 'staff.remote.basic.exported.label' : { value: t(p, 'Exported') } }}</span></td>
+                      <td>
+                        @if (t(p, 'PhotoUrl')) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(t(p, 'PhotoUrl'))"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product photo' | t: 'staff.remote.product.photo.alt'" /></button> }
+                        <!-- As the old page: the PDF chip turns blue once the description was opened (SaveTimestamp). -->
+                        @if (t(p, 'DescriptionKind') === 'pdf') {
+                          <a class="product-description" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener">
+                            <span class="pdf-chip" [class.opened]="descriptionOpened(p)"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.remote.product.descriptionLink' }}</span>
+                          </a>
+                        } @else if (t(p, 'DescriptionKind') === 'image') {
+                          <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(t(p, 'DescriptionUrl'))"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.remote.product.description.alt'" /></button>
+                        }
+                        @if (t(p, 'IsVerified')) { <div class="muted">{{ 'Conformance:' | t: 'staff.remote.product.conformance.label' }} {{ t(p, 'IsVerified') }}</div> }
+                        @if (t(p, 'AssessorRemarks')) { <div class="muted">{{ 'Assessor Remark:' | t: 'staff.remote.product.remark.label' }} {{ t(p, 'AssessorRemarks') }}</div> }
+                      </td>
+                      <td>
+                        @for (pp of photosOf(p); track pp.id) {
+                          <span class="bi-item">
+                            @if (pp.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="pp.name || ('Product photo' | t: 'staff.remote.product.photo.alt')" /></button> }
+                            @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
+                          </span>
+                        }
+                        @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Photo').length) {
+                          <label class="btn btn-outline-primary btn-sm capture">{{ 'Upload Product Photo' | t: 'staff.remote.product.uploadPhotoButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product photo' | t: 'staff.remote.product.photoAria'" (change)="pickPhoto('ProductPhoto', id(p), 'Product Photo', true, $any($event.target))" /></label>
+                        }
+                        @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Description Photo').length) {
+                          <label class="btn btn-outline-primary btn-sm capture">{{ 'Upload Description Photo' | t: 'staff.remote.product.uploadDescriptionButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product description photo' | t: 'staff.remote.product.descriptionAria'" (change)="pickPhoto('ProductDescriptionPhoto', id(p), 'Product Description Photo', true, $any($event.target))" /></label>
+                        }
+                        @if (t(p, 'SaAssessorRemarks')) { <div class="muted">{{ 'Assessor Remark:' | t: 'staff.remote.product.remark.label' }} {{ t(p, 'SaAssessorRemarks') }}</div> }
+                      </td>
+                      <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
+                      <td class="bi-act">@if (canAssess()) { <button type="button" class="btn btn-primary btn-sm validate-product" (click)="openProduct(p)">{{ t(p, 'IsSaVerified') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }</td>
+                    }
+                    @default {
+                      <td class="bi-q">{{ r.field.label }}@if (r.field.help) { <span class="bi-sub">{{ r.field.help }}</span> }</td>
+                      <td>
+                        @if (r.field.da) { {{ shownAnswer(r.field, t(msme(), r.field.da)) || '—' }} }
+                        @if ((r.field.key === 'rawMaterialImported' || r.field.key === 'rawMaterialsList') && d.rawMaterials.length) {
+                          <ul class="bi-list">
+                            @for (m of d.rawMaterials; track $index) { <li>{{ t(m, 'RawMaterialName') }} · {{ t(m, 'Percentage') }}% · {{ t(m, 'CountryName') }}</li> }
+                          </ul>
+                        }
+                      </td>
+                      <td>
+                        @if (r.field.sa && t(msme(), r.field.sa)) { {{ shownAnswer(r.field, t(msme(), r.field.sa)) }} }
+                        @else if (r.field.editable) { <span class="muted">{{ 'Not captured' | t: 'staff.remote.basic.notCaptured' }}</span> }
+                        @else { <span class="muted">{{ 'Not asked in the remote assessment' | t: 'staff.remote.basic.notAsked' }}</span> }
+                      </td>
+                      <td>@if (chipOf(r.status); as c) { <span class="bi-chip" [class.good]="c.tone === 'good'" [class.warn]="c.tone === 'warn'">{{ c.label }}</span> }</td>
+                      <td class="bi-act">
+                        @if (canAssess() && r.field.editable) {
+                          <button type="button" class="btn btn-primary btn-sm edit-basic" (click)="openBasicInfo(r.field)">{{ r.field.sa && t(msme(), r.field.sa) ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button>
+                        }
+                      </td>
+                    }
+                  }
                 </tr>
-              }
-              @for (b of basicInfo.slice(3); track b.sa; let i = $index) {
-                <tr>
-                  <td class="text-center">{{ i + 6 }}</td>
-                  <td>{{ b.label }}</td>
-                  <td>
-                    <table class="table table-bordered table-striped mb-0">
-                      <tbody>
-                        <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.remote.basic.da.label' }}</td><td>{{ t(msme(), b.da) }}</td></tr>
-                        <tr>
-                          <td class="text-center">{{ 'REMOTE' | t: 'staff.remote.basic.remote.label' }}</td>
-                          <td>
-                            {{ t(msme(), b.sa) }}
-                            @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm ms-2 edit-basic" (click)="openBasicInfo(b)">{{ t(msme(), b.sa) ? ('Edit' | t: 'staff.remote.editButton') : ('Capture' | t: 'staff.remote.captureButton') }}</button> }
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
+              } @empty {
+                <tr><td colspan="6" class="muted">{{ 'Nothing to show for this filter.' | t: 'staff.remote.basic.emptyFilter' }}</td></tr>
               }
             </tbody>
           </table>
-          </div>
           <!-- 2026-11-28: answers to the Admin's own App Forms fields (Basic Information and the Remote Assessment form). -->
           @if (!meetingMode()) { <zed-app-form-values [zedId]="zedId" [certification]="certification" /> }
         }
@@ -1024,7 +921,23 @@
             <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="textEdit.set(null)"></button>
           </div>
           <div class="modal-body">
-            @if (e.yesNo) {
+            @if (e.kind === 'basicInfo' && e.unit) {
+              <div class="bi-unit"><span>{{ "Unit's answer:" | t: 'staff.remote.text.unitAnswer.label' }} <strong>{{ e.unit }}</strong></span><button type="button" class="btn btn-outline-primary btn-sm use-unit" (click)="useUnitAnswer(e)">{{ "Use unit's answer" | t: 'staff.remote.text.useUnitButton' }}</button></div>
+            }
+            @if (e.picked) {
+              <div class="bi-checks" role="group" [attr.aria-label]="'Response' | t: 'staff.remote.text.responseAria'">
+                @for (o of e.field?.options ?? []; track o) {
+                  <label class="form-check"><input type="checkbox" class="form-check-input" [checked]="e.picked.includes(o)" (change)="togglePick(e, o, $any($event.target).checked)" /> {{ o }}</label>
+                }
+              </div>
+            } @else if (e.kind === 'basicInfo' && e.field?.type === 'dropdown') {
+              <select class="form-select" name="textValue" [attr.aria-label]="'Response' | t: 'staff.remote.text.responseAria'" [(ngModel)]="e.value">
+                <option value=""></option>
+                @for (o of answerOptions(e); track o) { <option [value]="o">{{ o }}</option> }
+              </select>
+            } @else if (e.kind === 'basicInfo' && (e.field?.type === 'number' || e.field?.type === 'decimal')) {
+              <input class="form-control" name="textValue" type="text" inputmode="decimal" maxlength="20" [attr.aria-label]="'Response' | t: 'staff.remote.text.responseAria'" [(ngModel)]="e.value" />
+            } @else if (e.yesNo) {
               <select class="form-select" name="textValue" [attr.aria-label]="'Response' | t: 'staff.remote.text.responseAria'" [(ngModel)]="e.value">
                 <option value=""></option>
                 <option value="Yes">{{ 'Yes' | t: 'staff.remote.text.yes.label' }}</option>

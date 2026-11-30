@@ -135,6 +135,8 @@ public sealed partial class RemoteAssessmentController(
         "ManufacturingCapacityUnits", "ManufacturingCapacityValue", "MonthlyUtilizationUnits", "MonthlyUtilizationValue",
         "SaAuditsConducted", "SaDomesticCustomers", "SaInternationalCustomers", "SaOutsourcedProcesses", "SaEnergySources",
         "SaManufacturingCapacityUnits", "SaManufacturingCapacityValue", "SaMonthlyUtilizationUnits", "SaMonthlyUtilizationValue",
+        // 2026-12-01: the site assessor's answer (SA app), shown beside the unit's; the remote page does not change it.
+        "SaRawMaterialImported",
     ];
 
     /// <summary>Surveillance overview: "Surveillance Assessor Name" (the lead assessor; SiteAssessorName is Users.UserName).</summary>
@@ -246,6 +248,9 @@ public sealed partial class RemoteAssessmentController(
         /// whose name matches no section is in none (the page shows it under "Other photos"). Null outside an onsite review.
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
+
+        /// <summary>2026-12-01: the Basic Info tab's rows, as Admin → App Forms sets the unit's form (<see cref="BasicFieldsOf"/>).</summary>
+        public IReadOnlyList<BasicField> BasicFields { get; init; } = [];
     }
 
     public sealed record SurveillanceFeeRow(decimal? AssessmentFee);
@@ -370,6 +375,8 @@ public sealed partial class RemoteAssessmentController(
             Attendance = attendance.Rows,
             AttendanceAssessors = attendance.Assessors,
             SiteTourSections = siteTourGroups,
+            BasicFields = await BasicFieldsAsync(zedId, level!, sa[12].Count > 0, sa[0].Count > 0 || daPhotos.Any(p => p.Text("PhotoType") == "SiteExteriorPhotos"),
+                products.Count > 0, ct),
             Nc = InNcRound(record!) ? new NcReview(record!.NcCount!.Value, record.CurrentNcStatus == 2) : null,
             ValidityMonths = settings?.ValidityMonths ?? Documents.DocumentLevels.DefaultValidityMonths,
             SurveillanceCount = settings?.Schedule.Count ?? CertLevels.SurveillanceSchedule.Default.Count,
