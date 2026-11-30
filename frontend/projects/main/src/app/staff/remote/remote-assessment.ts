@@ -713,6 +713,11 @@ export class RemoteAssessmentPage {
   protected async saveText(): Promise<void> {
     const e = this.textEdit();
     if (!e) return;
+    if (e.picked) e.value = e.picked.join(',');
+    if (e.field && ['number', 'decimal'].includes(e.field.type) && e.value.trim() && !Number.isFinite(Number(e.value))) {
+      this.modalError.set(t('staff.remote.text.numberError', 'Please enter a number.'));
+      return;
+    }
     if (!e.value.trim()) {
       this.modalError.set(t('staff.remote.requiredError', 'This is required.'));
       return;
@@ -735,11 +740,6 @@ export class RemoteAssessmentPage {
     const ok = await this.run(this.api.addParticipant(this.zedId, this.certification, meeting.id, p.name.trim(), p.designation.trim()), () => undefined, false);
     if (ok) this.participant[key] = { name: '', designation: '' };
   }
-    if (e.picked) e.value = e.picked.join(',');
-    if (e.field && ['number', 'decimal'].includes(e.field.type) && e.value.trim() && !Number.isFinite(Number(e.value))) {
-      this.modalError.set(t('staff.remote.text.numberError', 'Please enter a number.'));
-      return;
-    }
 
   /** The fairness box and (2026-11-17) every item of the Admin's assessor final submit checklist ticked. */
   protected canSubmit(f: FinalSubmitEdit): boolean {
