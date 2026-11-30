@@ -276,7 +276,16 @@ BEGIN
         THROW 50040, @msg, 1;
     END
     DECLARE @def nvarchar(max) = OBJECT_DEFINITION(@id);
-    IF CHARINDEX(@Marker, @def) > 0
+    -- 2026-11-30: 0117 rewires FN_V4_LEVEL_DESKTOP to the case's own flow (FN_V4_CASE_DESKTOP / FN_V4_FLOW_DESKTOP) in procedures
+    -- this script edited, its markers included; a procedure carrying the rewired marker was edited (the deploy re-runs every
+    -- migration: without this it stopped here on zedv3, and an edit whose text was still there was made a second time).
+    DECLARE @Marker117 nvarchar(1000) = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(@Marker,
+        N'dbo.FN_V4_LEVEL_DESKTOP(@CertificationType) = 1', N'dbo.FN_V4_CASE_DESKTOP(@ZedId, @CertificationType) = 1'),
+        N'dbo.FN_V4_LEVEL_DESKTOP(@Certification) = 0', N'dbo.FN_V4_CASE_DESKTOP(@ZedId, @Certification) = 0'),
+        N'dbo.FN_V4_LEVEL_DESKTOP(Certification) = 1', N'dbo.FN_V4_FLOW_DESKTOP(AssessmentFlow, Certification) = 1'),
+        N'dbo.FN_V4_LEVEL_DESKTOP(P.Certification) = 1', N'dbo.FN_V4_FLOW_DESKTOP(P.AssessmentFlow, P.Certification) = 1'),
+        N'dbo.FN_V4_LEVEL_DESKTOP(C.Certification) = 1', N'dbo.FN_V4_FLOW_DESKTOP(C.AssessmentFlow, C.Certification) = 1');
+    IF CHARINDEX(@Marker, @def) > 0 OR CHARINDEX(@Marker117, @def) > 0
     BEGIN
         PRINT CONCAT(DB_NAME(), N'.', @Object, N': already edited.');
         RETURN;
