@@ -176,7 +176,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     expect(el.querySelector('.modal .help-block')!.textContent).toContain('Please select the reason for rejection.');
     http.expectNone('/api/staff/assessment/da-allotment/reject');
     await pick('sector');
-    expect(el.querySelector('.modal .cd-choice-note')!.textContent).toContain('goes back to the ZED team (Master Admin)');
+    expect(el.querySelector('.modal .cd-choice-note')).toBeNull(); // 2026-12-01: no note under the reason
     const remarks = el.querySelector<HTMLTextAreaElement>('#daRejectReason')!;
     remarks.value = 'Textiles only';
     remarks.dispatchEvent(new Event('input'));
@@ -243,7 +243,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     http.expectOne('/api/staff/assessment/rejection-reasons').flush(reasons);
     await settle();
     await pick('no-capacity');
-    expect(el.querySelector('.modal .cd-choice-note')!.textContent).toContain('goes to another agency automatically');
+    expect(el.querySelector('.modal .cd-choice-note')).toBeNull(); // 2026-12-01: no note under the reason
     const remarks = el.querySelector<HTMLTextAreaElement>('#daRejectReason')!;
     expect(remarks.maxLength).toBe(1000);
     remarks.value = 'No site assessor free';

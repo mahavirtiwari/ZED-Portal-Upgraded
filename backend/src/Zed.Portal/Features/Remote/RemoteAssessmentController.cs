@@ -1183,6 +1183,35 @@ public sealed partial class RemoteAssessmentController(
         END AS ErrorMessage;
         """;
 
+    /// <summary>
+    /// 2026-12-01: the opening and closing meetings of a remote assessment, each with its photo (SaPhotos.PhotoType = the
+    /// meeting type), its remarks (Meetings.FieldComments) and at least one participant from the unit (a name other than the
+    /// allotted assessors'), as the SA app asks of the opening meeting (caa1ae6f). The first refusal, else no row.
+    /// </summary>
+    internal const string MeetingsCompleteSql = """
+        DECLARE @Lead varchar(200), @Co varchar(200);
+        SELECT TOP (1) @Lead = UPPER(LTRIM(RTRIM(L.UserName))), @Co = UPPER(LTRIM(RTRIM(O.UserName)))
+        FROM dbo.MsmeCertifications C
+        OUTER APPLY (SELECT TOP (1) UserName FROM dbo.Users WHERE UserId = C.SiteAssessorId) L
+        OUTER APPLY (SELECT TOP (1) UserName FROM dbo.Users WHERE UserId = C.CoAssessorId) O
+        WHERE C.ZedId = @ZedId AND C.Certification = @Certification;
+        SELECT TOP (1) M.Msg FROM (VALUES
+            (1, 'Open Meeting', 'P', 'Please capture the opening meeting photo.'),
+            (2, 'Open Meeting', 'C', 'Please enter the opening meeting comments.'),
+            (3, 'Open Meeting', 'U', 'Please add at least one participant from the unit (besides the assessors) in the opening meeting.'),
+            (4, 'Close Meeting', 'P', 'Please capture the closing meeting photo.'),
+            (5, 'Close Meeting', 'C', 'Please enter the closing meeting comments.'),
+            (6, 'Close Meeting', 'U', 'Please add at least one participant from the unit (besides the assessors) in the closing meeting.')
+        ) M(No, MeetingType, Kind, Msg)
+        WHERE (M.Kind = 'P' AND NOT EXISTS (SELECT 1 FROM dbo.SaPhotos P WHERE P.ZedId = @ZedId AND P.Certification = @Certification AND P.PhotoType = M.MeetingType))
+           OR (M.Kind = 'C' AND NOT EXISTS (SELECT 1 FROM dbo.Meetings G WHERE G.ZedId = @ZedId AND G.CertificationType = @Certification AND G.MeetingType = M.MeetingType
+                                            AND LEN(LTRIM(RTRIM(ISNULL(G.FieldComments, '')))) > 0))
+           OR (M.Kind = 'U' AND NOT EXISTS (SELECT 1 FROM dbo.MeetingParticipants R WHERE R.ZedId = @ZedId AND R.CertificationType = @Certification AND R.MeetingType = M.MeetingType
+                                            AND LEN(LTRIM(RTRIM(ISNULL(R.Name, '')))) > 0
+                                            AND UPPER(LTRIM(RTRIM(R.Name))) <> ISNULL(@Lead, '') AND UPPER(LTRIM(RTRIM(R.Name))) <> ISNULL(@Co, '')))
+        ORDER BY M.No;
+        """;
+
     private async Task<FinalSubmitCheck> Confirm(string zedId, string level, RemoteRecord record, CancellationToken ct)
     {
         // An NC round: every product and site exterior photo set the MSME sent must be answered (the procedure checks the
@@ -1203,6 +1232,16 @@ public sealed partial class RemoteAssessmentController(
         if (!allowed && MeetingMode && record.OnsiteVisit && message == RecordingLinkMissing)
         {
             message = (await db.QuerySqlAsync<string?>(OnsiteVisitConfirmSql,
+                new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
+            allowed = message is null;
+        }
+        // 2026-12-01 (the owner, ZEDM000023 Bronze remote closed without a closing meeting): the procedure asks for the closing
+        // meeting of Silver only (Bronze and Gold had no remote assessment on the old portal). Every level's first round done on
+        // this page now needs both meetings complete; an onsite review keeps what the SA app recorded. Surveillance stores its
+        // meeting photos through the app's procedure and its own confirm procedure checks the closing meeting.
+        if (allowed && !MeetingMode && !InNcRound(record) && !OnsiteReview(record))
+        {
+            message = (await db.QuerySqlAsync<string?>(MeetingsCompleteSql,
                 new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
             allowed = message is null;
         }

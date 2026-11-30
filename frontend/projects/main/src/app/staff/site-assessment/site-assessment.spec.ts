@@ -161,7 +161,7 @@ describe('SaAllotmentPage', () => {
     http.expectNone('/api/staff/site-assessment/allotments/reject');
     choose(el, '#saRejectReason-choice', 'no-capacity');
     await settle(fixture);
-    expect(el.querySelector('.modal .cd-choice-note')!.textContent).toContain('goes to another agency automatically');
+    expect(el.querySelector('.modal .cd-choice-note')).toBeNull(); // 2026-12-01: no note under the reason
     choose(el, '#saRejectReason', 'Assessors on leave');
     await settle(fixture);
     (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();

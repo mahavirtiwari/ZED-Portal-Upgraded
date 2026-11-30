@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9775,
+  "count": 9774,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -38104,33 +38104,9 @@
       ]
     },
     {
-      "key": "staff.daAllotment.actions.reject.autoNote",
-      "standard": "With this reason the unit goes to another agency automatically.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daAllotment",
-      "pageName": "Da allotment",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-allot-actions.ts"
-      ]
-    },
-    {
       "key": "staff.daAllotment.actions.reject.confirmButton",
       "standard": "Reject",
       "kind": "button",
-      "portal": "staff",
-      "page": "daAllotment",
-      "pageName": "Da allotment",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-allot-actions.ts"
-      ]
-    },
-    {
-      "key": "staff.daAllotment.actions.reject.masterAdminNote",
-      "standard": "With this reason the unit goes back to the ZED team (Master Admin) for allotment.",
-      "kind": "note",
       "portal": "staff",
       "page": "daAllotment",
       "pageName": "Da allotment",
@@ -41904,6 +41880,48 @@
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.answeredText",
+      "standard": "The MSME has answered NC {round}, raised at the site assessment. It is reviewed on the site assessment page.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.openButton",
+      "standard": "Review NC {round}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.waitingText",
+      "standard": "NC {round} was raised at the site assessment and waits for the MSME. It is reviewed on the site assessment page.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -98219,33 +98237,9 @@
       ]
     },
     {
-      "key": "staff.saAllotment.actions.reject.autoNote",
-      "standard": "With this reason the unit goes to another agency automatically.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saAllotment",
-      "pageName": "Sa allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/sa-allot-actions.ts"
-      ]
-    },
-    {
       "key": "staff.saAllotment.actions.reject.confirmButton",
       "standard": "Reject",
       "kind": "button",
-      "portal": "staff",
-      "page": "saAllotment",
-      "pageName": "Sa allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/sa-allot-actions.ts"
-      ]
-    },
-    {
-      "key": "staff.saAllotment.actions.reject.masterAdminNote",
-      "standard": "With this reason the unit goes back to the ZED team (Master Admin) for allotment.",
-      "kind": "note",
       "portal": "staff",
       "page": "saAllotment",
       "pageName": "Sa allotment",

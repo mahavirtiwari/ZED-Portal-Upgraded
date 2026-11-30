@@ -39,9 +39,6 @@ export function agencyRejectAsk(unit: Row, reasons: readonly RejectionReason[]):
       options: reasons.map((r) => ({
         value: r.id,
         label: r.text,
-        note: r.autoReallot
-          ? t('staff.daAllotment.actions.reject.autoNote', 'With this reason the unit goes to another agency automatically.')
-          : t('staff.daAllotment.actions.reject.masterAdminNote', 'With this reason the unit goes back to the ZED team (Master Admin) for allotment.'),
       })),
       requiredMessage: t('staff.daAllotment.actions.reject.reasonRequired.message', 'Please select the reason for rejection.'),
     },

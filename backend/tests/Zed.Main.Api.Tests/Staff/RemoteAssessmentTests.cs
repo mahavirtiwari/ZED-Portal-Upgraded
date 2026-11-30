@@ -556,6 +556,23 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.DoesNotContain("secret-pw", mail.HtmlBody);
     }
 
+    [Fact]
+    public async Task Final_submit_needs_both_meetings_complete_when_the_procedure_allows_it()
+    {
+        // 2026-12-01: ZEDM000023 Bronze remote closed without its closing meeting (the procedure checks Silver only).
+        var lead = await As("ASSESSOR1");
+        const string missing = "Please capture the closing meeting photo.";
+        _host.Sql.Queries[RemoteAssessmentController.MeetingsCompleteSql] = _ => [missing];
+        var check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal(missing, check.GetProperty("message").GetString());
+        Assert.Equal(missing, await (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        _host.Sql.Queries[RemoteAssessmentController.MeetingsCompleteSql] = _ => [];
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).StatusCode);
+    }
+
     /// <summary>An onsite Silver unit in NC round 1: requirement 52 and product 32 are the round's, requirement 53 the first assessment's.</summary>
     private const string NcUnit = "/api/staff/remote/ZEDMSME000002/Silver";
 
