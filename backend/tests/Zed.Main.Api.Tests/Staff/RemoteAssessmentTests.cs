@@ -471,6 +471,69 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
     }
 
+    /// <summary>
+    /// 2026-11-30 (the owner): an onsite assessment done with the SA app keeps its evidence. Reviewing it, the lead assessor can
+    /// change conformance, remarks and comments, but adds, uploads or removes no participant or photo in any section.
+    /// </summary>
+    [Fact]
+    public async Task An_onsite_review_changes_no_evidence()
+    {
+        var lead = await As("ASSESSOR1");
+        const string onsite = "/api/staff/remote/ZEDMSME000002/Silver";
+        _onsiteStatus = 13;
+        const string reason = "This site assessment was done onsite with the SA app: its evidence cannot be added or removed here. You can change the conformance and remarks.";
+        foreach (var r in new[]
+                 {
+                     await lead.PostAsJsonAsync(onsite + "/photos", new { target = "SiteTour", image = JpegDataUrl }),
+                     await lead.PostAsJsonAsync(onsite + "/photos", new { target = "Requirement", targetId = 51, fromPhotoId = 85 }),
+                     await lead.PostAsJsonAsync(onsite + "/meetings/72/participants", new { name = "A Kumar", designation = "Manager" }),
+                     await lead.DeleteAsync(onsite + "/photos/61"),
+                 })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
+            Assert.Equal(reason, await r.ProblemTitle());
+        }
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_PHOTOS"));
+        Assert.False(Called("SP_ASSESSMENT_RA_ADD_PARTICIPANT"));
+        Assert.False(Called("SP_ASSESSMENT_RA_DELETE_PHOTOS"));
+        // The review itself stays open, and no photo is offered for removal.
+        var body = await lead.GetFromJsonAsync<JsonElement>(onsite);
+        Assert.True(body.GetProperty("onsiteReview").GetBoolean());
+        Assert.DoesNotContain("\"deletable\":true", body.GetRawText());
+        // 2026-11-30 (option A): the site tour by the Admin's sections (the ten defaults here), in order.
+        var tour = body.GetProperty("siteTourSections");
+        Assert.Equal(SiteTourSections.Defaults.Count, tour.GetArrayLength());
+        Assert.Equal("Unit Entrance & Signage", tour[0].GetProperty("title").GetString());
+        Assert.Equal(1, tour[0].GetProperty("number").GetInt32());
+    }
+
+    [Fact]
+    public void Site_tour_photos_are_grouped_by_section_name_whatever_the_number()
+    {
+        var sections = SiteTourSections.Defaults;
+        var photos = new[]
+        {
+            new RemoteAssessmentController.RemotePhoto(1, "2. Raw Material Inward & Store - 3", null, false),
+            new RemoteAssessmentController.RemotePhoto(2, "7. Unit Entrance & Signage", null, false),   // renumbered since
+            new RemoteAssessmentController.RemotePhoto(3, "Hh", null, false),
+            new RemoteAssessmentController.RemotePhoto(4, "9. Safety & Fire - 2", null, false),
+        };
+        var groups = RemoteAssessmentController.SiteTourGroups(sections, photos);
+        Assert.Equal(sections.Select(s => s.Id), groups.Select(g => g.Id));
+        Assert.Equal([2L], groups.Single(g => g.Id == "entrance").PhotoIds);
+        Assert.Equal([1L], groups.Single(g => g.Id == "inward").PhotoIds);
+        Assert.Equal([4L], groups.Single(g => g.Id == "safety").PhotoIds);
+        Assert.DoesNotContain(groups, g => g.PhotoIds.Contains(3));
+        Assert.Equal(Enumerable.Range(1, sections.Count), groups.Select(g => g.Number));
+    }
+
+    [Fact]
+    public async Task A_remote_assessment_sends_no_site_tour_sections()
+    {
+        var body = await (await As("ASSESSOR1")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.False(body.TryGetProperty("siteTourSections", out _));
+    }
+
     [Fact]
     public async Task Final_submit_rechecks_the_procedure_and_sends_the_nc_mail_without_passwords()
     {

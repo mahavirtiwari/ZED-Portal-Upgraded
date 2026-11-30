@@ -185,7 +185,7 @@
                       @for (p of m.participants; track $index) {
                         <tr><td class="text-center">{{ $index + 1 }}</td><td>{{ t(p, 'Name') }}</td><td>{{ t(p, 'Designation') }}</td><td></td></tr>
                       }
-                      @if (canAssess()) {
+                      @if (canAddEvidence()) {
                         <tr>
                           <td class="text-center"></td>
                           <td><input class="form-control" [name]="kind + 'Name'" maxlength="200" [attr.aria-label]="'Participant name' | t: 'staff.remote.meeting.nameAria'" [(ngModel)]="participant[kind].name" /></td>
@@ -204,7 +204,7 @@
                       @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                     </div>
                   }
-                  @if (canAssess() && !m.photos.length) {
+                  @if (canAddEvidence() && !m.photos.length) {
                     @if (meetingMode()) {
                       <label class="btn btn-primary btn-sm upload-meeting">
                         {{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}
@@ -282,7 +282,7 @@
                               }
                             </div>
                           }
-                          @if (meetingMode() && canAssess()) {
+                          @if (meetingMode() && canAddEvidence()) {
                             <label class="btn btn-primary btn-sm upload-selfie">
                               {{ 'Upload Selfie on Site' | t: 'staff.remote.basic.selfie.uploadButton' }}
                               <input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Selfie on site' | t: 'staff.remote.basic.selfie.uploadAria'" (change)="uploadPhoto('Selfie', null, $any($event.target))" />
@@ -327,7 +327,7 @@
                               </p>
                             </div>
                           }
-                          @if (canAssess() && !meetingMode() && d.siteExteriorPhotos.length < 2) {
+                          @if (canAddEvidence() && !meetingMode() && d.siteExteriorPhotos.length < 2) {
                             <label class="btn btn-primary btn-sm capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site exterior photo' | t: 'staff.remote.basic.exterior.uploadAria'" (change)="pickPhoto('SiteExterior', null, 'Site Exterior Photo', false, $any($event.target))" /></label>
                           }
                         </td>
@@ -402,10 +402,10 @@
                                 <br /><small>{{ pp.name }}</small>
                               </div>
                             }
-                            @if (canAssess() && !meetingMode() && !productPhotos(p, 'Product Photo').length) {
+                            @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Photo').length) {
                               <label class="btn btn-primary btn-sm capture">{{ 'Upload Product Photo' | t: 'staff.remote.product.uploadPhotoButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product photo' | t: 'staff.remote.product.photoAria'" (change)="pickPhoto('ProductPhoto', id(p), 'Product Photo', true, $any($event.target))" /></label>
                             }
-                            @if (canAssess() && !meetingMode() && !productPhotos(p, 'Product Description Photo').length) {
+                            @if (canAddEvidence() && !meetingMode() && !productPhotos(p, 'Product Description Photo').length) {
                               <label class="btn btn-primary btn-sm capture">{{ 'Upload Description Photo' | t: 'staff.remote.product.uploadDescriptionButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Product description photo' | t: 'staff.remote.product.descriptionAria'" (change)="pickPhoto('ProductDescriptionPhoto', id(p), 'Product Description Photo', true, $any($event.target))" /></label>
                             }
                           </td>
@@ -491,9 +491,40 @@
 
         <!-- ===================================================== site tour -->
         @if (tab() === 'siteTour') {
-          @if (canAssess() && !meetingMode() && d.siteTourPhotos.length < 20) {
+          @if (canAddEvidence() && !meetingMode() && d.siteTourPhotos.length < 20) {
             <label class="btn btn-primary capture mb-3">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site tour photo' | t: 'staff.remote.tour.uploadAria'" (change)="pickPhoto('SiteTour', null, 'Site Tour', false, $any($event.target))" /></label>
           }
+          @if (tourSections(); as groups) {
+            <!-- 2026-11-30 (the owner, option A): one card per Admin site tour section, in the Admin's order. -->
+            @for (g of groups; track g.key) {
+              <section class="tour-section">
+                <h6 class="tour-head">
+                  @if (g.number) { <span class="tour-num">{{ g.number }}</span> } @else { <span class="tour-num other">&middot;</span> }
+                  <span class="tour-title">{{ g.title ?? ('Other photos' | t: 'staff.remote.tour.other.title') }}</span>
+                  @if (g.number) {
+                    <span class="tour-count" [class.met]="g.photos.length >= g.min" [class.short]="g.photos.length < g.min">
+                      {{ '{count} of min {min}' | t: 'staff.remote.tour.count' : { count: g.photos.length, min: g.min } }}
+                    </span>
+                  }
+                </h6>
+                @if (g.photos.length) {
+                  <div class="photo-grid tour">
+                    @for (pp of g.photos; track pp.id) {
+                      <div class="evidence-img">
+                        @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.remote.tour.photo.alt'" /></button> }
+                        <p class="sub-heading">
+                          {{ g.number ? tourRemark(pp.name, g.title) : pp.name }}
+                          @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
+                        </p>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="tour-none">{{ 'No photos taken for this section.' | t: 'staff.remote.tour.section.empty' }}</p>
+                }
+              </section>
+            }
+          } @else {
           <div class="photo-grid tour">
             @for (pp of d.siteTourPhotos; track pp.id) {
               <div class="evidence-img">
@@ -507,6 +538,7 @@
               <p>{{ 'No site tour photos yet.' | t: 'staff.remote.tour.empty' }}</p>
             }
           </div>
+          }
         }
 
         <!-- ===================================================== attendance (2026-11-16) -->
@@ -680,7 +712,7 @@
                               } @else {
                                 <span class="zp-muted">{{ 'No photos.' | t: 'staff.remote.params.photos.empty' }}</span>
                               }
-                              @if (canAssess() && photosOf(r).length < 5) {
+                              @if (canAddEvidence() && photosOf(r).length < 5) {
                                 <div class="zp-row mt-2">
                                   @if (!meetingMode()) {
                                     <label class="btn btn-primary btn-sm zp-btn capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Evidence photo' | t: 'staff.remote.params.photo.uploadAria'" (change)="pickPhoto('Requirement', id(r), 'Evidence Photo', false, $any($event.target))" /></label>

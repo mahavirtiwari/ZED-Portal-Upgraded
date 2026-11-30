@@ -239,6 +239,28 @@ public sealed partial class RemoteAssessmentController(
         /// <summary>2026-11-16: the assessors' punch-in / punch-out by day (<see cref="Staff.SiteReview.SiteAttendance"/>), and the assessors.</summary>
         public IReadOnlyList<Dictionary<string, object?>> Attendance { get; init; } = [];
         public IReadOnlyList<Dictionary<string, object?>> AttendanceAssessors { get; init; } = [];
+
+        /// <summary>
+        /// 2026-11-30 (the owner): an onsite review's site tour by section, as Admin → Site Tour Sections asks them of the unit
+        /// (level, NIC sector), in the Admin's order, each with the ids of its photos in <see cref="SiteTourPhotos"/>. A photo
+        /// whose name matches no section is in none (the page shows it under "Other photos"). Null outside an onsite review.
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SiteTourGroup>? SiteTourSections { get; init; }
+    }
+
+    /// <summary>A site tour section of the unit: its number in the unit's list, its photo limits and its photos.</summary>
+    public sealed record SiteTourGroup(string Id, int Number, string Title, int Min, int Max, IReadOnlyList<long> PhotoIds);
+
+    /// <summary>The unit's site tour sections with the photos the SA app filed under each (by name: "3. Utilities - DG set").</summary>
+    public static IReadOnlyList<SiteTourGroup> SiteTourGroups(IReadOnlyList<SiteTourSection> unitSections, IEnumerable<RemotePhoto> photos)
+    {
+        var bySection = photos
+            .Select(p => (p.Id, Section: Zed.Core.Assessment.SiteTourSections.SectionOfName(unitSections, p.Name)))
+            .Where(p => p.Section is not null)
+            .GroupBy(p => p.Section!.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Id).Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
+        return unitSections.Select((s, i) => new SiteTourGroup(s.Id, i + 1, s.Title, s.Min, s.Max,
+            bySection.TryGetValue(s.Id, out var ids) ? ids : [])).ToList();
     }
 
     public sealed record SurveillanceFeeRow(decimal? AssessmentFee);
@@ -270,7 +292,7 @@ public sealed partial class RemoteAssessmentController(
             new[] { (Id: record!.SiteAssessorId, Type: "Lead Assessor"), (Id: record.CoAssessorId, Type: "Co-Assessor") }.Where(a => !string.IsNullOrWhiteSpace(a.Id))
                 .Select(a => new Dictionary<string, object?> { ["ConsultantId"] = a.Id!.Trim(), ["AssessorType"] = a.Type }),
             zedId, level!, MeetingMode ? "surveillancemobileapi" : "mobileapi");
-        RemotePhoto Photo(IDictionary<string, object?> p) => ToPhoto(p, zedId, level!, canAssess, p.Text("src") is { Length: > 0 } s ? s : p.Text("Photo"));
+        RemotePhoto Photo(IDictionary<string, object?> p) => ToPhoto(p, zedId, level!, canAssess && !OnsiteReview(record!), p.Text("src") is { Length: > 0 } s ? s : p.Text("Photo"));
         List<RemotePhoto> Photos(IEnumerable<IDictionary<string, object?>> rows) => rows.Select(Photo).ToList();
 
         var productPhotos = sa[11];
@@ -318,6 +340,15 @@ public sealed partial class RemoteAssessmentController(
         var sitePhotoUrl = MeetingMode || sa[12].Count == 0 ? null : await SitePhotoUrlAsync(zedId, level!, ct);
         // Main's level settings, also on Surveillance (as its certificates read them).
         var settings = await CertLevels.CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: host.System == PortalSystem.Surveillance);
+        var siteTourPhotos = Photos(sa[6]);
+        IReadOnlyList<SiteTourGroup>? siteTourGroups = null;
+        if (OnsiteReview(record!))
+        {
+            var unitSections = Zed.Core.Assessment.SiteTourSections.For(
+                await Zed.Core.Assessment.SiteTourSections.LoadAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), ct),
+                await Zed.Core.Forms.AppFormUnit.ForAsync(db, zedId, level!, ct));
+            siteTourGroups = SiteTourGroups(unitSections, siteTourPhotos);
+        }
         Meeting? MeetingOf(int meetingSet, int participantSet, int photoSet) =>
             sa[meetingSet].FirstOrDefault() is { } m && long.TryParse(m.Text("Id"), out var id)
                 ? new Meeting(id, NullIfEmpty(m.Text("Comments")), Pick(sa[participantSet], ["Name", "Designation"]), Photos(sa[photoSet]))
@@ -336,7 +367,7 @@ public sealed partial class RemoteAssessmentController(
             daPhotos,
             LocationOf(da),
             Photos(sa[0]),
-            Photos(sa[6]),
+            siteTourPhotos,
             MeetingOf(1, 2, 5),
             MeetingOf(3, 4, 8),
             sa[12].Select(s => new Selfie(RemoteFiles.Url(zedId, level!, s.Text("PhotoPath"), MeetingMode), NullIfEmpty(s.Text("RepresentativeName")), NullIfEmpty(s.Text("Designation")))
@@ -356,6 +387,7 @@ public sealed partial class RemoteAssessmentController(
             Checkpoints = checkpoints,
             Attendance = attendance.Rows,
             AttendanceAssessors = attendance.Assessors,
+            SiteTourSections = siteTourGroups,
             Nc = InNcRound(record!) ? new NcReview(record!.NcCount!.Value, record.CurrentNcStatus == 2) : null,
             ValidityMonths = settings?.ValidityMonths ?? Documents.DocumentLevels.DefaultValidityMonths,
             SurveillanceCount = settings?.Schedule.Count ?? CertLevels.SurveillanceSchedule.Default.Count,
@@ -572,8 +604,9 @@ public sealed partial class RemoteAssessmentController(
     [HttpPost("meetings/{id:long}/participants")]
     public async Task<ActionResult<MessageResponse>> AddParticipant(string zedId, string certification, long id, ParticipantRequest req, CancellationToken ct)
     {
-        var (level, _, error) = await ForAssessor(zedId, certification, ct);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
+        if (EvidenceLocked(record!) is { } locked) return locked;
         var name = AssessmentInput.Text(req.Name);
         var designation = AssessmentInput.Text(req.Designation);
         if (name is null || designation is null) return this.Problem400("Please enter the participant's name and designation.");
@@ -603,6 +636,7 @@ public sealed partial class RemoteAssessmentController(
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
+        if (EvidenceLocked(record!) is { } locked) return locked;
         if (MeetingMode) return await SaveSurveillancePhotoAsync(req, zedId, level!, record!, ct);
         var (target, targetError) = await TargetAsync(req, zedId, level!, record!, ct);
         if (targetError is not null) return targetError;
@@ -655,15 +689,16 @@ public sealed partial class RemoteAssessmentController(
         log.LogInformation("Assessor {UserId} saved a remote photo ({Table}) for {ZedId} {Certification}", UserId, target.TableName, zedId, level);
         var canAssess = CanAssess(record!);
         return new PhotosResponse((await TargetPhotosAsync(target, zedId, level!, ct))
-            .Select(p => ToPhoto(p, zedId, level!, canAssess, p.Text("Photo"))).ToList());
+            .Select(p => ToPhoto(p, zedId, level!, canAssess && !OnsiteReview(record!), p.Text("Photo"))).ToList());
     }
 
     /// <summary>Removes a photo the signed-in assessor captured on this screen (the old action deleted any SaPhotos id of the unit).</summary>
     [HttpDelete("photos/{id:long}")]
     public async Task<ActionResult<MessageResponse>> DeletePhoto(string zedId, string certification, long id, CancellationToken ct)
     {
-        var (level, _, error) = await ForAssessor(zedId, certification, ct);
+        var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
+        if (EvidenceLocked(record!) is { } locked) return locked;
         var own = await db.QuerySqlAsync<IdRow>(
             "SELECT TOP 1 CAST(Id AS bigint) AS Id FROM SaPhotos WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification AND AssessorId = @UserId",
             new { Id = id, ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), UserId = AssessmentInput.Ansi(UserId) }, ct);
@@ -811,7 +846,7 @@ public sealed partial class RemoteAssessmentController(
         }, ct);
         log.LogInformation("Assessor {UserId} used site tour photo {PhotoId} as evidence for {ZedId} {Certification}", UserId, fromId, zedId, level);
         var canAssess = CanAssess(record);
-        return new PhotosResponse((await TargetPhotosAsync(target, zedId, level, ct)).Select(p => ToPhoto(p, zedId, level, canAssess, p.Text("Photo"))).ToList());
+        return new PhotosResponse((await TargetPhotosAsync(target, zedId, level, ct)).Select(p => ToPhoto(p, zedId, level, canAssess && !OnsiteReview(record), p.Text("Photo"))).ToList());
     }
 
     /// <summary>The uploaded meeting photo or selfie as SP_ASSESSMENT_SA_DETAILS lists it (sets 5, 8 and 12).</summary>
@@ -821,7 +856,7 @@ public sealed partial class RemoteAssessmentController(
             new { UserId, RoleId = ((int)UserRole.DesktopAssessor).ToString(CultureInfo.InvariantCulture), ZedId = zedId, Certification = level }, ct);
         var canAssess = CanAssess(record);
         var rows = target switch { "OpenMeeting" => sa[5], "CloseMeeting" => sa[8], _ => sa[12] };
-        return rows.Select(p => ToPhoto(p, zedId, level, canAssess, p.Text("src") is { Length: > 0 } s ? s : p.Text("PhotoPath"))).ToList();
+        return rows.Select(p => ToPhoto(p, zedId, level, canAssess && !OnsiteReview(record), p.Text("src") is { Length: > 0 } s ? s : p.Text("PhotoPath"))).ToList();
     }
 
     // ======================================================================== final submit
@@ -1051,6 +1086,15 @@ public sealed partial class RemoteAssessmentController(
                (string.Equals(m, OnsiteMode, StringComparison.OrdinalIgnoreCase) &&
                 ((system == PortalSystem.Surveillance && !r.OnsiteVisit) || r.CertificationStatus == 13 || InNcRound(r)));
     }
+
+    /// <summary>
+    /// 2026-11-30 (the owner): a site assessment done onsite with the SA app (<see cref="OnsiteReview"/>) keeps the evidence the
+    /// app recorded. Reviewing it here the lead assessor changes only the conformance, remarks, comments and answers: no meeting
+    /// participant or photo is added, uploaded or removed in any section. 403 with the reason, else null.
+    /// </summary>
+    private ObjectResult? EvidenceLocked(RemoteRecord r) => OnsiteReview(r)
+        ? Forbidden("This site assessment was done onsite with the SA app: its evidence cannot be added or removed here. You can change the conformance and remarks.")
+        : null;
 
     /// <summary>Main onsite unit after the app's closing meeting: reviewed here, without the video room.</summary>
     private bool OnsiteReview(RemoteRecord r) =>

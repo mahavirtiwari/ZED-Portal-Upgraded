@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9770,
+  "count": 9773,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95235,6 +95235,21 @@
       ]
     },
     {
+      "key": "staff.remote.tour.count",
+      "standard": "{count} of min {min}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "count",
+        "min"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.tour.empty",
       "standard": "No site tour photos yet.",
       "kind": "note",
@@ -95247,9 +95262,33 @@
       ]
     },
     {
+      "key": "staff.remote.tour.other.title",
+      "standard": "Other photos",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.tour.photo.alt",
       "standard": "Site tour photo",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.tour.section.empty",
+      "standard": "No photos taken for this section.",
+      "kind": "note",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",

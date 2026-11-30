@@ -29,6 +29,16 @@ export interface Selfie {
   sitePhotoUrl?: string | null;
 }
 
+/** A site tour section of the unit (its number in the unit's list), with the ids of the site tour photos filed under it. */
+export interface SiteTourGroup {
+  id: string;
+  number: number;
+  title: string;
+  min: number;
+  max: number;
+  photoIds: number[];
+}
+
 export interface RemoteDetails {
   zedId: string;
   certification: string;
@@ -52,6 +62,8 @@ export interface RemoteDetails {
   usesMeetingLink?: boolean;
   /** Main: an onsite unit reviewed after the SA app's closing meeting. */
   onsiteReview?: boolean;
+  /** 2026-11-30: an onsite review's site tour sections (Admin → Site Tour Sections, the unit's), with their photos' ids. */
+  siteTourSections?: SiteTourGroup[];
   /** Surveillance only: http/https address checked by the API. */
   meetingLink?: string | null;
   /** Surveillance only: recording links of the closing meeting (at most 6). */

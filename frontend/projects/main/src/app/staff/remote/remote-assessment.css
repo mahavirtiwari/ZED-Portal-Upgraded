@@ -18,3 +18,15 @@
 .tabs-v2 > .nav-tabs .nav-link.active { background: #23656b; border-color: #23656b; color: #fff; }
 .tabs-v2 > .tab-content { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 16px 18px; }
 .tabs-v2 > .tab-content > .tab-title { display: none; }
+
+/* 2026-11-30 (option A): the site tour by section. */
+.tour-section { border: 1px solid #dfe9ea; border-radius: 8px; margin-bottom: 10px; }
+.tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; background: #eef6f6; border-radius: 8px 8px 0 0; font-size: 14px; color: #23474a; }
+.tour-num { min-width: 24px; height: 24px; border-radius: 6px; background: #23656b; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+.tour-num.other { background: #c9d6d7; color: #23474a; }
+.tour-title { flex: 1 1 200px; font-weight: 600; }
+.tour-count { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+.tour-count.met { background: #dff3e4; color: #1e6b34; }
+.tour-count.short { background: #fdf0d5; color: #8a5a00; }
+.tour-section > .photo-grid { padding: 10px 12px; }
+.tour-none { margin: 0; padding: 10px 12px; font-size: 13px; color: #5c7072; }

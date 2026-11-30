@@ -317,6 +317,55 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelector('#onsiteReview')!.textContent).toContain('Assessed onsite with the SA app');
   });
 
+  // 2026-11-30 (the owner): the onsite review changes no evidence: no participant added, no photo uploaded, in any section.
+  it('offers no evidence upload or participant add in an onsite review', async () => {
+    await create({ ...details(), onsiteReview: true });
+    for (const title of ['Opening Meeting', 'Basic Info', 'Site Tour', 'Parameters', 'Closing Meeting']) {
+      await openTab(title);
+      expect(el.querySelector('label.capture')).toBeNull();
+      expect(el.querySelector('.add-participant')).toBeNull();
+      expect(el.querySelector('.from-tour')).toBeNull();
+    }
+  });
+
+  // 2026-11-30 (the owner, option A): the onsite review's site tour by Admin section, in order, then "Other photos".
+  it('groups the site tour of an onsite review by section', async () => {
+    const photo = (id: number, name: string) => ({ id, name, url: `/p/${id}.jpg`, deletable: false });
+    await create({
+      ...details(),
+      onsiteReview: true,
+      siteTourPhotos: [photo(1, '2. Raw Material Inward & Store - 3'), photo(2, '1. Unit Entrance & Signage'), photo(3, 'Hh'), photo(4, '2. Raw Material Inward & Store - 1')],
+      siteTourSections: [
+        { id: 'entrance', number: 1, title: 'Unit Entrance & Signage', min: 1, max: 2, photoIds: [2] },
+        { id: 'inward', number: 2, title: 'Raw Material Inward & Store', min: 3, max: 3, photoIds: [1, 4] },
+        { id: 'lab', number: 3, title: 'Quality Lab', min: 1, max: 2, photoIds: [] },
+      ],
+    });
+    await openTab('Site Tour');
+    const cards = [...el.querySelectorAll('.tour-section')];
+    expect(cards.map((c) => c.querySelector('.tour-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
+    expect(cards[0].querySelector('.tour-count')!.classList).toContain('met');
+    expect(cards[1].querySelector('.tour-count')!.textContent).toContain('2 of min 3');
+    expect(cards[1].querySelector('.tour-count')!.classList).toContain('short');
+    expect([...cards[1].querySelectorAll('.sub-heading')].map((p) => p.textContent!.trim())).toEqual(['3', '1']);
+    expect(cards[2].querySelector('.tour-none')!.textContent).toContain('No photos taken for this section');
+    expect(cards[3].querySelector('.tour-count')).toBeNull();
+    expect(cards[3].querySelector('.sub-heading')!.textContent!.trim()).toBe('Hh');
+  });
+
+  it('keeps the flat site tour list without sections', async () => {
+    await create({ ...details(), siteTourPhotos: [{ id: 1, name: 'Site Tour', url: '/p/1.jpg', deletable: true }] });
+    await openTab('Site Tour');
+    expect(el.querySelector('.tour-section')).toBeNull();
+    expect(el.querySelector('.photo-grid.tour .sub-heading')!.textContent).toContain('Site Tour');
+  });
+
+  it('offers evidence upload in a remote assessment', async () => {
+    await create(details());
+    await openTab('Site Tour');
+    expect(el.querySelector('label.capture')).not.toBeNull();
+  });
+
   it('has no video call: full-width tabs and the refresh link on main', async () => {
     await create(details());
     expect(el.querySelector('.zed-tabs')!.classList).toContain('col-lg-12');
