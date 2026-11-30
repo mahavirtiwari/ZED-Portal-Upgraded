@@ -111,7 +111,13 @@ public static class MonitoringInsights
     {
         var history = string.Join(", ", HistoryColumns.Select(c => $"MAX(CASE WHEN StatusType = '{c}' THEN CreatedDate END) AS {c}"));
         var selfie = system == PortalSystem.Surveillance ? "C.IsSelfieSynced" : "CAST(NULL AS int)";
-        var accepted = system == PortalSystem.Surveillance ? "(C.DesktopAccepted = 1 OR C.CertificationStatus = 17)" : "C.DesktopAccepted = 1";
+        // 2026-11-30: main's Master Admin also has the cases allotted and still waiting at the agency (AwaitingAgency).
+        var accepted = system switch
+        {
+            PortalSystem.Surveillance => "(C.DesktopAccepted = 1 OR C.CertificationStatus = 17)",
+            PortalSystem.Main => $"(C.DesktopAccepted = 1 OR (@AgencyId IS NULL AND {AwaitingAgency("C")}))",
+            _ => "C.DesktopAccepted = 1",
+        };
         return FactsPrefix + $"""
              C.AssessmentDate, C.ModeOfAssessment, C.JoinRoomStatus,
                CAST(ISNULL(C.DesktopAccepted, 0) AS bit) AS DesktopAccepted, {selfie} AS IsSelfieSynced, C.NcCount, C.CertificationBodyUserId,
@@ -126,6 +132,17 @@ public static class MonitoringInsights
               AND (@AgencyId IS NULL OR C.CertificationBodyUserId = @AgencyId) AND {accepted};
             """;
     }
+
+    /// <summary>
+    /// 2026-11-30 (zedv3: a unit auto-allotted at its documents' submit was on no Master Admin page): a main case allotted to an
+    /// agency whose desktop assessment nobody has accepted yet: documents submitted (2), an agency, DesktopAccepted not 1 (the
+    /// agency has not allotted its desktop assessor, or the assessor has not accepted) and not rejected by either (those are on
+    /// Allot Assessment to re-allot). SP_MONITORING_GET_LIST lists DesktopAccepted = 1 only, and since 0116 the allot list keeps
+    /// such a case only once it is stuck (72 hours), so the Master Admin's monitoring adds them to "Scheduled, not started".
+    /// </summary>
+    public static string AwaitingAgency(string alias) =>
+        $"({alias}.CertificationStatus = 2 AND ISNULL({alias}.CertificationBodyUserId, '') <> '' AND ISNULL({alias}.DesktopAccepted, 0) <> 1 " +
+        $"AND ISNULL({alias}.ReasonForRejection, '') = '' AND ISNULL({alias}.DesktopReasonForRejection, '') = '')";
 
     /// <summary>The cases (none when they cannot be read: the page then shows the procedure's counts only).</summary>
     public static async Task<IReadOnlyList<Fact>?> FactsAsync(ISqlExecutor db, PortalSystem system, IReadOnlyList<string> levels, string? agencyId,

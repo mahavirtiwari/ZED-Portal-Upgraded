@@ -28,7 +28,9 @@ public static class SamePanUnits
 
     public sealed record CountRow(string? ZedId, int Others);
 
-    public sealed record StatusRow(string? ZedId, string? Certification, int? CertificationStatus, long Id);
+    /// <remarks>2026-11-30 (zedv3: the profile's same-PAN panel answered 500): Id is MsmeCertifications.Id, an int; as a long
+    /// Dapper found no matching constructor and threw (not a DbException). RowMappingDbTests reads it on a real database.</remarks>
+    public sealed record StatusRow(string? ZedId, string? Certification, int? CertificationStatus, int Id);
 
     /// <summary>Other units of the same PAN by (base) ZED ID; empty when not readable (the list still loads).</summary>
     public static async Task<IReadOnlyDictionary<string, int>> CountsAsync(ISqlExecutor db, IEnumerable<string?> zedIds, ILogger log, CancellationToken ct)

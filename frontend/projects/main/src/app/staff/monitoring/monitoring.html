@@ -146,6 +146,11 @@
             @if (track() !== 'desktop') { <td><span class="chip is-info">{{ mode(s) }}</span></td> }
             <td class="stack mo-name">
               @for (p of assessors(s); track $index) { <div><b>{{ p.name }}</b><small class="sub">{{ p.id }}</small></div> }
+              <!-- 2026-11-30: allotted, and nobody has accepted the desktop assessment yet (Master Admin). -->
+              @if (s['AwaitingAgency']) {
+                <span class="chip is-warn">{{ s['DesktopAssessorId'] ? ('Waiting for the desktop assessor to accept' | t: 'staff.monitoring.row.awaitingAssessor.chip')
+                  : ('Agency to allot the desktop assessor' | t: 'staff.monitoring.row.awaitingAgency.chip') }}</span>
+              }
             </td>
             @if (main) {
               <!-- 2026-11-22 (the product owner): the units of the same PAN, clickable (the side panel marks the duplicates). -->
