@@ -511,14 +511,14 @@ public sealed class RemoteAssessmentTests : IDisposable
     public void Site_tour_photos_are_grouped_by_section_name_whatever_the_number()
     {
         var sections = SiteTourSections.Defaults;
-        var photos = new[]
-        {
-            new RemoteAssessmentController.RemotePhoto(1, "2. Raw Material Inward & Store - 3", null, false),
-            new RemoteAssessmentController.RemotePhoto(2, "7. Unit Entrance & Signage", null, false),   // renumbered since
-            new RemoteAssessmentController.RemotePhoto(3, "Hh", null, false),
-            new RemoteAssessmentController.RemotePhoto(4, "9. Safety & Fire - 2", null, false),
-        };
-        var groups = RemoteAssessmentController.SiteTourGroups(sections, photos);
+        (long, string?)[] photos =
+        [
+            (1, "2. Raw Material Inward & Store - 3"),
+            (2, "7. Unit Entrance & Signage"),   // renumbered since
+            (3, "Hh"),
+            (4, "9. Safety & Fire - 2"),
+        ];
+        var groups = SiteTourSections.Groups(sections, photos);
         Assert.Equal(sections.Select(s => s.Id), groups.Select(g => g.Id));
         Assert.Equal([2L], groups.Single(g => g.Id == "entrance").PhotoIds);
         Assert.Equal([1L], groups.Single(g => g.Id == "inward").PhotoIds);

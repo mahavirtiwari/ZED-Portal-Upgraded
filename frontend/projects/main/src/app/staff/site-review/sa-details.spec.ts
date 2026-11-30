@@ -106,6 +106,29 @@ describe('SaDetailsPage', () => {
     expect(images.map((i) => i.getAttribute('src'))).toEqual([FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/9.jpg']);
   });
 
+  // 2026-11-30 (the owner, option A): an onsite assessment's site tour by Admin section, in order, then "Other photos".
+  it('groups the site tour of an onsite assessment by section', async () => {
+    const p = (id: number, name: string) => ({ ...photo(FILES + `mobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/${id}.jpg`, name), id });
+    await open(details({
+      siteTour: [p(1, '2. Raw Material Inward & Store - 3'), p(2, '1. Unit Entrance & Signage - Gate'), p(3, 'Old photo')],
+      siteTourSections: [
+        { id: 'entrance', number: 1, title: 'Unit Entrance & Signage', min: 1, max: 2, photoIds: [2] },
+        { id: 'inward', number: 2, title: 'Raw Material Inward & Store', min: 2, max: 3, photoIds: [1] },
+        { id: 'lab', number: 3, title: 'Quality Lab', min: 1, max: 2, photoIds: [] },
+      ],
+    }));
+    tab('Site Tour');
+    await settle();
+    const cards = [...el.querySelectorAll('.tour-section')];
+    expect(cards.map((c) => c.querySelector('.tour-title')!.textContent!.trim())).toEqual(['Unit Entrance & Signage', 'Raw Material Inward & Store', 'Quality Lab', 'Other photos']);
+    expect(cards[0].querySelector('.sub-heading')!.textContent!.trim()).toBe('Gate');
+    expect(cards[1].querySelector('.tour-count')!.textContent).toContain('1 of min 2');
+    expect(cards[1].querySelector('.tour-count')!.classList).toContain('short');
+    expect(cards[2].querySelector('.tour-none')).not.toBeNull();
+    expect(cards[3].querySelector('.sub-heading')!.textContent!.trim()).toBe('Old photo');
+    expect(el.querySelector('.tour-section button.text-danger')).toBeNull();
+  });
+
   it('opens with the result, the site stage tracker, the facts in three columns and the NC rounds (design 14, site)', async () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', DesktopVerificationCompleted: '03 Nov 2026', AssessmentDate: '10 Nov 2026',
       CertificationStatus: 16, NcCount: 1, Nc1Raised: '11 Nov 2026', Nc1Submitted: '12 Nov 2026', CompletedOn: '14 Nov 2026', IsCertified: true, PlantAddress: 'Plot 4' } }));

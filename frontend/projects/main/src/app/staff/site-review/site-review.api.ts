@@ -1,3 +1,4 @@
+import type { SiteTourGroup } from '../site-tour-cards';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -109,6 +110,8 @@ export interface SaDetails {
   evidences: Row[];
   evidencePhotos: SaEvidencePhoto[];
   siteTour: SaPhoto[];
+  /** 2026-11-30: an onsite assessment's site tour sections (Admin → Site Tour Sections, the unit's), with their photos' ids. */
+  siteTourSections?: SiteTourGroup[];
   openMeeting: SaMeeting | null;
   closeMeeting: SaMeeting | null;
   /** With LoginPhotoUrl / LogoutPhotoUrl. */

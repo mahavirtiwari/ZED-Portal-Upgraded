@@ -138,6 +138,28 @@ public static partial class SiteTourSections
             .FirstOrDefault();
     }
 
+    /// <summary>A section of the unit's site tour on the staff pages: its number in the unit's list, its limits and its photos' ids.</summary>
+    public sealed record Group(string Id, int Number, string Title, int Min, int Max, IReadOnlyList<long> PhotoIds);
+
+    /// <summary>The sections asked of the unit (Admin → Site Tour Sections, by level and NIC sector), in order.</summary>
+    public static async Task<IReadOnlyList<SiteTourSection>> UnitAsync(IPortalSettings settings, ISqlExecutor db, string zedId, string certificationType,
+        CancellationToken ct) =>
+        For(await LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));
+
+    /// <summary>
+    /// 2026-11-30 (the owner): the staff pages' site tour by section, in the unit's order, each with the photos the app filed
+    /// under it (by name, <see cref="SectionOfName"/>, whatever their number). A photo of no section is in none.
+    /// </summary>
+    public static IReadOnlyList<Group> Groups(IReadOnlyList<SiteTourSection> unitSections, IEnumerable<(long Id, string? Name)> photos)
+    {
+        var bySection = photos
+            .Select(p => (p.Id, Section: SectionOfName(unitSections, p.Name)))
+            .Where(p => p.Section is not null)
+            .GroupBy(p => p.Section!.Id, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(p => p.Id).Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
+        return unitSections.Select((s, i) => new Group(s.Id, i + 1, s.Title, s.Min, s.Max, bySection.TryGetValue(s.Id, out var ids) ? ids : [])).ToList();
+    }
+
     /// <summary>The unit's site tour photos per section id (distinct photos).</summary>
     public static Dictionary<string, int> Count(IReadOnlyList<SiteTourSection> unitSections, IEnumerable<(string? PhotoId, string? Name)> photos)
     {

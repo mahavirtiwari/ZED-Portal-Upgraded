@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Zed.Core.Assessment;
 using Zed.Portal.Features.Staff.Assessment;
 using Zed.Portal.Features.Staff.SiteReview;
 
@@ -138,6 +139,18 @@ public sealed class SiteReviewTests : IDisposable
     }
 
     // ------------------------------------------------------------------ data
+
+    /// <summary>2026-11-30 (the owner, option A): an onsite assessment's site tour by the Admin's sections (the ten defaults here).</summary>
+    [Fact]
+    public async Task An_onsite_assessments_site_tour_comes_with_its_sections()
+    {
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        var sections = json.GetProperty("siteTourSections");
+        Assert.Equal(SiteTourSections.Defaults.Count, sections.GetArrayLength());
+        Assert.Equal("Unit Entrance & Signage", sections[0].GetProperty("title").GetString());
+        // "Shop floor" and "Foreign" name no section: the page lists them under "Other photos".
+        Assert.All(sections.EnumerateArray(), s => Assert.Empty(s.GetProperty("photoIds").EnumerateArray()));
+    }
 
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()

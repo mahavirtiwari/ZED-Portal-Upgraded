@@ -1,3 +1,4 @@
+import type { SiteTourGroup } from '../site-tour-cards';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { MessageResponse } from '@zed/shared';
@@ -27,16 +28,6 @@ export interface Selfie {
   designation: string | null;
   /** 2026-11-28: the site exterior photo the ZED MSME app's Remote Assessment form sent with the selfie. */
   sitePhotoUrl?: string | null;
-}
-
-/** A site tour section of the unit (its number in the unit's list), with the ids of the site tour photos filed under it. */
-export interface SiteTourGroup {
-  id: string;
-  number: number;
-  title: string;
-  min: number;
-  max: number;
-  photoIds: number[];
 }
 
 export interface RemoteDetails {

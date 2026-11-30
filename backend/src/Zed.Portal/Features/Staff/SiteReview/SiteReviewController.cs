@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using Zed.Core.Assessment;
@@ -154,7 +155,15 @@ public sealed class SiteReviewController(
         IReadOnlyList<Dictionary<string, object?>> Consultants,
         IReadOnlyList<NcRound> NcRounds,
         Permissions Permissions,
-        SurveillanceInfo? Surveillance = null);
+        SurveillanceInfo? Surveillance = null)
+    {
+        /// <summary>
+        /// 2026-11-30 (the owner): an onsite assessment's site tour by section (Admin → Site Tour Sections, the unit's), in
+        /// the Admin's order, with the ids of the photos in <see cref="SiteTour"/> filed under each; null otherwise.
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
+    }
 
     /// <summary>
     /// Surveillance only: the meeting link of the allotment, the recordings of the remote meeting and the sections of
@@ -338,6 +347,14 @@ public sealed class SiteReviewController(
             user.RoleId == (int)UserRole.DesktopAssessor && record.Status is 13 or 14 &&
             (Is(record.SiteAssessorId, user.UserId) || Is(record.CoAssessorId, user.UserId)));
 
+        var siteTour = Photos(sa[6], zedId, level);
+        // The site tour of an onsite assessment (the SA app files its photos under the Admin's sections), not a remote one's.
+        var siteTourGroups = !surveillance && string.Equals(main.Text("ModeOfAssessment").Trim(), Remote.RemoteAssessmentController.OnsiteMode, StringComparison.OrdinalIgnoreCase)
+            ? Zed.Core.Assessment.SiteTourSections.Groups(
+                await Zed.Core.Assessment.SiteTourSections.UnitAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), db, zedId, level, ct),
+                siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)))
+            : null;
+
         return new SaDetailsResponse(
             // A Dashboard Admin set to hide names reads as the old QC login (the page hides the names and the original).
             zedId, level, qc ? nameof(UserRole.QC) : user.RoleName, msme,
@@ -356,14 +373,17 @@ public sealed class SiteReviewController(
             evidences,
             evidencePhotos.Select(p => new EvidencePhoto(Str(p, "SectionCode"), Str(p, "RequirementCode"), Str(p, "RequirementId"), Str(p, "name"),
                 SiteReviewFiles.Url(zedId, level, p.Text("Photo")) ?? SiteReviewFiles.Url(zedId, level, p.Text("src")), Str(p, "CreatedDate"))).ToList(),
-            Photos(sa[6], zedId, level),
+            siteTour,
             MeetingOf(sa[1], sa[2], sa[5], zedId, level),
             MeetingOf(sa[3], sa[4], sa[8], zedId, level),
             attendance,
             attendanceAssessors,
             rounds,
             permissions,
-            surveillance ? SurveillanceOf(main, sa, qc) : null);
+            surveillance ? SurveillanceOf(main, sa, qc) : null)
+        {
+            SiteTourSections = siteTourGroups,
+        };
     }
 
     private static List<Dictionary<string, object?>> WithVideos(List<Dictionary<string, object?>> rows, RequirementVideos.Map videos)

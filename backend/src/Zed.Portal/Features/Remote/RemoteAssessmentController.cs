@@ -245,22 +245,7 @@ public sealed partial class RemoteAssessmentController(
         /// (level, NIC sector), in the Admin's order, each with the ids of its photos in <see cref="SiteTourPhotos"/>. A photo
         /// whose name matches no section is in none (the page shows it under "Other photos"). Null outside an onsite review.
         /// </summary>
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SiteTourGroup>? SiteTourSections { get; init; }
-    }
-
-    /// <summary>A site tour section of the unit: its number in the unit's list, its photo limits and its photos.</summary>
-    public sealed record SiteTourGroup(string Id, int Number, string Title, int Min, int Max, IReadOnlyList<long> PhotoIds);
-
-    /// <summary>The unit's site tour sections with the photos the SA app filed under each (by name: "3. Utilities - DG set").</summary>
-    public static IReadOnlyList<SiteTourGroup> SiteTourGroups(IReadOnlyList<SiteTourSection> unitSections, IEnumerable<RemotePhoto> photos)
-    {
-        var bySection = photos
-            .Select(p => (p.Id, Section: Zed.Core.Assessment.SiteTourSections.SectionOfName(unitSections, p.Name)))
-            .Where(p => p.Section is not null)
-            .GroupBy(p => p.Section!.Id, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.Select(p => p.Id).Distinct().ToList(), StringComparer.OrdinalIgnoreCase);
-        return unitSections.Select((s, i) => new SiteTourGroup(s.Id, i + 1, s.Title, s.Min, s.Max,
-            bySection.TryGetValue(s.Id, out var ids) ? ids : [])).ToList();
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
     }
 
     public sealed record SurveillanceFeeRow(decimal? AssessmentFee);
@@ -341,14 +326,11 @@ public sealed partial class RemoteAssessmentController(
         // Main's level settings, also on Surveillance (as its certificates read them).
         var settings = await CertLevels.CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: host.System == PortalSystem.Surveillance);
         var siteTourPhotos = Photos(sa[6]);
-        IReadOnlyList<SiteTourGroup>? siteTourGroups = null;
-        if (OnsiteReview(record!))
-        {
-            var unitSections = Zed.Core.Assessment.SiteTourSections.For(
-                await Zed.Core.Assessment.SiteTourSections.LoadAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), ct),
-                await Zed.Core.Forms.AppFormUnit.ForAsync(db, zedId, level!, ct));
-            siteTourGroups = SiteTourGroups(unitSections, siteTourPhotos);
-        }
+        var siteTourGroups = OnsiteReview(record!)
+            ? Zed.Core.Assessment.SiteTourSections.Groups(
+                await Zed.Core.Assessment.SiteTourSections.UnitAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), db, zedId, level!, ct),
+                siteTourPhotos.Select(p => (p.Id, p.Name)))
+            : null;
         Meeting? MeetingOf(int meetingSet, int participantSet, int photoSet) =>
             sa[meetingSet].FirstOrDefault() is { } m && long.TryParse(m.Text("Id"), out var id)
                 ? new Meeting(id, NullIfEmpty(m.Text("Comments")), Pick(sa[participantSet], ["Name", "Designation"]), Photos(sa[photoSet]))

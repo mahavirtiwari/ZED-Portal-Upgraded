@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { SamePanUnits } from '../msme-profile/same-pan';
+import { SiteTourCards } from '../site-tour-cards';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -122,7 +123,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -233,43 +234,6 @@ export class RemoteAssessmentPage {
    */
   protected readonly canAddEvidence = computed(() => this.canAssess() && !this.data()?.onsiteReview);
 
-  /**
-   * 2026-11-30 (the owner, option A): an onsite review's site tour, one card per Admin site tour section in the Admin's order,
-   * then the photos filed under none ("Other photos", no number). Null when the API sends no sections (the flat list).
-   */
-  protected readonly tourSections = computed(() => {
-    const d = this.data();
-    if (!d?.siteTourSections?.length) return null;
-    const byId = new Map(d.siteTourPhotos.map((p) => [p.id, p]));
-    const used = new Set<number>();
-    const groups: { key: string; number: number | null; title: string | null; min: number; photos: RemotePhoto[] }[] = d.siteTourSections.map((s) => ({
-      key: s.id,
-      number: s.number,
-      title: s.title,
-      min: s.min,
-      photos: s.photoIds.flatMap((id) => {
-        const p = byId.get(id);
-        if (!p || used.has(id)) return [];
-        used.add(id);
-        return [p];
-      }),
-    }));
-    const other = d.siteTourPhotos.filter((p) => !used.has(p.id));
-    if (other.length) groups.push({ key: '__other', number: null, title: null, min: 0, photos: other });
-    return groups;
-  });
-
-  /** "3. Utilities - DG set" under Utilities shows "DG set" (nothing when the photo has no remark). */
-  protected tourRemark(name: string | null | undefined, title: string | null): string {
-    const n = (name ?? '').trim();
-    const m = /^\d+\.\s+(.*)$/s.exec(n);
-    const rest = m ? m[1] : n;
-    if (title && rest.toLowerCase().startsWith(title.toLowerCase())) {
-      const after = rest.slice(title.length);
-      return after.startsWith(' - ') ? after.slice(3).trim() : after.trim();
-    }
-    return n;
-  }
   /** The NC tab: the lead assessor, once the MSME has submitted the round. */
   protected readonly canAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && !!this.nc()?.submitted);
   /** NC tab: the round's parameters that have requirements in it. */

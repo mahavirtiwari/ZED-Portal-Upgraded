@@ -494,36 +494,9 @@
           @if (canAddEvidence() && !meetingMode() && d.siteTourPhotos.length < 20) {
             <label class="btn btn-primary capture mb-3">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Site tour photo' | t: 'staff.remote.tour.uploadAria'" (change)="pickPhoto('SiteTour', null, 'Site Tour', false, $any($event.target))" /></label>
           }
-          @if (tourSections(); as groups) {
+          @if (d.siteTourSections?.length) {
             <!-- 2026-11-30 (the owner, option A): one card per Admin site tour section, in the Admin's order. -->
-            @for (g of groups; track g.key) {
-              <section class="tour-section">
-                <h6 class="tour-head">
-                  @if (g.number) { <span class="tour-num">{{ g.number }}</span> } @else { <span class="tour-num other">&middot;</span> }
-                  <span class="tour-title">{{ g.title ?? ('Other photos' | t: 'staff.remote.tour.other.title') }}</span>
-                  @if (g.number) {
-                    <span class="tour-count" [class.met]="g.photos.length >= g.min" [class.short]="g.photos.length < g.min">
-                      {{ '{count} of min {min}' | t: 'staff.remote.tour.count' : { count: g.photos.length, min: g.min } }}
-                    </span>
-                  }
-                </h6>
-                @if (g.photos.length) {
-                  <div class="photo-grid tour">
-                    @for (pp of g.photos; track pp.id) {
-                      <div class="evidence-img">
-                        @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.remote.tour.photo.alt'" /></button> }
-                        <p class="sub-heading">
-                          {{ g.number ? tourRemark(pp.name, g.title) : pp.name }}
-                          @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
-                        </p>
-                      </div>
-                    }
-                  </div>
-                } @else {
-                  <p class="tour-none">{{ 'No photos taken for this section.' | t: 'staff.remote.tour.section.empty' }}</p>
-                }
-              </section>
-            }
+            <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTourPhotos" (open)="preview.set($event)" (remove)="removePhoto($event)" />
           } @else {
           <div class="photo-grid tour">
             @for (pp of d.siteTourPhotos; track pp.id) {
