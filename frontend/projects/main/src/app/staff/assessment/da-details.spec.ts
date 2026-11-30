@@ -499,6 +499,45 @@ describe('DaDetailsPage', () => {
     await settle();
   });
 
+  // 2026-12-01 (the owner: "After giving conformance, still showing Not checked"): a document not validated on its own is
+  // assessed by its checkpoint's answer, or by the requirement's conformance.
+  it('shows a document not validated on its own as assessed by its checkpoint answer or the conformance', async () => {
+    const checkpoints = [
+      { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: [],
+        evidences: [{ id: 31, name: 'Policy', mandatory: true, uploaded: true, verified: null }],
+        desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null },
+    ];
+    await open(details({
+      requirements: [{ ...details().requirements[0], Conformance: 'No' }],
+      evidences: [
+        { ...details().evidences[0], ValidationRequired: false },
+        { Id: 34, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Register', ValidationRequired: false, Opened: true, FileUrl: BASE + '/files/x/8.pdf', Screenshots: [] },
+      ],
+      checkpoints,
+    }));
+    tab('Parameters');
+    await settle();
+    const cpRow = el.querySelector<HTMLTableRowElement>('.zp-cp-ev .zp-ev-row')!;
+    expect(cpRow.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('Yes');
+    expect(cpRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('Checkpoint answer');
+    const looseRow = el.querySelector<HTMLTableRowElement>('.zp-evidences .zp-ev-row')!;
+    expect(looseRow.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('No');
+    expect(looseRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('Requirement conformance');
+    expect(el.textContent).not.toContain('Not checked');
+  });
+
+  it('keeps a document\'s own validation over the conformance', async () => {
+    await open(details({
+      requirements: [{ ...details().requirements[0], Conformance: 'Yes' }],
+      evidences: [{ ...details().evidences[0], IsVerified: 'No', SourceOfValidation: null, AssessorRemarks: 'Expired' }],
+    }));
+    tab('Parameters');
+    await settle();
+    const row = el.querySelector<HTMLTableRowElement>('.zp-ev-row')!;
+    expect(row.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('No');
+    expect(row.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('—');
+  });
+
   it('lists the parameters with their status and shows the selected one', async () => {
     await open(details({
       sections: [

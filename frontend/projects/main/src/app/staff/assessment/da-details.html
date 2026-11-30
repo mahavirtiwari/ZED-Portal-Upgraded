@@ -595,7 +595,7 @@
                               </div>
                               @if (cpEv.length) {
                                 <div class="zp-cp-ev">
-                                  <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: cpEv, act: false }" />
+                                  <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: cpEv, act: false, assessed: answerOf(r, o), by: 'checkpoint' }" />
                                 </div>
                               }
                               @if (!previewMode() && (cp?.desktop?.actions?.length || cp?.desktop?.remarks)) {
@@ -615,7 +615,7 @@
                         <div class="zp-block zp-evidences">
                           <div class="zp-block-head">{{ loose.length < evidencesOf(r, d.evidences).length ? ('Evidences of the whole requirement' | t: 'staff.daDetails.params.req.wholeEvidences.heading') : ('Evidences' | t: 'staff.daDetails.params.req.evidences.heading') }}</div>
                           @if (loose.length) {
-                            <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: loose, act: true }" />
+                            <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: loose, act: true, assessed: t(r, 'Conformance'), by: 'requirement' }" />
                           } @else {
                             <div class="zp-block-empty zp-muted">{{ 'No evidences.' | t: 'staff.daDetails.params.req.evidences.empty' }}</div>
                           }
@@ -1326,8 +1326,11 @@
   </div>
 }
 
-<!-- The evidence rows of a checkpoint, or of the whole requirement (Parameters tab). -->
-<ng-template #evidenceTable let-list let-act="act">
+<!-- The evidence rows of a checkpoint, or of the whole requirement (Parameters tab). 2026-12-01 ("after giving conformance,
+     still showing Not checked"): a document not validated on its own (most need no validation, and none is asked before the
+     final submit) is assessed by the answer above it: its checkpoint's answer or the requirement's conformance ("assessed"),
+     shown in Verified with that as its source; "Not checked" only while neither is given. -->
+<ng-template #evidenceTable let-list let-act="act" let-assessed="assessed" let-by="by">
 <table class="zp-ev-table">
     <thead><tr><th>{{ 'Document' | t: 'staff.daDetails.evidenceTable.column.document' }}</th>@if (!previewMode()) { <th>{{ 'Verified' | t: 'staff.daDetails.evidenceTable.column.verified' }}</th><th>{{ 'Source' | t: 'staff.daDetails.evidenceTable.column.source' }}</th><th>{{ 'Screenshots' | t: 'staff.daDetails.evidenceTable.column.screenshots' }}</th>@if (act) { <th><span class="visually-hidden">{{ 'Action' | t: 'staff.daDetails.evidenceTable.column.action' }}</span></th> } }</tr></thead>
     <tbody>
@@ -1347,11 +1350,21 @@
           <td class="zp-ev-verified" [attr.data-label]="'Verified' | t: 'staff.daDetails.evidenceTable.column.verified'">
             @if (t(e, 'IsVerified')) {
               <span class="zp-chip" [attr.data-v]="t(e, 'IsVerified')">{{ t(e, 'IsVerified') }}</span>
+            } @else if (assessed) {
+              <span class="zp-chip zp-ev-assessed" [attr.data-v]="assessed">{{ chipText(assessed) }}</span>
             } @else {
               <span class="zp-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span>
             }
           </td>
-          <td class="zp-ev-source" [attr.data-label]="'Source' | t: 'staff.daDetails.evidenceTable.column.source'">{{ t(e, 'SourceOfValidation') || '—' }}</td>
+          <td class="zp-ev-source" [attr.data-label]="'Source' | t: 'staff.daDetails.evidenceTable.column.source'">
+            @if (t(e, 'IsVerified') || !assessed) {
+              {{ t(e, 'SourceOfValidation') || '—' }}
+            } @else if (by === 'checkpoint') {
+              {{ 'Checkpoint answer' | t: 'staff.daDetails.evidenceTable.source.checkpoint' }}
+            } @else {
+              {{ 'Requirement conformance' | t: 'staff.daDetails.evidenceTable.source.requirement' }}
+            }
+          </td>
           <td class="zp-ev-shots" [attr.data-label]="'Screenshots' | t: 'staff.daDetails.evidenceTable.column.screenshots'">
             @if (t(e, 'IsVerified') && screenshots(e).length) {
               @for (sc of screenshots(e); track sc) {

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9781,
+  "count": 9784,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40046,6 +40046,30 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.evidenceTable.source.checkpoint",
+      "standard": "Checkpoint answer",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.evidenceTable.source.requirement",
+      "standard": "Requirement conformance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -94264,6 +94288,18 @@
       "key": "staff.remote.params.empty",
       "standard": "No parameters.",
       "kind": "note",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.params.evidences.assessed.tooltip",
+      "standard": "Assessed by the desktop answer",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",

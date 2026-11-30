@@ -149,6 +149,28 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelector('.zp-req.requirement')!.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 
+  // 2026-12-01 (the owner: "After giving conformance, still showing Not checked").
+  it('shows a desktop document not validated on its own as assessed by its checkpoint answer or the conformance', async () => {
+    const data = details();
+    data.sections = [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', IsAssessmentExcempted: 'No', OfiComments: null }];
+    data.requirements = [{ Id: 51, SectionCode: '1', RequirementCode: '1', Conformance: 'No', SaConformance: null, RemotePhotos: [] }];
+    data.evidences = [
+      { Id: 91, SectionCode: '1', RequirementCode: '1', EvidenceName: 'Policy', IsVerified: null, FileUrl: BASE + '/files/e.pdf' },
+      { Id: 92, SectionCode: '1', RequirementCode: '1', EvidenceName: 'Register', IsVerified: null, FileUrl: BASE + '/files/f.pdf' },
+    ];
+    data.checkpoints = [{
+      id: 701, requirementId: 51, optionCode: '1', text: 'Policy on display', actions: [],
+      evidences: [{ id: 91, name: 'Policy', mandatory: true, uploaded: true, verified: null }],
+      desktop: { value: 'Yes', actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null,
+    }];
+    await create(data);
+    await openTab('Parameters');
+    const chips = [...el.querySelectorAll('.zp-main .zp-ev-verified .zp-chip')];
+    expect(chips.map((c) => c.getAttribute('data-v'))).toEqual(['Yes', 'No']);
+    expect(chips[0].getAttribute('title')).toBe('Assessed by the desktop answer');
+    expect(el.querySelector('.zp-main .zp-ev-table')!.textContent).not.toContain('Not checked');
+  });
+
   it('lists the parameters with their status and shows the selected one as requirement cards', async () => {
     const data = details();
     data.sections = [

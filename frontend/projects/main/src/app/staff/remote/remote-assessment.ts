@@ -15,7 +15,7 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
 import { FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row } from './remote.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
-import { ParameterChip, ParameterNav } from '../../msme/shared/parameter-status';
+import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { Location } from '@angular/common';
 import { PageHead } from '../../msme/shared/page-head';
@@ -407,6 +407,16 @@ export class RemoteAssessmentPage {
 
   protected evidencesOf(r: Row): Row[] {
     return (this.data()?.evidences ?? []).filter((e) => text(e, 'SectionCode') === text(r, 'SectionCode') && text(e, 'RequirementCode') === text(r, 'RequirementCode'));
+  }
+
+  /**
+   * 2026-12-01 ("after giving conformance, still showing Not checked"): the desktop answer that assessed a document not
+   * validated on its own: the answer of its checkpoint, else the requirement's desktop conformance (null while neither is given).
+   */
+  protected evidenceAssessed(r: Row, e: Row): ParameterStatus | null {
+    const cp = checkpointsOf(this.data()?.checkpoints, r['Id']).find((c) => c.evidences.some((x) => String(x.id) === text(e, 'Id')));
+    const value = cp?.desktop?.value ?? text(r, 'Conformance');
+    return value === 'Yes' || value === 'No' || value === 'Partial' ? value : null;
   }
 
   protected photosOf(row: Row): RemotePhoto[] {

@@ -660,7 +660,10 @@
                                       @if (t(e, 'AssessorRemarks')) { <div class="zp-ev-remarks">{{ 'Remarks: {value}' | t: 'staff.remote.params.evidences.remarks.label' : { value: t(e, 'AssessorRemarks') } }}</div> }
                                     </td>
                                     <td class="zp-ev-verified" [attr.data-label]="'Verified' | t: 'staff.remote.params.evidences.column.verified'">
-                                      @if (t(e, 'IsVerified')) { <span class="zp-chip" [attr.data-v]="t(e, 'IsVerified')">{{ t(e, 'IsVerified') }}</span> } @else { <span class="zp-chip">{{ 'Not checked' | t: 'staff.remote.params.evidences.notChecked.chip' }}</span> }
+                                      @let assessed = evidenceAssessed(r, e);
+                                      @if (t(e, 'IsVerified')) { <span class="zp-chip" [attr.data-v]="t(e, 'IsVerified')">{{ t(e, 'IsVerified') }}</span> }
+                                      @else if (assessed) { <span class="zp-chip zp-ev-assessed" [attr.data-v]="assessed" [title]="'Assessed by the desktop answer' | t: 'staff.remote.params.evidences.assessed.tooltip'">{{ chipText(assessed) }}</span> }
+                                      @else { <span class="zp-chip">{{ 'Not checked' | t: 'staff.remote.params.evidences.notChecked.chip' }}</span> }
                                     </td>
                                   </tr>
                                 }
