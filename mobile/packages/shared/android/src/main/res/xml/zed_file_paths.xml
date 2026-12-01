@@ -2,4 +2,6 @@
 <!-- As the legacy apps' res/xml/file_paths.xml: only the SharedDocs cache folder is shared. -->
 <paths>
     <cache-path path="/SharedDocs" name="SharedDocs" />
+    <!-- 2026-12-01: the consultant app's Owner Video Byte recordings (filesDir/OwnerVideos), opened in the phone's player. -->
+    <files-path path="OwnerVideos/" name="OwnerVideos" />
 </paths>

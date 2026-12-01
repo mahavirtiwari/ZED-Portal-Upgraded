@@ -75,6 +75,17 @@ export type NativeInlineImage = {
 
 export type NativePickedTime = { text: string; hour: number; minute: number };
 
+/** 2026-12-01 (the consultant app's Owner Video Byte): a recorded or picked video, copied into filesDir/OwnerVideos. */
+export type NativeVideo = {
+  path: string;
+  durationMs: number;
+  size: number;
+  /** MediaMetadataRetriever's container type, e.g. video/mp4. */
+  mimeType: string;
+  /** Base64 (NO_WRAP) JPEG of a frame near the start, at most 480 px wide; empty when none could be read. */
+  thumbnail: string;
+};
+
 export interface Spec extends TurboModule {
   getDeviceInfo(): NativeDeviceInfo;
   getAppInfo(): NativeAppInfo;
@@ -102,6 +113,15 @@ export interface Spec extends TurboModule {
   processImageInline(uri: string, latitude: string | null, longitude: string | null): Promise<NativeInlineImage>;
   /** processImageInline with another JPEG quality (the consultant app compressed at 100). */
   processImageInlineQuality(uri: string, latitude: string | null, longitude: string | null, quality: number): Promise<NativeInlineImage>;
+  /**
+   * MediaStore.ACTION_VIDEO_CAPTURE into filesDir/OwnerVideos/<UUID>.mp4, the camera stopping by itself after `maxSeconds`
+   * (EXTRA_DURATION_LIMIT, high quality); null when the user cancels.
+   */
+  captureVideo(maxSeconds: number): Promise<NativeVideo | null>;
+  /** Intent.ACTION_PICK on MediaStore videos, copied into filesDir/OwnerVideos; null when cancelled. */
+  pickVideo(): Promise<NativeVideo | null>;
+  /** Opens a video of filesDir/OwnerVideos in the phone's player. */
+  openVideo(path: string): void;
   /** Copies a picked PDF to filesDir/<UUID>.pdf and returns the path. */
   copyPdf(uri: string): Promise<string>;
   /** Reads a file as base64 (used for PDFs, which have no thumbnail). */

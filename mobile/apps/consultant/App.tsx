@@ -20,6 +20,7 @@ import { MilestoneScreen } from './src/screens/MilestoneScreen';
 import { ModuleScreen, ProgressReviewSelfieScreen, RequirementReviewScreen, RequirementsScreen } from './src/screens/ModuleScreens';
 import { SubmitParametersScreen } from './src/screens/SubmitParametersScreen';
 import { TechnologyUpgradationScreen } from './src/screens/TechnologyUpgradationScreens';
+import { OwnerVideoScreen } from './src/screens/OwnerVideoScreen';
 import { TrainingScreen } from './src/screens/TrainingScreen';
 import { sa } from './src/ui/kit';
 
@@ -69,6 +70,7 @@ export const SCREENS: ScreenMap = {
   BasicInformation: withAssessment(BasicInformationScreen),
   BasicInfoSection: withAssessment(BasicInfoSectionScreen),
   TechnologyUpgradation: withAssessment(TechnologyUpgradationScreen),
+  OwnerVideo: withAssessment(OwnerVideoScreen),
   FinalComments: withAssessment(FinalCommentsScreen),
   SubmitParameters: withAssessment(SubmitParametersScreen),
   Attendance: withAssessment(AttendanceScreen),

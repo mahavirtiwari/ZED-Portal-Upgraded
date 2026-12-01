@@ -9,6 +9,7 @@ export type {
   NativePickResult,
   NativePickedTime,
   NativeProcessedImage,
+  NativeVideo,
 } from './NativeZedDevice';
 
 let override: Spec | null = null;

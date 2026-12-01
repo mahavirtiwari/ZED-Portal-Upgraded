@@ -8,6 +8,7 @@ import type { SaApp } from '../src/app/SaApp';
 import { MILESTONES_MISMATCH, openAssessment, signIn } from '../src/flows/login';
 import { milestoneProgress, milestoneSections } from '../src/milestone';
 import { counts, matches, milestoneLabel, milestonesOf, type AssessmentSummary } from '../src/portfolio';
+import { Status } from '../src/models';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, tuAnswer, ZED_ID } from './helpers/fixtures';
 
@@ -326,7 +327,7 @@ describe('portfolio and milestone helpers', () => {
     expect(milestoneSections(loginAnswer({ milestone: 2 }), false).map(s => s.id)).not.toContain('basic-info');
   });
 
-  it('milestones 1 and 3 keep their sections (no Parameter Allocation or Sync Data among them)', () => {
+  it('milestone 1: the lead\'s list unchanged; the co-consultant has no site tour (2026-12-01)', () => {
     expect(milestoneSections(loginAnswer(), false).map(s => s.id)).toEqual([
       'attendance',
       'site-photos',
@@ -340,33 +341,50 @@ describe('portfolio and milestone helpers', () => {
       'training-on-handholding',
       'closing-meeting',
     ]);
-    expect(milestoneSections(loginAnswer({ userType: 2 }), false).map(s => s.id)).toEqual([
-      'attendance',
-      'site-tour',
-      'diagnostic-study',
-      'handholding-action-plan',
-      'technology-intervention',
-      'training-on-handholding',
-      'final-submission',
+    expect(milestoneSections(loginAnswer({ userType: 2 }), false).map(s => s.label)).toEqual([
+      'Attendance',
+      'Baseline Diagnostic Study',
+      'Handholding Action Plan',
+      'Suggestion for Technology Intervention',
+      'Training on Handholding Implementation Plan',
+      'Final Submission',
     ]);
+    expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['handholding-action-plan', 'technology-intervention']);
+    expect(milestoneSections(tuAnswer(), false).map(s => s.id)).toEqual(['attendance', 'site-photos', 'open-meeting', 'technology-upgradation']);
+  });
+
+  it('milestone 3: the lead\'s and the co-consultant\'s exact sections (2026-12-01)', () => {
     expect(milestoneSections(loginAnswer({ milestone: 3 }), false).map(s => s.label)).toEqual([
+      'Parameter Allocation',
       'Attendance',
       'Site Photos',
       'Opening Meeting',
       'Site Tour',
       'Basic Information',
-      'Training on Handholding Implementation Plan',
       'Progress Review 2',
+      'Owner Video Byte',
       'Closing Meeting',
+      'Sync Data',
     ]);
-    expect(milestoneSections(loginAnswer({ milestone: 3, userType: 2 }), false).map(s => s.id)).toEqual([
-      'attendance',
-      'site-tour',
-      'training-on-handholding',
-      'progress-review',
-      'final-submission',
+    expect(milestoneSections(loginAnswer({ milestone: 3, userType: 2 }), false).map(s => s.label)).toEqual([
+      'Attendance',
+      'Progress Review 2',
+      'Sync Data',
+      'Final Submission',
     ]);
-    expect(milestoneSections(tuAnswer(), false).map(s => s.id)).toEqual(['attendance', 'site-photos', 'open-meeting', 'technology-upgradation']);
+    expect(milestoneProgress(loginAnswer({ milestone: 3 }))).toMatchObject({ total: 10 });
+    expect(milestoneProgress(loginAnswer({ milestone: 3, userType: 2 }))).toMatchObject({ total: 4 });
+  });
+
+  it('milestone 3: the Owner Video Byte section\'s status', () => {
+    const status = (over: Partial<ReturnType<typeof loginAnswer>>) => milestoneSections(loginAnswer({ milestone: 3, ...over }), false).find(s => s.id === 'owner-video')!;
+    expect(status({}).status).toBeNull();
+    expect(status({ ownerVideo: { status: Status.IN_PROGRESS, name: 'M. R. Shah' } }).status).toBe('In Progress');
+    expect(status({ ownerVideo: { status: Status.COMPLETED, videoPath: '/v.mp4' } }).status).toBe('Completed');
+    expect(status({ ownerVideo: { status: Status.COMPLETED, videoPath: '/v.mp4' } }).submitted).toBeUndefined();
+    // Synced (on this phone, or the server says so): completed, and it does not open again.
+    expect(status({ isOwnerVideoSubmitted: true })).toMatchObject({ status: 'Completed', submitted: true });
+    expect(status({ ownerVideo: { status: Status.SUBMITTED } })).toMatchObject({ status: 'Completed', submitted: true });
   });
 
   it('milestone 2: Parameter Allocation and Sync Data statuses and the progress', () => {

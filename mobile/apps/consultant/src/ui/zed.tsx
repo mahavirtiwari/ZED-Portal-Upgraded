@@ -71,7 +71,8 @@ export const images = {
 export type IconName =
   | 'home' | 'clipboard' | 'document' | 'user' | 'bell' | 'search' | 'plus' | 'check' | 'info' | 'close' | 'chevron-right'
   | 'chevron-down' | 'chevron-left' | 'lock' | 'phone' | 'mail' | 'calendar' | 'map-pin' | 'camera' | 'paperclip' | 'shield'
-  | 'logout' | 'settings' | 'help' | 'flag' | 'edit' | 'arrow-right' | 'back' | 'sync' | 'users' | 'image';
+  | 'logout' | 'settings' | 'help' | 'flag' | 'edit' | 'arrow-right' | 'back' | 'sync' | 'users' | 'image' | 'video' | 'play' | 'upload'
+  | 'award';
 
 export function ZIcon({ name, size = 20, color = C.tPrimary, strokeWidth = 1.8 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const sp = { fill: 'none', stroke: color, strokeWidth, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -118,6 +119,10 @@ export function ZIcon({ name, size = 20, color = C.tPrimary, strokeWidth = 1.8 }
     sync: [p('M21 12a9 9 0 1 1-3-6.7L21 8', 'a'), p('M21 3v5h-5', 'b'), p('M3 12a9 9 0 0 0 15 6.7L3 16', 'c'), p('M3 21v-5h5', 'd')],
     users: [c(9, 8, 4, 'a'), p('M2 21c0-3.5 3-6 7-6s7 2.5 7 6', 'b'), c(17, 7, 3, 'c'), p('M22 19c0-2.8-2.2-5-5-5', 'd')],
     image: [r(3, 4, 18, 16, 'a', 2), c(8.5, 9.5, 1.5, 'b'), p('M21 16l-5-5-9 9', 'c')],
+    video: [r(2, 6, 14, 12, 'a', 2), p('M16 10l6-4v12l-6-4z', 'b')],
+    play: [p('M7 4l13 8-13 8z', 'a')],
+    upload: [p('M20 16.6A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.3', 'a'), p('M12 12v9', 'b'), p('M8 16l4-4 4 4', 'c')],
+    award: [c(12, 8, 6, 'a'), p('M8.2 12.7L7 22l5-3 5 3-1.2-9.3', 'b')],
   };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

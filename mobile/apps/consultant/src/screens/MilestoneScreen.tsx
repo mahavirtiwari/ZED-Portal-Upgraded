@@ -43,6 +43,7 @@ const ICONS: Record<SectionId, IconName> = {
   'technology-intervention': 'settings',
   'training-on-handholding': 'document',
   'progress-review': 'clipboard',
+  'owner-video': 'video',
   'closing-meeting': 'flag',
   'technology-upgradation': 'shield',
   'final-submission': 'check',
@@ -62,6 +63,7 @@ const SUBTITLES: Record<SectionId, string> = {
   'technology-intervention': 'Optional · suggested technologies',
   'training-on-handholding': 'Training on the implementation plan',
   'progress-review': 'Review of the implementation',
+  'owner-video': 'Lead only · 1 minute · Mandatory',
   'closing-meeting': 'Lead only · closes the milestone visit',
   'technology-upgradation': 'Verification of the technology upgradation',
   'final-submission': 'Co-consultant · submits your work',
@@ -88,6 +90,8 @@ export function MilestoneScreen() {
   const m1 = isFirstMilestone(d);
   const m2 = isSecondMilestone(d);
   const m4 = isFourthMilestone(d);
+  /** Milestones 2 and 3 list Parameter Allocation and Sync Data among their sections (2026-12-01). */
+  const listed = m2 || d.milestone === 3;
   const available = (userType === 1 || userType === 2) && !!d.allottedParameters?.length;
   const summary = app.assessments.find(a => a.zedId === app.zedId && (!a.certificationType || a.certificationType === d.certificationType));
   const [sitePhotosDone, setSitePhotosDone] = useState(false);
@@ -138,7 +142,7 @@ export function MilestoneScreen() {
         .meeting(app.userId, true)
         .then(r => setSitePhotosDone(hasSitePhotos(r)))
         .catch(() => setSitePhotosDone(false));
-      if (m2) {
+      if (listed) {
         app
           .hasUnsyncedWork(app.zedId)
           .then(setUnsynced)
@@ -209,8 +213,9 @@ export function MilestoneScreen() {
       if (!hasSitePhotos(await app.store.meeting(app.userId, true))) return ui.toast('Please capture site photos to proceed');
       nav.push('Meeting');
     }, false),
+    // 2026-12-01: the lead's only (the section is not listed for a co-consultant).
     'site-tour': step(() => {
-      if ((lead && d.isOpenMeetingSubmitted) || !lead) nav.push('SiteTour');
+      if (d.isOpenMeetingSubmitted) nav.push('SiteTour');
       else ui.snackbar(OPENING_MEETING_PENDING);
     }, false),
     'training-on-zed': step(() => nav.push('Training', { handholding: false })),
@@ -220,6 +225,7 @@ export function MilestoneScreen() {
     'technology-intervention': module('technologyIntervention'),
     'training-on-handholding': step(() => nav.push('Training', { handholding: true })),
     'progress-review': module('progressReview'),
+    'owner-video': step(() => nav.push('OwnerVideo')),
     'closing-meeting': afterAllocation(async () => {
       if (!allowCloseMeetingCapturing(d)) return ui.showAlert('Please complete all the sections in order to close the meeting');
       // V4: in a site tour milestone (1, and 3 since 2026-12-01) every site tour section needs its minimum (Admin → Site
@@ -366,8 +372,8 @@ export function MilestoneScreen() {
 
         <SectionLabel label="Milestone sections" />
         <Card style={{ paddingVertical: 4 }}>
-          {/* Milestone 2 has Parameter Allocation and Sync Data among its sections (2026-12-01). */}
-          {m4 || m2 ? null : (
+          {/* Milestones 2 and 3 have Parameter Allocation and Sync Data among their sections (2026-12-01). */}
+          {m4 || listed ? null : (
             <ListRow
               icon="edit"
               title="Parameter Allocation"
@@ -386,12 +392,12 @@ export function MilestoneScreen() {
               badge={s.submitted || (s.id !== 'closing-meeting' && s.id !== 'final-submission') ? badgeOf(s) : null}
               locked={lockOf(s)}
               onPress={s.submitted ? () => ui.snackbar(ALREADY_SUBMITTED) : actions[s.id]}
-              last={m2 && i === sections.length - 1}
+              last={listed && i === sections.length - 1}
               testID={`option-${s.id}`}
             />
           ))}
           {/* Clear Data is on the case's card (dashboard and case list). */}
-          {m2 ? null : <ListRow icon="sync" title="Sync Data" subtitle={SUBTITLES['sync-data']} onPress={actions['sync-data']} last testID="option-sync-data" />}
+          {listed ? null : <ListRow icon="sync" title="Sync Data" subtitle={SUBTITLES['sync-data']} onPress={actions['sync-data']} last testID="option-sync-data" />}
         </Card>
       </ZScroll>
     </Page>

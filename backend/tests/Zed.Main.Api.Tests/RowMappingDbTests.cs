@@ -65,4 +65,45 @@ public sealed class RowMappingDbTests
                 new { UserId = id, State = (int?)27, Level = "Silver", Size = "Small", ZedId = "ZED", UnitName = "a", Udyam = "UDYAM" });
         }
     }
+
+    /// <summary>
+    /// 2026-12-01: the milestone page's owner video byte row (ZED_CONSULTANT: the ZED_TEST_SQL database with ZEDCS_V2_LIVE read as
+    /// ZED_CONSULTANT, e.g. ZEDV4CHK_ZED_CONSULTANT). Migration 0123's columns and a milestone 3 video and photo are added inside a
+    /// transaction that is rolled back, so the row is read with values in every column.
+    /// </summary>
+    [Fact]
+    public async Task The_owner_video_byte_row_maps()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var consultant = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        if (consultant == b.InitialCatalog) return;
+        b.InitialCatalog = consultant;
+
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        foreach (var column in new[] { "OwnerName", "OwnerDesignation" })
+            await Dapper.SqlMapper.ExecuteAsync(conn,
+                $"IF COL_LENGTH('dbo.MsmeCertifications', '{column}') IS NULL ALTER TABLE dbo.MsmeCertifications ADD {column} nvarchar(200) NULL;", transaction: tx);
+        var unit = (await Dapper.SqlMapper.QueryAsync<(string ZedId, string Certification)>(conn,
+            "SELECT TOP (1) ZedId, Certification FROM dbo.MsmeCertifications WHERE NcCount = 3 ORDER BY Id DESC;", transaction: tx)).ToList();
+        if (unit.Count == 0) return;
+        var args = new { unit[0].ZedId, unit[0].Certification, NcCount = Zed.Portal.Features.Consultancy.Milestones.MilestoneOwnerVideo.Milestone };
+        await Dapper.SqlMapper.ExecuteAsync(conn,
+            "UPDATE dbo.MsmeCertifications SET OwnerName = N'Owner', OwnerDesignation = N'Proprietor' WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount; " +
+            "INSERT dbo.SaPhotos (ZedId, Certification, PhotoId, Name, [TimeStamp], Latitude, Longitude, PhotoType, NcCount, PhotoExtension, CreatedDate) VALUES " +
+            "(@ZedId, @Certification, 'OV1', '58', 'Dec 01, 2026 10:15 AM', '28.6', '77.2', 'OwnerVideo', @NcCount, '.mp4', GETDATE()), " +
+            "(@ZedId, @Certification, 'OP1', 'Owner', 'Dec 01, 2026 10:16 AM', '28.6', '77.2', 'OwnerPhoto', @NcCount, '.jpg', GETDATE());", args, tx);
+
+        var row = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Consultancy.Milestones.MilestoneOwnerVideo.Row>(conn,
+            Zed.Portal.Features.Consultancy.Milestones.MilestoneOwnerVideo.Sql, args, tx)).Single();
+        Assert.Equal("Owner", row.OwnerName);
+        Assert.Equal("Proprietor", row.OwnerDesignation);
+        Assert.Equal("OV1", row.VideoId);
+        Assert.Equal("58", row.VideoSeconds);
+        Assert.NotNull(row.VideoCreatedDate);
+        Assert.Equal("OP1", row.PhotoId);
+        await tx.RollbackAsync();
+    }
 }

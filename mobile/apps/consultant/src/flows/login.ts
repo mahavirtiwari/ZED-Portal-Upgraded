@@ -87,6 +87,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
     if (loginResp.isSelfieSubmitted) d.isSelfieSubmitted = true;
     if (loginResp.isSiteTourSubmitted) d.isSiteTourSubmitted = true;
     if (loginResp.isBasicInfoSubmitted) d.isBasicInfoSubmitted = true;
+    if (loginResp.isOwnerVideoSubmitted) d.isOwnerVideoSubmitted = true;
     // V4: the unit's site tour sections as the Admin has them now.
     if (loginResp.siteTourSections) d.siteTourSections = loginResp.siteTourSections;
     // 2026-11-08: the Admin's requirement videos as the server has them now (also for a consultancy already on the phone).

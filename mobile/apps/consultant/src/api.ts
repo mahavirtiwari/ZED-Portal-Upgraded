@@ -27,6 +27,7 @@ import type {
   CertificationDetails,
   ConsultantPhoto,
   FinancialAssistanceDetailsResponse,
+  OwnerVideo,
   ParametersDetails,
   ParametersModule,
   PhotoInformation,
@@ -40,6 +41,8 @@ import type {
 const REST_TIMEOUT_MS = 300_000;
 /** RetrofitProvider: 60 s. */
 const RETROFIT_TIMEOUT_MS = 60_000;
+/** 2026-12-01: the Owner Video Byte (a minute of video) may take long on a slow connection. */
+const OWNER_VIDEO_TIMEOUT_MS = 15 * 60_000;
 
 export type LoginRequest = { password: string; version: string; zedId: string; assessorId: string };
 
@@ -192,6 +195,32 @@ export class SaApi {
     fields.push({ name: 'FormFile', file: file(photo) });
     fields.push(...contextFields(this.ctx()));
     return this.retrofit.postMultipart<FileUploadResponse>(this.base + 'SubmitPhotos', fields);
+  }
+
+  /**
+   * New (2026-12-01): milestone 3's Owner Video Byte, multipart saId, zedId, certificationType, videoId, photoId, ownerName,
+   * ownerDesignation, durationSeconds, the photograph's timeStamp, latitude, longitude, the video as `Video` (MP4) and the
+   * owner's photograph as `Photo`.
+   */
+  submitOwnerVideo(req: BaseServiceRequest, v: OwnerVideo, durationSeconds: number) {
+    const photo = v.photo!;
+    const fields: MultipartField[] = [
+      { name: 'saId', value: req.saId },
+      { name: 'zedId', value: req.zedId },
+      { name: 'certificationType', value: req.certificationType },
+      { name: 'videoId', value: v.videoId ?? '' },
+      { name: 'photoId', value: photo.photoId },
+      { name: 'ownerName', value: v.name?.trim() ?? '' },
+      { name: 'ownerDesignation', value: v.designation?.trim() ?? '' },
+      { name: 'durationSeconds', value: String(durationSeconds) },
+    ];
+    if (photo.timeStamp != null) fields.push({ name: 'timeStamp', value: photo.timeStamp });
+    if (photo.latitude != null) fields.push({ name: 'latitude', value: photo.latitude });
+    if (photo.longitude != null) fields.push({ name: 'longitude', value: photo.longitude });
+    fields.push({ name: 'Video', file: { uri: fileUri(v.videoPath ?? ''), name: (v.videoId ?? 'video') + '.mp4', type: 'video/mp4' } });
+    fields.push({ name: 'Photo', file: { ...file(photo), type: 'image/jpeg' } });
+    fields.push(...contextFields(this.ctx()));
+    return this.retrofit.postMultipart<BaseServiceResponse>(this.base + 'SubmitOwnerVideo', fields, { timeoutMs: OWNER_VIDEO_TIMEOUT_MS });
   }
 
   /** SubmitZedTrainingInfo / SubmitHouseholdingTrainingInfo (ZedTrainingInfoSubmissionRequest). */

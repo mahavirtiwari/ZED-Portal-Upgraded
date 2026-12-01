@@ -384,7 +384,41 @@ export type AssessmentDetails = BaseServiceResponse & {
    * phone (Clear data) and is being taken again; when it is synced, it replaces the consultant's earlier photos on the server.
    */
   siteTourRedo?: boolean;
+  /** V4 (2026-12-01): milestone 3's Owner Video Byte is on the server (SA/SubmitOwnerVideo). */
+  isOwnerVideoSubmitted?: boolean;
+  /** 2026-12-01: milestone 3's Owner Video Byte as captured on the phone (lead only), sent during Sync Data. */
+  ownerVideo?: OwnerVideo | null;
 };
+
+/**
+ * 2026-12-01 (the approved designs, "Owner Video Byte"): the unit owner's video (at most 1 minute, recorded or chosen from
+ * the gallery, kept in filesDir/OwnerVideos), one geo-tagged photograph of the owner, the owner's name and designation, and
+ * the points the owner covered. TO_START / IN_PROGRESS while being captured, COMPLETED once attached to milestone 3,
+ * SUBMITTED once synced.
+ */
+export type OwnerVideo = {
+  status: Status;
+  videoId?: string | null;
+  videoPath?: string | null;
+  durationMs?: number | null;
+  size?: number | null;
+  /** Base64 JPEG of a frame (the player's poster). */
+  thumbnail?: string | null;
+  /** When the video was recorded or chosen (ISO). */
+  recordedAt?: string | null;
+  photo?: ConsultantPhoto | null;
+  name?: string | null;
+  designation?: string | null;
+  /** The "THE OWNER SHOULD COVER" points ticked, by their index. */
+  covered?: number[] | null;
+};
+
+/** The design: "Maximum duration 1 minute". */
+export const OWNER_VIDEO_MAX_SECONDS = 60;
+/** The milestone with the Owner Video Byte (the end of handholding). */
+export const OWNER_VIDEO_MILESTONE = 3;
+/** The server's limit (Mobile:MaxVideoBytes). */
+export const OWNER_VIDEO_MAX_BYTES = 200 * 1024 * 1024;
 
 /** Requests (service/*). Every request also carries `version` and `deviceInfo` (new). */
 export type BaseServiceRequest = { saId: string; zedId: string; certificationType: string };
@@ -539,6 +573,13 @@ export const isHandholdingTrainingCompleted = (d: AssessmentDetails) => isHandho
 export const isProgressReviewSubmitted = (d: AssessmentDetails) => submitted(d.progressReview);
 export const isProgressReviewCompleted = (d: AssessmentDetails) => isProgressReviewSubmitted(d) || completed(d.progressReview);
 
+/** Milestone 3's Owner Video Byte is the lead's (2026-12-01). */
+export const needsOwnerVideo = (d: AssessmentDetails) => isLead(d) && d.milestone === OWNER_VIDEO_MILESTONE;
+export const isOwnerVideoSubmitted = (d: AssessmentDetails) => !!d.isOwnerVideoSubmitted || d.ownerVideo?.status === Status.SUBMITTED;
+export const isOwnerVideoCompleted = (d: AssessmentDetails) => isOwnerVideoSubmitted(d) || d.ownerVideo?.status === Status.COMPLETED;
+/** 2026-12-01 (the user's milestone 3 list): no Training on Handholding Implementation Plan at milestone 3. */
+export const needsHandholdingTraining = (d: AssessmentDetails) => d.milestone !== 3;
+
 /** AssessmentDetails.allowCloseMeetingSubmission */
 export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
   if (isFirstMilestone(d)) {
@@ -548,7 +589,13 @@ export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
   }
   const ok = isProgressReviewSubmitted(d);
   if (!isLead(d)) return ok;
-  return ok && d.isOpenMeetingSubmitted && (!needsSaBasicInfo(d) || isSaBasicInfoSubmitted(d)) && isHandholdingTrainingSubmitted(d);
+  return (
+    ok &&
+    d.isOpenMeetingSubmitted &&
+    (!needsSaBasicInfo(d) || isSaBasicInfoSubmitted(d)) &&
+    (!needsHandholdingTraining(d) || isHandholdingTrainingSubmitted(d)) &&
+    (!needsOwnerVideo(d) || isOwnerVideoSubmitted(d))
+  );
 }
 
 /** AssessmentDetails.allowCloseMeetingCapturing */
@@ -561,7 +608,7 @@ export function allowCloseMeetingCapturing(d: AssessmentDetails): boolean {
   }
   const ok = isProgressReviewCompleted(d);
   if (!isLead(d)) return ok;
-  return ok && isHandholdingTrainingCompleted(d);
+  return ok && (!needsHandholdingTraining(d) || isHandholdingTrainingCompleted(d)) && (!needsOwnerVideo(d) || isOwnerVideoCompleted(d));
 }
 
 // ----- Technology upgradation (FinancialAssistance, consultancy web site) -----

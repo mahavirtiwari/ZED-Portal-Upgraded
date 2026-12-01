@@ -433,11 +433,44 @@ describe('MilestoneDetailsPage', () => {
     expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
   });
 
+  it("plays milestone 3's owner video and shows the owner's photograph, name and designation", async () => {
+    const video = FILES + 'consultancymobileapi/SaPhotos/ZEDMSME000836/Silver/OwnerVideo/OV-1.mp4';
+    const photo = FILES + 'consultancymobileapi/SaPhotos/ZEDMSME000836/Silver/OwnerPhoto/OP-1.jpg';
+    await open(details({
+      ownerVideo: {
+        videoUrl: video, durationSeconds: 58, recordedAt: 'Dec 01, 2026 10:15 AM', latitude: '28.61', longitude: '77.20',
+        photoUrl: photo, name: 'R. Sharma', designation: 'Proprietor',
+      },
+    }));
+    await tab('Owner video bytes');
+    const card = el.querySelector('[data-owner-video]')!;
+    const player = card.querySelector<HTMLVideoElement>('video')!;
+    expect(player.getAttribute('src')).toBe(video);
+    expect(player.hasAttribute('controls')).toBe(true);
+    expect(card.querySelector('img')!.getAttribute('src')).toBe(photo);
+    expect(card.querySelector('[data-owner-name]')!.textContent!.trim()).toBe('R. Sharma');
+    expect(card.querySelector('[data-owner-designation]')!.textContent!.trim()).toBe('Proprietor');
+    expect(card.textContent).toContain('Milestone 3');
+    expect(card.textContent).toContain('Owner photograph');
+    expect(card.textContent).toContain('Dec 01, 2026 10:15 AM');
+    expect(card.textContent).toContain('58 seconds');
+  });
+
+  it('shows the owner video empty state while nothing has been sent', async () => {
+    await open(details({ ownerVideo: null }));
+    await tab('Owner video bytes');
+    expect(el.querySelector('[data-owner-video]')).toBeNull();
+    expect(el.querySelector('.tab-pane video')).toBeNull();
+    expect(el.querySelector('.tab-pane .ms-empty')!.textContent!.trim()).toBe('No owner video yet.');
+  });
+
   it('lays the tabs out as an even bar and keeps Observations out of it', async () => {
     await open(details());
     const bar = el.querySelector('.ms-tabs')!;
     expect(bar.classList).toContain('uv-tabs');
-    expect(bar.querySelectorAll('.nav-link').length).toBe(10);
+    expect(bar.querySelectorAll('.nav-link').length).toBe(11);
+    // 2026-12-01: the owner video bytes come just before the closing meeting.
+    expect(Array.from(bar.querySelectorAll('.nav-link')).slice(-2).map((b) => b.textContent!.trim())).toEqual(['Owner video bytes', 'Closing Meeting']);
     expect(bar.querySelector('zed-qo-button')).toBeNull();
     expect(el.querySelector('.tab-content')!.classList).toContain('uv-main');
   });

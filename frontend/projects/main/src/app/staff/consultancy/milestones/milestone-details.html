@@ -485,6 +485,57 @@
         </div>
       }
 
+      <!-- ================================================= owner video bytes (milestone 3, migration 0123) -->
+      @if (tab() === 11) {
+        <div class="tab-pane fade show active" role="tabpanel">
+          @if (d.ownerVideo; as ov) {
+            <section class="uv-card" aria-labelledby="msOwnerTitle" data-owner-video>
+              <div class="uv-card-head">
+                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3" /></svg></span>
+                <h4 id="msOwnerTitle">{{ 'Owner video bytes' | t: 'staff.milestoneDetails.ownerVideo.title' }}</h4>
+                <span class="uv-chip info">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: 3 } }}</span>
+              </div>
+              <div class="ms-body">
+                <div class="meeting">
+                  <div>
+                    <p class="ms-label">{{ 'Video' | t: 'staff.milestoneDetails.ownerVideo.videoLabel' }}</p>
+                    @if (ov.videoUrl) {
+                      <video class="ms-video" controls preload="metadata" playsinline [src]="ov.videoUrl"></video>
+                    } @else {
+                      <span class="muted">{{ 'No owner video yet.' | t: 'staff.milestoneDetails.ownerVideo.empty' }}</span>
+                    }
+                  </div>
+                  <div>
+                    <p class="ms-label">{{ 'Owner photograph' | t: 'staff.milestoneDetails.ownerVideo.photoLabel' }}</p>
+                    @if (ov.photoUrl) {
+                      <button type="button" class="ms-thumb ms-owner" [attr.aria-label]="'View' | t: 'staff.milestoneDetails.photo.viewButton'" (click)="openImage(ov.photoUrl)"><img [src]="ov.photoUrl" [alt]="'Owner photograph' | t: 'staff.milestoneDetails.ownerVideo.photoLabel'" /></button>
+                    } @else {
+                      <span class="muted">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</span>
+                    }
+                  </div>
+                </div>
+                <dl class="uv-facts ms-facts">
+                  <div class="fact"><dt>{{ 'Name' | t: 'staff.milestoneDetails.ownerVideo.nameLabel' }}</dt><dd data-owner-name>{{ ov.name || '—' }}</dd></div>
+                  <div class="fact"><dt>{{ 'Designation' | t: 'staff.milestoneDetails.ownerVideo.designationLabel' }}</dt><dd data-owner-designation>{{ ov.designation || '—' }}</dd></div>
+                  <div class="fact">
+                    <dt>{{ 'Recorded' | t: 'staff.milestoneDetails.ownerVideo.recordedLabel' }}</dt>
+                    <dd>
+                      {{ ov.recordedAt || '—' }}
+                      @if (ov.durationSeconds) { <small class="muted d-block">{{ '{seconds} seconds' | t: 'staff.milestoneDetails.ownerVideo.durationText' : { seconds: ov.durationSeconds } }}</small> }
+                      @if (mapUrl(ov.latitude ?? '', ov.longitude ?? ''); as href) {
+                        <a class="d-block" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.milestoneDetails.location.mapLink' }}</a>
+                      }
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+          } @else {
+            <p class="ms-empty">{{ 'No owner video yet.' | t: 'staff.milestoneDetails.ownerVideo.empty' }}</p>
+          }
+        </div>
+      }
+
       <!-- ================================================= closing meeting and decisions -->
       @if (tab() === 10) {
         <div class="tab-pane fade show active" role="tabpanel">

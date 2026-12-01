@@ -7,6 +7,7 @@ import {
   isSaBasicInfoSubmitted,
   needsSaBasicInfo,
   newPhotoInformation,
+  OWNER_VIDEO_MAX_SECONDS,
   removeIfPhotoExists,
   Status,
   SUBMITTED,
@@ -18,6 +19,7 @@ import {
   type BaselineDiagnosticStudyData,
   type CertificationDetails,
   type ConsultantPhoto,
+  type OwnerVideo,
   type ParametersDetails,
   type ParametersModule,
   type Participant,
@@ -164,6 +166,25 @@ export async function siteTourSubmitted(app: SaApp, photos: readonly PhotoInform
   d.isSiteTourSubmitted = true;
   delete d.siteTourRedo;
   await app.update();
+}
+
+// ------------------------------------------------------------------ Owner Video Byte (milestone 3, 2026-12-01)
+
+/** The recording's length in whole seconds, as the server takes it (1 to 60). */
+export const ownerVideoSeconds = (v: OwnerVideo) => Math.min(OWNER_VIDEO_MAX_SECONDS, Math.max(1, Math.round((v.durationMs ?? 0) / 1000)));
+
+/** Sync Data: the attached Owner Video Byte goes to the server (SA/SubmitOwnerVideo); on success it is marked sent. */
+export async function submitOwnerVideo(app: SaApp): Promise<ServiceResponse | null> {
+  const d = app.details!;
+  const v = d.ownerVideo;
+  if (!v?.videoPath || !v.photo?.photoPath) return errorResponse('Owner Video Byte is not complete.') as ServiceResponse;
+  const r = await app.api.submitOwnerVideo(baseRequest(app), v, ownerVideoSeconds(v));
+  if (isSuccess(r)) {
+    v.status = Status.SUBMITTED;
+    d.isOwnerVideoSubmitted = true;
+    await app.update();
+  }
+  return r;
 }
 
 // ------------------------------------------------------------------ Closing meeting / final comments

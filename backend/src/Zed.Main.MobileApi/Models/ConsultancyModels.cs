@@ -281,6 +281,32 @@ public sealed class AssessmentDetails : ServiceResponse
     /// site tour since 2026-12-01; empty at milestone 2), with their photo limits and the photos the team has uploaded. Older apps ignore it.
     /// </summary>
     public List<SiteTourSectionInfo>? siteTourSections { get; set; }
+    /// <summary>
+    /// New in V4 (2026-12-01, the redesigned consultant app's milestone 3 Owner Video Byte): the milestone's owner video and
+    /// photograph are on the server (SA/SubmitOwnerVideo). False at the other milestones. Older apps ignore it.
+    /// </summary>
+    public bool isOwnerVideoSubmitted { get; set; }
+}
+
+/// <summary>
+/// SA/SubmitOwnerVideo (new in V4, 2026-12-01): milestone 3's Owner Video Byte, multipart: the form fields below, the video
+/// (form part <c>Video</c>, MP4) and the owner photograph (form part <c>Photo</c>, JPEG, geo-tagged and time stamped).
+/// </summary>
+public sealed class SubmitOwnerVideoRequest
+{
+    public string? saId { get; set; }
+    public string? zedId { get; set; }
+    public string? certificationType { get; set; }
+    public string? videoId { get; set; }
+    public string? photoId { get; set; }
+    public string? ownerName { get; set; }
+    public string? ownerDesignation { get; set; }
+    /// <summary>The recording's length in whole seconds (at most a minute).</summary>
+    public int durationSeconds { get; set; }
+    /// <summary>The photograph's time stamp and location, as the other photos send them.</summary>
+    public string? timeStamp { get; set; }
+    public string? latitude { get; set; }
+    public string? longitude { get; set; }
 }
 
 /// <summary>BasicInfoConsultancyRequest (: BaseServiceRequest).</summary>

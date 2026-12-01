@@ -13,7 +13,7 @@
                     databases (COPY_ONLY), runs the migrations (Invoke-ZedDatabaseScripts -Apply -SkipFixes), installs the
                     three portals (and, with -IncludeMobile, the mobile app hosts), runs the smoke test, and puts the
                     files back by itself when the install or the test fails.
-    5. Verify       reads the databases: every migration of this release is there (0073-0122 by their objects and
+    5. Verify       reads the databases: every migration of this release is there (0073-0123 by their objects and
                     procedure texts), and the three portals answer over HTTPS.
   2026-11-19: migration 0102 (surveillance rounds go by round robin to another agency, never the certifying one; one
   agency login serves Bronze, Silver and Gold surveillance; blocked agencies are not offered on Allot Surveillance); 0103 (agency rejection reasons and automatic re-allotment); 0104 (My Documents with two records of a level).
@@ -204,6 +204,7 @@ try {
         @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0119 one registration per plant'; Test = (Has-Text 'dbo.SP_MSME_INSERT_UDYAM_DETAILS' 'V4 0119') }
         @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0120 remote assessment site photo'; Test = (Has-Col 'dbo.MsmeSelfies' 'SitePhotoPath') }
         @{ Dbs = @('ZED_CONSULTANT'); Name = '0122 handholding rejection reasons'; Test = (Has-Col 'dbo.MsmeCertifications' 'RejectionReasonId') + ' AND ' + (Has-Col 'dbo.MsmeCertifications' 'RejectionRemarks') + ' AND ' + (Has-Col 'dbo.MsmeCertifications' 'RejectedAgencies') }
+        @{ Dbs = @('ZED_CONSULTANT'); Name = '0123 owner video byte'; Test = (Has-Col 'dbo.MsmeCertifications' 'OwnerName') + ' AND ' + (Has-Col 'dbo.MsmeCertifications' 'OwnerDesignation') }
     )
     foreach ($r in $release) {
         foreach ($d in $r.Dbs) { $checks += @{ Db = $d; Name = $r.Name; Sql = "SELECT CASE WHEN $($r.Test) THEN 1 ELSE 0 END" } }

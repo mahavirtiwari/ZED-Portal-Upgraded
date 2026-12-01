@@ -44,7 +44,12 @@ export const MILESTONE_TABS: Record<number, string> = {
   get 8() { return t('staff.milestoneDetails.tab.trainings', 'Trainings'); },
   get 9() { return t('staff.milestoneDetails.tab.parameters', 'Parameters'); },
   get 10() { return t('staff.milestoneDetails.tab.closingMeeting', 'Closing Meeting'); },
+  // 2026-12-01 (migration 0123): milestone 3's owner video byte (ZED Consultant app); shown before the closing meeting, which waits for it.
+  get 11() { return t('staff.milestoneDetails.tab.ownerVideo', 'Owner video bytes'); },
 };
+
+/** The tab bar's order: the owner video bytes (11) before the closing meeting (10). */
+export const MILESTONE_TAB_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 10];
 
 /** Requirement columns of the parameters tab; the page shows them under its own captions, `label` names the EDIT button. */
 export const REQUIREMENT_FIELDS: Record<string, { readonly label: string }> = {
@@ -219,7 +224,7 @@ export class MilestoneDetailsPage {
   protected readonly t = text;
   protected readonly n = num;
   protected readonly tabs = MILESTONE_TABS;
-  protected readonly tabIds = Object.keys(MILESTONE_TABS).map(Number);
+  protected readonly tabIds = MILESTONE_TAB_ORDER;
   protected readonly fieldInfo = REQUIREMENT_FIELDS;
   protected readonly progressReviews = PROGRESS_REVIEWS;
   protected readonly basicInfoSections = BASIC_INFO_SECTIONS;

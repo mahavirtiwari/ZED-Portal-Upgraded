@@ -206,13 +206,18 @@ public sealed partial class ConsultancySAController
 
         // V4: the closing meeting of a site tour milestone (1, and 3 since 2026-12-01) waits until every site tour section of the
         // unit has its minimum of photos (the team's, as stored for that milestone: milestone 1's never count at milestone 3).
+        // The team's photos (since 2026-12-01 the site tour is the lead's only at milestones 1 and 3; a co-consultant's earlier
+        // photos still count, none are needed).
         var zedId = request.zedId!.Trim();
-        if (await CurrentMilestoneAsync(zedId, certification, ct) is { } milestone && IsSiteTourMilestone(milestone))
+        var milestone = await CurrentMilestoneAsync(zedId, certification, ct);
+        if (IsSiteTourMilestone(milestone))
         {
             var sections = await UnitSiteTourSectionsAsync(zedId, certification, ct);
-            var counts = SiteTourSections.Count(sections, (await SiteTourPhotosAsync(zedId, certification, milestone, ct)).Select(r => (r.PhotoId, r.Name)));
+            var counts = SiteTourSections.Count(sections, (await SiteTourPhotosAsync(zedId, certification, milestone!.Value, ct)).Select(r => (r.PhotoId, r.Name)));
             if (SiteTourSections.Shortfall(sections, counts) is { } shortfall) return Fail(shortfall);
         }
+        // 2026-12-01: milestone 3's closing meeting waits for the Owner Video Byte (video and owner photograph on the server).
+        if (milestone == OwnerVideoMilestone && !await HasOwnerVideoAsync(zedId, certification, OwnerVideoMilestone, ct)) return Fail(OwnerVideoPending);
 
         var participants = Participants(request.endParticipants);
         var photos = await SaveMeetingPhotosAsync(request, certification, ct);

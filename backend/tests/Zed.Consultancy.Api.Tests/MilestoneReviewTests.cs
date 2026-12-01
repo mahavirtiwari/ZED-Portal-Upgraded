@@ -610,7 +610,80 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal("Add the HAP bullets", sentBack.GetProperty("remarks").GetString());
     }
 
+    /// <summary>2026-12-01 (migration 0123): milestone 3's owner video byte on the Owner video bytes tab, whatever the current milestone.</summary>
+    [Fact]
+    public async Task The_page_carries_milestone_3s_owner_video_byte()
+    {
+        var lead = await As(Lead);
+        // Nothing sent yet: no owner video (the tab's empty state).
+        Assert.Equal(JsonValueKind.Null, (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("ownerVideo").ValueKind);
+        var call = CallsTo(MilestoneOwnerVideo.Sql).Last();
+        Assert.Equal("3", FakeSql.Arg(call, "NcCount"));
+        Assert.Equal(Zed, FakeSql.Arg(call, "ZedId"));
+        Assert.Equal("Silver", FakeSql.Arg(call, "Certification"));
+
+        _host.Sql.Queries[MilestoneOwnerVideo.Sql] = _ =>
+        [
+            new { OwnerName = " R. Sharma ", OwnerDesignation = "Proprietor", VideoId = "OV-1", VideoSeconds = "58", VideoTimeStamp = "Dec 01, 2026 10:15 AM",
+                VideoCreatedDate = (DateTime?)new DateTime(2026, 12, 1), VideoLatitude = "28.61", VideoLongitude = "77.20", PhotoId = "OP-1" },
+        ];
+        var ov = (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("ownerVideo");
+        Assert.Equal(Base + "/files/consultancymobileapi/SaPhotos/" + Zed + "/Silver/OwnerVideo/OV-1.mp4", ov.GetProperty("videoUrl").GetString());
+        Assert.Equal(Base + "/files/consultancymobileapi/SaPhotos/" + Zed + "/Silver/OwnerPhoto/OP-1.jpg", ov.GetProperty("photoUrl").GetString());
+        Assert.Equal("R. Sharma", ov.GetProperty("name").GetString());
+        Assert.Equal("Proprietor", ov.GetProperty("designation").GetString());
+        Assert.Equal(58, ov.GetProperty("durationSeconds").GetInt32());
+        Assert.Equal("Dec 01, 2026 10:15 AM", ov.GetProperty("recordedAt").GetString());
+        Assert.Equal("28.61", ov.GetProperty("latitude").GetString());
+
+        // Only the photo and the details so far: no video address, the arrival time is not invented.
+        _host.Sql.Queries[MilestoneOwnerVideo.Sql] = _ => [new { OwnerName = "R. Sharma", OwnerDesignation = (string?)null, VideoId = (string?)null, PhotoId = "OP-1" }];
+        ov = (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("ownerVideo");
+        Assert.Equal(JsonValueKind.Null, ov.GetProperty("videoUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, ov.GetProperty("recordedAt").ValueKind);
+        Assert.EndsWith("/OwnerPhoto/OP-1.jpg", ov.GetProperty("photoUrl").GetString());
+
+        // A row with nothing in it is "nothing sent".
+        _host.Sql.Queries[MilestoneOwnerVideo.Sql] = _ => [new { OwnerName = (string?)null }];
+        Assert.Equal(JsonValueKind.Null, (await lead.GetFromJsonAsync<JsonElement>(Base)).GetProperty("ownerVideo").ValueKind);
+    }
+
+    [Fact]
+    public void An_owner_video_id_that_leaves_the_units_folder_gets_no_address()
+    {
+        var row = new MilestoneOwnerVideo.Row { VideoId = "../x", PhotoId = "../../ZEDMSME000999/Silver/OwnerPhoto/1", OwnerName = "X" };
+        var info = MilestoneOwnerVideo.From(row, Zed, "Silver")!;
+        Assert.Null(info.VideoUrl);
+        Assert.Null(info.PhotoUrl);
+    }
+
     // ------------------------------------------------------------------ files
+
+    /// <summary>2026-12-01: the owner video is served as video/mp4 with range requests (the player seeks), to the page's users only.</summary>
+    [Fact]
+    public async Task The_owner_video_is_served_as_seekable_mp4()
+    {
+        var folder = Path.Combine(_host.StorageRoot, "consultancymobileapi", "SaPhotos", Zed, "Silver", "OwnerVideo");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "OV-1.mp4"), [.. Enumerable.Range(0, 100).Select(i => (byte)i)]);
+        var url = Base + "/files/consultancymobileapi/SaPhotos/" + Zed + "/Silver/OwnerVideo/OV-1.mp4";
+        var lead = await As(Lead);
+
+        var all = await lead.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, all.StatusCode);
+        Assert.Equal("video/mp4", all.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("bytes", all.Headers.AcceptRanges.Single());
+
+        using var ranged = new HttpRequestMessage(HttpMethod.Get, url);
+        ranged.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(10, 19);
+        var part = await lead.SendAsync(ranged);
+        Assert.Equal(HttpStatusCode.PartialContent, part.StatusCode);
+        Assert.Equal(Enumerable.Range(10, 10).Select(i => (byte)i), await part.Content.ReadAsByteArrayAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As(Prefix)).GetAsync(url)).StatusCode);
+        // Other video types stay refused.
+        Assert.Equal(HttpStatusCode.NotFound, (await lead.GetAsync(url.Replace(".mp4", ".avi", StringComparison.Ordinal))).StatusCode);
+    }
 
     [Fact]
     public async Task Files_are_served_only_from_the_units_consultant_app_folders()

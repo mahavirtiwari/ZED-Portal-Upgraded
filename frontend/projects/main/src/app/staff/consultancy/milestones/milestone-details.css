@@ -98,3 +98,7 @@
 /* 2026-12-01: a photo opened from the site tour panel (side drawer, z-index 1066) shows above it. */
 .modal.d-block { z-index: 1072; }
 .modal-backdrop.show { z-index: 1071; }
+/* Owner video bytes: the player and the photograph within the card. */
+.ms-video { display: block; width: 100%; max-height: 420px; border-radius: 8px; background: #000; }
+.ms-thumb.ms-owner { max-width: 320px; border: 1px solid #dde7e8; border-radius: 8px; }
+.ms-owner img { object-fit: contain; }

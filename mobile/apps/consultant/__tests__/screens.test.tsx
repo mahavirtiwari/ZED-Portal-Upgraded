@@ -149,22 +149,47 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     expect(texts(r)).toContain('0 of 5 sections completed');
   });
 
-  it('milestone 3 keeps its separate Parameter Allocation and Sync Data rows', async () => {
+  it('milestone 3, lead consultant: the user\'s list with the Owner Video Byte, no training', async () => {
     const app = await appWith(loginAnswer({ milestone: 3, isOpenMeetingSubmitted: true }));
     const r = render(app, 'AssessmentOptions');
     await act(async () => undefined);
     expect(optionIds(r)).toEqual([
+      'option-parameter-allocation',
       'option-attendance',
       'option-site-photos',
       'option-open-meeting',
       'option-site-tour',
       'option-basic-info',
-      'option-training-on-handholding',
       'option-progress-review',
+      'option-owner-video',
       'option-closing-meeting',
       'option-sync-data',
     ]);
-    expect(byTestId(r, 'start-alloc-button').length).toBeGreaterThan(0);
+    expect(byTestId(r, 'start-alloc-button')).toHaveLength(0);
+    await act(async () => handler(r, 'option-owner-video').props.onPress());
+    expect(byTestId(r, 'owner-video')).toHaveLength(1);
+  });
+
+  it('milestone 3, co-consultant: Attendance, Progress Review 2, Sync Data, Final Submission', async () => {
+    const app = await appWith(loginAnswer({ milestone: 3, userType: 2, isOpenMeetingSubmitted: true }));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(optionIds(r)).toEqual(['option-attendance', 'option-progress-review', 'option-sync-data', 'option-final-submission']);
+  });
+
+  it('milestone 1, co-consultant: no site tour (2026-12-01)', async () => {
+    const app = await appWith(loginAnswer({ userType: 2, isOpenMeetingSubmitted: true }));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(optionIds(r)).toEqual([
+      'option-attendance',
+      'option-diagnostic-study',
+      'option-handholding-action-plan',
+      'option-technology-intervention',
+      'option-training-on-handholding',
+      'option-final-submission',
+      'option-sync-data',
+    ]);
   });
 
   it('technology upgradation: no attendance needed, its own section, no basic information or closing meeting', async () => {

@@ -26,6 +26,8 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
 
     public long MaxFileBytes => options.Value.MaxFileBytes;
 
+    public long MaxVideoBytes => options.Value.MaxVideoBytes;
+
     /// <summary>A folder under the root; created if missing. Every segment must be a plain name.</summary>
     public string Folder(params string?[] segments)
     {
@@ -113,6 +115,21 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
 
     public static bool IsPdf(ReadOnlySpan<byte> head) => head.StartsWith(PdfSignature);
 
+    /// <summary>An MP4 (ISO base media) file: its first box is "ftyp" (bytes 4-7).</summary>
+    public static bool IsMp4(ReadOnlySpan<byte> head) => head.Length >= 8 && head[4..8].SequenceEqual(Mp4Box);
+
+    /// <summary>
+    /// 2026-12-01: saves an uploaded MP4 video (the consultant app's Owner Video Byte): at most <see cref="MaxVideoBytes"/>, and
+    /// its bytes must be an MP4 file whatever the request says.
+    /// </summary>
+    public async Task SaveVideoAsync(IFormFile file, string folder, string fileName, CancellationToken ct = default)
+    {
+        if (file.Length > MaxVideoBytes) throw new UnsafePathException("The video is too large.");
+        if (!IsMp4(await HeadAsync(file, ct))) throw new UnsafePathException($"'{fileName}' is not an MP4 video.");
+        await using var stream = new FileStream(Target(folder, fileName), FileMode.Create, FileAccess.Write);
+        await file.CopyToAsync(stream, ct);
+    }
+
     /// <summary>The first bytes of an uploaded file (enough for the signatures above).</summary>
     public static async Task<byte[]> HeadAsync(IFormFile file, CancellationToken ct = default)
     {
@@ -131,6 +148,7 @@ public sealed class MobileStorage(IOptions<MobileOptions> options, IWebHostEnvir
     private static ReadOnlySpan<byte> JpegSignature => [0xFF, 0xD8, 0xFF];
     private static ReadOnlySpan<byte> PngSignature => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static ReadOnlySpan<byte> PdfSignature => "%PDF"u8;
+    private static ReadOnlySpan<byte> Mp4Box => "ftyp"u8;
 
     /// <summary>Path of a file in a folder from <see cref="Folder"/>, checked to stay under the root.</summary>
     public string Target(string folder, string fileName)

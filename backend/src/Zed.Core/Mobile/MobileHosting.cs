@@ -64,6 +64,12 @@ public sealed class MobileOptions
 
     /// <summary>Largest single uploaded or base64 file.</summary>
     public long MaxFileBytes { get; set; } = 20 * 1024 * 1024;
+
+    /// <summary>
+    /// 2026-12-01: largest video accepted where an endpoint takes one (the consultant app's Owner Video Byte, at most 1 minute
+    /// as the phone's camera records it). The endpoint raises its own request limit to fit; web.config does the same for IIS.
+    /// </summary>
+    public long MaxVideoBytes { get; set; } = 200L * 1024 * 1024;
 }
 
 /// <summary>

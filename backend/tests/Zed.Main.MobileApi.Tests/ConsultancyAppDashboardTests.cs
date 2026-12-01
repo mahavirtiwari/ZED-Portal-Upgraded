@@ -525,6 +525,12 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         Assert.Equal(["gate", "forge"], m3.EnumerateArray().Select(t => t.GetProperty("id").GetString()));
         Assert.Equal(2, m3[1].GetProperty("min").GetInt32());
         Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args, "Milestone"));
+
+        // 2026-12-01: milestone 3's answer says whether the Owner Video Byte is on the server.
+        Assert.False((await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, await TokenAsync())).GetProperty("isOwnerVideoSubmitted").GetBoolean());
+        _t.Fake.Queries[ConsultancySAController.HasOwnerVideoSql] = _ => [1];
+        Assert.True((await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, await TokenAsync())).GetProperty("isOwnerVideoSubmitted").GetBoolean());
+        Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.HasOwnerVideoSql).Last().Args, "Milestone"));
     }
 
     [Theory]
@@ -741,6 +747,8 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
             "Site Tour: \"Unit Entrance & Signage\" needs at least 1 photo (0 uploaded). Please capture and sync them before the closing meeting.");
         Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args, "Milestone"));
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = a => FakeSql.Arg(a, "Milestone") == "3" ? FullTourPhotos("m3") : [];
+        // 2026-12-01: and for the Owner Video Byte (ConsultancyAppWriteTests).
+        _t.Fake.Queries[ConsultancySAController.HasOwnerVideoSql] = _ => [1];
         Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", close)).GetProperty("status").GetString());
     }
 }

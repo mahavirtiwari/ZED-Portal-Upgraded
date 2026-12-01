@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9981,
+  "count": 9990,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -79103,6 +79103,104 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.ownerVideo.designationLabel",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.durationText",
+      "standard": "{seconds} seconds",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "seconds"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.empty",
+      "standard": "No owner video yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.nameLabel",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.photoLabel",
+      "standard": "Owner photograph",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.recordedLabel",
+      "standard": "Recorded",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.title",
+      "standard": "Owner video bytes",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.ownerVideo.videoLabel",
+      "standard": "Video",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.parameters.actionPlan.title",
       "standard": "Milestone 1 : Handholding Action Plan",
       "kind": "heading",
@@ -79687,6 +79785,18 @@
     {
       "key": "staff.milestoneDetails.tab.overview",
       "standard": "Overview",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.tab.ownerVideo",
+      "standard": "Owner video bytes",
       "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",

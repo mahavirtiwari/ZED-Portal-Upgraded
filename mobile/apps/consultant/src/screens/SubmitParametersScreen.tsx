@@ -2,13 +2,26 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
-import { baseRequest, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
-import { allowCloseMeetingSubmission, COMPLETED, EVIDENCE_SITE_TOUR, FAILED_TO_SUBMIT, isLead, isSiteTourMilestone, SUBMITTED, type AllottedParameters, type ServiceResponse } from '../models';
+import { formatBytes } from '../clearData';
+import { baseRequest, ownerVideoSeconds, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitOwnerVideo, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
+import {
+  allowCloseMeetingSubmission,
+  COMPLETED,
+  EVIDENCE_SITE_TOUR,
+  FAILED_TO_SUBMIT,
+  isLead,
+  isOwnerVideoSubmitted,
+  isSiteTourMilestone,
+  Status,
+  SUBMITTED,
+  type AllottedParameters,
+  type ServiceResponse,
+} from '../models';
 import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { ASSESSMENT_COMPLETED, useSubmissionSuccess } from './FinalCommentsScreen';
 
-type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'closeMeeting'; title: string };
+type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'ownerVideo' | 'closeMeeting'; title: string };
 
 const failure = (r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : FAILED_TO_SUBMIT);
 
@@ -40,6 +53,8 @@ export function SubmitParametersScreen() {
     if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: 'Selfie on Site' });
     const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
     if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: 'Site Tour' });
+    // 2026-12-01: milestone 3's Owner Video Byte once attached.
+    if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) rows.push({ kind: 'ownerVideo', title: 'Owner Video Byte' });
     setPending(rows);
   }, [app, d]);
 
@@ -108,6 +123,29 @@ export function SubmitParametersScreen() {
           false,
         );
       } else send();
+    } else if (row.kind === 'ownerVideo') {
+      // The server takes it once the opening meeting is there (as the site tour).
+      if ((await app.store.meeting(app.userId, true)) != null || !d.isOpenMeetingSubmitted) {
+        return ui.toast('Please sync Opening Meeting data to sync the Owner Video Byte', { long: true });
+      }
+      const send = async () => {
+        ui.showLoading('Uploading the video. This might take a while, Please Wait...');
+        const r = await submitOwnerVideo(app).catch(() => null);
+        ui.hideLoading();
+        if (isSuccess(r)) {
+          removeRow('ownerVideo');
+          ui.toast('Submitted successfully');
+        } else ui.toast(failure(r), { long: true });
+      };
+      ui.alert(
+        null,
+        'This might take a while, please make sure you have a strong network connection (Wi-Fi recommended)',
+        [
+          { text: 'Sync', style: 'cancel', onPress: send },
+          { text: 'Dismiss' },
+        ],
+        false,
+      );
     } else {
       // Closing meeting / final comments: only once every section is submitted.
       if (!allowCloseMeetingSubmission(d)) {
@@ -181,6 +219,7 @@ export function SubmitParametersScreen() {
     isLead(d) && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? { kind: 'openMeeting', title: 'Opening Meeting' } : null,
     d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? { kind: 'selfie', title: 'Selfie on Site' } : null,
     d.isSiteTourSubmitted ? { kind: 'siteTour', title: 'Site Tour' } : null,
+    isOwnerVideoSubmitted(d) ? { kind: 'ownerVideo', title: 'Owner Video Byte' } : null,
   ] as Array<PendingRow | null>).filter((t): t is PendingRow => t != null);
   const nothing = rows.length === 0 && !canSyncParams;
   const allSynced = synced.length > 0;
@@ -203,7 +242,14 @@ export function SubmitParametersScreen() {
 
         {rows.length > 0 || synced.length > 0 ? <SectionLabel label={nothing ? 'Synced items' : 'Sync queue'} /> : null}
         {rows.map(row => (
-          <SyncRow key={row.kind} icon={ICONS[row.kind]} title={row.title} subtitle="Queued" chip={<SyncChip onPress={() => syncRow(row)} testID={`sync-${row.kind}`} />} />
+          <SyncRow
+            key={row.kind}
+            icon={ICONS[row.kind]}
+            title={row.title}
+            // The design (14 Sync Data): "1 video · 58 sec · 42.3 MB".
+            subtitle={row.kind === 'ownerVideo' && d.ownerVideo ? `1 video · ${ownerVideoSeconds(d.ownerVideo)} sec · ${formatBytes(d.ownerVideo.size ?? 0)}` : 'Queued'}
+            chip={<SyncChip onPress={() => syncRow(row)} testID={`sync-${row.kind}`} />}
+          />
         ))}
         {synced.map(row => (
           <SyncRow key={`synced-${row.kind}`} icon={ICONS[row.kind]} title={row.title} chip={<SyncedChip />} />
@@ -266,7 +312,7 @@ export function SubmitParametersScreen() {
   );
 }
 
-const ICONS: Record<PendingRow['kind'], IconName> = { openMeeting: 'users', selfie: 'camera', siteTour: 'image', closeMeeting: 'users' };
+const ICONS: Record<PendingRow['kind'], IconName> = { openMeeting: 'users', selfie: 'camera', siteTour: 'image', ownerVideo: 'video', closeMeeting: 'users' };
 
 /** A row of the sync list: tick box (parameters), icon well, title, status chip. */
 function SyncRow({ icon, title, subtitle, done, tick, chip }: { icon: IconName; title: string; subtitle?: string; done?: boolean; tick?: React.ReactNode; chip: React.ReactNode }) {

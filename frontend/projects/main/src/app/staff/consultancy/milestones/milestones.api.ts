@@ -42,6 +42,25 @@ export interface MilestoneTourSection {
   photoIds: number[];
 }
 
+/**
+ * 2026-12-01 (migration 0123): the owner video byte of milestone 3 (ZED Consultant app): the owner's video (served as video/mp4,
+ * seekable), the owner's photograph, name and designation.
+ */
+export interface MilestoneOwnerVideo {
+  /** Authorised address of the video, or null (not sent yet). */
+  videoUrl: string | null;
+  /** The recording's length in seconds, as the app sent it. */
+  durationSeconds: number | null;
+  /** When it was recorded (the app's time stamp, else when it arrived). */
+  recordedAt: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  /** Authorised address of the owner's photograph, or null. */
+  photoUrl: string | null;
+  name: string | null;
+  designation: string | null;
+}
+
 export interface MilestoneMeeting {
   id: number | null;
   ncCount: number | null;
@@ -122,6 +141,8 @@ export interface MilestoneDetails {
   sentBack?: { remarks: string; sentOn: string | null } | null;
   /** 2026-12-01: the unit's site tour sections with their photos (milestones 1 and 3 have the tour). */
   siteTourSections?: MilestoneTourSection[];
+  /** 2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), null while nothing has been sent. */
+  ownerVideo?: MilestoneOwnerVideo | null;
 }
 
 export const MILESTONE_LEVELS = ['Silver', 'Gold', 'ZEDX'] as const;

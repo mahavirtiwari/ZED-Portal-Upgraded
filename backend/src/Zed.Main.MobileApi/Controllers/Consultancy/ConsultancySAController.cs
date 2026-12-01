@@ -382,6 +382,9 @@ public sealed partial class ConsultancySAController(
             response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id], mine[t.Id])).ToList();
         }
         else response.siteTourSections = [];
+        // V4 (2026-12-01): whether milestone 3's Owner Video Byte is on the server.
+        if (!dfo && response.milestone == OwnerVideoMilestone && certification.Length > 0)
+            response.isOwnerVideoSubmitted = await HasOwnerVideoAsync(zedId, certification, OwnerVideoMilestone, ct);
         // Handholding uses main's questionnaire, and so its videos.
         await AppRequirementVideos.FillAsync(db, HandholdingCheckpoints.Master, certification, response.allottedParameters, null, ct);
         if (!dfo) await AttachCheckpointsAsync(response.allottedParameters, zedId, certification, ct);

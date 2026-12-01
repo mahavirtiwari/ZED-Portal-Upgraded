@@ -7,6 +7,8 @@ import {
   isSiteTourMilestone,
   isFourthMilestone,
   isLead,
+  isOwnerVideoCompleted,
+  isOwnerVideoSubmitted,
   isThirdMilestone,
   Status,
   stringStatus,
@@ -25,7 +27,11 @@ import {
  * 2026-12-01 (the user's lists for milestone 2): lead: Parameter Allocation, Attendance, Site Photos, Opening Meeting,
  * Training on Handholding Implementation Plan, Progress Review 1, Closing Meeting, Sync Data (no Basic Information);
  * co-consultant: Attendance, Training on Handholding Implementation Plan, Progress Review 1, Sync Data, Final Submission.
- * The other milestones keep Parameter Allocation and Sync Data as rows of their own around the list (not counted).
+ * Milestone 3 (the user's lists): lead: Parameter Allocation, Attendance, Site Photos, Opening Meeting, Site Tour, Basic
+ * Information, Progress Review 2, Owner Video Byte, Closing Meeting, Sync Data; co-consultant: Attendance, Progress Review 2,
+ * Sync Data, Final Submission (no training, no site tour). Milestone 1's co-consultant has no site tour either: the site tour
+ * is the lead's only. Milestone 1 and the technology upgradation keep Parameter Allocation and Sync Data as rows of their own
+ * around the list (not counted).
  */
 export type SectionId =
   | 'parameter-allocation'
@@ -40,6 +46,7 @@ export type SectionId =
   | 'technology-intervention'
   | 'training-on-handholding'
   | 'progress-review'
+  | 'owner-video'
   | 'closing-meeting'
   | 'technology-upgradation'
   | 'final-submission'
@@ -63,10 +70,13 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
   const lead = isLead(d);
   const m1 = isFirstMilestone(d);
   const m2 = isSecondMilestone(d);
+  const m3 = isThirdMilestone(d);
   const m4 = isFourthMilestone(d);
+  /** Milestones 2 and 3 list Parameter Allocation and Sync Data among their sections. */
+  const listed = m2 || m3;
   const out: Section[] = [];
   // Completed once the lead has sent the allocation (it goes all at once, every parameter allotted).
-  if (m2 && lead) out.push({ id: 'parameter-allocation', label: 'Parameter Allocation', mandatory: true, status: d.allottedParameters?.length ? COMPLETED_TEXT : null });
+  if (listed && lead) out.push({ id: 'parameter-allocation', label: 'Parameter Allocation', mandatory: true, status: d.allottedParameters?.length ? COMPLETED_TEXT : null });
   const attendance = isAttendanceDoneToday(d.attendanceData) ? Status.COMPLETED : isLoggedInToday(d.attendanceData) ? Status.IN_PROGRESS : Status.TO_START;
   out.push({ id: 'attendance', label: 'Attendance', mandatory: true, status: textStatus(attendance) });
   const done = (submitted: boolean) => (submitted ? { status: COMPLETED_TEXT, submitted: true } : { status: null });
@@ -76,7 +86,8 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
     out.push({ id: 'open-meeting', label: 'Opening Meeting', mandatory: true, ...done(opened) });
   }
   // 2026-12-01: milestones 1 and 3 have the site tour.
-  if (isSiteTourMilestone(d)) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
+  // 2026-12-01: the lead's only (milestones 1 and 3).
+  if (isSiteTourMilestone(d) && lead) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
   if (m1 && lead) out.push({ id: 'training-on-zed', label: 'Training on ZED', mandatory: true, status: stringStatus(d.zedTrainingInfo) });
   if (m1) {
     out.push({ id: 'diagnostic-study', label: 'Baseline Diagnostic Study', mandatory: true, status: stringStatus(d.baselineDiagnosticStudyData), module: 'baselineDiagnostic' });
@@ -98,7 +109,7 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
       module: 'technologyIntervention',
     });
   }
-  if (!m4) {
+  if (!m4 && !m3) {
     out.push({ id: 'training-on-handholding', label: 'Training on Handholding Implementation Plan', mandatory: true, status: stringStatus(d.handholdingTraining) });
   }
   if (!m1 && !m4) {
@@ -108,6 +119,19 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
       mandatory: true,
       status: stringStatus(d.progressReview),
       module: 'progressReview',
+    });
+  }
+  if (m3 && lead) {
+    const v = d.ownerVideo;
+    const started = !!(v?.videoPath || v?.photo || v?.name?.trim() || v?.designation?.trim());
+    // Synced, it does not open again (as the meetings and the site tour).
+    const sent = isOwnerVideoSubmitted(d);
+    out.push({
+      id: 'owner-video',
+      label: 'Owner Video Byte',
+      mandatory: true,
+      status: isOwnerVideoCompleted(d) ? COMPLETED_TEXT : started ? textStatus(Status.IN_PROGRESS) : null,
+      ...(sent ? { submitted: true } : null),
     });
   }
   if (lead && !m4) out.push({ id: 'closing-meeting', label: 'Closing Meeting', mandatory: true, ...done(!!d.isCloseMeetingSubmitted) });
@@ -122,7 +146,7 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
     status: options.unsynced === false && out.some(s => !NOT_WORK.includes(s.id) && shownStatus(s.status) === COMPLETED_TEXT) ? COMPLETED_TEXT : null,
   });
   // After the closing meeting for the lead, before the final submission for a co-consultant.
-  if (m2) out.push(syncData());
+  if (listed) out.push(syncData());
   if (!lead) out.push({ id: 'final-submission', label: 'Final Submission', mandatory: true, ...done(!!d.isCloseMeetingSubmitted) });
   return out;
 }

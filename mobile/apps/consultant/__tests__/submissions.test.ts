@@ -322,7 +322,28 @@ describe('closing the meeting (allowCloseMeetingCapturing / allowCloseMeetingSub
     expect(allowCloseMeetingSubmission(m3)).toBe(false);
     expect(needsSaBasicInfo(m3)).toBe(true);
     m3.isBasicInfoSubmitted = true;
+    m3.isOwnerVideoSubmitted = true;
     expect(allowCloseMeetingSubmission(m3)).toBe(true);
+  });
+
+  it('milestone 3 (2026-12-01): no handholding training; the lead\'s closing meeting waits for the Owner Video Byte', () => {
+    const m3 = loginAnswer({ milestone: 3, isOpenMeetingSubmitted: true, isBasicInfoSubmitted: true });
+    m3.progressReview = { status: Status.SUBMITTED, parameters: [] };
+    expect(allowCloseMeetingCapturing(m3)).toBe(false);
+    m3.ownerVideo = { status: Status.IN_PROGRESS, videoPath: '/v.mp4' };
+    expect(allowCloseMeetingCapturing(m3)).toBe(false);
+    // Attached: the closing meeting can be captured; it is sent once the video is synced.
+    m3.ownerVideo.status = Status.COMPLETED;
+    expect(allowCloseMeetingCapturing(m3)).toBe(true);
+    expect(allowCloseMeetingSubmission(m3)).toBe(false);
+    m3.ownerVideo.status = Status.SUBMITTED;
+    expect(allowCloseMeetingSubmission(m3)).toBe(true);
+    // The co-consultant has neither.
+    const co = { ...m3, userType: 2, ownerVideo: null };
+    expect(allowCloseMeetingCapturing(co)).toBe(true);
+    expect(allowCloseMeetingSubmission(co)).toBe(true);
+    // Milestone 2 still needs the training.
+    expect(allowCloseMeetingSubmission({ ...m3, milestone: 2 })).toBe(false);
   });
 
   it('sends the added evidences three per request, then SubmitEndAssessment', async () => {

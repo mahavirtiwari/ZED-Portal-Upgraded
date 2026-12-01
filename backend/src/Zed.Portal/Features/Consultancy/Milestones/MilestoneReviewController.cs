@@ -174,6 +174,9 @@ public sealed class MilestoneReviewController(
 
         /// <summary>2026-12-01: the unit's site tour sections with their photos (the Site tour tab; milestones 1 and 3 have the tour).</summary>
         public IReadOnlyList<TourSection> SiteTourSections { get; init; } = [];
+
+        /// <summary>2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), or null while nothing has been sent.</summary>
+        public MilestoneOwnerVideo.Info? OwnerVideo { get; init; }
     }
 
     public sealed record FieldRequest(string? Field, string? Value);
@@ -300,6 +303,7 @@ public sealed class MilestoneReviewController(
             SentBack = await MilestoneSendBack.ReadAsync(db, ctx.Record.Id, log, ct),
             SiteTourSections = tourSections.Zip(tourGroups, (s, g) =>
                 new TourSection(s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList(),
+            OwnerVideo = await MilestoneOwnerVideo.ReadAsync(db, z, level, log, ct),
         };
     }
 
@@ -361,7 +365,7 @@ public sealed class MilestoneReviewController(
         return new MessageResponse(HandholdingCheckpoints.Message(added));
     }
 
-    /// <summary>GET .../files/consultancymobileapi/SaPhotos/{ZedId}/Silver/SiteTour/1.jpg</summary>
+    /// <summary>GET .../files/consultancymobileapi/SaPhotos/{ZedId}/Silver/SiteTour/1.jpg (and .../OwnerVideo/{PhotoId}.mp4, video/mp4, seekable)</summary>
     [HttpGet("files/{**path}")]
     public async Task<IActionResult> File(string zedId, string certification, string? path, CancellationToken ct)
     {

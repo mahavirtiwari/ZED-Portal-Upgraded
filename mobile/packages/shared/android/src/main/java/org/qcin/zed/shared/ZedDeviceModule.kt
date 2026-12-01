@@ -11,7 +11,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.location.LocationManager
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -54,6 +56,7 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
     private var pendingRequest = 0
     private var captureUri: Uri? = null
     private var captureFile: File? = null
+    private var videoFile: File? = null
 
     init {
         context.addActivityEventListener(this)
@@ -220,6 +223,99 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
     }
 
     /** PhotosHelper.copyPdf. */
+    // ---- Video (2026-12-01, the consultant app's Owner Video Byte) ------------------------------------------------
+
+    /** filesDir/OwnerVideos: the recorded or picked videos, shared with the phone's player through the FileProvider. */
+    private fun videoDir(): File = File(context.filesDir, VIDEO_FOLDER).apply { if (!exists()) mkdirs() }
+
+    override fun captureVideo(maxSeconds: Double, promise: Promise) {
+        val activity = reactApplicationContext.getCurrentActivity() ?: return promise.reject("NO_ACTIVITY", "No activity")
+        if (!beginRequest(promise, REQUEST_CAPTURE_VIDEO)) return
+        try {
+            val file = File(videoDir(), UUID.randomUUID().toString() + ".mp4")
+            videoFile = file
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(MediaStore.ACTION_VIDEO_CAPTURE).apply {
+                putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                // The camera stops the recording by itself at the limit.
+                putExtra(MediaStore.EXTRA_DURATION_LIMIT, maxSeconds.toInt())
+                putExtra(MediaStore.EXTRA_VIDEO_QUALITY, 1)
+                addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivityForResult(intent, REQUEST_CAPTURE_VIDEO)
+        } catch (e: Exception) {
+            videoFile?.delete()
+            finishRequest()?.reject("CAPTURE_FAILED", e.message, e)
+        }
+    }
+
+    override fun pickVideo(promise: Promise) {
+        val activity = reactApplicationContext.getCurrentActivity() ?: return promise.reject("NO_ACTIVITY", "No activity")
+        if (!beginRequest(promise, REQUEST_PICK_VIDEO)) return
+        try {
+            activity.startActivityForResult(Intent(Intent.ACTION_PICK, MediaStore.Video.Media.EXTERNAL_CONTENT_URI).setType("video/*"), REQUEST_PICK_VIDEO)
+        } catch (e: Exception) {
+            finishRequest()?.reject("PICK_FAILED", e.message, e)
+        }
+    }
+
+    override fun openVideo(path: String) {
+        val file = File(path)
+        if (file.parentFile?.canonicalPath != videoDir().canonicalPath) {
+            Toast.makeText(context, "Video not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+        startViewer(file, "video/mp4")
+    }
+
+    /** The recording (or a copy of the content the camera or gallery answered) described for the screen. */
+    private fun finishVideo(promise: Promise, file: File, source: Uri?) {
+        Thread {
+            try {
+                if ((!file.exists() || file.length() == 0L) && source != null) {
+                    val input = context.contentResolver.openInputStream(source) ?: throw IOException("Unable to read the video")
+                    file.createNewFile()
+                    input.use { writeStreamToFile(it, file) }
+                }
+                if (!file.exists() || file.length() == 0L) {
+                    file.delete()
+                    promise.resolve(null)
+                    return@Thread
+                }
+                promise.resolve(describeVideo(file))
+            } catch (e: Exception) {
+                file.delete()
+                promise.reject("VIDEO_FAILED", e.message, e)
+            }
+        }.start()
+    }
+
+    private fun describeVideo(file: File): WritableMap {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.absolutePath)
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            val mime = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE) ?: ""
+            var thumbnail = ""
+            retriever.getFrameAtTime(500_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { frame ->
+                val width = 480
+                val scaled = if (frame.width > width) Bitmap.createScaledBitmap(frame, width, frame.height * width / frame.width, true) else frame
+                val out = java.io.ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 70, out)
+                thumbnail = android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+            }
+            return Arguments.createMap().apply {
+                putString("path", file.absolutePath)
+                putDouble("durationMs", duration.toDouble())
+                putDouble("size", file.length().toDouble())
+                putString("mimeType", mime)
+                putString("thumbnail", thumbnail)
+            }
+        } finally {
+            try { retriever.release() } catch (_: Exception) {}
+        }
+    }
+
     override fun copyPdf(uri: String, promise: Promise) {
         Thread {
             try {
@@ -503,10 +599,19 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         val promise = finishRequest() ?: return
         if (resultCode != Activity.RESULT_OK) {
             if (requestCode == REQUEST_CAPTURE) captureFile?.delete()
+            if (requestCode == REQUEST_CAPTURE_VIDEO) videoFile?.delete()
             promise.resolve(null)
             return
         }
         when (requestCode) {
+            REQUEST_CAPTURE_VIDEO -> {
+                val file = videoFile ?: return promise.resolve(null)
+                finishVideo(promise, file, data?.data)
+            }
+            REQUEST_PICK_VIDEO -> {
+                val uri = data?.data ?: return promise.resolve(null)
+                finishVideo(promise, File(videoDir(), UUID.randomUUID().toString() + ".mp4"), uri)
+            }
             REQUEST_CAPTURE -> {
                 // As the legacy captureImage callback: a uri in the result wins over the EXTRA_OUTPUT uri.
                 val uri = data?.data ?: captureUri
@@ -552,6 +657,9 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         private const val REQUEST_PICK_IMAGE = 9101
         private const val REQUEST_PICK_PDF = 9102
         private const val REQUEST_SPEECH = 9103
+        private const val REQUEST_CAPTURE_VIDEO = 9104
+        private const val REQUEST_PICK_VIDEO = 9105
+        private const val VIDEO_FOLDER = "OwnerVideos"
 
         /** Utils.writeStreamToFile. */
         fun writeStreamToFile(stream: InputStream, file: File) {

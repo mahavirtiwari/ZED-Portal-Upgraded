@@ -88,6 +88,10 @@ export function installFakeDevice() {
     fileExists: () => true,
     openImage: () => undefined,
     openPdf: () => undefined,
+    // 2026-12-01: the Owner Video Byte's video (tests replace these with jest.spyOn on zedDevice()).
+    captureVideo: async () => null,
+    pickVideo: async () => null,
+    openVideo: () => undefined,
     pickDate: async () => '2026-10-24',
     pickDateInRange: async () => '2026-10-24',
     pickTime: async () => ({ text: '10:30 AM', hour: 10, minute: 30 }),

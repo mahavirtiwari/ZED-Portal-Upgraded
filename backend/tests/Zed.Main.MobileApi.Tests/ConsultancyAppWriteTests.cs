@@ -545,6 +545,139 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         }), ConsultancySAController.NotAllocated + Zed);
     }
 
+    // ---------------------------------------------------------------- Owner Video Byte (milestone 3, 2026-12-01)
+
+    private static readonly byte[] Mp4 = [0, 0, 0, 0x18, (byte)'f', (byte)'t', (byte)'y', (byte)'p', (byte)'m', (byte)'p', (byte)'4', (byte)'2', 0, 0, 0, 0];
+
+    private static MultipartFormDataContent OwnerVideoForm(string saId = Lead, byte[]? video = null, string videoType = "video/mp4", bool withVideo = true,
+        bool withPhoto = true, string name = "M. R. Shah", string designation = "Proprietor", int seconds = 58)
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent(saId), "saId" },
+            { new StringContent(Zed), "zedId" },
+            { new StringContent("Silver"), "certificationType" },
+            { new StringContent("ov1"), "videoId" },
+            { new StringContent("op1"), "photoId" },
+            { new StringContent(name), "ownerName" },
+            { new StringContent(designation), "ownerDesignation" },
+            { new StringContent(seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)), "durationSeconds" },
+            { new StringContent("May 22, 2026 10:15 AM"), "timeStamp" },
+            { new StringContent("18.6"), "latitude" },
+            { new StringContent("73.8"), "longitude" },
+        };
+        if (withVideo)
+        {
+            var file = new ByteArrayContent(video ?? Mp4);
+            file.Headers.ContentType = new MediaTypeHeaderValue(videoType);
+            form.Add(file, "Video", "owner.mp4");
+        }
+        if (withPhoto)
+        {
+            var photo = new ByteArrayContent(AssessorTestHost.Jpeg);
+            photo.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+            form.Add(photo, "Photo", "owner.jpg");
+        }
+        return form;
+    }
+
+    private void AtMilestone(int milestone, bool ownerVideoSent = false)
+    {
+        _t.Fake.Queries[ConsultancySAController.CurrentMilestoneSql] = _ => [milestone];
+        _t.Fake.Queries[ConsultancySAController.HasOwnerVideoSql] = _ => [ownerVideoSent ? 1 : 0];
+        // The lead's full site tour of the milestone (the site tour is the lead's only since 2026-12-01).
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => SaWriteTests.FullTour();
+    }
+
+    [Fact]
+    public async Task SubmitOwnerVideo_saves_the_video_and_the_owner_photograph_with_the_milestone_and_the_owners_details()
+    {
+        AtMilestone(3);
+        AssertOk(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm()));
+        Assert.Equal(Mp4, File.ReadAllBytes(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "OwnerVideo", "ov1.mp4")));
+        Assert.Equal(AssessorTestHost.Jpeg, File.ReadAllBytes(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "OwnerPhoto", "op1.jpg")));
+
+        // A retake leaves the earlier rows out first, then the two rows go in with their types.
+        var names = _t.Fake.Calls.Select(c => c.Name).ToList();
+        Assert.True(names.IndexOf(ConsultancySAController.ReplaceOwnerVideoSql) < names.IndexOf("SP_APP_SA_SAVE_PHOTOS"));
+        var saves = _t.CallsTo("SP_APP_SA_SAVE_PHOTOS").Select(c => c.Args).ToList();
+        Assert.Equal(["OwnerVideo", "OwnerPhoto"], saves.Select(a => ConsultancyAppHost.Arg(a, "PhotoType")));
+        Assert.All(saves, a => Assert.Equal(Lead, ConsultancyAppHost.Arg(a, "AssessorId")));
+        var video = AssessorTestHost.Tvp(saves[0], "PhotoList")!.Rows[0];
+        Assert.Equal(["ov1", "58", ".mp4"], new[] { video["PhotoId"], video["Name"], video["PhotoType"] }.Select(x => x?.ToString()));
+        var photo = AssessorTestHost.Tvp(saves[1], "PhotoList")!.Rows[0];
+        Assert.Equal(["op1", "M. R. Shah", "18.6", "73.8", ".jpg"],
+            new[] { photo["PhotoId"], photo["Name"], photo["Latitude"], photo["Longitude"], photo["PhotoType"] }.Select(x => x?.ToString()));
+        var details = _t.LastArgs(ConsultancySAController.OwnerDetailsSql);
+        Assert.Equal("M. R. Shah", FakeSql.Arg(details, "Name"));
+        Assert.Equal("Proprietor", FakeSql.Arg(details, "Designation"));
+        Assert.Equal("3", FakeSql.Arg(details, "Milestone"));
+    }
+
+    [Fact]
+    public async Task SubmitOwnerVideo_is_the_leads_at_milestone_3_with_the_meeting_open()
+    {
+        AtMilestone(3);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(Co)), ConsultancySAController.NotAllocated + Zed);
+        AtMilestone(2);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm()), ConsultancySAController.OwnerVideoNotThisMilestone);
+        AtMilestone(3);
+        _flags["ClosingMeetingSubmitted"] = true;
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm()), ConsultancySAController.Closed + Zed);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        Assert.Empty(_t.AllFiles());
+    }
+
+    [Fact]
+    public async Task SubmitOwnerVideo_needs_the_video_the_photograph_and_the_details_within_a_minute()
+    {
+        AtMilestone(3);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(withVideo: false)), ConsultancySAController.OwnerVideoMissing);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(withPhoto: false)), ConsultancySAController.OwnerPhotoMissing);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(name: " ")), ConsultancySAController.OwnerDetailsMissing);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(designation: "")), ConsultancySAController.OwnerDetailsMissing);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(seconds: 75)), ConsultancySAController.OwnerVideoTooLong);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(seconds: 0)), ConsultancySAController.OwnerVideoTooLong);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        Assert.Empty(_t.AllFiles());
+    }
+
+    [Fact]
+    public async Task SubmitOwnerVideo_takes_an_mp4_only_by_its_type_and_its_bytes()
+    {
+        AtMilestone(3);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(videoType: "video/quicktime")), ConsultancySAController.OwnerVideoNotMp4);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(video: AssessorTestHost.Jpeg)), ConsultancySAController.OwnerVideoNotMp4);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(video: "<html>ftyp</html>"u8.ToArray())), ConsultancySAController.OwnerVideoNotMp4);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        Assert.Empty(_t.AllFiles());
+    }
+
+    [Fact]
+    public async Task SubmitOwnerVideo_refuses_a_video_over_the_size_limit()
+    {
+        _t.Settings["Mobile:MaxVideoBytes"] = "12";
+        AtMilestone(3);
+        AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm()), ConsultancySAController.OwnerVideoTooLarge);
+        Assert.Empty(_t.AllFiles());
+    }
+
+    [Fact]
+    public async Task Milestone_3_closing_meeting_waits_for_the_owner_video()
+    {
+        _flags["AllParametersSyncedByCo"] = true;
+        _flags["FinalSubmissionDone"] = true;
+        var close = new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, endComment = "done" };
+        AtMilestone(3);
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", close), ConsultancySAController.OwnerVideoPending);
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+        AtMilestone(3, ownerVideoSent: true);
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", close));
+        // Milestone 2 has none.
+        AtMilestone(2);
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", close));
+    }
+
     // ---------------------------------------------------------------- Multipart uploads
 
     [Fact]

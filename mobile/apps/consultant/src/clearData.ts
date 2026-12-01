@@ -15,6 +15,7 @@ import {
   EVIDENCE_ADDED,
   EVIDENCE_SITE_TOUR,
   isLead,
+  isOwnerVideoSubmitted,
   isSaBasicInfoSubmitted,
   isThirdMilestone,
   normalizeDetails,
@@ -76,6 +77,7 @@ export const TECHNOLOGY_INTERVENTION = 'technology-intervention';
 export const TRAINING_ON_HANDHOLDING = 'training-on-handholding';
 export const PROGRESS_REVIEW = 'progress-review';
 export const CLOSE_MEETING = 'close-meeting';
+export const OWNER_VIDEO = 'owner-video';
 export const ADDED_EVIDENCE = 'added-evidence';
 export const OTHER_PHOTOS = 'other-photos';
 
@@ -125,8 +127,8 @@ export async function loadCaseData(deps: ClearDeps, saId: string, zedId: string,
 
 /**
  * 2026-12-01 (the milestone 2 "Sync Data" section): whether the phone holds work of the case the server does not have yet:
- * what the Sync Data screen sends (a saved opening meeting, a saved selfie, site tour photos not sent, a completed parameter,
- * a saved closing meeting or final submission), an attendance entry not sent, or a queued send (opening meeting,
+ * what the Sync Data screen sends (a saved opening meeting, a saved selfie, site tour photos not sent, the attached Owner
+ * Video Byte, a completed parameter, a saved closing meeting or final submission), an attendance entry not sent, or a queued send (opening meeting,
  * attendance, trainings: sent by themselves once online).
  */
 export function hasUnsyncedWork(c: CaseData): boolean {
@@ -135,6 +137,8 @@ export function hasUnsyncedWork(c: CaseData): boolean {
   if (!d) return false;
   if (c.siteTour.length > 0 && !d.isSiteTourSubmitted) return true;
   if ((d.attendanceData?.attendanceList ?? []).some(a => a && !a.isSubmitted)) return true;
+  // 2026-12-01: milestone 3's Owner Video Byte attached but not sent.
+  if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) return true;
   return (d.allottedParameters ?? []).some(p => p?.status === COMPLETED);
 }
 
@@ -303,6 +307,21 @@ export function caseSections(c: CaseData): ClearSection[] {
   module(MODULES[2]);
   training(TRAININGS[1]);
   module(MODULES[3]);
+  // 2026-12-01: milestone 3's Owner Video Byte (the video file and the owner's photograph).
+  const ov = d.ownerVideo;
+  if (ov && (ov.videoPath || ov.photo)) {
+    const sentVideo = isOwnerVideoSubmitted(d);
+    add(
+      OWNER_VIDEO,
+      'Owner Video Byte',
+      'video',
+      photosIn(ov.photo),
+      ov.videoPath ? 1 : 0,
+      ['video', 'videos'],
+      !sentVideo,
+      sentVideo ? 'Sent: only the video and photograph kept on the phone are removed.' : undefined,
+    );
+  }
   if (c.closeMeeting) add(CLOSE_MEETING, isLead(d) ? 'Closing Meeting' : 'Final Submission', 'flag', photosIn(c.closeMeeting), 1, ['record', 'records'], true);
   add(ADDED_EVIDENCE, 'Added evidence', 'paperclip', photosIn(c.added), c.added.filter(e => !e.photo).length, ['record', 'records'], c.added.length > 0);
   const known = photosInUse(c);
@@ -431,6 +450,17 @@ export function planClear(c: CaseData, ids: string[]): ClearPlan {
       delete x.saBasicInformation;
     });
   }
+  if (want.has(OWNER_VIDEO) && d.ownerVideo) {
+    const ov = d.ownerVideo;
+    plan.photos.push(...photosIn(ov.photo));
+    if (ov.videoPath) plan.photos.push({ photoId: ov.videoId || ov.videoPath, photoPath: ov.videoPath });
+    const sentVideo = isOwnerVideoSubmitted(d);
+    steps.push(x => {
+      // Sent: the section stays done (the server's flag says so on the next download too).
+      if (sentVideo) x.isOwnerVideoSubmitted = true;
+      delete x.ownerVideo;
+    });
+  }
   if (want.has(CLOSE_MEETING) && c.closeMeeting) {
     plan.closeMeeting = true;
     plan.photos.push(...photosIn(c.closeMeeting));
@@ -477,6 +507,7 @@ export function carryOverLocalWork(before: AssessmentDetails, fresh: AssessmentD
     'handholdingActionPlanData',
     'suggestionForTechnologyIntervention',
     'progressReview',
+    'ownerVideo',
   ] as const;
   const target = fresh as Record<string, unknown>;
   for (const k of keep) if (before[k]) target[k] = before[k];

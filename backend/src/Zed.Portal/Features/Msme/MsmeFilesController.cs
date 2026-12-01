@@ -127,8 +127,9 @@ public static class MsmeFilePaths
     /// <summary>
     /// A legacy value (absolute URL on the old site, <c>~/</c> path or relative path with either slash)
     /// as a normalised relative path, or null when it cannot be served from storage.
+    /// <paramref name="extensions"/>: the file types allowed instead of the portal's own (a caller's narrower or other set).
     /// </summary>
-    public static string? FromLegacy(string? value)
+    public static string? FromLegacy(string? value, IReadOnlySet<string>? extensions = null)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var v = value.Trim().Replace('\\', '/');
@@ -147,14 +148,15 @@ public static class MsmeFilePaths
         {
             v = v[2..];
         }
-        return Normalise(v.TrimStart('/'));
+        return Normalise(v.TrimStart('/'), extensions);
     }
 
     /// <summary>
     /// Validates a relative path: no rooted or drive paths, no <c>.</c>/<c>..</c> or empty segments,
-    /// no characters Windows treats specially, and a known file type. Returns it with '/' separators.
+    /// no characters Windows treats specially, and a known file type (<paramref name="extensions"/> when given). Returns it with
+    /// '/' separators.
     /// </summary>
-    public static string? Normalise(string? relative)
+    public static string? Normalise(string? relative, IReadOnlySet<string>? extensions = null)
     {
         if (string.IsNullOrWhiteSpace(relative) || relative.Length > 500) return null;
         var segments = relative.Split('/');
@@ -165,7 +167,7 @@ public static class MsmeFilePaths
                 s.IndexOfAny(ForbiddenChars) >= 0 || s.Any(char.IsControl))
                 return null;
         }
-        if (!AllowedExtensions.Contains(Path.GetExtension(segments[^1]))) return null;
+        if (!(extensions ?? AllowedExtensions).Contains(Path.GetExtension(segments[^1]))) return null;
         return string.Join('/', segments);
     }
 
