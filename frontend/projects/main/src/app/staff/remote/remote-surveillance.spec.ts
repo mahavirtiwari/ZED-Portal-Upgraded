@@ -89,6 +89,25 @@ describe('RemoteAssessmentPage (surveillance meeting link)', () => {
     http.verify();
   });
 
+  it('lets the lead assessor punch in on the Attendance tab, as a main remote assessment (2026-12-01)', async () => {
+    await create({ ...details(), attendanceAssessors: [{ ConsultantId: 'AS0042', AssessorType: 'Lead Assessor', AssessorName: 'R Verma' }], attendance: [] });
+    await openTab('Attendance');
+    expect(el.querySelector('[data-punch-out]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-punch-in]')!.click();
+    const req = http.expectOne(BASE + '/attendance');
+    expect(req.request.body).toEqual({ type: 'LOGIN' });
+    req.flush({ message: 'Punched in.' });
+    await settle(fixture);
+    for (const r of http.match((q) => q.method === 'GET' && q.url === BASE)) r.flush(details());
+    await settle(fixture);
+  });
+
+  it('shows no punch buttons on an onsite visit (the app records its attendance)', async () => {
+    await create({ ...details(), usesMeetingLink: undefined, onsiteReview: true, attendanceAssessors: [{ ConsultantId: 'AS0042', AssessorType: 'Lead Assessor' }], attendance: [] });
+    await openTab('Attendance');
+    expect(el.querySelector('[data-punch]')).toBeNull();
+  });
+
   it('offers the meeting link instead of the video call and no frame captures', async () => {
     await create(details());
     expect(el.querySelector('.video-panel')).toBeNull();

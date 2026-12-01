@@ -217,6 +217,49 @@ public sealed class SurveillanceRemoteTests : IDisposable
     }
 
     [Fact]
+    public async Task The_lead_punches_in_and_out_on_a_meeting_link_surveillance_and_the_final_submit_needs_both()
+    {
+        // 2026-12-01 (the user: "yes, same as main", 0dd48920): no app visit on the meeting link, so the lead punches on the page.
+        var lead = await Assessor();
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGIN" })).StatusCode);
+        var insert = _host.Sql.Calls.Last(c => c.Name == RemoteAssessmentController.InsertPunchSql);
+        Assert.Equal("ASR1", FakeSql.Arg(insert.Args, "UserId"));
+        Assert.Equal("LOGIN", FakeSql.Arg(insert.Args, "Type"));
+        // the co-assessor: lead only
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Assessor("ASR2")).PostAsJsonAsync(Base + "/attendance", new { type = "LOGIN" })).StatusCode);
+
+        _status = 13;
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
+        const string missing = "Please punch out on the Attendance tab before the final submit.";
+        var punches = new List<object> { missing };
+        _host.Sql.Queries[RemoteAssessmentController.AttendanceCompleteSql] = _ => punches;
+        var check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal(missing, check.GetProperty("message").GetString());
+        Assert.Equal(missing, await (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).ProblemTitle());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        punches.Clear();
+        check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(check.GetProperty("allowed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task An_onsite_visit_keeps_the_app_attendance()
+    {
+        _status = 13;
+        _host.Sql.Queries["SELECT AssessmentVisit FROM dbo.MsmeCertifications"] = _ => [new { AssessmentVisit = "Onsite" }];
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 1, ErrorMessage = "" }], [new { RaisedForNc = 0 }]);
+        _host.Sql.Queries[RemoteAssessmentController.AttendanceCompleteSql] = _ => ["Please punch in on the Attendance tab."];
+        var lead = await Assessor();
+        Assert.Equal("Attendance of this assessment is recorded in the assessor app.",
+            await (await lead.PostAsJsonAsync(Base + "/attendance", new { type = "LOGIN" })).ProblemTitle());
+        var check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(check.GetProperty("allowed").GetBoolean());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == RemoteAssessmentController.AttendanceCompleteSql);
+    }
+
+    [Fact]
     public async Task A_meeting_link_surveillance_still_needs_its_recording_link()
     {
         _status = 13;
@@ -234,6 +277,7 @@ public sealed class SurveillanceRemoteTests : IDisposable
         var lead = await Assessor();
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/meetings/72/recording-links", new { link = "javascript:alert(1)" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Base + "/meetings/71/recording-links", new { link = "https://rec.example/2" })).StatusCode);
+        // the co-assessor: lead only
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Assessor("ASR2")).PostAsJsonAsync(Base + "/meetings/72/recording-links", new { link = "https://rec.example/2" })).StatusCode);
         _recordings = 6;
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/meetings/72/recording-links", new { link = "https://rec.example/7" })).StatusCode);
@@ -278,6 +322,7 @@ public sealed class SurveillanceRemoteTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Base + "/photos", new { target = "OpenMeeting", targetId = 72, image = DataUrl(Jpeg) })).StatusCode);
         // Frame captures of the old video page do not exist here.
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/photos", new { target = "SiteTour", image = DataUrl(Jpeg) })).StatusCode);
+        // the co-assessor: lead only
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Assessor("ASR2")).PostAsJsonAsync(Base + "/photos", new { target = "Selfie", image = DataUrl(Jpeg) })).StatusCode);
         _photoNames.Add("Selfie on Site_20261021");
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/photos", new { target = "Selfie", image = DataUrl(Jpeg) })).StatusCode);

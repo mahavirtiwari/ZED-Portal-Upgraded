@@ -1255,6 +1255,14 @@ public sealed partial class RemoteAssessmentController(
                 ?? (await db.QuerySqlAsync<string?>(AttendanceCompleteSql, unit, ct)).FirstOrDefault();
             allowed = message is null;
         }
+        // 2026-12-01 (the user: "yes, same as main"): the surveillance assessment on the meeting link (its own procedure checks the
+        // meetings) needs the lead's punch-in and punch-out of the Attendance tab too; an onsite visit keeps the app's attendance.
+        if (allowed && MeetingMode && !record.OnsiteVisit && !InNcRound(record))
+        {
+            message = (await db.QuerySqlAsync<string?>(AttendanceCompleteSql,
+                new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
+            allowed = message is null;
+        }
         // With NcCount >= 5 the procedure returns an extra "0" set before the real answer; the old action read the second set.
         return new FinalSubmitCheck(allowed, allowed ? null : message ?? "Please complete the assessment before final submit.",
             sets[1].FirstOrDefault()?.Text("RaisedForNc") == "1");

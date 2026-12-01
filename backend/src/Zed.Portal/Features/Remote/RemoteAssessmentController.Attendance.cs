@@ -10,6 +10,9 @@ namespace Zed.Portal.Features.Remote;
 /// punches in and out on this page. The punches go to dbo.ZedDailyAttendance like the app's (AttendanceType LOGIN / LOGOUT,
 /// Timestamp as the app writes it, Comments "Remote assessment (web)", no selfie or location) and show in the Attendance tab
 /// (<see cref="Staff.SiteReview.SiteAttendance"/>). The first round's final submit needs a punch-in and a punch-out of the lead.
+/// <para>2026-12-01 (the user: "yes, same as main"): also the surveillance assessment held on the agency's meeting link (no app
+/// visit either; ZED_SURVEILLANCE.dbo.ZedDailyAttendance since migration 0076). An onsite review, main's or a surveillance
+/// onsite visit, keeps the assessor app's attendance.</para>
 /// </summary>
 public sealed partial class RemoteAssessmentController
 {
@@ -51,7 +54,7 @@ public sealed partial class RemoteAssessmentController
         if (type is not (PunchIn or PunchOut)) return this.Problem400("Invalid request.");
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
-        if (MeetingMode || OnsiteReview(record!)) return this.Problem400("Attendance of this assessment is recorded in the assessor app.");
+        if (OnsiteReview(record!)) return this.Problem400("Attendance of this assessment is recorded in the assessor app.");
 
         var args = new { ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level), UserId = AssessmentInput.Ansi(UserId) };
         var today = await db.QuerySqlAsync<string?>(TodayPunchesSql, args, ct);

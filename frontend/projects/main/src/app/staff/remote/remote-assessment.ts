@@ -251,9 +251,10 @@ export class RemoteAssessmentPage {
 
   /**
    * 2026-12-01 (the owner): a remote assessment's lead assessor punches in and out on the Attendance tab (no SA app visit);
-   * the final submit needs both. Not for surveillance (meeting link) or an onsite review (the app's attendance).
+   * the final submit needs both. 2026-12-01 (the user: "yes, same as main"): also a surveillance on the meeting link. Not an
+   * onsite review, main's or a surveillance onsite visit (the app's attendance; canAddEvidence is false there).
    */
-  protected readonly canPunch = computed(() => this.canAddEvidence() && !this.meetingMode());
+  protected readonly canPunch = computed(() => this.canAddEvidence());
   /** What the lead can do today: punch in, punch out, or nothing left ("done"). */
   protected readonly punchState = computed<'in' | 'out' | 'done'>(() => {
     const lead = (this.data()?.attendanceAssessors ?? []).find((a) => a['AssessorType'] === 'Lead Assessor');
