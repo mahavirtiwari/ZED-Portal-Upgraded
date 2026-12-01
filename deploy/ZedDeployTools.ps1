@@ -228,6 +228,14 @@ function Compare-ZedFolder([string]$Source, [string]$Dest, [string[]]$ExcludeDir
             $ha = $null; $hb = $null
             $s = $fa.OpenRead(); try { $ha = [BitConverter]::ToString($sha.ComputeHash($s)) } finally { $s.Dispose() }
             $s = $fb.OpenRead(); try { $hb = [BitConverter]::ToString($sha.ComputeHash($s)) } finally { $s.Dispose() }
+            # The static web assets manifest (*.staticwebassets.endpoints.json) carries the build time of the compressed
+            # copies (blazor.*.js.br / .gz) as Last-Modified; its ETags are content hashes. Same apart from those: unchanged.
+            if ($ha -ne $hb -and $k -like '*.staticwebassets.endpoints.json') {
+                $pattern = '("Name"\s*:\s*"Last-Modified"\s*,\s*"Value"\s*:\s*")[^"]*(")'
+                $ta = [regex]::Replace([System.IO.File]::ReadAllText($fa.FullName), $pattern, '$1$2')
+                $tb = [regex]::Replace([System.IO.File]::ReadAllText($fb.FullName), $pattern, '$1$2')
+                if ($ta -ceq $tb) { $hb = $ha }
+            }
             if ($ha -ne $hb) { $changed.Add($k) }
         }
     }
