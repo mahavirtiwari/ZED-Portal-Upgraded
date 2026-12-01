@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { milestoneProgress } from '../milestone';
-import type { AssessmentDetails } from '../models';
+import { isSecondMilestone, type AssessmentDetails } from '../models';
 import {
   ACTIVE_STAGES,
   counts,
@@ -28,6 +28,13 @@ import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, Her
 import { ClearDataSheet } from './ClearDataSheet';
 import { showExitAlert } from './common';
 
+/**
+ * 2026-12-01: whether a stored copy at milestone 2 holds unsynced work (its "Sync Data" section), read with the copy; the
+ * progress of a case card and of the case page counts that section as the milestone page does.
+ */
+const unsyncedCopies = new WeakMap<AssessmentDetails, boolean>();
+export const caseProgress = (copy: AssessmentDetails | undefined) => milestoneProgress(copy, false, { unsynced: copy ? unsyncedCopies.get(copy) : undefined });
+
 /** The units kept on the phone (their AssessorData rows), for the progress and "Clear data". */
 export function useStored(app: SaApp, list: AssessmentSummary[], revision: number) {
   const [stored, setStored] = useState<Record<string, AssessmentDetails>>({});
@@ -37,7 +44,9 @@ export function useStored(app: SaApp, list: AssessmentSummary[], revision: numbe
       const out: Record<string, AssessmentDetails> = {};
       for (const a of list) {
         const d = await app.storedAssessment(a.zedId);
-        if (d) out[a.zedId] = d;
+        if (!d) continue;
+        out[a.zedId] = d;
+        if (isSecondMilestone(d)) unsyncedCopies.set(d, await app.hasUnsyncedWork(a.zedId).catch(() => true));
       }
       if (alive) setStored(out);
     })().catch(() => undefined);
@@ -55,7 +64,7 @@ export const currentCopy = (a: AssessmentSummary, d: AssessmentDetails | undefin
 export function stageOf(a: AssessmentSummary, d: AssessmentDetails | undefined): string {
   const stage = a.stage ?? 'scheduled';
   const copy = currentCopy(a, d);
-  return stage === 'scheduled' && copy && milestoneProgress(copy).done > 0 ? 'inProgress' : stage;
+  return stage === 'scheduled' && copy && milestoneProgress(copy).worked > 0 ? 'inProgress' : stage;
 }
 
 export const statusLabel = (a: AssessmentSummary, d: AssessmentDetails | undefined) => {
@@ -249,7 +258,7 @@ function CaseCard({
 }) {
   const status = statusLabel(a, d);
   const copy = currentCopy(a, d);
-  const progress = milestoneProgress(copy);
+  const progress = caseProgress(copy);
   const teamSize = a.team?.length ?? 0;
   const id = a.zedId;
   const role = a.userType === 1 || a.role === 'Lead' ? 'Lead' : 'Co-consultant';

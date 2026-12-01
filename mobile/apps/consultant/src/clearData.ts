@@ -11,6 +11,7 @@
 import { PHOTO_TO_SUBMIT, zedDevice, type PhotoData, type PhotoStore, type SyncJob, type SyncQueue } from '@zed/shared';
 import { PREFS, type AssessorStore, type Prefs } from './db/stores';
 import {
+  COMPLETED,
   EVIDENCE_ADDED,
   EVIDENCE_SITE_TOUR,
   isLead,
@@ -120,6 +121,21 @@ export async function loadCaseData(deps: ClearDeps, saId: string, zedId: string,
     stored: await deps.photos.byAssociatedId(zedId + saId),
     jobs: (await deps.queue.list(id)).filter(j => j.userId === id),
   };
+}
+
+/**
+ * 2026-12-01 (the milestone 2 "Sync Data" section): whether the phone holds work of the case the server does not have yet:
+ * what the Sync Data screen sends (a saved opening meeting, a saved selfie, site tour photos not sent, a completed parameter,
+ * a saved closing meeting or final submission), an attendance entry not sent, or a queued send (opening meeting,
+ * attendance, trainings: sent by themselves once online).
+ */
+export function hasUnsyncedWork(c: CaseData): boolean {
+  if (c.openMeeting || c.selfie || c.closeMeeting || c.jobs.length > 0) return true;
+  const d = c.details;
+  if (!d) return false;
+  if (c.siteTour.length > 0 && !d.isSiteTourSubmitted) return true;
+  if ((d.attendanceData?.attendanceList ?? []).some(a => a && !a.isSubmitted)) return true;
+  return (d.allottedParameters ?? []).some(p => p?.status === COMPLETED);
 }
 
 // ------------------------------------------------------------------ photos and sizes

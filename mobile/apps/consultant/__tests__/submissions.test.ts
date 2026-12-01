@@ -27,7 +27,9 @@ import {
   hasSitePhotos,
   IN_PROGRESS,
   isBaselineDiagnosticInfoValid,
+  isSaBasicInfoSubmitted,
   isProgressReviewValid,
+  needsSaBasicInfo,
   newBasicInformation,
   onRequirementUpdated,
   rememberPlanBase,
@@ -295,6 +297,32 @@ describe('closing the meeting (allowCloseMeetingCapturing / allowCloseMeetingSub
     expect(allowCloseMeetingCapturing(m2)).toBe(false);
     m2.progressReview = { status: Status.SUBMITTED, parameters: [] };
     expect(allowCloseMeetingSubmission(m2)).toBe(true);
+  });
+
+  it('unsynced work of a case (the milestone 2 Sync Data section): a saved closing meeting, an attendance entry not sent', async () => {
+    const { app } = await openConsultancy(new FakeServer(), loginAnswer({ milestone: 2 }));
+    expect(await app.hasUnsyncedWork(ZED_ID)).toBe(false);
+    expect(await saveCloseMeeting(app, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType: 1, endComment: 'Done' })).toBe(true);
+    expect(await app.hasUnsyncedWork(ZED_ID)).toBe(true);
+    await app.store.clearMeeting(app.userId, false);
+    expect(await app.hasUnsyncedWork(ZED_ID)).toBe(false);
+    app.details!.attendanceData!.attendanceList.push(newAttendance(null, null, 'LOGIN'));
+    expect(await app.hasUnsyncedWork(ZED_ID)).toBe(true);
+  });
+
+  it('milestone 2 has no Basic Information: the closing meeting goes without it; milestone 3 still needs it', () => {
+    const m2 = loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true });
+    m2.handholdingTraining = { status: Status.SUBMITTED };
+    m2.progressReview = { status: Status.SUBMITTED, parameters: [] };
+    expect(isSaBasicInfoSubmitted(m2)).toBe(false);
+    expect(allowCloseMeetingCapturing(m2)).toBe(true);
+    expect(allowCloseMeetingSubmission(m2)).toBe(true);
+    expect(needsSaBasicInfo(m2)).toBe(false);
+    const m3 = { ...m2, milestone: 3 };
+    expect(allowCloseMeetingSubmission(m3)).toBe(false);
+    expect(needsSaBasicInfo(m3)).toBe(true);
+    m3.isBasicInfoSubmitted = true;
+    expect(allowCloseMeetingSubmission(m3)).toBe(true);
   });
 
   it('sends the added evidences three per request, then SubmitEndAssessment', async () => {

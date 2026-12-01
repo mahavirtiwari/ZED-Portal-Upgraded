@@ -5,6 +5,7 @@ import {
   isFourthMilestone,
   isLead,
   isSaBasicInfoSubmitted,
+  needsSaBasicInfo,
   newPhotoInformation,
   removeIfPhotoExists,
   Status,
@@ -226,7 +227,8 @@ export async function basicInfoSubmitted(app: SaApp) {
   await app.update();
 }
 
-export const needsBasicInfoFirst = (app: SaApp) => isLead(app.details!) && !isSaBasicInfoSubmitted(app.details!);
+/** Not at milestone 2 (no Basic Information there since 2026-12-01). */
+export const needsBasicInfoFirst = (app: SaApp) => needsSaBasicInfo(app.details!) && !isSaBasicInfoSubmitted(app.details!);
 
 // ------------------------------------------------------------------ Files (SubmitPhotos)
 

@@ -17,7 +17,7 @@ import {
   type SqlDb,
 } from '@zed/shared';
 import { SaApi } from '../api';
-import { carryOverLocalWork, caseSections, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
+import { carryOverLocalWork, caseSections, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { BUILT_IN_BASIC_INFO, CONSULTANT_BASIC_INFO } from '../forms';
@@ -311,6 +311,15 @@ export class SaApp {
     if (!a) return [];
     const id = a.assessorId + zedId;
     return caseSections(await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null));
+  }
+
+  /** 2026-12-01: whether the phone holds unsynced work of a case (the milestone 2 "Sync Data" section's status). */
+  async hasUnsyncedWork(zedId: string): Promise<boolean> {
+    // The open case's own consultant when the profile is not loaded.
+    const saId = this._assessor?.assessorId ?? (zedId === this.zedId ? this.saId : '');
+    if (!saId) return false;
+    const id = saId + zedId;
+    return hasUnsyncedWork(await loadCaseData(this, saId, zedId, this.userId === id ? this._details : null));
   }
 
   /**

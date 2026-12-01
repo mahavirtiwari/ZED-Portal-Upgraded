@@ -3,11 +3,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useCallback } from 'react';
 import { useSa } from '../app/context';
-import { milestoneProgress } from '../milestone';
 import { formatRange, keyOf, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type MilestoneInfo } from '../portfolio';
 import { Badge, C, Card, EmptyState, HeroHeader, LevelBadge, Page, ProgressBar, SectionLabel, Strip, SubmitButton, z, ZIcon, ZScroll } from '../ui/zed';
 import { openMap, openMilestone } from './assessmentActions';
-import { currentCopy, stageOf, statusLabel, TeamList, useStored } from './HomeScreen';
+import { caseProgress, currentCopy, stageOf, statusLabel, TeamList, useStored } from './HomeScreen';
 
 /**
  * 06 Case Detail (redesign): the unit and its milestones; the current milestone opens its page (the legacy company
@@ -46,7 +45,7 @@ export function CaseDetailScreen() {
 
   const d = stored[a.zedId];
   const copy = currentCopy(a, d);
-  const progress = milestoneProgress(copy);
+  const progress = caseProgress(copy);
   const milestones = milestonesOf(a);
   const current = a.milestone ?? milestones.find(m => m.status === 'current')?.no ?? null;
   const address = a.address || placeOf(a);

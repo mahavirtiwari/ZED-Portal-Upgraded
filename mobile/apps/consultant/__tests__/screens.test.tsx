@@ -1,4 +1,5 @@
 import React from 'react';
+import { ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
@@ -96,6 +97,74 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     for (const id of ['option-diagnostic-study', 'option-handholding-action-plan', 'option-technology-intervention']) expect(ids).not.toContain(id);
     // 2026-12-01: milestone 3 has the site tour again (milestone 2 has none).
     expect(ids).toContain('option-site-tour');
+  });
+
+  // 2026-12-01: the user's milestone 2 lists: Parameter Allocation and Sync Data are sections there, no Basic Information.
+  it('milestone 2, lead consultant: Parameter Allocation first, Sync Data last, no Basic Information', async () => {
+    const app = await appWith(loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true }));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(optionIds(r)).toEqual([
+      'option-parameter-allocation',
+      'option-attendance',
+      'option-site-photos',
+      'option-open-meeting',
+      'option-training-on-handholding',
+      'option-progress-review',
+      'option-closing-meeting',
+      'option-sync-data',
+    ]);
+    // The separate allocation row of the other milestones is not there; the section says it is done.
+    expect(byTestId(r, 'start-alloc-button')).toHaveLength(0);
+    // Today's punch-in is not sent yet: Sync Data is pending (allocation and the two opening steps completed).
+    expect(texts(r)).toContain('3 of 8 sections completed');
+    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+    await act(async () => handler(r, 'option-parameter-allocation').props.onPress());
+    expect(toast).toHaveBeenCalledWith('Parameters are allocated. Continue with the sections below.', expect.anything());
+    toast.mockRestore();
+    await act(async () => handler(r, 'option-sync-data').props.onPress());
+    expect(byTestId(r, 'submit-parameters')).toHaveLength(1);
+  });
+
+  it('milestone 2: Sync Data is completed once nothing is left unsynced', async () => {
+    const app = await appWith(loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true }));
+    app.details!.attendanceData!.attendanceList[0]!.isSubmitted = true;
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(texts(r)).toContain('4 of 8 sections completed');
+  });
+
+  it('milestone 2, co-consultant: Attendance, the training, Progress Review 1, Sync Data, Final Submission', async () => {
+    const app = await appWith(loginAnswer({ milestone: 2, userType: 2, isOpenMeetingSubmitted: true }));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(optionIds(r)).toEqual([
+      'option-attendance',
+      'option-training-on-handholding',
+      'option-progress-review',
+      'option-sync-data',
+      'option-final-submission',
+    ]);
+    expect(byTestId(r, 'start-alloc-button')).toHaveLength(0);
+    expect(texts(r)).toContain('0 of 5 sections completed');
+  });
+
+  it('milestone 3 keeps its separate Parameter Allocation and Sync Data rows', async () => {
+    const app = await appWith(loginAnswer({ milestone: 3, isOpenMeetingSubmitted: true }));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(optionIds(r)).toEqual([
+      'option-attendance',
+      'option-site-photos',
+      'option-open-meeting',
+      'option-site-tour',
+      'option-basic-info',
+      'option-training-on-handholding',
+      'option-progress-review',
+      'option-closing-meeting',
+      'option-sync-data',
+    ]);
+    expect(byTestId(r, 'start-alloc-button').length).toBeGreaterThan(0);
   });
 
   it('technology upgradation: no attendance needed, its own section, no basic information or closing meeting', async () => {

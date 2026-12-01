@@ -13,6 +13,7 @@ import {
   hasSitePhotos,
   IN_PROGRESS_TEXT,
   isFirstMilestone,
+  isSecondMilestone,
   isSiteTourMilestone,
   isFourthMilestone,
   isLead,
@@ -30,6 +31,7 @@ import { checkAutoTime, MILLIS_PER_DAY, saDateOf, stripTimeFromDate } from './co
 const ALREADY_SUBMITTED = 'Already submitted';
 
 const ICONS: Record<SectionId, IconName> = {
+  'parameter-allocation': 'edit',
   attendance: 'calendar',
   'site-photos': 'image',
   'open-meeting': 'users',
@@ -44,9 +46,11 @@ const ICONS: Record<SectionId, IconName> = {
   'closing-meeting': 'flag',
   'technology-upgradation': 'shield',
   'final-submission': 'check',
+  'sync-data': 'sync',
 };
 
 const SUBTITLES: Record<SectionId, string> = {
+  'parameter-allocation': 'Assign parameters to the team',
   attendance: 'Punch-in / punch-out with selfie',
   'site-photos': 'Lead only · site exterior photos',
   'open-meeting': 'Lead only · participants and photo',
@@ -61,6 +65,7 @@ const SUBTITLES: Record<SectionId, string> = {
   'closing-meeting': 'Lead only · closes the milestone visit',
   'technology-upgradation': 'Verification of the technology upgradation',
   'final-submission': 'Co-consultant · submits your work',
+  'sync-data': 'Send the work saved on the phone',
 };
 
 /**
@@ -81,10 +86,13 @@ export function MilestoneScreen() {
   const userType = params.userType ?? (d.userType || 1);
   const lead = isLead(d);
   const m1 = isFirstMilestone(d);
+  const m2 = isSecondMilestone(d);
   const m4 = isFourthMilestone(d);
   const available = (userType === 1 || userType === 2) && !!d.allottedParameters?.length;
   const summary = app.assessments.find(a => a.zedId === app.zedId && (!a.certificationType || a.certificationType === d.certificationType));
   const [sitePhotosDone, setSitePhotosDone] = useState(false);
+  /** Milestone 2's Sync Data section: whether the phone holds work the server does not have (unknown until read). */
+  const [unsynced, setUnsynced] = useState<boolean | undefined>(undefined);
   const attendancePushed = useRef(false);
 
   const leave = (extra?: Record<string, unknown>) => {
@@ -130,6 +138,12 @@ export function MilestoneScreen() {
         .meeting(app.userId, true)
         .then(r => setSitePhotosDone(hasSitePhotos(r)))
         .catch(() => setSitePhotosDone(false));
+      if (m2) {
+        app
+          .hasUnsyncedWork(app.zedId)
+          .then(setUnsynced)
+          .catch(() => setUnsynced(true));
+      }
       if (!attendancePushed.current && profile && started() && !attendanceTaken()) {
         attendancePushed.current = true;
         nav.push('Attendance');
@@ -182,7 +196,13 @@ export function MilestoneScreen() {
   };
   const module = (m: ParametersModule) => step(() => nav.push('Module', { module: m }));
 
+  /** The allocation itself (lead): opens it while pending, else says it is done. */
+  const allocation = () => {
+    if (allocationReady()) ui.toast('Parameters are allocated. Continue with the sections below.');
+  };
+
   const actions: Record<SectionId, () => void> = {
+    'parameter-allocation': allocation,
     attendance: afterAllocation(() => nav.push('Attendance')),
     'site-photos': step(() => nav.push('SiteImages'), false),
     'open-meeting': step(async () => {
@@ -219,16 +239,17 @@ export function MilestoneScreen() {
       if (!allowCloseMeetingCapturing(d)) return ui.showAlert('Please complete all the sections in order to close the meeting');
       nav.push('FinalComments', { finalSubmission: true, closeMeetingData: newAssessmentRequest(app) });
     }),
+    'sync-data': afterAllocation(() => nav.push('SubmitParameters')),
   };
 
-  const sections = milestoneSections(d, sitePhotosDone);
+  const sections = milestoneSections(d, sitePhotosDone, { unsynced });
   const done = sections.filter(s => shownStatus(s.status) === COMPLETED_TEXT).length;
   const ratio = sections.length ? done / sections.length : 0;
   const allocationLock = !m4 && !available ? (userType === 1 ? 'Locked · finish Parameter Allocation' : "Waiting for the Lead Consultant's allocation") : null;
   const lockOf = (s: Section): string | null => {
-    if (s.submitted) return null;
+    if (s.submitted || s.id === 'parameter-allocation') return null;
     if (allocationLock) return allocationLock;
-    if (s.id === 'attendance' || s.id === 'closing-meeting' || s.id === 'final-submission') return null;
+    if (s.id === 'attendance' || s.id === 'closing-meeting' || s.id === 'final-submission' || s.id === 'sync-data') return null;
     if (!attendanceTaken()) return 'Locked · punch in first';
     const needsMeeting = !['site-photos', 'open-meeting', 'site-tour'].includes(s.id);
     if (needsMeeting && !d.isOpenMeetingSubmitted) return 'Locked · finish Opening Meeting';
@@ -345,19 +366,18 @@ export function MilestoneScreen() {
 
         <SectionLabel label="Milestone sections" />
         <Card style={{ paddingVertical: 4 }}>
-          {m4 ? null : (
+          {/* Milestone 2 has Parameter Allocation and Sync Data among its sections (2026-12-01). */}
+          {m4 || m2 ? null : (
             <ListRow
               icon="edit"
               title="Parameter Allocation"
               subtitle={lead ? 'Assign parameters to the team' : 'Parameters allotted to you'}
               badge={available ? <Badge label="Completed" tone="success" small /> : null}
-              onPress={() => {
-                if (allocationReady()) ui.toast('Parameters are allocated. Continue with the sections below.');
-              }}
+              onPress={allocation}
               testID="start-alloc-button"
             />
           )}
-          {sections.map(s => (
+          {sections.map((s, i) => (
             <ListRow
               key={s.id}
               icon={ICONS[s.id]}
@@ -366,11 +386,12 @@ export function MilestoneScreen() {
               badge={s.submitted || (s.id !== 'closing-meeting' && s.id !== 'final-submission') ? badgeOf(s) : null}
               locked={lockOf(s)}
               onPress={s.submitted ? () => ui.snackbar(ALREADY_SUBMITTED) : actions[s.id]}
+              last={m2 && i === sections.length - 1}
               testID={`option-${s.id}`}
             />
           ))}
           {/* Clear Data is on the case's card (dashboard and case list). */}
-          <ListRow icon="sync" title="Sync Data" subtitle="Send the work saved on the phone" onPress={afterAllocation(() => nav.push('SubmitParameters'))} last testID="option-sync-data" />
+          {m2 ? null : <ListRow icon="sync" title="Sync Data" subtitle={SUBTITLES['sync-data']} onPress={actions['sync-data']} last testID="option-sync-data" />}
         </Card>
       </ZScroll>
     </Page>

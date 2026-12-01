@@ -427,6 +427,7 @@ export type ServiceResponse = BaseServiceResponse & { refId?: string | null };
 
 export const isLead = (d: AssessmentDetails) => d.userType === 1;
 export const isFirstMilestone = (d: AssessmentDetails) => d.milestone === 1;
+export const isSecondMilestone = (d: AssessmentDetails) => d.milestone === 2;
 export const isThirdMilestone = (d: AssessmentDetails) => d.milestone === 3;
 export const isFourthMilestone = (d: AssessmentDetails) => d.milestone === 4;
 /**
@@ -521,6 +522,11 @@ const completed = (s: HomeMenuStatus | null | undefined) => s?.status === Status
 
 export const isSaBasicInfoSubmitted = (d: AssessmentDetails) => d.isBasicInfoSubmitted || submitted(d.saBasicInformation);
 export const isSaBasicInfoCompleted = (d: AssessmentDetails) => isSaBasicInfoSubmitted(d) || completed(d.saBasicInformation);
+/**
+ * Whether the lead's Basic Information holds the closing meeting back. 2026-12-01 (the user's milestone 2 list): milestone 2
+ * has no Basic Information section, so not there (the server never asked for it); the other milestones as before.
+ */
+export const needsSaBasicInfo = (d: AssessmentDetails) => isLead(d) && !isSecondMilestone(d);
 export const isZedTrainingInfoSubmitted = (d: AssessmentDetails) => submitted(d.zedTrainingInfo);
 export const isZedTrainingInfoCompleted = (d: AssessmentDetails) => isZedTrainingInfoSubmitted(d) || completed(d.zedTrainingInfo);
 export const isBaselineDiagnosticStudySubmitted = (d: AssessmentDetails) => submitted(d.baselineDiagnosticStudyData);
@@ -542,7 +548,7 @@ export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
   }
   const ok = isProgressReviewSubmitted(d);
   if (!isLead(d)) return ok;
-  return ok && d.isOpenMeetingSubmitted && isSaBasicInfoSubmitted(d) && isHandholdingTrainingSubmitted(d);
+  return ok && d.isOpenMeetingSubmitted && (!needsSaBasicInfo(d) || isSaBasicInfoSubmitted(d)) && isHandholdingTrainingSubmitted(d);
 }
 
 /** AssessmentDetails.allowCloseMeetingCapturing */

@@ -303,4 +303,86 @@ describe('portfolio and milestone helpers', () => {
     expect(opened.filter(s => s.submitted).map(s => s.id)).toEqual(['site-photos', 'open-meeting', 'site-tour']);
     expect(milestoneProgress(loginAnswer({ isOpenMeetingSubmitted: true, isSiteTourSubmitted: true }))).toMatchObject({ done: 3, total: 11 });
   });
+
+  // 2026-12-01: the user's exact milestone 2 lists; milestones 1 and 3 unchanged.
+  it("milestone 2: the lead's and the co-consultant's exact sections", () => {
+    expect(milestoneSections(loginAnswer({ milestone: 2 }), false).map(s => s.label)).toEqual([
+      'Parameter Allocation',
+      'Attendance',
+      'Site Photos',
+      'Opening Meeting',
+      'Training on Handholding Implementation Plan',
+      'Progress Review 1',
+      'Closing Meeting',
+      'Sync Data',
+    ]);
+    expect(milestoneSections(loginAnswer({ milestone: 2, userType: 2 }), false).map(s => s.label)).toEqual([
+      'Attendance',
+      'Training on Handholding Implementation Plan',
+      'Progress Review 1',
+      'Sync Data',
+      'Final Submission',
+    ]);
+    expect(milestoneSections(loginAnswer({ milestone: 2 }), false).map(s => s.id)).not.toContain('basic-info');
+  });
+
+  it('milestones 1 and 3 keep their sections (no Parameter Allocation or Sync Data among them)', () => {
+    expect(milestoneSections(loginAnswer(), false).map(s => s.id)).toEqual([
+      'attendance',
+      'site-photos',
+      'open-meeting',
+      'site-tour',
+      'training-on-zed',
+      'diagnostic-study',
+      'basic-info',
+      'handholding-action-plan',
+      'technology-intervention',
+      'training-on-handholding',
+      'closing-meeting',
+    ]);
+    expect(milestoneSections(loginAnswer({ userType: 2 }), false).map(s => s.id)).toEqual([
+      'attendance',
+      'site-tour',
+      'diagnostic-study',
+      'handholding-action-plan',
+      'technology-intervention',
+      'training-on-handholding',
+      'final-submission',
+    ]);
+    expect(milestoneSections(loginAnswer({ milestone: 3 }), false).map(s => s.label)).toEqual([
+      'Attendance',
+      'Site Photos',
+      'Opening Meeting',
+      'Site Tour',
+      'Basic Information',
+      'Training on Handholding Implementation Plan',
+      'Progress Review 2',
+      'Closing Meeting',
+    ]);
+    expect(milestoneSections(loginAnswer({ milestone: 3, userType: 2 }), false).map(s => s.id)).toEqual([
+      'attendance',
+      'site-tour',
+      'training-on-handholding',
+      'progress-review',
+      'final-submission',
+    ]);
+    expect(milestoneSections(tuAnswer(), false).map(s => s.id)).toEqual(['attendance', 'site-photos', 'open-meeting', 'technology-upgradation']);
+  });
+
+  it('milestone 2: Parameter Allocation and Sync Data statuses and the progress', () => {
+    const status = (d: ReturnType<typeof loginAnswer>, id: string, unsynced?: boolean) => milestoneSections(d, false, { unsynced }).find(s => s.id === id)?.status ?? null;
+    // The allocation is completed once sent (every parameter allotted), pending before.
+    expect(status(loginAnswer({ milestone: 2 }), 'parameter-allocation')).toBe('Completed');
+    expect(status(loginAnswer({ milestone: 2, allottedParameters: null }), 'parameter-allocation')).toBeNull();
+    // Sync Data: pending while unknown or unsynced, and on a case with no work done yet; completed once nothing is left.
+    const opened = loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true });
+    expect(status(opened, 'sync-data')).toBeNull();
+    expect(status(opened, 'sync-data', true)).toBeNull();
+    expect(status(opened, 'sync-data', false)).toBe('Completed');
+    expect(status(loginAnswer({ milestone: 2 }), 'sync-data', false)).toBeNull();
+    // The progress follows the list: 8 sections for the lead, 5 for a co-consultant.
+    expect(milestoneProgress(loginAnswer({ milestone: 2 }))).toMatchObject({ done: 1, total: 8, worked: 0 });
+    expect(milestoneProgress(opened, false, { unsynced: false })).toMatchObject({ done: 4, total: 8, worked: 2 });
+    expect(milestoneProgress(loginAnswer({ milestone: 2, userType: 2 }), false, { unsynced: false })).toMatchObject({ done: 0, total: 5, worked: 0 });
+  });
 });
