@@ -1,5 +1,5 @@
 import React from 'react';
-import { ToastAndroid } from 'react-native';
+import { Alert, ToastAndroid, type AlertButton } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
@@ -8,7 +8,9 @@ import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { COMPLETED, Status } from '../src/models';
 import { FakeServer, makeApp } from './helpers/harness';
-import { allocationAnswer, loginAnswer, SA_ID, tuAnswer, ZED_ID } from './helpers/fixtures';
+import { allocationAnswer, CO_ID, loginAnswer, SA_ID, tuAnswer, ZED_ID } from './helpers/fixtures';
+import { PREFS } from '../src/db/stores';
+import { syncedAt } from '../src/screens/SubmitParametersScreen';
 
 jest.setTimeout(60000);
 
@@ -278,5 +280,141 @@ describe('Basic information (nine groups)', () => {
     await act(async () => handler(r, 'section-footer-proceed').props.onPress());
     expect(app.details!.saBasicInformation!.financialPerformance).toMatchObject({ turnover: '120', grossProfit: '12', status: { status: Status.COMPLETED } });
     expect(texts(r)).toContain('Completed');
+  });
+});
+
+// 2026-12-01: the approved designs "02 Parameter Allocation" (02 / 02b picker / 02c allocated / the empty states).
+describe('Parameter Allocation (the approved designs)', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const disabled = (r: ReactTestRenderer.ReactTestRenderer, id: string) => handler(r, id) == null || byTestId(r, id)[0]!.props.accessibilityState?.disabled === true;
+  async function pick(r: ReactTestRenderer.ReactTestRenderer, index: number, who: string) {
+    await act(async () => handler(r, `param-${index}-assignee`).props.onPress());
+    expect(byTestId(r, 'assignee-picker')).toHaveLength(1);
+    await act(async () => handler(r, `pick-${who}`).props.onPress());
+    await act(async () => handler(r, 'picker-assign').props.onPress());
+  }
+
+  it('shows the two-day rule, the team with their IDs and one split row per parameter; Save waits for an allotment', async () => {
+    const app = await appWith(allocationAnswer());
+    const r = render(app, 'Allocation');
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining([
+        'Two-day rule',
+        'TEAM',
+        'RN Lead Consultant',
+        `${SA_ID} · you`,
+        `${CO_ID} · Co-consultant`,
+        'PARAMETER SPLIT',
+        '0 of 2 allotted',
+        'Test Parameter One',
+        'Parameter 1',
+        'Assign',
+      ]),
+    );
+    expect(texts(r)).not.toContain('ALLOCATION PREVIEW');
+    expect(disabled(r, 'submit-allocation')).toBe(true);
+    expect(disabled(r, 'reset-allocation')).toBe(true);
+  });
+
+  it('the picker allots a parameter (Lead / Co pill), Save names the missing one, Reset clears, Submit sends every assignee', async () => {
+    const server = new FakeServer();
+    const { app } = await makeApp(server);
+    await app.saveDetails(allocationAnswer(), SA_ID, ZED_ID);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const r = render(app, 'Allocation');
+    await act(async () => undefined);
+
+    await pick(r, 0, SA_ID);
+    expect(byTestId(r, 'assignee-picker')).toHaveLength(0);
+    expect(byTestId(r, 'param-0-pill')[0]!.findByType('Text' as never).props.children).toBe('Lead');
+    expect(texts(r)).toEqual(expect.arrayContaining(['1 of 2 allotted', 'ALLOCATION PREVIEW', 'Lead Consultant · Parameter 1', '1 parameter', '1 of 2 parameters']));
+
+    // Save with the second one open: the old check, the row marked.
+    await act(async () => handler(r, 'submit-allocation').props.onPress());
+    expect(alert).toHaveBeenLastCalledWith('', 'Please assign all the parameters to proceed', expect.anything(), expect.anything());
+    expect(texts(r)).toContain('Assign this parameter');
+
+    await act(async () => handler(r, 'reset-allocation').props.onPress());
+    expect(texts(r)).toContain('0 of 2 allotted');
+
+    await pick(r, 0, SA_ID);
+    await pick(r, 1, CO_ID);
+    expect(byTestId(r, 'param-1-pill')[0]!.findByType('Text' as never).props.children).toBe('Co');
+    expect(texts(r)).toEqual(expect.arrayContaining(['2 of 2 allotted', 'Co-consultant · Parameter 2', '2 of 2 parameters']));
+
+    alert.mockImplementation((_t, _m, buttons?: AlertButton[]) => buttons?.find(b => b.text === 'Submit')?.onPress?.());
+    await act(async () => handler(r, 'submit-allocation').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('SubmitAllocation')!.json!.allocatedParameters).toEqual([
+      expect.objectContaining({ parameterId: '9101', assigneeId: SA_ID, assigneeName: 'RN Lead Consultant' }),
+      expect.objectContaining({ parameterId: '9102', assigneeId: CO_ID, assigneeName: 'RN Co Consultant' }),
+    ]);
+  });
+});
+
+// 2026-12-01: the approved designs "11 Sync Data" (M2) and "14 Sync Data" (M3).
+describe('Sync Data (the approved designs)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('"Nothing to sync" with the last sync of this phone, Sync Now off', async () => {
+    const app = await appWith(loginAnswer({ userType: 2, milestone: 2 }));
+    app.prefs.set(PREFS.syncData, `last_synced_${app.userId}`, new Date(2026, 1, 17, 9, 38).toISOString());
+    const r = render(app, 'SubmitParameters');
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['No data available to sync at this time.', 'Nothing to sync', 'Last synced successfully', '17 Feb 2026, 9:38 AM', 'Check again']));
+    expect(byTestId(r, 'sync-now')[0]!.props.accessibilityState?.disabled).toBe(true);
+  });
+
+  it('the queue with its counts, then Sync Now sends the opening meeting before the selfie and shows "All data synced"', async () => {
+    const server = new FakeServer();
+    const { app } = await makeApp(server);
+    await app.saveDetails(loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true }), SA_ID, ZED_ID);
+    await app.store.saveMeeting(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType: 1 }, true);
+    await app.store.saveSelfie(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', selfieImage: { photoId: 's1', photo: 'QUJD', name: 'selfie', type: 0 } });
+    const r = render(app, 'SubmitParameters');
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining([
+        'SYNC QUEUE',
+        'Opening Meeting',
+        'Selfie on Site',
+        'Queued',
+        'Total to upload',
+        'Not synced from this phone yet',
+        'Do not change the phone mid-milestone — unsynced data may be lost.',
+      ]),
+    );
+    expect(texts(r).some(t => t.endsWith('waiting to upload'))).toBe(true);
+    await act(async () => handler(r, 'sync-now').props.onPress());
+    await act(async () => undefined);
+    const urls = server.requests.map(q => q.url.split('/').pop());
+    expect(urls.indexOf('SubmitStartAssessment')).toBeGreaterThanOrEqual(0);
+    expect(urls.indexOf('SubmitStartAssessment')).toBeLessThan(urls.indexOf('SubmitSelfie'));
+    expect(texts(r)).toEqual(expect.arrayContaining(['All data synced', 'SYNCED ITEMS', 'Synced', 'Total uploaded', 'Everything is up to date']));
+    expect(app.prefs.get(PREFS.syncData, `last_synced_${app.userId}`)).toBeTruthy();
+  });
+
+  it('Sync Now stops at the first refusal: the selfie waits for the opening meeting', async () => {
+    const server = new FakeServer(req => (req.url.endsWith('SubmitStartAssessment') ? { status: '0', errorMessage: 'Refused' } : { status: '1' }));
+    const { app } = await makeApp(server);
+    await app.saveDetails(loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true }), SA_ID, ZED_ID);
+    await app.store.saveMeeting(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType: 1 }, true);
+    await app.store.saveSelfie(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', selfieImage: { photoId: 's1', photo: 'QUJD', name: 'selfie', type: 0 } });
+    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+    const r = render(app, 'SubmitParameters');
+    await act(async () => undefined);
+    await act(async () => handler(r, 'sync-now').props.onPress());
+    await act(async () => undefined);
+    expect(toast).toHaveBeenCalledWith('Refused', expect.anything());
+    expect(server.last('SubmitSelfie')).toBeUndefined();
+    expect(texts(r)).toContain('SYNC QUEUE');
+  });
+
+  it('says the last sync as the design does', () => {
+    const now = new Date(2026, 11, 1, 18, 0);
+    expect(syncedAt(new Date(2026, 11, 1, 18, 42), now)).toBe('today, 6:42 PM');
+    expect(syncedAt(new Date(2026, 1, 17, 20, 10), now)).toBe('17 Feb 2026, 8:10 PM');
+    expect(syncedAt(new Date(2026, 1, 17, 0, 5), now)).toBe('17 Feb 2026, 12:05 AM');
   });
 });

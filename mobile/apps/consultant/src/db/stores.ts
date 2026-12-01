@@ -238,6 +238,8 @@ export const PREFS = {
   meetingDraftKey: 'assessment_request',
   /** SiteTourStatusHelper */
   siteTourStatus: 'SiteTourStatus',
+  /** 2026-12-01 (the approved "Sync Data" designs): when this phone last sent something from Sync Data, per SA ID + ZED ID. */
+  syncData: 'SyncData',
 } as const;
 
 /** Preference files with sign-in values or assessment data, encrypted at start (flags elsewhere are not sensitive). */

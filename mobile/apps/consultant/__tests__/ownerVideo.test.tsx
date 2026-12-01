@@ -253,6 +253,40 @@ describe('Owner Video Byte (milestone 3, the approved designs 08 / 08a / 11a / 1
     expect(app.details!.isOwnerVideoSubmitted).toBe(true);
   });
 
+  // 2026-12-01: the approved "14 Sync Data": one Sync Now, the Wi-Fi note once, the queue's order kept.
+  it('Sync Now asks about Wi-Fi once, sends the opening meeting before the Owner Video Byte, then shows all synced', async () => {
+    const server = new FakeServer();
+    const app = await appAtMilestone3(server);
+    await app.store.saveMeeting(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType: 1 }, true);
+    app.details!.ownerVideo = {
+      status: Status.COMPLETED,
+      videoId: 'v1',
+      videoPath: VIDEO.path,
+      durationMs: VIDEO.durationMs,
+      size: VIDEO.size,
+      photo: { photoId: 'op1', photoPath: '/files/owner.jpg', associatedId: ZED_ID + SA_ID, status: 0, isPdf: false },
+      name: 'M. R. Shah',
+      designation: 'Proprietor',
+      covered: [0, 1, 2, 3],
+    };
+    alert.mockImplementation(
+      (_t: string, _m: string, buttons?: AlertButton[]) =>
+        buttons?.find(b => b.text === 'Sync')?.onPress?.(),
+    );
+    const s = render(app, 'SubmitParameters');
+    await act(async () => undefined);
+    expect(texts(s)).toEqual(expect.arrayContaining(['SYNC QUEUE', 'Opening Meeting', 'Owner Video Byte', '1 video · 58 sec · 40.1 MB']));
+    await act(async () => handler(s, 'sync-now').props.onPress());
+    await act(async () => undefined);
+    const wifi = alert.mock.calls.filter(c => String(c[1]).includes('Wi-Fi recommended'));
+    expect(wifi).toHaveLength(1);
+    const urls = server.requests.map(q => q.url.split('/').pop());
+    expect(urls.indexOf('SubmitStartAssessment')).toBeGreaterThanOrEqual(0);
+    expect(urls.indexOf('SubmitStartAssessment')).toBeLessThan(urls.indexOf('SubmitOwnerVideo'));
+    expect(app.details!.isOwnerVideoSubmitted).toBe(true);
+    expect(texts(s)).toEqual(expect.arrayContaining(['All data synced', 'SYNCED ITEMS']));
+  });
+
   it('a retake before sync drops the video (its file goes) and needs attaching again', async () => {
     const app = await appAtMilestone3();
     app.details!.ownerVideo = {
