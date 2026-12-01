@@ -278,7 +278,7 @@ describe('SiteTourSectionsPage portal switch', () => {
     TestBed.resetTestingModule();
     el = await open('consultancy');
     expect(el.querySelector('.ps-tab.on')!.textContent!.trim()).toBe('Consultancy');
-    expect(el.querySelector('.page-sub')!.textContent).toContain('the consultant app (milestone 1 visit) files');
+    expect(el.querySelector('.page-sub')!.textContent).toContain('the consultant app (milestone 1 and milestone 3 visits) files');
   });
 });
 
