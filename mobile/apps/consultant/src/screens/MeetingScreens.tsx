@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, VoiceInputButton, type Coordinates } from '@zed/shared';
+import { isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { PREFS } from '../db/stores';
 import {
@@ -316,7 +316,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
           </View>
         ))}
         <View style={[styles.bulletAdd, b.points.length === 0 && { marginTop: 0 }]}>
-          <TextInput
+          <ZedTextInput
             value={b.point}
             onChangeText={b.setPoint}
             maxLength={b.room}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
   dimens,
@@ -15,6 +15,7 @@ import {
   useRoute,
   useUi,
   ZedButton,
+  ZedTextInput,
 } from '@zed/shared';
 import { useNavigation } from '../app/nav';
 import type { EsgField, EsgResponse } from '../api';
@@ -138,7 +139,7 @@ function TextFieldBox({ label, value, onChange, testID }: { label: string; value
   return (
     <FieldBox style={{ margin: 10, padding: 16 }}>
       <FieldLabel label={label} />
-      <TextInput value={value} onChangeText={onChange} style={styles.edit} testID={testID} />
+      <ZedTextInput value={value} onChangeText={onChange} style={styles.edit} testID={testID} />
     </FieldBox>
   );
 }

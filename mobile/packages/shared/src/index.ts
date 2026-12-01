@@ -40,11 +40,13 @@ export * from './forms/basicInfoForm';
 
 // Forms, UI, navigation
 export * from './forms/validation';
+export * from './forms/noEmoji';
 export * from './util/dates';
 export * from './ui/theme';
 export * from './ui/UiHost';
 export * from './ui/components/Icon';
 export * from './ui/components/Form';
+export * from './ui/components/ZedTextInput';
 export * from './ui/components/VoiceInput';
 export * from './speech/dictation';
 export * from './ui/components/PhotosField';

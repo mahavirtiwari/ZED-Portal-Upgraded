@@ -1,3 +1,4 @@
+import { EMOJI_NOT_ALLOWED, hasEmoji } from './noEmoji';
 import {
   customFieldsPayload,
   hiddenStandardKeys,
@@ -49,7 +50,11 @@ export function validateBasicInformation(def: FormDefinition, info: BasicInfoDra
 /** A product or raw-material row against its (shown) columns, as RowInfoFragment checked it. */
 export function rowErrors(columns: readonly FormField[], row: Record<string, unknown>): Map<string, string> {
   const errors = new Map<string, string>();
-  for (const c of columns) if (c.required && !isAnswered(row[c.key])) errors.set(c.key, 'Required');
+  for (const c of columns) {
+    const v = row[c.key];
+    if (c.required && !isAnswered(v)) errors.set(c.key, 'Required');
+    else if (typeof v === 'string' && hasEmoji(v)) errors.set(c.key, EMOJI_NOT_ALLOWED);
+  }
   return errors;
 }
 

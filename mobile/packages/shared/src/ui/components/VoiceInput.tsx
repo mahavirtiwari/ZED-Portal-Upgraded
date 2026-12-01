@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useBrandTheme } from '../../branding/AppBrandingContext';
+import { stripEmoji } from '../../forms/noEmoji';
 import { useSharedAppText } from '../../content/AppTextsContext';
 import { appendDictation, dictate, DICTATION_ENGLISH, DICTATION_HINDI, speechAvailable } from '../../speech/dictation';
 import { colors } from '../theme';
@@ -74,7 +75,7 @@ export function VoiceInputButton({ value, onChangeText, maxLength, disabled, col
       const heard = await dictate(language, prompt || null);
       if (heard) {
         const r = appendDictation(latest.current, heard, maxLength);
-        if (r.text !== latest.current) onChangeText(r.text);
+        if (r.text !== latest.current) onChangeText(stripEmoji(r.text));
         if (r.cut) ui.toast(cut, { long: true });
       }
     } catch (e) {

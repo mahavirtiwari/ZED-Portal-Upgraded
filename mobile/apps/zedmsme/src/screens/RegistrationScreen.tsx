@@ -17,7 +17,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type KeyboardTypeOptions,
   type ScrollViewInstance,
@@ -41,6 +40,7 @@ import {
   useUi,
   ZedButton,
   ZedDialog,
+  ZedTextInput,
   type BaseServiceResponse,
 } from '@zed/shared';
 import type { UdyamRecord } from '../api';
@@ -404,7 +404,7 @@ function RegInput({
   return (
     <View style={styles.inputWrap}>
       <View style={[styles.outline, focused && styles.outlineFocused, error != null && styles.outlineError]}>
-        <TextInput
+        <ZedTextInput
           style={styles.input}
           value={value}
           onChangeText={onChangeText}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   basicInfoValue,
@@ -25,6 +25,7 @@ import {
   VoiceInputButton,
   valueOrNull,
   zedDevice,
+  ZedTextInput,
   type FormDefinition,
   type FormField,
 } from '@zed/shared';
@@ -110,7 +111,7 @@ function TextBox({
   return (
     <Labelled {...base} testID={base.testID ? `${base.testID}-box` : undefined}>
       <View style={[styles.box, focused && styles.boxFocused, base.error != null && styles.boxError]}>
-        <TextInput
+        <ZedTextInput
           style={[styles.input, multiline && styles.inputMulti]}
           value={value}
           onChangeText={t => onChange(percentage ? percentageFilter(value, t) : numeric ? numericFilter(t) : decimal ? decimalFilter(t) : t)}

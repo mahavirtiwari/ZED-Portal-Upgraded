@@ -10,6 +10,7 @@
  * (Retrofit's HttpException text), a failed connection is a {@link NetworkError} (the sync queue retries
  * those later instead of treating them as a refusal).
  */
+import { stripEmoji } from '../forms/noEmoji';
 import { isSessionExpiredResponse, SESSION_EXPIRED_MESSAGE } from './legacy';
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
@@ -132,7 +133,8 @@ export class HttpClient {
 
   /** JSON body as Gson wrote it: null fields left out. */
   async postJson<T>(url: string, body: unknown): Promise<T> {
-    const json = JSON.stringify(body, (_k, v) => (v === null ? undefined : v));
+    // 2026-12-01: text saved on the device before the boxes dropped emoji leaves without them (the API refuses them).
+    const json = JSON.stringify(body, (_k, v) => (v === null ? undefined : typeof v === 'string' ? stripEmoji(v) : v));
     return this.parse<T>(await this.send('POST', url, json, { 'Content-Type': 'application/json; charset=UTF-8' }));
   }
 
@@ -143,7 +145,7 @@ export class HttpClient {
         // React Native's FormData takes {uri, name, type} for file parts.
         form.append(f.name, f.file as unknown as Blob);
       } else {
-        form.append(f.name, f.value);
+        form.append(f.name, stripEmoji(f.value));
       }
     }
     return this.parse<T>(await this.send('POST', url, form, {}));

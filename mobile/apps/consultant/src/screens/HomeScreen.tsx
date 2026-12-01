@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
-import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
+import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
@@ -376,7 +376,7 @@ function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
         <View style={st.search}>
           <ZIcon name="search" size={18} color={C.tMuted} />
-          <TextInput
+          <ZedTextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search unit name or ZED ID"
@@ -465,7 +465,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
         <Text style={[z.muted, { marginBottom: 10 }]}>Milestone reports of your cases</Text>
         <View style={[st.search, { marginBottom: 14 }]}>
           <ZIcon name="search" size={18} color={C.tMuted} />
-          <TextInput
+          <ZedTextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search by unit or ZED ID"

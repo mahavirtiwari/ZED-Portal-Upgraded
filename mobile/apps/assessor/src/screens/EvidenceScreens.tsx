@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { htmlToPlain, useAppText, useNavigation, useRoute, useUi, VoiceInputButton, type Coordinates } from '@zed/shared';
+import { htmlToPlain, useAppText, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { PREFS } from '../db/stores';
 import { useInlineCapture } from '../photo/capture';
@@ -52,7 +52,7 @@ function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: s
   return (
     <View style={[styles.note, filled && styles.noteFilled, error && styles.noteError]}>
       {filled ? <ZIcon name="edit" size={18} color={C.primary} /> : null}
-      <TextInput
+      <ZedTextInput
         style={[styles.noteInput, filled && styles.noteInputFilled]}
         value={value}
         onChangeText={onChangeText}

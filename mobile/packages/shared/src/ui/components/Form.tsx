@@ -6,7 +6,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
   type KeyboardTypeOptions,
   type StyleProp,
@@ -20,6 +19,7 @@ import { colors, dimens, shapes, textStyles } from '../theme';
 import { useKeyboardInset, useUi } from '../UiHost';
 import { Icon } from './Icon';
 import { VoiceInputButton } from './VoiceInput';
+import { ZedTextInput } from './ZedTextInput';
 
 /** The grey outlined box every view helper sits in (grey_outline_rectangle, margin 5, padding 8). */
 export function FieldBox({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
@@ -92,7 +92,7 @@ export function OutlinedInput({
         error != null && styles.outlineError,
         !editable && !onPress && { backgroundColor: colors.lightGrey },
       ]}>
-      <TextInput
+      <ZedTextInput
         style={[styles.input, multiline && styles.inputMultiline]}
         value={value}
         onChangeText={onChangeText}

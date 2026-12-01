@@ -4,10 +4,10 @@
  * conformance_choice, empty_state, ...) so every screen is drawn from the same parts.
  */
 import React from 'react';
-import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { BrandLogo, useBrandTheme, VoiceInputButton, type BrandTheme } from '@zed/shared';
+import { BrandLogo, useBrandTheme, VoiceInputButton, ZedTextInput, type BrandTheme } from '@zed/shared';
 
 export const C = {
   primary: '#F9A63A',
@@ -168,7 +168,7 @@ export const ZScroll = React.forwardRef<ScrollViewInstance, ScrollViewProps>(fun
   const reveal = React.useCallback(() => {
     if (!pending.current) return;
     pending.current = false;
-    const input = TextInput.State.currentlyFocusedInput() as unknown as { measureLayout?: Function } | null;
+    const input = ZedTextInput.State.currentlyFocusedInput() as unknown as { measureLayout?: Function } | null;
     const content = (inner.current as unknown as { getInnerViewRef?: () => unknown } | null)?.getInnerViewRef?.();
     if (!input?.measureLayout || !content) return;
     input.measureLayout(
@@ -462,7 +462,7 @@ export function Field({
             <ZIcon name={icon} size={18} color={C.tMuted} />
           </View>
         ) : null}
-        <TextInput placeholderTextColor={C.tMuted} {...input} style={[s.fieldInput, icon ? { marginLeft: 10 } : null, input.multiline ? s.fieldMulti : null]} testID={testID} />
+        <ZedTextInput placeholderTextColor={C.tMuted} {...input} style={[s.fieldInput, icon ? { marginLeft: 10 } : null, input.multiline ? s.fieldMulti : null]} testID={testID} />
         {/* 2026-11-21: voice typing in every comment box (multiline, editable). */}
         {input.multiline && input.editable !== false && input.onChangeText ? (
           <VoiceInputButton value={input.value ?? ''} onChangeText={text => (input.onChangeText?.(text), setDictated(n => n + 1))} maxLength={input.maxLength} style={s.fieldVoice} testID={testID} />

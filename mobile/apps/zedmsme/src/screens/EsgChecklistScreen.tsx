@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   colors,
   dimens,
@@ -17,6 +17,7 @@ import {
   useUi,
   VoiceInputButton,
   ZedButton,
+  ZedTextInput,
 } from '@zed/shared';
 import type { EsgField, EsgResponse } from '../api';
 import { useMsme } from '../app/context';
@@ -144,7 +145,7 @@ function Dependent({ field, value, onChange }: { field: EsgField; value?: string
       <FieldLabel label={field.question} />
       {field.type === 'text_box' ? (
         <View style={styles.answerRow}>
-          <TextInput value={value ?? ''} onChangeText={onChange} style={[styles.edit, styles.answer]} multiline placeholder="Type your answer" testID={`esg-${field.id}`} />
+          <ZedTextInput value={value ?? ''} onChangeText={onChange} style={[styles.edit, styles.answer]} multiline placeholder="Type your answer" testID={`esg-${field.id}`} />
           {/* 2026-11-21: voice typing. */}
           <VoiceInputButton value={value ?? ''} onChangeText={onChange} testID={`esg-${field.id}`} />
         </View>
@@ -160,7 +161,7 @@ function TextFieldBox({ label, value, onChange, testID }: { label: string; value
   return (
     <FieldBox style={{ margin: 10, padding: 16 }}>
       <FieldLabel label={label} />
-      <TextInput value={value} onChangeText={onChange} style={styles.edit} testID={testID} />
+      <ZedTextInput value={value} onChangeText={onChange} style={styles.edit} testID={testID} />
     </FieldBox>
   );
 }

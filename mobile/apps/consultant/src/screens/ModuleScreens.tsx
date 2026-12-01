@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, type PhotoData } from '@zed/shared';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, ZedTextInput, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { submitModuleParameter, submitProgressReviewSelfie } from '../flows/submissions';
@@ -478,7 +478,7 @@ function RemarksBullets({ value, onChange, readOnly }: { value: string; onChange
       {readOnly && points.length === 0 ? <Text style={styles.none}>None</Text> : null}
       {!readOnly ? (
         <View style={styles.remarkAdd}>
-          <TextInput
+          <ZedTextInput
             value={point}
             onChangeText={setPoint}
             placeholder={points.length ? 'Add another remark' : 'Add a remark'}

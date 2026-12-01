@@ -1,5 +1,6 @@
 import type { KeyValueStore } from '../db/keyValueStore';
 import { REQUIRED } from './validation';
+import { EMOJI_NOT_ALLOWED, hasEmoji } from './noEmoji';
 
 /**
  * New in V4: the apps' Basic Information forms as the Admin set them (Admin → App Forms), from
@@ -97,6 +98,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function checkAnswer(field: FormField, v: unknown): string | null {
   if (!isAnswered(v)) return null;
   const text = typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : null;
+  // 2026-12-01: an answer saved on the device before the boxes dropped emoji.
+  if (hasEmoji(text)) return `${field.label}: ${EMOJI_NOT_ALLOWED}`;
   switch (field.type) {
     case 'number':
       if (field.custom && (text == null || !WHOLE.test(text))) return `${field.label}: please enter a whole number.`;
@@ -152,7 +155,12 @@ export function validateForm(def: FormDefinition, valueOf: (field: FormField) =>
         continue;
       }
       const missing = (f.columns ?? []).find(c => c.required && rows.some(r => !isAnswered(valueAtPath(r, c.key))));
-      if (missing) errors.set(f.key, `Please fill in ${missing.label} for every entry of ${f.label}.`);
+      if (missing) {
+        errors.set(f.key, `Please fill in ${missing.label} for every entry of ${f.label}.`);
+        continue;
+      }
+      const withEmoji = (f.columns ?? []).find(c => rows.some(r => { const x = valueAtPath(r, c.key); return typeof x === 'string' && hasEmoji(x); }));
+      if (withEmoji) errors.set(f.key, `${withEmoji.label} (${f.label}): ${EMOJI_NOT_ALLOWED}`);
       continue;
     }
     if (f.required && !isAnswered(v)) {

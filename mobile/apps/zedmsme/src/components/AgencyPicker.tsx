@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, dimens } from '@zed/shared';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, dimens, ZedTextInput } from '@zed/shared';
 import type { FacilitatorAgency } from '../api';
 
 /**
@@ -32,7 +32,7 @@ export function AgencyPicker({
     <View style={styles.box} testID="agency-picker">
       <Text style={styles.label}>Assessment agency *</Text>
       <View style={styles.list}>
-        <TextInput
+        <ZedTextInput
           style={styles.search}
           placeholder="Search agencies"
           placeholderTextColor={colors.labelColor}

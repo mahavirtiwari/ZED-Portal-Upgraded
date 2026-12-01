@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useUi } from '@zed/shared';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useUi, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { ClearSection } from '../clearData';
 import { nameOf, type AssessmentSummary } from '../portfolio';
@@ -224,7 +224,7 @@ export function ClearDataSheet({ a, target: given, onClose, onCleared }: { a?: A
               <>
                 <Warning text={`Some of it is not synced. ${UNSYNCED_WARNING}`} testID="clear-everything-warning" />
                 <Text style={[z.sub, { marginTop: 10 }]}>{`Type ${TYPE_TO_CONFIRM} to confirm`}</Text>
-                <TextInput
+                <ZedTextInput
                   value={typed}
                   onChangeText={setTyped}
                   autoCapitalize="characters"

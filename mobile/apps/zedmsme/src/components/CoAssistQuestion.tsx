@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, dimens, htmlToPlain, RadioButton, shapes, useAppText } from '@zed/shared';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, dimens, htmlToPlain, RadioButton, shapes, useAppText, ZedTextInput } from '@zed/shared';
 import type { ConsultantOrganisation, ConsultantOrganisationsResponse, PaymentTokenRequest } from '../api';
 
 /** The Admin's text (Admin → Texts → MSME app), the standard wording until it arrives. */
@@ -90,7 +90,7 @@ export function CoAssistQuestion({
         <View style={styles.box} testID="co-picker">
           <Text style={styles.label}>Consultant Organisation *</Text>
           <View style={styles.list}>
-            <TextInput
+            <ZedTextInput
               style={styles.search}
               placeholder="Type a name or ID to search"
               placeholderTextColor={colors.labelColor}

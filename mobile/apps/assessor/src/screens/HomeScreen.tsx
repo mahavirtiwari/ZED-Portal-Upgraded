@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
-import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
+import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
@@ -397,7 +397,7 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
         <Text style={[z.muted, { marginBottom: 10 }]}>{`${list.length} total · ${shown.length} shown`}</Text>
         <View style={st.search}>
           <ZIcon name="search" size={18} color={C.tMuted} />
-          <TextInput
+          <ZedTextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search by org, ZED ID or level"
@@ -482,7 +482,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
         <Text style={[z.muted, { marginBottom: 10 }]}>Submitted and approved assessment reports</Text>
         <View style={[st.search, { marginBottom: 14 }]}>
           <ZIcon name="search" size={18} color={C.tMuted} />
-          <TextInput
+          <ZedTextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search by org or ZED ID"

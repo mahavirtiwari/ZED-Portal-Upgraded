@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useBackHandler, useNavigation, useRoute, useUi } from '@zed/shared';
+import { Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
 import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
@@ -651,7 +651,7 @@ function QuestionView({
             </View>
           ))}
           <View style={styles.bulletAdd}>
-            <TextInput
+            <ZedTextInput
               value={point}
               onChangeText={setPoint}
               placeholder={points.length ? 'Add another observation' : 'Add an observation'}

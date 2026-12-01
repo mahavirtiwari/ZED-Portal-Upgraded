@@ -23,7 +23,12 @@ builder.Services.AddZedDataProtection(builder.Configuration, "zed.mobile." + sys
 builder.Services.AddLegacyMobile(builder.Configuration);
 builder.Services.AddSingleton<LoginThrottle>();
 // 2026-11-15: a down app (Admin → Maintenance mode) gets its message instead of an answer.
-builder.Services.AddControllers(o => o.Filters.AddService<Zed.Core.Maintenance.MaintenanceFilter>()).ConfigureApplicationPartManager(m =>
+// 2026-12-01: text with emoji is refused (400) on every action; the legacy varchar columns would store "?" (NoEmoji.cs).
+builder.Services.AddControllers(o =>
+{
+    o.Filters.AddService<Zed.Core.Maintenance.MaintenanceFilter>();
+    o.Filters.Add<NoEmojiFilter>();
+}).ConfigureApplicationPartManager(m =>
     m.FeatureProviders.Add(new PortalControllerFilter(system, typeof(LoginThrottle).Assembly)));
 
 var maxRequest = builder.Configuration.GetValue<long?>("Mobile:MaxRequestBytes") ?? new MobileOptions().MaxRequestBytes;
