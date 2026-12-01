@@ -85,6 +85,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.documents.openFailed": "This document could not be opened right now. Please try again later.",
   // My Documents: document needs a new sign-in (Main)
   "app.msme.documents.signInAgain": "This document could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
+  // My Incentives: incentive schemes need a new sign-in (Main)
+  "app.msme.incentives.signInAgain": "Your incentive applications could not be loaded with your current sign-in. Please sign out, sign in again and try once more.",
   // Certification: report could not be opened (Main)
   "app.msme.report.openFailed": "The report could not be opened right now. Please try again.",
   // Certification: report needs a new sign-in (Main)

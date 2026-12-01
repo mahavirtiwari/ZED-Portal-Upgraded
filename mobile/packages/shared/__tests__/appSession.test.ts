@@ -85,6 +85,115 @@ describe('app sign-in token (audit C1)', () => {
     expect(seen).toEqual(['h2.new']);
   });
 
+  // ----- 2026-12-01 ("tapping My Incentives signs me out"): sign out only when the sign-in itself has ended -----
+
+  /** The portal's token refusal (MsmeAppToken.Refused): 401, the expired text and the reason header. */
+  const refusal = (reason: string | null) =>
+    Promise.resolve({
+      ok: false,
+      status: 401,
+      statusText: 'Unauthorized',
+      headers: { get: (n: string) => (n.toLowerCase() === APP_TOKEN_HEADER.toLowerCase() ? reason : null) },
+      text: () => Promise.resolve(JSON.stringify({ status: '0', errorMessage: SESSION_EXPIRED_MESSAGE })),
+    } as unknown as Response);
+
+  it('a token the portal could not read is renewed once and the call made again with the new one, no sign-out', async () => {
+    const { store, session: s } = await session();
+    await s.signedIn('U1', 'h1.old');
+    const sent: Array<string | undefined> = [];
+    const fetchImpl = jest.fn((_url: string, init?: RequestInit) => {
+      const token = (init!.headers as Record<string, string>)[APP_TOKEN_HEADER];
+      sent.push(token);
+      return token === 'h2.new' ? answer({ status: '1', dashboard: {} }) : refusal('Invalid');
+    });
+    const c = new HttpClient({ fetchImpl });
+    c.useSession(s);
+    const renewer = jest.fn(async () => {
+      await s.renewed('h2.new');
+      return true;
+    });
+    c.useTokenRenewal(renewer);
+    // Two portal calls refused together share one renewal.
+    const [a, b] = await Promise.all([c.getJson('https://h/Msme/AppIncentiveSchemes'), c.getJson('https://h/Msme/AppProfile')]);
+    expect(a).toEqual({ status: '1', dashboard: {} });
+    expect(b).toEqual({ status: '1', dashboard: {} });
+    expect(renewer).toHaveBeenCalledTimes(1);
+    expect(sent).toEqual(['h1.old', 'h1.old', 'h2.new', 'h2.new']);
+    expect(s.expiredMessage).toBeNull();
+    expect(await store.get('U1')).toBe('h2.new');
+  });
+
+  it('a token the portal could not read and that cannot be renewed fails the call, still signed in, renewal not asked again', async () => {
+    const { store, session: s } = await session();
+    await s.signedIn('U1', 'h1.old');
+    const c = new HttpClient({ fetchImpl: () => refusal('Invalid') });
+    c.useSession(s);
+    const renewer = jest.fn(async () => false);
+    c.useTokenRenewal(renewer);
+    for (let i = 0; i < 2; i++) {
+      const e = (await c.getJson('https://h/Msme/AppIncentiveSchemes').catch(x => x)) as AppTokenRefusedError;
+      expect(isAppTokenRefused(e)).toBe(true);
+      expect(e.unreadable).toBe(true);
+      expect(isSessionExpired(e)).toBe(false);
+      expect(isNetworkError(e)).toBe(false);
+    }
+    expect(renewer).toHaveBeenCalledTimes(1);
+    expect(s.expiredMessage).toBeNull();
+    expect(s.appToken).toBe('h1.old');
+    expect(await store.get('U1')).toBe('h1.old');
+    // Without a renewer (the other apps): the same, never a sign-out.
+    const plain = new HttpClient({ fetchImpl: () => refusal('invalid') });
+    plain.useSession(s);
+    await expect(plain.postJson('https://h/x', {})).rejects.toBeInstanceOf(AppTokenRefusedError);
+    expect(s.expiredMessage).toBeNull();
+  });
+
+  it('the renewal call itself never waits for a renewal', async () => {
+    const { session: s } = await session();
+    await s.signedIn('U1', 'h1.old');
+    const c = new HttpClient({ fetchImpl: () => refusal('Invalid') });
+    c.useSession(s);
+    c.useTokenRenewal(async () => {
+      await c.postJson('https://h/mobileapi/msme/RenewToken', {}, { noTokenRenewal: true }).catch(() => undefined);
+      return false;
+    });
+    await expect(c.getJson('https://h/Msme/AppIncentiveSchemes')).rejects.toBeInstanceOf(AppTokenRefusedError);
+  });
+
+  it('an ended sign-in (Expired, Revoked) still signs out, without a renewal', async () => {
+    for (const reason of ['Expired', 'Revoked', null]) {
+      const { session: s } = await session();
+      await s.signedIn('U1', 'tok');
+      const c = new HttpClient({ fetchImpl: () => refusal(reason) });
+      c.useSession(s);
+      const renewer = jest.fn(async () => true);
+      c.useTokenRenewal(renewer);
+      await expect(c.getJson('https://h/Msme/AppIncentiveSchemes')).rejects.toBeInstanceOf(SessionExpiredError);
+      expect(renewer).not.toHaveBeenCalled();
+      expect(s.expiredMessage).toBe(SESSION_EXPIRED_MESSAGE);
+    }
+  });
+
+  it("a feature endpoint's own 401 or 403 (no expired text) is the call's error, never a sign-out", async () => {
+    for (const status of [401, 403]) {
+      const { session: s } = await session();
+      await s.signedIn('U1', 'tok');
+      for (const body of [{ status: '0', errorMessage: 'You are not allowed to do this.' }, '']) {
+        const c = new HttpClient({
+          fetchImpl: () =>
+            Promise.resolve({ ok: false, status, statusText: '', text: () => Promise.resolve(body === '' ? '' : JSON.stringify(body)) } as Response),
+        });
+        c.useSession(s);
+        const e = (await c.getJson('https://h/x').catch(x => x)) as Error;
+        expect(e.message).toBe(status === 401 ? 'HTTP 401 Unauthorized' : 'HTTP 403 Forbidden');
+        expect(isSessionExpired(e)).toBe(false);
+        expect(isAppTokenRefused(e)).toBe(false);
+      }
+      expect(s.expiredMessage).toBeNull();
+      expect(s.appToken).toBe('tok');
+    }
+  });
+
   it('a refusal before sign-in does not show the expired page; other refusals are untouched', async () => {
     const { session: s } = await session();
     const c = new HttpClient({ fetchImpl: () => answer({ status: '0', errorMessage: SESSION_EXPIRED_MESSAGE }) });

@@ -26,6 +26,15 @@ export type SentRequest = {
 
 type Responder = (req: SentRequest) => unknown | Promise<unknown>;
 
+/** 2026-12-01: an answer with its own HTTP status and headers (e.g. the portal's token refusal: 401 + X-Zed-App-Token). */
+export class HttpAnswer {
+  constructor(
+    readonly status: number,
+    readonly body: unknown,
+    readonly headers: Record<string, string> = {},
+  ) {}
+}
+
 /** A fake V4 server: records requests, answers with the responder (or throws NetworkError when offline). */
 export class FakeServer {
   readonly requests: SentRequest[] = [];
@@ -54,6 +63,17 @@ export class FakeServer {
     this.requests.push(req);
     const answer = await this.responder(req);
     if (answer instanceof NetworkError) throw new TypeError('Network request failed');
+    if (answer instanceof HttpAnswer) {
+      const body = JSON.stringify(answer.body);
+      const headers = Object.fromEntries(Object.entries(answer.headers).map(([k, v]) => [k.toLowerCase(), v]));
+      return {
+        ok: answer.status < 300,
+        status: answer.status,
+        statusText: '',
+        headers: { get: (n: string) => headers[n.toLowerCase()] ?? null },
+        text: async () => body,
+      } as unknown as Response;
+    }
     const text = JSON.stringify(answer);
     return { ok: true, status: 200, statusText: 'OK', text: async () => text } as Response;
   };

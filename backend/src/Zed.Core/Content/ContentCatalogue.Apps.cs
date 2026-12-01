@@ -220,6 +220,9 @@ public static partial class ContentCatalogue
             "This document could not be opened right now. Please try again later."),
         App("app.msme.documents.signInAgain", "My Documents: document needs a new sign-in", MsmeApp, Main,
             "This document could not be opened with your current sign-in. Please sign out, sign in again and try once more."),
+        // 2026-12-01: My Incentives / a scheme whose sign-in the portal refused (tapping My Incentives used to sign the user out).
+        App("app.msme.incentives.signInAgain", "My Incentives: incentive schemes need a new sign-in", MsmeApp, Main,
+            "Your incentive applications could not be loaded with your current sign-in. Please sign out, sign in again and try once more."),
         App("app.msme.report.openFailed", "Certification: report could not be opened", MsmeApp, Main,
             "The report could not be opened right now. Please try again."),
         App("app.msme.report.signInAgain", "Certification: report needs a new sign-in", MsmeApp, Main,

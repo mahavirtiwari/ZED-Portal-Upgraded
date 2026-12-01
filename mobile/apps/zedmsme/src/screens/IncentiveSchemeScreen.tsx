@@ -18,6 +18,7 @@ import {
   errorOf,
   FieldLabel,
   HtmlText,
+  isAppTokenRefused,
   isNetworkError,
   isSuccess,
   OutlinedButton,
@@ -41,7 +42,7 @@ import {
 import type { SchemePageResponse } from '../api';
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
-import { withRenewedSignIn } from '../components/documents';
+import { plainText, withRenewedSignIn } from '../components/documents';
 import {
   ACCOUNT_FIELD,
   BANK_SECTION,
@@ -72,6 +73,9 @@ type Step = { kind: StepKind; label: string; section?: FormSection };
 /** An item being edited: a plain section (index 0) or an "Add more" item (index = count: a new one). */
 type Editor = { section: string; index: number; pick: string | null; values: Record<string, string | null> };
 type Mode = 'form' | 'status' | 'correction' | 'rejected' | 'closed';
+
+/** 2026-12-01: the Admin text when the portal still refuses the sign-in token (the user is not signed out). */
+const SIGN_IN_AGAIN = 'app.msme.incentives.signInAgain';
 
 const EMPTY_ACCOUNT: SchemeAccount = { accountNo: '', confirmAccountNo: '', ifscCode: '', branchAddress: '', bankName: '' };
 
@@ -176,13 +180,14 @@ export function IncentiveSchemeScreen() {
         apply(r.page);
         return r.page;
       } catch (e) {
-        ui.showAlert(isNetworkError(e) ? t('error.offline') : t('error.failed'));
+        // 2026-12-01: a sign-in token the portal still refuses (renewed once already) is said, never a sign-out.
+        ui.showAlert(isAppTokenRefused(e) ? plainText(app, SIGN_IN_AGAIN) : isNetworkError(e) ? t('error.offline') : t('error.failed'));
         return null;
       } finally {
         ui.hideLoading();
       }
     },
-    [apply, t, ui],
+    [app, apply, t, ui],
   );
 
   const load = useCallback(async () => {
@@ -193,7 +198,15 @@ export function IncentiveSchemeScreen() {
       if (!isSuccess(r) || !r.page) throw new Error(r?.errorMessage?.trim() || t('error.load'));
       apply(r.page);
     } catch (e) {
-      setError(isNetworkError(e) ? t('error.offline') : e instanceof Error && e.message.trim() ? e.message : t('error.load'));
+      setError(
+        isAppTokenRefused(e)
+          ? plainText(app, SIGN_IN_AGAIN)
+          : isNetworkError(e)
+            ? t('error.offline')
+            : e instanceof Error && e.message.trim()
+              ? e.message
+              : t('error.load'),
+      );
     } finally {
       ui.hideLoading();
     }
@@ -386,7 +399,7 @@ export function IncentiveSchemeScreen() {
       }
       return r.upload.fileName;
     } catch (e) {
-      ui.showAlert(isNetworkError(e) ? t('error.offline') : t('field.uploadFailed'));
+      ui.showAlert(isAppTokenRefused(e) ? plainText(app, SIGN_IN_AGAIN) : isNetworkError(e) ? t('error.offline') : t('field.uploadFailed'));
       return null;
     } finally {
       ui.hideLoading();

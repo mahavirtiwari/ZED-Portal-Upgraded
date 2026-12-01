@@ -1,5 +1,6 @@
 import {
   AppBranding,
+  isAppTokenRefused,
   AppForms,
   AppSession,
   AppTexts,
@@ -91,6 +92,11 @@ export class MsmeApp {
    * application); null until the portal has answered since the sign-in (My Incentives then shows the cards as before).
    */
   private _incentiveSchemes: SchemesDashboard | null = null;
+  /**
+   * 2026-12-01: the portal refused the sign-in token for the scheme tiles even after renewing it once (My Incentives then says
+   * so and keeps the cards; the user is not signed out). Cleared by the next answer and at sign-out.
+   */
+  private _incentiveSchemesRefused = false;
   private _user: LoginResponse | null = null;
   private _loginId: string | null = null;
   private listeners = new Set<() => void>();
@@ -112,6 +118,29 @@ export class MsmeApp {
     this.tokens = new AppTokenStore(deps.loginDb);
     this.session = new AppSession(this.tokens);
     this.api.http.useSession(this.session);
+    // 2026-12-01 ("tapping My Incentives signs me out"): a portal call whose token the portal could not read renews it here
+    // once and is made again, instead of ending the session.
+    this.api.http.useTokenRenewal(() => this.renewTokenFromServer());
+  }
+
+  /**
+   * New 2026-12-01: a new sign-in token from the mobile host (Msme/RenewToken) for the current one, kept in the session. The
+   * HTTP client asks once per token when the portal could not read it (shared by the calls refused together); a refused
+   * download asks through {@link HttpClient.renewSessionToken} too. Never signs out: the mobile host answers a token it does
+   * not renew with its own text, not "sign-in has expired".
+   */
+  private async renewTokenFromServer(): Promise<boolean> {
+    const before = this.session.appToken;
+    if (!before) return false;
+    try {
+      const r = await this.api.renewToken();
+      const token = String(r.status) === '1' ? r.appToken?.trim() : null;
+      if (!token || token === before) return false;
+      await this.session.renewed(token);
+      return this.session.appToken === token;
+    } catch {
+      return false;
+    }
   }
 
   static async open(openDatabase: (name: string) => SqlDb): Promise<MsmeApp> {
@@ -174,12 +203,26 @@ export class MsmeApp {
     try {
       const r = await this.api.getIncentiveSchemes();
       const d = r && String(r.status) === '1' ? r.dashboard : null;
+      if (this._incentiveSchemesRefused) {
+        this._incentiveSchemesRefused = false;
+        this.touch();
+      }
       if (!d || !Array.isArray(d.schemes) || !d.tu || !d.fa) return;
       this._incentiveSchemes = d;
       this.touch();
-    } catch {
-      // offline, signed out or an older portal: the last answer stays
+    } catch (e) {
+      // 2026-12-01: a refused sign-in token (renewed once already by the HTTP client) is said on My Incentives, never a sign-out.
+      if (isAppTokenRefused(e) && !this._incentiveSchemesRefused) {
+        this._incentiveSchemesRefused = true;
+        this.touch();
+      }
+      // offline or an older portal: the last answer stays
     }
+  }
+
+  /** 2026-12-01: true when the portal refused the sign-in token for the scheme tiles (see {@link refreshIncentiveSchemes}). */
+  get incentiveSchemesRefused(): boolean {
+    return this._incentiveSchemesRefused;
   }
 
   get levels(): PublicLevel[] | null {
@@ -267,6 +310,7 @@ export class MsmeApp {
   resetUser(): void {
     this._user = null;
     this._incentiveSchemes = null;
+    this._incentiveSchemesRefused = false;
     this._loginId = null;
     this.session.clear();
     this.touch();

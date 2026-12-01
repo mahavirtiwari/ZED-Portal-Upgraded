@@ -167,6 +167,9 @@ export function IncentivesScreen() {
   );
   const t = useSchemeTexts();
   const schemes = app.incentiveSchemes;
+  // 2026-12-01: the portal refused the sign-in token for the schemes (it used to sign the user out): said here, cards kept.
+  const signInAgain = useAppText('app.msme.incentives.signInAgain');
+  const refused = app.incentiveSchemesRefused;
   const openScheme = (code: string) => nav.push('IncentiveScheme', { code });
   /** An application made before the framework, still in progress: it continues on the portal (no screen of its own here). */
   const legacy = (title: string) => ui.alert(title, t('list.legacyInProgress'), [{ text: 'OK' }]);
@@ -189,6 +192,11 @@ export function IncentivesScreen() {
         {/* fragment_my_incentives: BACK only, no ZED ID. */}
         <BackBar onBack={() => nav.pop()} />
         <ScrollView contentContainerStyle={{ padding: dimens.padding2 }}>
+          {refused ? (
+            <Text style={styles.notice} testID="incentives-sign-in-again">
+              {signInAgain ? htmlToPlain(signInAgain.html).trim() : ''}
+            </Text>
+          ) : null}
           {/* MSME KAWACH was removed (2026-11-06). */}
           {reward.visible ? (
             <Incentive
@@ -455,6 +463,15 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', marginTop: dimens.padding2, marginHorizontal: -dimens.padding2 },
   linkButton: { paddingVertical: dimens.padding2, paddingHorizontal: dimens.padding4 },
   stateRow: { marginTop: dimens.padding2 },
+  notice: {
+    margin: dimens.padding2,
+    padding: dimens.padding4,
+    borderRadius: dimens.padding2,
+    backgroundColor: '#FFF4D6',
+    color: '#7A5A00',
+    fontSize: dimens.textSize14,
+    lineHeight: lineHeight(dimens.textSize14),
+  },
   chip: {
     alignSelf: 'flex-start',
     paddingHorizontal: dimens.padding2,

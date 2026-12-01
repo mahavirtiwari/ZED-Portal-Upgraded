@@ -431,7 +431,8 @@ export class MsmeApi {
    * read the mobile host's tokens); `{ status: "0" }` otherwise, never the "sign-in has expired" text.
    */
   renewToken() {
-    return this.http.postJson<BaseServiceResponse & { appToken?: string | null }>(this.msme + 'RenewToken', {});
+    // 2026-12-01: the renewal never waits for a renewal of its own (HttpClient.useTokenRenewal).
+    return this.http.postJson<BaseServiceResponse & { appToken?: string | null }>(this.msme + 'RenewToken', {}, { noTokenRenewal: true });
   }
 
   // ----- Financial Assistance (FinAssistanceViewModel) -----

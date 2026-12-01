@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Zed.Portal.Features.Incentives;
+using Zed.Core.Mobile;
 using Zed.Portal.Features.Incentives.Applicant;
+using Zed.Portal.Features.Msme;
 
 namespace Zed.Main.Api.Tests;
 
@@ -45,6 +47,12 @@ public sealed partial class MsmeIncentiveSchemesTests
     {
         var key = Convert.ToBase64String(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());
         return new AppHost(_app.WithWebHostBuilder(b => b.UseSetting("Mobile:AppTokenKey", key)));
+    }
+
+    /// <summary>A clock stopped at one moment (a token issued long ago).</summary>
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     /// <summary>An app answer: status "1" with the named part, or fails the test with the refusal.</summary>
@@ -156,6 +164,59 @@ public sealed partial class MsmeIncentiveSchemesTests
         // A scheme that is not there: the app's refusal, not a 404.
         Assert.Equal(MsmeAppIncentiveSchemesController.NotAvailableMessage,
             await AppRefusal(await host.SendAsync(HttpMethod.Get, "/Msme/AppIncentiveSchemes/NOPE", token)));
+    }
+
+    [Fact]
+    public async Task The_mobile_hosts_token_reaches_the_incentive_tiles_without_a_shared_key_setting()
+    {
+        // 2026-12-01 (the user: "tapping the incentive box on the dashboard logs me out"): the token the mobile host issues with its
+        // own Data Protection keys and no Mobile:AppTokenKey on either host; the database-held key (dbo.V4Settings) lets the portal
+        // read it, so My Incentives gets the unit's tiles.
+        DirectTu();
+        string? stored = null;
+        _host.Sql.Queries["IF OBJECT_ID('dbo.V4Settings'"] = args =>
+        {
+            if (stored is null && FakeSql.Arg(args, "Create") == "1") stored = FakeSql.Arg(args, "SettingValue");
+            return stored is null ? [] : [stored];
+        };
+        AppTokens MobileHostTokens() => new(
+            Microsoft.Extensions.Options.Options.Create(new MobileOptions()),
+            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), _host.Sql,
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AppTokens>.Instance, new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main));
+        var token = await MobileHostTokens().IssueAsync(MobileApps.Msme, Me, Me);
+        Assert.StartsWith("h2.", token);
+        using var portal = new AppHost(_app);
+
+        var dashboard = await AppJson(await portal.SendAsync(HttpMethod.Get, "/Msme/AppIncentiveSchemes", token), "dashboard");
+        Assert.Equal("open", dashboard.GetProperty("tu").GetProperty("scheme").GetProperty("state").GetString());
+        Assert.Equal("open", dashboard.GetProperty("fa").GetProperty("scheme").GetProperty("state").GetString());
+
+        // A token the portal cannot read (an older one, of the mobile host's own keys only): refused with the reason "Invalid",
+        // on which the app renews the token (mobile host Msme/RenewToken) and asks again instead of signing out.
+        var unreadable = await new AppTokens(
+            Microsoft.Extensions.Options.Options.Create(new MobileOptions()),
+            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), new FakeSql(),
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AppTokens>.Instance, new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main))
+            .IssueAsync(MobileApps.Msme, Me, Me);
+        Assert.StartsWith("d1.", unreadable);
+        var refused = await portal.SendAsync(HttpMethod.Get, "/Msme/AppIncentiveSchemes", unreadable);
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Equal(nameof(AppTokenCheck.Invalid), refused.Headers.GetValues(MsmeAppToken.ReasonHeader).Single());
+        Assert.Equal(AppTokens.ExpiredMessage, (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errorMessage").GetString());
+
+        // An expired token is a sign-in that ended: its own reason (the app then signs out to its login page).
+        var time = new FixedTime(DateTimeOffset.UtcNow.AddDays(-400));
+        var old = await new AppTokens(
+            Microsoft.Extensions.Options.Options.Create(new MobileOptions()),
+            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), _host.Sql,
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AppTokens>.Instance, new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main), time)
+            .IssueAsync(MobileApps.Msme, Me, Me);
+        var expired = await portal.SendAsync(HttpMethod.Get, "/Msme/AppIncentiveSchemes", old);
+        Assert.Equal(HttpStatusCode.Unauthorized, expired.StatusCode);
+        Assert.Equal(nameof(AppTokenCheck.Expired), expired.Headers.GetValues(MsmeAppToken.ReasonHeader).Single());
     }
 
     [Fact]

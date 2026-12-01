@@ -30,20 +30,11 @@ export function plainText(app: MsmeApp, key: string): string {
 /**
  * New 2026-12-01: asks the mobile host once for a new sign-in token (Msme/RenewToken) after the portal refused the current
  * one for a certificate or report, and keeps it. True when there is a new token to try again with. Never signs out: the
- * mobile host answers a token it does not renew with its own text, not "sign-in has expired".
+ * mobile host answers a token it does not renew with its own text, not "sign-in has expired". The same renewal as the HTTP
+ * client's (MsmeApp, once per token), so a token the JSON calls already failed to renew is not asked again.
  */
-export async function renewSignIn(app: MsmeApp): Promise<boolean> {
-  const before = app.session.appToken;
-  if (!before) return false;
-  try {
-    const r = await app.api.renewToken();
-    const token = String(r.status) === '1' ? r.appToken?.trim() : null;
-    if (!token || token === before) return false;
-    await app.session.renewed(token);
-    return app.session.appToken === token;
-  } catch {
-    return false;
-  }
+export function renewSignIn(app: MsmeApp): Promise<boolean> {
+  return app.api.http.renewSessionToken();
 }
 
 /**

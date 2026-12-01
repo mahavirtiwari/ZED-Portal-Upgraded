@@ -240,6 +240,15 @@ replaced by one it can), else `{ "status": "0", "errorMessage": "Your sign-in co
 ZED Consultancy apps show `app.assessor.reports.signInAgain` / `app.consultant.reports.signInAgain` on a refused report
 instead of signing out.
 
+2026-12-01 (tapping My Incentives signed the user out): the same for every portal call of the ZED MSME app. The portal's
+token refusal (`MsmeAppToken.Refused`: 401, the "sign-in has expired" text) carries the reason in the `X-Zed-App-Token`
+response header. With `Invalid` (the portal could not read the token at all) the shared `HttpClient` never signs out: it
+renews the token once through `Msme/RenewToken` (`HttpClient.useTokenRenewal`, one renewal shared by the calls refused
+together, not asked again for a token it failed for) and makes the call again; still refused, the call fails with
+`AppTokenRefusedError` and the screen says so (My Incentives and the scheme screens: Admin text
+`app.msme.incentives.signInAgain`). `Expired`, `Revoked` and the mobile host's own refusals (no header) still end the
+session. A feature's own 401/403 without that text is the call's error ("HTTP 403 Forbidden"), never a sign-out.
+
 2026-11-15: the reports are pages of the portal (built from the live data; Print and Download PDF on the page, nothing
 stored). "View Report" calls `GET Msme/AppReportLink?certification={Level}|{Level}Surveillance[&milestone=n]` with the same
 token: `{ "status": "1", "url" }`, the page address `{PublicBaseUrl}/report/link?t=…` with a token signed by the portal's
