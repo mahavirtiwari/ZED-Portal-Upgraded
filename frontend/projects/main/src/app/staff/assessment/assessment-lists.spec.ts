@@ -418,7 +418,8 @@ describe('assessment list pages', () => {
     // 2026-11-21 (Assessor UI audit): a certified Bronze unit's completion falls back to the date it was certified, and the
     // assessor opens its own unit read-only from the row menu.
     const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
-    expect(cells).toContain('November 14, 2026');
+    // 2026-12-01 (4be7baa4): each date line starts with its part (DA / SA).
+    expect(cells.some((c) => c.includes('DA') && c.includes('November 14, 2026'))).toBe(true);
     expect(heads).toContain('Actions');
     (el.querySelector('tbody tr .rm-btn') as HTMLButtonElement).click();
     await settle(fixture);
