@@ -10,7 +10,7 @@ import { SaApp } from './src/app/SaApp';
 import { registerHandlers, syncNow } from './src/sync/queue';
 import { AlertScreen, AllocationScreen } from './src/screens/AllocationScreens';
 import { AssessmentDetailScreen } from './src/screens/AssessmentDetailScreen';
-import { AttendanceLogScreen, AttendanceScreen, PunchInScreen } from './src/screens/AttendanceScreens';
+import { AttendanceScreen } from './src/screens/AttendanceScreens';
 import { BasicDetailsDisplayScreen, BasicInfoRowScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
 import { NewEvidenceScreen, NewSitePhotoScreen, SiteTourScreen } from './src/screens/EvidenceScreens';
 import { FinalCommentsScreen } from './src/screens/FinalCommentsScreen';
@@ -75,8 +75,6 @@ export const SCREENS: ScreenMap = {
   FinalComments: withAssessment(FinalCommentsScreen),
   SubmitParameters: withAssessment(SubmitParametersScreen),
   Attendance: withAssessment(AttendanceScreen),
-  PunchIn: withAssessment(PunchInScreen),
-  AttendanceLog: withAssessment(AttendanceLogScreen),
   // 2026-11-21: Bronze surveillance (the retired ZED Surveillance app's steps), as "Bronze.<page>".
   ...BRONZE_ROUTES,
 };

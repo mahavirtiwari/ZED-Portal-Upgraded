@@ -66,31 +66,70 @@ export function isLoggedOutToday(d: AttendanceData | null | undefined): boolean 
   return latest != null && latest.attendanceType === 'LOGOUT';
 }
 
-/** AttendanceLogFragment.AttendanceAdapter: one row per date. */
-export type AttendanceLogRow = { date: number; loginDate: number | null; logoutDate: number | null; status: string };
+// ------------------------------------------------------------------ punch pairs and days (22, day log as the consultant's 03d)
 
-export function attendanceLog(list: Attendance[]): AttendanceLogRow[] {
-  const log: AttendanceLogRow[] = [];
-  for (const item of list) {
-    const t = timeOf(item);
-    const row = log.find(r => formatDay(r.date) === formatDay(t));
-    if (!row) {
-      log.push({
-        date: t,
-        loginDate: item.attendanceType === 'LOGIN' ? t : null,
-        logoutDate: item.attendanceType === 'LOGOUT' ? t : null,
-        status: item.isSubmitted ? 'Synced' : 'Pending',
-      });
-    } else if (item.attendanceType === 'LOGIN') {
-      row.loginDate = t;
-    } else if (row.loginDate != null && row.loginDate < t) {
-      row.logoutDate = t;
-    }
+/** One punch in and its punch out (null while open). A punch out without a punch in has no in time. */
+export type PunchPair = { inAt: number | null; outAt: number | null; inEntry: Attendance | null; outEntry: Attendance | null };
+
+/** One day of the record: the pairs that started that day and their minutes. */
+export type AttendanceDay = {
+  /** Midnight of the day (local). */
+  date: number;
+  pairs: PunchPair[];
+  /** Minutes of the closed pairs. */
+  minutes: number;
+  /** A pair of the day is still open. */
+  ongoing: boolean;
+  firstIn: number | null;
+  lastOut: number | null;
+  synced: boolean;
+};
+
+/** The minutes of a closed pair, or of an open one until `now` when given. */
+export const pairMinutes = (p: PunchPair, now?: number) =>
+  p.inAt != null && (p.outAt != null || now != null) ? Math.max(0, Math.floor(((p.outAt ?? now!) - p.inAt) / 60000)) : 0;
+
+/** "3h 44m" */
+export const formatMinutes = (minutes: number) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+/** The pairs in time order: a punch in opens a pair, a punch out closes the open one (this app's rule: in, out, in, out). */
+export function pairsOf(list: Attendance[]): PunchPair[] {
+  const pairs: PunchPair[] = [];
+  for (const a of [...list].sort((x, y) => timeOf(x) - timeOf(y))) {
+    const t = timeOf(a);
+    const last = pairs[pairs.length - 1];
+    if (a.attendanceType === 'LOGIN') pairs.push({ inAt: t, outAt: null, inEntry: a, outEntry: null });
+    else if (last && last.inAt != null && last.outAt == null) {
+      last.outAt = t;
+      last.outEntry = a;
+    } else pairs.push({ inAt: null, outAt: t, inEntry: null, outEntry: a });
   }
-  return log;
+  return pairs;
 }
 
-export function totalHours(r: AttendanceLogRow): string {
-  if (r.logoutDate == null || r.loginDate == null) return '';
-  return `${Math.trunc((r.logoutDate - r.loginDate) / 1000 / 3600)} hrs`;
+/** The record by day (the day a pair started), oldest first. */
+export function attendanceDays(list: Attendance[]): AttendanceDay[] {
+  const byDay = new Map<string, PunchPair[]>();
+  for (const p of pairsOf(list)) {
+    const k = day((p.inAt ?? p.outAt)!);
+    byDay.set(k, [...(byDay.get(k) ?? []), p]);
+  }
+  return [...byDay.values()].map(pairs => {
+    const d = new Date((pairs[0]!.inAt ?? pairs[0]!.outAt)!);
+    const ins = pairs.map(p => p.inAt).filter((t): t is number => t != null);
+    const outs = pairs.map(p => p.outAt).filter((t): t is number => t != null);
+    const entries = pairs.flatMap(p => [p.inEntry, p.outEntry]).filter((a): a is Attendance => a != null);
+    return {
+      date: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
+      pairs,
+      minutes: pairs.reduce((m, p) => m + pairMinutes(p), 0),
+      ongoing: pairs.some(p => p.inAt != null && p.outAt == null),
+      firstIn: ins.length ? ins[0]! : null,
+      lastOut: outs.length ? outs[outs.length - 1]! : null,
+      synced: entries.every(a => a.isSubmitted),
+    };
+  });
 }
+
+/** The pairs started today. */
+export const todayPairs = (d: AttendanceData | null | undefined): PunchPair[] => (d ? pairsOf(d.attendanceList).filter(p => day((p.inAt ?? p.outAt)!) === today()) : []);

@@ -1,6 +1,6 @@
 import { AssessorStore, PREFS } from '../src/db/stores';
 import { login, normalizeLoginInput } from '../src/flows/login';
-import { attendanceLog, addEntry, isAttendanceTakenToday, isLoggedOutToday, lastLogoutEntry, newAttendance, totalHours, gsonDate } from '../src/attendance';
+import { attendanceDays, addEntry, formatMinutes, isAttendanceTakenToday, isLoggedOutToday, lastLogoutEntry, newAttendance, gsonDate, todayPairs } from '../src/attendance';
 import { base64Decode, base64EncodeDefault } from '../src/util/base64';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -111,8 +111,20 @@ describe('Attendance (AttendanceData)', () => {
     expect(addEntry(d, newAttendance(null, 'LOGOUT', six))).toBe("You haven't punched in since last punch out");
     expect(isLoggedOutToday(d)).toBe(true);
     expect(lastLogoutEntry(d)).not.toBeNull();
-    const [row] = attendanceLog(d.attendanceList);
-    expect(totalHours(row!)).toBe('9 hrs');
+    // A second pair the same day: the day's hours are those of both pairs.
+    const seven = new Date(nine);
+    seven.setHours(19, 0);
+    const eight = new Date(nine);
+    eight.setHours(20, 15);
+    expect(addEntry(d, newAttendance(null, 'LOGIN', seven))).toBeNull();
+    expect(isAttendanceTakenToday(d)).toBe(true);
+    expect(addEntry(d, newAttendance(null, 'LOGOUT', eight))).toBeNull();
+    expect(todayPairs(d)).toHaveLength(2);
+    const [day] = attendanceDays(d.attendanceList);
+    expect(day!.pairs).toHaveLength(2);
+    expect(formatMinutes(day!.minutes)).toBe('10h 45m');
+    expect(day!.firstIn).toBe(nine.getTime());
+    expect(day!.lastOut).toBe(eight.getTime());
     expect(gsonDate(nine)).toMatch(/^\d{4}-\d{2}-\d{2}T09:00:00[+-]\d{2}:\d{2}$/);
   });
 });

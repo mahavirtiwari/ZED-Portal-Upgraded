@@ -1,0 +1,133 @@
+import React from 'react';
+import { Alert } from 'react-native';
+import ReactTestRenderer, { act } from 'react-test-renderer';
+import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
+import { SCREENS } from '../App';
+import { SaAppProvider } from '../src/app/context';
+import type { SaApp } from '../src/app/SaApp';
+import { newAttendance } from '../src/attendance';
+import { FakeServer, makeApp } from './helpers/harness';
+import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
+
+jest.setTimeout(60000);
+
+type R = ReactTestRenderer.ReactTestRenderer;
+const mounted: R[] = [];
+
+function render(app: SaApp) {
+  let r!: R;
+  act(() => {
+    r = ReactTestRenderer.create(
+      <UiHost>
+        <SaAppProvider app={app}>
+          <StackNavigator screens={SCREENS} initial={{ name: 'Attendance' }} />
+        </SaAppProvider>
+      </UiHost>,
+    );
+  });
+  mounted.push(r);
+  return r;
+}
+
+const byTestId = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && typeof n.type === 'string');
+const handler = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && typeof n.props.onPress === 'function')[0]!;
+const textOf = (r: R, id: string) => {
+  const n = r.root.findAll(x => x.props.testID === id && (x.type as unknown) === 'Text')[0]!;
+  return Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '');
+};
+const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
+
+const at = (h: number, m: number, daysBack = 0) => {
+  const d = new Date(Date.now() - daysBack * 86_400_000);
+  d.setHours(h, m, 0, 0);
+  return d;
+};
+
+async function appWith(entries: ReturnType<typeof newAttendance>[] = []) {
+  const server = new FakeServer();
+  const { app } = await makeApp(server);
+  await app.saveDetails(loginAnswer(), SA_ID, ZED_ID);
+  app.details!.attendanceData!.attendanceList.push(...entries);
+  return { app, server };
+}
+
+describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    act(() => mounted.splice(0).forEach(r => r.unmount()));
+    jest.restoreAllMocks();
+  });
+
+  it('empty (22_Attendance_Empty): the assessment-day strip, selfie first, punch-out locked', async () => {
+    const { app } = await appWith();
+    const r = render(app);
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Attendance actions are unlocked.', 'Tap to capture selfie', 'Capture selfie first', 'Locked', 'Working hours: —']));
+    expect(byTestId(r, 'log-0')).toHaveLength(0);
+  });
+
+  it('captured (22_Attendance_Captured): log with Present / Today, the punch-out popup needs its selfie, the day log', async () => {
+    const { app, server } = await appWith([
+      { ...newAttendance(null, 'LOGIN', at(9, 5, 1)), isSubmitted: true },
+      { ...newAttendance(null, 'LOGOUT', at(17, 42, 1)), isSubmitted: true },
+      { ...newAttendance(null, 'LOGIN', at(0, 1)), isSubmitted: true },
+    ]);
+    const r = render(app);
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Punch-out', 'Pending', 'ASSESSMENT ATTENDANCE LOG', 'Total days attended']));
+    expect(textOf(r, 'log-0-hours')).toBe('8h 37m');
+    expect(textOf(r, 'log-0-status')).toBe('Present');
+    expect(textOf(r, 'log-1-status')).toBe('Today');
+    expect(textOf(r, 'days-attended')).toBe('2');
+    expect(textOf(r, 'working-hours')).toMatch(/^Working hours: \d+h \d+m$/);
+
+    // The day log of yesterday.
+    await act(async () => handler(r, 'log-0').props.onPress());
+    expect(byTestId(r, 'day-log-sheet')).toHaveLength(1);
+    expect(textOf(r, 'day-log-sub')).toBe('1 punch pair recorded');
+    expect(textOf(r, 'day-log-day-total')).toBe('8h 37m');
+    await act(async () => handler(r, 'day-log-close').props.onPress());
+    expect(byTestId(r, 'day-log-sheet')).toHaveLength(0);
+
+    // 07b: the punch-out popup; the time and position are taken by the phone.
+    await act(async () => handler(r, 'punch-out').props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'punch-out-sheet')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['ATTENDANCE', 'Punch out', 'Capture your selfie & confirm to close the day.', 'Selfie required', 'Capture', 'Punch out & submit']));
+    expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
+    // Disabled look without the selfie, and nothing is sent.
+    expect(JSON.stringify(byTestId(r, 'punch-out-done')[0]!.props.style)).toContain('#F1F3F6');
+    await act(async () => handler(r, 'punch-out-done').props.onPress());
+    expect(texts(r)).toContain('Please capture selfie');
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+
+    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    await act(async () => handler(r, 'punch-out-selfie').props.onPress());
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
+    await act(async () => handler(r, 'punch-out-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance')).length).toBeGreaterThan(0);
+    const list = app.details!.attendanceData!.attendanceList;
+    expect(list[list.length - 1]!.attendanceType).toBe('LOGOUT');
+  });
+
+  it('two pairs today: the pairs are listed and the day log totals both', async () => {
+    const { app } = await appWith([
+      { ...newAttendance(null, 'LOGIN', at(0, 10)), isSubmitted: true },
+      { ...newAttendance(null, 'LOGOUT', at(1, 0)), isSubmitted: true },
+      { ...newAttendance(null, 'LOGIN', at(1, 10)), isSubmitted: true },
+      { ...newAttendance(null, 'LOGOUT', at(2, 0)), isSubmitted: true },
+    ]);
+    const r = render(app);
+    await act(async () => undefined);
+    expect(texts(r)).toContain("TODAY'S PUNCH PAIRS · 2");
+    expect(textOf(r, 'pair-1-hours')).toBe('0h 50m');
+    expect(textOf(r, 'working-hours')).toBe('Working hours: 1h 40m');
+    await act(async () => handler(r, 'log-0').props.onPress());
+    expect(textOf(r, 'day-log-sub')).toBe('2 punch pairs recorded');
+    expect(textOf(r, 'day-log-total')).toBe('1h 40m');
+  });
+});

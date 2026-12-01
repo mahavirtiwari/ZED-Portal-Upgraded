@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
+  FINDING_LOCATION,
   fileUri,
+  findCurrentLocation,
   formatDate,
   isNetworkAvailable,
   isNetworkError,
@@ -17,25 +19,39 @@ import { useSa } from '../app/context';
 import {
   addEntry,
   anyPendingData,
-  attendanceLog,
+  attendanceDays,
   formatDay,
+  formatMinutes,
   formatTime,
   isAttendanceTakenToday,
   isLatestEntryLogin,
   lastLoginEntry,
   lastLogoutEntry,
   newAttendance,
+  pairMinutes,
   timeOf,
-  totalHours,
-  type AttendanceLogRow,
+  todayPairs,
+  type AttendanceDay,
+  type PunchPair,
 } from '../attendance';
 import { queueAttendance, submitAttendance } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
 import { UNKNOWN_ERROR, type Attendance } from '../models';
-import { Badge, C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
-import { base64Uri, DashedBox, geoText, SelfieCard, SubmitButton, TimePlaceCard } from './MeetingScreens';
+import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { base64Uri, geoText, SelfieCard, SubmitButton, TimePlaceCard } from './MeetingScreens';
 
 type Result = (ok: boolean) => void;
+
+/** The design's clock icon (not in the kit). */
+function ClockIcon({ size = 18, color = C.primary }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx={12} cy={12} r={9} fill="none" stroke={color} strokeWidth={1.8} />
+      <Path d="M12 7v5l3 2" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
 
 /** The image of an attendance selfie (stored file, or the base64 while it is still in memory). */
 const selfieUri = (p: PhotoData | null | undefined): string | null => (p?.photoPath ? fileUri(p.photoPath) : p?.photo ? base64Uri(p.photo) : null);
@@ -43,13 +59,36 @@ const selfieUri = (p: PhotoData | null | undefined): string | null => (p?.photoP
 /** "9:18 AM", with the day when it is not today. */
 const when = (t: number) => (formatDay(t) === formatDay(Date.now()) ? formatTime(t) : `${formatTime(t)} · ${formatDay(t)}`);
 
-/** "Working hours" of the last punch in: until the punch out, or until now. */
-function workingHours(inAt: number, outAt: number | null): string {
-  const minutes = Math.max(0, Math.floor(((outAt ?? Date.now()) - inAt) / 60000));
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+/** "05 May 2026, 06:42 PM IST" (IST only when the phone is on India time). */
+const nowText = (d = new Date()) => `${formatDate(d, 'dd MMM yyyy, hh:mm a')}${-d.getTimezoneOffset() === 330 ? ' IST' : ''}`;
+
+const clock = (t: number) => formatDate(new Date(t), 'hh:mm a');
+const clock24 = (t: number) => formatDate(new Date(t), 'HH:mm');
+const longDay = (t: number) => formatDate(new Date(t), 'dd MMM yyyy');
+const isTodayDate = (t: number) => longDay(t) === longDay(Date.now());
+
+/** The hours of a day: closed pairs, and today's open pair until now. */
+const dayMinutes = (d: AttendanceDay, now = Date.now()) => d.pairs.reduce((m, p) => m + pairMinutes(p, isTodayDate(d.date) ? now : undefined), 0);
+
+/** The position found when the punch-out popup opens ("auto-detected"); the selfie's own geo-tag replaces it once taken. */
+function useAutoLocation(active: boolean) {
+  const [found, setFound] = useState<{ state: 'finding' | 'ok' | 'none'; geo: string | null }>({ state: 'finding', geo: null });
+  useEffect(() => {
+    if (!active) return;
+    let live = true;
+    setFound({ state: 'finding', geo: null });
+    findCurrentLocation()
+      .then(o => live && setFound(o.kind === 'ok' ? { state: 'ok', geo: geoText(o.coords.latitude, o.coords.longitude) } : { state: 'none', geo: null }))
+      .catch(() => live && setFound({ state: 'none', geo: null }));
+    return () => {
+      live = false;
+    };
+  }, [active]);
+  return found;
 }
 
-const nowText = () => formatDate(new Date(), 'dd MMM yyyy, hh:mm a');
+const placeText = (selfieGeo: string | null, found: { state: 'finding' | 'ok' | 'none'; geo: string | null }) =>
+  selfieGeo ? `${selfieGeo} · auto-detected` : found.state === 'ok' && found.geo ? `${found.geo} · auto-detected` : found.state === 'finding' ? FINDING_LOCATION : 'Location is captured with the selfie';
 
 /**
  * The selfie of one punch (PunchInFragment's PhotosField with one photo): capture, or retake (the old one is removed
@@ -93,16 +132,26 @@ export function AttendanceScreen() {
   const lastIn = lastLoginEntry(data);
   const lastOut = lastLogoutEntry(data);
   const punchedIn = isLatestEntryLogin(data);
-  const rows = attendanceLog(data.attendanceList);
+  const days = attendanceDays(data.attendanceList);
+  const pairs = todayPairs(data);
   const inSelfie = useSelfie();
   const outSelfie = useSelfie();
   const [punchOutOpen, setPunchOutOpen] = useState(false);
+  const [openedAt, setOpenedAt] = useState(() => new Date());
+  const [logDay, setLogDay] = useState<number | null>(null);
+  const location = useAutoLocation(punchOutOpen);
 
-  // The punch-out popup closes on back like the punch-in form it replaces.
+  // The punch-out popup (and the day log) close on back like the punch-in form it replaces.
   useBackHandler(() => {
-    if (!punchOutOpen) return false;
-    setPunchOutOpen(false);
-    return true;
+    if (punchOutOpen) {
+      setPunchOutOpen(false);
+      return true;
+    }
+    if (logDay != null) {
+      setLogDay(null);
+      return true;
+    }
+    return false;
   });
 
   /** finish() with the result for the screen that opened Attendance. */
@@ -189,13 +238,14 @@ export function AttendanceScreen() {
   const shownUri = selfieUri(shown);
   const shownGeo = geoText(shown?.latitude, shown?.longitude);
   const shownAt = punchedIn && lastIn ? formatTime(timeOf(lastIn)) : shown?.timeStamp ?? '';
-  const daysAttended = rows.filter(r => r.loginDate != null).length;
+  const todayMinutes = pairs.reduce((m, p) => m + pairMinutes(p, Date.now()), 0);
+  const shownDay = logDay != null ? days.find(d => d.date === logDay) ?? null : null;
 
-  const status = isAttendanceTakenToday(data)
-    ? { tone: 'success' as const, icon: 'check' as const, title: 'Punched in today', text: 'The assessment steps are unlocked.' }
-    : punchedIn
+  // 22: the day is open for attendance; a punch-in left open on an earlier day must be closed first.
+  const status =
+    punchedIn && !isAttendanceTakenToday(data)
       ? { tone: 'warning' as const, icon: 'info' as const, title: 'Punch-in from an earlier day', text: 'Punch out, then punch in for today.' }
-      : { tone: 'primary' as const, icon: 'info' as const, title: 'Punch in to start the day', text: 'Capture your selfie, then punch in to unlock the assessment steps.' };
+      : { tone: 'success' as const, icon: 'check' as const, title: 'Today is an Assessment day', text: 'Attendance actions are unlocked.' };
 
   return (
     <Page testID="attendance">
@@ -253,7 +303,14 @@ export function AttendanceScreen() {
               </Pressable>
             )}
             {punchedIn ? (
-              <Pressable style={({ pressed }) => [styles.punchTile, styles.tileOutline, pressed && { opacity: 0.85 }]} onPress={() => setPunchOutOpen(true)} testID="punch-out">
+              <Pressable
+                style={({ pressed }) => [styles.punchTile, styles.tileOutline, pressed && { opacity: 0.85 }]}
+                onPress={() => {
+                  setOpenedAt(new Date());
+                  setPunchOutOpen(true);
+                }}
+                testID="punch-out"
+              >
                 <Text style={[styles.punchTitle, { color: C.primaryDark }]}>Punch-out</Text>
                 <Text style={styles.punchSub} testID="punch-out-value">
                   Pending
@@ -269,26 +326,26 @@ export function AttendanceScreen() {
             )}
           </View>
           <View style={styles.divider} />
-          <Text style={[z.sub, !lastIn && { color: C.tMuted }]} testID="working-hours">
-            {`Working hours: ${lastIn ? workingHours(timeOf(lastIn), lastOut ? timeOf(lastOut) : null) : '—'}`}
+          {pairs.length > 1 ? (
+            <View style={{ marginBottom: 8 }}>
+              <SectionLabel label={`Today's punch pairs · ${pairs.length}`} style={{ marginTop: 0 }} />
+              {pairs.map((p, i) => (
+                <PairRow key={i} pair={p} index={i} />
+              ))}
+            </View>
+          ) : null}
+          <Text style={[z.sub, pairs.length === 0 && { color: C.tMuted }]} testID="working-hours">
+            {`Working hours: ${pairs.length > 0 ? formatMinutes(todayMinutes) : '—'}`}
           </Text>
         </Card>
 
-        {rows.length > 0 ? (
+        {days.length > 0 ? (
           <Card>
-            <SectionLabel
-              label="Assessment attendance log"
-              style={{ marginTop: 0 }}
-              right={
-                <Pressable onPress={() => nav.push('AttendanceLog')} hitSlop={8} testID="attendance-log">
-                  <Text style={styles.link}>View record</Text>
-                </Pressable>
-              }
-            />
-            <AttendanceTable rows={rows} />
+            <SectionLabel label="Assessment attendance log" style={{ marginTop: 0 }} />
+            <AttendanceTable days={days} onOpen={d => setLogDay(d.date)} />
           </Card>
         ) : null}
-        {rows.length > 0 ? <DaysAttended count={daysAttended} /> : null}
+        {days.length > 0 ? <DaysAttended count={days.length} /> : null}
 
         {anyPendingData(data) ? (
           <View style={styles.pending}>
@@ -296,19 +353,16 @@ export function AttendanceScreen() {
             <ZButton title="Sync Pending Data" variant="outline" icon="sync" onPress={syncPending} testID="attendance-sync" />
           </View>
         ) : null}
-        <Text style={styles.footnote}>Attendance is geo-tagged and time-stamped.</Text>
+        <Text style={styles.footnote}>Attendance is geo-tagged and time-stamped; it syncs with the case record when you run Sync Assessment.</Text>
       </ZScroll>
 
       {punchOutOpen ? (
         <Sheet testID="punch-out-sheet">
           <PunchHeader title="Punch out" sub="Capture your selfie & confirm to close the day." onClose={() => setPunchOutOpen(false)} />
-          <TimePlaceCard
-            time={nowText()}
-            place={geoText(outSelfie.selfie?.latitude, outSelfie.selfie?.longitude) ?? 'Location is captured with the selfie'}
-          />
+          <TimePlaceCard time={nowText(openedAt)} place={placeText(geoText(outSelfie.selfie?.latitude, outSelfie.selfie?.longitude), location)} />
           <SelfieCard
             uri={selfieUri(outSelfie.selfie)}
-            geo={geoText(outSelfie.selfie?.latitude, outSelfie.selfie?.longitude)}
+            geo={null}
             onPress={outSelfie.take}
             testID="punch-out-selfie"
           />
@@ -318,6 +372,8 @@ export function AttendanceScreen() {
           </View>
         </Sheet>
       ) : null}
+
+      {shownDay ? <DayLogSheet day={shownDay} index={days.indexOf(shownDay)} onClose={() => setLogDay(null)} /> : null}
     </Page>
   );
 }
@@ -340,8 +396,26 @@ function PunchHeader({ title, sub, onClose }: { title: string; sub: string; onCl
   );
 }
 
-/** The day-wise attendance table: day / date, in, out, hours, status. */
-function AttendanceTable({ rows }: { rows: AttendanceLogRow[] }) {
+/** A row of today's punch pairs (the consultant's 03b, when a day has more than one): number, in > out, hours. */
+function PairRow({ pair, index }: { pair: PunchPair; index: number }) {
+  const ongoing = pair.inAt != null && pair.outAt == null;
+  return (
+    <View style={[styles.pairRow, ongoing && styles.pairRowOpen]} testID={`pair-${index + 1}`}>
+      <View style={styles.pairNo}>
+        <Text style={styles.pairNoText}>{String(index + 1)}</Text>
+      </View>
+      <Text style={styles.pairTime}>{pair.inAt != null ? clock(pair.inAt) : '—'}</Text>
+      <ZIcon name="chevron-right" size={14} color={C.tMuted} />
+      <Text style={[styles.pairTime, { marginLeft: 10 }]}>{pair.outAt != null ? clock(pair.outAt) : '—'}</Text>
+      <Text style={[styles.pairHours, ongoing && { color: C.primaryText }]} testID={`pair-${index + 1}-hours`}>
+        {ongoing ? 'Ongoing' : pair.inAt != null ? formatMinutes(pairMinutes(pair)) : '—'}
+      </Text>
+    </View>
+  );
+}
+
+/** The day-wise attendance table (22): day / date, first in, last out, hours, status (Present / Today). A row opens its day log. */
+function AttendanceTable({ days, onOpen }: { days: AttendanceDay[]; onOpen: (d: AttendanceDay) => void }) {
   return (
     <View>
       <View style={[styles.tr, styles.thRow]}>
@@ -351,25 +425,41 @@ function AttendanceTable({ rows }: { rows: AttendanceLogRow[] }) {
           </Text>
         ))}
       </View>
-      {rows.map((item, index) => (
-        <View key={index} style={[styles.tr, index < rows.length - 1 && styles.trDivider]} testID={`log-${index}`}>
-          <View style={{ flex: COLS[0] }}>
-            <Text style={styles.day}>{`Day ${index + 1}`}</Text>
-            <Text style={styles.date}>{formatDay(item.date)}</Text>
-          </View>
-          <Text style={[styles.td, { flex: COLS[1] }]}>{item.loginDate != null ? formatTime(item.loginDate) : '—'}</Text>
-          <Text style={[styles.td, { flex: COLS[2] }]}>{item.logoutDate != null ? formatTime(item.logoutDate) : '—'}</Text>
-          <Text style={[styles.td, { flex: COLS[3] }]}>{totalHours(item) || '—'}</Text>
-          <View style={{ flex: COLS[4] }}>
-            <Badge label={item.status} tone={item.status === 'Synced' ? 'success' : 'warning'} small />
-          </View>
-        </View>
-      ))}
+      {days.map((d, index) => {
+        const today = isTodayDate(d.date);
+        return (
+          <Pressable key={d.date} style={[styles.tr, index < days.length - 1 && styles.trDivider]} onPress={() => onOpen(d)} testID={`log-${index}`}>
+            <View style={{ flex: COLS[0] }}>
+              <Text style={styles.day}>{`Day ${index + 1}`}</Text>
+              <Text style={styles.date}>{longDay(d.date)}</Text>
+            </View>
+            <Text style={[styles.td, { flex: COLS[1] }]}>{d.firstIn != null ? clock24(d.firstIn) : '—'}</Text>
+            <Text style={[styles.td, { flex: COLS[2] }]}>{!d.ongoing && d.lastOut != null ? clock24(d.lastOut) : '—'}</Text>
+            <Text style={[styles.td, { flex: COLS[3] }]} testID={`log-${index}-hours`}>
+              {formatMinutes(dayMinutes(d))}
+            </Text>
+            <View style={{ flex: COLS[4], alignItems: 'flex-start' }}>
+              <Chip label={today ? 'Today' : 'Present'} tone={today ? 'warning' : 'success'} testID={`log-${index}-status`} />
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
-const COLS = [1.5, 1.05, 1.05, 0.8, 1.1];
+const COLS = [1.5, 1.05, 1.05, 1.05, 1.1];
+
+function Chip({ label, tone, outline, testID }: { label: string; tone: 'success' | 'primary' | 'warning'; outline?: boolean; testID?: string }) {
+  const t = { success: { bg: C.successBg, fg: C.success }, primary: { bg: C.primaryBg, fg: C.primaryText }, warning: { bg: C.warningBg, fg: C.warning } }[tone];
+  return (
+    <View style={[styles.chip, { backgroundColor: t.bg }, outline && { borderColor: t.fg, borderWidth: 1 }]}>
+      <Text style={[styles.chipText, { color: t.fg }]} testID={testID}>
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 function DaysAttended({ count }: { count: number }) {
   return (
@@ -382,49 +472,69 @@ function DaysAttended({ count }: { count: number }) {
   );
 }
 
-/** PunchInFragment: the selfie, then "Done" (punch in, or out after a punch in). */
-export function PunchInScreen() {
-  const app = useSa();
-  const nav = useNavigation();
-  const { params } = useRoute<{ saveData: (a: Attendance) => Promise<void> }>();
-  const { selfie, take } = useSelfie();
-  const punch = usePunch(params.saveData);
-  const out = isLatestEntryLogin(app.details!.attendanceData!);
-  const geo = geoText(selfie?.latitude, selfie?.longitude);
-
+/** The day log (no SA design: the consultant app's 03d): every punch pair of a day with its in, out and hours, and the total. */
+function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: number; onClose: () => void }) {
+  const ongoing = day.pairs.filter(p => p.inAt != null && p.outAt == null).length;
   return (
-    <Page testID="punch-in-form">
-      <HeroHeader title="Attendance" subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
-        <Card>
-          <PunchHeader title={out ? 'Punch out' : 'Punch in'} sub={out ? 'Capture your selfie & confirm to close the day.' : 'Capture your selfie & confirm to start the day.'} />
-          <TimePlaceCard time={nowText()} place={geo ?? 'Location is captured with the selfie'} />
-          <SelfieCard uri={selfieUri(selfie)} geo={geo} onPress={take} testID="attendance-selfie" />
-        </Card>
-        <SubmitButton title={out ? 'Punch out & submit' : 'Punch in & submit'} ready={!!selfie} onPress={() => punch(selfie)} style={{ marginTop: 8 }} testID="punch-done" />
+    <Sheet testID="day-log-sheet">
+      <View style={styles.logHead}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.caps}>ATTENDANCE LOG</Text>
+          <Text style={z.h1}>{`Day ${index + 1} · ${longDay(day.date)}`}</Text>
+        </View>
+        <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="day-log-x">
+          <ZIcon name="close" size={14} color={C.tSecondary} />
+        </Pressable>
+      </View>
+      <View style={[z.rowBetween, styles.logHeadRow]}>
+        <Text style={z.muted} testID="day-log-sub">
+          {`${day.pairs.length} punch ${day.pairs.length === 1 ? 'pair' : 'pairs'} recorded${ongoing ? ` · ${ongoing} ongoing` : ''}`}
+        </Text>
+        <Text style={styles.logTotal} testID="day-log-total">
+          {formatMinutes(day.minutes)}
+        </Text>
+      </View>
+      <ZScroll style={{ maxHeight: 360 }}>
+        {day.pairs.map((p, i) => {
+          const open = p.inAt != null && p.outAt == null;
+          return (
+            <View key={i} style={[styles.logCard, open && styles.logCardOpen]} testID={`day-pair-${i + 1}`}>
+              <View style={[z.rowBetween, styles.logCardHead]}>
+                <View style={z.rowCenter}>
+                  <View style={styles.pairNo}>
+                    <Text style={styles.pairNoText}>{String(i + 1)}</Text>
+                  </View>
+                  <Text style={styles.logPairTitle}>{`Punch pair ${i + 1}`}</Text>
+                </View>
+                <Chip label={open ? 'Ongoing' : 'Closed'} tone={open ? 'primary' : 'success'} outline={open} />
+              </View>
+              <View style={[z.rowCenter, { paddingTop: 10 }]}>
+                <ClockIcon size={14} color={C.tMuted} />
+                <Text style={[styles.logTime, { marginLeft: 6, width: 104 }]}>{`In ${p.inAt != null ? clock(p.inAt) : '—'}`}</Text>
+                <Text style={[styles.logTime, !p.outAt && { color: C.tMuted, fontWeight: '400' }]}>{`Out ${p.outAt != null ? clock(p.outAt) : '—'}`}</Text>
+                <View style={{ marginLeft: 6 }}>
+                  {p.outAt != null ? (
+                    <View style={styles.tick}>
+                      <ZIcon name="check" size={9} color={C.success} strokeWidth={2.6} />
+                    </View>
+                  ) : (
+                    <ClockIcon size={12} color={C.primaryText} />
+                  )}
+                </View>
+                <Text style={[styles.logHours, open && { color: C.primaryText }]}>{open ? 'Ongoing' : p.inAt != null ? formatMinutes(pairMinutes(p)) : '—'}</Text>
+              </View>
+            </View>
+          );
+        })}
+        <View style={styles.dayTotal}>
+          <Text style={styles.dayTotalLabel}>Total for the day</Text>
+          <Text style={styles.dayTotalValue} testID="day-log-day-total">
+            {`${formatMinutes(day.minutes)}${day.ongoing ? ' + ongoing' : ''}`}
+          </Text>
+        </View>
       </ZScroll>
-    </Page>
-  );
-}
-
-/** AttendanceLogFragment: one row per day (In / Out / Total), "Close". */
-export function AttendanceLogScreen() {
-  const app = useSa();
-  const nav = useNavigation();
-  const rows = attendanceLog(app.details!.attendanceData!.attendanceList);
-  return (
-    <Page testID="attendance-log-screen">
-      <HeroHeader title="Attendance" subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
-        <Card>
-          <SectionLabel label="Assessment attendance log" style={{ marginTop: 0 }} />
-          {rows.length > 0 ? <AttendanceTable rows={rows} /> : <DashedBox label="No attendance recorded yet" icon="calendar" style={{ height: 84 }} />}
-        </Card>
-        <DaysAttended count={rows.filter(r => r.loginDate != null).length} />
-        <Text style={styles.footnote}>Attendance is geo-tagged and time-stamped.</Text>
-        <ZButton title="Close" variant="ghost" onPress={() => nav.pop()} style={{ marginTop: 16 }} testID="log-close" />
-      </ZScroll>
-    </Page>
+      <SubmitButton title="Close" ready onPress={onClose} style={{ marginTop: 20 }} testID="day-log-close" />
+    </Sheet>
   );
 }
 
@@ -436,7 +546,7 @@ const styles = StyleSheet.create({
   capturedChip: { flexDirection: 'row', alignItems: 'center', height: 26, borderRadius: 13, backgroundColor: C.successBg, paddingHorizontal: 10, marginTop: 12 },
   capturedText: { fontSize: 11, fontWeight: '700', color: C.success, marginLeft: 6 },
   geoBox: { flexDirection: 'row', alignItems: 'center', borderColor: C.border, borderWidth: 1, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginTop: 8 },
-  geoText: { flex: 1, fontSize: 10, color: C.tMuted, textAlign: 'center' },
+  geoText: { flex: 1, fontSize: 11, color: C.tMuted, textAlign: 'center' },
   punchRow: { flexDirection: 'row', gap: 16, marginTop: 6 },
   punchTile: { flex: 1, height: 60, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tileFilled: { backgroundColor: C.primary, overflow: 'hidden' },
@@ -449,18 +559,39 @@ const styles = StyleSheet.create({
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   thRow: { borderBottomColor: C.divider, borderBottomWidth: 1, paddingTop: 0 },
   trDivider: { borderBottomColor: C.divider, borderBottomWidth: 1 },
-  th: { fontSize: 9, fontWeight: '700', color: C.tMuted, letterSpacing: 0.4 },
+  th: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.2 },
   td: { fontSize: 11, color: C.tSecondary },
   day: { fontSize: 12, fontWeight: '600', color: C.tPrimary },
-  date: { fontSize: 9, color: C.tMuted, marginTop: 2 },
+  date: { fontSize: 11, color: C.tMuted, marginTop: 2 },
   totals: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.primaryBg, borderRadius: 12, paddingHorizontal: 12, height: 48, marginTop: 4 },
   totalsLabel: { fontSize: 13, fontWeight: '600', color: C.tPrimary },
   totalsValue: { fontSize: 15, fontWeight: '700', color: C.primaryDark },
   pending: { marginTop: 16 },
-  footnote: { fontSize: 10, color: C.tMuted, marginTop: 10 },
+  footnote: { fontSize: 11, color: C.tMuted, marginTop: 10 },
   cancel: { flex: 36, minHeight: 52, borderRadius: 12 },
   punchHead: { paddingHorizontal: 8, paddingBottom: 14, marginBottom: 14, borderBottomColor: C.divider, borderBottomWidth: 1 },
   caps: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
   close: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
   sheetButtons: { flexDirection: 'row', marginTop: 24 },
+  pairRow: { flexDirection: 'row', alignItems: 'center', borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 10, minHeight: 36, paddingVertical: 6, marginBottom: 6 },
+  pairRowOpen: { backgroundColor: C.primaryBg, borderColor: C.primaryEdge },
+  pairNo: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  pairNoText: { fontSize: 11, fontWeight: '700', color: C.primaryText },
+  pairTime: { fontSize: 13, fontWeight: '600', color: C.tPrimary, marginRight: 10 },
+  pairHours: { marginLeft: 'auto', fontSize: 12, fontWeight: '700', color: C.success },
+  chip: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  chipText: { fontSize: 11, fontWeight: '700' },
+  tick: { width: 16, height: 16, borderRadius: 8, backgroundColor: C.successBg, alignItems: 'center', justifyContent: 'center' },
+  logHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 14 },
+  logHeadRow: { marginTop: -8, paddingBottom: 12, marginBottom: 12, borderBottomColor: C.divider, borderBottomWidth: 1 },
+  logTotal: { fontSize: 17, fontWeight: '700', color: C.primaryText },
+  logCard: { borderColor: C.border, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 10, backgroundColor: C.surface },
+  logCardOpen: { borderColor: C.primary, borderWidth: 1.5, backgroundColor: C.primaryBg },
+  logCardHead: { paddingBottom: 10, borderBottomColor: C.divider, borderBottomWidth: 1 },
+  logPairTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
+  logTime: { fontSize: 12, fontWeight: '600', color: C.tPrimary },
+  logHours: { marginLeft: 'auto', fontSize: 12, fontWeight: '700', color: C.success },
+  dayTotal: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.successBg, borderRadius: 10, paddingHorizontal: 14, minHeight: 44, paddingVertical: 10, marginTop: 4 },
+  dayTotalLabel: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
+  dayTotalValue: { fontSize: 13, fontWeight: '700', color: C.success },
 });
