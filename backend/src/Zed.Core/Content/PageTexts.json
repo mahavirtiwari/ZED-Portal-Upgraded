@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9791,
+  "count": 9794,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41904,6 +41904,48 @@
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.answeredText",
+      "standard": "The MSME has answered NC {round}, raised at the site assessment. It is reviewed on the site assessment page.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.openButton",
+      "standard": "Review NC {round}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.siteNc.waitingText",
+      "standard": "NC {round} was raised at the site assessment and waits for the MSME. It is reviewed on the site assessment page.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "round"
+      ],
       "files": [
         "staff/assessment/da-details.html"
       ]

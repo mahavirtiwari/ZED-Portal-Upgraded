@@ -164,6 +164,33 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(expectedRounds, DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_DETAILS_NC").Count());
     }
 
+    /// <summary>
+    /// 2026-12-01 (the owner: "NC 1 OPEN" on a remote Bronze and no NC to review): a round raised at the remote or onsite
+    /// assessment (status 14) has no desktop NC tab, even on a Bronze whose flow reads Desktop; the page gets the round and,
+    /// for the unit's site or co-assessor only, the link to the site assessment page.
+    /// </summary>
+    [Theory]
+    [InlineData("ASSESSOR1", "ASSESSOR1", true)]    // the desktop assessor leads the remote assessment too
+    [InlineData("ASSESSOR1", "SITE9", false)]       // only the desktop assessor
+    [InlineData("AGENCY1", "ASSESSOR1", false)]
+    public async Task A_site_nc_round_is_named_with_a_link_for_the_site_assessor(string user, string siteAssessor, bool link)
+    {
+        _record = new
+        {
+            ZedId = Zed, Certification = "Bronze", CertificationStatus = 14, NcCount = 1, NcStatus = 1, Nc1Status = 2, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0,
+            Nc5Status = 0, DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null, CertificationBodyUserId = "AGENCY1",
+            SiteAssessorId = siteAssessor, CoAssessorId = (string?)null,
+        };
+        _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS_NC"] = _ => FakeSql.Sets([], [], [], [], [], [], [], [], []);
+
+        var json = await (await As(user)).GetFromJsonAsync<JsonElement>(Base);
+
+        Assert.Equal(0, json.GetProperty("ncRounds").GetArrayLength());
+        Assert.Empty(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_DETAILS_NC"));
+        Assert.Equal(1, json.GetProperty("msme").GetProperty("SiteNcRound").GetInt32());
+        Assert.Equal(link, json.GetProperty("msme").GetProperty("SiteNcLink").GetBoolean());
+    }
+
     /// <summary>2026-11-17 (staff redesign): "Certified" only for status 6 with its desktop certificate number.</summary>
     [Fact]
     public async Task Review_page_says_whether_the_record_is_certified()

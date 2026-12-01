@@ -173,8 +173,24 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         string? state, string? certification, string? size, string? gender, CancellationToken ct)
     {
         if (!Filters(state, certification, size, gender, out var f)) return this.Problem400("Invalid filter.");
-        return new ListResponse(Pick((await List(db, UserId, RoleId, "NC", null, f, ct))[0], ListFields));
+        var rows = Pick((await List(db, UserId, RoleId, "NC", null, f, ct))[0], ListFields);
+        // 2026-12-01 (the owner: NC 1 of a remote Bronze could not be reviewed): a round raised at the remote or onsite
+        // assessment (status 14) is reviewed on the site assessment page, which opens for the unit's site or co-assessor.
+        if (rows.Any(r => r.Text("CertificationStatus") == "14"))
+        {
+            var mine = (await db.QuerySqlAsync<SiteNcUnit>(SiteNcUnitsSql, new { UserId }, ct))
+                .Select(u => $"{u.ZedId?.Trim()}|{u.Certification?.Trim()}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in rows)
+                r["SiteNcLink"] = r.Text("CertificationStatus") == "14" && mine.Contains($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}");
+        }
+        return new ListResponse(rows);
     }
+
+    public sealed record SiteNcUnit(string? ZedId, string? Certification);
+
+    internal const string SiteNcUnitsSql =
+        "SELECT ZedId, Certification FROM MsmeCertifications WHERE CertificationStatus = 14 " +
+        "AND (SiteAssessorId = @UserId OR CoAssessorId = @UserId)";
 
     public sealed record UnitRequest(string? ZedId, string? Certification);
 

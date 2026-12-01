@@ -100,6 +100,29 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
 
     public void Dispose() => _host.Dispose();
 
+    /// <summary>
+    /// 2026-12-01 (the owner: NC 1 of a remote Bronze could not be reviewed): a round raised at the remote or onsite assessment
+    /// (status 14) is marked SiteNcLink for the unit's site or co-assessor, whose Assess button opens the site assessment page.
+    /// </summary>
+    [Fact]
+    public async Task Nc_list_marks_site_rounds_of_the_units_site_assessor()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 14, NcCount = 1, ModeOfAssessment = "Remote Assessment" },
+            new { ZedId = "ZEDMSME000002", Certification = "Bronze", CertificationStatus = 14, NcCount = 1, ModeOfAssessment = "Onsite Assessment" },
+            new { ZedId = "ZEDMSME000003", Certification = "Bronze", CertificationStatus = 4, NcCount = 1, ModeOfAssessment = (string?)null },
+        ]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.DesktopAllotmentController.SiteNcUnitsSql] = args =>
+            FakeSql.Arg(args, "UserId") == "ASSESSOR1" ? [new { ZedId = "ZEDMSME000001", Certification = "Bronze" }] : [];
+
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+        var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/non-conformances")).GetProperty("rows");
+
+        Assert.True(rows[0].GetProperty("SiteNcLink").GetBoolean());    // ASSESSOR1 leads its remote assessment
+        Assert.False(rows[1].GetProperty("SiteNcLink").GetBoolean());   // only its desktop assessor: the details page
+        Assert.False(rows[2].GetProperty("SiteNcLink").GetBoolean());   // a desktop NC round
+    }
+
     [Theory]
     [InlineData("/api/staff/assessment/allot")]
     [InlineData("/api/staff/assessment/da-allotment")]

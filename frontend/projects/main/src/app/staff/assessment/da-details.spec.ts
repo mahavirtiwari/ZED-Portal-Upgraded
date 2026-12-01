@@ -675,6 +675,22 @@ describe('DaDetailsPage', () => {
     expect(Array.from(el.querySelectorAll<HTMLInputElement>('.submit-bar input[type=button]')).map((b) => b.value)).toContain('Final Submit');
   });
 
+  it('names an NC round raised at the site assessment and links its site assessor to the site assessment page', async () => {
+    // 2026-12-01 (the owner: "NC 1 OPEN" on a remote Bronze and no NC to review).
+    await open(details({ msme: { ...details().msme, CertificationStatus: 14, NcCount: 1, Nc1Status: 2, SiteNcRound: 1, SiteNcLink: true } }));
+    const note = el.querySelector('[data-site-nc]')!;
+    expect(note.textContent).toContain('The MSME has answered NC 1, raised at the site assessment.');
+    expect(note.querySelector('a')!.getAttribute('href')).toBe('/staff/remote/ZEDMSME000001/Bronze');
+    expect(note.querySelector('a')!.textContent!.trim()).toBe('Review NC 1');
+  });
+
+  it('names a waiting site NC round without a link for a user who is not its site assessor', async () => {
+    await open(details({ msme: { ...details().msme, CertificationStatus: 14, NcCount: 2, Nc2Status: 1, SiteNcRound: 2, SiteNcLink: false } }));
+    const note = el.querySelector('[data-site-nc]')!;
+    expect(note.textContent).toContain('NC 2 was raised at the site assessment and waits for the MSME.');
+    expect(note.querySelector('a')).toBeNull();
+  });
+
   it('marks a parameter Partial while only some checkpoints are answered', async () => {
     const checkpoints = [
       { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: [], evidences: [],

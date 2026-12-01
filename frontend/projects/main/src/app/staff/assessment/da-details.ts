@@ -212,6 +212,16 @@ export class DaDetailsPage {
       .filter((n) => num(m, 'NcCount') > n - 1 && (num(m, 'SecNcCount') > n - 1 || n === current));
   });
 
+  /**
+   * 2026-12-01: an NC round raised at the remote or onsite assessment (status 14; its rows and actions are on the site
+   * assessment page, staff/remote): its number, whether the MSME answered it, and whether the user may open that page.
+   */
+  protected readonly siteNc = computed(() => {
+    const m = this.msme();
+    const round = num(m, 'SiteNcRound');
+    return round > 0 ? { round, answered: num(m, `Nc${round}Status`) === 2, link: flag(m, 'SiteNcLink') } : null;
+  });
+
   /** Surveillance: answers from the Bronze surveillance app and the location of the original ZED assessment. */
   protected readonly surveillance = computed(() => this.data()?.surveillance ?? null);
   protected readonly zedMapUrl = computed(() => {

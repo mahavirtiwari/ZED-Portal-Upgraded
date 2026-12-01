@@ -101,7 +101,8 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
               </td>
               <td class="text-end text-nowrap">
                 @if (f(s, 'DesktopAccepted')) {
-                  <a [routerLink]="['/staff/assessment', col(s, 'Certification') === 'Bronze' ? 'da-details' : 'sa-details', col(s, 'ZedId'), col(s, 'Certification')]"
+                  <!-- 2026-12-01: a round raised at the remote or onsite assessment (status 14) is reviewed on the site assessment page. -->
+                  <a [routerLink]="assessLink(s)"
                      class="btn btn-primary nc-act">{{ 'Assess' | t: 'staff.nonConformances.row.assessButton' }}</a>
                 }
                 <zed-row-menu [items]="menu()" [label]="'More actions for {id}' | t: 'staff.nonConformances.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" />
@@ -157,6 +158,14 @@ export class NonConformancesPage {
   /** The MSME has answered the open round (NcStatus 2 at DA status 4 / site status 14): waiting for the assessor's review. */
   protected answered(s: Row): boolean {
     return num(s, 'NcStatus') === 2 && (num(s, 'CertificationStatus') === 4 || num(s, 'CertificationStatus') === 14);
+  }
+
+  /** The row's Assess page: the site assessment page for a site NC round (status 14), else the unit's details page. */
+  protected assessLink(s: Row): string[] {
+    const id = text(s, 'ZedId');
+    const level = text(s, 'Certification');
+    if (num(s, 'CertificationStatus') === 14 && flag(s, 'SiteNcLink')) return ['/staff/remote', id, level];
+    return ['/staff/assessment', level === 'Bronze' ? 'da-details' : 'sa-details', id, level];
   }
 
   /** As the old page's chip: Remote / Onsite, none for Desktop; '' for another value. */

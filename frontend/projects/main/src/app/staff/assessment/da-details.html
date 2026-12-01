@@ -26,6 +26,18 @@
   @if (allotment(); as al) {
     <zed-da-allotment-banner [zedId]="d.zedId" [certification]="d.certification" [unitName]="t(msme(), 'PUnitName')" [allotment]="al" />
   }
+  <!-- 2026-12-01 (the owner: "NC 1 OPEN" and no NC to review): an NC round raised at the remote or onsite assessment is
+       reviewed on the site assessment page; the unit's site or co-assessor gets the button there. -->
+  @if (siteNc(); as sn) {
+    <div class="alert alert-warning da-site-nc" role="status" data-site-nc>
+      <span>{{ sn.answered
+        ? ('The MSME has answered NC {round}, raised at the site assessment. It is reviewed on the site assessment page.' | t: 'staff.daDetails.siteNc.answeredText' : { round: sn.round })
+        : ('NC {round} was raised at the site assessment and waits for the MSME. It is reviewed on the site assessment page.' | t: 'staff.daDetails.siteNc.waitingText' : { round: sn.round }) }}</span>
+      @if (sn.link) {
+        <a [routerLink]="['/staff/remote', d.zedId, d.certification]" class="btn btn-primary btn-sm ms-2 open-site-nc">{{ 'Review NC {round}' | t: 'staff.daDetails.siteNc.openButton' : { round: sn.round } }}</a>
+      }
+    </div>
+  }
   <div class="zed-tabs">
     <ul class="nav nav-tabs uv-tabs" role="tablist">
       @for (id of [1, 2, 9, 3]; track id) {

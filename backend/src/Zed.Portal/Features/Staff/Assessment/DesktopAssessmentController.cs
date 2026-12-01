@@ -220,12 +220,21 @@ public sealed partial class DesktopAssessmentController(
         var texts = await RequirementTexts.LoadAsync(db, "dbo", level, log, ct);
         // A record with NC rounds and no site assessor is in its desktop NC rounds whatever the level's flow says now (the Admin
         // may change a level's flow while records are under way; 2026-11-15, an App Forms NC on Gold Desktop only lost its tab).
-        var desktopNcs = desktopOnly || (!surveillance && string.IsNullOrWhiteSpace(record.SiteAssessorId));
+        // 2026-12-01: a round at status 14 was raised at the remote or onsite assessment (reviewed on the site assessment page).
+        var siteNcRound = !surveillance && record.Status == 14;
+        var desktopNcs = !siteNcRound && (desktopOnly || (!surveillance && string.IsNullOrWhiteSpace(record.SiteAssessorId)));
         var rounds = desktopNcs && ncCount > 0
             ? await Task.WhenAll(Enumerable.Range(1, ncCount).Select(n => Round(zedId, level, n, moved, videos, texts, ct)))
             : [];
 
         var status = record.Status;
+        // 2026-12-01 (the owner: "NC 1 OPEN" on ZEDM000023 Bronze, remote flow, and no NC to review): an NC round raised at the
+        // remote or onsite assessment (status 14) is reviewed on the site assessment page (staff/remote), not here; the page
+        // names the round and, for the unit's site or co-assessor (the remote page's viewers), links there.
+        var siteNc = siteNcRound && ncCount > 0 ? ncCount : 0;
+        msme["SiteNcRound"] = siteNc;
+        msme["SiteNcLink"] = siteNc > 0 && IsRole(UserRole.DesktopAssessor) &&
+            (SameUser(record.SiteAssessorId, user.UserId) || SameUser(record.CoAssessorId, user.UserId));
         var permissions = new Permissions(
             record.CanAssess(user),
             record.CanFinalSubmit(user),
@@ -259,6 +268,9 @@ public sealed partial class DesktopAssessmentController(
                 : null)
         { Checkpoints = checkpoints, Allotment = allotment };
     }
+
+    private static bool SameUser(string? column, string userId) =>
+        !string.IsNullOrWhiteSpace(column) && string.Equals(column.Trim(), userId, StringComparison.OrdinalIgnoreCase);
 
     private static List<Dictionary<string, object?>> WithVideos(List<Dictionary<string, object?>> rows, RequirementVideos.Map videos, RequirementTexts.Map texts)
     {
