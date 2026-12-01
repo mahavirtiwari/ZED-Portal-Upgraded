@@ -23,14 +23,20 @@
   .\deploy\Publish-Zed.ps1 -Output D:\Releases
 .EXAMPLE
   .\deploy\Publish-Zed.ps1 -Output D:\Releases -SkipTests -SkipNpmCi   # quick rebuild on a dev machine
+.NOTES
+  2026-12-02: npm ci only when package-lock.json or node_modules changed; one restore, then each host published with
+  --no-restore; the assemblies are stamped with backend's Git tree id, so unchanged backend code builds identical files.
 #>
 [CmdletBinding()]
 param(
     [string]$Output = (Join-Path $PSScriptRoot '..\publish'),
     [string]$Version = (Get-Date -Format 'yyyy.MM.dd-HHmm'),
     [switch]$SkipTests,
-    # npm ci deletes and reinstalls node_modules; skip it on a machine where it is already installed.
-    [switch]$SkipNpmCi
+    # npm ci deletes and reinstalls node_modules; skip it on a machine where it is already installed. Without it, npm ci
+    # is still skipped when package-lock.json, node_modules and Node.js are as the last npm ci of this script left them.
+    [switch]$SkipNpmCi,
+    # With -SkipTests: where the tests ran instead (written to VERSION.txt), e.g. "passed on the development PC before the push".
+    [string]$TestsNote
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,7 +66,27 @@ foreach ($tool in 'dotnet', 'npm', 'npx') {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not on the PATH." }
 }
 
-if (-not $SkipNpmCi) { Invoke-Native 'npm ci' { npm ci --no-audit --no-fund } $frontend }
+# 2026-12-02: npm ci takes about two minutes. It is skipped when package-lock.json, node_modules (npm's own record of what is
+# installed, node_modules\.package-lock.json) and the Node.js major version are what the last npm ci here left; the marker
+# file says so. Anything different (or no marker) runs npm ci as before.
+$npmMarker = Join-Path $frontend 'node_modules\.zed-npm-ci.txt'
+function Get-NpmState {
+    $installed = Join-Path $frontend 'node_modules\.package-lock.json'
+    if (-not (Test-Path $installed)) { return $null }
+    $node = ((& node --version) -replace '^v', '').Split('.')[0]
+    "lock=$((Get-FileHash (Join-Path $frontend 'package-lock.json') -Algorithm SHA256).Hash) installed=$((Get-FileHash $installed -Algorithm SHA256).Hash) node=$node"
+}
+if (-not $SkipNpmCi) {
+    $state = Get-NpmState
+    if ($state -and (Test-Path $npmMarker) -and ((Get-Content $npmMarker -Raw).Trim() -eq $state)) {
+        Write-Host '==> npm ci skipped: package-lock.json and node_modules are unchanged since the last npm ci' -ForegroundColor Cyan
+    }
+    else {
+        Invoke-Native 'npm ci' { npm ci --no-audit --no-fund } $frontend
+        $state = Get-NpmState
+        if ($state) { Set-Content -Path $npmMarker -Value $state -Encoding ASCII }
+    }
+}
 
 if (-not $SkipTests) {
     # One test project at a time (-m:1): all five at once ran a server out of memory (2026-11-22).
@@ -86,12 +112,25 @@ foreach ($p in $portals) {
     Invoke-Native "ng build $($p.Angular)" { npx ng build $p.Angular --configuration production --output-path $out } $frontend
 }
 
+# 2026-12-02: the assemblies carry the Git tree id of backend\ (not the build time), and no Source Link (it names the commit):
+# a commit that does not change backend\ then builds byte-identical files, and Install-ZedIis.ps1 leaves those applications
+# running. Restored once, then each host published without a restore of its own.
+$sourceId = $null
+if (Get-Command git -ErrorAction SilentlyContinue) { $sourceId = "$(& git -C $repo rev-parse --short=12 HEAD:backend 2>$null)".Trim() }
+if (-not $sourceId) { $sourceId = $Version }
+foreach ($h in $hosts) {
+    $proj = Join-Path $backend "src\$($h.Project)"
+    Invoke-Native "dotnet restore $($h.Project)" { dotnet restore $proj --nologo -v q }
+}
 foreach ($h in $hosts) {
     $out = Join-Path $target $h.Folder
     $proj = Join-Path $backend "src\$($h.Project)"
-    Invoke-Native "dotnet publish $($h.Project)" { dotnet publish $proj -c Release -o $out --nologo -p:SourceRevisionId=$Version }
+    Invoke-Native "dotnet publish $($h.Project)" { dotnet publish $proj -c Release -o $out --nologo --no-restore "-p:SourceRevisionId=$sourceId" -p:EnableSourceLink=false -p:EnableSourceControlManagerQueries=false -p:Deterministic=true }
     # Development settings hold local connection strings and dummy keys; a server must never load them.
     Get-ChildItem $out -Filter 'appsettings.Development*.json' | Remove-Item -Force
+    # 2026-12-02: debug symbols of the native libraries (libSkiaSharp.pdb is 92 MB for each of three platforms, in each of the
+    # five hosts: 1.4 of the package's 1.8 GB). Nothing loads them at run time; the package goes over the network now.
+    if (Test-Path (Join-Path $out 'runtimes')) { Get-ChildItem (Join-Path $out 'runtimes') -Recurse -File -Filter '*.pdb' | Remove-Item -Force }
 }
 
 foreach ($p in $portals) {
@@ -112,15 +151,20 @@ Get-ChildItem (Join-Path $repo 'deploy') -File | Where-Object { $_.Extension -eq
     Copy-Item -Destination $deployOut.FullName
 
 $commit = ''
+$fullCommit = ''
 if (Get-Command git -ErrorAction SilentlyContinue) {
     $commit = (& git -C $repo rev-parse --short HEAD 2>$null)
-    if ((& git -C $repo status --porcelain 2>$null)) { $commit += ' (uncommitted changes)' }
+    $fullCommit = "$(& git -C $repo rev-parse HEAD 2>$null)".Trim()
+    if ((& git -C $repo status --porcelain 2>$null)) { $commit += ' (uncommitted changes)'; $fullCommit = '' }
 }
-@(
+$lines = @(
     "ZED portal V4 $Version",
     "Commit: $commit",
     "Built: $((Get-Date).ToString('yyyy-MM-dd HH:mm:ss zzz')) on $env:COMPUTERNAME",
-    "Tests: $(if ($SkipTests) { 'skipped' } else { 'passed' })"
-) | Set-Content -Path (Join-Path $target 'VERSION.txt') -Encoding UTF8
+    "Tests: $(if (-not $SkipTests) { 'passed' } elseif ($TestsNote) { $TestsNote } else { 'skipped' })"
+)
+# The full commit: the server checks a downloaded package against the commit it installs (ZedDeployTools.ps1).
+if ($fullCommit) { $lines += "Source commit: $fullCommit" }
+$lines | Set-Content -Path (Join-Path $target 'VERSION.txt') -Encoding UTF8
 
 Write-Host "Package ready: $target" -ForegroundColor Green

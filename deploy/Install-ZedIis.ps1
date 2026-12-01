@@ -23,6 +23,14 @@
     - creates the key folder and grants the pool identity Modify on it and on every *StorageRoot folder,
     - points the IIS application at the new folder and pool.
 
+  Only changed applications (2026-12-02): an application whose installed folder already holds exactly the package's
+  files (robocopy's view: logs\ and app_offline.htm left out; same size and time stamp, or the same SHA-256), whose app
+  pool has the settings and environment variables this run would set and is running, and whose IIS application points at
+  that folder and pool, is not stopped, copied or restarted: "unchanged, left running". A change to the settings file or
+  to web.config counts as a change. -InstallAll installs every application named in -Apps, as before. -ListChanged only
+  reports, one object per application (ZedApp, Changed, Reason), and changes nothing (Update-ZedFromGit.ps1 uses it to
+  back up only what will be replaced).
+
   Before changing anything it writes <InstallRoot>\rollback-<time>.json with each application's previous
   physical path and app pool. -Rollback <that file> puts them back (the old pools and folders are not touched).
 
@@ -80,6 +88,10 @@ param(
     [Parameter(ParameterSetName = 'Install')][switch]$CreateSite,
     [Parameter(ParameterSetName = 'Install')][switch]$HttpRedirect,
     [Parameter(ParameterSetName = 'Install')][string[]]$AllowedIpRanges = @(),
+    # Install every application of -Apps, also those already installed exactly as in the package.
+    [Parameter(ParameterSetName = 'Install')][switch]$InstallAll,
+    # Report which applications would change (objects ZedApp / Changed / Reason) and stop: nothing is changed.
+    [Parameter(ParameterSetName = 'Install')][switch]$ListChanged,
     [Parameter(Mandatory, ParameterSetName = 'Rollback')][string]$Rollback,
     [string]$SiteName = 'Default Web Site',
     [switch]$Apply
@@ -87,6 +99,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $apphost = 'MACHINE/WEBROOT/APPHOST'
+. (Join-Path $PSScriptRoot 'ZedDeployTools.ps1')
 
 $catalog = [ordered]@{
     Main               = @{ Path = '/';                       Folder = 'main';         Pool = 'ZedV4-Main' }
@@ -269,6 +282,95 @@ function Get-Section([string]$Name) {
     $result
 }
 
+function Get-AppVars([string]$name, $app, [string]$keys, [switch]$Quiet) {
+    # Settings: Common, then Portals or Mobile, then the app's own section; fixed values last.
+    $vars = Get-Section 'Common'
+    foreach ($group in @($(if ($app.System) { 'Mobile' } else { 'Portals' }), $name)) {
+        foreach ($kv in (Get-Section $group).GetEnumerator()) { $vars[$kv.Key] = $kv.Value }
+    }
+    if (-not $vars.Contains('ASPNETCORE_ENVIRONMENT')) { $vars['ASPNETCORE_ENVIRONMENT'] = $EnvironmentName }
+    if ($vars['ASPNETCORE_ENVIRONMENT'] -ne $EnvironmentName) {
+        if (-not $Quiet) { Write-Warning "$name`: the settings say ASPNETCORE_ENVIRONMENT=$($vars['ASPNETCORE_ENVIRONMENT']) but -EnvironmentName is $EnvironmentName; the settings win." }
+    }
+    if (-not $vars.Contains('DataProtection__KeysPath')) { $vars['DataProtection__KeysPath'] = $keys }
+    if ($app.System) { $vars['Mobile__System'] = $app.System }
+    # 2026-11-21: the Consultancy portal shows the consultant app's photos (milestone attendance and site tour) from where the
+    # consultant mobile API writes them: its Mobile__StorageRoot (MobileConsultancy section, else the Mobile section, else the
+    # host's default App_Data\mobile-storage), unless the Consultancy section sets Consultancy__AppStorageRoot itself.
+    if ($name -eq 'Consultancy' -and [string]::IsNullOrWhiteSpace([string]$vars['Consultancy__AppStorageRoot'])) {
+        $mobileRoot = [string](Get-Section 'MobileConsultancy')['Mobile__StorageRoot']
+        if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = [string](Get-Section 'Mobile')['Mobile__StorageRoot'] }
+        if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = Join-Path (Join-Path $InstallRoot 'mobile-consultancy') 'App_Data\mobile-storage' }
+        $vars['Consultancy__AppStorageRoot'] = $mobileRoot
+        if (-not $Quiet) { Write-Host "    Consultancy__AppStorageRoot = $mobileRoot (the consultant mobile API's storage)" }
+    }
+    $empty = @($vars.Keys | Where-Object { [string]::IsNullOrWhiteSpace($vars[$_]) })
+    if ($empty.Count -gt 0 -and -not $Quiet) { Write-Warning "$name settings with no value, left unset (the host stops at startup if it needs them): $($empty -join ', ')" }
+    # IIS refuses an environment variable with an empty value ("String must not be empty"); unset means the same to the hosts.
+    foreach ($k in $empty) { $vars.Remove($k) }
+    return $vars
+}
+
+# What makes an installed application differ from what this run would install, or $null when nothing does (2026-12-02).
+# The IIS parts are read only where IIS is installed; every read that fails counts as a change (the install then runs).
+function Get-AppChange([string]$name, $app, [string]$source, [string]$dest, [string]$keys, $vars) {
+    $why = New-Object System.Collections.Generic.List[string]
+    if ($iis) {
+        try {
+            $pool = $app.Pool
+            if (-not (Test-Path "IIS:\AppPools\$pool")) { $why.Add("app pool $pool does not exist") }
+            else {
+                $p = Get-Item "IIS:\AppPools\$pool"
+                # The enumerations may read as their names or their numbers (Integrated = 0, AlwaysRunning = 1).
+                $poolOk = ([string]$p.managedRuntimeVersion -eq '') -and (@('Integrated', '0') -contains [string]$p.managedPipelineMode) -and
+                    (@('AlwaysRunning', '1') -contains [string]$p.startMode) -and ([TimeSpan]$p.processModel.idleTimeout -eq [TimeSpan]::Zero) -and
+                    ([string]$p.processModel.loadUserProfile -eq 'True')
+                if (-not $poolOk) { $why.Add("app pool $pool settings") }
+                $current = @{}
+                foreach ($e in @(Get-WebConfiguration -PSPath $apphost -Filter "system.applicationHost/applicationPools/add[@name='$pool']/environmentVariables/add")) {
+                    if ($e) { $current[[string]$e.name] = [string]$e.value }
+                }
+                $diff = @($vars.Keys | Where-Object { -not $current.ContainsKey($_) -or $current[$_] -cne [string]$vars[$_] }) +
+                        @($current.Keys | Where-Object { -not $vars.Contains($_) })
+                # Names only: the values are secrets.
+                if ($diff.Count) { $why.Add("settings: $(@($diff | Sort-Object -Unique) -join ', ')") }
+                if ((Get-WebAppPoolState -Name $pool).Value -ne 'Started') { $why.Add("app pool $pool is not running") }
+            }
+            $cur = Get-CurrentApp $app.Path
+            if (-not $cur) { $why.Add("IIS application $($app.Path) does not exist") }
+            elseif ([Environment]::ExpandEnvironmentVariables($cur.PhysicalPath).TrimEnd('\') -ine $dest.TrimEnd('\') -or $cur.ApplicationPool -ne $pool) {
+                $why.Add("IIS application $($app.Path) points at $($cur.PhysicalPath) [$($cur.ApplicationPool)]")
+            }
+        }
+        catch { $why.Add("IIS state not readable ($($_.Exception.Message))") }
+    }
+    $folders = @($keys) + @($vars.Keys | Where-Object { $_ -like '*StorageRoot' -and $vars[$_] } | ForEach-Object { $vars[$_] })
+    foreach ($f in $folders) { if (-not (Test-Path -LiteralPath $f)) { $why.Add("folder $f does not exist") } }
+    $files = Compare-ZedFolder $source $dest
+    if ($files) { $why.Add($files) }
+    if ($why.Count) { return ($why -join '; ') }
+    return $null
+}
+
+# Where an application's package folder and installed folder are.
+function Get-AppPaths([string]$name) {
+    $app = $catalog[$name]
+    $folderName = if ($app.System) { "mobile-$($app.System.ToLowerInvariant())" } else { $app.Folder }
+    @{ Source = (Join-Path $Package $app.Folder); Dest = (Join-Path $InstallRoot $folderName); Keys = (Join-Path $KeysRoot $folderName) }
+}
+
+if ($ListChanged) {
+    foreach ($name in $Apps) {
+        $app = $catalog[$name]
+        $paths = Get-AppPaths $name
+        $vars = Get-AppVars $name $app $paths.Keys -Quiet
+        $why = Get-AppChange $name $app $paths.Source $paths.Dest $paths.Keys $vars
+        if (-not $iis -and -not $why) { $why = $null }
+        [pscustomobject]@{ ZedApp = $name; Changed = [bool]$why; Reason = $(if ($why) { $why } elseif ($iis) { 'unchanged' } else { 'files unchanged (IIS not installed here: app pools not compared)' }) }
+    }
+    return
+}
+
 # ---- site and bindings (new servers: -HostName) ----------------------------------------------------------------
 $createdSite = $false
 $addedBindings = New-Object System.Collections.Generic.List[object]
@@ -401,38 +503,19 @@ foreach ($b in $before) { Write-Host "    now: $($b.Path) -> $($b.PhysicalPath) 
 foreach ($name in $Apps) {
     $app = $catalog[$name]
     Write-Host "$name ($($app.Path))" -ForegroundColor Cyan
-    $source = Join-Path $Package $app.Folder
+    $paths = Get-AppPaths $name
+    $source = $paths.Source; $dest = $paths.Dest; $keys = $paths.Keys
     if (-not (Test-Path $source)) { throw "Package folder $source is missing." }
-    $folderName = if ($app.System) { "mobile-$($app.System.ToLowerInvariant())" } else { $app.Folder }
-    $dest = Join-Path $InstallRoot $folderName
-    $keys = Join-Path $KeysRoot $folderName
     $identity = "IIS AppPool\$($app.Pool)"
 
-    # Settings: Common, then Portals or Mobile, then the app's own section; fixed values last.
-    $vars = Get-Section 'Common'
-    foreach ($group in @($(if ($app.System) { 'Mobile' } else { 'Portals' }), $name)) {
-        foreach ($kv in (Get-Section $group).GetEnumerator()) { $vars[$kv.Key] = $kv.Value }
+    $vars = Get-AppVars $name $app $keys
+
+    # 2026-12-02: an application installed exactly as this run would install it keeps running untouched.
+    if (-not $InstallAll) {
+        $why = Get-AppChange $name $app $source $dest $keys $vars
+        if (-not $why) { Write-Host "    unchanged, left running" -ForegroundColor Green; continue }
+        Write-Host "    changed: $why"
     }
-    if (-not $vars.Contains('ASPNETCORE_ENVIRONMENT')) { $vars['ASPNETCORE_ENVIRONMENT'] = $EnvironmentName }
-    if ($vars['ASPNETCORE_ENVIRONMENT'] -ne $EnvironmentName) {
-        Write-Warning "$name`: the settings say ASPNETCORE_ENVIRONMENT=$($vars['ASPNETCORE_ENVIRONMENT']) but -EnvironmentName is $EnvironmentName; the settings win."
-    }
-    if (-not $vars.Contains('DataProtection__KeysPath')) { $vars['DataProtection__KeysPath'] = $keys }
-    if ($app.System) { $vars['Mobile__System'] = $app.System }
-    # 2026-11-21: the Consultancy portal shows the consultant app's photos (milestone attendance and site tour) from where the
-    # consultant mobile API writes them: its Mobile__StorageRoot (MobileConsultancy section, else the Mobile section, else the
-    # host's default App_Data\mobile-storage), unless the Consultancy section sets Consultancy__AppStorageRoot itself.
-    if ($name -eq 'Consultancy' -and [string]::IsNullOrWhiteSpace([string]$vars['Consultancy__AppStorageRoot'])) {
-        $mobileRoot = [string](Get-Section 'MobileConsultancy')['Mobile__StorageRoot']
-        if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = [string](Get-Section 'Mobile')['Mobile__StorageRoot'] }
-        if ([string]::IsNullOrWhiteSpace($mobileRoot)) { $mobileRoot = Join-Path (Join-Path $InstallRoot 'mobile-consultancy') 'App_Data\mobile-storage' }
-        $vars['Consultancy__AppStorageRoot'] = $mobileRoot
-        Write-Host "    Consultancy__AppStorageRoot = $mobileRoot (the consultant mobile API's storage)"
-    }
-    $empty = @($vars.Keys | Where-Object { [string]::IsNullOrWhiteSpace($vars[$_]) })
-    if ($empty.Count -gt 0) { Write-Warning "$name settings with no value, left unset (the host stops at startup if it needs them): $($empty -join ', ')" }
-    # IIS refuses an environment variable with an empty value ("String must not be empty"); unset means the same to the hosts.
-    foreach ($k in $empty) { $vars.Remove($k) }
 
     # App pool.
     $poolExists = $iis -and (Test-Path "IIS:\AppPools\$($app.Pool)")

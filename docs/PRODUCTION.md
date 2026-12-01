@@ -86,6 +86,59 @@ test settings still there the smoke test fails and the update is rolled back on 
 
 The first is the dry run; the second backs up the files and the databases, runs the migrations, installs and tests.
 
+### The usual deploy (2026-12-02: about 4-6 minutes instead of 20)
+
+**On the development PC, after the full test run passed and the commit is pushed:**
+
+```powershell
+.\deploy\Publish-ZedPackage.ps1
+```
+
+It builds the pushed HEAD in its own clean checkout (`..\zed-packages\_src`, beside the repository), without running the tests
+again (VERSION.txt says they passed before the push), zips it with its SHA-256 and puts both on GitHub as the pre-release
+`pkg-<first 12 characters of the commit>`. The newest 5 `pkg-*` releases stay; older ones and their tags are deleted. It uses
+the GitHub token git already holds (`git credential fill`); the token is never printed or written anywhere. `-NoUpload` only
+builds; `-Rebuild` builds again although a package of that commit is already there.
+
+**On the server, as before:**
+
+```powershell
+git pull
+.\deploy\Deploy-Zed.ps1 -IncludeJobs -SkipTests
+```
+
+What changed inside, with every safety step kept (dry run, DEPLOY, file and database backups, automatic rollback, smoke
+test, verify):
+
+| Step | Before | Now |
+| --- | --- | --- |
+| Package | built on the server: `npm ci`, three `ng build`s, five `dotnet publish` (about 13 min) | the dry run finds release `pkg-<commit>` on GitHub with the server's own git credential, downloads the zip to `E:\Releases\downloads`, checks its SHA-256 and that its VERSION.txt names the commit being installed; the update reuses it. No release, no credential, a download error or a failed check: the reason is printed in yellow and the commit is built on the server as before |
+| Migrations | all 223 steps every time (about 3 min) | only new or changed ones (below); the plan shows `run (...)` or `skipped (unchanged)` against each |
+| Install | all six sites and Zed.Jobs stopped, copied, restarted | only the applications whose files, settings (environment variables from `settings.json`), app pool or IIS application differ; the others print `unchanged, left running`. Only those are backed up and rolled back. The smoke test still checks every site |
+| Server build (fallback) | `npm ci` every time | `npm ci` only when `package-lock.json` or `node_modules` changed (marker `node_modules\.zed-npm-ci.txt`); one restore, then each host published with `--no-restore` |
+
+Switches to get the old behaviour back, one by one (Deploy-Zed.ps1 and Update-ZedFromGit.ps1): `-NoPrebuilt` (build on the
+server), `-RunAllMigrations` (every migration), `-InstallAll` (every application). A package can still be given by hand:
+`.\deploy\Update-ZedFromGit.ps1 -Package E:\Releases\zed-<version>.zip -IncludeMobile -IncludeJobs -Apply` (its `.sha256`
+beside it is checked). A dry run of Update-ZedFromGit.ps1 no longer needs an administrator; `-Apply` still does.
+
+**Changed-only migrations.** After a migration succeeds on a database, the SHA-256 of its file (line endings and BOM ignored)
+is kept on that database as a database-level extended property `V4_MigrationSha256:<file>` (no table). A migration runs when it
+is new to that database, its file changed, its marker objects are missing, or an earlier migration on the same database runs
+in this run (so a re-run older script can never undo a later one); otherwise it is `skipped (unchanged)`. The hashes of the
+migrations about to run are cleared first and written back one by one as each succeeds, so a run that stops half way runs the
+rest next time. The first deploy with this change has no hashes yet: it runs everything once, as before, and keeps them. The
+migrations stay safe to re-run; after a database was changed by hand, use `-RunAllMigrations`. A database restored from a
+backup carries the hashes of its time, so it gets exactly the migrations it lacks.
+
+**Changed-only install.** Install-ZedIis.ps1 compares the package folder with the installed one as robocopy would copy it
+(`logs\` and `app_offline.htm` left out; same size and time stamp, else SHA-256), so a `web.config` change counts. The builds
+are repeatable for that: the assemblies carry the Git tree id of `backend\` instead of the build time, and no Source Link,
+so a commit that does not touch `backend\` builds identical .NET files, and the Angular builds are identical when `frontend\`
+did not change. Zed.Jobs is compared without its kept `appsettings*.json` (a change of the repository's `appsettings.json`
+still counts). The first deploy from a prebuilt package installs everything once (the files built on the server differ).
+`E:\ZedV4\VERSION.txt` records the installed version after each update that passed its smoke test.
+
 ## 3. Mobile apps
 
 The apps' production address is https://zedv3.qci.org.in (`mobile/packages/shared/src/config/environments.ts`).

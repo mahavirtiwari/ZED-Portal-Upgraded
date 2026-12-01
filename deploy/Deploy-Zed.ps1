@@ -9,10 +9,13 @@
     2. Dry run      Update-ZedFromGit.ps1 without -Apply: the installed version, the commit to install and the database
                     plan (migrations not yet applied). Nothing changes.
     3. Confirm      you type DEPLOY to go on (or run with -Yes to skip the question, e.g. in a scheduled run).
-    4. Update       Update-ZedFromGit.ps1 -Apply: builds the commit, backs up the application folders and the three
-                    databases (COPY_ONLY), runs the migrations (Invoke-ZedDatabaseScripts -Apply -SkipFixes), installs the
-                    three portals (and, with -IncludeMobile, the mobile app hosts), runs the smoke test, and puts the
-                    files back by itself when the install or the test fails.
+    4. Update       Update-ZedFromGit.ps1 -Apply: takes the prebuilt package of the commit from GitHub (release
+                    pkg-<commit>, made by Publish-ZedPackage.ps1 on the development PC; the dry run already downloaded
+                    and checked it) or, when there is none, builds the commit here; backs up the application folders that
+                    will be replaced and the three databases (COPY_ONLY), runs the migrations that are new or changed
+                    (Invoke-ZedDatabaseScripts -Apply -SkipFixes), installs the portals (and, with -IncludeMobile, the
+                    mobile app hosts) whose files or settings changed (the others are left running), runs the smoke test
+                    on all of them, and puts the files back by itself when the install or the test fails.
     5. Verify       reads the databases: every migration of this release is there (0073-0123 by their objects and
                     procedure texts), and the three portals answer over HTTPS.
   2026-11-19: migration 0102 (surveillance rounds go by round robin to another agency, never the certifying one; one
@@ -24,6 +27,8 @@
   2026-11-15 release: migrations 0077-0094 (invoice setup, level flows, certified-by-record rule, App Forms validation,
   reports / surveillance certificate / partner API by record, PENDING phase fix, AP state handholding fee by level, NC rounds and days by level, sub-user states and agencies, quality observations, handholding ZED-X dashboard, sector disable, incentive ZED-X and activity, parameter disable, App Forms repeating entries).
   They go together: never 0078-0083 without 0084. Zed.Jobs did not change (no -IncludeJobs needed).
+  2026-12-02: about 4-6 minutes instead of 20: prebuilt package (no build on the server), only new or changed migrations,
+  only changed applications. -NoPrebuilt, -RunAllMigrations and -InstallAll bring back each old behaviour.
   Everything is written to a transcript in <InstallRoot>\logs\deploy-<time>.log.
 
   Run on the server, in an administrator Windows PowerShell 5.1 (or later), from the repository folder.
@@ -40,6 +45,12 @@
   Does not run the backend and frontend test suites on the server before the build. They pass on the development
   machine before every push; on the server (SQL Server and seven applications running) the 27-minute backend run ran
   out of memory on 2026-11-22 and stopped the deploy before anything was installed.
+.PARAMETER NoPrebuilt
+  Builds the commit on the server even when GitHub has its prebuilt package.
+.PARAMETER RunAllMigrations
+  Runs every migration, also those unchanged since they last succeeded on the database.
+.PARAMETER InstallAll
+  Installs every application (and Zed.Jobs with -IncludeJobs), also those that did not change.
 .PARAMETER Yes
   Skips the DEPLOY question.
 .PARAMETER DryRunOnly
@@ -60,6 +71,9 @@ param(
     [switch]$IncludeMobile = $true,
     [switch]$IncludeJobs,
     [switch]$SkipTests,
+    [switch]$NoPrebuilt,
+    [switch]$RunAllMigrations,
+    [switch]$InstallAll,
     [switch]$Yes,
     [switch]$DryRunOnly,
     [string]$InstallRoot = 'E:\ZedV4',
@@ -107,6 +121,9 @@ try {
     if ($IncludeMobile) { $common.IncludeMobile = $true }
     if ($IncludeJobs) { $common.IncludeJobs = $true }
     if ($SkipTests) { $common.SkipTests = $true }
+    if ($NoPrebuilt) { $common.NoPrebuilt = $true }
+    if ($RunAllMigrations) { $common.RunAllMigrations = $true }
+    if ($InstallAll) { $common.InstallAll = $true }
 
     # ---------------------------------------------------------------- 2. Dry run
     Step '2. Dry run (nothing changes)'
@@ -115,15 +132,16 @@ try {
 
     # ---------------------------------------------------------------- 3. Confirm
     Step '3. Confirm'
-    Write-Host '  The update takes the portals offline for a few minutes, backs up the databases, runs the migrations and'
-    Write-Host '  installs the new version. The migrations cannot be undone by the file rollback (the backups can).'
+    Write-Host '  The update backs up the databases, runs the new migrations and installs the applications that changed'
+    Write-Host '  (each is offline for under a minute; the others keep running). The migrations cannot be undone by the'
+    Write-Host '  file rollback (the database backups can).'
     if (-not $Yes) {
         $answer = Read-Host '  Type DEPLOY to go on (anything else stops)'
         if ($answer -cne 'DEPLOY') { Write-Host '  Stopped: nothing was changed.' -ForegroundColor Yellow; return }
     }
 
     # ---------------------------------------------------------------- 4. Update
-    Step '4. Update (build, backup, migrations, install, smoke test)'
+    Step '4. Update (package, backup, migrations, install, smoke test)'
     $updateOk = $true
     $updateError = $null
     $updateStarted = Get-Date

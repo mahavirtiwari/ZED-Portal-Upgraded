@@ -27,6 +27,8 @@ param(
     [string]$Version,
     # Tests are part of a release build; skip them only for a trial package that is not installed anywhere.
     [switch]$SkipTests,
+    # With -SkipTests: where the tests ran instead, for VERSION.txt (Publish-ZedPackage.ps1: on the development PC before the push).
+    [string]$TestsNote,
     [switch]$NoZip
 )
 
@@ -87,7 +89,11 @@ if (Test-Path $package) { throw "$package already exists. Choose another -Versio
 
 # ---------------------------------------------------------------- build
 $publishArgs = @{ Output = $Output; Version = $Version }
-if ($SkipTests) { $publishArgs.SkipTests = $true; Write-Warning 'Tests skipped: do not install this package on staging or production.' }
+if ($SkipTests) {
+    $publishArgs.SkipTests = $true
+    if ($TestsNote) { $publishArgs.TestsNote = $TestsNote; Write-Host "    Tests not run in this build: $TestsNote" }
+    else { Write-Warning 'Tests skipped: do not install this package on staging or production.' }
+}
 & (Join-Path $WorkDir 'deploy\Publish-Zed.ps1') @publishArgs
 if (-not (Test-Path (Join-Path $package 'VERSION.txt'))) { throw "Publish-Zed.ps1 produced no package at $package." }
 foreach ($folder in 'main', 'consultancy', 'surveillance', 'mobile', 'jobs', 'database', 'deploy') {
@@ -98,7 +104,10 @@ Get-Content (Join-Path $package 'VERSION.txt')
 if (-not $NoZip) {
     $zip = "$package.zip"
     Write-Host "==> Zipping $zip" -ForegroundColor Cyan
-    Compress-Archive -Path $package -DestinationPath $zip
+    # ZipFile instead of Compress-Archive (2026-12-02): many times faster on Windows PowerShell 5.1, the same layout
+    # (zed-<Version>\... inside the zip).
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($package, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
     $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
     "$hash  zed-$Version.zip" | Set-Content -Path "$zip.sha256" -Encoding ASCII
     Write-Host "    SHA-256 $hash"

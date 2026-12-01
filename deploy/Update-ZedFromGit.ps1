@@ -34,6 +34,21 @@
                     and the pools restarted (unless -NoAutoRollback). The database changes stay: they are additive and
                     the previous version runs on them.
 
+  Faster updates (2026-12-02):
+    - Prebuilt package. Without -Package (and without -NoPrebuilt) the Checks ask GitHub for release pkg-<first 12
+      characters of the commit to install> (Publish-ZedPackage.ps1 makes it on the development PC after the tests), with
+      the credential git already holds for the repository. When it is there, its zip is downloaded to
+      <ReleasesRoot>\downloads (a dry run downloads it too; the update then reuses it), its SHA-256 is checked, and its
+      VERSION.txt must name that commit; it is then installed as with -Package, and nothing is built here. No release, no
+      credential, a download error or a check that fails: the reason is shown and the commit is built here as before.
+    - Changed applications only. The package is compared with what is installed (Install-ZedIis.ps1 -ListChanged: the
+      files, the app pool settings and environment variables, the IIS application; for Zed.Jobs its files, the kept
+      settings left out). Only the applications that differ are backed up, stopped, copied and restarted; the others are
+      "unchanged, left running". -InstallAll installs all of them, as before. The smoke test still covers every one.
+    - Changed migrations only: Invoke-ZedDatabaseScripts.ps1 skips a migration whose file is unchanged since it last
+      succeeded on that database and whose objects are there. -RunAllMigrations runs every one, as before.
+    - A dry run no longer needs an administrator (it changes nothing); -Apply still does.
+
   -Rollback <backup folder> -Apply puts a backup back by hand (for example the day after an update).
   -Environment Production (default: https://zedv3.qci.org.in, site ZEDV4, the ZEDV4_ databases on .\SQLEXPRESS) or
   Staging (the same, with the test checks) chooses the site, the database prefix, the address and the test options;
@@ -53,6 +68,9 @@
 .EXAMPLE
   .\deploy\Update-ZedFromGit.ps1 -Package E:\Releases\zed-2026.10.24-1700-254cfd6.zip -Apply
   Installs a package built elsewhere (Build-ZedRelease.ps1 on a build PC), without building on the server.
+.EXAMPLE
+  .\deploy\Update-ZedFromGit.ps1 -IncludeMobile -IncludeJobs -NoPrebuilt -InstallAll -RunAllMigrations -Apply
+  As before 2026-12-02: builds on the server, runs every migration and installs every application.
 .EXAMPLE
   .\deploy\Update-ZedFromGit.ps1 -Rollback E:\ZedV4\backups\20261024-1712 -Apply
 .EXAMPLE
@@ -79,6 +97,12 @@ param(
     [Parameter(ParameterSetName = 'Update')][switch]$SkipDatabaseBackup,
     [Parameter(ParameterSetName = 'Update')][switch]$SkipTests,
     [Parameter(ParameterSetName = 'Update')][switch]$NoAutoRollback,
+    # Build on this server even when GitHub has a prebuilt package of the commit (release pkg-<commit>).
+    [Parameter(ParameterSetName = 'Update')][switch]$NoPrebuilt,
+    # Install every application (and Zed.Jobs with -IncludeJobs), also those already installed exactly as in the package.
+    [Parameter(ParameterSetName = 'Update')][switch]$InstallAll,
+    # Run every migration, also those unchanged since they last succeeded on the database.
+    [Parameter(ParameterSetName = 'Update')][switch]$RunAllMigrations,
     [Parameter(ParameterSetName = 'Update')][int]$KeepReleases = 5,
     [Parameter(ParameterSetName = 'Update')][int]$KeepDatabaseBackups = 2,
     [Parameter(Mandatory, ParameterSetName = 'Rollback')][string]$Rollback,
@@ -95,6 +119,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'ZedDeployTools.ps1')
 # No Set-StrictMode here: it would carry over into Install-ZedIis.ps1 and the other scripts this one runs, which are
 # not written for it (Install-ZedIis reads $app.System, absent on the web portals).
 $deployDir = $PSScriptRoot
@@ -146,9 +171,91 @@ function Invoke-DeployScript([string]$Name, [hashtable]$Arguments, [switch]$Exit
 }
 
 function Get-InstalledVersion {
-    $file = Join-Path $InstallRoot 'main\VERSION.txt'
-    if (Test-Path $file) { return (Get-Content $file -TotalCount 1) }
-    return '(no VERSION.txt under main)'
+    # <InstallRoot>\VERSION.txt is written after each update that passed its smoke test (2026-12-02); not inside an
+    # application folder, so it never makes an application look changed.
+    foreach ($file in @((Join-Path $InstallRoot 'VERSION.txt'), (Join-Path $InstallRoot 'main\VERSION.txt'))) {
+        if (Test-Path $file) { return (Get-Content $file -TotalCount 1) }
+    }
+    return '(no VERSION.txt yet)'
+}
+
+# A package folder from -Package: a folder as it is; a .zip (its .sha256 checked when present) unpacked once into
+# <ReleasesRoot>\<zip name> (into a temporary folder first, so a stopped unpack is never taken for a package).
+function Resolve-Package([string]$Path) {
+    if ($Path -notlike '*.zip') { return $Path }
+    $hashFile = "$Path.sha256"
+    if (Test-Path $hashFile) {
+        $expected = ((Get-Content $hashFile -TotalCount 1) -split '\s+')[0]
+        $actual = (Get-FileHash $Path -Algorithm SHA256).Hash
+        if ($expected -ne $actual) { throw "$Path does not match $hashFile." }
+        Write-Ok 'package checksum matches'
+    }
+    $name = [System.IO.Path]::GetFileNameWithoutExtension($Path)
+    $unzipped = Join-Path $ReleasesRoot $name
+    if (-not (Test-Path (Join-Path $unzipped 'VERSION.txt'))) {
+        $temp = Join-Path $ReleasesRoot ".unzip-$name"
+        if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
+        if (Test-Path $unzipped) { Remove-Item $unzipped -Recurse -Force }
+        $watch = [System.Diagnostics.Stopwatch]::StartNew()
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($Path, $temp)
+        $inner = Join-Path $temp $name
+        if (-not (Test-Path (Join-Path $inner 'VERSION.txt'))) { $inner = $temp }
+        if (-not (Test-Path (Join-Path $inner 'VERSION.txt'))) { throw "$Path holds no package (no VERSION.txt)." }
+        Move-Item $inner $unzipped
+        if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
+        # A zip copied from another machine marks its files as from the internet; the scripts in it would not run.
+        Get-ChildItem (Join-Path $unzipped 'deploy') -File -ErrorAction SilentlyContinue | Unblock-File
+        Write-Ok "unpacked to $unzipped ($([int]$watch.Elapsed.TotalSeconds) s)"
+    }
+    return $unzipped
+}
+
+# Which applications (and Zed.Jobs) differ from what is installed: Install-ZedIis.ps1 -ListChanged of the package, and the
+# Zed.Jobs folder compared here. Returns @{ Apps; Jobs }. A package whose Install-ZedIis.ps1 cannot tell gets everything.
+function Get-ChangePlan([string]$PackageDir) {
+    $plan = @{ Apps = @(); Jobs = [bool]$IncludeJobs }
+    $install = Join-Path $PackageDir 'deploy\Install-ZedIis.ps1'
+    if ($InstallAll) {
+        $plan.Apps = @($Apps)
+        Write-Note "every application$(if ($IncludeJobs) { ' and Zed.Jobs' }) (-InstallAll)"
+        return $plan
+    }
+    if (-not (Select-String -Path $install -Pattern 'ListChanged' -SimpleMatch -Quiet)) {
+        $plan.Apps = @($Apps)
+        Write-Note 'the package''s Install-ZedIis.ps1 cannot compare: every application is installed'
+        return $plan
+    }
+    $watch = [System.Diagnostics.Stopwatch]::StartNew()
+    $rows = @(& $install -Package $PackageDir -Settings $Settings -InstallRoot $InstallRoot -Apps $Apps -EnvironmentName $Environment -SiteName $SiteName -ListChanged 3>$null |
+        Where-Object { $_ -and $_.PSObject.Properties['ZedApp'] })
+    $global:LASTEXITCODE = 0
+    foreach ($name in $Apps) {
+        $row = $rows | Where-Object { $_.ZedApp -eq $name } | Select-Object -First 1
+        if (-not $row -or $row.Changed) { $plan.Apps += $name; Write-Note ("{0,-19} install: {1}" -f $name, $(if ($row) { $row.Reason } else { 'not compared' })) }
+        else { Write-Note ("{0,-19} unchanged, left running ({1})" -f $name, $row.Reason) }
+    }
+    if ($IncludeJobs) {
+        $jobsPackage = Join-Path $PackageDir 'jobs'
+        $why = @()
+        $svc = Get-Service $JobsService -ErrorAction SilentlyContinue
+        if (-not $svc) { $why += "service $JobsService is missing" } elseif ($svc.Status -ne 'Running') { $why += "service $JobsService is $($svc.Status)" }
+        if (Test-Path (Join-Path $JobsDir 'appsettings.json')) {
+            # The server's appsettings*.json are kept by the install (step 6): left out here too.
+            $files = Compare-ZedFolder $jobsPackage $JobsDir @('logs') @('app_offline.htm', 'appsettings.json', 'appsettings.*.json')
+            if ($files) { $why += $files }
+            $pkgSettings = Join-Path $jobsPackage 'appsettings.json'; $srvCopy = Join-Path $JobsDir 'appsettings.package.json'
+            if (-not (Test-Path $srvCopy) -or (Get-FileHash $pkgSettings).Hash -ne (Get-FileHash $srvCopy).Hash) { $why += "the repository's appsettings.json changed" }
+        }
+        else {
+            $files = Compare-ZedFolder $jobsPackage $JobsDir
+            if ($files) { $why += $files }
+        }
+        $plan.Jobs = [bool]$why.Count
+        if ($plan.Jobs) { Write-Note ("{0,-19} install: {1}" -f 'Zed.Jobs', ($why -join '; ')) } else { Write-Note ("{0,-19} unchanged, left running" -f 'Zed.Jobs') }
+    }
+    Write-Note "(compared in $([int]$watch.Elapsed.TotalSeconds) s)"
+    return $plan
 }
 
 # Stops each pool, waits until it has stopped (IIS refuses a start while it is still stopping), starts it. A pool that
@@ -341,7 +448,8 @@ function Backup-Databases([string]$Folder) {
 }
 
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this in an administrator PowerShell.' }
+# 2026-12-02: only -Apply needs an administrator; a dry run changes nothing (on the server it still needs one to read IIS).
+if ($Apply -and -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Run this in an administrator PowerShell.' }
 New-Item -ItemType Directory -Force -Path (Join-Path $InstallRoot 'logs') | Out-Null
 $log = Join-Path $InstallRoot "logs\update-$timestamp.log"
 Start-Transcript -Path $log | Out-Null
@@ -372,26 +480,57 @@ try {
     elseif ($SkipDatabaseBackup -and -not $SkipMigrations) {
         Write-Host '   No database backup (-SkipDatabaseBackup): the file rollback cannot undo the migrations.' -ForegroundColor Yellow
     }
-    if (-not $Package) {
-        foreach ($tool in 'git', 'dotnet', 'node', 'npm') {
-            if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not installed: install it, or build elsewhere and use -Package." }
-        }
-    }
     $drive = Get-PSDrive -Name ([System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($InstallRoot)).Substring(0, 1))
     $freeGb = [math]::Round($drive.Free / 1GB, 1)
     if ($freeGb -lt 5) { throw "Only $freeGb GB free on $($drive.Name):. A build, a backup and a package need about 5 GB." }
     Write-Ok "$freeGb GB free on $($drive.Name):"
     Write-Ok "installed now: $(Get-InstalledVersion)"
     Write-Ok "applications: $($Apps -join ', ')$(if ($IncludeJobs) { ', Zed.Jobs' })"
+    $prebuilt = $null
     if (-not $Package) {
         $previous = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         $remote = @(& git ls-remote $RepoUrl $Ref "refs/heads/$Ref" "refs/tags/$Ref" 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^[0-9a-f]{40}\s' })
+        $commit = $null
+        if ($remote.Count) { $commit = $remote[0].Substring(0, 40); Write-Ok "$Ref is $($commit.Substring(0, 12)) on $RepoUrl" }
+        else {
+            Write-Note "$Ref is not a branch or tag on $RepoUrl; it is taken as a commit."
+            $c = & git -C (Split-Path -Parent $PSScriptRoot) rev-parse --verify --quiet "$Ref^{commit}" 2>$null
+            if ($LASTEXITCODE -eq 0 -and "$c" -match '^[0-9a-f]{40}$') { $commit = "$c" }
+        }
         $ErrorActionPreference = $previous
-        if ($remote.Count) { Write-Ok "$Ref is $($remote[0].Substring(0, 12)) on $RepoUrl" }
-        else { Write-Note "$Ref is not a branch or tag on $RepoUrl; it is taken as a commit." }
+        $global:LASTEXITCODE = 0
+
+        # 2026-12-02: a package built on the development PC after the tests (Publish-ZedPackage.ps1), from GitHub.
+        if ($NoPrebuilt) { Write-Note 'prebuilt package not looked for (-NoPrebuilt): the commit is built here.' }
+        elseif (-not $commit) { Write-Host "   Prebuilt package not looked for: the full commit of '$Ref' is not known here. Building it here instead." -ForegroundColor Yellow }
+        else {
+            $watch = [System.Diagnostics.Stopwatch]::StartNew()
+            try {
+                $prebuilt = Get-ZedPrebuiltPackage $RepoUrl $commit (Join-Path $ReleasesRoot 'downloads')
+                $Package = $prebuilt.Zip
+                Write-Ok ("prebuilt package from GitHub release {0}: {1} ({2} MB; SHA-256 and commit checked; {3} in {4} s)" -f
+                    $prebuilt.Tag, $prebuilt.Version, $prebuilt.SizeMb, $(if ($prebuilt.Reused) { 'already downloaded' } else { 'downloaded' }), [int]$watch.Elapsed.TotalSeconds)
+            }
+            catch {
+                Write-Host "   Prebuilt package not used: $($_.Exception.Message)" -ForegroundColor Yellow
+                Write-Host '   Building the commit on this server instead, as before (about 13 minutes).' -ForegroundColor Yellow
+            }
+        }
+    }
+    if (-not $Package) {
+        foreach ($tool in 'git', 'dotnet', 'node', 'npm') {
+            if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not installed: install it, or build elsewhere and use -Package." }
+        }
     }
 
     if (-not $Apply) {
+        if ($Package) {
+            Write-Step 'Applications (compared with what is installed)'
+            $dryPackage = Resolve-Package $Package
+            Write-Ok "package $dryPackage ($(Get-Content (Join-Path $dryPackage 'VERSION.txt') -TotalCount 1))"
+            Get-ChangePlan $dryPackage | Out-Null
+        }
+        else { Write-Step 'Applications: compared with what is installed after the build (the apply run builds first)' }
         if (-not $SkipMigrations) {
             Write-Step 'Database plan (dry run of Invoke-ZedDatabaseScripts.ps1)'
             $db = @{ Server = $SqlServer; SkipFixes = $true }
@@ -399,30 +538,18 @@ try {
             if ($preset.Trust) { $db.TrustServerCertificate = $true }
             if ($DatabasePrefix) { $db.DatabasePrefix = $DatabasePrefix }
             if ($IncludeMailOutbox) { $db.IncludeMailOutbox = $true }
+            if ($RunAllMigrations) { $db.RunAll = $true }
             Invoke-DeployScript 'Invoke-ZedDatabaseScripts.ps1' $db -ExitCode
         }
-        Write-Step 'Dry run: nothing was built, copied or changed. Add -Apply to update.'
+        $what = if ($prebuilt) { ' (the prebuilt package was only downloaded and unpacked)' } else { '' }
+        Write-Step ('Dry run: nothing was built, installed or changed' + $what + '. Add -Apply to update.')
         return
     }
 
-    # 2. Build, or take the given package
+    # 2. Build, or take the given (or prebuilt) package
     if ($Package) {
-        if ($Package -like '*.zip') {
-            $hashFile = "$Package.sha256"
-            if (Test-Path $hashFile) {
-                $expected = ((Get-Content $hashFile -TotalCount 1) -split '\s+')[0]
-                $actual = (Get-FileHash $Package -Algorithm SHA256).Hash
-                if ($expected -ne $actual) { throw "$Package does not match $hashFile." }
-                Write-Ok 'package checksum matches'
-            }
-            $unzipped = Join-Path $ReleasesRoot ([System.IO.Path]::GetFileNameWithoutExtension($Package))
-            if (-not (Test-Path (Join-Path $unzipped 'VERSION.txt'))) {
-                Expand-Archive $Package -DestinationPath $ReleasesRoot -Force
-                # A downloaded zip marks its files as from the internet; the scripts in it would not run.
-                Get-ChildItem $unzipped -Recurse -File | Unblock-File
-            }
-            $Package = $unzipped
-        }
+        Write-Step $(if ($prebuilt) { "Package from GitHub release $($prebuilt.Tag) (nothing is built here)" } else { "Package $Package" })
+        $Package = Resolve-Package $Package
     }
     else {
         Write-Step "Build $Ref"
@@ -438,18 +565,25 @@ try {
     # The package's own deploy scripts install it (they match its applications and migrations).
     $deployDir = Join-Path $Package 'deploy'
 
+    # 2b. What differs from what is installed (2026-12-02): only that is backed up, stopped, copied and restarted.
+    Write-Step 'Applications (compared with what is installed)'
+    $changePlan = Get-ChangePlan $Package
+    $installApps = @($changePlan.Apps)
+    $installJobs = [bool]$changePlan.Jobs
+
     # 3. Backup
     $backup = Join-Path $InstallRoot "backups\$timestamp"
     Write-Step "Backup to $backup"
     $backedUp = @()
-    foreach ($name in $Apps) {
+    foreach ($name in $installApps) {
         $source = Join-Path $InstallRoot $catalog[$name].Folder
         if (Test-Path $source) { Copy-Folder $source (Join-Path $backup $catalog[$name].Folder); $backedUp += $name; Write-Ok $name }
         else { Write-Note "$name is not installed yet: nothing to back up." }
     }
     $jobsBackedUp = $false
-    if ($IncludeJobs -and (Test-Path $JobsDir)) { Copy-Folder $JobsDir (Join-Path $backup 'ZedJobs'); $jobsBackedUp = $true; Write-Ok 'Zed.Jobs' }
-    $savedPools = @(Save-Environment $Apps (Join-Path $backup $EnvironmentFile))
+    if ($installJobs -and (Test-Path $JobsDir)) { Copy-Folder $JobsDir (Join-Path $backup 'ZedJobs'); $jobsBackedUp = $true; Write-Ok 'Zed.Jobs' }
+    if (-not $installApps.Count -and -not $installJobs) { Write-Note 'no application changed: no application files to back up.' }
+    $savedPools = @(Save-Environment $installApps (Join-Path $backup $EnvironmentFile))
     Write-Ok "environment settings of $(if ($savedPools.Count) { $savedPools -join ', ' } else { 'no app pool yet' })$(if ($jobsBackedUp) { " and $JobsService" }) (encrypted, administrators only)"
     $manifest = [pscustomobject]@{ Version = (Get-InstalledVersion); Taken = (Get-Date -Format s); Apps = $backedUp; Jobs = $jobsBackedUp; Replacing = $newVersion; Databases = @() }
     $manifest | ConvertTo-Json | Set-Content (Join-Path $backup 'backup.json') -Encoding UTF8
@@ -475,20 +609,29 @@ try {
         if ($preset.Trust) { $db.TrustServerCertificate = $true }
         if ($DatabasePrefix) { $db.DatabasePrefix = $DatabasePrefix }
         if ($IncludeMailOutbox) { $db.IncludeMailOutbox = $true }
+        if ($RunAllMigrations) { $db.RunAll = $true }
         Invoke-DeployScript 'Invoke-ZedDatabaseScripts.ps1' $db -ExitCode
     }
 
     # 5. Install, 6. Jobs, 7. Test; the files go back when one of them fails.
     $installed = $false
     try {
-        Write-Step "Install $($Apps -join ', ') into site '$SiteName'"
-        Invoke-DeployScript 'Install-ZedIis.ps1' @{
-            Package = $Package; Settings = $Settings; InstallRoot = $InstallRoot; Apps = $Apps
-            EnvironmentName = $Environment; SiteName = $SiteName; Apply = $true
+        if ($installApps.Count) {
+            $left = @($Apps | Where-Object { $installApps -notcontains $_ })
+            Write-Step "Install $($installApps -join ', ') into site '$SiteName'$(if ($left.Count) { " (unchanged, left running: $($left -join ', '))" })"
+            $iisArgs = @{
+                Package = $Package; Settings = $Settings; InstallRoot = $InstallRoot; Apps = $installApps
+                EnvironmentName = $Environment; SiteName = $SiteName; Apply = $true
+            }
+            # The comparison above decided what to install; a package whose Install-ZedIis.ps1 compares would do it again.
+            if (Select-String -Path (Join-Path $deployDir 'Install-ZedIis.ps1') -Pattern 'InstallAll' -SimpleMatch -Quiet) { $iisArgs.InstallAll = $true }
+            Invoke-DeployScript 'Install-ZedIis.ps1' $iisArgs
         }
+        else { Write-Step "Install: no application changed; all left running ($($Apps -join ', '))" }
         $installed = $true
 
-        if ($IncludeJobs) {
+        if ($IncludeJobs -and -not $installJobs) { Write-Step 'Zed.Jobs unchanged, left running' }
+        if ($installJobs) {
             Write-Step "Zed.Jobs in $JobsDir"
             if (-not (Get-Service $JobsService -ErrorAction SilentlyContinue)) { throw "Service $JobsService is missing: install it first (docs/JOBS.md)." }
             Stop-Service $JobsService
@@ -514,6 +657,7 @@ try {
         if ($preset.NoIndex) { $test.ExpectNoIndex = $true }
         Invoke-DeployScript 'Test-ZedDeployment.ps1' $test -ExitCode
         Write-Ok "$newVersion is installed and answers."
+        Copy-Item (Join-Path $Package 'VERSION.txt') (Join-Path $InstallRoot 'VERSION.txt') -Force
     }
     catch {
         $failure = $_
@@ -547,6 +691,12 @@ try {
             Where-Object { $_.FullName -ne $Package -and -not $PSScriptRoot.StartsWith($_.FullName, [StringComparison]::OrdinalIgnoreCase) } |
             Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepReleases |
             ForEach-Object { Remove-Item $_.FullName -Recurse -Force; Write-Note "removed old $($_.FullName)" }
+    }
+    # Downloaded prebuilt packages (zip and .sha256): the newest -KeepReleases stay.
+    $downloads = Join-Path $ReleasesRoot 'downloads'
+    if (Test-Path $downloads) {
+        Get-ChildItem $downloads -File -Filter 'zed-*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepReleases |
+            ForEach-Object { Remove-Item $_.FullName, "$($_.FullName).sha256" -Force -ErrorAction SilentlyContinue; Write-Note "removed old $($_.FullName)" }
     }
     # Database backups are large: those in the backup folders (the default place) stay for the newest -KeepDatabaseBackups
     # updates only. A -DatabaseBackupDir elsewhere is the DBA's to tidy.

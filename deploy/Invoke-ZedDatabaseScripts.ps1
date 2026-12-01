@@ -15,6 +15,14 @@
            0041 all three (ZED_CONSULTANT first) | 0042 ZEDCS_V2_LIVE | 0043 ZEDCS_V2_LIVE, ZED_SURVEILLANCE |
            0044 ZED_CONSULTANT | 0045 ZEDCS_V2_LIVE, ZED_SURVEILLANCE | 0046 ZEDCS_V2_LIVE | 0047 all three | 0048 ZEDCS_V2_LIVE | 0049 ZEDCS_V2_LIVE (once) | 0050 ZEDCS_V2_LIVE | 0051 ZEDCS_V2_LIVE | 0052 ZED_CONSULTANT, ZED_SURVEILLANCE (after 0051) | 0053 ZEDCS_V2_LIVE | 0054 ZEDCS_V2_LIVE (after 0051) | 0055 all three | 0056 ZEDCS_V2_LIVE, ZED_SURVEILLANCE | 0057 all three | 0058 all three | 0059 all three | 0060 ZEDCS_V2_LIVE | 0061 all three | 0062 ZEDCS_V2_LIVE | 0063 ZEDCS_V2_LIVE (after 0031, 0060) | 0064 all three (after 0015) | 0065 ZEDCS_V2_LIVE (after 0063) | 0066 ZED_SURVEILLANCE (after 0065) | 0067 ZEDCS_V2_LIVE | 0068 all three | 0069 ZED_SURVEILLANCE (after 0068) | 0070 all three (after 0041) | 0071 all three (after 0034, 0039) | 0072 ZEDCS_V2_LIVE, ZED_SURVEILLANCE (after 0028) | 0073 ZEDCS_V2_LIVE | 0074 ZEDCS_V2_LIVE (after 0072) | 0075 ZED_SURVEILLANCE (after 0072) | 0076 ZED_SURVEILLANCE | 0077 all three (after 0051, 0052, 0055) | 0078 ZEDCS_V2_LIVE, ZED_SURVEILLANCE (after 0065, 0072, 0074) | 0079 ZEDCS_V2_LIVE, ZED_SURVEILLANCE (after 0078) | 0080 all three (after 0017, 0030, 0078) | 0081 ZEDCS_V2_LIVE (after 0079) | 0082 ZED_SURVEILLANCE (after 0038, 0079) | 0083 ZEDCS_V2_LIVE (after 0047, 0079) | 0084 ZEDCS_V2_LIVE, ZED_SURVEILLANCE (after 0079, 0081-0083) | 0085 ZEDCS_V2_LIVE (after 0045) | 0086 ZEDCS_V2_LIVE, ZED_SURVEILLANCE (after 0078, 0080) | 0087 all three (after 0012) | 0088 all three | 0089 ZED_CONSULTANT (after 0020) | 0090 all three (after 0025) | 0091 ZEDCS_V2_LIVE | 0092 ZEDCS_V2_LIVE (after 0065) | 0093 ZED_SURVEILLANCE (after 0033) | 0094 all three (after 0017) | 0095 ZEDCS_V2_LIVE, ZED_CONSULTANT (after 0044) | 0096 all three (after 0088) | 0097 ZEDCS_V2_LIVE | 0098 all three | 0099 all three (after 0001) | 0100 ZEDCS_V2_LIVE, ZED_CONSULTANT (after 0098) | 0101 all three (after 0086) | 0102 ZED_SURVEILLANCE (after 0028, 0082) | 0103 ZEDCS_V2_LIVE, ZED_SURVEILLANCE | 0104 ZEDCS_V2_LIVE (after 0079) | 0105 ZEDCS_V2_LIVE (after 0026, 0062) | 0106 ZEDCS_V2_LIVE (after 0105) | 0107 ZEDCS_V2_LIVE (after 0106) | 0108 ZEDCS_V2_LIVE (after 0078, 0086) | 0109 all three (after 0061) | 0110 ZED_CONSULTANT (after 0089) | 0111 ZED_CONSULTANT | 0112 all three (ZED_CONSULTANT first) | 0113 all three (ZED_CONSULTANT first) | 0114 ZEDCS_V2_LIVE (after 0012, 0058) | 0115 all three (after 0087) | 0116 ZEDCS_V2_LIVE (after 0086, 0098) | 0117 ZEDCS_V2_LIVE (after 0078, 0116) | 0118 ZEDCS_V2_LIVE (after 0098) | 0119 ZEDCS_V2_LIVE | 0120 ZEDCS_V2_LIVE | 0121 ZEDCS_V2_LIVE, ZED_SURVEILLANCE | 0122 ZED_CONSULTANT | 0123 ZED_CONSULTANT
          The run stops at the first migration that fails.
+         Changed-only (2026-12-02): after a migration succeeds on a database, the SHA-256 of its file (line endings and
+         BOM ignored) is kept on that database as an extended property V4_MigrationSha256:<file> (database level, no table).
+         A later run skips a migration whose markers are all present and whose file is unchanged ("skipped (unchanged)").
+         It runs when it is new to that database (no hash yet: the first run after this change runs everything once, as
+         before), when its file changed, when its markers are missing, or when an earlier migration on the same database
+         runs in this run (the order of the migrations is kept: a re-run earlier script may replace what a later one did).
+         The hashes of the migrations about to run are cleared first and written again after each one succeeds, so a run
+         that stops half way runs the rest next time. -RunAll runs every migration, as before.
       2. Fix scripts (database\fixes\<db>\*.sql), each in PREVIEW, which changes nothing. For every procedure a fix
          touches, the runner saves the live definition (live\<proc>.sql: the undo) and, where the script prints it,
          the new definition (new\<proc>.sql), so the DBA can diff them. Scripts without a full-definition printout
@@ -54,6 +62,9 @@
     Allows main/02_sp_get_user_details_master_passwords in -ApplyFixes.
 .PARAMETER SkipMigrations
     Do not run migrations (for example to preview the fixes again).
+.PARAMETER RunAll
+    Run every migration even when its file is unchanged since it last succeeded on that database (the behaviour before
+    2026-12-02). The migrations are safe to re-run; use it when a database may have been changed by hand.
 .PARAMETER SkipFixes
     Do not run the fix scripts.
 .PARAMETER LogDir
@@ -85,6 +96,7 @@ param(
     [string[]]$ApplyFixes = @(),
     [switch]$AtCutover,
     [switch]$SkipMigrations,
+    [switch]$RunAll,
     [switch]$SkipFixes,
     [string]$LogDir = '',
     [string]$DatabasePrefix = ''
@@ -385,8 +397,9 @@ function Get-Markers($migration, [string]$db) {
     if ($migration.ContainsKey('DbMarkers') -and $migration.DbMarkers.ContainsKey($db)) { return $migration.DbMarkers[$db] }
     return $migration.Markers
 }
-function Get-MarkerState([string]$db, [string[]]$markers) {
-    $tests = foreach ($m in $markers) {
+# The SQL test of one marker: 1 when the object is there, else 0.
+function Get-MarkerTests([string[]]$markers) {
+    foreach ($m in $markers) {
         $kind, $name = $m.Split(':', 2)
         if ($kind -eq 'I') { $parts = $name.Split('.'); "CASE WHEN EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'$($parts[2])' AND object_id = OBJECT_ID(N'$($parts[0]).$($parts[1])')) THEN 1 ELSE 0 END" }
         # COL:schema.table.column - a column added to an existing (legacy) table.
@@ -399,17 +412,103 @@ function Get-MarkerState([string]$db, [string[]]$markers) {
         elseif ($kind -eq 'DEF') { $parts = $name.Split(':', 2); "CASE WHEN OBJECT_DEFINITION(OBJECT_ID(N'$($parts[0])')) LIKE N'%$($parts[1].Replace("'", "''"))%' THEN 1 ELSE 0 END" }
         else { "CASE WHEN OBJECT_ID(N'$name', N'$kind') IS NULL THEN 0 ELSE 1 END" }
     }
-    $found = [int](Get-Rows $db ("SELECT " + ($tests -join ' + ')))[0]
-    if ($found -eq $markers.Count) { return 'applied' } elseif ($found -eq 0) { return 'not applied' } else { return "partial ($found of $($markers.Count) objects)" }
+}
+function Format-MarkerState([int]$found, [int]$count) {
+    if ($found -eq $count) { return 'applied' } elseif ($found -eq 0) { return 'not applied' } else { return "partial ($found of $count objects)" }
+}
+function Get-MarkerState([string]$db, [string[]]$markers) {
+    $found = [int](Get-Rows $db ("SELECT " + (@(Get-MarkerTests $markers) -join ' + ')))[0]
+    return (Format-MarkerState $found $markers.Count)
+}
+# A query too long for the command line (sqlcmd -Q), run from a file.
+function Get-RowsFromFile([string]$db, [string]$query) {
+    $sql = [System.IO.Path]::GetTempFileName(); $tmp = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($sql, "SET NOCOUNT ON;`r`n$query", (New-Object System.Text.UTF8Encoding($true)))
+        $code = Invoke-Sqlcmd2 $db @('-h', '-1', '-W', '-s', '|', '-i', $sql) $tmp
+        $lines = @(Get-Content -LiteralPath $tmp -Encoding UTF8 | Where-Object { $_ -ne '' })
+        if ($code -ne 0) { throw ("Query on $db failed: " + ($lines -join ' ')) }
+        return ,$lines
+    } finally { Remove-Item -LiteralPath $sql, $tmp -ErrorAction SilentlyContinue }
+}
+# Every migration's marker state on one database in one query (2026-12-02: one sqlcmd per database instead of one per
+# migration). $items: @{ Key; Markers }. Returns key -> state.
+function Get-MarkerStates([string]$db, $items) {
+    $result = @{}
+    if (-not @($items).Count) { return $result }
+    $selects = foreach ($i in $items) { "SELECT N'$($i.Key)|' + CAST((" + (@(Get-MarkerTests $i.Markers) -join ' + ') + ") AS nvarchar(10))" }
+    foreach ($l in (Get-RowsFromFile $db ($selects -join "`r`nUNION ALL ") )) {
+        $k, $v = $l.Split('|', 2)
+        $item = $items | Where-Object { $_.Key -eq $k } | Select-Object -First 1
+        if ($item) { $result[$k] = Format-MarkerState ([int]$v) @($item.Markers).Count }
+    }
+    foreach ($i in $items) { if (-not $result.ContainsKey($i.Key)) { throw "No marker state for $($i.Key) on $db." } }
+    return $result
+}
+
+# ---------------------------------------------------------------- migration hashes (2026-12-02)
+$HashPrefix = 'V4_MigrationSha256:'
+# SHA-256 of a migration file with its BOM and line endings ignored (a checkout with CRLF and one with LF agree).
+function Get-MigrationHash([string]$path) {
+    $text = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))) -replace '-', '').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+}
+# file -> hash, as kept on the database (database-level extended properties V4_MigrationSha256:<file>).
+function Get-StoredHashes([string]$db) {
+    $result = @{}
+    foreach ($l in (Get-Rows $db "SELECT SUBSTRING(name, $($HashPrefix.Length + 1), 128) + N'|' + CAST(value AS nvarchar(100)) FROM sys.extended_properties WHERE class = 0 AND name LIKE N'V4[_]MigrationSha256:%'")) {
+        $k, $v = $l.Split('|', 2); $result[$k] = $v
+    }
+    return $result
+}
+function Get-HashSql([string]$file, [string]$hash) {
+    $n = ($HashPrefix + $file).Replace("'", "''")
+    if ($hash) { "IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 0 AND name = N'$n') EXEC sys.sp_updateextendedproperty @name = N'$n', @value = N'$hash'; ELSE EXEC sys.sp_addextendedproperty @name = N'$n', @value = N'$hash';" }
+    else { "IF EXISTS (SELECT 1 FROM sys.extended_properties WHERE class = 0 AND name = N'$n') EXEC sys.sp_dropextendedproperty @name = N'$n';" }
+}
+function Invoke-HashSql([string]$db, [string[]]$statements) {
+    if (-not $statements.Count) { return }
+    $sql = [System.IO.Path]::GetTempFileName(); $tmp = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($sql, "SET NOCOUNT ON;`r`n" + ($statements -join "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+        $code = Invoke-Sqlcmd2 $db @('-i', $sql) $tmp
+        if ($code -ne 0) { throw ("Writing the migration hashes on $db failed: " + ((Get-Content -LiteralPath $tmp -Encoding UTF8) -join ' ')) }
+    } finally { Remove-Item -LiteralPath $sql, $tmp -ErrorAction SilentlyContinue }
 }
 $plan = New-Object System.Collections.Generic.List[object]
+$hashes = @{}
 if (-not $SkipMigrations) {
+    # Marker states and stored hashes: one query each per database.
+    $states = @{}; $stored = @{}
+    foreach ($db in $Zed) {
+        $items = @(foreach ($m in $Migrations) { if ($m.Dbs -contains $db) { @{ Key = $m.File; Markers = @(Get-Markers $m $db) } } })
+        if ($db -in $MailOutbox.Dbs) { $items += @{ Key = $MailOutbox.File; Markers = $MailOutbox.Markers } }
+        $states[$db] = Get-MarkerStates $db $items
+        $stored[$db] = Get-StoredHashes $db
+    }
+    $ranEarlier = @{}
     foreach ($m in $Migrations) {
+        $path = Join-Path $dbDir "migrations\$($m.File)"
         if ($m.ContainsKey('Optional') -and -not $IncludeDistributedCache) {
-            foreach ($db in $m.Dbs) { $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $m.File; Db = $db; Mode = 'skipped (needs -IncludeDistributedCache)'; State = (Get-MarkerState $db (Get-Markers $m $db)); Path = $null }) }
+            foreach ($db in $m.Dbs) { $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $m.File; Db = $db; Mode = 'skipped (needs -IncludeDistributedCache)'; State = $states[$db][$m.File]; Path = $null }) }
             continue
         }
-        foreach ($db in $m.Dbs) { $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $m.File; Db = $db; Mode = 'run'; State = (Get-MarkerState $db (Get-Markers $m $db)); Path = (Join-Path $dbDir "migrations\$($m.File)") }) }
+        $hashes[$m.File] = Get-MigrationHash $path
+        foreach ($db in $m.Dbs) {
+            $state = $states[$db][$m.File]
+            $old = $stored[$db][$m.File]
+            $mode = if ($RunAll) { 'run (-RunAll)' }
+                elseif (-not $stored[$db].Count) { 'run (no hashes kept yet)' }
+                elseif (-not $old) { 'run (new)' }
+                elseif ($old -ne $hashes[$m.File]) { 'run (file changed)' }
+                elseif ($state -ne 'applied') { 'run (markers missing)' }
+                elseif ($ranEarlier[$db]) { 'run (after an earlier one here)' }
+                else { 'skipped (unchanged)' }
+            if ($mode -like 'run*') { $ranEarlier[$db] = $true }
+            $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $m.File; Db = $db; Mode = $mode; State = $state; Path = $(if ($mode -like 'run*') { $path } else { $null }) })
+        }
     }
 }
 if (-not $SkipFixes) {
@@ -423,12 +522,17 @@ if (-not $SkipFixes) {
 if (-not $SkipMigrations) {
     foreach ($db in $MailOutbox.Dbs) {
         $mode = if ($IncludeMailOutbox) { 'run (with starting Zed.Jobs and switching the Agent jobs off)' } else { 'skipped (needs -IncludeMailOutbox)' }
-        $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $MailOutbox.File; Db = $db; Mode = $mode; State = (Get-MarkerState $db $MailOutbox.Markers); Path = $(if ($IncludeMailOutbox) { Join-Path $dbDir "migrations\$($MailOutbox.File)" } else { $null }) })
+        $plan.Add([pscustomobject]@{ Kind = 'migration'; Name = $MailOutbox.File; Db = $db; Mode = $mode; State = $states[$db][$MailOutbox.File]; Path = $(if ($IncludeMailOutbox) { Join-Path $dbDir "migrations\$($MailOutbox.File)" } else { $null }) })
     }
 }
 
 Write-Line '' ; Write-Line 'Plan' 'Cyan'
-foreach ($p in $plan) { Write-Line ("  {0,-9} {1,-52} {2,-17} {3,-28} {4}" -f $p.Kind, $p.Name, (Phys $p.Db), $p.Mode, $p.State) }
+foreach ($p in $plan) { Write-Line ("  {0,-9} {1,-52} {2,-17} {3,-31} {4}" -f $p.Kind, $p.Name, (Phys $p.Db), $p.Mode, $p.State) }
+$migrationSteps = @($plan | Where-Object { $_.Kind -eq 'migration' -and $_.Name -ne $MailOutbox.File -and $_.Mode -notlike '*IncludeDistributedCache*' })
+if ($migrationSteps.Count) {
+    $toRun = @($migrationSteps | Where-Object { $_.Mode -like 'run*' }).Count
+    Write-Line ("  Migrations: {0} to run, {1} skipped (unchanged since they last succeeded here){2}" -f $toRun, ($migrationSteps.Count - $toRun), $(if ($RunAll) { ' (-RunAll)' } else { '' })) 'Cyan'
+}
 if ($IncludeMailOutbox) { Write-Line '  NOTE: 0003 changes every procedure that mails: from now on their mail waits in dbo.V4MailOutbox for Zed.Jobs. Start Zed.Jobs and switch the old Agent jobs off in the same step.' 'Yellow' }
 if (-not $Apply) {
     Write-Line ''; Write-Line 'DRY RUN: nothing was executed. Add -Apply to run the plan.' 'Green'
@@ -471,9 +575,19 @@ function Split-NewDefinitions([string[]]$lines, [string]$folder) {
 }
 
 Write-Line ''; Write-Line 'Running' 'Cyan'
+# The hashes of the migrations about to run are cleared first: a run that stops half way leaves them without a hash, so the
+# next run runs them (and the ones after them) again. Each is written back when its migration succeeds.
+foreach ($db in $Zed) {
+    $clear = @($plan | Where-Object { $_.Kind -eq 'migration' -and $_.Db -eq $db -and $_.Mode -like 'run*' -and $hashes.ContainsKey($_.Name) } | ForEach-Object { Get-HashSql $_.Name $null })
+    Invoke-HashSql $db $clear
+}
 $stopMigrations = $false
+$skippedUnchanged = 0
 foreach ($p in $plan) {
-    if ($p.Kind -eq 'migration' -and $p.Mode -like 'skipped*') { $results.Add([pscustomobject]@{ Step = $p.Name; Db = $p.Db; Mode = 'skipped'; Status = 'skipped'; Seconds = 0; Log = $null }); continue }
+    if ($p.Kind -eq 'migration' -and $p.Mode -like 'skipped*') {
+        if ($p.Mode -eq 'skipped (unchanged)') { $skippedUnchanged++ }
+        $results.Add([pscustomobject]@{ Step = $p.Name; Db = $p.Db; Mode = 'skipped'; Status = $p.Mode; Seconds = 0; Log = $null }); continue
+    }
     if ($p.Kind -eq 'migration' -and $stopMigrations) { $results.Add([pscustomobject]@{ Step = $p.Name; Db = $p.Db; Mode = 'run'; Status = 'not run (an earlier migration failed)'; Seconds = 0; Log = $null }); continue }
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
     if ($p.Kind -eq 'migration') {
@@ -483,6 +597,7 @@ foreach ($p in $plan) {
         $after = Get-MarkerState $p.Db $(if ($p.Name -eq $MailOutbox.File) { $MailOutbox.Markers } else { (Get-Markers ($Migrations | Where-Object { $_.File -eq $p.Name } | Select-Object -First 1) $p.Db) })
         $status = if ($code -eq 0 -and $after -eq 'applied') { "ok (was: $($p.State))" } elseif ($code -eq 0) { "ran, but objects: $after" } else { "FAILED (exit $code)" }
         if ($code -ne 0 -or $after -ne 'applied') { $failed = $true; $stopMigrations = $true }
+        elseif ($hashes.ContainsKey($p.Name)) { Invoke-HashSql $p.Db @(Get-HashSql $p.Name $hashes[$p.Name]) }
         $results.Add([pscustomobject]@{ Step = $p.Name; Db = $p.Db; Mode = 'run'; Status = $status; Seconds = [int]$watch.Elapsed.TotalSeconds; Log = $log })
         Write-Line ("  {0,-34} {1,-17} {2}" -f $p.Name, (Phys $p.Db), $status) $(if ($status -like 'ok*') { 'Gray' } else { 'Red' })
         continue
@@ -548,6 +663,7 @@ foreach ($p in $plan) {
 }
 
 $results | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath (Join-Path $LogDir 'summary.json') -Encoding UTF8
+if ($skippedUnchanged) { Write-Line ("  {0} migration step(s) skipped: unchanged since they last succeeded on that database (-RunAll runs them)." -f $skippedUnchanged) }
 Write-Line ''
 Write-Line ("Done: {0} step(s), {1}. Logs: {2}" -f $results.Count, $(if ($failed) { 'with FAILURES' } else { 'no failures' }), $LogDir) $(if ($failed) { 'Red' } else { 'Green' })
 Write-Line 'Review: for each fix, compare fixes\<name>\live\<proc>.sql (the definition now, and the undo) with new\<proc>.sql where the script printed one, else with the pattern list in the script itself.'
