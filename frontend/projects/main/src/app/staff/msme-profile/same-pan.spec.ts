@@ -29,8 +29,12 @@ describe('SamePanUnits (2026-11-17)', () => {
     ],
   };
 
-  it('warns and opens the list by itself the first time, with the full PAN, the unit names and complete addresses and no ZED IDs', async () => {
+  it('warns with the full PAN, the unit names and complete addresses and no ZED IDs; View units opens the panel', async () => {
     const el = await render(answer);
+    // 2026-12-02 (the user): the panel never opens by itself.
+    expect(el.querySelector('[data-drawer="same-pan-drawer"]')).toBeNull();
+    (el.querySelector('[data-same-pan] button') as HTMLButtonElement).click();
+    el.refresh();
     // 2026-11-18 (the user): the PAN in full; "ZED ID is not required to show"; "Please show the complete address".
     const strip = el.querySelector('[data-same-pan]')!;
     expect(strip.textContent).toContain('2 other ZED units are registered with PAN ABCDE1234F');
@@ -55,8 +59,8 @@ describe('SamePanUnits (2026-11-17)', () => {
     expect(el.textContent).not.toMatch(/ZED[MS]/);
   });
 
-  it('does not open by itself again in the session; View units opens it', async () => {
-    sessionStorage.setItem('zed.samePan.ZEDM000457', '1');
+  it('never opens by itself, also on a fresh browser tab; View units opens it', async () => {
+    sessionStorage.clear();
     const el = await render(answer);
     expect(el.querySelector('[data-same-pan-list]')).toBeNull();
     (el.querySelector('[data-same-pan] button') as HTMLButtonElement).click();
@@ -73,6 +77,8 @@ describe('SamePanUnits (2026-11-17)', () => {
         { unitName: 'Acme Services', address: '12 MG Road', zedId: 'ZEDM000460', status: 'Registered', duplicate: false },
       ],
     });
+    (el.querySelector('[data-same-pan] button') as HTMLButtonElement).click();
+    el.refresh();
     const drawer = el.querySelector('[data-drawer="same-pan-drawer"]')!;
     expect([...drawer.querySelectorAll('[data-same-pan-meta]')].map((m) => [...m.querySelectorAll('span')].map((x) => x.textContent!.trim())))
       .toEqual([['ZEDM000458', 'Silver · Certified'], ['ZEDM000460', 'Registered']]);

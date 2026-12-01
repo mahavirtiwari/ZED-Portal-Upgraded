@@ -129,7 +129,7 @@ export class SamePanDrawer {
 /**
  * 2026-11-17 (the user, approved): the other ZED units registered with the unit's PAN, for tracing repeat registrations,
  * before the site exterior photos of the assessment pages and on the unit's profile. A warning strip with "View units",
- * and a pop-up that opens by itself the first time a unit's page is opened in the browser session: the ZED IDs masked,
+ * and a pop-up (2026-12-02: opened by "View units" only, never by itself): the ZED IDs masked,
  * the unit names and addresses in full. Nothing when the PAN has no other unit (or the user may not see the unit).
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files', staff-14d / staff-15): the strip is the designs' amber card: the
  * PAN masked ("AB•••••34F"), "Check that this is a different plant before you accept the application.", and the other units
@@ -199,24 +199,14 @@ export class SamePanUnits {
     if (!zedId) return;
     try {
       const d = await this.store.get(zedId);
+      // 2026-12-02 (the user: "Whenever I am clicking on basic info this pop-up is coming"): no longer opens by itself. The
+      // details pages open in a new tab, a new browser session each time, so "once per session" meant every time; the strip
+      // already lists the other units, and "View units" opens the side panel.
       this.data.set(d);
-      // The first time in this browser session for the unit: the list opens by itself.
-      if (d.others.length && !this.seen(zedId)) this.open.set(true);
     } catch {
       // Optional: not visible to this user, or not served on this portal.
       this.data.set(null);
     }
-  }
-
-  private seen(zedId: string): boolean {
-    const key = 'zed.samePan.' + zedId.toUpperCase();
-    try {
-      if (sessionStorage.getItem(key)) return true;
-      sessionStorage.setItem(key, '1');
-    } catch {
-      // Storage blocked: show it each time.
-    }
-    return false;
   }
 }
 
@@ -228,7 +218,15 @@ export class SamePanUnits {
   selector: 'zed-same-pan-count',
   imports: [TextPipe, SamePanDrawer],
   template: `
-    @if (shownCount(); as n) {
+    @if (variant() === 'chip') {
+      <!-- 2026-12-02 (approved overview redesign): "N units ›" as a chip in the summary cards; it opens the same side panel. -->
+      @if (shownCount(); as n) {
+        <button type="button" class="spc-chip" data-same-pan-count (click)="openIt()"
+          [attr.aria-label]="'Units with the same PAN: {count}' | t: 'staff.samePan.count.aria' : { count: n }">{{ n === 1 ? ('1 unit' | t: 'staff.samePan.count.chipOne') : ('{count} units' | t: 'staff.samePan.count.chipMany' : { count: n }) }}<span aria-hidden="true">›</span></button>
+      } @else {
+        <span class="spc-chip spc-none" data-same-pan-count>{{ shownCount() === 0 ? ('No other unit' | t: 'staff.samePan.count.chipNone') : '—' }}</span>
+      }
+    } @else if (shownCount(); as n) {
       <button type="button" class="spc" [class.spc-many]="n > 0" data-same-pan-count (click)="openIt()"
         [attr.aria-label]="'Units with the same PAN: {count}' | t: 'staff.samePan.count.aria' : { count: n }">{{ n }}</button>
     } @else {
@@ -241,6 +239,10 @@ export class SamePanUnits {
     .spc { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #24666b; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
     .spc.spc-many { color: #b0362b; }
     .spc-zero { color: #6f8487; font-weight: 700; }
+    .spc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c9dfe1; background: #eef6f6; color: #24666b; border-radius: 12px;
+      padding: 2px 10px; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 20px; cursor: pointer; }
+    .spc-chip:hover { background: #e0eff0; }
+    .spc-chip.spc-none { cursor: default; background: #f3f6f6; border-color: #e3eaea; color: #6f8487; }
   `,
 })
 export class SamePanCount {
@@ -248,6 +250,8 @@ export class SamePanCount {
   readonly zedId = input.required<string>();
   /** The list's count (Monitoring); null: asked from the server. */
   readonly count = input<number | null>(null);
+  /** 'link': the number as a link (lists); 'chip': "N units ›" (the case summary cards). */
+  readonly variant = input<'link' | 'chip'>('link');
   protected readonly data = signal<SamePanResponse | null>(null);
   protected readonly open = signal(false);
   protected readonly failed = signal(false);
