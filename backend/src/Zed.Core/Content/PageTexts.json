@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9949,
+  "count": 9947,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -39395,6 +39395,20 @@
       ]
     },
     {
+      "key": "staff.coAllotment.dialog.milestoneDates.label",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.coAllotment.dialog.reallotTitle",
       "standard": "Re-allot unit",
       "kind": "heading",
@@ -39592,21 +39606,9 @@
       ]
     },
     {
-      "key": "staff.coAllotment.reject.confirmButton",
-      "standard": "Reject",
-      "kind": "button",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.coAllotment.reject.message",
-      "standard": "{zedId} ({level}, Milestone {number}) goes back to the ZED team with your reason.",
-      "kind": "message",
+      "key": "staff.coAllotment.reject.choiceMessage",
+      "standard": "{zedId} ({level}, Milestone {number}) leaves your organisation. The reason you pick decides where it goes next.",
+      "kind": "text",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -39615,6 +39617,18 @@
         "level",
         "number"
       ],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coAllotment.reject.confirmButton",
+      "standard": "Reject",
+      "kind": "button",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
       "files": [
         "staff/site-assessment/co-allotment.ts"
       ]
@@ -39632,9 +39646,21 @@
       ]
     },
     {
-      "key": "staff.coAllotment.reject.reasonRequired.message",
-      "standard": "Please enter the reason for rejection.",
+      "key": "staff.coAllotment.reject.reasonSelect.message",
+      "standard": "Please select the reason for rejection.",
       "kind": "message",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coAllotment.reject.remarksLabel",
+      "standard": "Remarks",
+      "kind": "label",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -39687,54 +39713,6 @@
       "key": "staff.coAllotment.search.placeholder",
       "standard": "Search ZED ID, unit, SPOC or consultant",
       "kind": "placeholder",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.coAllotment.stage.bds.label",
-      "standard": "Baseline Diagnostic Study",
-      "kind": "label",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.coAllotment.stage.hap.label",
-      "standard": "Handholding Action Plan",
-      "kind": "label",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.coAllotment.stage.review1.label",
-      "standard": "Progress Review 1",
-      "kind": "label",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.coAllotment.stage.review2.label",
-      "standard": "Progress Review 2",
-      "kind": "label",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -94130,7 +94108,7 @@
     },
     {
       "key": "staff.rejectionReasons.sub",
-      "standard": "The reasons an assessment agency picks when it rejects a unit allotted to it, each with what happens to the unit next.",
+      "standard": "The reasons an assessment agency or Consultant Organisation picks when it rejects a unit allotted to it, each with what happens to the unit next.",
       "kind": "note",
       "portal": "staff",
       "page": "rejectionReasons",

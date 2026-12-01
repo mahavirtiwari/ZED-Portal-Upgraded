@@ -16,10 +16,15 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// level (AgencyAllotmentHistory, AllotType 'Reallot') in Users.Id order. The re-allotment is the Master Admin's allotment
 /// (SP_ASSESSMENT_ALLOT_TO_AGENCY, the desktop skip, the allotment mail). With no such agency, or a "Master Admin allots"
 /// reason, or any failure, the unit waits on the Master Admin's Allot list as before.
+/// <para>2026-12-01 (the user: "Put the same flow of allocation as in certification"): Consultancy too. A Consultant Organisation
+/// rejects a handholding milestone (SiteAssessment.ConsultancyAllotmentController) with a reason of the Consultancy portal's list;
+/// the columns are those of the milestone's row (migration 0122), the round robin keeps its order in main's AgencyAllotmentHistory
+/// (AllotType <see cref="HandholdingReallotType"/>, as the milestone 1 allotment), and the row's CoAllotType becomes RoundRobin.</para>
 /// </summary>
 public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSettings settings, IServiceProvider services, ILogger<AgencyRejections> log)
 {
     public const string ReallotType = "Reallot";
+    public const string HandholdingReallotType = "HandholdingReallot";
 
     /// <param name="Reallotted">True when the unit went to <paramref name="Agency"/>.</param>
     public sealed record Outcome(bool Reallotted, string? Agency, string? AgencyName);
@@ -29,10 +34,11 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
         "RejectedAgencies = CASE WHEN ISNULL(RejectedAgencies, '') = '' THEN @Agency " +
         "WHEN ',' + RejectedAgencies + ',' LIKE '%,' + @Agency + ',%' THEN RejectedAgencies " +
         "ELSE LEFT(RejectedAgencies + ',' + @Agency, 2000) END " +
-        "WHERE ZedId = @ZedId AND Certification = @Certification;";
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND (@Milestone IS NULL OR NcCount = @Milestone);";
 
     internal const string RejectedSql =
-        "SELECT TOP 1 RejectedAgencies FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification ORDER BY Id DESC;";
+        "SELECT TOP 1 RejectedAgencies FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
+        "AND (@Milestone IS NULL OR NcCount = @Milestone) ORDER BY Id DESC;";
 
     internal const string AgencyIdsSql = "SELECT UserId, Id FROM dbo.Users WHERE RoleId = 2 AND UserId IN @Ids;";
 
@@ -49,6 +55,23 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
             VALUES (@Agency, @ZedId, @Certification, 'Reallot', @Descrip, GETDATE());
         """;
 
+    /// <summary>Consultancy: the milestone's last automatic re-allotment, in main's history (ZED_CONSULTANT has no such table).</summary>
+    internal const string ConsultancyLastSql =
+        "SELECT TOP 1 AgencyId FROM ZEDCS_V2_LIVE.dbo.AgencyAllotmentHistory WHERE AllotType = '" + HandholdingReallotType + "' " +
+        "AND CertificationType = @Certification ORDER BY Id DESC;";
+
+    /// <summary>Consultancy: the re-allotment in main's history (the round robin's order).</summary>
+    internal const string ConsultancyHistorySql =
+        "INSERT INTO ZEDCS_V2_LIVE.dbo.AgencyAllotmentHistory (AgencyId, ZedId, CertificationType, AllotType, Descrip, CreatedDate) " +
+        "VALUES (@Agency, @ZedId, @Certification, '" + HandholdingReallotType + "', @Descrip, GETDATE());";
+
+    /// <summary>Consultancy: the way on the milestone's row and the unit's history line.</summary>
+    internal const string ConsultancyMarkSql =
+        "UPDATE dbo.MsmeCertifications SET CoAllotType = 'RoundRobin' WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @Milestone AND IdDisabled IS NULL; " +
+        "INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType, NcCount) VALUES (@ZedId, @Descrip, GETDATE(), @Certification, NULL, @Milestone);";
+
+    private bool Consultancy => host.System == PortalSystem.Consultancy;
+
     private sealed class IdRow
     {
         public string? UserId { get; init; }
@@ -62,7 +85,9 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
     public Task<IReadOnlyList<RejectionReason>> ReasonsAsync(CancellationToken ct) => RejectionReasons.LoadAsync(settings, ct);
 
     /// <summary>After the legacy reject procedure: records the rejection and re-allots when the reason says so.</summary>
-    public async Task<Outcome> AfterRejectAsync(string zedId, string level, string agency, RejectionReason reason, string? remarks, CancellationToken ct)
+    /// <param name="milestone">Consultancy: the handholding milestone rejected (its row only); null elsewhere.</param>
+    public async Task<Outcome> AfterRejectAsync(string zedId, string level, string agency, RejectionReason reason, string? remarks, CancellationToken ct,
+        int? milestone = null)
     {
         var rejected = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { agency.Trim() };
         try
@@ -70,21 +95,22 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
             await db.ExecuteSqlAsync(RecordSql, new
             {
                 ReasonId = AssessmentInput.Ansi(reason.Id, 40), Remarks = remarks, Agency = AssessmentInput.Ansi(agency.Trim(), 100),
-                ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50),
+                ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Milestone = milestone,
             }, ct);
-            var saved = (await db.QuerySqlAsync<TextRow>(RejectedSql, new { ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50) }, ct))
+            var saved = (await db.QuerySqlAsync<TextRow>(RejectedSql,
+                    new { ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Milestone = milestone }, ct))
                 .FirstOrDefault()?.RejectedAgencies ?? "";
             foreach (var a in saved.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)) rejected.Add(a);
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Rejection of {ZedId} {Level} by {Agency}: reason not recorded (is migration 0103 applied?)", zedId, level, agency);
+            log.LogWarning(ex, "Rejection of {ZedId} {Level} by {Agency}: reason not recorded (is migration 0103 / 0122 applied?)", zedId, level, agency);
         }
         if (!reason.AutoReallot) return new Outcome(false, null, null);
 
         try
         {
-            return await ReallotAsync(zedId, level, rejected, reason, ct);
+            return await ReallotAsync(zedId, level, rejected, reason, milestone, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -93,7 +119,7 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
         }
     }
 
-    private async Task<Outcome> ReallotAsync(string zedId, string level, HashSet<string> rejected, RejectionReason reason, CancellationToken ct)
+    private async Task<Outcome> ReallotAsync(string zedId, string level, HashSet<string> rejected, RejectionReason reason, int? milestone, CancellationToken ct)
     {
         var offered = (await AllotmentAgencies.ForAsync(db, host, zedId, level, log, ct))
             .Where(p => !p.PoStopped && !rejected.Contains(p.UserId.Trim()))
@@ -108,7 +134,7 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
         if (ordered.Count == 0) return new Outcome(false, null, null);
 
         long? lastId = null;
-        var last = (await db.QuerySqlAsync<LastRow>(LastSql, new { Certification = AssessmentInput.Ansi(level, 50) }, ct)).FirstOrDefault()?.AgencyId?.Trim();
+        var last = await LastAsync(level, ct);
         if (!string.IsNullOrEmpty(last))
             lastId = (await db.QuerySqlAsync<IdRow>(AgencyIdsSql, new { Ids = new[] { last } }, ct)).FirstOrDefault()?.Id;
         var next = (ordered.FirstOrDefault(r => lastId is null || r.Id > lastId) ?? ordered[0]).UserId!.Trim();
@@ -118,11 +144,24 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
         log.LogInformation("{ZedId} {Level} re-allotted automatically to {Agency} after a rejection ({Reason})", zedId, level, next, reason.Id);
         try
         {
-            await db.ExecuteSqlAsync(MarkSql, new
+            if (Consultancy)
             {
-                ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Agency = AssessmentInput.Ansi(next, 50),
-                Descrip = AssessmentInput.Ansi(RejectionReasons.LegacyText(reason, null, 2000), 2000),
-            }, ct);
+                var who = string.IsNullOrWhiteSpace(name) ? next : $"{name.Trim()} ({next})";
+                var descrip = $"Milestone {milestone} re-allotted by round robin to {who} after a rejection: {RejectionReasons.LegacyText(reason, null, 1500)}";
+                var args = new
+                {
+                    ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Agency = AssessmentInput.Ansi(next, 50),
+                    Milestone = milestone, Descrip = AssessmentInput.Ansi(descrip.Length > 2000 ? descrip[..2000] : descrip, 2000),
+                };
+                await db.ExecuteSqlAsync(ConsultancyMarkSql, args, ct);
+                await db.ExecuteSqlAsync(ConsultancyHistorySql, args, ct);
+            }
+            else
+                await db.ExecuteSqlAsync(MarkSql, new
+                {
+                    ZedId = AssessmentInput.Ansi(zedId, 50), Certification = AssessmentInput.Ansi(level, 50), Agency = AssessmentInput.Ansi(next, 50),
+                    Descrip = AssessmentInput.Ansi(RejectionReasons.LegacyText(reason, null, 2000), 2000),
+                }, ct);
         }
         catch (DbException ex)
         {
@@ -141,8 +180,29 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
         return new Outcome(true, next, name);
     }
 
+    /// <summary>The agency of the level's last automatic re-allotment (Consultancy: in main's history; null when none or unreadable there).</summary>
+    private async Task<string?> LastAsync(string level, CancellationToken ct)
+    {
+        if (!Consultancy)
+            return (await db.QuerySqlAsync<LastRow>(LastSql, new { Certification = AssessmentInput.Ansi(level, 50) }, ct)).FirstOrDefault()?.AgencyId?.Trim();
+        try
+        {
+            return (await db.QuerySqlAsync<LastRow>(ConsultancyLastSql, new { Certification = AssessmentInput.Ansi(level, 50) }, ct)).FirstOrDefault()?.AgencyId?.Trim();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Handholding re-allotment of {Level}: the last one could not be read; it starts from the first organisation", level);
+            return null;
+        }
+    }
+
     /// <summary>The agency's answer after its rejection.</summary>
     public static string Message(Outcome o) => o.Reallotted
         ? "Unit rejected. It has been allotted to another agency."
         : "Unit rejected. It goes back to the ZED team for allotment.";
+
+    /// <summary>The Consultant Organisation's answer after its rejection of a milestone.</summary>
+    public static string ConsultancyMessage(Outcome o) => o.Reallotted
+        ? "Milestone rejected. It has been allotted to another Consultant Organisation."
+        : "Milestone rejected. It goes back to the ZED team for allotment.";
 }

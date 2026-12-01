@@ -107,11 +107,13 @@ describe('SaAllotmentPage (consultancy)', () => {
     expect(await menuOf(2)).toEqual(['View details', 'View MSME profile']);
   });
 
-  it('allots milestone 1 with the team and the BDS and HAP dates', async () => {
+  // 2026-12-01 (the user: "Keep only one allocation with date range. You can write Milestone 1").
+  it('allots milestone 1 with the team and one date range, sent as its BDS and HAP dates', async () => {
     const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     button(el, 'Accept')!.click();
     await settle(fixture);
-    expect(el.querySelector('#HapFromDate')).not.toBeNull();
+    expect(el.querySelector('#HapFromDate')).toBeNull();
+    expect([...el.querySelectorAll('.modal .stage')].map((d) => d.textContent!.trim())).toEqual(['Milestone 1', 'Consultancy Team']);
     choose(el, '#LeadConsultant', 'CC1');
     await settle(fixture);
     // The lead is not offered as a co-consultant.
@@ -120,15 +122,13 @@ describe('SaAllotmentPage (consultancy)', () => {
     (el.querySelector('#te-TE1') as HTMLInputElement).click();
     choose(el, '#BdsFromDate', inDays(1));
     choose(el, '#BdsToDate', inDays(5));
-    choose(el, '#HapFromDate', inDays(2));
-    choose(el, '#HapToDate', inDays(6));
     await settle(fixture);
     (el.querySelector('.submit') as HTMLButtonElement).click();
     const req = http.expectOne('/api/staff/site-assessment/consultancy/allotments');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
       zedId: 'ZEDMSME000001', certification: 'Silver', leadConsultantId: 'CC1', coConsultantIds: ['CC3'], technicalExpertIds: ['TE1'],
-      bdsFromDate: inDays(1), bdsToDate: inDays(5), hapFromDate: inDays(2), hapToDate: inDays(6),
+      bdsFromDate: inDays(1), bdsToDate: inDays(5), hapFromDate: inDays(1), hapToDate: inDays(5),
     });
     req.flush({ message: 'Unit allotted.' });
     await settle(fixture);
@@ -141,7 +141,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     button(el, 'Re-allot')!.click();
     await settle(fixture);
     expect(el.querySelector('#HapFromDate')).toBeNull();
-    expect(el.textContent).toContain('Progress Review 1');
+    expect(el.querySelector('.modal .stage')!.textContent!.trim()).toBe('Milestone 2');
     expect((el.querySelector('#co-CC2') as HTMLInputElement).checked).toBe(true);
     choose(el, '#BdsFromDate', inDays(1));
     choose(el, '#BdsToDate', inDays(1));
@@ -166,18 +166,31 @@ describe('SaAllotmentPage (consultancy)', () => {
     expect(el.textContent).toContain('Please select required data.');
   });
 
-  it('rejects with a reason', async () => {
+  // 2026-12-01: a reason of Admin → Rejection Reasons (Consultancy) and optional remarks, as the assessment agencies.
+  it('rejects with a reason picked from the Admin list and optional remarks', async () => {
     (el.querySelector('tbody tr .rm-btn') as HTMLButtonElement).click();
     await settle(fixture);
     (el.querySelector('.rm-item.danger') as HTMLButtonElement).click();
     await settle(fixture);
+    http.expectOne('/api/staff/assessment/rejection-reasons').flush([
+      { id: 'workload', text: 'Workload: cannot take more units now', autoReallot: true },
+      { id: 'other', text: 'Other', autoReallot: false },
+    ]);
+    await settle(fixture);
     expect(el.querySelector('.modal h3')!.textContent).toContain('Reject unit?');
-    choose(el, '#ReasonForRejection', 'Outside our state');
+    expect([...el.querySelectorAll('#ReasonForRejection-choice option')].map((o) => o.textContent!.trim()))
+      .toEqual(['--Select--', 'Workload: cannot take more units now', 'Other']);
+    (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('.modal .help-block')!.textContent).toContain('Please select the reason for rejection.');
+    http.expectNone('/api/staff/site-assessment/consultancy/allotments/reject');
+    choose(el, '#ReasonForRejection-choice', 'workload');
+    choose(el, '#ReasonForRejection', 'Consultants busy');
     await settle(fixture);
     (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();
     const req = http.expectOne('/api/staff/site-assessment/consultancy/allotments/reject');
-    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver', reasonForRejection: 'Outside our state' });
-    req.flush({ message: 'Unit rejected.' });
+    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver', reasonId: 'workload', remarks: 'Consultants busy' });
+    req.flush({ message: 'Milestone rejected. It has been allotted to another Consultant Organisation.', reallotted: true });
     await settle(fixture);
     http.expectOne('/api/staff/site-assessment/consultancy/allotments').flush({ units, consultants, technicalExperts });
   });

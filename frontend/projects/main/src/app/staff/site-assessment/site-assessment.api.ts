@@ -125,8 +125,9 @@ export class SiteAssessmentApi {
     return this.http.post<MessageResponse>('/api/staff/site-assessment/consultancy/allotments', req);
   }
 
-  coReject(zedId: string, certification: string, reasonForRejection: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>('/api/staff/site-assessment/consultancy/allotments/reject', { zedId, certification, reasonForRejection });
+  /** 2026-12-01: the CO rejects a milestone with a reason of Admin → Rejection Reasons (Consultancy) and optional remarks. */
+  coReject(zedId: string, certification: string, rejection: AgencyRejection): Observable<RejectResponse> {
+    return this.http.post<RejectResponse>('/api/staff/site-assessment/consultancy/allotments/reject', { zedId, certification, ...rejection });
   }
 
   milestone(milestone: number): Observable<Row[]> {

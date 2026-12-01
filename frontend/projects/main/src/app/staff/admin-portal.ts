@@ -33,9 +33,10 @@ export const QUESTIONNAIRE_PORTALS: readonly AdminPortal[] = ['main', 'consultan
 export const SITE_TOUR_PORTALS: readonly AdminPortal[] = ['main', 'consultancy', 'surveillance'];
 /**
  * 2026-11-19 (rejection reasons, approved): the portals whose agencies reject allotted units with a reason of Admin → Rejection
- * Reasons (desktop and site allotment): ZED Certification and Surveillance.
+ * Reasons (desktop and site allotment): ZED Certification and Surveillance. 2026-12-01: and Consultancy (a Consultant Organisation
+ * rejecting a handholding milestone).
  */
-export const REJECTION_REASON_PORTALS: readonly AdminPortal[] = ['main', 'surveillance'];
+export const REJECTION_REASON_PORTALS: readonly AdminPortal[] = ['main', 'consultancy', 'surveillance'];
 /** The NEFT Admin's portals: financial assistance (main) and Technology Upgradation (Consultancy). */
 export const NEFT_PORTALS: readonly AdminPortal[] = ['main', 'consultancy'];
 

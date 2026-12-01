@@ -66,8 +66,9 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         // A Master Admin with a scope sees only its units and levels (migration 0057).
         var rows = AllotmentLists.Pick(await ScopeFilter.ApplyAsync(HttpContext, listed, ct), [.. AllotmentLists.ListFields, .. extra, .. place]);
         await AddPaidOnAsync(rows, ct);
-        if (host.System != PortalSystem.Consultancy) await AddRemarksAsync(rows, ct);
-        else await AddCoAllotTypeAsync(rows, ct);
+        // 2026-12-01: Consultancy too (a Consultant Organisation's rejection by reason and remarks, migration 0122).
+        await AddRemarksAsync(rows, ct);
+        if (host.System == PortalSystem.Consultancy) await AddCoAllotTypeAsync(rows, ct);
         return new ListResponse(rows);
     }
 
@@ -110,12 +111,13 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
             if (types.TryGetValue(PaidKey(r.Text("ZedId"), r.Text("Certification"), r.Text("NcCount")), out var t)) r["CoAllotType"] = t;
     }
 
-    /// <summary>2026-11-19: the agency's remarks with its rejection reason (MsmeCertifications.RejectionRemarks, migration 0103).</summary>
+    /// <summary>2026-11-19: the agency's remarks with its rejection reason (MsmeCertifications.RejectionRemarks, migration 0103;
+    /// Consultancy 0122, per milestone row).</summary>
     internal const string RemarksSql =
-        "SELECT ZedId, Certification, RejectionRemarks FROM dbo.MsmeCertifications " +
+        "SELECT ZedId, Certification, CAST(NcCount AS varchar(10)) AS Milestone, RejectionRemarks FROM dbo.MsmeCertifications " +
         "WHERE ZedId IN @ZedIds AND ISNULL(ReasonForRejection, '') <> '' AND ISNULL(RejectionRemarks, '') <> '';";
 
-    public sealed record RemarksRow(string? ZedId, string? Certification, string? RejectionRemarks);
+    public sealed record RemarksRow(string? ZedId, string? Certification, string? Milestone, string? RejectionRemarks);
 
     /// <summary>RejectionRemarks on the rows an agency rejected (null on the others, or before migration 0103).</summary>
     private async Task AddRemarksAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)
@@ -125,19 +127,20 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
             .Where(AssessmentInput.IsId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (ids.Count == 0) return;
         var remarks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var consultancy = host.System == PortalSystem.Consultancy;
         try
         {
             foreach (var chunk in ids.Chunk(1000))
                 foreach (var m in await db.QuerySqlAsync<RemarksRow>(RemarksSql, new { ZedIds = chunk }, ct))
-                    if (!string.IsNullOrWhiteSpace(m.RejectionRemarks)) remarks[$"{m.ZedId?.Trim()}|{m.Certification?.Trim()}"] = m.RejectionRemarks.Trim();
+                    if (!string.IsNullOrWhiteSpace(m.RejectionRemarks)) remarks[PaidKey(m.ZedId, m.Certification, consultancy ? m.Milestone : null)] = m.RejectionRemarks.Trim();
         }
         catch (System.Data.Common.DbException ex)
         {
-            log.LogWarning(ex, "Rejection remarks of the allot list could not be read (is migration 0103 applied?)");
+            log.LogWarning(ex, "Rejection remarks of the allot list could not be read (is migration 0103 / 0122 applied?)");
             return;
         }
         foreach (var r in rows)
-            if (r.Text("ReasonForRejection").Length > 0 && remarks.TryGetValue($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}", out var m))
+            if (r.Text("ReasonForRejection").Length > 0 && remarks.TryGetValue(PaidKey(r.Text("ZedId"), r.Text("Certification"), consultancy ? r.Text("NcCount") : null), out var m))
                 r["RejectionRemarks"] = m;
     }
 

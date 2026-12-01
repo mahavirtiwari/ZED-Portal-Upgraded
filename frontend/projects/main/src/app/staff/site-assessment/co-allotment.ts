@@ -10,7 +10,9 @@ import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
-import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
+import { ConfirmAsk, ConfirmDialog, ConfirmResult } from '../confirm-dialog';
+import { AssessmentApi, RejectionReason } from '../assessment/assessment.api';
+import { REJECT_REMARKS_MAX, rejectionOf } from '../assessment/da-allot-actions';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
@@ -23,27 +25,19 @@ interface CoForm {
   technicalExpertIds: string[];
   bdsFromDate: string;
   bdsToDate: string;
-  hapFromDate: string;
-  hapToDate: string;
-}
-
-/** Names of the review stage per milestone, as the old pop-up labelled the BDS row. */
-export function stageLabel(milestone: number): string {
-  switch (milestone) {
-    case 2: return t('staff.coAllotment.stage.review1.label', 'Progress Review 1');
-    case 3: return t('staff.coAllotment.stage.review2.label', 'Progress Review 2');
-    default: return t('staff.coAllotment.stage.bds.label', 'Baseline Diagnostic Study');
-  }
 }
 
 /**
  * "Allot Consultancy" of a Consultant Organisation (consultancy build). Port of the consultancy
  * Views/Assessment/SaAllotment.cshtml: ACCEPT / RE-ALLOT a unit's milestone with the lead consultant, co-consultants,
- * technical experts, BDS dates and (milestone 1) HAP dates; REJECT with a reason. Multi-selects are plain checkbox
+ * technical experts, one date range (2026-12-01; milestone 1 sends it as its BDS and HAP dates); REJECT with a reason. Multi-selects are plain checkbox
  * lists (no select2); the lead is never offered as a co-consultant.
  * <p>2026-11-17 (approved staff redesign, "same look"): the page head, the counts as tiles that filter the list, the
  * milestone as chips, one search box, the SPOC's mobile and e-mail in full (2026-11-18, the user), Accept / Re-allot on the row and Reject in its
  * menu (the reason in the confirmation pop-up), a toast when done.</p>
+ * <p>2026-12-01 (the user: "Rejected reason in dropdown ... configured in admin similar to certification"): Reject asks for a reason
+ * of Admin → Rejection Reasons (Consultancy) and optional remarks, as the assessment agencies; the reason decides whether the
+ * milestone goes to another Consultant Organisation at once or back to the ZED team.</p>
  */
 @Component({
   selector: 'zed-staff-co-allotment',
@@ -138,7 +132,9 @@ export function stageLabel(milestone: number): string {
             </div>
             <div class="modal-body">
               <div class="row mb-3">
-                <div class="col-sm-4"><div class="stage">{{ stageLabel(f.milestone) }}</div></div>
+                <!-- 2026-12-01 (the user: "Keep only one allocation with date range. You can write Milestone 1"): one date range,
+                     named by the milestone; milestone 1 keeps it as both its BDS and HAP dates. -->
+                <div class="col-sm-4"><div class="stage">{{ 'Milestone {number}' | t: 'staff.coAllotment.dialog.milestoneDates.label' : { number: f.milestone } }}</div></div>
                 <div class="col-sm-4">
                   <label class="form-label" for="BdsFromDate">{{ 'From' | t: 'staff.coAllotment.dialog.from.label' }}<span class="req">*</span></label>
                   <input type="date" id="BdsFromDate" name="BdsFromDate" class="form-control" [min]="minDate" [(ngModel)]="f.bdsFromDate" />
@@ -148,19 +144,6 @@ export function stageLabel(milestone: number): string {
                   <input type="date" id="BdsToDate" name="BdsToDate" class="form-control" [min]="f.bdsFromDate || minDate" [(ngModel)]="f.bdsToDate" />
                 </div>
               </div>
-              @if (f.milestone === 1) {
-                <div class="row mb-3">
-                  <div class="col-sm-4"><div class="stage">{{ 'Handholding Action Plan' | t: 'staff.coAllotment.stage.hap.label' }}</div></div>
-                  <div class="col-sm-4">
-                    <label class="form-label" for="HapFromDate">{{ 'From' | t: 'staff.coAllotment.dialog.from.label' }}<span class="req">*</span></label>
-                    <input type="date" id="HapFromDate" name="HapFromDate" class="form-control" [min]="minDate" [(ngModel)]="f.hapFromDate" />
-                  </div>
-                  <div class="col-sm-4">
-                    <label class="form-label" for="HapToDate">{{ 'To' | t: 'staff.coAllotment.dialog.to.label' }}<span class="req">*</span></label>
-                    <input type="date" id="HapToDate" name="HapToDate" class="form-control" [min]="f.hapFromDate || minDate" [(ngModel)]="f.hapToDate" />
-                  </div>
-                </div>
-              }
               <div class="row">
                 <div class="col-sm-4"><div class="stage">{{ 'Consultancy Team' | t: 'staff.coAllotment.dialog.team.label' }}</div></div>
                 <div class="col-sm-8">
@@ -211,7 +194,7 @@ export function stageLabel(milestone: number): string {
 
     @if (rejectFor(); as r) {
       <zed-confirm-dialog [ask]="rejectAsk(r)" [busy]="busy()" [failed]="formError()" inputId="ReasonForRejection"
-                          (confirmed)="reject(r, $event)" (cancel)="rejectFor.set(null)" />
+                          (decided)="reject(r, $event)" (cancel)="rejectFor.set(null)" />
     }
 
     @if (busy()) {
@@ -245,6 +228,9 @@ export function stageLabel(milestone: number): string {
 })
 export class CoAllotmentPage {
   private readonly api = inject(SiteAssessmentApi);
+  private readonly assessmentApi = inject(AssessmentApi);
+  /** The reasons in use of Admin → Rejection Reasons (Consultancy), loaded when Reject opens. */
+  private readonly reasons = signal<RejectionReason[]>([]);
   private readonly toast = inject(ToastService);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.coAllotment.title', 'Allot Consultancy') }));
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -321,16 +307,19 @@ export class CoAllotmentPage {
   protected rejectAsk(s: Row): ConfirmAsk {
     return {
       title: t('staff.coAllotment.reject.title', 'Reject unit?'),
-      message: t('staff.coAllotment.reject.message', '{zedId} ({level}, Milestone {number}) goes back to the ZED team with your reason.',
+      message: t('staff.coAllotment.reject.choiceMessage', '{zedId} ({level}, Milestone {number}) leaves your organisation. The reason you pick decides where it goes next.',
         { zedId: this.str(s['ZedId']), level: this.str(s['Certification']), number: this.str(s['NcCount']) }),
       confirmLabel: t('staff.coAllotment.reject.confirmButton', 'Reject'),
       danger: true,
-      reason: { label: t('staff.coAllotment.reject.reasonLabel', 'Reason for rejection'), maxLength: 100,
-        requiredMessage: t('staff.coAllotment.reject.reasonRequired.message', 'Please enter the reason for rejection.') },
+      choice: {
+        label: t('staff.coAllotment.reject.reasonLabel', 'Reason for rejection'),
+        options: this.reasons().map((r) => ({ value: r.id, label: r.text })),
+        requiredMessage: t('staff.coAllotment.reject.reasonSelect.message', 'Please select the reason for rejection.'),
+      },
+      reason: { label: t('staff.coAllotment.reject.remarksLabel', 'Remarks'), required: false, maxLength: REJECT_REMARKS_MAX },
     };
   }
 
-  protected readonly stageLabel = stageLabel;
 
   protected async load(): Promise<void> {
     this.busy.set(true);
@@ -358,14 +347,20 @@ export class CoAllotmentPage {
       technicalExpertIds: ids(unit['TechnicalExpertIds']),
       bdsFromDate: '',
       bdsToDate: '',
-      hapFromDate: '',
-      hapToDate: '',
     });
   }
 
-  protected openReject(unit: Row): void {
+  protected async openReject(unit: Row): Promise<void> {
     this.formError.set('');
-    this.rejectFor.set(unit);
+    this.busy.set(true);
+    try {
+      this.reasons.set(await firstValueFrom(this.assessmentApi.rejectionReasons()));
+      this.rejectFor.set(unit);
+    } catch (err) {
+      this.toast.error(apiErrorMessage(err), null);
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected close(): void {
@@ -384,11 +379,11 @@ export class CoAllotmentPage {
 
   protected async allot(f: CoForm): Promise<void> {
     const hap = f.milestone === 1;
-    if (!f.leadConsultantId || !f.bdsFromDate || !f.bdsToDate || (hap && (!f.hapFromDate || !f.hapToDate))) {
+    if (!f.leadConsultantId || !f.bdsFromDate || !f.bdsToDate) {
       this.formError.set(t('staff.coAllotment.dialog.required.error', 'Please select required data.'));
       return;
     }
-    if (f.bdsToDate < f.bdsFromDate || (hap && f.hapToDate < f.hapFromDate)) {
+    if (f.bdsToDate < f.bdsFromDate) {
       this.formError.set(t('staff.coAllotment.dialog.dates.error', 'The To date cannot be before the From date.'));
       return;
     }
@@ -404,8 +399,9 @@ export class CoAllotmentPage {
           technicalExpertIds: [...f.technicalExpertIds],
           bdsFromDate: f.bdsFromDate,
           bdsToDate: f.bdsToDate,
-          hapFromDate: hap ? f.hapFromDate : null,
-          hapToDate: hap ? f.hapToDate : null,
+          // Milestone 1: the one date range is also its Handholding Action Plan's (the procedure keeps both).
+          hapFromDate: hap ? f.bdsFromDate : null,
+          hapToDate: hap ? f.bdsToDate : null,
         }),
       );
       this.form.set(null);
@@ -421,17 +417,19 @@ export class CoAllotmentPage {
     await this.load();
   }
 
-  protected async reject(unit: Row, reason: string): Promise<void> {
-    if (!reason.trim()) {
-      this.formError.set(t('staff.coAllotment.reject.reasonRequired.message', 'Please enter the reason for rejection.'));
+  /** The toast says what the server did (another Consultant Organisation got the milestone, or the ZED team). */
+  protected async reject(unit: Row, result: ConfirmResult): Promise<void> {
+    const rejection = rejectionOf(result);
+    if (!rejection) {
+      this.formError.set(t('staff.coAllotment.reject.reasonSelect.message', 'Please select the reason for rejection.'));
       return;
     }
     this.busy.set(true);
     this.formError.set('');
     try {
-      await firstValueFrom(this.api.coReject(String(unit['ZedId']), String(unit['Certification']), reason.trim()));
+      const res = await firstValueFrom(this.api.coReject(String(unit['ZedId']), String(unit['Certification']), rejection));
       this.rejectFor.set(null);
-      this.toast.success(t('staff.coAllotment.toast.rejected', '{zedId} rejected', { zedId: unit['ZedId'] }));
+      this.toast.success(t('staff.coAllotment.toast.rejected', '{zedId} rejected', { zedId: unit['ZedId'] }), res.message || null);
     } catch (err) {
       this.formError.set(apiErrorMessage(err));
       return;

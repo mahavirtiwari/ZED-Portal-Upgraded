@@ -4,8 +4,9 @@ using Zed.Core.Security;
 
 namespace Zed.Portal.Features.Staff.Assessment;
 
-/// <summary>2026-11-19: the reasons an agency picks when it rejects an allotment (the active ones of Admin → Rejection Reasons).</summary>
-[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
+/// <summary>2026-11-19: the reasons an agency picks when it rejects an allotment (the active ones of Admin → Rejection Reasons);
+/// 2026-12-01: also a Consultant Organisation rejecting a handholding milestone (Consultancy).</summary>
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [Route("api/staff/assessment/rejection-reasons")]
 [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
 public sealed class RejectionReasonsListController(AgencyRejections rejections) : StaffApiController

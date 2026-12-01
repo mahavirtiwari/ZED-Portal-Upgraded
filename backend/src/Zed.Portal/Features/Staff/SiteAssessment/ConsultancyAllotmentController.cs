@@ -73,7 +73,8 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         IReadOnlyList<string>? CoConsultantIds, IReadOnlyList<string>? TechnicalExpertIds,
         string? BdsFromDate, string? BdsToDate, string? HapFromDate, string? HapToDate);
 
-    public sealed record RejectRequest(string? ZedId, string? Certification, string? ReasonForRejection);
+    /// <param name="ReasonId">2026-12-01: the reason the CO picks (Admin → Rejection Reasons, Consultancy); <paramref name="Remarks"/> optional.</param>
+    public sealed record RejectRequest(string? ZedId, string? Certification, string? ReasonId, string? Remarks);
 
     /// <summary>Units allotted to the signed-in CO and waiting for (re-)allotment of their milestone, with the CO's team.</summary>
     [HttpGet("allotments")]
@@ -172,23 +173,25 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         return new MessageResponse("Unit allotted.");
     }
 
-    /// <summary>Returns a unit's milestone to the programme team (only before the CO has allotted it).</summary>
+    /// <summary>
+    /// Returns a unit's milestone to the programme team (only before the CO has allotted it). 2026-12-01 (the user: "Put the same
+    /// flow of allocation as in certification"): the CO picks a reason of Admin → Rejection Reasons (Consultancy) with optional
+    /// remarks, as an assessment agency does; the reason decides whether the milestone goes at once to another Consultant
+    /// Organisation by round robin or waits on the Master Admin's Allot Consultancy, To re-allot (<see cref="AgencyRejections"/>).
+    /// </summary>
     [HttpPost("allotments/reject")]
     [StaffRoles(UserRole.Agency)]
     [SubRole(SubRoles.SiteVerification)]
-    public async Task<ActionResult<MessageResponse>> Reject(RejectRequest req, CancellationToken ct)
+    public async Task<ActionResult<DesktopAllotmentController.RejectResponse>> Reject(RejectRequest req, [FromServices] AgencyRejections rejections, CancellationToken ct)
     {
         var zedId = req.ZedId?.Trim();
         var certification = Level(req.Certification, SiteLevels);
-        var reason = req.ReasonForRejection?.Trim();
         if (!IsId(zedId) || certification is null)
             return this.Problem400("Please select valid data.");
-        if (string.IsNullOrEmpty(reason))
-            return this.Problem400("Please enter the reason for rejection.");
-        if (reason.Any(c => char.IsControl(c) && c is not '\r' and not '\n'))
-            return this.Problem400("Please enter a valid reason for rejection.");
-        if (reason.Length > MaxReason)
-            return this.Problem400($"The reason can be at most {MaxReason} characters.");
+        if (RejectionReasons.Find(await rejections.ReasonsAsync(ct), req.ReasonId) is not { } picked)
+            return this.Problem400("Please select the reason for rejection.");
+        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError)) return this.Problem400(remarksError!);
+        var reason = RejectionReasons.LegacyText(picked, remarks, MaxReason);
 
         var sets = await ListAsync(zedId, certification, ct);
         var unit = sets[0].FirstOrDefault(r => Same(r, "ZedId", zedId!) && Same(r, "Certification", certification));
@@ -197,12 +200,14 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         // The old page offered REJECT only before the first allotment and only once.
         if (unit.Text("SiteAssessorId").Length > 0 || unit.Text("ReasonForRejection").Length > 0)
             return this.Problem400("This unit can no longer be rejected.");
+        var milestone = Int(unit, "NcCount");
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_REJECT_UNIT_FOR_SA", new { ZedId = zedId, Certification = certification, ReasonForRejection = reason }, ct);
-        log.LogInformation("CO {UserId} rejected {ZedId} {Certification} milestone {Milestone}", UserId, zedId, certification, unit.Text("NcCount"));
+        log.LogInformation("CO {UserId} rejected {ZedId} {Certification} milestone {Milestone} ({Reason})", UserId, zedId, certification, milestone, picked.Id);
         await ConsultancyAllotmentEmails.Create(HttpContext.RequestServices)
-            .SendRejectedAsync(zedId!, certification, UserId, unit.Text("NcCount"), reason, ct);
-        return new MessageResponse("Unit rejected.");
+            .SendRejectedAsync(zedId!, certification, UserId, unit.Text("NcCount"), RejectionReasons.LegacyText(picked, remarks, 2000), ct);
+        var outcome = await rejections.AfterRejectAsync(zedId!, certification, UserId, picked, remarks, ct, milestone is >= 1 and <= 3 ? milestone : (int?)null);
+        return new DesktopAllotmentController.RejectResponse(AgencyRejections.ConsultancyMessage(outcome), outcome.Reallotted);
     }
 
     /// <summary>Milestone n units of the signed-in consultant (lead or co-consultant), not yet final-submitted (status &lt; 15).</summary>

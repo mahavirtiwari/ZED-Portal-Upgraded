@@ -10,11 +10,11 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// <summary>
 /// Admin → Rejection Reasons (2026-11-19, approved): the reasons an assessment agency picks when it rejects an allotment, and
 /// whether each re-allots the unit automatically or leaves it to the Master Admin (<see cref="RejectionReasons"/>), per system
-/// (main and Surveillance) through the portal switch of the main portal.
+/// (main, Consultancy since 2026-12-01, and Surveillance) through the portal switch of the main portal.
 /// </summary>
 [Route("api/staff/settings/rejection-reasons")]
 [StaffRoles(UserRole.Admin)]
-[PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class RejectionReasonsController(IPortalSettings settings, ILogger<RejectionReasonsController> log) : StaffApiController
 {
     public sealed record ReasonsResponse(IReadOnlyList<RejectionReason> Reasons, IReadOnlyList<string> Actions, bool Customised);

@@ -51,9 +51,9 @@ describe('RejectionReasonsPage', () => {
   describe('the standard list', () => {
     beforeEach(() => setup(false));
 
-    it('is switched per portal on main and surveillance', () => {
-      expect(REJECTION_REASON_PORTALS).toEqual(['main', 'surveillance']);
-      expect(SWITCHED_APIS.find((a) => a.prefix === url)?.portals).toEqual(['main', 'surveillance']);
+    it('is switched per portal on main, consultancy and surveillance', () => {
+      expect(REJECTION_REASON_PORTALS).toEqual(['main', 'consultancy', 'surveillance']);
+      expect(SWITCHED_APIS.find((a) => a.prefix === url)?.portals).toEqual(['main', 'consultancy', 'surveillance']);
     });
 
     it('lists the reasons in order with what happens after the rejection and whether each is on', () => {

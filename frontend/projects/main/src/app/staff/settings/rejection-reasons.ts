@@ -46,7 +46,8 @@ interface Editing {
 /**
  * Admin → Rejection Reasons (2026-11-19, approved): the reasons an assessment agency picks when it rejects a unit allotted to it
  * (desktop and site allotment), each saying what happens next: the unit goes to another agency by round robin, or back to the
- * Master Admin for allotment. Per portal (the portal switch: ZED Certification and Surveillance). Laid out as Observation reasons.
+ * Master Admin for allotment. Per portal (the portal switch: ZED Certification, Consultancy since 2026-12-01 for the Consultant
+ * Organisations' rejection of a handholding milestone, and Surveillance). Laid out as Observation reasons.
  */
 @Component({
   selector: 'zed-staff-rejection-reasons',
@@ -55,7 +56,7 @@ interface Editing {
     <div class="page-head">
       <div>
         <h3 class="registration-title">{{ 'Rejection reasons' | t: 'staff.rejectionReasons.title' }}</h3>
-        <p class="page-sub">{{ 'The reasons an assessment agency picks when it rejects a unit allotted to it, each with what happens to the unit next.' | t: 'staff.rejectionReasons.sub' }}</p>
+        <p class="page-sub">{{ 'The reasons an assessment agency or Consultant Organisation picks when it rejects a unit allotted to it, each with what happens to the unit next.' | t: 'staff.rejectionReasons.sub' }}</p>
       </div>
       @if (data(); as d) {
         <div class="page-actions">

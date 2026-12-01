@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Zed.Main.Api.Tests;
+using Zed.Portal.Features.Staff.Assessment;
 using Zed.Portal.Features.Staff.SiteAssessment;
 
 namespace Zed.Consultancy.Api.Tests;
@@ -234,15 +235,29 @@ public sealed class ConsultancyAllotmentTests : IDisposable
 
     // ----- reject -----
 
+    /// <summary>2026-12-01: a reason of Admin → Rejection Reasons (Consultancy; "other": the Master Admin allots) and optional remarks.</summary>
+    private static object RejectBody(string reasonId = "other", string? remarks = "Outside <b>our</b> state", string certification = "silver") =>
+        new { zedId = Zed, certification, reasonId, remarks };
+
     [Fact]
-    public async Task Rejects_an_unallotted_unit_and_mails_the_ZED_team()
+    public async Task Rejects_an_unallotted_unit_with_its_reason_and_mails_the_ZED_team()
     {
         var client = await Co();
-        var r = await client.PostAsJsonAsync(Base + "/allotments/reject", new { zedId = Zed, certification = "silver", reasonForRejection = "Outside <b>our</b> state" });
+        var r = await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody());
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(body.GetProperty("reallotted").GetBoolean());
+        Assert.Contains("ZED team", body.GetProperty("message").GetString());
         var args = Assert.Single(CallsTo("SP_ASSESSMENT_REJECT_UNIT_FOR_SA"));
         Assert.Equal("Silver", FakeSql.Arg(args, "Certification"));
-        Assert.Equal("Outside <b>our</b> state", FakeSql.Arg(args, "ReasonForRejection"));
+        Assert.Equal("Other – Outside <b>our</b> state", FakeSql.Arg(args, "ReasonForRejection"));
+        // The reason, the remarks and the organisation on the milestone's row (migration 0122); no automatic re-allotment.
+        var record = Assert.Single(_host.Sql.Calls, c => c.Name == AgencyRejections.RecordSql);
+        Assert.Equal("other", FakeSql.Arg(record.Args, "ReasonId"));
+        Assert.Equal("Outside <b>our</b> state", FakeSql.Arg(record.Args, "Remarks"));
+        Assert.Equal("CO1", FakeSql.Arg(record.Args, "Agency"));
+        Assert.Equal("1", FakeSql.Arg(record.Args, "Milestone"));
+        Assert.Empty(CallsTo("SP_ASSESSMENT_ALLOT_TO_AGENCY"));
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("zed@qcin.org", mail.To);
         Assert.Contains("Rejection by Consultant Organization", mail.Subject);
@@ -250,15 +265,27 @@ public sealed class ConsultancyAllotmentTests : IDisposable
     }
 
     [Fact]
-    public async Task Allotted_or_already_rejected_units_cannot_be_rejected_and_the_reason_is_limited()
+    public async Task Allotted_or_already_rejected_units_cannot_be_rejected_and_a_listed_reason_is_needed()
     {
         var client = await Co();
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", new { zedId = Zed, certification = "Silver", reasonForRejection = new string('x', 101) })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", new { zedId = Zed, certification = "Silver", reasonForRejection = " " })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody(remarks: new string('x', 1001)))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody(reasonId: " "))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody(reasonId: "no-such-reason"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject",
+            new { zedId = Zed, certification = "Silver", reasonForRejection = "Free text as before" })).StatusCode);
         _siteAssessor = "CC1";
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", new { zedId = Zed, certification = "Silver", reasonForRejection = "No" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody())).StatusCode);
         Assert.Empty(CallsTo("SP_ASSESSMENT_REJECT_UNIT_FOR_SA"));
         Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public async Task The_CO_gets_the_reasons_of_the_Consultancy_portal()
+    {
+        var reasons = await (await Co()).GetFromJsonAsync<JsonElement>("/api/staff/assessment/rejection-reasons");
+        Assert.Equal(RejectionReasons.Defaults.Count, reasons.GetArrayLength());
+        Assert.Equal("conflict", reasons[0].GetProperty("id").GetString());
+        Assert.True(reasons[0].GetProperty("autoReallot").GetBoolean());
     }
 
     // ----- milestone lists -----
@@ -296,5 +323,88 @@ public sealed class ConsultancyAllotmentTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await (await Co()).GetAsync(Base + "/milestones/1")).StatusCode);
         var noSite = await StaffTestSignIn.BrowserAsync(_app, "CC1", 3, "FinancialVerification");
         Assert.Equal(HttpStatusCode.Forbidden, (await noSite.GetAsync(Base + "/milestones/1")).StatusCode);
+    }
+}
+
+/// <summary>
+/// 2026-12-01 (the user: "Put the same flow of allocation as in certification"): a reason marked "Auto re-allot" sends the milestone
+/// a Consultant Organisation rejected at once to the next organisation by round robin, never one that rejected it.
+/// </summary>
+public sealed class ConsultancyRejectionReallotTests : IDisposable
+{
+    private const string Url = "/api/staff/site-assessment/consultancy/allotments/reject";
+    private readonly TestHost _host = new();
+    private readonly WebApplicationFactory<Program> _app;
+    private object[] _organisations =
+    [
+        new { UserId = "CO1", UserName = "Org One", SiteVerification = true },
+        new { UserId = "COX", UserName = "Rejected before", SiteVerification = true },
+        new { UserId = "CO2", UserName = "Org Two", SiteVerification = true },
+        new { UserId = "CO3", UserName = "Org Three", SiteVerification = true },
+    ];
+    private string? _last = "CO2";
+
+    public ConsultancyRejectionReallotTests()
+    {
+        _app = _host.WithTestSignIn();
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = args =>
+            FakeSql.Arg(args, "UserId") == "CO1" && FakeSql.Arg(args, "RoleId") == "2"
+                ? FakeSql.Sets([new { ZedId = "ZEDMSME000001", Certification = "Silver", NcCount = 2, PUnitName = "Acme Unit", CertificationStatus = 6 }], [], [])
+                : FakeSql.Sets([], [], []);
+        _host.Sql.Procs["SP_EMAIL_GET_DETAILS"] = _ => FakeSql.Sets([new { EnterpriseName = "Acme", AgencyEmailId = "co@x.test", AgencyName = "Org", NcCount = 2 }]);
+        _host.Sql.Procs["SP_ASSESSMENT_AGENCIES_TO_ALLOT"] = _ => FakeSql.Sets(_organisations);
+        _host.Sql.Queries[AgencyRejections.RejectedSql] = _ => [new { RejectedAgencies = "COX,CO1" }];
+        var ids = new Dictionary<string, long> { ["CO1"] = 10, ["COX"] = 11, ["CO2"] = 12, ["CO3"] = 13 };
+        _host.Sql.Queries[AgencyRejections.AgencyIdsSql] = args =>
+            ((string[])args!.GetType().GetProperty("Ids")!.GetValue(args)!).Where(ids.ContainsKey).Select(i => (object)new { UserId = i, Id = ids[i] });
+        _host.Sql.Queries[AgencyRejections.ConsultancyLastSql] = _ => _last is null ? [] : [new { AgencyId = _last }];
+    }
+
+    public void Dispose()
+    {
+        _app.Dispose();
+        _host.Dispose();
+    }
+
+    private async Task<HttpResponseMessage> Reject(string reasonId = "workload") =>
+        await (await StaffTestSignIn.BrowserAsync(_app, "CO1", 2, "SiteVerification")).PostAsJsonAsync(Url,
+            new { zedId = "ZEDMSME000001", certification = "Silver", reasonId, remarks = "Consultants on another project" });
+
+    private IEnumerable<object?> Allotments() => _host.Sql.Calls.Where(c => c.Name == "SP_ASSESSMENT_ALLOT_TO_AGENCY").Select(c => c.Args);
+
+    [Fact]
+    public async Task An_auto_reason_allots_the_next_organisation_by_round_robin_and_records_it()
+    {
+        var r = await Reject();
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(body.GetProperty("reallotted").GetBoolean());
+        Assert.Contains("another Consultant Organisation", body.GetProperty("message").GetString());
+        // After CO2 (the last re-allotment) comes CO3; CO1 and COX rejected the milestone.
+        var allot = Assert.Single(Allotments());
+        Assert.Equal("CO3", FakeSql.Arg(allot, "CertificationBodyUserId"));
+        Assert.Equal("2", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == AgencyRejections.RecordSql).Args, "Milestone"));
+        var mark = Assert.Single(_host.Sql.Calls, c => c.Name == AgencyRejections.ConsultancyMarkSql).Args;
+        Assert.Equal("CO3", FakeSql.Arg(mark, "Agency"));
+        Assert.Equal("2", FakeSql.Arg(mark, "Milestone"));
+        Assert.Contains("Milestone 2 re-allotted by round robin to Org Three (CO3)", FakeSql.Arg(mark, "Descrip"));
+        Assert.Equal("CO3", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == AgencyRejections.ConsultancyHistorySql).Args, "Agency"));
+        // Main's history is not used on the Consultancy host.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == AgencyRejections.MarkSql || c.Name == AgencyRejections.LastSql);
+    }
+
+    [Fact]
+    public async Task The_rotation_wraps_round_and_with_no_other_organisation_it_waits_for_the_master_admin()
+    {
+        _last = "CO3";
+        await Reject();
+        Assert.Equal("CO2", FakeSql.Arg(Assert.Single(Allotments()), "CertificationBodyUserId"));
+
+        _host.Sql.Calls.Clear();
+        _organisations = [new { UserId = "CO1", UserName = "Org One", SiteVerification = true }, new { UserId = "COX", UserName = "Rejected before", SiteVerification = true }];
+        var r = await Reject();
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.False((await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reallotted").GetBoolean());
+        Assert.Empty(Allotments());
     }
 }
