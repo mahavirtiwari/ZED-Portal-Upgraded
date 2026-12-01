@@ -93,7 +93,9 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     const ids = optionIds(r);
     expect(ids).toContain('option-progress-review');
     expect(texts(r)).toContain('Progress Review 2');
-    for (const id of ['option-site-tour', 'option-diagnostic-study', 'option-handholding-action-plan', 'option-technology-intervention']) expect(ids).not.toContain(id);
+    for (const id of ['option-diagnostic-study', 'option-handholding-action-plan', 'option-technology-intervention']) expect(ids).not.toContain(id);
+    // 2026-12-01: milestone 3 has the site tour again (milestone 2 has none).
+    expect(ids).toContain('option-site-tour');
   });
 
   it('technology upgradation: no attendance needed, its own section, no basic information or closing meeting', async () => {

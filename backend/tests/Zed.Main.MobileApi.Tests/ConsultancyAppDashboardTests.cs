@@ -11,7 +11,7 @@ namespace Zed.Main.MobileApi.Tests;
 
 /// <summary>
 /// The redesigned consultant app on the Consultancy host: SA/SignIn without a ZED ID, the dashboard reads (SA/Assessments,
-/// SA/Assessment, SA/Notifications, SA/Reports), the NIC sector name and the site tour sections of milestone 1.
+/// SA/Assessment, SA/Notifications, SA/Reports), the NIC sector name and the site tour sections of milestones 1 and 3.
 /// </summary>
 public sealed class ConsultancyAppDashboardTests : IDisposable
 {
@@ -513,10 +513,58 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         var photoArgs = _t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args;
         Assert.Equal(Zed, FakeSql.Arg(photoArgs, "ZedId"));
         Assert.Equal("Silver", FakeSql.Arg(photoArgs, "Certification"));
+        Assert.Equal("1", FakeSql.Arg(photoArgs, "Milestone"));
 
-        // Milestones 2 and 3 have no site tour.
+        // Milestone 2 has no site tour.
         _milestone = 2;
         Assert.Equal(0, (await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, await TokenAsync())).GetProperty("siteTourSections").GetArrayLength());
+
+        // 2026-12-01: milestone 3 has the same sections, with its own photos.
+        _milestone = 3;
+        var m3 = (await Call("/SA/Assessment", new { saId = Lead, zedId = Zed }, await TokenAsync())).GetProperty("siteTourSections");
+        Assert.Equal(["gate", "forge"], m3.EnumerateArray().Select(t => t.GetProperty("id").GetString()));
+        Assert.Equal(2, m3[1].GetProperty("min").GetInt32());
+        Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args, "Milestone"));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public void Milestones_1_and_3_have_the_site_tour(int milestone, bool tour) =>
+        Assert.Equal(tour, ConsultancySAController.IsSiteTourMilestone(milestone));
+
+    /// <summary>The default sections' minimums, stored for one milestone (Name as SA/SubmitSiteTour stores it).</summary>
+    private static List<object?> FullTourPhotos(string prefix) => SiteTourSections.Defaults
+        .SelectMany((s, i) => Enumerable.Range(0, s.Min).Select(n => (object?)new { PhotoId = $"{prefix}{s.Id}{n}", Name = $"{i + 1}. {s.Title}" })).ToList();
+
+    [Fact]
+    public async Task Milestone_1_photos_never_count_toward_milestone_3()
+    {
+        // 2026-12-01: every section filled at milestone 1, none yet at milestone 3.
+        OpenSiteTour();
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = a => FakeSql.Arg(a, "Milestone") == "1" ? FullTourPhotos("m1") : [];
+        _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = a => FakeSql.Arg(a, "Milestone") == "1" ? FullTourPhotos("m1") : [];
+
+        var m1 = (await Call("/SA/Assessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }, await TokenAsync())).GetProperty("siteTourSections");
+        Assert.All(m1.EnumerateArray(), t => Assert.Equal(t.GetProperty("min").GetInt32(), t.GetProperty("uploaded").GetInt32()));
+
+        _milestone = 3;
+        var m3 = (await Call("/SA/Assessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }, await TokenAsync())).GetProperty("siteTourSections");
+        Assert.Equal(SiteTourSections.Defaults.Count, m3.GetArrayLength());
+        Assert.All(m3.EnumerateArray(), t => Assert.Equal(0, t.GetProperty("uploaded").GetInt32()));
+        Assert.All(m3.EnumerateArray(), t => Assert.Equal(0, t.GetProperty("mine").GetInt32()));
+
+        // The lead's milestone 3 tour of two sections is refused: the other sections have no milestone 3 photos.
+        var e = await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver",
+            siteTourPhotos = new[] { TourPhoto("t1", "entrance", "gate") }, siteTour = new[] { new { photoId = "t1", section = "entrance" } },
+        });
+        Assert.Equal("0", e.GetProperty("status").GetString());
+        Assert.StartsWith("Site Tour cannot be submitted yet: every section needs its photos.", e.GetProperty("errorMessage").GetString());
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args, "Milestone"));
     }
 
     [Fact]
@@ -650,14 +698,18 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") } }))
             .GetProperty("status").GetString());
 
-        // Milestones 2 and 3 have no site tour to complete.
+        // Milestone 2 has no site tour to complete; milestone 3's is held to every section, as milestone 1's.
         _milestone = 2;
         Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new { saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("m2", null, "photo") } }))
             .GetProperty("status").GetString());
+        _milestone = 3;
+        Assert.Equal("0", (await _t.Json("/SA/SubmitSiteTour", twoSections)).GetProperty("status").GetString());
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new { saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "gate") } }),
+            ConsultancySAController.SiteTourNeedsUpdate);
     }
 
     [Fact]
-    public async Task The_milestone_1_closing_meeting_waits_for_every_sections_minimum()
+    public async Task The_milestone_1_and_3_closing_meetings_wait_for_every_sections_minimum()
     {
         OpenSiteTour();
         var close = new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, endComment = "done" };
@@ -676,10 +728,19 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
             .SelectMany((s, i) => Enumerable.Range(0, s.Min).Select(n => (object?)new { PhotoId = $"{s.Id}{n}", Name = $"{i + 1}. {s.Title}" })).ToList();
         Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", close)).GetProperty("status").GetString());
 
-        // Milestones 2 and 3 have no site tour.
+        // Milestone 2 has no site tour.
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [];
         _milestone = 2;
         Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", close)).GetProperty("status").GetString());
         Assert.Equal(Zed, FakeSql.Arg(_t.CallsTo(ConsultancySAController.CurrentMilestoneSql).Last().Args, "ZedId"));
+
+        // 2026-12-01: milestone 3's closing meeting waits for its own photos; milestone 1's full tour does not count.
+        _milestone = 3;
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = a => FakeSql.Arg(a, "Milestone") == "1" ? FullTourPhotos("m1") : [];
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", close),
+            "Site Tour: \"Unit Entrance & Signage\" needs at least 1 photo (0 uploaded). Please capture and sync them before the closing meeting.");
+        Assert.Equal("3", FakeSql.Arg(_t.CallsTo(ConsultancySAController.SiteTourPhotosSql).Last().Args, "Milestone"));
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = a => FakeSql.Arg(a, "Milestone") == "3" ? FullTourPhotos("m3") : [];
+        Assert.Equal("1", (await _t.Json("/SA/SubmitEndAssessment", close)).GetProperty("status").GetString());
     }
 }

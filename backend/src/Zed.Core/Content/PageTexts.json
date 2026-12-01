@@ -110360,7 +110360,7 @@
     },
     {
       "key": "staff.siteTour.subConsultant",
-      "standard": "The sections the consultant app (milestone 1 visit) files site tour photos under, with the photos each needs. Limit a section to levels and NIC sectors.",
+      "standard": "The sections the consultant app (milestone 1 and milestone 3 visits) files site tour photos under, with the photos each needs. Limit a section to levels and NIC sectors.",
       "kind": "note",
       "portal": "staff",
       "page": "siteTour",

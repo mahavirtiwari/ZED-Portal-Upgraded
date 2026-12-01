@@ -13,6 +13,7 @@ import {
   hasSitePhotos,
   IN_PROGRESS_TEXT,
   isFirstMilestone,
+  isSiteTourMilestone,
   isFourthMilestone,
   isLead,
   OPENING_MEETING_PENDING,
@@ -201,9 +202,9 @@ export function MilestoneScreen() {
     'progress-review': module('progressReview'),
     'closing-meeting': afterAllocation(async () => {
       if (!allowCloseMeetingCapturing(d)) return ui.showAlert('Please complete all the sections in order to close the meeting');
-      // V4: in milestone 1 every site tour section needs its minimum (Admin → Site Tour Sections); the server checks
-      // it again with the team's photos as stored.
-      if (m1) {
+      // V4: in a site tour milestone (1, and 3 since 2026-12-01) every site tour section needs its minimum (Admin → Site
+      // Tour Sections); the server checks it again with the team's photos as stored for that milestone.
+      if (isSiteTourMilestone(d)) {
         const sections = sectionsOf(d);
         const short = tourShortfall(sections, tourCounts(sections, await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR), d.isSiteTourSubmitted));
         if (short) return ui.showAlert(short);

@@ -538,7 +538,7 @@ public static partial class ContentCatalogue
         // Consultant app (ZEDConsultant)
         App("app.consultant.siteTour.tourInstruction", "Site tour: capture photos", ConsultantApp, Consultancy,
             "Here you can capture Site Photos which can later be used as evidences"),
-        // 2026-11-28: the lead's milestone 1 site tour is synced only once every section has its photos (the server refuses it otherwise).
+        // 2026-11-28: the lead's site tour (milestones 1 and 3 since 2026-12-01) is synced only once every section has its photos (the server refuses it otherwise).
         App("app.consultant.siteTour.missing", "Site tour: sync stopped, sections without their photos", ConsultantApp, Consultancy,
             "Site Tour cannot be submitted yet: every section needs its photos. Please capture: {{Sections}}.", "Sections"),
         App("app.consultant.siteTour.missingSection", "Site tour: one section without its photos (in the list above)", ConsultantApp, Consultancy,

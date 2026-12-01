@@ -429,6 +429,12 @@ export const isLead = (d: AssessmentDetails) => d.userType === 1;
 export const isFirstMilestone = (d: AssessmentDetails) => d.milestone === 1;
 export const isThirdMilestone = (d: AssessmentDetails) => d.milestone === 3;
 export const isFourthMilestone = (d: AssessmentDetails) => d.milestone === 4;
+/**
+ * 2026-12-01 (approved): the milestones whose visit has the site tour, as the server (ConsultancySAController.SiteTourMilestones):
+ * 1 and 3. Both use the same Admin sections and minimums; each milestone's photos count for it alone.
+ */
+export const SITE_TOUR_MILESTONES: readonly number[] = [1, 3];
+export const isSiteTourMilestone = (d: Pick<AssessmentDetails, 'milestone'> | null | undefined) => !!d && SITE_TOUR_MILESTONES.includes(d.milestone);
 
 const STATUS_VALUES = new Set<string>(Object.values(Status));
 const status = (s: unknown): Status => (typeof s === 'string' && STATUS_VALUES.has(s) ? (s as Status) : Status.TO_START);

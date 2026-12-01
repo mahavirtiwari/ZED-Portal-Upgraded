@@ -277,8 +277,8 @@ public sealed class AssessmentDetails : ServiceResponse
     public string? certificationType { get; set; }
     public int milestone { get; set; }
     /// <summary>
-    /// New in V4 (redesigned consultant app): the unit's site tour sections in order (milestone 1, the milestone with the site
-    /// tour; empty in the others), with their photo limits and the photos the team has uploaded. Older apps ignore it.
+    /// New in V4 (redesigned consultant app): the unit's site tour sections in order (milestones 1 and 3, the milestones with the
+    /// site tour since 2026-12-01; empty at milestone 2), with their photo limits and the photos the team has uploaded. Older apps ignore it.
     /// </summary>
     public List<SiteTourSectionInfo>? siteTourSections { get; set; }
 }

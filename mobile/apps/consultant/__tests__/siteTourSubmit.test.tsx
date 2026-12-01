@@ -7,7 +7,8 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { BUILT_IN_TEXTS } from '../src/content/builtInTexts';
 import { submitSiteTour } from '../src/flows/submissions';
-import { EVIDENCE_SITE_TOUR, type AssessmentDetails, type PhotoInformation } from '../src/models';
+import { milestoneSections } from '../src/milestone';
+import { EVIDENCE_SITE_TOUR, isSiteTourMilestone, type AssessmentDetails, type PhotoInformation } from '../src/models';
 import { encodeTourComment, sectionsOf, tourCounts, tourMissingMessage } from '../src/siteTour';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -107,6 +108,46 @@ describe('Sync → Site Tour', () => {
     await syncSiteTour(app);
     expect(tourCalls(server)).toHaveLength(1);
     expect(tourCalls(server)[0]!.json!.siteTour).toEqual([{ photoId: 'p1', section: 'gate' }, { photoId: 'p2', section: 'forge' }]);
+    expect(app.details!.isSiteTourSubmitted).toBe(true);
+  });
+});
+
+// 2026-12-01 (approved): milestone 3 has the site tour too, with the same sections and minimums; milestone 2 has none.
+describe('site tour at milestones 1 and 3', () => {
+  it('milestones 1 and 3 have it, 2 does not', () => {
+    expect([1, 2, 3].map(milestone => isSiteTourMilestone({ milestone }))).toEqual([true, false, true]);
+  });
+
+  it('the milestone page lists the site tour at milestone 3, not at milestone 2', async () => {
+    for (const [milestone, shown] of [[1, true], [2, false], [3, true]] as const) {
+      const { app } = await twoSectionTour({ userType: 1, milestone });
+      expect(milestoneSections(app.details!, false).some(s => s.id === 'site-tour')).toBe(shown);
+    }
+  });
+
+  it('the lead consultant cannot submit a milestone 3 site tour that leaves out a section', async () => {
+    const { app, server } = await twoSectionTour({ userType: 1, milestone: 3 });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await syncSiteTour(app);
+    expect(alert).toHaveBeenLastCalledWith(
+      '',
+      'Site Tour cannot be submitted yet: every section needs its photos. Please capture: "Store" (0 of 2 photos).',
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(tourCalls(server)).toHaveLength(0);
+    alert.mockRestore();
+  });
+
+  it('a milestone 3 tour with every section is sent', async () => {
+    const { app, server } = await twoSectionTour({ userType: 1, milestone: 3 });
+    const sections = sectionsOf(app.details);
+    for (const id of ['s1', 's2']) {
+      await app.store.saveEvidence(app.userId, { photoId: id, evidenceId: id, photo: 'CCCC', type: EVIDENCE_SITE_TOUR, comment: encodeTourComment(sections, 'store', id) });
+    }
+    await syncSiteTour(app);
+    // Four photos: chunks of three, each with the whole tour.
+    expect(tourCalls(server).map(q => (q.json!.siteTourPhotos as unknown[]).length)).toEqual([3, 1]);
     expect(app.details!.isSiteTourSubmitted).toBe(true);
   });
 });

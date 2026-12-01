@@ -12,7 +12,7 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// each needs (minimum) and takes (maximum), and the certification levels and NIC sectors each is asked of (none = all).
 /// Per system, in the system's own database (dbo.V4Settings, migration 0011; <see cref="SiteTourSections"/>). The mobile API
 /// gives each unit its sections, refuses photos beyond a maximum and the closing meeting before every minimum is met. On the
-/// Consultancy system they are the sections of the consultant app's site tour (handholding milestone 1, Silver and Gold); the
+/// Consultancy system they are the sections of the consultant app's site tour (handholding milestones 1 and 3, Silver and Gold); the
 /// Admin manages them from the main portal through the portal switch.
 /// </summary>
 [Route("api/staff/settings/site-tour-sections")]

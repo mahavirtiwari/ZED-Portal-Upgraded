@@ -370,15 +370,15 @@ public sealed partial class ConsultancySAController(
             response.companyProfile.sectorName = sectorName.Trim();
         }
 
-        // V4: the unit's site tour sections and the team's photos of each (redesigned app; older apps ignore them). Only
-        // milestone 1 has a site tour; the technology upgradation (DFO) has none.
+        // V4: the unit's site tour sections and the team's photos of each (redesigned app; older apps ignore them). Milestones
+        // 1 and 3 have a site tour (2026-12-01), each counting its own photos; the technology upgradation (DFO) has none.
         var zedId = requestedZedId!.Trim();
-        if (!dfo && response.milestone == SiteTourMilestone && certification.Length > 0)
+        if (!dfo && IsSiteTourMilestone(response.milestone) && certification.Length > 0)
         {
             var sections = await UnitSiteTourSectionsAsync(zedId, certification, ct);
-            var counts = SiteTourSections.Count(sections, (await SiteTourPhotosAsync(zedId, certification, ct)).Select(r => (r.PhotoId, r.Name)));
+            var counts = SiteTourSections.Count(sections, (await SiteTourPhotosAsync(zedId, certification, response.milestone, ct)).Select(r => (r.PhotoId, r.Name)));
             // 2026-12-01: of those, the consultant's own (a site tour taken again after Clear data replaces them).
-            var mine = SiteTourSections.Count(sections, (await OwnSiteTourPhotosAsync(zedId, certification, userKey, ct)).Select(r => (r.PhotoId, r.Name)));
+            var mine = SiteTourSections.Count(sections, (await OwnSiteTourPhotosAsync(zedId, certification, response.milestone, userKey, ct)).Select(r => (r.PhotoId, r.Name)));
             response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id], mine[t.Id])).ToList();
         }
         else response.siteTourSections = [];

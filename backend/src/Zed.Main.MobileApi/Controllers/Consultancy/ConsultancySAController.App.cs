@@ -39,8 +39,15 @@ public sealed partial class ConsultancySAController
     /// <summary>Notifications from the unit's history cover this many days.</summary>
     internal const int NotificationDays = 30;
 
-    /// <summary>The milestone whose visit has the site tour (baseline diagnostic study).</summary>
-    public const int SiteTourMilestone = 1;
+    /// <summary>
+    /// The milestones whose visit has the site tour: 1 (baseline diagnostic study) and, 2026-12-01 (approved), 3 (the last
+    /// progress review). Both use the same Admin sections and minimums; each milestone's photos count for it alone
+    /// (SaPhotos.NcCount = the milestone).
+    /// </summary>
+    public static readonly IReadOnlyList<int> SiteTourMilestones = [1, 3];
+
+    /// <summary>Whether the milestone's visit has the site tour (<see cref="SiteTourMilestones"/>).</summary>
+    public static bool IsSiteTourMilestone(int? milestone) => milestone is { } m && SiteTourMilestones.Contains(m);
 
     /// <summary>SP_APP_SA_CHECK_LOGIN_V2's text for a unit whose milestone is past the consultants' visit (status above 9).</summary>
     public const string LoginClosed = "Handholding Closing Meeting Submitted for the ZEDID: ";
@@ -199,23 +206,22 @@ public sealed partial class ConsultancySAController
         "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL;";
 
     /// <summary>
-    /// The site tour photos of the unit's current milestone, as SP_APP_SA_SAVE_PHOTOS stores them for SA/SubmitSiteTour
-    /// (SaPhotos, PhotoType SiteTour, NcCount = the current milestone).
+    /// The site tour photos of one milestone of the unit (the current one), as SP_APP_SA_SAVE_PHOTOS stores them for
+    /// SA/SubmitSiteTour (SaPhotos, PhotoType SiteTour, NcCount = the milestone). 2026-12-01: the milestone is a parameter,
+    /// so milestone 1's photos never count toward milestone 3's site tour.
     /// </summary>
     public const string SiteTourPhotosSql =
         "SELECT PhotoId, Name FROM dbo.SaPhotos WHERE ZedId = @ZedId AND Certification = @Certification AND PhotoType = 'SiteTour' " +
-        "AND NcCount = (SELECT TOP (1) NcCount FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
-        "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);";
+        "AND NcCount = @Milestone;";
 
     /// <summary>
-    /// 2026-12-01 ("Clear data ... not able to take new pictures"): the consultant's own site tour photos of the unit's current
-    /// milestone (SaPhotos.AssessorId, as SP_APP_SA_SAVE_PHOTOS stores the sender). A site tour taken again after Clear data
+    /// 2026-12-01 ("Clear data ... not able to take new pictures"): the consultant's own site tour photos of one milestone
+    /// of the unit (the current one) (SaPhotos.AssessorId, as SP_APP_SA_SAVE_PHOTOS stores the sender). A site tour taken again after Clear data
     /// replaces them; the app counts the team's photos without them while it is taken again.
     /// </summary>
     public const string OwnSiteTourPhotosSql =
         "SELECT PhotoId, Name FROM dbo.SaPhotos WHERE AssessorId = @AssessorId AND ZedId = @ZedId AND Certification = @Certification " +
-        "AND PhotoType = 'SiteTour' AND NcCount = (SELECT TOP (1) NcCount FROM dbo.MsmeCertifications WHERE ZedId = @ZedId " +
-        "AND Certification = @Certification AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);";
+        "AND PhotoType = 'SiteTour' AND NcCount = @Milestone;";
 
     /// <summary>
     /// 2026-12-01: one of the consultant's earlier site tour photos, replaced by the site tour it took again. The row stays (its
@@ -225,16 +231,16 @@ public sealed partial class ConsultancySAController
         "UPDATE dbo.SaPhotos SET PhotoType = 'SiteTourReplaced', UpdatedDate = GETDATE() WHERE AssessorId = @AssessorId AND ZedId = @ZedId " +
         "AND Certification = @Certification AND PhotoType = 'SiteTour' AND PhotoId = @PhotoId;";
 
-    private Task<IReadOnlyList<SiteTourSections.PhotoRow>> OwnSiteTourPhotosAsync(string zedId, string certificationType, string assessorId, CancellationToken ct) =>
+    private Task<IReadOnlyList<SiteTourSections.PhotoRow>> OwnSiteTourPhotosAsync(string zedId, string certificationType, int milestone, string assessorId, CancellationToken ct) =>
         db.QuerySqlAsync<SiteTourSections.PhotoRow>(OwnSiteTourPhotosSql,
-            new { AssessorId = Ansi(assessorId.Trim()), ZedId = Ansi(zedId), Certification = Ansi(certificationType) }, ct);
+            new { AssessorId = Ansi(assessorId.Trim()), ZedId = Ansi(zedId), Certification = Ansi(certificationType), Milestone = milestone }, ct);
 
     /// <summary>The site tour sections asked of the unit (Admin → Site Tour Sections of this system; its level and NIC sector).</summary>
     private async Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
         SiteTourSections.For(await SiteTourSections.LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));
 
-    private Task<IReadOnlyList<SiteTourSections.PhotoRow>> SiteTourPhotosAsync(string zedId, string certificationType, CancellationToken ct) =>
-        db.QuerySqlAsync<SiteTourSections.PhotoRow>(SiteTourPhotosSql, new { ZedId = Ansi(zedId), Certification = Ansi(certificationType) }, ct);
+    private Task<IReadOnlyList<SiteTourSections.PhotoRow>> SiteTourPhotosAsync(string zedId, string certificationType, int milestone, CancellationToken ct) =>
+        db.QuerySqlAsync<SiteTourSections.PhotoRow>(SiteTourPhotosSql, new { ZedId = Ansi(zedId), Certification = Ansi(certificationType), Milestone = milestone }, ct);
 
     private async Task<int?> CurrentMilestoneAsync(string zedId, string certificationType, CancellationToken ct) =>
         (await db.QuerySqlAsync<int?>(CurrentMilestoneSql, new { ZedId = Ansi(zedId), Certification = Ansi(certificationType) }, ct)).FirstOrDefault();

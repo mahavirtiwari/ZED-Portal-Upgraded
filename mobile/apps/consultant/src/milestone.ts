@@ -3,6 +3,7 @@ import {
   basicInfoStringStatus,
   COMPLETED_TEXT,
   isFirstMilestone,
+  isSiteTourMilestone,
   isFourthMilestone,
   isLead,
   isThirdMilestone,
@@ -54,7 +55,8 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean)
     out.push({ id: 'site-photos', label: 'Site Photos', mandatory: true, ...done(opened), ...(!opened && sitePhotosDone ? { status: COMPLETED_TEXT } : null) });
     out.push({ id: 'open-meeting', label: 'Opening Meeting', mandatory: true, ...done(opened) });
   }
-  if (m1) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
+  // 2026-12-01: milestones 1 and 3 have the site tour.
+  if (isSiteTourMilestone(d)) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
   if (m1 && lead) out.push({ id: 'training-on-zed', label: 'Training on ZED', mandatory: true, status: stringStatus(d.zedTrainingInfo) });
   if (m1) {
     out.push({ id: 'diagnostic-study', label: 'Baseline Diagnostic Study', mandatory: true, status: stringStatus(d.baselineDiagnosticStudyData), module: 'baselineDiagnostic' });
