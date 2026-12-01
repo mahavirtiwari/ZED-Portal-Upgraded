@@ -15,7 +15,8 @@ namespace Zed.Portal.Features.Staff.MsmeProfile;
 /// <para>
 /// Who may see a unit, as on the DA details page (<see cref="CertificationRecord.CanView"/>): MasterAdmin, SuperAdmin,
 /// Ministry, CitizenFeedback and QC any unit; an agency only units allotted to it; an assessor only units it is desktop,
-/// site or co-assessor of (on Consultancy also a co-consultant or technical expert of the allotment). The legacy action
+/// site or co-assessor of, from the allotment on (before accepting it too), including a rejected record of the unit (on
+/// Consultancy also a co-consultant or technical expert of the allotment). The legacy action
 /// only required a sign-in: Admin and StateCoordinator accounts could read any unit, and its procedure was the only check.
 /// Only the fields of the old page are returned; the PAN is masked. The SuperAdmin can also edit the names, e-mail, unit
 /// name and NIC codes (Main only, <see cref="Update"/>).
@@ -45,6 +46,7 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
 
     private sealed class Allotment
     {
+        public string? ZedId { get; init; }
         public string? Certification { get; init; }
         public string? CertificationBodyUserId { get; init; }
         public string? DesktopAssessorId { get; init; }
@@ -58,9 +60,7 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         if (!AssessmentInput.IsId(zedId)) return this.Problem400("Invalid ZED ID.");
         var id = AssessmentInput.BaseZedId(zedId);
 
-        var allotments = await db.QuerySqlAsync<Allotment>(
-            "SELECT Certification, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId FROM MsmeCertifications WHERE ZedId = @ZedId",
-            new { ZedId = AssessmentInput.Ansi(id) }, ct);
+        var allotments = await AllotmentsAsync(id, ct);
         var access = await AccessAsync(id, allotments, ct);
         if (access == Access.None)
         {
@@ -76,8 +76,9 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         }
         else
         {
-            // The procedure only knows the lead / single co-assessor columns of MsmeCertifications and would blank the
-            // unit for the other co-consultants and technical experts; read the same columns directly.
+            // The procedure only knows the lead / single co-assessor columns of the unit's current MsmeCertifications row and
+            // would blank the unit for the other co-consultants and technical experts and for the assessor or agency of a
+            // rejected record; read the same columns directly.
             var p = new { ZedId = AssessmentInput.Ansi(id) };
             unit = ToRow((await db.QuerySqlAsync<object>(
                 "SELECT " + string.Join(", ", UnitFields) + " FROM Msme WHERE ZedId = @ZedId", p, ct)).FirstOrDefault());
@@ -90,7 +91,7 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         // 2026-11-18 (the user): the PAN in full, as the e-mail and the mobile (signed-in staff; never masked).
         enterprise["PanNo"] = basic?.Text("PanNo") is { Length: > 0 } pan ? pan.Trim().ToUpperInvariant() : null;
         return new ProfileResponse(StaffUserRules.Pick(unit, UnitFields), enterprise,
-            allotments.Select(a => a.Certification ?? "").Where(c => c.Length > 0).Distinct().ToList());
+            allotments.Where(a => Current(a, id)).Select(a => a.Certification ?? "").Where(c => c.Length > 0).Distinct().ToList());
     }
 
     // ---- 2026-11-17 (the user, approved): the other units of the same PAN, for tracing repeat registrations ---------
@@ -132,9 +133,7 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
     {
         if (!AssessmentInput.IsId(zedId)) return this.Problem400("Invalid ZED ID.");
         var id = AssessmentInput.BaseZedId(zedId);
-        var allotments = await db.QuerySqlAsync<Allotment>(
-            "SELECT Certification, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId FROM MsmeCertifications WHERE ZedId = @ZedId",
-            new { ZedId = AssessmentInput.Ansi(id) }, ct);
+        var allotments = await AllotmentsAsync(id, ct);
         if (await AccessAsync(id, allotments, ct) == Access.None) return NotFound();
         var p = new { ZedId = AssessmentInput.Ansi(id) };
         var pan = (await db.QuerySqlAsync<PanRow>(PanSql, p, ct)).FirstOrDefault()?.PanNo;
@@ -275,7 +274,28 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
             .Where(r => !Masters.StaffMastersController.SectorDisabled(r))
             .Select(r => r.Text("SectorCode") + "-" + r.Text("SectorName")).Where(s => s.Length > 1).ToList();
 
-    private enum Access { None, Procedure, CoConsultant }
+    /// <summary>
+    /// Procedure: SP_ASSESSMENT_VIEW_PROFILE (it checks the unit's current allotment itself). Direct: the same columns read
+    /// without it, for a login the procedure does not know (a co-consultant or technical expert on Consultancy, or the
+    /// assessor or agency of a rejected record only).
+    /// </summary>
+    private enum Access { None, Procedure, Direct }
+
+    /// <summary>
+    /// The unit's allotments: its current MsmeCertifications rows and the rejected copies of them. 2026-12-01 (zedv3, assessor:
+    /// "View MSME profile option in assessor login is not working"): a rejected record is kept as a copy whose ZED ID carries a
+    /// suffix (ZEDM000020_D_123, _R_123, _D; the Rejected list joins Msme the same way), while the unit's own row is reset for
+    /// the next allotment, so its assessor and agency were refused the profile from Rejected Certification.
+    /// </summary>
+    private async Task<IReadOnlyList<Allotment>> AllotmentsAsync(string id, CancellationToken ct) =>
+        await db.QuerySqlAsync<Allotment>(AllotmentsSql, new { ZedId = AssessmentInput.Ansi(id), Copies = AssessmentInput.Ansi(id + "[_]%", 60) }, ct);
+
+    internal const string AllotmentsSql =
+        "SELECT ZedId, Certification, CertificationBodyUserId, DesktopAssessorId, SiteAssessorId, CoAssessorId FROM MsmeCertifications " +
+        "WHERE ZedId = @ZedId OR ZedId LIKE @Copies";
+
+    /// <summary>The unit's own row (not a rejected copy).</summary>
+    private static bool Current(Allotment a, string id) => string.Equals(a.ZedId?.Trim(), id, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A row of an untyped inline query (Dapper's row is a dictionary).</summary>
     private static IDictionary<string, object?>? ToRow(object? row) => row switch
@@ -293,10 +313,12 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
             return Access.Procedure;
         static bool Is(string? column, string userId) =>
             !string.IsNullOrEmpty(column) && string.Equals(column.Trim(), userId, StringComparison.OrdinalIgnoreCase);
-        if (allotments.Any(a => user.RoleId == (int)UserRole.Agency
-                ? Is(a.CertificationBodyUserId, user.UserId)
-                : Is(a.DesktopAssessorId, user.UserId) || Is(a.SiteAssessorId, user.UserId) || Is(a.CoAssessorId, user.UserId)))
-            return Access.Procedure;
+        bool Mine(Allotment a) => user.RoleId == (int)UserRole.Agency
+            ? Is(a.CertificationBodyUserId, user.UserId)
+            : Is(a.DesktopAssessorId, user.UserId) || Is(a.SiteAssessorId, user.UserId) || Is(a.CoAssessorId, user.UserId);
+        if (allotments.Any(a => Current(a, zedId) && Mine(a))) return Access.Procedure;
+        // A rejected record of the unit that was this login's: the procedure checks only the current row and would blank it.
+        if (allotments.Any(Mine)) return Access.Direct;
         if (host.System != PortalSystem.Consultancy || user.RoleId != (int)UserRole.DesktopAssessor) return Access.None;
 
         // Consultancy: further co-consultants and technical experts of the allotment (exact ids, not LIKE).
@@ -304,6 +326,6 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
             "SELECT (SELECT COUNT(*) FROM AllotedCoAssessors WHERE ZedId = @ZedId AND CoAssessorId = @UserId) + " +
             "(SELECT COUNT(*) FROM AllotedTechExperts WHERE ZedId = @ZedId AND TechExpertId = @UserId)",
             new { ZedId = AssessmentInput.Ansi(zedId), UserId = AssessmentInput.Ansi(user.UserId) }, ct);
-        return extra.FirstOrDefault() > 0 ? Access.CoConsultant : Access.None;
+        return extra.FirstOrDefault() > 0 ? Access.Direct : Access.None;
     }
 }

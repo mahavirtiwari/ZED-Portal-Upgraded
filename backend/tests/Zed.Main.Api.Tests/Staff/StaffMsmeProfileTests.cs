@@ -13,9 +13,17 @@ public sealed class StaffMsmeProfileTests : IDisposable
     public StaffMsmeProfileTests()
     {
         UsersMastersLogin.Setup(_host);
-        _host.Sql.Queries["SELECT Certification, CertificationBodyUserId"] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000001"
-            ? [new { Certification = "Bronze", CertificationBodyUserId = "AGENCY1", DesktopAssessorId = "ASSESSOR1" }, new { Certification = "Silver" }]
-            : [];
+        _host.Sql.Queries["SELECT ZedId, Certification, CertificationBodyUserId"] = args => FakeSql.Arg(args, "ZedId") switch
+        {
+            "ZEDMSME000001" => [new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationBodyUserId = "AGENCY1", DesktopAssessorId = "ASSESSOR1" },
+                new { ZedId = "ZEDMSME000001", Certification = "Silver" }],
+            // A unit whose Bronze was rejected: the copy keeps the assessor and agency, the unit's own row was reset.
+            "ZEDMSME000003" => [new { ZedId = "ZEDMSME000003", Certification = "Bronze", CertificationBodyUserId = (string?)null, DesktopAssessorId = (string?)null },
+                new { ZedId = "ZEDMSME000003_D_77", Certification = "Bronze", CertificationBodyUserId = (string?)"AGENCY2", DesktopAssessorId = (string?)"ASSESSOR1" }],
+            _ => [],
+        };
+        _host.Sql.Queries["SELECT ZedId, PUnitName"] = args => [new { ZedId = FakeSql.Arg(args, "ZedId"), PUnitName = "Unit Three" }];
+        _host.Sql.Queries["SELECT UdyogAadharNo"] = _ => [new { UdyogAadharNo = "UDYAM-UP-03", OwnerName = "Owner Three", PanNo = "abcde1234f" }];
         _host.Sql.Procs["SP_ASSESSMENT_VIEW_PROFILE"] = args => FakeSql.Sets(
             [new { ZedId = FakeSql.Arg(args, "ZedId"), PUnitName = "Unit One", PAddress = "Plot 1", MobileNo = "9999999999", PledgeEmailId = "x@y.z" }],
             [new { UdyogAadharNo = "UDYAM-UP-01", OwnerName = "Owner", PanNo = "ABCDE1234F", EmailId = "owner@unit.test" }]);
@@ -59,6 +67,30 @@ public sealed class StaffMsmeProfileTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/staff/msme-profile/ZEDMSME000001")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await agency.GetAsync("/api/staff/msme-profile/ZEDMSME000002")).StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_VIEW_PROFILE" && FakeSql.Arg(c.Args, "UserId") == "AGENCY2");
+    }
+
+    /// <summary>
+    /// 2026-12-01 (zedv3, assessor: "View MSME profile option in assessor login is not working"): the assessor and agency of a
+    /// rejected record (Rejected Certification list) open the unit's profile, read directly (the procedure checks only the
+    /// unit's current row and would blank it); the copy's level is not offered as an assessment link.
+    /// </summary>
+    [Fact]
+    public async Task The_assessor_and_agency_of_a_rejected_record_still_see_the_profile()
+    {
+        var assessor = await UsersMastersLogin.SignInAsync(_host, "ASSESSOR1");
+        var r = await assessor.GetFromJsonAsync<JsonElement>("/api/staff/msme-profile/ZEDMSME000003");
+        Assert.Equal("Unit Three", r.GetProperty("unit").GetProperty("PUnitName").GetString());
+        Assert.Equal("ABCDE1234F", r.GetProperty("enterprise").GetProperty("PanNo").GetString());
+        Assert.Equal(["Bronze"], r.GetProperty("certifications").EnumerateArray().Select(c => c.GetString()));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_VIEW_PROFILE" && FakeSql.Arg(c.Args, "ZedId") == "ZEDMSME000003");
+        var call = _host.Sql.Calls.Last(c => c.Name.StartsWith("SELECT ZedId, Certification", StringComparison.Ordinal));
+        Assert.Equal("ZEDMSME000003[_]%", FakeSql.Arg(call.Args, "Copies"));
+
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY2");
+        Assert.Equal(HttpStatusCode.OK, (await agency.GetAsync("/api/staff/msme-profile/ZEDMSME000003_D_77")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await agency.GetAsync("/api/staff/msme-profile/ZEDMSME000003/same-pan")).StatusCode);
+        var other = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/staff/msme-profile/ZEDMSME000003")).StatusCode);
     }
 
     [Fact]

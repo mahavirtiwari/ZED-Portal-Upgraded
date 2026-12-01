@@ -1,5 +1,6 @@
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } from '@angular/router';
+import { reloadOnStaleBuild } from './stale-build';
 import { provideZedHttp } from '@zed/shared';
 import { apiBaseInterceptor } from './api-base';
 import { adminPortalInterceptor } from './staff/admin-portal';
@@ -14,7 +15,8 @@ import { ContentService } from './content/content-text';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes, withComponentInputBinding()),
+    // 2026-12-01: a screen whose script file is gone after a deployment loads in full instead of doing nothing (stale-build.ts).
+    provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
     provideZedHttp([adminPortalInterceptor, apiBaseInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // 2026-11-15: Maintenance mode: whether this portal is down, without holding up the start.
     provideAppInitializer(() => {

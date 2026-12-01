@@ -770,7 +770,7 @@ public sealed class ConsultancyStaffTests : IDisposable
     [Fact]
     public async Task A_co_consultant_of_the_allotment_sees_the_profile_and_others_do_not()
     {
-        _host.Sql.Queries["SELECT Certification, CertificationBodyUserId"] = _ => [new { Certification = "Silver", CertificationBodyUserId = "CO1", SiteAssessorId = "LEAD1" }];
+        _host.Sql.Queries["SELECT ZedId, Certification, CertificationBodyUserId"] = _ => [new { ZedId = "ZEDMSME1", Certification = "Silver", CertificationBodyUserId = "CO1", SiteAssessorId = "LEAD1" }];
         _host.Sql.Queries["SELECT (SELECT COUNT(*) FROM AllotedCoAssessors"] = args => [FakeSql.Arg(args, "UserId") == "CONS1" ? 1 : 0];
         _host.Sql.Queries["SELECT ZedId, PUnitName"] = _ => [new { ZedId = "ZEDMSME1", PUnitName = "Unit One" }];
         _host.Sql.Queries["SELECT UdyogAadharNo"] = _ => [new { UdyogAadharNo = "UDYAM-1", PanNo = "ABCDE1234F" }];

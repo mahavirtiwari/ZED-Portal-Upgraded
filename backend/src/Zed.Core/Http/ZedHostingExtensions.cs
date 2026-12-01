@@ -187,7 +187,7 @@ public static class ZedHostingExtensions
         app.UseDefaultFiles();
         // 2026-11-15: Admin → Branding: the e-mails' logo address answers with the saved e-mail logo.
         Zed.Core.Maintenance.Branding.UseZedBrandedEmailLogo(app);
-        app.UseStaticFiles();
+        app.UseStaticFiles(SpaFiles);
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseZedLogUser();
@@ -198,9 +198,23 @@ public static class ZedHostingExtensions
         app.MapZedHealthChecks("/api/health");
         // Unknown API routes are 404s; any other path is an Angular client-side route.
         app.MapFallback("/api/{**rest}", () => Results.NotFound());
-        app.MapFallbackToFile("index.html");
+        app.MapFallbackToFile("index.html", SpaFiles);
         return app;
     }
+
+    /// <summary>
+    /// 2026-12-01 (zedv3, assessor: "View MSME profile ... is not working"): index.html, which names the build's script files,
+    /// is revalidated on every load ("no-cache"); without a Cache-Control header a browser could keep an old copy after a
+    /// deployment and keep asking for script files that no longer exist (the hashed script files themselves keep the default).
+    /// </summary>
+    public static readonly StaticFileOptions SpaFiles = new()
+    {
+        OnPrepareResponse = ctx =>
+        {
+            if (string.Equals(ctx.File.Name, "index.html", StringComparison.OrdinalIgnoreCase))
+                ctx.Context.Response.Headers.CacheControl = "no-cache";
+        },
+    };
 
     /// <summary>
     /// 2026-11-21: the signed-in user on every log entry of the request ("ZEDV4AD01 (Admin)"; a sub-user as "owner / sub-user"),

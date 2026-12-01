@@ -279,7 +279,7 @@ public sealed class SurveillanceStaffTests : IDisposable
     [Fact]
     public async Task The_staff_profile_follows_the_allotment()
     {
-        _host.Sql.Queries["SELECT Certification, CertificationBodyUserId"] = _ => [new { Certification = "Bronze", CertificationBodyUserId = "AGENCY1", DesktopAssessorId = "ASSESSOR1" }];
+        _host.Sql.Queries["SELECT ZedId, Certification, CertificationBodyUserId"] = _ => [new { ZedId = "ZEDMSME1", Certification = "Bronze", CertificationBodyUserId = "AGENCY1", DesktopAssessorId = "ASSESSOR1" }];
         _host.Sql.Procs["SP_ASSESSMENT_VIEW_PROFILE"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME1", PUnitName = "Unit", MobileNo = "9999999999" }], [new { PanNo = "ABCDE1234F", OwnerName = "Owner" }]);
         var assessor = await SurveillanceLogin.SignInAsync(_host, "ASSESSOR1");
         var r = await assessor.GetFromJsonAsync<JsonElement>("/api/staff/msme-profile/ZEDMSME1");
