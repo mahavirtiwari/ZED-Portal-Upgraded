@@ -185,6 +185,38 @@ public sealed class AssessmentSurveillanceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_assessors_completed_list_has_its_submitted_surveillances_also_before_the_agencys_review()
+    {
+        // 2026-12-01 (the user: "yes, same as main", 4be7baa4): completed (6 / 16), at the agency's quality check (5 / 15),
+        // rejected after the last NC round (7 / 17), and the co-assessor's own app final submit before the lead's (13).
+        _s.Sql.Procs["SP_MONITORING_GET_LIST"] = args => FakeSql.Sets(FakeSql.Arg(args, "Status") switch
+        {
+            "6" => [new { Id = 1, ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 6, CertificationStatusDate = "November 2, 2026", DeskAssessment = "D" }],
+            "5" => [new { Id = 2, ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = 15, CertificationStatusDate = DateTime.UtcNow.AddMinutes(330).ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture), SiteAssessment = "S" }],
+            "7" => [new { Id = 3, ZedId = "ZEDMSME000003", Certification = "Gold", CertificationStatus = 17, CertificationStatusDate = "October 5, 2026", SiteAssessment = "S" }],
+            "3" => [new { Id = 4, ZedId = "ZEDMSME000004", Certification = "Silver", CertificationStatus = 13, CertificationStatusDate = "November 1, 2026", CoAssessorId = "ASSESSOR1" },
+                    new { Id = 5, ZedId = "ZEDMSME000005", Certification = "Silver", CertificationStatus = 13, CertificationStatusDate = "November 1, 2026", CoAssessorId = "ASSESSOR1" },
+                    new { Id = 6, ZedId = "ZEDMSME000006", Certification = "Bronze", CertificationStatus = 3, CertificationStatusDate = "November 1, 2026", DeskAssessment = "D" }],
+            _ => [],
+        });
+        _s.Sql.Queries[AssessmentResultsController.OwnSurveillanceSubmitsSql] = _ => [new { ZedId = "ZEDMSME000004", Certification = "Silver" }];
+        var client = await _s.SignInAsync("ASSESSOR1", 3);
+
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?pageSize=10");
+        Assert.Equal(["ZEDMSME000002", "ZEDMSME000001", "ZEDMSME000004", "ZEDMSME000003"],
+            list.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()!).ToArray());   // newest first
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts");
+        Assert.Equal(4, counts.GetProperty("total").GetInt32());
+        Assert.Equal(0, counts.GetProperty("certifiedThisMonth").GetInt32());   // the one of this month is at the agency's review
+        Assert.Equal(JsonValueKind.Null, counts.GetProperty("completedDa").ValueKind);
+
+        // The agency keeps the procedure's completed list.
+        _s.Sql.Calls.Clear();
+        (await (await _s.SignInAsync("AGENCY1", 2, "SiteVerification")).GetAsync("/api/staff/assessment/completed")).EnsureSuccessStatusCode();
+        Assert.Equal(["6"], _s.Sql.Calls.Where(c => c.Name == "SP_MONITORING_GET_LIST").Select(c => FakeSql.Arg(c.Args, "Status")).ToArray());
+    }
+
+    [Fact]
     public async Task Completed_search_matches_any_column_and_gender_goes_to_the_procedure()
     {
         _s.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets([

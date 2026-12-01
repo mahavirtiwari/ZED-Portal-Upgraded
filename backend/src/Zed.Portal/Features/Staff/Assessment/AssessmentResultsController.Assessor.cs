@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Core.Security;
 
 namespace Zed.Portal.Features.Staff.Assessment;
 
@@ -171,5 +173,45 @@ public sealed partial class AssessmentResultsController
             ["PDistrictName"] = r.PDistrictName,
             ["PStateName"] = r.PStateName,
         };
+    }
+    // ---- Surveillance ----------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// 2026-12-01 (the user: "yes, same as main", as 4be7baa4): a surveillance assessor's Completed list is every assessment of
+    /// its own that it submitted, also before the agency's review. SP_MONITORING_GET_LIST's status 6 (Bronze 6, Silver/Gold 16)
+    /// only had the completed ones. Added: at the agency's quality check (its status 5: 5 and 15), rejected after the last NC
+    /// round (its status 7: 7 and 17), and a co-assessor's own "Final Submit" in the assessor app before the lead closes the
+    /// visit (13, dbo.Meetings). A surveillance has one assessor part (Bronze desktop, Silver/Gold site), so no DA / SA filter.
+    /// </summary>
+    private bool ForSurveillanceAssessorList => host.System == PortalSystem.Surveillance && IsRole(UserRole.DesktopAssessor);
+
+    /// <summary>The surveillances whose own "Final Submit" the assessor made in the app (the co-assessor's, before the lead's).</summary>
+    internal const string OwnSurveillanceSubmitsSql =
+        "SELECT DISTINCT ZedId, CertificationType AS Certification FROM dbo.Meetings WHERE AssessorId = @UserId AND MeetingType = 'Final Submit';";
+
+    public sealed record OwnSubmit(string? ZedId, string? Certification);
+
+    /// <summary>A completed surveillance (Bronze 6, Silver / Gold 16), as the procedure's status 6.</summary>
+    internal static bool SurveillanceCompleted(IDictionary<string, object?> r) =>
+        int.TryParse(r.Text("CertificationStatus"), out var s) && (r.Text("Certification").Trim() == "Bronze" ? s == 6 : s == 16);
+
+    private async Task<IReadOnlyList<IDictionary<string, object?>>> SurveillanceAssessorRowsAsync(
+        string? state, string? level, string? size, string? gender, CancellationToken ct)
+    {
+        var completed = await MonitoringListAsync(CompletedStatus, state, level, size, gender, ct);
+        var review = await MonitoringListAsync(5, state, level, size, gender, ct);
+        var rejected = await MonitoringListAsync(7, state, level, size, gender, ct);
+        var open = await MonitoringListAsync(3, state, level, size, gender, ct);
+        static string Key(string? zedId, string? level) => $"{zedId?.Trim()}|{level?.Trim()}".ToUpperInvariant();
+        var me = UserId;
+        var own = open.Any(r => r.Text("CertificationStatus") == "13" && Same(r.Text("CoAssessorId"), me))
+            ? (await db.QuerySqlAsync<OwnSubmit>(OwnSurveillanceSubmitsSql, new { UserId = AssessmentInput.Ansi(me) }, ct))
+                .Select(o => Key(o.ZedId, o.Certification)).ToHashSet()
+            : [];
+        var coSubmitted = open.Where(r => r.Text("CertificationStatus") == "13" && Same(r.Text("CoAssessorId"), me)
+            && own.Contains(Key(r.Text("ZedId"), r.Text("Certification"))));
+        return [.. completed.Concat(review).Concat(rejected).Concat(coSubmitted)
+            .DistinctBy(r => r.Text("Id") is { Length: > 0 } id ? id : Key(r.Text("RejectedZedId"), r.Text("Certification")))
+            .OrderByDescending(r => Day(r, "CertificationStatusDate") ?? DateOnly.MinValue)];
     }
 }

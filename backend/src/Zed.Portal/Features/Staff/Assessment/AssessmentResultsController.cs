@@ -108,9 +108,12 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         var rows = page.Rows;
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
         int certifiedThisMonth = 0, due = 0, duplicates = 0;
+        // A surveillance assessor's list also has submitted assessments not completed yet: their status date is no completion.
+        var completedOnly = status == CompletedStatus && ForSurveillanceAssessorList;
         foreach (var r in rows)
         {
-            if (Day(r, "CertificationStatusDate") is { } c && c.Year == today.Year && c.Month == today.Month) certifiedThisMonth++;
+            if ((!completedOnly || SurveillanceCompleted(r)) &&
+                Day(r, "CertificationStatusDate") is { } c && c.Year == today.Year && c.Month == today.Month) certifiedThisMonth++;
             if (Day(r, "FirstSurveDueDate") is { } d && d >= today && d <= today.AddDays(90)) due++;
             if (int.TryParse(r.Text("SameUdyamAddress"), out var n) && n > 0) duplicates++;
         }
@@ -285,18 +288,12 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         int status, string? state, string? level, string? size, string? gender, string? searchBy, string? search, int page, int pageSize,
         CancellationToken ct)
     {
-        var sets = await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST", new
-        {
-            UserId,
-            RoleId = RoleId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            Status = status,
-            CertificationType = level,
-            State = state,
-            MsmeSize = size,
-            Gender = gender,
-        }, ct);
+        // 2026-12-01: a surveillance assessor's Completed list adds the assessments it submitted that are not completed yet.
+        var source = status == CompletedStatus && ForSurveillanceAssessorList
+            ? await SurveillanceAssessorRowsAsync(state, level, size, gender, ct)
+            : (await MonitoringListAsync(status, state, level, size, gender, ct));
 
-        IEnumerable<IDictionary<string, object?>> rows = await ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
+        IEnumerable<IDictionary<string, object?>> rows = await ScopeFilter.ApplyAsync(HttpContext, source, ct);
         if (search is not null && host.System == PortalSystem.Surveillance)
         {
             // As the old SearchText: any column of the row (case-insensitive here).
@@ -317,6 +314,20 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         var fields = WithReason(host.System == PortalSystem.Consultancy ? ConsultancyFields : SurveillanceFields);
         return new PageResponse(Pick(all.Skip((page - 1) * pageSize).Take(pageSize), fields), all.Count, page, pageSize);
     }
+
+    /// <summary>The rows of SP_MONITORING_GET_LIST for one of its statuses (Consultancy and Surveillance).</summary>
+    private async Task<IReadOnlyList<IDictionary<string, object?>>> MonitoringListAsync(
+        int status, string? state, string? level, string? size, string? gender, CancellationToken ct) =>
+        (await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST", new
+        {
+            UserId,
+            RoleId = RoleId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            Status = status,
+            CertificationType = level,
+            State = state,
+            MsmeSize = size,
+            Gender = gender,
+        }, ct))[0];
 
     private static List<Dictionary<string, object?>> Pick(IEnumerable<IDictionary<string, object?>> rows, string[] fields) =>
         rows.Select(r => fields.ToDictionary(f => f, f => r.TryGetValue(f, out var v) && v is not DBNull ? v : null)).ToList();
