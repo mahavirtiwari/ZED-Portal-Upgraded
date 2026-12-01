@@ -225,6 +225,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 13, fontWeight: '600', color: C.tPrimary },
   role: { fontSize: 11, color: C.tSecondary },
   save: { minHeight: 52, borderRadius: 12, marginTop: 4 },
-  hint: { fontSize: 10, color: C.tMuted, textAlign: 'center', marginTop: 10 },
+  hint: { fontSize: 11, color: C.tMuted, textAlign: 'center', marginTop: 10 },
   hintDone: { color: C.success, fontWeight: '600' },
 });

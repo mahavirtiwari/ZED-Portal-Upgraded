@@ -766,7 +766,7 @@ const st = StyleSheet.create({
   thumbBox: { width: 72, height: 72 },
   thumb: { width: 72, height: 72, borderRadius: 10, overflow: 'hidden' },
   thumbImage: { width: 72, height: 72, borderRadius: 10 },
-  thumbText: { fontSize: 9, color: C.tMuted, marginTop: 2, textAlign: 'center' },
+  thumbText: { fontSize: 11, color: C.tMuted, marginTop: 2, textAlign: 'center' },
   thumbPending: { position: 'absolute', left: 4, bottom: 4, width: 18, height: 18, borderRadius: 9, backgroundColor: C.warning, alignItems: 'center', justifyContent: 'center' },
   thumbRemove: { position: 'absolute', right: -6, top: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center' },
   startTile: { flex: 1, backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 10, alignItems: 'center' },

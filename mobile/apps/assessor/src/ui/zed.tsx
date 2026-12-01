@@ -15,35 +15,42 @@ export const C = {
   /** End colour of the headers' gradient (45 degrees from the primary; the legacy one was flat #FFB243). */
   primaryDeep: '#E08A1E',
   /** Orange text on white (the primary is too light for text). */
-  primaryText: '#B86A0F',
+  primaryText: '#965507',
   primaryLight: '#FEB244',
   accent: '#5BA53C',
   /** Page background: a light tint of the app colour (the brighter look). */
   bg: '#FDF6EC',
   surface: '#FFFFFF',
   muted: '#F1F3F6',
-  border: '#E3E6EB',
-  divider: '#EDEFF2',
-  tPrimary: '#13202B',
-  tSecondary: '#3F4754',
-  tMuted: '#98A2B3',
+  border: '#D3D9E1',
+  divider: '#E1E6EC',
+  tPrimary: '#0B1621',
+  tSecondary: '#2E3644',
+  tMuted: '#5D6779',
+  /** Text of a disabled control (deliberately quiet; not body text). */
+  tDisabled: '#8A94A6',
   tInverse: '#FFFFFF',
-  success: '#2E9E4B',
+  success: '#23873D',
   successBg: '#E4F5E8',
-  warning: '#D97706',
+  warning: '#B45309',
   warningBg: '#FEF3C7',
-  danger: '#D93A3A',
+  danger: '#C42B2B',
   dangerBg: '#FDECEC',
-  info: '#1B75BB',
+  info: '#1767A6',
   infoBg: '#E4F0FA',
+  /** Chip and badge text: the dark shade of each chip's own colour (AA on its tint). */
+  successText: '#1B6B31',
+  warningText: '#92400E',
+  dangerText: '#A32222',
+  infoText: '#145A91',
   primaryBg: '#FDF0DC',
   /** Light app-colour lines: the progress track, outlined chips. */
   primaryTrack: '#FBE3C2',
-  primaryEdge: '#F6D4A6',
+  primaryEdge: '#EFC184',
   /** The end of the progress gradient. */
   green: '#5BA53C',
   heroOverlay: 'rgba(255,255,255,0.22)',
-  heroSubText: 'rgba(255,255,255,0.92)',
+  heroSubText: '#FFFFFF',
 } as const;
 
 /** ZED certification levels: metal-tinted chips. ZED-X uses Gold's tint. */
@@ -482,7 +489,7 @@ const TONES: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: C.muted, fg: C.tSecondary },
   info: { bg: C.info, fg: C.tInverse },
   success: { bg: C.success, fg: C.tInverse },
-  warning: { bg: '#D97706', fg: C.tInverse },
+  warning: { bg: C.warning, fg: C.tInverse },
   danger: { bg: C.danger, fg: C.tInverse },
   primary: { bg: C.primary, fg: C.tInverse },
 };
@@ -490,10 +497,10 @@ const TONES: Record<Tone, { bg: string; fg: string }> = {
 /** Notes and status strips keep soft tints (the badges are solid). */
 const SOFT_TONES: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: C.muted, fg: C.tSecondary },
-  info: { bg: C.infoBg, fg: C.info },
-  success: { bg: C.successBg, fg: C.success },
-  warning: { bg: C.warningBg, fg: C.warning },
-  danger: { bg: C.dangerBg, fg: C.danger },
+  info: { bg: C.infoBg, fg: C.infoText },
+  success: { bg: C.successBg, fg: C.successText },
+  warning: { bg: C.warningBg, fg: C.warningText },
+  danger: { bg: C.dangerBg, fg: C.dangerText },
   primary: { bg: C.primaryBg, fg: C.primaryText },
 };
 
@@ -501,7 +508,7 @@ export function Badge({ label, tone = 'neutral', small, testID }: { label: strin
   const t = TONES[tone];
   return (
     <View style={[s.badge, small && s.badgeSmall, { backgroundColor: t.bg }]} testID={testID}>
-      <Text style={[s.badgeText, small && { fontSize: 10 }, { color: t.fg }]}>{label}</Text>
+      <Text style={[s.badgeText, small && { fontSize: 11 }, { color: t.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -511,7 +518,7 @@ export function LevelBadge({ certification, name, small }: { certification: stri
   if (!lv) return null;
   return (
     <View style={[s.badge, small && s.badgeSmall, { backgroundColor: lv.bg }]} testID="level-badge">
-      <Text style={[s.badgeText, small && { fontSize: 10 }, { color: lv.fg }]}>{lv.label}</Text>
+      <Text style={[s.badgeText, small && { fontSize: 11 }, { color: lv.fg }]}>{lv.label}</Text>
     </View>
   );
 }
@@ -725,12 +732,12 @@ export function Sheet({ children, onClose, title, testID }: { children: React.Re
 
 export const z = StyleSheet.create({
   screenPad: { padding: 16, paddingBottom: 32 },
-  h1: { fontSize: 22, fontWeight: '700', color: C.tPrimary },
+  h1: { fontSize: 23, fontWeight: '800', color: C.tPrimary },
   h2: { fontSize: 18, fontWeight: '700', color: C.tPrimary },
   title: { fontSize: 16, fontWeight: '700', color: C.tPrimary },
   body: { fontSize: 14, color: C.tPrimary },
-  sub: { fontSize: 13, color: C.tSecondary },
-  muted: { fontSize: 12, color: C.tMuted },
+  sub: { fontSize: 13, fontWeight: '500', color: C.tSecondary },
+  muted: { fontSize: 12, fontWeight: '500', color: C.tMuted },
   idText: { fontSize: 12, fontWeight: '700', color: C.primaryText, letterSpacing: 0.5 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   rowCenter: { flexDirection: 'row', alignItems: 'center' },
@@ -740,24 +747,24 @@ const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.bg },
   hero: { backgroundColor: C.primary, paddingHorizontal: 16, paddingBottom: 18, overflow: 'hidden' },
   heroRow: { flexDirection: 'row', alignItems: 'center' },
-  heroTitle: { fontSize: 20, fontWeight: '700', color: C.tInverse },
-  heroSub: { fontSize: 13, color: C.heroSubText, marginTop: 2 },
+  heroTitle: { fontSize: 21, fontWeight: '800', color: C.tInverse },
+  heroSub: { fontSize: 13, fontWeight: '600', color: C.heroSubText, marginTop: 2 },
   bell: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.heroOverlay, alignItems: 'center', justifyContent: 'center' },
   bellDot: { position: 'absolute', top: -4, right: -4, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
-  bellDotText: { color: C.tInverse, fontSize: 10, fontWeight: '700' },
+  bellDotText: { color: C.tInverse, fontSize: 11, fontWeight: '700' },
   plain: { backgroundColor: C.primary, paddingHorizontal: 20, paddingBottom: 16, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
-  plainTitle: { fontSize: 22, fontWeight: '700', color: C.tInverse },
-  plainSub: { fontSize: 12, color: C.heroSubText, marginTop: 4 },
+  plainTitle: { fontSize: 22, fontWeight: '800', color: C.tInverse },
+  plainSub: { fontSize: 12, fontWeight: '600', color: C.heroSubText, marginTop: 4 },
   mark: { backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   tabs: { flexDirection: 'row', backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingTop: 10 },
   tab: { flex: 1, alignItems: 'center' },
-  tabLabel: { fontSize: 11, fontWeight: '500', marginTop: 4 },
+  tabLabel: { fontSize: 11, fontWeight: '700', marginTop: 4 },
   card: { backgroundColor: C.surface, borderRadius: 14, padding: 16, marginBottom: 12, elevation: 3, shadowColor: C.primaryDark, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
   button: { minHeight: 48, borderRadius: 10, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   buttonSmall: { minHeight: 40, paddingHorizontal: 12 },
   buttonDisabled: { backgroundColor: C.muted, borderColor: C.muted },
-  buttonText: { fontSize: 15, fontWeight: '600', letterSpacing: 0.3 },
-  fieldLabel: { fontSize: 12, fontWeight: '600', color: C.tSecondary, marginBottom: 6 },
+  buttonText: { fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
+  fieldLabel: { fontSize: 12, fontWeight: '700', color: C.tSecondary, marginBottom: 6 },
   field: { flexDirection: 'row', alignItems: 'center', borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 12, minHeight: 48 },
   fieldInput: { flex: 1, fontSize: 15, color: C.tPrimary, paddingVertical: 10 },
   fieldMulti: { minHeight: 96, textAlignVertical: 'top' },
@@ -767,23 +774,23 @@ const s = StyleSheet.create({
   fieldError: { color: C.danger, fontSize: 12, marginTop: 4 },
   badge: { borderRadius: 11, paddingHorizontal: 10, height: 22, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   badgeSmall: { height: 18, paddingHorizontal: 8, borderRadius: 9 },
-  badgeText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+  badgeText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
   chip: { height: 28, borderRadius: 14, paddingHorizontal: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.primaryEdge, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  chipText: { fontSize: 12, fontWeight: '600', color: C.primaryText },
+  chipText: { fontSize: 12, fontWeight: '700', color: C.primaryText },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, marginBottom: 8 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: C.primaryText, letterSpacing: 0.5 },
+  sectionLabel: { fontSize: 12, fontWeight: '800', color: C.primaryText, letterSpacing: 0.5 },
   empty: { alignItems: 'center', paddingVertical: 28, paddingHorizontal: 24 },
   emptyWell: { width: 88, height: 88, borderRadius: 44, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
   emptyHeadline: { fontSize: 16, fontWeight: '700', color: C.tPrimary, marginTop: 18, textAlign: 'center' },
-  emptyLine: { fontSize: 12, color: C.tMuted, marginTop: 6, textAlign: 'center' },
+  emptyLine: { fontSize: 12, fontWeight: '500', color: C.tMuted, marginTop: 6, textAlign: 'center' },
   strip: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 10, padding: 12, marginBottom: 12 },
-  stripTitle: { fontSize: 13, fontWeight: '700' },
-  stripText: { fontSize: 12 },
+  stripTitle: { fontSize: 13, fontWeight: '800' },
+  stripText: { fontSize: 12, fontWeight: '500' },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   rowDivider: { borderBottomColor: C.divider, borderBottomWidth: 1 },
   rowWell: { width: 44, height: 44, borderRadius: 10, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   rowTitle: { fontSize: 15, fontWeight: '700', color: C.tPrimary },
-  rowSub: { fontSize: 12, color: C.tSecondary, marginTop: 2 },
+  rowSub: { fontSize: 12, fontWeight: '500', color: C.tSecondary, marginTop: 2 },
   lockLine: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   lockText: { fontSize: 11, color: C.tMuted, marginLeft: 4 },
   counter: { fontSize: 11, color: C.tMuted, textAlign: 'right', marginTop: 4 },
@@ -796,5 +803,5 @@ const s = StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: C.surface, borderRadius: 16, padding: 18 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sheetTitle: { fontSize: 17, fontWeight: '700', color: C.tPrimary },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: C.tPrimary },
 });

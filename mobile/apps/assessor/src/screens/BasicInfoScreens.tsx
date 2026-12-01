@@ -822,7 +822,7 @@ const styles = StyleSheet.create({
   bandRight: { fontSize: 11, fontWeight: '700', color: C.tSecondary },
   field: { marginBottom: 14 },
   heading: { ...z.title, marginBottom: 8 },
-  label: { fontSize: 10, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5, marginBottom: 8 },
+  label: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5, marginBottom: 8 },
   labelError: { color: C.danger },
   star: { color: C.danger, fontSize: 12 },
   error: { color: C.danger, fontSize: 12, marginTop: 4 },
@@ -870,6 +870,6 @@ const styles = StyleSheet.create({
   photoTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
   photoSub: { fontSize: 11, color: C.tMuted, marginTop: 2 },
   dRow: { paddingVertical: 6 },
-  dLabel: { fontSize: 10, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5 },
+  dLabel: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5 },
   dValue: { fontSize: 14, color: C.tPrimary, marginTop: 2 },
 });

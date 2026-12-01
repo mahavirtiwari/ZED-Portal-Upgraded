@@ -50,7 +50,7 @@ export function SubmitButton({ title, ready, onPress, style, testID }: { title: 
   const theme = useBrandTheme();
   return (
     <Pressable style={({ pressed }) => [styles.submit, theme && { backgroundColor: theme.mid }, !ready && styles.submitIdle, pressed && { opacity: 0.85 }, style]} onPress={onPress} accessibilityRole="button" testID={testID}>
-      <Text style={[styles.submitText, !ready && { color: C.tMuted }]}>{title}</Text>
+      <Text style={[styles.submitText, !ready && { color: C.tDisabled }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -697,7 +697,7 @@ const styles = StyleSheet.create({
   shotPin: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: C.primaryDark, alignItems: 'center', justifyContent: 'center' },
   shotBar: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 30, backgroundColor: C.primaryDark, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6 },
   shotBarText: { fontSize: 11, fontWeight: '700', color: C.tInverse },
-  smallCaps: { fontSize: 10, fontWeight: '700', color: C.tSecondary, letterSpacing: 0.5 },
+  smallCaps: { fontSize: 11, fontWeight: '700', color: C.tSecondary, letterSpacing: 0.5 },
   timeValue: { fontSize: 14, fontWeight: '700', color: C.tPrimary, marginTop: 2 },
   timePlace: { backgroundColor: C.primaryBg, borderRadius: 12, padding: 14, marginBottom: 12 },
   selfieCard: { flexDirection: 'row', alignItems: 'center', borderColor: C.primary, borderWidth: 1.5, borderRadius: 12, padding: 14 },
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
   error: { color: C.danger, fontSize: 12, marginTop: 4 },
   banner: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: C.primaryBg, borderRadius: 12, padding: 16, marginBottom: 16 },
   bannerTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary, marginBottom: 2 },
-  bannerGeo: { fontSize: 10, fontWeight: '600', color: C.primaryDark, marginLeft: 4 },
+  bannerGeo: { fontSize: 11, fontWeight: '600', color: C.primaryDark, marginLeft: 4 },
   tiles: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   tile: { flex: 1, aspectRatio: 1 / 1.2 },
   addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 12, backgroundColor: C.primaryBg, borderColor: C.border, borderWidth: 1, marginBottom: 8 },

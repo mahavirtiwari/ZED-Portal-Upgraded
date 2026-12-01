@@ -169,7 +169,7 @@ const st = StyleSheet.create({
   caseCard: { borderLeftWidth: 4, borderLeftColor: C.primary, marginBottom: 12 },
   // The small level badge's shape (ui/zed.tsx badge + badgeSmall).
   label: { height: 18, paddingHorizontal: 8, borderRadius: 9, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
-  labelText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.4 },
+  labelText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
   meta: { marginTop: 8 },
   metaText: { fontSize: 13, color: C.tSecondary, marginLeft: 6 },
   actions: {

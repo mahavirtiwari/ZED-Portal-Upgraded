@@ -6,14 +6,14 @@ import { images } from '../assets/images';
 /** res/values/colors.xml of the legacy app. */
 export const sa = {
   primary: '#FFB243',
-  darkGrey: '#232527',
+  darkGrey: '#141617',
   teal: '#53A92C',
   squash: '#F6A623',
-  coolGrey: '#949597',
+  coolGrey: '#5E6062',
   paleGrey: '#F7F8F9',
   silver: '#DEE1E4',
-  labelColor: '#595959',
-  defaultValue: '#484848',
+  labelColor: '#454545',
+  defaultValue: '#363636',
   white: '#FFFFFF',
   black: '#000000',
   red: '#FF0000',

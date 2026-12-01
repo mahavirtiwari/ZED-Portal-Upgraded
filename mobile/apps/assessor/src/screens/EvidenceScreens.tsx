@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   finderChip: { position: 'absolute', top: 14, height: 22, borderRadius: 11, paddingHorizontal: 10, backgroundColor: 'rgba(255,255,255,0.95)', flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipLeft: { left: 14 },
   chipRight: { right: 14 },
-  finderChipText: { fontSize: 10, fontWeight: '700', color: C.primaryDark },
+  finderChipText: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
   shutter: { position: 'absolute', bottom: 14, width: 54, height: 54, borderRadius: 27, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   noteLabel: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.4, marginTop: 14, marginBottom: 6 },
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   more: { fontSize: 11, fontWeight: '700', color: C.tSecondary },
   chevron: { justifyContent: 'center', marginLeft: 6 },
   done: { marginTop: 4 },
-  footer: { fontSize: 10, color: C.tMuted, textAlign: 'center', marginTop: 10 },
+  footer: { fontSize: 11, color: C.tMuted, textAlign: 'center', marginTop: 10 },
   flush: { marginTop: 0 },
   picker: {
     flexDirection: 'row',
@@ -544,6 +544,6 @@ const styles = StyleSheet.create({
   },
   pickerText: { flex: 1, marginLeft: 10 },
   pickerTitle: { fontSize: 13.5, fontWeight: '700', color: C.tPrimary },
-  pickerSub: { fontSize: 10.5, color: C.tSecondary, marginTop: 2 },
+  pickerSub: { fontSize: 11, color: C.tSecondary, marginTop: 2 },
   remarkHead: { marginTop: 14 },
 });

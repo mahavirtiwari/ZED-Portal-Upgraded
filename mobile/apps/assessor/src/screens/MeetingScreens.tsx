@@ -38,7 +38,7 @@ export function SubmitButton({ title, ready, onPress, style, testID }: { title: 
   const theme = useBrandTheme();
   return (
     <Pressable style={({ pressed }) => [styles.submit, theme && { backgroundColor: theme.mid }, !ready && styles.submitIdle, pressed && { opacity: 0.85 }, style]} onPress={onPress} accessibilityRole="button" testID={testID}>
-      <Text style={[styles.submitText, !ready && { color: C.tMuted }]}>{title}</Text>
+      <Text style={[styles.submitText, !ready && { color: C.tDisabled }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   submitIdle: { backgroundColor: C.muted },
   submitText: { fontSize: 15, fontWeight: '700', color: C.tInverse, letterSpacing: 0.3 },
   dashed: { borderRadius: 12, borderWidth: 1.5, borderColor: C.border, borderStyle: 'dashed', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', padding: 8 },
-  smallCaps: { fontSize: 10, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
+  smallCaps: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
   timeValue: { fontSize: 14, fontWeight: '700', color: C.tPrimary, marginTop: 2 },
   timePlace: { backgroundColor: C.primaryBg, borderRadius: 12, padding: 12, marginBottom: 12 },
   timePlaceDivider: { height: 1, backgroundColor: C.divider, marginVertical: 10 },
@@ -487,14 +487,14 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
   banner: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: C.primaryBg, borderRadius: 12, padding: 16, marginBottom: 16 },
   bannerTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary, marginBottom: 2 },
-  bannerGeo: { fontSize: 10, fontWeight: '600', color: C.primary, marginLeft: 4 },
+  bannerGeo: { fontSize: 11, fontWeight: '600', color: C.primary, marginLeft: 4 },
   tiles: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   tile: { flex: 1, aspectRatio: 1 / 0.95, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.primaryBg },
   tileNext: { backgroundColor: C.surface, borderColor: C.primary, borderWidth: 1 },
   tileNextText: { fontSize: 12, fontWeight: '700', color: C.primary, marginTop: 6 },
   tilePin: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   tileBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, backgroundColor: C.primary, justifyContent: 'center', paddingHorizontal: 10 },
-  tileBarText: { fontSize: 10, fontWeight: '600', color: C.tInverse },
+  tileBarText: { fontSize: 11, fontWeight: '600', color: C.tInverse },
   cardDivider: { height: 1, backgroundColor: C.divider, marginVertical: 10 },
   meetingState: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   link: { fontSize: 12, fontWeight: '600', color: C.primary },

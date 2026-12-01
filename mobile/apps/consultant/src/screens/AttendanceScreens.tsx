@@ -488,7 +488,7 @@ function AttendanceTable({ days, onOpen }: { days: AttendanceDay[]; onOpen: (d: 
 }
 
 function Chip({ label, tone, outline, testID }: { label: string; tone: 'success' | 'primary' | 'warning'; outline?: boolean; testID?: string }) {
-  const t = { success: { bg: C.successBg, fg: C.success }, primary: { bg: C.primaryBg, fg: C.primaryDark }, warning: { bg: C.warningBg, fg: C.warning } }[tone];
+  const t = { success: { bg: C.successBg, fg: C.successText }, primary: { bg: C.primaryBg, fg: C.primaryDark }, warning: { bg: C.warningBg, fg: C.warningText } }[tone];
   return (
     <View style={[styles.chip, { backgroundColor: t.bg }, outline && { borderColor: t.fg, borderWidth: 1 }]}>
       <Text style={[styles.chipText, { color: t.fg }]} testID={testID}>
