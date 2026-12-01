@@ -2,69 +2,11 @@
 @let o = original();
 
 <!-- ================================================= overview -->
+<!-- 2026-12-02 (the user approved the overview redesign for every module): the unit (the original certification) and the
+     surveillance as two cards with separated cells, as the desktop and site review pages; every row of the old table kept. -->
 @if (tab() === 1) {
   <div class="tab-pane fade show active" role="tabpanel">
-    <div class="overview">
-      <div class="table-responsive">
-        <table class="table table-zed kv">
-          <tbody>
-            <tr><th>{{ 'ZEDID' | t: 'staff.saDetails.surveillance.overview.zedId.label' }}</th><td>{{ t(main(), 'ZedId') }}</td></tr>
-            <tr><th>{{ 'Unit Name' | t: 'staff.saDetails.surveillance.overview.unitName.label' }}</th><td>{{ t(main(), 'PUnitName') }}</td></tr>
-            <tr><th>{{ 'Udyam Registration Number' | t: 'staff.saDetails.surveillance.overview.udyam.label' }}</th><td>{{ t(main(), 'UdyogAadharNo') }}</td></tr>
-            <tr><th>{{ 'Unit Address' | t: 'staff.saDetails.surveillance.overview.address.label' }}</th><td>{{ t(main(), 'PlantAddress') }}</td></tr>
-            <tr><th>{{ 'Certification' | t: 'staff.saDetails.surveillance.overview.certification.label' }}</th><td>{{ t(main(), 'Certification') }}</td></tr>
-            <tr><th>{{ 'Mode of Assessment' | t: 'staff.saDetails.surveillance.overview.mode.label' }}</th><td>{{ t(main(), 'ModeOfAssessment') }}</td></tr>
-            @if (admin()) {
-              <tr><th>{{ 'Site Assessment Date' | t: 'staff.saDetails.surveillance.overview.saDate.label' }}</th><td>{{ t(main(), 'AssessmentDate') }}</td></tr>
-            }
-            <tr><th>{{ 'Certification Date' | t: 'staff.saDetails.surveillance.overview.certDate.label' }}</th><td>{{ t(main(), 'CompletedOn') }}</td></tr>
-            @if (admin()) {
-              <tr><th>{{ 'Agency Name' | t: 'staff.saDetails.surveillance.overview.agency.label' }}</th><td>{{ t(main(), 'CertificationBodyUserId') }} - {{ t(main(), 'AgencyName') }}</td></tr>
-            }
-            <tr><th>{{ 'Surveillance Assessment Date' | t: 'staff.saDetails.surveillance.overview.surveillanceDate.label' }}</th><td>{{ t(sur(), 'AssessmentDate') }}</td></tr>
-            <tr><th>{{ 'Mode of Assessment' | t: 'staff.saDetails.surveillance.overview.mode.label' }}</th><td>{{ 'Remote Assessment' | t: 'staff.saDetails.surveillance.overview.remoteMode.text' }}</td></tr>
-            @for (i of [1, 2, 3, 4, 5]; track i) {
-              @if (t(sur(), 'Nc' + i + 'Raised')) {
-                <tr><th>{{ 'Surveillance Non-Conformance {round} Raised On' | t: 'staff.saDetails.surveillance.overview.ncRaised.label' : { round: i } }}</th><td>{{ t(sur(), 'Nc' + i + 'Raised') }}</td></tr>
-              }
-              @if (t(sur(), 'Nc' + i + 'Submitted')) {
-                <tr><th>{{ 'Surveillance Non-Conformance {round} Submitted On' | t: 'staff.saDetails.surveillance.overview.ncSubmitted.label' : { round: i } }}</th><td>{{ t(sur(), 'Nc' + i + 'Submitted') }}</td></tr>
-              }
-            }
-            <tr><th>{{ 'Surveillance Assessment Completed On' | t: 'staff.saDetails.surveillance.overview.completed.label' }}</th><td>{{ t(sur(), 'CompletedOn') }}</td></tr>
-            <tr><th>{{ 'Surveillance Agency Name' | t: 'staff.saDetails.surveillance.overview.surveillanceAgency.label' }}</th><td>{{ t(sur(), 'CertificationBodyUserId') }} - {{ t(sur(), 'AgencyName') }}</td></tr>
-            <tr><th>{{ 'Surveillance Assessor Name' | t: 'staff.saDetails.surveillance.overview.surveillanceAssessor.label' }}</th><td>{{ t(sur(), 'SiteAssessorId') }} - {{ t(sur(), 'SiteAssessorName') }}</td></tr>
-            <tr>
-              <th>{{ 'Meeting link' | t: 'staff.saDetails.surveillance.overview.meetingLink.label' }}</th>
-              <td colspan="2">
-                @if (d.surveillance?.meetingLink; as link) {
-                  <a class="btn btn-primary btn-sm" [href]="link" target="_blank" rel="noopener noreferrer">{{ 'Click here to Join' | t: 'staff.saDetails.surveillance.overview.joinButton' }}</a>
-                }
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="locations">
-        <p class="sub-heading">{{ 'Location' | t: 'staff.saDetails.surveillance.location.heading' }}</p>
-        @for (loc of [{ id: 'site', row: mainLocation(), lat: 'SaLatitude', lng: 'SaLongitude', always: true }, { id: 'surveillance', row: d.location, lat: 'SurLatitude', lng: 'SurLongitude', always: false }]; track loc.id) {
-          @if (loc.always || t(loc.row, loc.lat)) {
-            <div class="zed-card">
-              <div class="card-head">
-                <h4>{{ loc.always ? ('Site Assessment' | t: 'staff.saDetails.surveillance.location.site.heading') : ('Surveillance Assessment' | t: 'staff.saDetails.surveillance.location.surveillance.heading') }}</h4>
-                @if (mapUrl(loc.row?.[loc.lat], loc.row?.[loc.lng]); as href) {
-                  <a class="btn btn-outline-primary btn-sm" [href]="href" target="_blank" rel="noopener noreferrer">{{ 'Click here to view map' | t: 'staff.saDetails.surveillance.location.mapButton' }}</a>
-                }
-              </div>
-              <dl class="coords">
-                <dt>{{ 'Latitude' | t: 'staff.saDetails.surveillance.location.latitude.label' }}</dt><dd>{{ t(loc.row, loc.lat) }}</dd>
-                <dt>{{ 'Longitude' | t: 'staff.saDetails.surveillance.location.longitude.label' }}</dt><dd>{{ t(loc.row, loc.lng) }}</dd>
-              </dl>
-            </div>
-          }
-        }
-      </div>
-    </div>
+    <zed-case-summary [cards]="summaryCards()" />
   </div>
 }
 

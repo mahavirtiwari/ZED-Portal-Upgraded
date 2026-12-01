@@ -1,0 +1,104 @@
+// 2026-12-02 (the user approved the "Assessment overview" redesign for every case details page): the header card with the
+// centred status line and the two summary cards (app/staff/case-overview/case-overview.ts). Global, so the pages' 8 kB
+// component style budget is not touched; every class starts with zc-.
+
+$zc-ink: #17373b;
+$zc-muted: #6f8487;
+$zc-line: #e6eded;
+$zc-teal: var(--zt-dark, #24666b);
+
+.zc-head {
+  background: #fff;
+  border: 1px solid #dde7e8;
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
+  margin: 4px 0 16px;
+}
+.zc-head-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; padding: 16px 20px 14px; }
+.zc-head-text { min-width: 0; flex: 1 1 360px; }
+.zc-crumb { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: #5f6f70; margin-bottom: 4px; }
+.zc-crumb a { color: #5f6f70; text-decoration: none; }
+.zc-crumb a:hover { color: var(--zt-mid2, #2f7c83); }
+.zc-crumb .zc-sep { color: #8a9899; }
+.zc-crumb [aria-current] { color: var(--zt-dark, #1f5c61); font-weight: 700; }
+.zc-head .zc-title { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: var(--zt-ink, #173f44); overflow-wrap: break-word; }
+.zc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.zc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.zc-actions:empty { display: none; }
+.zc-actions .btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.zc-actions .zc-back { transform: rotate(180deg); }
+
+.zc-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  border-radius: 11px; padding: 3px 10px; background: #ecf0f0; color: $zc-muted; line-height: 16px;
+}
+.zc-chip.good { background: #e5f5ea; color: #2a8a4d; }
+.zc-chip.warn { background: #fdf2dc; color: #8a5505; }
+.zc-chip.bad { background: #fbe9e7; color: #b8392f; }
+.zc-chip.info { background: #e6f2f3; color: #24666b; }
+.zc-chip.good::before { content: '\2713'; }
+
+// The status line: one slim row, centred, wrapping on narrow screens.
+.zc-status { border-top: 1px solid $zc-line; padding: 11px 16px 12px; }
+.zc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; row-gap: 8px; }
+.zc-step { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: $zc-muted; line-height: 18px; }
+// The connector follows each step but the last, so a wrapped line ends with it (never starts with one).
+.zc-step:not(:last-child)::after { content: ''; flex: none; width: 18px; height: 2px; border-radius: 1px; background: #d5dfe0; margin: 0 8px 0 2px; }
+.zc-step.zc-done:not(:last-child)::after { background: $zc-teal; }
+.zc-dot {
+  flex: none; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; box-sizing: border-box;
+  border: 1.5px solid #b9c7c8; color: $zc-muted; background: #fff; font-size: 11px; font-weight: 700; line-height: 1;
+}
+.zc-dot svg { width: 11px; height: 11px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.zc-done .zc-dot { background: $zc-teal; border-color: $zc-teal; }
+.zc-now .zc-dot { border-color: $zc-teal; color: $zc-teal; }
+.zc-name { font-weight: 500; }
+.zc-done .zc-name { color: $zc-ink; }
+.zc-now .zc-name { color: $zc-ink; font-weight: 700; }
+.zc-date { color: $zc-muted; font-size: 12px; }
+.zc-now .zc-date { color: $zc-teal; }
+@media (max-width: 575.98px) {
+  .zc-head-top { padding: 14px 16px 12px; }
+  .zc-head .zc-title { font-size: 19px; }
+  .zc-actions { margin-left: 0; justify-content: flex-start; }
+  .zc-step:not(:last-child)::after { width: 12px; margin: 0 6px 0 0; }
+}
+
+// The slim one-line note (the old tall yellow box).
+.zc-note {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 7px 12px; border-radius: 9px;
+  background: #fff8e6; border: 1px solid #f3dfa6; color: #6b4a07; font-size: 13px; line-height: 18px;
+}
+// The info icon (the text itself is the Admin's HTML, zed-text box="zc-note").
+.zc-note::before {
+  content: 'i'; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #b07a0c; color: #b07a0c; box-sizing: border-box;
+  display: inline-grid; place-items: center; font: italic 700 11px/1 Georgia, serif;
+}
+.zc-note p, .zc-note .alert { margin: 0; padding: 0; background: none; border: 0; color: inherit; font-size: inherit; }
+
+// The two summary cards.
+.zc-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; align-items: start; }
+@media (max-width: 767.98px) { .zc-summary { grid-template-columns: minmax(0, 1fr); } }
+.zc-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; min-width: 0; }
+.zc-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid $zc-line; }
+.zc-card .zc-card-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
+.zc-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; }
+.zc-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.zc-cell { grid-column: 1; min-width: 0; padding: 11px 18px; border-top: 1px solid $zc-line; }
+.zc-cell.zc-c2 { grid-column: 2; border-left: 1px solid $zc-line; }
+.zc-cell.zc-wide { grid-column: 1 / -1; }
+.zc-cell.zc-first { border-top: 0; }
+.zc-cell dt { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: $zc-muted; }
+.zc-cell dd { margin: 0; font-size: 14px; font-weight: 500; color: $zc-ink; overflow-wrap: break-word; }
+.zc-cell .zc-strong { font-weight: 700; }
+.zc-cell .zc-sub { display: block; margin-top: 2px; font-size: 12px; color: $zc-muted; }
+.zc-map { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: $zc-muted; }
+.zc-map-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #24666b; text-decoration: none; }
+.zc-map-link:hover { color: #1b4f53; text-decoration: underline; }
+.zc-map-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.zc-btn { margin-top: 6px; }
+@media (max-width: 359.98px) {
+  .zc-grid { grid-template-columns: minmax(0, 1fr); }
+  .zc-cell.zc-c2 { grid-column: 1; border-left: 0; border-top: 1px solid $zc-line; }
+}

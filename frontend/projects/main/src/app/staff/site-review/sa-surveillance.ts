@@ -6,6 +6,8 @@ import { Row, SaDetails, SaMeeting, SaOriginal, SaPhoto } from './site-review.ap
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
+import { CaseCard, CaseCell, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { unitResult } from '../assessment/da-details.layout';
 
 /** An "Edit Remarks" request for the parent's remarks pop-up. */
 export interface SurveillanceRemarks {
@@ -32,7 +34,7 @@ interface Block<T> {
  */
 @Component({
   selector: 'zed-sa-surveillance-tab',
-  imports: [ReviewActionsBar, RequirementVideo, TextPipe],
+  imports: [ReviewActionsBar, RequirementVideo, CaseSummary, TextPipe],
   templateUrl: './sa-surveillance.html',
   styles: [DETAILS_STYLES, `
     .surveillance-assessment { width: 200px; overflow: auto; vertical-align: middle !important; text-align: center; background-color: #f9cc53; }
@@ -69,6 +71,66 @@ export class SaSurveillanceTab {
   protected readonly main = computed<Row>(() => this.original()?.msme ?? this.details().msme);
   protected readonly sur = computed<Row>(() => this.details().msme);
   protected readonly mainLocation = computed<Row>(() => this.original()?.location ?? {});
+
+  /**
+   * 2026-12-02 (approved overview redesign): the overview as the two cards of the review pages. The unit card is the original
+   * certification (its site assessment location is the address' map); the surveillance card holds the surveillance's agency,
+   * assessor, dates, NC rounds, meeting link and location, and (MasterAdmin) the original assessment's date and agency.
+   */
+  protected readonly summaryCards = computed<CaseCard[]>(() => {
+    const m = this.main();
+    const s = this.sur();
+    const ml = this.mainLocation();
+    const sl = this.details().location;
+    const v = (r: Row | null | undefined, c: string) => text(r, c);
+    const idName = (r: Row | null | undefined, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '' });
+    const unit: CaseCell[] = [
+      { label: t('staff.saDetails.surveillance.overview.unitName.label', 'Unit Name'), value: v(m, 'PUnitName'), key: 'unit-name' },
+      { label: t('staff.saDetails.surveillance.overview.certification.label', 'Certification'), value: v(m, 'Certification'), strong: true, key: 'level' },
+      { label: t('staff.saDetails.surveillance.overview.udyam.label', 'Udyam Registration Number'), value: v(m, 'UdyogAadharNo'), key: 'udyam' },
+      { label: t('staff.saDetails.fact.samePan.label', 'Same PAN units'), samePan: v(m, 'ZedId') || this.details().zedId, key: 'same-pan' },
+      { label: t('staff.saDetails.surveillance.overview.mode.label', 'Mode of Assessment'), value: v(m, 'ModeOfAssessment'), key: 'original-mode' },
+      { label: t('staff.saDetails.surveillance.overview.certDate.label', 'Certification Date'), value: v(m, 'CompletedOn'), key: 'cert-date' },
+    ];
+    if (this.admin()) {
+      unit.push(
+        { label: t('staff.saDetails.surveillance.overview.agency.label', 'Agency Name'), ...idName(m, 'CertificationBodyUserId', 'AgencyName'), key: 'original-agency' },
+        { label: t('staff.saDetails.surveillance.overview.saDate.label', 'Site Assessment Date'), value: v(m, 'AssessmentDate'), key: 'original-sa-date' },
+      );
+    }
+    unit.push({
+      label: t('staff.saDetails.surveillance.overview.address.label', 'Unit Address'), value: v(m, 'PlantAddress'), wide: true, key: 'address',
+      map: { coords: coords(ml['SaLatitude'], ml['SaLongitude']), url: mapLink(ml['SaLatitude'], ml['SaLongitude']) },
+    });
+    const result = unitResult(s);
+    const work: CaseCell[] = [
+      { label: t('staff.saDetails.surveillance.overview.surveillanceAgency.label', 'Surveillance Agency Name'), ...idName(s, 'CertificationBodyUserId', 'AgencyName'), key: 'agency' },
+      { label: t('staff.saDetails.surveillance.overview.surveillanceAssessor.label', 'Surveillance Assessor Name'), ...idName(s, 'SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
+      { label: t('staff.saDetails.surveillance.overview.mode.label', 'Mode of Assessment'), value: t('staff.saDetails.surveillance.overview.remoteMode.text', 'Remote Assessment'), key: 'mode' },
+      { label: t('staff.saDetails.fact.result.label', 'Result'), value: result.label, chip: result.tone, key: 'result' },
+      { label: t('staff.saDetails.surveillance.overview.surveillanceDate.label', 'Surveillance Assessment Date'), value: v(s, 'AssessmentDate'), key: 'sur-date' },
+    ];
+    for (const i of [1, 2, 3, 4, 5]) {
+      if (v(s, `Nc${i}Raised`)) work.push({ label: t('staff.saDetails.surveillance.overview.ncRaised.label', 'Surveillance Non-Conformance {round} Raised On', { round: i }), value: v(s, `Nc${i}Raised`), key: `nc${i}-raised` });
+      if (v(s, `Nc${i}Submitted`)) work.push({ label: t('staff.saDetails.surveillance.overview.ncSubmitted.label', 'Surveillance Non-Conformance {round} Submitted On', { round: i }), value: v(s, `Nc${i}Submitted`), key: `nc${i}-submitted` });
+    }
+    if (v(sl, 'SurLatitude')) {
+      work.push({
+        label: t('staff.saDetails.surveillance.location.surveillance.heading', 'Surveillance Assessment'), wide: true, key: 'sur-location',
+        value: coords(v(sl, 'SurLatitude'), v(sl, 'SurLongitude')), map: { coords: '', url: mapLink(v(sl, 'SurLatitude'), v(sl, 'SurLongitude')) },
+      });
+    }
+    const link = this.details().surveillance?.meetingLink;
+    if (link) {
+      work.push({ label: t('staff.saDetails.surveillance.overview.meetingLink.label', 'Meeting link'), value: '', wide: true, key: 'meeting',
+        link: { label: t('staff.saDetails.surveillance.overview.joinButton', 'Click here to Join'), url: link } });
+    }
+    work.push({ label: t('staff.saDetails.surveillance.overview.completed.label', 'Surveillance Assessment Completed On'), value: v(s, 'CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
+    return [
+      { title: t('staff.saDetails.surveillance.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
+      { title: t('staff.saDetails.surveillance.overview.surveillanceCard.title', 'Surveillance'), icon: 'assessment', cells: work, key: 'assessment' },
+    ];
+  });
 
   protected readonly planBlocks = computed<Block<Row[]>[]>(() => {
     const d = this.details();
@@ -144,12 +206,6 @@ export class SaSurveillanceTab {
   protected photosOf(r: Row | undefined): SaPhoto[] {
     const p = r?.['Photos'];
     return Array.isArray(p) ? (p as SaPhoto[]) : [];
-  }
-
-  protected mapUrl(lat: unknown, lng: unknown): string {
-    const a = Number(lat);
-    const b = Number(lng);
-    return lat && lng && Number.isFinite(a) && Number.isFinite(b) ? `https://www.google.com/maps?q=${a},${b}` : '';
   }
 
   protected view(src: string | null | undefined): void {

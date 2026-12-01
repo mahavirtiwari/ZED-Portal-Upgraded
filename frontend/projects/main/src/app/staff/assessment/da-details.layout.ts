@@ -200,8 +200,6 @@ export const UNIT_VIEW_STYLES = `
   .uv-chip.bad { background: #fbe9e7; color: #c8473c; }
   .uv-chip.info { background: #e6f2f3; color: #24666b; }
   .uv-chip.good::before { content: '\\2713'; }
-  .uv-result { align-self: center; }
-  .uv-tracker { display: block; margin-bottom: 16px; padding: 18px 20px 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); }
   .locations { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 16px; }
   .locations .sub-heading { grid-column: 1 / -1; }
   .map-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: #24666b; text-decoration: none; }

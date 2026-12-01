@@ -105,7 +105,11 @@ describe('MilestoneDetailsPage', () => {
     el = fixture.nativeElement;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // 2026-12-02: the overview's "Same PAN units" chip asks for the unit's PAN group.
+    for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    http.verify();
+  });
 
   it('shows the milestone and only authorised photo addresses', async () => {
     await open(details());
@@ -416,7 +420,39 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelectorAll('[data-milestone-card]').length).toBe(2);
     expect(el.textContent).toContain('Location-ZED Certification');
     const maps = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[target=_blank]')).map((a) => a.getAttribute('href'));
-    expect(maps).toEqual(['https://www.google.com/maps?q=28.5,77.1', 'https://www.google.com/maps?q=28.6,77.2']);
+    // The unit card's address has the ZED certification's map, then the Locations card's maps.
+    expect(maps).toEqual(['https://www.google.com/maps?q=28.5,77.1', 'https://www.google.com/maps?q=28.5,77.1', 'https://www.google.com/maps?q=28.6,77.2']);
+  });
+
+  it('shows the approved overview: header card with the milestones as a centred status line and two summary cards (2026-12-02)', async () => {
+    await open(details({
+      milestone: 2,
+      milestones: [
+        { NcCount: 1, ZedId: 'ZEDMSME000836', PUnitName: 'ACME', Certification: 'Silver', LastestCertification: 'Bronze', CertificationStatusDate: 'November 15, 2026', CertificationBodyUserId: 'ZEDCO0001', AgencyName: 'CO One', SiteAssessorId: 'ZEDCC0015', SiteAssessorName: 'Lead', PlantAddress: 'Plot 1, Guntur' },
+        { NcCount: 2, SiteAssessorId: 'ZEDCC0016', SiteAssessorName: 'Lead Two' },
+      ],
+      zedLocation: { ZedSaLatitude: '28.5', ZedSaLongitude: '77.1' },
+    }));
+    const head = el.querySelector('zed-case-header')!;
+    expect(head.querySelector('h2')!.textContent).toContain('ACME');
+    expect([...head.querySelectorAll('[data-chip]')].map((c) => c.textContent!.trim())).toEqual(['ZEDMSME000836', 'Handholding', 'Milestone 2 in progress']);
+    const steps = [...head.querySelectorAll('.zc-step')];
+    expect(steps.map((s) => s.querySelector('.zc-name')!.textContent!.trim())).toEqual(['Milestone 1', 'Milestone 2', 'Milestone 3']);
+    expect(steps.map((s) => s.className.match(/zc-(done|now|next)/)![1])).toEqual(['done', 'now', 'next']);
+    expect(steps[0].querySelector('.zc-date')!.textContent!.trim()).toMatch(/^15 Nov( 2026)?$/);
+    // The tabs (Site tour included) stay; the unit facts strip and the old Unit card are gone.
+    expect(el.querySelector('zed-unit-facts')).toBeNull();
+    expect(el.textContent).toContain('Site Tour');
+    const cards = [...el.querySelectorAll('zed-case-summary .zc-card')];
+    expect(cards.length).toBe(2);
+    const cell = (key: string) => el.querySelector(`[data-cell="${key}"] dd`)!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(cell('unit-name')).toBe('ACME');
+    expect(cell('existing-level')).toBe('Bronze');
+    expect(cell('agency')).toBe('CO One ZEDCO0001');
+    expect(cell('assessor')).toBe('Lead Two ZEDCC0016');
+    expect(cell('milestone')).toBe('2 of 3');
+    expect(cell('completed')).toBe('Not yet');
+    expect(el.querySelector('[data-cell="address"] a.zc-map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.5,77.1');
   });
 
   it('shows the basic information by section and milestone', async () => {

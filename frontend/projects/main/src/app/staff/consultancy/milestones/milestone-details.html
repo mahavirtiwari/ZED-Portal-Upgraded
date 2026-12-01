@@ -5,19 +5,19 @@
 <!-- 2026-12-01 (the user: "View details - Overview, Plan, Attendance, Opening Meeting, etc. are not aligned"): the look of the
      desktop and site review pages (white tab bar, white cards with a head, facts grids, teal table heads); the tabs an even grid
      (one row on a wide screen, five per row on a tablet, two on a phone) and the Observations button beside Back and Refresh. -->
-<zed-page-head [crumbs]="headCrumbs()" [title]="headTitle()">
+<!-- 2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
+     with the ZED ID, mode and status chips and the three milestones as one slim centred status line (it replaced the unit facts
+     strip; the facts are in the overview's two cards). -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
+  [label]="'Milestones of the handholding' | t: 'staff.milestoneDetails.stageAria'">
   @if (qo.shown()) {
     <!-- 2026-11-22 (the product owner): the observations as the History-style side panel. -->
     <zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" />
   }
-  <button type="button" class="btn btn-primary" (click)="goBack()">{{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
-  <button type="button" class="btn btn-primary" (click)="refresh()">{{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
-</zed-page-head>
+  <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
+  <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
+</zed-case-header>
 <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="data()?.zedId ?? zedId()" [certification]="data()?.certification ?? certification()" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
-@if (milestoneRow(1); as m1) {
-  <zed-unit-facts [msme]="m1" [udyam]="t(m1, 'UdyogAadharNo')"
-                  [extra]="[{ label: ('Desired level' | t: 'staff.milestoneDetails.facts.levelLabel'), value: levelName(t(m1, 'Certification') || certification()) }, { label: ('Current milestone' | t: 'staff.milestoneDetails.facts.milestoneLabel'), value: milestone() ? ('{n} of 3' | t: 'staff.milestoneDetails.facts.milestoneValue' : { n: milestone() }) : '' }]" />
-}
 <!-- 2026-11-17: the confirmation of a bullet's deletion. -->
 @if (bulletToDelete()) {
   <zed-confirm-dialog [ask]="deleteAsk()"
@@ -63,22 +63,8 @@
       <!-- ================================================= overview -->
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel">
-          @if (milestoneRow(1); as m1) {
-            <section class="uv-card" aria-labelledby="msUnitTitle">
-              <div class="uv-card-head">
-                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>
-                <h4 id="msUnitTitle">{{ 'Unit' | t: 'staff.milestoneDetails.overview.unitCard.title' }}</h4>
-              </div>
-              <dl class="uv-facts cols-5">
-                <div class="fact"><dt>{{ 'ZEDID' | t: 'staff.milestoneDetails.overview.zedIdLabel' }}</dt><dd>{{ t(m1, 'ZedId') || d.zedId }}</dd></div>
-                <div class="fact"><dt>{{ 'Unit Name' | t: 'staff.milestoneDetails.overview.unitLabel' }}</dt><dd>{{ t(m1, 'PUnitName') || '—' }}</dd></div>
-                <div class="fact"><dt>{{ 'Udyam Registration Number' | t: 'staff.milestoneDetails.overview.udyamLabel' }}</dt><dd>{{ t(m1, 'UdyogAadharNo') || '—' }}</dd></div>
-                <div class="fact"><dt>{{ 'Existing Level of Certification' | t: 'staff.milestoneDetails.overview.existingLevelLabel' }}</dt><dd>{{ t(m1, 'LastestCertification') || '—' }}</dd></div>
-                <div class="fact"><dt>{{ 'Desired Level of Certification' | t: 'staff.milestoneDetails.overview.desiredLevelLabel' }}</dt><dd>{{ t(m1, 'Certification') || d.certification }}</dd></div>
-                <div class="fact wide"><dt>{{ 'Unit Address' | t: 'staff.milestoneDetails.overview.addressLabel' }}</dt><dd>{{ t(m1, 'PlantAddress') || '—' }}</dd></div>
-              </dl>
-            </section>
-          }
+          <!-- 2026-12-02 (approved redesign): the unit and the handholding as two cards with separated cells. -->
+          <zed-case-summary [cards]="summaryCards()" />
           @for (m of milestoneRows(); track $index; let i = $index) {
             <section class="uv-card" [attr.aria-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 }" data-milestone-card>
               <div class="uv-card-head">

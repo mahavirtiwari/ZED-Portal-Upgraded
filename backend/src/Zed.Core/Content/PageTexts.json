@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9990,
+  "count": 9966,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -1442,7 +1442,8 @@
       "pageName": "Page head",
       "placeholders": [],
       "files": [
-        "msme/shared/page-head.ts"
+        "msme/shared/page-head.ts",
+        "staff/case-overview/case-overview.ts"
       ]
     },
     {
@@ -3922,7 +3923,8 @@
       "pageName": "Step tracker",
       "placeholders": [],
       "files": [
-        "msme/shared/step-tracker.ts"
+        "msme/shared/step-tracker.ts",
+        "staff/case-overview/case-overview.ts"
       ]
     },
     {
@@ -38591,6 +38593,33 @@
       ]
     },
     {
+      "key": "staff.caseOverview.notYet",
+      "standard": "Not yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts",
+        "staff/consultancy/milestones/milestone-details.ts",
+        "staff/site-review/sa-details.ts",
+        "staff/site-review/sa-surveillance.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.openMap",
+      "standard": "Open map",
+      "kind": "button",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
       "key": "staff.changePassword.crumb",
       "standard": "Change password",
       "kind": "label",
@@ -42567,290 +42596,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.overview.basic.count.label",
-      "standard": "{count} items",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.missingMany",
-      "standard": "{count} required items missing",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.missingOne",
-      "standard": "1 required item missing",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.noneRaisedNote",
-      "standard": "None raised as NC",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.previewNote",
-      "standard": "As submitted by the unit",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.raisedNote",
-      "standard": "{count} raised as NC",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.basic.title",
-      "standard": "Basic information",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.esg.label",
-      "standard": "Checklist",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.esg.note",
-      "standard": "Open the tab to review",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.esg.title",
-      "standard": "ESG compliance",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.closedNote",
-      "standard": "All items closed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.noItemNote",
-      "standard": "No item raised",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.none.label",
-      "standard": "None",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.openNote",
-      "standard": "{count} not closed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.rounds.label",
-      "standard": "{count} of 5 rounds",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.nc.title",
-      "standard": "Non-conformances",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.conformNote",
-      "standard": "{yes} conform",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "yes"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.count.label",
-      "standard": "{count} parameters",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.done.label",
-      "standard": "{done} of {total}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "done",
-        "total"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.previewNote",
-      "standard": "Documents uploaded by the unit",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.raisedNote",
-      "standard": "{yes} conform, {no} raised as NC",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "yes",
-        "no"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.overview.params.title",
-      "standard": "Parameters",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.overview.stageAria",
       "standard": "Stage of the assessment",
       "kind": "tooltip",
@@ -43883,7 +43628,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -43899,9 +43644,21 @@
       ]
     },
     {
-      "key": "staff.daDetails.summary.allocated.label",
-      "standard": "Verification allocated",
+      "key": "staff.daDetails.summary.allotted.label",
+      "standard": "Allotted",
       "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.summary.assessmentCard.title",
+      "standard": "Assessment",
+      "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -43947,18 +43704,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.summary.lat.label",
-      "standard": "Lat",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.summary.level.label",
       "standard": "Level",
       "kind": "label",
@@ -43968,42 +43713,6 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.ts"
-      ]
-    },
-    {
-      "key": "staff.daDetails.summary.location.label",
-      "standard": "Location",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.summary.long.label",
-      "standard": "Long",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.summary.mapLink",
-      "standard": "Map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -44039,7 +43748,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -44051,12 +43760,12 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
-      "key": "staff.daDetails.summary.submission.label",
-      "standard": "Document submission",
+      "key": "staff.daDetails.summary.submitted.label",
+      "standard": "Documents submitted",
       "kind": "label",
       "portal": "staff",
       "page": "daDetails",
@@ -44067,33 +43776,21 @@
       ]
     },
     {
-      "key": "staff.daDetails.summary.surveillanceLocation.label",
-      "standard": "Surveillance location",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.summary.title",
-      "standard": "Assessment summary",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.summary.udyam.label",
       "standard": "Udyam registration",
       "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.summary.unitCard.title",
+      "standard": "Unit",
+      "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -44115,18 +43812,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.summary.zedId.label",
-      "standard": "ZED ID",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.ts"
-      ]
-    },
-    {
       "key": "staff.daDetails.summary.zedLocation.label",
       "standard": "ZED assessment location",
       "kind": "label",
@@ -44135,7 +43820,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -78469,18 +78154,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.facts.levelLabel",
-      "standard": "Desired level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.facts.milestoneLabel",
       "standard": "Current milestone",
       "kind": "label",
@@ -78489,7 +78162,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78503,7 +78176,7 @@
         "n"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78811,7 +78484,20 @@
         "n"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.html",
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.modeChip",
+      "standard": "Handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78835,7 +78521,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78874,7 +78560,8 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.html",
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78886,7 +78573,8 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.html",
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78934,7 +78622,8 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.html",
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78950,6 +78639,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.overview.completedLabel",
+      "standard": "Completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.overview.desiredLevelLabel",
       "standard": "Desired Level of Certification",
       "kind": "label",
@@ -78958,7 +78659,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78970,7 +78671,19 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.handholdingCard.title",
+      "standard": "Handholding",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -78998,6 +78711,18 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.modeLabel",
+      "standard": "Mode",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -79055,6 +78780,30 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.overview.samePanLabel",
+      "standard": "Same PAN units",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.statusLabel",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.overview.udyamLabel",
       "standard": "Udyam Registration Number",
       "kind": "label",
@@ -79063,7 +78812,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -79075,7 +78824,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -79087,7 +78836,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -79099,7 +78848,7 @@
       "pageName": "Milestone details",
       "placeholders": [],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -79732,6 +79481,44 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.stageAria",
+      "standard": "Milestones of the handholding",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.status.completedChip",
+      "standard": "Handholding completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.status.inProgressChip",
+      "standard": "Milestone {n} in progress",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -102183,7 +101970,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -102199,8 +101986,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.fact.allocated.label",
-      "standard": "Verification allocated",
+      "key": "staff.saDetails.fact.allotted.label",
+      "standard": "Allotted",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -102255,7 +102042,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -102279,7 +102066,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -102292,6 +102079,19 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.result.label",
+      "standard": "Result",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts",
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -102315,7 +102115,8 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts",
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -102343,8 +102144,20 @@
       ]
     },
     {
-      "key": "staff.saDetails.fact.submission.label",
-      "standard": "Document submission",
+      "key": "staff.saDetails.fact.siteLocation.label",
+      "standard": "Site assessment location",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.submitted.label",
+      "standard": "Documents submitted",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -102369,18 +102182,6 @@
     {
       "key": "staff.saDetails.fact.unitName.label",
       "standard": "Unit name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.fact.zedId.label",
-      "standard": "ZED ID",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -102436,78 +102237,6 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.desktop.heading",
-      "standard": "Desktop Assessment",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.heading",
-      "standard": "Location",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.latitude.label",
-      "standard": "Latitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.longitude.label",
-      "standard": "Longitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.mapButton",
-      "standard": "Click here to view map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.location.site.heading",
-      "standard": "Site Assessment",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -103537,27 +103266,27 @@
       ]
     },
     {
-      "key": "staff.saDetails.sub",
-      "standard": "Site assessment of the unit: plan, meetings, site tour, parameters and NC rounds.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.summary.title",
-      "standard": "Assessment summary",
+      "key": "staff.saDetails.summary.assessmentCard.title",
+      "standard": "Assessment",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.summary.unitCard.title",
+      "standard": "Unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -103705,66 +103434,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.surveillance.location.heading",
-      "standard": "Location",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.location.latitude.label",
-      "standard": "Latitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.location.longitude.label",
-      "standard": "Longitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.location.mapButton",
-      "standard": "Click here to view map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.location.site.heading",
-      "standard": "Site Assessment",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.surveillance.location.surveillance.heading",
       "standard": "Surveillance Assessment",
       "kind": "heading",
@@ -103773,7 +103442,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103907,7 +103576,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103919,7 +103588,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103931,7 +103600,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103943,7 +103612,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103955,7 +103624,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103967,7 +103636,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103979,7 +103648,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -103991,7 +103660,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104005,7 +103674,7 @@
         "round"
       ],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104019,7 +103688,7 @@
         "round"
       ],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104031,7 +103700,8 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-details.ts",
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104043,7 +103713,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104055,7 +103725,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104067,7 +103737,19 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.surveillance.overview.surveillanceCard.title",
+      "standard": "Surveillance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104079,7 +103761,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104091,7 +103773,19 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.surveillance.overview.unitCard.title",
+      "standard": "Unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104103,19 +103797,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-surveillance.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.overview.zedId.label",
-      "standard": "ZEDID",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-surveillance.html"
+        "staff/site-review/sa-surveillance.ts"
       ]
     },
     {
@@ -104400,18 +104082,6 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-surveillance.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.surveillance.sub",
-      "standard": "Surveillance assessment of the unit, next to its original certification.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -104738,6 +104408,44 @@
       "placeholders": [
         "count"
       ],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.count.chipMany",
+      "standard": "{count} units",
+      "kind": "label",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.count.chipNone",
+      "standard": "No other unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.count.chipOne",
+      "standard": "1 unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [],
       "files": [
         "staff/msme-profile/same-pan.ts"
       ]

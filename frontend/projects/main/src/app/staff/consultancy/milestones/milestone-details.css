@@ -15,7 +15,6 @@
 .uv-card-head h4 { min-width: 0; overflow-wrap: anywhere; }
 .att-id { font-size: 13px; font-weight: 500; color: #6f8487; margin-left: 4px; }
 .uv-facts .fact.span-2 { grid-column: span 2; }
-@media (min-width: 1200px) { .uv-facts.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 479.98px) { .uv-facts .fact.span-2 { grid-column: auto; } }
 .abbr-help { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .ms-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #24666b; color: #fff; display: inline-grid; place-items: center; font-size: 12.5px; font-weight: 700; }

@@ -19,17 +19,15 @@ import { AssessmentApi, DaDetails, FinalSubmitCheck, NcRound, OpenedType, Row, c
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
-import { PageHead } from '../../msme/shared/page-head';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
-import { StepTracker } from '../../msme/shared/step-tracker';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, desktopStage, ncLines, unitResult } from './da-details.layout';
-import { RoundState, TrackItem, aboveCapacity, basicAttention, basicMissing, basicRaised, ncTracker } from './da-details.overview';
-import { LevelMedal } from './level-medal';
+import { RoundState, TrackItem, aboveCapacity, basicAttention, basicMissing, ncTracker } from './da-details.overview';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
@@ -77,7 +75,6 @@ interface EvidenceEdit { evidence: Row; verified: string; source: string; remark
 interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed: boolean; ticked: string[] }
 
 /** A key fact of the assessment summary card (label above, value below; `sub` grey beside it, e.g. the agency's ID). */
-export interface SummaryFact { label: string; value: string; wide?: boolean; sub?: string; medal?: boolean }
 
 
 /**
@@ -89,7 +86,7 @@ export interface SummaryFact { label: string; value: string; wide?: boolean; sub
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, PageHead, SamePanUnits, SamePanCount, StepTracker, LevelMedal, DashIcon, DaAllotmentBanner, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, SamePanUnits, DashIcon, DaAllotmentBanner, TextPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -224,39 +221,64 @@ export class DaDetailsPage {
 
   /** Surveillance: answers from the Bronze surveillance app and the location of the original ZED assessment. */
   protected readonly surveillance = computed(() => this.data()?.surveillance ?? null);
-  protected readonly zedMapUrl = computed(() => {
-    const l = this.surveillance()?.zedLocation;
-    const lat = Number(l?.['ZedLatitude']);
-    const lng = Number(l?.['ZedLongitude']);
-    return Number.isFinite(lat) && Number.isFinite(lng) && l?.['ZedLatitude'] ? `https://www.google.com/maps?q=${lat},${lng}` : '';
+
+  /** 2026-12-02 (approved overview redesign): the chips under the title: the ZED ID, the mode and the result. */
+  protected readonly headChips = computed<CaseChip[]>(() => {
+    const d = this.data();
+    if (!d) return [];
+    return [
+      { label: text(this.msme(), 'ZedId') || d.zedId, key: 'zed-id' },
+      { label: t('staff.daDetails.summary.modeDesktop.text', 'Desktop'), tone: 'info', key: 'mode' },
+      { label: this.result().label, tone: this.result().tone, key: 'result' },
+    ];
   });
 
   /**
-   * The key facts of the "Assessment summary" card, three to a row (2026-11-17, design 14); the NC dates are in the
-   * non-conformances card; the address takes the whole last row.
+   * 2026-12-02 (approved overview redesign): the "Assessment summary" as two cards, the unit and the assessment, two cells to
+   * a row with lines between them; every fact of the old card kept (the ZED ID is a chip under the title).
    */
-  protected readonly summaryFacts = computed<SummaryFact[]>(() => {
+  protected readonly summaryCards = computed<CaseCard[]>(() => {
+    const d = this.data();
     const m = this.msme();
     const v = (column: string) => text(m, column);
-    // 2026-11-18 (staff-14a): four to a row; the agency and assessor by name with the ID beside it; the level with its medal.
-    const named = (id: string, name: string): SummaryFact['value'] => v(name) || v(id);
-    const facts: SummaryFact[] = [
-      { label: t('staff.daDetails.summary.zedId.label', 'ZED ID'), value: v('ZedId') },
-      { label: t('staff.daDetails.summary.unitName.label', 'Unit name'), value: v('PUnitName') },
-      { label: t('staff.daDetails.summary.udyam.label', 'Udyam registration'), value: v('UdyogAadharNo') },
-      { label: t('staff.daDetails.summary.level.label', 'Level'), value: v('Certification'), medal: true },
-      { label: t('staff.daDetails.summary.submission.label', 'Document submission'), value: v('BasicInfoStatus') },
-      { label: t('staff.daDetails.summary.allocated.label', 'Verification allocated'), value: v('DocVerifiAllot') },
-      { label: t('staff.daDetails.summary.completed.label', 'Completed'), value: v('CompletedOn') },
-      { label: t('staff.daDetails.summary.mode.label', 'Mode'), value: t('staff.daDetails.summary.modeDesktop.text', 'Desktop') },
+    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '' });
+    const sv = this.surveillance();
+    const unit: CaseCell[] = [
+      { label: t('staff.daDetails.summary.unitName.label', 'Unit name'), value: v('PUnitName'), key: 'unit-name' },
+      { label: t('staff.daDetails.summary.level.label', 'Level'), value: v('Certification'), strong: true, key: 'level' },
+      { label: t('staff.daDetails.summary.udyam.label', 'Udyam registration'), value: v('UdyogAadharNo'), key: 'udyam' },
+      { label: t('staff.daDetails.summary.samePan.label', 'Same PAN units'), samePan: d?.zedId || v('ZedId'), key: 'same-pan' },
+      {
+        label: t('staff.daDetails.summary.address.label', 'Unit address'), value: this.address(v('PlantAddress')), wide: true, key: 'address',
+        map: { coords: coords(d?.location?.['Latitude'], d?.location?.['Longitude']), url: mapLink(d?.location?.['Latitude'], d?.location?.['Longitude']) },
+      },
     ];
+    const work: CaseCell[] = [];
     if (!this.isQc()) {
-      facts.push(
-        { label: t('staff.daDetails.summary.agency.label', 'Assessment agency'), value: named('CertificationBodyUserId', 'AgencyName'), sub: v('AgencyName') ? v('CertificationBodyUserId') : '' },
-        { label: t('staff.daDetails.summary.assessor.label', 'Desktop assessor'), value: named('DesktopAssessorId', 'DesktopAssessorName'), sub: v('DesktopAssessorName') ? v('DesktopAssessorId') : '' },
+      work.push(
+        { label: t('staff.daDetails.summary.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
+        { label: t('staff.daDetails.summary.assessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'assessor' },
       );
     }
-    return facts;
+    work.push(
+      { label: t('staff.daDetails.summary.mode.label', 'Mode'), value: t('staff.daDetails.summary.modeDesktop.text', 'Desktop'), key: 'mode' },
+      { label: t('staff.daDetails.summary.result.label', 'Result'), value: this.result().label, chip: this.result().tone, key: 'result' },
+      { label: t('staff.daDetails.summary.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
+      { label: t('staff.daDetails.summary.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
+    );
+    if (sv) {
+      // Surveillance: where the unit was found at the surveillance (the address' map) and at the original ZED assessment.
+      const zl = sv.zedLocation;
+      work.push({
+        label: t('staff.daDetails.summary.zedLocation.label', 'ZED assessment location'), wide: true, key: 'zed-location',
+        value: coords(zl?.['ZedLatitude'], zl?.['ZedLongitude']), map: { coords: '', url: mapLink(zl?.['ZedLatitude'], zl?.['ZedLongitude']) },
+      });
+    }
+    work.push({ label: t('staff.daDetails.summary.completed.label', 'Completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
+    return [
+      { title: t('staff.daDetails.summary.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
+      { title: t('staff.daDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },
+    ];
   });
 
   // ------------------------------------------------------------------ 2026-11-18: the new staff-14 series
@@ -267,7 +289,6 @@ export class DaDetailsPage {
   /** ZED ID history is the Admin's and the dashboard logins' screen (staff route guard: 7, 10, 11, 17). */
   protected readonly historyLink = computed(() => [7, 10, 11, 17].includes(this.qoAuth.currentUser()?.roleId ?? 0));
   protected readonly basicItems = BASIC_ITEMS;
-  protected readonly basicRaisedCount = computed(() => basicRaised(this.data()));
   /** 2026-11-21: missing required items (selfie, site exterior photo) need attention too. */
   protected readonly basicMissingItems = computed(() => basicMissing(this.data()));
   protected readonly basicAttentionCount = computed(() => basicAttention(this.data()));
@@ -420,12 +441,6 @@ export class DaDetailsPage {
     answered: (r) => checkpointsOf(this.data()?.checkpoints, r['Id']).some((c) => c.desktop?.value),
   });
 
-  protected readonly mapUrl = computed(() => {
-    const l = this.data()?.location;
-    const lat = Number(l?.['Latitude']);
-    const lng = Number(l?.['Longitude']);
-    return Number.isFinite(lat) && Number.isFinite(lng) && l?.['Latitude'] ? `https://www.google.com/maps?q=${lat},${lng}` : '';
-  });
 
   constructor() {
     effect(() => {

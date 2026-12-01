@@ -96,7 +96,7 @@ describe('SaDetailsPage', () => {
   it('shows the overview, the tabs of the old page and only authorised photo addresses', async () => {
     await open(details());
     const text = el.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('AGENCYSV - Agency SV');
+    expect(text).toContain('Agency SV AGENCYSV');
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
       'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC1', 'Attendance',
     ]);
@@ -129,34 +129,40 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.tour-section button.text-danger')).toBeNull();
   });
 
-  it('opens with the result, the site stage tracker, the facts in three columns and the NC rounds (design 14, site)', async () => {
+  it('opens with the header card (chips, the site stage as a centred status line), the two summary cards and the NC rounds (2026-12-02)', async () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', DesktopVerificationCompleted: '03 Nov 2026', AssessmentDate: '10 Nov 2026',
       CertificationStatus: 16, NcCount: 1, Nc1Raised: '11 Nov 2026', Nc1Submitted: '12 Nov 2026', CompletedOn: '14 Nov 2026', IsCertified: true, PlantAddress: 'Plot 4' } }));
-    expect(el.querySelector('zed-page-head h2')!.textContent!.trim()).toBe('Unit 1 · Silver');
-    expect(el.querySelector('[data-result]')!.textContent!.trim()).toBe('Certified');
-    const steps = Array.from(el.querySelectorAll('zed-step-tracker .st-step'));
-    expect(steps.map((s) => s.querySelector('.st-label')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Site visit', 'NCs closed', 'Certified']);
-    expect(steps.every((s) => s.classList.contains('st-done'))).toBe(true);
-    const facts = new Map(Array.from(el.querySelectorAll('.summary .fact')).map((f) => [f.querySelector('dt')!.textContent!.trim(), f.querySelector('dd')!.textContent!.trim()]));
-    expect(facts.get('Assessment agency')).toBe('AGENCYSV - Agency SV');
-    expect(facts.get('Unit address')).toBe('Plot 4');
+    expect(el.querySelector('zed-case-header h2')!.textContent!.trim()).toBe('Unit 1 · Silver');
+    expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Certified');
+    expect(el.querySelector('zed-step-tracker, zed-page-head')).toBeNull();
+    const steps = Array.from(el.querySelectorAll('zed-case-header .zc-step'));
+    expect(steps.map((s) => s.querySelector('.zc-name')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Site visit', 'NCs closed', 'Certified']);
+    expect(steps.every((s) => s.classList.contains('zc-done'))).toBe(true);
+    const value = (key: string) => el.querySelector(`[data-cell="${key}"] dd`)!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(value('agency')).toBe('Agency SV AGENCYSV');
+    expect(value('address')).toContain('Plot 4');
+    expect(value('completed')).toBe('14 Nov 2026');
+    expect(el.querySelector('[data-cell="same-pan"] zed-same-pan-count')).not.toBeNull();
+    // The two location boxes are gone: the desktop location is the address' map, the site location a cell of its own.
+    expect(el.querySelector('.locations')).toBeNull();
+    expect(el.querySelector('[data-cell="site-location"]')).not.toBeNull();
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 Raised 11 Nov 2026 · Unit replied 12 Nov 2026 Closed');
   });
 
   // 2026-11-30 (zedv3, an Onsite only Bronze case at the agency's quality check stayed on "Desktop verified").
   it("follows the case's flow: no desktop step for an Onsite only case, the agency's quality check before Certified", async () => {
     await open(details({ msme: { ...details().msme, AssessmentFlow: 'Onsite', BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', CertificationStatus: 15, NcCount: 0 } }));
-    const steps = Array.from(el.querySelectorAll('zed-step-tracker .st-step'));
-    expect(steps.map((s) => s.querySelector('.st-label')!.textContent!.trim())).toEqual(['Documents submitted', 'Site visit', 'NCs closed', 'Agency quality check', 'Certified']);
-    expect(steps.map((s) => s.classList.contains('st-done'))).toEqual([true, true, true, false, false]);
+    const steps = Array.from(el.querySelectorAll('zed-case-header .zc-step'));
+    expect(steps.map((s) => s.querySelector('.zc-name')!.textContent!.trim())).toEqual(['Documents submitted', 'Site visit', 'NCs closed', 'Agency quality check', 'Certified']);
+    expect(steps.map((s) => s.classList.contains('zc-done'))).toEqual([true, true, true, false, false]);
     expect(steps[2].textContent).toContain('None raised');
   });
 
   it('keeps the desktop step of a Desktop + Remote case, ticked once the case moved past it', async () => {
     await open(details({ msme: { ...details().msme, AssessmentFlow: 'DesktopRemote', BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', CertificationStatus: 14, NcCount: 1 } }));
-    const steps = Array.from(el.querySelectorAll('zed-step-tracker .st-step'));
-    expect(steps.map((s) => s.querySelector('.st-label')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Remote assessment', 'NCs closed', 'Agency quality check', 'Certified']);
-    expect(steps.map((s) => s.classList.contains('st-done'))).toEqual([true, true, true, false, false, false]);
+    const steps = Array.from(el.querySelectorAll('zed-case-header .zc-step'));
+    expect(steps.map((s) => s.querySelector('.zc-name')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Remote assessment', 'NCs closed', 'Agency quality check', 'Certified']);
+    expect(steps.map((s) => s.classList.contains('zc-done'))).toEqual([true, true, true, false, false, false]);
   });
 
   it("shows each assessor's days with the selfies in a preview and where they were taken (2026-11-16)", async () => {
@@ -461,7 +467,8 @@ describe('SaDetailsPage (surveillance)', () => {
   };
   const edits = () => Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks');
   /** Table rows as "header value" lines. */
-  const rows = () => Array.from(el.querySelectorAll('tr')).map((r) => Array.from(r.children).map((c) => c.textContent!.trim()).join(' ')).join(' | ');
+  // 2026-12-02 (approved overview redesign): the overview's cells as "Label Value", one per cell (the old table's rows).
+  const rows = () => Array.from(el.querySelectorAll('zed-case-summary .zc-cell')).map((c) => `${c.querySelector('dt')!.textContent!.trim()} ${c.querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()}`).join(' | ');
 
   /** Surveillance rows: requirement 11 is the surveillance copy of main's requirement R12 (section 1). */
   function surveillanceDetails(overrides: Partial<SaDetails> = {}): SaDetails {
@@ -544,8 +551,8 @@ describe('SaDetailsPage (surveillance)', () => {
     expect(overview).toContain('Certification Date May 20, 2025');
     expect(overview).toContain('Mode of Assessment Remote Assessment');
     expect(overview).toContain('Surveillance Non-Conformance 1 Raised On September 3, 2026');
-    expect(overview).toContain('Surveillance Agency Name AGENCYSV - Agency SV');
-    expect(overview).toContain('Surveillance Assessor Name ASR1 - Lead One');
+    expect(overview).toContain('Surveillance Agency Name Agency SV AGENCYSV');
+    expect(overview).toContain('Surveillance Assessor Name Lead One ASR1');
     expect(overview).not.toContain('Site Assessment Date');
     expect(overview).not.toContain('Original Agency');
     expect(el.querySelector<HTMLAnchorElement>('a[href="https://meet.example.test/abc"]')!.textContent).toContain('Click here to Join');
@@ -595,7 +602,7 @@ describe('SaDetailsPage (surveillance)', () => {
     await open(surveillanceDetails({ role: 'MasterAdmin', permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: false } }));
     const overview = rows();
     expect(overview).toContain('Site Assessment Date May 5, 2025');
-    expect(overview).toContain('Agency Name AG0 - Original Agency');
+    expect(overview).toContain('Agency Name Original Agency AG0');
     expect(el.querySelector<HTMLAnchorElement>('a[href="https://www.google.com/maps?q=28.7,77.3"]')).not.toBeNull();
 
     await tab('Assessment Plan');

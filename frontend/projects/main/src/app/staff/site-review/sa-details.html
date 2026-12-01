@@ -1,10 +1,11 @@
-<!-- 2026-11-17 (the user's staff design 14, site variant): the shared header with the unit, its level and the result. -->
-<zed-page-head [crumbs]="headCrumbs()" [title]="headTitle()"
-  [subtitle]="data() ? null : (surveillance ? ('Surveillance assessment of the unit, next to its original certification.' | t: 'staff.saDetails.surveillance.sub') : ('Site assessment of the unit: plan, meetings, site tour, parameters and NC rounds.' | t: 'staff.saDetails.sub'))">
-  @if (data()) { <span class="uv-chip uv-result" [class]="result().tone" data-result>{{ result().label }}</span> }
-  <button type="button" class="btn btn-ph" (click)="goBack()"><img src="Images/svgicons/back.svg" alt="" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
-  <button type="button" class="btn btn-ph refresh-link" (click)="refresh()"><img src="Images/svgicons/refresh.svg" alt="" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
-</zed-page-head>
+<!-- 2026-11-17 (the user's staff design 14, site variant): the shared header with the unit, its level and the result.
+     2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
+     with the ZED ID, mode and result chips and the stage as one slim centred status line on every tab. -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
+  [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
+  <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
+  <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
+</zed-case-header>
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">
@@ -52,9 +53,7 @@
     <!-- The quality observations (and the submission checklists) in a right rail that stays while the tabs change. -->
     <div class="uv-grid">
     <div class="tab-content uv-main">
-      @if (tab() === 1) {
-        <zed-step-tracker class="uv-tracker" [steps]="stage().steps" [current]="stage().current" [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'" />
-      } @else {
+      @if (tab() !== 1) {
         <div class="tab-title">
           <div class="numberCircle">{{ tab() }}</div>
           <h4>{{ tabTitle(tab()) }}</h4>
@@ -70,23 +69,9 @@
       <!-- ================================================= overview -->
       @if (tab() === 1 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <section class="uv-card summary" aria-labelledby="saSummaryTitle">
-            <div class="uv-card-head">
-              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>
-              <h4 id="saSummaryTitle">{{ 'Assessment summary' | t: 'staff.saDetails.summary.title' }}</h4>
-            </div>
-            <dl class="uv-facts">
-              @for (fc of facts(); track fc.label) {
-                <div class="fact"><dt>{{ fc.label }}</dt><dd>{{ fc.value || '—' }}</dd></div>
-              }
-              @if (d.surveillance?.meetingLink; as link) {
-                <div class="fact"><dt>{{ 'Meeting link' | t: 'staff.saDetails.fact.meetingLink.label' }}</dt><dd><a class="btn btn-primary btn-sm" [href]="link" target="_blank" rel="noopener noreferrer">{{ 'Click here to Join' | t: 'staff.saDetails.fact.joinButton' }}</a></dd></div>
-              }
-              <!-- 2026-11-22 (the product owner): the units registered with the same PAN, a link to the side panel. -->
-              <div class="fact" data-fact="same-pan"><dt>{{ 'Same PAN units' | t: 'staff.saDetails.fact.samePan.label' }}</dt><dd><zed-same-pan-count [zedId]="d.zedId" /></dd></div>
-              <div class="fact wide"><dt>{{ 'Unit address' | t: 'staff.saDetails.fact.address.label' }}</dt><dd>{{ t(msme(), 'PlantAddress') || '—' }}</dd></div>
-            </dl>
-          </section>
+          <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells (the desktop and site
+               locations are in them, with their maps). -->
+          <zed-case-summary [cards]="summaryCards()" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="saNcTitle" data-nc-card>
               <div class="uv-card-head">
@@ -104,23 +89,6 @@
               </ul>
             </section>
           }
-          <div class="locations">
-            <p class="sub-heading">{{ 'Location' | t: 'staff.saDetails.location.heading' }}</p>
-            @for (loc of [{ id: 'desktop', lat: 'Latitude', lng: 'Longitude' }, { id: 'site', lat: 'SaLatitude', lng: 'SaLongitude' }]; track loc.id) {
-              <div class="zed-card">
-                <div class="card-head">
-                  <h4>{{ loc.id === 'desktop' ? ('Desktop Assessment' | t: 'staff.saDetails.location.desktop.heading') : ('Site Assessment' | t: 'staff.saDetails.location.site.heading') }}</h4>
-                  @if (mapUrl(d.location?.[loc.lat], d.location?.[loc.lng]); as href) {
-                    <a class="btn btn-outline-primary btn-sm" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.saDetails.location.mapButton' }}</a>
-                  }
-                </div>
-                <dl class="coords">
-                  <dt>{{ 'Latitude' | t: 'staff.saDetails.location.latitude.label' }}</dt><dd>{{ t(d.location, loc.lat) }}</dd>
-                  <dt>{{ 'Longitude' | t: 'staff.saDetails.location.longitude.label' }}</dt><dd>{{ t(d.location, loc.lng) }}</dd>
-                </dl>
-              </div>
-            }
-          </div>
         </div>
       }
       <!-- ================================================= assessment plan -->

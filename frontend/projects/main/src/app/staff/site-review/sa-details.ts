@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { SamePanCount, SamePanUnits } from '../msme-profile/same-pan';
+import { SamePanUnits } from '../msme-profile/same-pan';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -21,10 +21,10 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
-import { PageHead } from '../../msme/shared/page-head';
-import { StepTracker } from '../../msme/shared/step-tracker';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
-import { UNIT_VIEW_STYLES, idName, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
+import { UNIT_VIEW_STYLES, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
 import { NewTab } from '../new-tab';
 
 /** Tab ids of the old page (SaDetails.cshtml tabTitles). */
@@ -55,7 +55,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, SamePanUnits, SamePanCount, PageHead, StepTracker, TextPipe, SiteTourCards],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, SamePanUnits, CaseHeader, CaseSummary, DashIcon, TextPipe, SiteTourCards],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -118,31 +118,72 @@ export class SaDetailsPage {
   protected readonly result = computed(() => unitResult(this.msme()));
   protected readonly stage = computed(() => siteStage(this.msme()));
   protected readonly ncList = computed(() => ncLines(this.msme()));
-  /** The overview's facts, three to a row (the address and the meeting link are shown after them). */
-  protected readonly facts = computed(() => {
+  /** 2026-12-02 (approved overview redesign): the chips under the title: the ZED ID, the mode and the result. */
+  protected readonly headChips = computed<CaseChip[]>(() => {
+    const d = this.data();
+    if (!d) return [];
+    const mode = text(this.msme(), 'ModeOfAssessment') || (this.surveillance ? t('staff.saDetails.surveillance.overview.remoteMode.text', 'Remote Assessment') : '');
+    return [
+      { label: text(this.msme(), 'ZedId') || d.zedId, key: 'zed-id' },
+      ...(mode ? [{ label: mode, tone: 'info' as const, key: 'mode' }] : []),
+      { label: this.result().label, tone: this.result().tone, key: 'result' },
+    ];
+  });
+
+  /**
+   * 2026-12-02 (approved overview redesign): the "Assessment summary" as two cards, the unit and the assessment, two cells to
+   * a row with lines between them. Every fact of the old card is kept; the desktop location is the address' map and the site
+   * location a cell of its own (the two location boxes under the card are gone).
+   */
+  protected readonly summaryCards = computed<CaseCard[]>(() => {
+    const d = this.data();
     const m = this.msme();
     const v = (c: string) => text(m, c);
-    const facts = [
-      { label: t('staff.saDetails.fact.zedId.label', 'ZED ID'), value: v('ZedId') },
-      { label: t('staff.saDetails.fact.unitName.label', 'Unit name'), value: v('PUnitName') },
-      { label: t('staff.saDetails.fact.udyam.label', 'Udyam registration'), value: v('UdyogAadharNo') },
-      { label: t('staff.saDetails.fact.level.label', 'Level'), value: v('Certification') },
-      { label: t('staff.saDetails.fact.mode.label', 'Mode of assessment'), value: v('ModeOfAssessment') },
-      { label: t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate') },
-      { label: t('staff.saDetails.fact.submission.label', 'Document submission'), value: v('BasicInfoStatus') },
-      { label: t('staff.saDetails.fact.allocated.label', 'Verification allocated'), value: v('DocVerifiAllot') },
-      { label: t('staff.saDetails.fact.desktopCompleted.label', 'Desktop verification completed'), value: v('DesktopVerificationCompleted') },
-      { label: t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') },
+    const loc = d?.location;
+    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '' });
+    const unit: CaseCell[] = [
+      { label: t('staff.saDetails.fact.unitName.label', 'Unit name'), value: v('PUnitName'), key: 'unit-name' },
+      { label: t('staff.saDetails.fact.level.label', 'Level'), value: v('Certification'), strong: true, key: 'level' },
+      { label: t('staff.saDetails.fact.udyam.label', 'Udyam registration'), value: v('UdyogAadharNo'), key: 'udyam' },
+      { label: t('staff.saDetails.fact.samePan.label', 'Same PAN units'), samePan: d?.zedId || v('ZedId'), key: 'same-pan' },
+      {
+        label: t('staff.saDetails.fact.address.label', 'Unit address'), value: v('PlantAddress'), wide: true, key: 'address',
+        map: { coords: coords(loc?.['Latitude'], loc?.['Longitude']), url: mapLink(loc?.['Latitude'], loc?.['Longitude']) },
+      },
     ];
+    const work: CaseCell[] = [];
     if (!this.isQc()) {
-      facts.push(
-        { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), value: idName(m, 'CertificationBodyUserId', 'AgencyName') },
-        { label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), value: idName(m, 'DesktopAssessorId', 'DesktopAssessorName') },
-        { label: t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'), value: idName(m, 'SiteAssessorId', 'SiteAssessorName') },
+      work.push(
+        { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
+        { label: t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'), ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
       );
-      if (v('CoAssessorId')) facts.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), value: idName(m, 'CoAssessorId', 'CoAssessorName') });
     }
-    return facts;
+    work.push(
+      { label: t('staff.saDetails.fact.mode.label', 'Mode of assessment'), value: v('ModeOfAssessment'), key: 'mode' },
+      { label: t('staff.saDetails.fact.result.label', 'Result'), value: this.result().label, chip: this.result().tone, key: 'result' },
+      { label: t('staff.saDetails.fact.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
+      { label: t('staff.saDetails.fact.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
+    );
+    if (!this.isQc()) {
+      work.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
+      if (v('CoAssessorId')) work.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
+    }
+    work.push(
+      { label: t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' },
+      { label: t('staff.saDetails.fact.desktopCompleted.label', 'Desktop verification completed'), value: v('DesktopVerificationCompleted'), key: 'desktop-completed' },
+      {
+        label: t('staff.saDetails.fact.siteLocation.label', 'Site assessment location'), wide: true, key: 'site-location',
+        value: coords(loc?.['SaLatitude'], loc?.['SaLongitude']), map: { coords: '', url: mapLink(loc?.['SaLatitude'], loc?.['SaLongitude']) },
+      },
+    );
+    if (d?.surveillance?.meetingLink) {
+      work.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, wide: true, key: 'meeting' });
+    }
+    work.push({ label: t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
+    return [
+      { title: t('staff.saDetails.summary.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
+      { title: t('staff.saDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },
+    ];
   });
   private readonly newTab = inject(NewTab);
   protected goBack(): void {

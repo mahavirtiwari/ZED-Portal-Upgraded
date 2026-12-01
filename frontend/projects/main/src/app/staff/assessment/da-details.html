@@ -1,11 +1,14 @@
 <!-- 2026-11-14 (approved frame A): the shared header; the unit and its level in the title. 2026-11-17 (design 14): the result beside it.
      2026-11-18 (the user: staff pages 'not aligned with SVG files', the new staff-14 series 14a-14d): Back and Refresh with 16px icons;
      five tabs in a white card with their counts and "Desktop · assessor · agency" at the right; the NC tabs are one tab. -->
-<zed-page-head [crumbs]="headCrumbs()" [title]="headTitle()">
-  @if (data()) { <span class="uv-chip uv-result" [class]="result().tone" data-result>{{ result().label }}</span> }
-  <button type="button" class="btn btn-ph uv-hb" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="uv-back" /> {{ 'Back' | t: 'staff.daDetails.head.backButton' }}</button>
-  <button type="button" class="btn btn-ph uv-hb refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.daDetails.head.refreshButton' }}</button>
-</zed-page-head>
+<!-- 2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
+     with the ZED ID, mode and result chips and the stage as one slim centred status line (it replaced the wide stepper card). -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
+  [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
+  @if (data() && historyLink()) { <a class="btn btn-primary history-link" routerLink="/staff/history" [queryParams]="{ zedId: data()!.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
+  <button type="button" class="btn btn-primary uv-hb" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.daDetails.head.backButton' }}</button>
+  <button type="button" class="btn btn-primary uv-hb refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.daDetails.head.refreshButton' }}</button>
+</zed-case-header>
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">
@@ -78,103 +81,11 @@
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-1">
           @if (isAssessorRole() && perms().canAssess) {
-            <zed-text key="staff.assessment.desktop.validateNote.sitePhotos" box="alert alert-warning" />
+            <zed-text key="staff.assessment.desktop.validateNote.sitePhotos" box="zc-note" />
           }
-          <zed-step-tracker class="uv-tracker" [steps]="stage().steps" [current]="stage().current" [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'" />
-          <section class="uv-card summary" aria-labelledby="daSummaryTitle">
-            <div class="uv-card-head">
-              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>
-              <h4 id="daSummaryTitle">{{ 'Assessment summary' | t: 'staff.daDetails.summary.title' }}</h4>
-              @if (historyLink()) { <a class="uv-link" routerLink="/staff/history" [queryParams]="{ zedId: d.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
-            </div>
-            <dl class="uv-facts facts">
-              @for (fc of summaryFacts(); track fc.label) {
-                <div class="fact" [class.wide]="fc.wide">
-                  <dt>{{ fc.label }}</dt>
-                  <dd>
-                    @if (fc.medal && fc.value) { <zed-level-medal [level]="fc.value" class="ov-medal" /> } @else { {{ fc.value || '—' }} }
-                    @if (fc.sub) { <small>{{ fc.sub }}</small> }
-                  </dd>
-                </div>
-              }
-              <div class="fact">
-                <dt>{{ surveillance() ? ('Surveillance location' | t: 'staff.daDetails.summary.surveillanceLocation.label') : ('Location' | t: 'staff.daDetails.summary.location.label') }}</dt>
-                <dd class="loc">
-                  @if (t(d.location, 'Latitude') || t(d.location, 'Longitude')) {
-                    <span>{{ t(d.location, 'Latitude') || '—' }}, {{ t(d.location, 'Longitude') || '—' }}</span>
-                  } @else {
-                    <span>—</span>
-                  }
-                  @if (mapUrl()) {
-                    <a class="map-link" [href]="mapUrl()" target="_blank" rel="noopener">
-                      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>{{ 'Map' | t: 'staff.daDetails.summary.mapLink' }}</a>
-                  }
-                </dd>
-              </div>
-              <div class="fact">
-                <dt>{{ 'Result' | t: 'staff.daDetails.summary.result.label' }}</dt>
-                <dd><span class="uv-chip" [class]="'uv-chip ' + result().tone">{{ result().label }}</span></dd>
-              </div>
-              <!-- 2026-11-22 (the product owner): the units registered with the same PAN, a link to the side panel. -->
-              <div class="fact" data-fact="same-pan">
-                <dt>{{ 'Same PAN units' | t: 'staff.daDetails.summary.samePan.label' }}</dt>
-                <dd><zed-same-pan-count [zedId]="d.zedId" /></dd>
-              </div>
-              @if (surveillance(); as sv) {
-                <div class="fact">
-                  <dt>{{ 'ZED assessment location' | t: 'staff.daDetails.summary.zedLocation.label' }}</dt>
-                  <dd class="loc">
-                    @if (t(sv.zedLocation, 'ZedLatitude') || t(sv.zedLocation, 'ZedLongitude')) {
-                      <span><span class="muted">{{ 'Lat' | t: 'staff.daDetails.summary.lat.label' }}</span> {{ t(sv.zedLocation, 'ZedLatitude') || '—' }}</span>
-                      <span><span class="muted">{{ 'Long' | t: 'staff.daDetails.summary.long.label' }}</span> {{ t(sv.zedLocation, 'ZedLongitude') || '—' }}</span>
-                    } @else {
-                      <span>—</span>
-                    }
-                    @if (zedMapUrl()) {
-                      <a class="map-link" [href]="zedMapUrl()" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.daDetails.summary.mapLink' }}</a>
-                    }
-                  </dd>
-                </div>
-              }
-              <div class="fact wide">
-                <dt>{{ 'Unit address' | t: 'staff.daDetails.summary.address.label' }}</dt>
-                <dd>{{ address(t(msme(), 'PlantAddress')) || '—' }}</dd>
-              </div>
-            </dl>
-          </section>
-          <!-- 2026-11-18 (staff-14a): four cards that open the other tabs, with their headline result. -->
-          <div class="ov-links">
-            <button type="button" class="ov-link" (click)="tab.set(2)">
-              <span class="ov-link-head"><span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>{{ 'Basic information' | t: 'staff.daDetails.overview.basic.title' }}</span>
-              <b>{{ '{count} items' | t: 'staff.daDetails.overview.basic.count.label' : { count: basicItems } }}</b>
-              @if (previewMode()) { <small class="muted">{{ 'As submitted by the unit' | t: 'staff.daDetails.overview.basic.previewNote' }}</small> } @else {
-                <small [class.warn]="basicRaisedCount()">{{ basicRaisedCount() ? ('{count} raised as NC' | t: 'staff.daDetails.overview.basic.raisedNote' : { count: basicRaisedCount() }) : ('None raised as NC' | t: 'staff.daDetails.overview.basic.noneRaisedNote') }}</small>
-                @if (basicMissingItems().count) { <small class="warn">{{ basicMissingItems().count === 1 ? ('1 required item missing' | t: 'staff.daDetails.overview.basic.missingOne') : ('{count} required items missing' | t: 'staff.daDetails.overview.basic.missingMany' : { count: basicMissingItems().count }) }}</small> }
-              }
-            </button>
-            <button type="button" class="ov-link" (click)="tab.set(9)">
-              <span class="ov-link-head"><span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" /></svg></span>{{ 'ESG compliance' | t: 'staff.daDetails.overview.esg.title' }}</span>
-              <b>{{ 'Checklist' | t: 'staff.daDetails.overview.esg.label' }}</b>
-              <small class="muted">{{ 'Open the tab to review' | t: 'staff.daDetails.overview.esg.note' }}</small>
-            </button>
-            <button type="button" class="ov-link" (click)="tab.set(3)">
-              <span class="ov-link-head"><span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>{{ 'Parameters' | t: 'staff.daDetails.overview.params.title' }}</span>
-              @if (previewMode()) {
-                <b>{{ '{count} parameters' | t: 'staff.daDetails.overview.params.count.label' : { count: d.sections.length } }}</b>
-                <small class="muted">{{ 'Documents uploaded by the unit' | t: 'staff.daDetails.overview.params.previewNote' }}</small>
-              } @else {
-                <b>{{ '{done} of {total}' | t: 'staff.daDetails.overview.params.done.label' : { done: completeCount(), total: d.sections.length } }}</b>
-                <small [class.warn]="paramCounts().no">{{ paramCounts().no ? ('{yes} conform, {no} raised as NC' | t: 'staff.daDetails.overview.params.raisedNote' : { yes: paramCounts().yes, no: paramCounts().no }) : ('{yes} conform' | t: 'staff.daDetails.overview.params.conformNote' : { yes: paramCounts().yes }) }}</small>
-              }
-            </button>
-            @if (!previewMode()) {
-            <button type="button" class="ov-link" [disabled]="!ncTabs().length" (click)="openNc()">
-              <span class="ov-link-head"><span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01" /></svg></span>{{ 'Non-conformances' | t: 'staff.daDetails.overview.nc.title' }}</span>
-              <b>{{ ncTabs().length ? ('{count} of 5 rounds' | t: 'staff.daDetails.overview.nc.rounds.label' : { count: ncTabs().length }) : ('None' | t: 'staff.daDetails.overview.nc.none.label') }}</b>
-              <small [class.warn]="trackerOpen()">{{ !tracker().length ? ('No item raised' | t: 'staff.daDetails.overview.nc.noItemNote') : trackerOpen() ? ('{count} not closed' | t: 'staff.daDetails.overview.nc.openNote' : { count: trackerOpen() }) : ('All items closed' | t: 'staff.daDetails.overview.nc.closedNote') }}</small>
-            </button>
-            }
-          </div>
+          <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
+               opened the other tabs are gone (their counts are on the tabs). -->
+          <zed-case-summary [cards]="summaryCards()" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="daNcTitle" data-nc-card>
               <div class="uv-card-head">
@@ -230,7 +141,7 @@
       @if (tab() === 2) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-2">
           @if (isAssessorRole()) {
-            <zed-text key="staff.assessment.desktop.validateNote.productPhotos" box="alert alert-warning" />
+            <zed-text key="staff.assessment.desktop.validateNote.productPhotos" box="zc-note" />
           }
           <!-- 2026-11-17: the other ZED units of the same PAN, before the site exterior photos. -->
           <zed-same-pan [zedId]="zedId()" />
@@ -464,7 +375,7 @@
       @if (tab() === 3) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-3">
           @if (isAssessorRole()) {
-            <zed-text key="staff.assessment.desktop.validateNote.documents" box="alert alert-warning" />
+            <zed-text key="staff.assessment.desktop.validateNote.documents" box="zc-note" />
           }
           @let cur = activeSection();
           <div class="zp-layout">

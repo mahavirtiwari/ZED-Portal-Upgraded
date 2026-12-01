@@ -14,11 +14,13 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
-import { PageHead } from '../../../msme/shared/page-head';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../../case-overview/case-overview';
+import { DashIcon } from '../../../msme/dashboard/dash-icon';
+import { TrackerStep } from '../../../msme/shared/step-tracker';
+import { shortDay } from '../../assessment/da-details.overview';
 import { staffCrumbs } from '../../staff-crumbs';
 import { ConfirmAsk, ConfirmDialog } from '../../confirm-dialog';
 import { levelName } from '../../../msme/shared/levels';
-import { UnitFacts } from '../../../msme/shared/unit-facts';
 import { QoButton } from '../../quality/qo-button';
 import { QualityObservationsPanel } from '../../quality/quality-observations-panel';
 import { ChecklistItem, SubmissionChecklistApi } from '../../quality/quality.api';
@@ -209,7 +211,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meeting
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, ConfirmDialog, TextPipe, MilestoneSiteTour],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -319,6 +321,75 @@ export class MilestoneDetailsPage {
   protected readonly perms = computed(() => this.data()?.permissions);
   /** The milestone rows in order (the old page's msme, msme2, msme3). */
   protected readonly milestoneRows = computed(() => (this.data()?.milestones ?? []).slice(0, 3));
+
+  /**
+   * 2026-12-02 (approved overview redesign): the three milestones as the header's status line, each with the day it was
+   * completed; the current one is the first not completed.
+   */
+  protected readonly stage = computed(() => {
+    const parts = [1, 2, 3].map((n) => {
+      const day = text(this.milestoneRow(n), 'CertificationStatusDate');
+      const step: TrackerStep = { label: t('staff.milestoneDetails.milestoneText', 'Milestone {n}', { n }), note: shortDay(day) || null };
+      return { step, done: !!day };
+    });
+    const first = parts.findIndex((p) => !p.done);
+    return { steps: parts.map((p) => p.step), current: first < 0 ? parts.length : first };
+  });
+  /** The chips under the title: the ZED ID, the mode (handholding) and where the handholding is. */
+  protected readonly headChips = computed<CaseChip[]>(() => {
+    const d = this.data();
+    if (!d) return [];
+    const st = this.stage();
+    const status: CaseChip = st.current >= st.steps.length
+      ? { label: t('staff.milestoneDetails.status.completedChip', 'Handholding completed'), tone: 'good', key: 'result' }
+      : { label: t('staff.milestoneDetails.status.inProgressChip', 'Milestone {n} in progress', { n: this.milestone() || st.current + 1 }), tone: 'info', key: 'result' };
+    return [
+      { label: text(this.milestoneRow(1), 'ZedId') || d.zedId, key: 'zed-id' },
+      { label: t('staff.milestoneDetails.modeChip', 'Handholding'), tone: 'info', key: 'mode' },
+      status,
+    ];
+  });
+  /**
+   * The overview's two cards: the unit (with the ZED certification's location as the address' map) and the handholding
+   * (consultant organisation, lead consultant, status, current milestone). Each milestone's own dates and consultants stay in
+   * the milestone cards under them.
+   */
+  protected readonly summaryCards = computed<CaseCard[]>(() => {
+    const d = this.data();
+    const m1 = this.milestoneRow(1);
+    const latest = [3, 2, 1].map((n) => this.milestoneRow(n)).find((r) => r && text(r, 'SiteAssessorId')) ?? m1;
+    const v = (r: Row | null, c: string) => text(r, c);
+    const idName = (r: Row | null, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '' });
+    const zl = d?.zedLocation;
+    const unit: CaseCell[] = [
+      { label: t('staff.milestoneDetails.overview.unitLabel', 'Unit Name'), value: v(m1, 'PUnitName'), key: 'unit-name' },
+      { label: t('staff.milestoneDetails.overview.desiredLevelLabel', 'Desired Level of Certification'), value: levelName(v(m1, 'Certification') || d?.certification || ''), strong: true, key: 'level' },
+      { label: t('staff.milestoneDetails.overview.udyamLabel', 'Udyam Registration Number'), value: v(m1, 'UdyogAadharNo'), key: 'udyam' },
+      { label: t('staff.milestoneDetails.overview.existingLevelLabel', 'Existing Level of Certification'), value: v(m1, 'LastestCertification'), key: 'existing-level' },
+      { label: t('staff.milestoneDetails.overview.zedIdLabel', 'ZEDID'), value: v(m1, 'ZedId') || d?.zedId, key: 'zed-id' },
+      { label: t('staff.milestoneDetails.overview.samePanLabel', 'Same PAN units'), samePan: v(m1, 'ZedId') || d?.zedId || this.zedId(), key: 'same-pan' },
+      {
+        label: t('staff.milestoneDetails.overview.addressLabel', 'Unit Address'), value: v(m1, 'PlantAddress'), wide: true, key: 'address',
+        map: { coords: coords(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']), url: mapLink(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']) },
+      },
+    ];
+    const st = this.stage();
+    const status = this.headChips().find((c) => c.key === 'result');
+    const work: CaseCell[] = [
+      { label: t('staff.milestoneDetails.overview.card.coLabel', 'Consultant Organisation (ID - name)'), ...idName(m1, 'CertificationBodyUserId', 'AgencyName'), key: 'agency' },
+      { label: t('staff.milestoneDetails.overview.card.leadLabel', 'Lead consultant (ID - name)'), ...idName(latest, 'SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
+      { label: t('staff.milestoneDetails.overview.modeLabel', 'Mode'), value: t('staff.milestoneDetails.modeChip', 'Handholding'), key: 'mode' },
+      { label: t('staff.milestoneDetails.overview.statusLabel', 'Status'), value: status?.label ?? '', chip: status?.tone ?? 'info', key: 'result' },
+      { label: t('staff.milestoneDetails.facts.milestoneLabel', 'Current milestone'), value: this.milestone() ? t('staff.milestoneDetails.facts.milestoneValue', '{n} of 3', { n: this.milestone() }) : '', key: 'milestone' },
+    ];
+    if (v(latest, 'CoAssessorId')) work.push({ label: t('staff.milestoneDetails.overview.card.coConsultantLabel', 'Co-consultant (ID - name)'), ...idName(latest, 'CoAssessorId', 'CoAssessorName'), key: 'co-consultant' });
+    const done = st.current >= st.steps.length ? v(this.milestoneRow(3), 'CertificationStatusDate') : '';
+    work.push({ label: t('staff.milestoneDetails.overview.completedLabel', 'Completed'), value: done || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
+    return [
+      { title: t('staff.milestoneDetails.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
+      { title: t('staff.milestoneDetails.overview.handholdingCard.title', 'Handholding'), icon: 'assessment', cells: work, key: 'assessment' },
+    ];
+  });
 
   constructor() {
     effect(() => {
