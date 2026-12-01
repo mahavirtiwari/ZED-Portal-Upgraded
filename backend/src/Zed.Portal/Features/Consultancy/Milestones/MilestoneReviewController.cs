@@ -607,6 +607,7 @@ public sealed class MilestoneReviewController(
         {
             var (ctx, error) = await ForDecision(zedId, certification, ct);
             if (error is not null) return error;
+            var since = await Staff.Monitoring.CaseHistory.MarkAsync(db, log, ct);
             await db.ExecuteProcAsync("SP_MONITORING_SEND_BACK_TO_ASSESSOR", new
             {
                 ZedId = AssessmentInput.Ansi(ctx!.ZedId, 100),
@@ -616,6 +617,10 @@ public sealed class MilestoneReviewController(
                 SendBackRemarks = AssessmentInput.Ansi(remarks, 2000),
             }, ct);
             log.LogInformation("CO {UserId} sent milestone {Milestone} of {ZedId} {Level} back to the consultant", UserId, ctx.Milestone, ctx.ZedId, ctx.Level);
+            // 2026-12-01 (the user): who sent it back and the remarks in the unit's history (the procedure's line had neither).
+            await Staff.Monitoring.CaseHistory.RecordAsync(db, log, since, ctx.ZedId, ctx.Level, Staff.Monitoring.CaseHistory.CoSendBack,
+                $"Milestone {ctx.Milestone} sent back to the consultant by {Staff.Monitoring.CaseHistory.Who("Consultant Organisation", ActorName, ActorId)}."
+                + Staff.Monitoring.CaseHistory.Remarks(remarks), Staff.Monitoring.CaseHistory.CoSendBackLines, ct);
             // 2026-11-16: the lead and the co-consultants are told what to fix.
             var mailed = await MilestoneSendBack.MailAsync(db, HttpContext.RequestServices.GetRequiredService<Zed.Core.Email.IEmailSender>(),
                 [ctx.Record.SiteAssessorId, .. ctx.CoConsultants.Select(c => c.CoAssessorId)], ctx.ZedId, ctx.Level, ctx.Milestone, remarks, log, ct);
@@ -644,8 +649,13 @@ public sealed class MilestoneReviewController(
                 CertificationType = AssessmentInput.Ansi(ctx.Level),
                 RoleId = AssessmentInput.Ansi(RoleId.ToString(CultureInfo.InvariantCulture)),
             };
+            var since = await Staff.Monitoring.CaseHistory.MarkAsync(db, log, ct);
             await db.ExecuteProcAsync("SP_MONITORING_REJECT_FINAL_SUBMIT", args, ct);
             log.LogInformation("CO {UserId} rejected {ZedId} {Level} at milestone {Milestone}", UserId, ctx.ZedId, ctx.Level, ctx.Milestone);
+            // 2026-12-01: who rejected it, before SP_MONITORING_REJECT_CERTIFICATION archives the history under ZedId_D.
+            await Staff.Monitoring.CaseHistory.RecordAsync(db, log, since, ctx.ZedId, ctx.Level, Staff.Monitoring.CaseHistory.Rejected,
+                $"Handholding rejected at Milestone {ctx.Milestone} by {Staff.Monitoring.CaseHistory.Who("Consultant Organisation", ActorName, ActorId)}.",
+                Staff.Monitoring.CaseHistory.RejectedLines, ct);
 
             // The report and the mail details are read before the rows are renamed (as the old action did).
             var report = await completion.ReportAsync(ctx.ZedId, ctx.Level, ctx.Milestone, ct);

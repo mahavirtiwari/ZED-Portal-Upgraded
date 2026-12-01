@@ -415,6 +415,28 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Equal("Recheck 1.2", FakeSql.Arg(call, "SendBackRemarks"));
         Assert.Equal("2", FakeSql.Arg(call, "RoleId"));
         Assert.Equal("AGENCY1", FakeSql.Arg(call, "UserId"));
+        // 2026-12-01 (the user): the procedure writes this send back only to BackendChangesHistory; the history line is added
+        // after it, with who sent it back and the remarks.
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(names.IndexOf(CaseHistory.LastIdSql) < names.IndexOf("SP_MONITORING_SEND_BACK_TO_ASSESSOR"));
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.True(names.IndexOf(CaseHistory.RecordSql) > names.IndexOf("SP_MONITORING_SEND_BACK_TO_ASSESSOR"));
+        Assert.Equal(CaseHistory.AgencySendBack, FakeSql.Arg(line, "StatusType"));
+        Assert.Equal(CaseHistory.SendBackLines, FakeSql.Arg(line, "ProcLines"));
+        Assert.Equal((Zed, "Bronze"), (FakeSql.Arg(line, "ZedId"), FakeSql.Arg(line, "Certification")));
+        var text = FakeSql.Arg(line, "Descrip")!;
+        Assert.StartsWith("Sent back to the desktop assessor from the agency's quality check by Agency ", text);
+        Assert.Contains("AGENCY1", text);
+        Assert.EndsWith(" Remarks: Recheck 1.2", text);
+    }
+
+    [Fact]
+    public void History_names_who_acted_once()
+    {
+        Assert.Equal("Agency AGENCY1 name (AGENCY1)", CaseHistory.Who("Agency", "AGENCY1 name", "AGENCY1"));
+        Assert.Equal("Master Admin (walkthrough) (MADMINX)", CaseHistory.Who("Master Admin", "Master Admin (walkthrough)", "MADMINX"));
+        Assert.Equal("Agency AG01", CaseHistory.Who("Agency", " ag01 ", "AG01"));
+        Assert.Equal(" Remarks: Recheck 1.2 photo missing", CaseHistory.Remarks("Recheck 1.2" + Environment.NewLine + "photo missing"));
     }
 
     [Fact]
@@ -434,6 +456,11 @@ public sealed class MonitoringReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync(Bronze + "/send-back", new { remarks = "Extend" })).StatusCode);
         Assert.Equal(2, CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Count());
         Assert.Equal("7", FakeSql.Arg(CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Last(), "RoleId"));
+        // 2026-12-01: each one in the history as who sent it back (the procedure chose the wording by the last round's status).
+        var lines = CallsTo(CaseHistory.RecordSql).ToList();
+        Assert.Equal([CaseHistory.AgencySendBack, CaseHistory.MasterAdminSendBack], lines.Select(l => FakeSql.Arg(l, "StatusType")));
+        Assert.StartsWith("Sent back from the rejection to the desktop assessor, into the last non-conformance round, by Master Admin ", FakeSql.Arg(lines[1], "Descrip"));
+        Assert.EndsWith(" Remarks: Extend", FakeSql.Arg(lines[1], "Descrip"));
     }
 
     [Fact]
@@ -448,6 +475,12 @@ public sealed class MonitoringReviewTests : IDisposable
         var order = _host.Sql.Calls.Select(c => c.Name)
             .Where(n => n is "SP_MONITORING_REJECT_FINAL_SUBMIT" or "SP_RA_GET_CERTIFICATE_DETAILS" or "SP_MONITORING_REJECT_CERTIFICATION").ToList();
         Assert.Equal(["SP_MONITORING_REJECT_FINAL_SUBMIT", "SP_RA_GET_CERTIFICATE_DETAILS", "SP_MONITORING_REJECT_CERTIFICATION"], order);
+        // 2026-12-01: who confirmed the rejection, on the procedure's line, before the archive renames the history.
+        var all = _host.Sql.Calls.Select(c => c.Name).ToList();
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.True(all.IndexOf(CaseHistory.RecordSql) < all.IndexOf("SP_MONITORING_REJECT_CERTIFICATION"));
+        Assert.Equal((CaseHistory.Rejected, CaseHistory.RejectedLines), (FakeSql.Arg(line, "StatusType"), FakeSql.Arg(line, "ProcLines")));
+        Assert.StartsWith("Rejection confirmed by Agency ", FakeSql.Arg(line, "Descrip"));
 
         var mail = Assert.Single(_host.Email.Sent);
         Assert.Equal("unit@x.test", mail.To);
@@ -524,6 +557,7 @@ public sealed class MonitoringReviewTests : IDisposable
         // The SA page offered the agency send back at 17 whatever the cause; the master admin only for automatic rejections.
         Assert.Equal(HttpStatusCode.OK, (await agency.PostAsJsonAsync(Silver + "/send-back", new { remarks = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await master.PostAsJsonAsync(Silver + "/send-back", new { remarks = "x" })).StatusCode);
+        Assert.All(CallsTo(CaseHistory.RecordSql), l => Assert.Contains("to the site assessor", FakeSql.Arg(l, "Descrip")));
         _records["Silver"] = Record("Silver", 17, 6, "AGENCYSV", auto: false);
         Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync(Silver + "/send-back", new { remarks = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await agency.PostAsJsonAsync(Silver + "/final-submit", new { checklist = AgencyTicks })).StatusCode);

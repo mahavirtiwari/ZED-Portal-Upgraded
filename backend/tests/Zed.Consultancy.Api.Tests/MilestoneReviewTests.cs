@@ -7,6 +7,7 @@ using Zed.Core.Security;
 using Zed.Main.Api.Tests;
 using Zed.Portal.Features.Consultancy.Milestones;
 using Zed.Portal.Features.Staff.Assessment;
+using Zed.Portal.Features.Staff.Monitoring;
 
 namespace Zed.Consultancy.Api.Tests;
 
@@ -515,6 +516,12 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await co.PostAsJsonAsync(Base + "/send-back", new { remarks = "" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/send-back", new { remarks = "Please add bullets" })).StatusCode);
         Assert.Equal("Please add bullets", FakeSql.Arg(CallsTo("SP_MONITORING_SEND_BACK_TO_ASSESSOR").Single(), "SendBackRemarks"));
+        // 2026-12-01 (the user): the procedure's history line gets who sent it back and the remarks.
+        var sentBack = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.Equal("CO Send back to Consultant", FakeSql.Arg(sentBack, "StatusType"));
+        Assert.Equal("%Send back to Consultant%", FakeSql.Arg(sentBack, "ProcLines"));
+        Assert.StartsWith("Milestone 1 sent back to the consultant by Consultant Organisation ", FakeSql.Arg(sentBack, "Descrip"));
+        Assert.EndsWith(" Remarks: Please add bullets", FakeSql.Arg(sentBack, "Descrip"));
         var back = Assert.Single(_host.Email.Sent);
         Assert.Equal("lead@x.test", back.To);
         Assert.StartsWith("Milestone 1 sent back by the Consultant Organisation", back.Subject);
@@ -524,6 +531,11 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/reject", new { confirmed = true })).StatusCode);
         Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
         Assert.Single(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        var rejected = CallsTo(CaseHistory.RecordSql).Last();
+        Assert.Equal("Unit Rejected due to NCs", FakeSql.Arg(rejected, "StatusType"));
+        Assert.StartsWith("Handholding rejected at Milestone 1 by Consultant Organisation ", FakeSql.Arg(rejected, "Descrip"));
+        Assert.True(names.LastIndexOf(CaseHistory.RecordSql) < names.IndexOf("SP_MONITORING_REJECT_CERTIFICATION"));
         var mail = Assert.Single(_host.Email.Sent);
         Assert.StartsWith("Rejection of your application", mail.Subject);
         Assert.Equal($"{Zed}_Silver_Reject_Report.pdf", Assert.Single(mail.Attachments!).FileName);

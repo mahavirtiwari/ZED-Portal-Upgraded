@@ -219,6 +219,9 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
     private static int Count(Dictionary<string, object?> counts, string field) =>
         counts.TryGetValue(field, out var v) && v is not null && int.TryParse(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), out var n) ? n : 0;
 
+    /// <summary>Who acted, for the unit's history line (<see cref="CaseHistory"/>).</summary>
+    private string MasterAdminWho => CaseHistory.Who("Master Admin", ActorName, ActorId);
+
     /// <summary>Moves the NC final closure date of a unit in non-conformance (surveillance: or rejected) by 1 to 30 days.</summary>
     [HttpPost("extend-nc-closure")]
     [StaffRoles(UserRole.MasterAdmin)]
@@ -239,6 +242,9 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
             UserId,
             RoleId,
         }, ct);
+        // 2026-12-01 (the user: every decision in the history): the procedure only rewrites the closure date line.
+        await CaseHistory.RecordAsync(db, log, long.MaxValue, unit.Text("ZedId")!, unit.Text("Certification")!, CaseHistory.NcClosureExtended,
+            $"Non-conformance closure date of NC round {Int(unit, "NcCount")} extended by {req.NoOfDays} day(s) by {MasterAdminWho}.", null, ct);
         return new MessageResponse("NC final closure date extended.");
     }
 
@@ -269,6 +275,10 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
             log.LogWarning(ex, "NC step back refused for {ZedId}", unit.Text("ZedId"));
             return this.Problem400("Invalid Details.");
         }
+        // 2026-12-01: the procedure writes only BackendChangesHistory (and renames the round's own lines to _STEPBACK).
+        var round = Int(unit, "NcCount");
+        await CaseHistory.RecordAsync(db, log, long.MaxValue, unit.Text("ZedId")!, unit.Text("Certification")!, CaseHistory.NcSteppedBack,
+            $"Non-conformance round {round} withdrawn by {MasterAdminWho}: back to {(round > 1 ? $"NC round {round - 1}" : "the assessor")}.", null, ct);
         return new MessageResponse("Stepped back to the previous NC.");
     }
 
@@ -296,6 +306,9 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
 
         if (result is not null && result.Text("Status") == "0")
             return this.Problem400("Invalid Details.");
+        // 2026-12-01: the procedure writes only BackendChangesHistory.
+        await CaseHistory.RecordAsync(db, log, long.MaxValue, unit.Text("ZedId")!, unit.Text("Certification")!, CaseHistory.SentBackToAgency,
+            $"Site assessment sent back to the agency for re-allocation by {MasterAdminWho}; the site assessors were released.", null, ct);
         return new MessageResponse("Sent back to the agency for re-allocation.");
     }
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Zed.Portal.Features.Staff.Monitoring;
 
 namespace Zed.Main.Api.Tests.Staff;
 
@@ -158,6 +159,10 @@ public sealed class MonitoringTests : IDisposable
         Assert.Equal("Silver", FakeSql.Arg(call, "CertificationType"));
         Assert.Equal("7", FakeSql.Arg(call, "NoOfDays"));
         Assert.Equal("ADMIN1", FakeSql.Arg(call, "UserId"));
+        // 2026-12-01: in the unit's history (the procedure only rewrites the closure date line).
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.Equal((CaseHistory.NcClosureExtended, null), (FakeSql.Arg(line, "StatusType"), FakeSql.Arg(line, "ProcLines")));
+        Assert.Contains("extended by 7 day(s) by Master Admin ", FakeSql.Arg(line, "Descrip"));
     }
 
     [Theory]
@@ -183,6 +188,9 @@ public sealed class MonitoringTests : IDisposable
         var call = Assert.Single(CallsTo("SP_MOVING_ONE_STEP_BACK_OF_NC"));
         Assert.Equal("ZEDMSME000005", FakeSql.Arg(call, "ZedId"));
         Assert.Equal("Bronze", FakeSql.Arg(call, "CertificationType"));
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.Equal((CaseHistory.NcSteppedBack, "ZEDMSME000005", "Bronze"), (FakeSql.Arg(line, "StatusType"), FakeSql.Arg(line, "ZedId"), FakeSql.Arg(line, "Certification")));
+        Assert.StartsWith("Non-conformance round ", FakeSql.Arg(line, "Descrip"));
     }
 
     [Theory]
@@ -205,6 +213,9 @@ public sealed class MonitoringTests : IDisposable
         var call = Assert.Single(CallsTo("SP_MONITORING_SEND_BACK_TO_AGENCY_FOR_REALLOCATION"));
         Assert.Equal("ZEDMSME000003", FakeSql.Arg(call, "ZedId"));
         Assert.Equal("Gold", FakeSql.Arg(call, "CertificationType"));
+        var line = Assert.Single(CallsTo(CaseHistory.RecordSql));
+        Assert.Equal(CaseHistory.SentBackToAgency, FakeSql.Arg(line, "StatusType"));
+        Assert.StartsWith("Site assessment sent back to the agency for re-allocation by Master Admin ", FakeSql.Arg(line, "Descrip"));
     }
 
     [Theory]
@@ -226,5 +237,6 @@ public sealed class MonitoringTests : IDisposable
         var r = await client.PostAsJsonAsync("/api/staff/monitoring/send-back-to-agency", new { zedId = "ZEDMSME000003", certification = "Gold" });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal("Invalid Details.", await r.ProblemTitle());
+        Assert.Empty(CallsTo(CaseHistory.RecordSql));
     }
 }

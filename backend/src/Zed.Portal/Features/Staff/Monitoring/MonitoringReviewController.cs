@@ -228,7 +228,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
     [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
     public async Task<ActionResult<MessageResponse>> SendBack(string zedId, string certification, SendBackRequest req, CancellationToken ct)
     {
-        var (level, _, stage, error) = await ForAction(zedId, certification, a => a.SendBack, ct);
+        var (level, record, stage, error) = await ForAction(zedId, certification, a => a.SendBack, ct);
         if (error is not null) return error;
         var remarks = AssessmentInput.Text(req.Remarks);
         if (remarks is null) return this.Problem400("Please enter the send back remarks.");
@@ -237,6 +237,7 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         await using (await db.LockAsync(DecisionLock, ct))
         {
             if (await StillOpen(zedId, certification, a => a.SendBack, stage, ct) is { } decided) return decided;
+            var since = await CaseHistory.MarkAsync(db, log, ct);
             await db.ExecuteProcAsync("SP_MONITORING_SEND_BACK_TO_ASSESSOR", new
             {
                 ZedId = zedId,
@@ -246,6 +247,15 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
                 SendBackRemarks = remarks,
             }, ct);
             log.LogInformation("{UserId} sent {ZedId} {Certification} back to the assessor", UserId, zedId, level);
+            // 2026-12-01 (the user): the send back in the unit's history, with who sent it back and the remarks.
+            var master = IsRole(UserRole.MasterAdmin);
+            var who = CaseHistory.Who(master ? "Master Admin" : "Agency", ActorName, ActorId);
+            var assessor = stage == ReviewStage.Desktop ? "desktop assessor" : "site assessor";
+            var fromQc = record!.Status is ReviewRules.DesktopQualityCheck or ReviewRules.SiteQualityCheck;
+            await CaseHistory.RecordAsync(db, log, since, zedId, level!, master ? CaseHistory.MasterAdminSendBack : CaseHistory.AgencySendBack,
+                (fromQc ? $"Sent back to the {assessor} from the agency's quality check by {who}."
+                        : $"Sent back from the rejection to the {assessor}, into the last non-conformance round, by {who}.") + CaseHistory.Remarks(remarks),
+                CaseHistory.SendBackLines, ct);
             return new MessageResponse("Sent back to the assessor.");
         }
     }
@@ -268,8 +278,13 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
         await using (await db.LockAsync(DecisionLock, ct))
         {
             if (await StillOpen(zedId, certification, a => a.Reject, stage, ct) is { } decided) return decided;
+            var since = await CaseHistory.MarkAsync(db, log, ct);
             await db.ExecuteProcAsync("SP_MONITORING_REJECT_FINAL_SUBMIT", new { UserId, ZedId = zedId, CertificationType = level }, ct);
             log.LogInformation("Agency {UserId} rejected {ZedId} {Certification}", UserId, zedId, level);
+            // 2026-12-01: who confirmed the rejection, before SP_MONITORING_REJECT_CERTIFICATION archives the history under ZedId_D_{Id}.
+            await CaseHistory.RecordAsync(db, log, since, zedId, level!, CaseHistory.Rejected,
+                $"Rejection confirmed by {CaseHistory.Who("Agency", ActorName, ActorId)} at the {(stage == ReviewStage.Desktop ? "desktop" : "site")} assessment: the non-conformances were not closed.",
+                CaseHistory.RejectedLines, ct);
 
             // The mail details are read before the rows are renamed (as the old action did).
             details = await completion.RejectionDetailsAsync(zedId, level!, ct);

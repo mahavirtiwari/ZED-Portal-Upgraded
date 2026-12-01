@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9794,
+  "count": 9800,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -59799,8 +59799,32 @@
       ]
     },
     {
+      "key": "staff.history.event.ncClosureExtended",
+      "standard": "NC Closure Date Extended",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
       "key": "staff.history.event.ncRaised",
       "standard": "Non-Conformance Raised",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.event.ncSteppedBack",
+      "standard": "Non-Conformance Round Withdrawn",
       "kind": "text",
       "portal": "staff",
       "page": "history",
@@ -59825,6 +59849,54 @@
     {
       "key": "staff.history.event.registered",
       "standard": "Registered on ZED Portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.event.rejected",
+      "standard": "Certification Rejected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.event.sentBack",
+      "standard": "Sent Back to Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.event.sentBackConsultant",
+      "standard": "Sent Back to Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.event.sentBackToAgency",
+      "standard": "Sent Back to Agency for Re-allocation",
       "kind": "text",
       "portal": "staff",
       "page": "history",

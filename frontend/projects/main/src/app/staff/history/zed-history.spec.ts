@@ -55,6 +55,24 @@ describe('buildTimeline', () => {
     expect(bronze.events[6].Description).toBe('DA for Bronze Allotted to Agency AG01');
   });
 
+  it('names the send backs and the other decisions, with who acted and the remarks below (2026-12-01)', () => {
+    const [bronze] = buildTimeline([
+      row({ CertificationType: 'Bronze', StatusType: 'Agency Send back to Assessor',
+        Description: "Sent back to the desktop assessor from the agency's quality check by Agency Acme (AG01). Remarks: Recheck 1.2" }),
+      row({ CertificationType: 'Bronze', StatusType: 'MasterAdmin Send back to Assessor from Rejection', Description: 'Sent back from the rejection' }),
+      row({ CertificationType: 'Bronze', StatusType: 'CO Send back to Consultant', Description: 'Milestone 2 sent back' }),
+      row({ CertificationType: 'Bronze', StatusType: 'Unit Rejected due to NCs', Description: 'Rejection confirmed by Agency AG01' }),
+      row({ CertificationType: 'Bronze', StatusType: 'MasterAdmin Send back to Agency for Reallocation', Description: 'x' }),
+      row({ CertificationType: 'Bronze', StatusType: 'MasterAdmin NC Step Back', Description: 'x' }),
+      row({ CertificationType: 'Bronze', StatusType: 'MasterAdmin NC Closure Extended', Description: 'x' }),
+    ]);
+    expect(bronze.events.map((e) => e.label)).toEqual(['Sent Back to Assessor', 'Sent Back to Assessor', 'Sent Back to Consultant',
+      'Certification Rejected', 'Sent Back to Agency for Re-allocation', 'Non-Conformance Round Withdrawn', 'NC Closure Date Extended']);
+    expect(bronze.events.map((e) => e.actor)).toEqual(['Agency', 'ZED', 'Agency', 'Agency', 'ZED', 'ZED', 'ZED']);
+    expect(bronze.events[0].Description).toContain('Remarks: Recheck 1.2');
+    expect(bronze.events[0].alert).toBe(true);
+  });
+
   it('lists the key dates the history has', () => {
     const events = buildTimeline([
       row({ CreatedDate: '2026-11-13T10:00:00', Description: 'Registered on portal' }),

@@ -66,6 +66,15 @@ const STATUS_META: Record<string, Meta> = {
   Completed: { kind: 'Completed', label: () => t('staff.history.event.completed', 'Assessment Completed'), icon: '⚑' },
   GetCertified: { kind: 'GetCertified', label: () => t('staff.history.event.certified', 'Certified'), icon: '★', actor: 'ZED' },
   DirectQC: { kind: 'DirectQC', label: () => t('staff.history.event.directQc', 'Sent to Agency for QC'), icon: '?' },
+  // 2026-12-01 (the user: "case send back to assessor is not recorded"): the send backs and the other decisions, each line with
+  // who acted and the remarks (CaseHistory.cs; earlier ones copied from BackendChangesHistory by migration 0121).
+  'Agency Send back to Assessor': { kind: 'SentBack', label: () => t('staff.history.event.sentBack', 'Sent Back to Assessor'), icon: '↩', alert: true, actor: 'Agency' },
+  'MasterAdmin Send back to Assessor from Rejection': { kind: 'SentBack', label: () => t('staff.history.event.sentBack', 'Sent Back to Assessor'), icon: '↩', alert: true, actor: 'ZED' },
+  'CO Send back to Consultant': { kind: 'SentBack', label: () => t('staff.history.event.sentBackConsultant', 'Sent Back to Consultant'), icon: '↩', alert: true, actor: 'Agency' },
+  'Unit Rejected due to NCs': { kind: 'Rejected', label: () => t('staff.history.event.rejected', 'Certification Rejected'), icon: '✕', alert: true, actor: 'Agency' },
+  'MasterAdmin Send back to Agency for Reallocation': { kind: 'SentBackToAgency', label: () => t('staff.history.event.sentBackToAgency', 'Sent Back to Agency for Re-allocation'), icon: '↩', alert: true, actor: 'ZED' },
+  'MasterAdmin NC Step Back': { kind: 'NcSteppedBack', label: () => t('staff.history.event.ncSteppedBack', 'Non-Conformance Round Withdrawn'), icon: '↶', actor: 'ZED' },
+  'MasterAdmin NC Closure Extended': { kind: 'NcClosureExtended', label: () => t('staff.history.event.ncClosureExtended', 'NC Closure Date Extended'), icon: '⏱', actor: 'ZED' },
 };
 
 const REGISTERED: Meta = { kind: 'Registered', label: () => t('staff.history.event.registered', 'Registered on ZED Portal'), icon: '↑', actor: 'MSME' };
