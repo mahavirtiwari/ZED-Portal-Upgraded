@@ -27,6 +27,7 @@ import { ChecklistRecords } from '../../quality/checklist-records';
 import { QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
+import { MilestoneSiteTour } from './milestone-site-tour';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.
@@ -203,7 +204,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meeting
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, ConfirmDialog, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, ConfirmDialog, TextPipe, MilestoneSiteTour],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.

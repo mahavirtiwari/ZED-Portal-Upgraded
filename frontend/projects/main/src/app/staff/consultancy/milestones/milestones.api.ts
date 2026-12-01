@@ -17,6 +17,29 @@ export interface MilestonePhoto {
   ncCount: number | null;
   /** The consultant who took it (handholding training photos). */
   assessorId: string | null;
+  /** 2026-12-01 (site tour photos): where and when it was taken, and the consultant's name. */
+  latitude?: string | null;
+  longitude?: string | null;
+  takenAt?: string | null;
+  assessorName?: string | null;
+}
+
+/**
+ * 2026-12-01 (approved): a site tour section of the unit (Admin → Site Tour Sections, Consultancy) in the Admin's order, with the
+ * ids of the site tour photos filed under it (every milestone's; each photo carries its milestone, ncCount).
+ */
+export interface MilestoneTourSection {
+  id: string;
+  number: number;
+  title: string;
+  hint: string | null;
+  min: number;
+  max: number;
+  /** Levels it is asked of (none = all). */
+  levels: string[];
+  /** NIC 2-digit sectors it is asked of (none = all). */
+  nicSectors: string[];
+  photoIds: number[];
 }
 
 export interface MilestoneMeeting {
@@ -97,6 +120,8 @@ export interface MilestoneDetails {
   checkpointStage?: Extract<CheckpointStage, 'Baseline' | 'Review1' | 'Review2'> | null;
   /** 2026-11-16: the CO's remark while the milestone is back with the consultants. */
   sentBack?: { remarks: string; sentOn: string | null } | null;
+  /** 2026-12-01: the unit's site tour sections with their photos (milestones 1 and 3 have the tour). */
+  siteTourSections?: MilestoneTourSection[];
 }
 
 export const MILESTONE_LEVELS = ['Silver', 'Gold', 'ZEDX'] as const;

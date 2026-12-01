@@ -162,6 +162,49 @@ public sealed class MilestoneReviewTests : IDisposable
     }
 
     [Fact]
+    public async Task The_site_tour_tab_gets_each_section_with_its_photos_of_milestones_1_and_3()
+    {
+        // 2026-12-01 (approved): the unit's sections (Admin defaults here) in order, with the ids of the photos filed under each;
+        // every photo carries its milestone, where and when it was taken and the consultant's name.
+        var procs = _host.Sql.Procs;
+        var sa = procs["SP_ASSESSMENT_SA_DETAILS"];
+        procs["SP_ASSESSMENT_SA_DETAILS"] = args =>
+        {
+            var sets = sa(args);
+            var tour = new List<IDictionary<string, object?>>
+            {
+                new Dictionary<string, object?> { ["Id"] = 21L, ["NcCount"] = 1, ["name"] = "1. Unit Entrance & Signage - gate", ["AssessorId"] = Lead,
+                    ["Latitude"] = "28.61", ["Longitude"] = "77.20", ["TimeStamp"] = "Nov 17, 2026 9:05 AM", ["PhotoPath"] = "x" },
+                new Dictionary<string, object?> { ["Id"] = 22L, ["NcCount"] = 3, ["name"] = "1. Unit Entrance & Signage", ["AssessorId"] = CoConsultant },
+                new Dictionary<string, object?> { ["Id"] = 23L, ["NcCount"] = 3, ["name"] = "3. Production / Machine Shop - CNC", ["AssessorId"] = Lead },
+                new Dictionary<string, object?> { ["Id"] = 24L, ["NcCount"] = 1, ["name"] = "old app photo", ["AssessorId"] = Lead },
+            };
+            var list = Enumerable.Range(0, sets.Count).Select(i => i == 6 ? tour : sets[i]).ToList();
+            return new global::Zed.Core.Data.ResultSets(list);
+        };
+        _host.Sql.Queries[MilestoneAttendance.NamesSql] = _ => [new { UserId = Lead, UserName = "Lead Consultant" }];
+
+        var json = await (await As(Lead)).GetFromJsonAsync<JsonElement>(Base);
+        var sections = json.GetProperty("siteTourSections").EnumerateArray().ToList();
+        Assert.Equal(SiteTourSections.Defaults.Select(s => s.Id), sections.Select(s => s.GetProperty("id").GetString()));
+        Assert.Equal(1, sections[0].GetProperty("number").GetInt32());
+        Assert.Equal("Gate, unit name board, premises", sections[0].GetProperty("hint").GetString());
+        Assert.Equal(2, sections[0].GetProperty("max").GetInt32());
+        Assert.Equal([21L, 22L], sections[0].GetProperty("photoIds").EnumerateArray().Select(e => e.GetInt64()));
+        Assert.Equal([23L], sections[2].GetProperty("photoIds").EnumerateArray().Select(e => e.GetInt64()));
+        Assert.Equal(0, sections[0].GetProperty("levels").GetArrayLength());
+
+        var photos = json.GetProperty("siteTour").EnumerateArray().ToList();
+        Assert.Equal(4, photos.Count);
+        Assert.Equal(1, photos[0].GetProperty("ncCount").GetInt32());
+        Assert.Equal(3, photos[1].GetProperty("ncCount").GetInt32());
+        Assert.Equal("28.61", photos[0].GetProperty("latitude").GetString());
+        Assert.Equal("Nov 17, 2026 9:05 AM", photos[0].GetProperty("takenAt").GetString());
+        Assert.Equal("Lead Consultant", photos[0].GetProperty("assessorName").GetString());
+        Assert.Equal(JsonValueKind.Null, photos[1].GetProperty("assessorName").ValueKind);
+    }
+
+    [Fact]
     public async Task A_consultant_whose_id_only_prefixes_a_co_consultant_gets_nothing()
     {
         var client = await As(Prefix);

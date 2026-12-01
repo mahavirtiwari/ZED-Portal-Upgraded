@@ -94,7 +94,26 @@ public sealed class MilestoneReviewController(
     // ------------------------------------------------------------------ response
 
     /// <summary>A photo; <c>AssessorId</c>: the consultant who took it (handholding training photos are shown per consultant).</summary>
-    public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, int? NcCount, string? AssessorId);
+    public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, int? NcCount, string? AssessorId)
+    {
+        /// <summary>2026-12-01: where the photo was taken (site tour photos; the app's coordinates).</summary>
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
+
+        /// <summary>2026-12-01: when the photo was taken (the app's time stamp, else when it arrived; site tour photos).</summary>
+        public string? TakenAt { get; init; }
+
+        /// <summary>2026-12-01: the consultant who took it, by name (site tour photos).</summary>
+        public string? AssessorName { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-01 (approved): a site tour section of the unit (Admin → Site Tour Sections of the Consultancy system, the unit's
+    /// level and NIC sector) in the Admin's order: what to capture, the photos needed, who it is asked of and the ids of the
+    /// site tour photos filed under it (every milestone's; each photo carries its milestone, <see cref="Photo.NcCount"/>).
+    /// </summary>
+    public sealed record TourSection(string Id, int Number, string Title, string? Hint, int Min, int Max,
+        IReadOnlyList<string> Levels, IReadOnlyList<string> NicSectors, IReadOnlyList<long> PhotoIds);
 
     /// <summary>An opening or closing meeting; <c>Editable</c>: the user may change its remarks ("Edit Remarks").</summary>
     public sealed record Meeting(long? Id, int? NcCount, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants, bool Editable);
@@ -152,6 +171,9 @@ public sealed class MilestoneReviewController(
 
         /// <summary>2026-11-16: the CO's remark while the milestone is back with the consultants (<see cref="MilestoneSendBack"/>).</summary>
         public MilestoneSendBack.Info? SentBack { get; init; }
+
+        /// <summary>2026-12-01: the unit's site tour sections with their photos (the Site tour tab; milestones 1 and 3 have the tour).</summary>
+        public IReadOnlyList<TourSection> SiteTourSections { get; init; } = [];
     }
 
     public sealed record FieldRequest(string? Field, string? Value);
@@ -238,6 +260,9 @@ public sealed class MilestoneReviewController(
         attendanceConsultants = await MilestoneAttendance.WithNamesAsync(db, attendanceConsultants, log, ct);
 
         var checkpoints = await CheckpointAnswers.LoadAsync(db, z, level, null, Master, log, ct);
+        var siteTour = await TourPhotosAsync(sa[6], z, level, ct);
+        var tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, z, level, ct);
+        var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
         var permissions = new Permissions(
             ctx.CanEdit, fields, bulletsEditable,
             ctx.CanConsultantFinalSubmit, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview);
@@ -261,7 +286,7 @@ public sealed class MilestoneReviewController(
             Meetings(sa[1], sa[2], sa[5], z, level, MeetingEditor(ctx, OpenMeeting) ? ctx.Milestone : null),
             Meetings(sa[3], sa[4], sa[8], z, level, MeetingEditor(ctx, CloseMeeting) ? ctx.Milestone : null),
             Photos(sa[0], z, level, "src"),
-            Photos(sa[6], z, level, "src", "PhotoPath"),
+            siteTour,
             Photos(sa[12], z, level, "PhotoPath", "src"),
             attendance,
             attendanceConsultants,
@@ -273,8 +298,33 @@ public sealed class MilestoneReviewController(
             Checkpoints = checkpoints,
             CheckpointStage = ctx.CanEdit && StageOf(ctx.Milestone) is { } stage ? stage.ToString() : null,
             SentBack = await MilestoneSendBack.ReadAsync(db, ctx.Record.Id, log, ct),
+            SiteTourSections = tourSections.Zip(tourGroups, (s, g) =>
+                new TourSection(s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList(),
         };
     }
+
+    /// <summary>
+    /// 2026-12-01: the site tour photos (SP_ASSESSMENT_SA_DETAILS set 6, every milestone's) with where and when each was taken
+    /// and the consultant's name (a name that cannot be read is left out).
+    /// </summary>
+    private async Task<List<Photo>> TourPhotosAsync(IReadOnlyList<IDictionary<string, object?>> rows, string zedId, string level, CancellationToken ct)
+    {
+        var photos = Photos(rows, zedId, level, "src", "PhotoPath");
+        var ids = photos.Select(p => p.AssessorId?.Trim()).Where(i => !string.IsNullOrEmpty(i)).Select(i => new Dictionary<string, object?> { ["ConsultantId"] = i })
+            .DistinctBy(d => d["ConsultantId"]?.ToString(), StringComparer.OrdinalIgnoreCase).ToList();
+        var names = (await MilestoneAttendance.WithNamesAsync(db, ids, log, ct))
+            .Where(d => d.GetValueOrDefault("AssessorName") is string)
+            .ToDictionary(d => d["ConsultantId"]!.ToString()!, d => (string?)d["AssessorName"], StringComparer.OrdinalIgnoreCase);
+        return photos.Select((p, i) => p with
+        {
+            Latitude = NullIfBlank(Str(rows[i], "Latitude")),
+            Longitude = NullIfBlank(Str(rows[i], "Longitude")),
+            TakenAt = NullIfBlank(Str(rows[i], "TimeStamp")) ?? p.CreatedDate,
+            AssessorName = p.AssessorId?.Trim() is { Length: > 0 } id ? names.GetValueOrDefault(id) : null,
+        }).ToList();
+    }
+
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     /// <summary>Handholding reads main's questionnaire (the payment copies ZEDCS_V2_LIVE's parameters).</summary>
     private const string Master = HandholdingCheckpoints.Master;

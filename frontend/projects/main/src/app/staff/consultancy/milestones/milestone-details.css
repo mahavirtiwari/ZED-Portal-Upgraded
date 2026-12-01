@@ -95,3 +95,6 @@
 .add-more { list-style: none; margin-top: 6px; }
 .editor textarea { max-width: 100%; }
 .preview-img { max-width: 100%; }
+/* 2026-12-01: a photo opened from the site tour panel (side drawer, z-index 1066) shows above it. */
+.modal.d-block { z-index: 1072; }
+.modal-backdrop.show { z-index: 1071; }

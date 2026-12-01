@@ -288,11 +288,9 @@
               <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4" /></svg></span>
               <h4 id="msTourTitle">{{ 'SITE TOUR PICTURES' | t: 'staff.milestoneDetails.siteTour.title' }}</h4>
             </div>
-            <div class="ms-tiles">
-              @for (p of d.siteTour; track $index) {
-                <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p, note: '' }" />
-              }
-            </div>
+            <!-- 2026-12-01 (approved): one card per Admin site tour section, each with its own Milestone 1 / Milestone 3 switch. -->
+            <zed-milestone-site-tour [sections]="d.siteTourSections ?? []" [photos]="d.siteTour" [zedId]="d.zedId" [milestone]="d.milestone"
+                                     (openImage)="openImage($event)" />
           </section>
         </div>
       }
