@@ -199,7 +199,8 @@ export class HttpClient {
     );
   }
 
-  async postMultipart<T>(url: string, fields: MultipartField[]): Promise<T> {
+  /** `options.timeoutMs`: this call only (2026-12-01: a video upload waits longer than the client's 60 s). */
+  async postMultipart<T>(url: string, fields: MultipartField[], options?: { timeoutMs?: number }): Promise<T> {
     const form = new FormData();
     for (const f of fields) {
       if ('file' in f) {
@@ -209,7 +210,7 @@ export class HttpClient {
         form.append(f.name, stripEmoji(f.value));
       }
     }
-    return this.parse<T>(await this.send('POST', url, form, {}));
+    return this.parse<T>(await this.send('POST', url, form, {}, options?.timeoutMs));
   }
 
   /** Downloads raw text (used for checks); throws like the JSON calls. */
