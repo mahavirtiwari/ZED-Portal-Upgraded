@@ -1,5 +1,10 @@
 # Building the test APKs (Windows)
 
+> **2026-12-02: the APKs are now built on GitHub** (workflow `.github/workflows/apks.yml`, release `apk-<commit>`), signed with
+> the server's key from repository secrets: see `APK-GITHUB-ACTIONS.md`. Building by hand on the server or a PC, as below,
+> is no longer needed; a Gradle build uses a lot of memory on a small machine. If you still build by hand, sign with the
+> same key as the APKs on the phones, or they will not update.
+
 How to build the three React Native apps as **release APKs that talk to the test server** (`https://zedv3.qci.org.in`),
 signed with the local Android debug key, for testing on phones. They are not for the Play Store (that needs the
 upload keystore, see `mobile/README.md`, "Release APK / AAB and signing"). The steps are the same on a developer PC

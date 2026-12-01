@@ -1,0 +1,6 @@
+{
+  "_comment": "Expected SHA-256 fingerprint of the signing certificate of each app's APK (not a secret: it is printed by keytool -list -v and by apksigner verify --print-certs). The GitHub workflow .github/workflows/apks.yml refuses an APK whose certificate differs, and publishes nothing while an app built in that run is still 'unset'. Write the 64 hex characters (colons and case do not matter). Phones only accept an update signed with the same key as the installed app. See mobile/docs/APK-GITHUB-ACTIONS.md.",
+  "zedmsme": "unset",
+  "assessor": "unset",
+  "consultant": "unset"
+}
