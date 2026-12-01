@@ -322,6 +322,18 @@ public sealed class AppTokenTests : IDisposable
     // ---------------------------------------------------------------- RenewToken (2026-12-01)
 
     [Fact]
+    public async Task A_token_issued_with_notAfter_never_outlives_it()
+    {
+        var sql = WithSharedKeyStore(new FakeSql());
+        var cap = DateTimeOffset.FromUnixTimeSeconds(TimeProvider.System.GetUtcNow().AddDays(3).ToUnixTimeSeconds());
+        var tokens = Standalone(sql);
+        Assert.Equal(cap, tokens.Read(await tokens.IssueAsync(MobileApps.Msme, UnitA, UnitA, notAfter: cap))!.ExpiresAt);
+        // A later cap than the usual lifetime changes nothing.
+        var usual = tokens.Read(await tokens.IssueAsync(MobileApps.Msme, UnitA, UnitA))!.ExpiresAt;
+        Assert.True(tokens.Read(await tokens.IssueAsync(MobileApps.Msme, UnitA, UnitA, notAfter: usual.AddYears(5)))!.ExpiresAt <= usual.AddSeconds(5));
+    }
+
+    [Fact]
     public async Task RenewToken_gives_a_new_token_for_a_valid_one_and_never_the_sign_out_text()
     {
         WithSharedKeyStore(_host.Sql);
@@ -332,6 +344,8 @@ public sealed class AppTokenTests : IDisposable
         var renewed = Tokens.Read(e.GetProperty("appToken").GetString());
         Assert.Equal(UnitA, renewed!.Unit);
         Assert.Equal(MobileApps.Msme, renewed.App);
+        // Renewing re-signs, never extends: the new token expires when the old one does.
+        Assert.Equal(Tokens.Read(old)!.ExpiresAt, renewed.ExpiresAt);
 
         foreach (var bad in new[] { null, "h1.x.y", await Tokens.IssueAsync(MobileApps.SiteAssessor, "ZEDAS0001", UnitA) })
         {

@@ -136,14 +136,17 @@ public sealed class AppTokens
     }
 
     /// <summary>A token for a successful login. Call after the password and the allotment were checked.</summary>
-    public async Task<string> IssueAsync(string app, string userId, string? unit, CancellationToken ct = default)
+    /// <param name="notAfter">2026-12-01: the latest expiry (a renewed token keeps its old one: renewing re-signs, never extends).</param>
+    public async Task<string> IssueAsync(string app, string userId, string? unit, CancellationToken ct = default, DateTimeOffset? notAfter = null)
     {
         var user = userId.Trim();
         var now = time.GetUtcNow();
         var days = Math.Clamp(options.Value.AppTokenDays, 1, 365);
+        var expires = now.AddDays(days);
+        if (notAfter is { } cap && cap < expires) expires = cap;
         // A stamp that cannot be read is taken as "never changed" (""), the value of an account that was never bumped.
         var payload = new Payload(app, user, string.IsNullOrWhiteSpace(unit) ? null : unit.Trim(), await StampAsync(user, fresh: true, ct) ?? "", system,
-            now.ToUnixTimeSeconds(), now.AddDays(days).ToUnixTimeSeconds());
+            now.ToUnixTimeSeconds(), expires.ToUnixTimeSeconds());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
         if (await SharedKeyAsync(db, system, create: true, ct) is { } shared)
         {

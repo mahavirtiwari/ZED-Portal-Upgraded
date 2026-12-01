@@ -170,7 +170,9 @@ public sealed partial class MsmeController(
             log.LogInformation("MSME app token not renewed: {Check}", check);
             return Fail(RenewRefusedMessage);
         }
-        return LegacyJson(new { status = "1", appToken = await tokens.IssueAsync(MobileApps.Msme, t.User, t.Unit, ct) });
+        // The new token expires when the old one does: renewing only re-signs it (with the database-held key), so a token
+        // cannot be kept alive by renewing it again and again.
+        return LegacyJson(new { status = "1", appToken = await tokens.IssueAsync(MobileApps.Msme, t.User, t.Unit, ct, notAfter: t.ExpiresAt) });
     }
 
     /// <summary>The button states the app shows (fourth result set of the login procedure, and GetMsmeStatus).</summary>

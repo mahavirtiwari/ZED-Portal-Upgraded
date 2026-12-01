@@ -436,11 +436,12 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
     [Fact]
     public void Every_action_that_acts_for_a_user_is_device_bound()
     {
-        string[] unbound = ["Login", "ResetPassword", "GetEsgChecklist"];
+        // 2026-12-01: RenewToken names no user; it checks the app token itself and the new token keeps the old one's expiry.
+        string[] unbound = ["Login", "ResetPassword", "GetEsgChecklist", "RenewToken"];
         var actions = typeof(MsmeController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetCustomAttributes().Any(a => a is HttpPostAttribute or AcceptVerbsAttribute))
             .ToList();
-        Assert.Equal(23, actions.Count); // 2026-11-14: + GetFacilitatorAgencies; 2026-11-15: + SubmitNcFormField
+        Assert.Equal(24, actions.Count); // 2026-11-14: + GetFacilitatorAgencies; 2026-11-15: + SubmitNcFormField; 2026-12-01: + RenewToken
         foreach (var action in actions.Where(a => !unbound.Contains(a.Name)))
         {
             var bound = action.GetCustomAttribute<DeviceBoundAttribute>();
