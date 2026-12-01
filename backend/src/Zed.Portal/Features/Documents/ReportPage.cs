@@ -28,7 +28,10 @@ public sealed record ReportPageView(
     IReadOnlyList<ReportPageSectionResult> SectionResults, IReadOnlyList<ReportPagePhoto> SitePhotos, IReadOnlyList<ReportPageProduct> Products,
     IReadOnlyList<ReportPageRow> UnitInfo, IReadOnlyList<ReportRawMaterial> RawMaterials, IReadOnlyList<ReportPageSection> Findings,
     IReadOnlyList<ReportPageNcRound> NcRounds, bool NcClosed, ReportPageMilestone? Milestone, IReadOnlyList<string> WayForward,
-    IReadOnlyList<string> Disclaimer, ReportPageVerify? Verify, string? StoredPdf, ReportPageRow? Dated = null)
+    IReadOnlyList<string> Disclaimer, ReportPageVerify? Verify, string? StoredPdf, ReportPageRow? Dated = null,
+    ReportPageFlow? Flow = null, ReportPageProfile? Profile = null, IReadOnlyList<ReportPageBasic>? BasicInfo = null,
+    IReadOnlyList<ReportPageJourneyStep>? Steps = null, IReadOnlyList<ReportPageRow>? Team = null, IReadOnlyList<ReportPageRemark>? FinalRemarks = null,
+    ReportPageCertificate? Certificate = null)
 {
     /// <summary>An earlier milestone's stored PDF (the page shows a note and opens the file).</summary>
     public static ReportPageView Stored(string zedId, string level, int milestone, string pdfUrl) =>
@@ -56,14 +59,19 @@ public sealed record ReportPageProduct(string Name, string Exported, string? Pho
     string Verified, string Tone, string Remarks);
 
 /// <summary>A finding: <c>Tone</c> y (conforms), n (NC raised), p (partial), x (exempted / not recorded).</summary>
-public sealed record ReportPageRequirement(string Code, string Name, string Result, string Tone, string Remarks, IReadOnlyList<ReportPageCheckpoint> Checkpoints);
+/// <param name="DesktopRemarks">2026-12-01: the desktop assessor's remark; <paramref name="VisitRemarks"/>: the remote / onsite assessor's (by the case's flow).</param>
+public sealed record ReportPageRequirement(string Code, string Name, string Result, string Tone, string Remarks, IReadOnlyList<ReportPageCheckpoint> Checkpoints,
+    string? DesktopRemarks = null, string? VisitRemarks = null);
 
 /// <summary>A checkpoint (option) of a requirement, with the assessor's Yes / Partial / No where it was answered (V4).</summary>
-public sealed record ReportPageCheckpoint(string Code, string Text, IReadOnlyList<string> SubOptions, string? Answer);
+/// <param name="Desktop">2026-12-01: the desktop answer; <paramref name="Visit"/>: the remote / onsite answer; <paramref name="Note"/>: the assessor's remark or actions.</param>
+public sealed record ReportPageCheckpoint(string Code, string Text, IReadOnlyList<string> SubOptions, string? Answer,
+    string? Desktop = null, string? Visit = null, string? Note = null);
 
 public sealed record ReportPageSection(string Code, string Name, bool Exempted, string? Ofi, IReadOnlyList<ReportPageRequirement> Requirements);
 
-public sealed record ReportPageNcItem(string Code, string Requirement, string Remarks, string Status, string Tone);
+/// <param name="UnitResponse">2026-12-01: the unit's corrective action as it typed it (MsmeRequirements.MsmeRemarks of the round).</param>
+public sealed record ReportPageNcItem(string Code, string Requirement, string Remarks, string Status, string Tone, string? UnitResponse = null);
 
 public sealed record ReportPageNcRound(int Round, IReadOnlyList<ReportPageProduct> Products, IReadOnlyList<ReportPageNcItem> Items);
 
@@ -93,10 +101,13 @@ public sealed record ReportPageVerify(string Url, string QrImage);
 /// public verification page), and the V4 checkpoint answers (<see cref="CheckpointAnswers"/>). Photos are addressed by signed
 /// tokens (<see cref="ReportLinks"/>) to the record's own folder.
 /// </summary>
-public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions> portal, ReportLinks links, ILogger<ReportPages> log,
-    AppFormChecks? formChecks = null)
+public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions> portal, ReportLinks links, ILogger<ReportPages> log,
+    AppFormChecks? formChecks = null, AppForms? appForms = null)
 {
     private readonly DocumentRenderer _renderer = new(env, portal, log);
+    private ILogger<ReportPages> _log => log;
+    /// <summary>2026-12-01: the Basic Information questions as Admin → App Forms words them (null in tests: the standard wording).</summary>
+    private AppForms? _forms => appForms;
 
     private static readonly string[] MilestoneNames = ["BDSR / HAP", "Progress review 1", "Progress review 2"];
 
@@ -120,18 +131,26 @@ public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions>
         // The public verification page's expiry and due date: main's own certificates (the assessment report on main).
         var verified = certified && !surveillance && verifyUrl.Length > 0 ? await VerifyAsync(db, level, verifyUrl, ct) : null;
         var checkpoints = await CheckpointAnswers.LoadAsync(db, recordId, level, null, "dbo", log, ct);
+        // 2026-12-01 (report v3): the case's own flow decides the steps shown (desktop, remote, onsite); their answers come from the
+        // requirement rows themselves (the procedure gives one assessment's, by the level's name).
+        var caseRows = await CaseAsync(db, recordId, level, ct);
+        var flow = await FlowAsync(db, recordId, level, surveillance, caseRows, ct);
+        var visit = VisitOf(flow);
+        string Final(ReportRequirement r) => FinalConformance(caseRows, r, flow);
 
         using var photos = new ReportPhotos(_renderer.Storage.Root, recordId);
         string? Photo(IEnumerable<string> candidates) => photos.Locate(candidates) is { } relative ? links.Photo(recordId, relative) : null;
 
         // ----- findings (the first assessment) and their results by section
-        var findings = data.Sections.Select(s => new ReportPageSection(s.Code, s.Name, s.Exempted, data.Ofi && !s.Exempted ? s.Ofi : null,
-            s.Requirements.Select(r => Finding(s.Code, r, Checkpoints(r, checkpoints, level, surveillance))).ToList())).ToList();
+        // Opportunities for Improvement are written at the remote / onsite step (none in surveillance, as the old report).
+        var findings = data.Sections.Select(s => new ReportPageSection(s.Code, s.Name, s.Exempted,
+            !surveillance && visit is not null && !s.Exempted && s.Ofi.Trim().Length > 0 ? s.Ofi.Trim() : null,
+            s.Requirements.Select(r => Finding(s.Code, r with { Conformance = Final(r) }, Checkpoints(r, checkpoints, level, surveillance, flow), caseRows, flow)).ToList())).ToList();
         var assessed = data.Sections.Where(s => !s.Exempted).SelectMany(s => s.Requirements).ToList();
-        var conformed = assessed.Count(r => Is(r.Conformance, "Yes"));
-        var ncs = assessed.Count(r => Is(r.Conformance, "No"));
+        var conformed = assessed.Count(r => Is(Final(r), "Yes"));
+        var ncs = assessed.Count(r => Is(Final(r), "No"));
         var sectionResults = data.Sections.Select(s => new ReportPageSectionResult(s.Code, s.Name,
-            s.Requirements.Count(r => Is(r.Conformance, "Yes")), s.Requirements.Count, s.Exempted)).ToList();
+            s.Requirements.Count(r => Is(Final(r), "Yes")), s.Requirements.Count, s.Exempted)).ToList();
 
         // ----- non-conformance rounds
         var rounds = data.NcRounds.Select(n => new ReportPageNcRound(n.Round,
@@ -140,7 +159,8 @@ public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions>
             {
                 var (status, tone) = Is(r.Conformance, "Yes") ? ("Closed", "y") : Is(r.Conformance, "No") ? ("Not closed", "n")
                     : r.Conformance.Length > 0 ? (r.Conformance, "x") : ("Pending", "x");
-                return new ReportPageNcItem($"{s.Code}.{r.RequirementCode}", RequirementText(r), r.Remarks, status, tone);
+                var response = caseRows.Requirement(s.Code, r.RequirementCode, n.Round)?.Text("MsmeRemarks").Trim() is { Length: > 0 } m ? m : r.Row.Text("MsmeRemarks").Trim();
+                return new ReportPageNcItem($"{s.Code}.{r.RequirementCode}", RequirementText(r), r.Remarks, status, tone, response.Length > 0 ? response : null);
             })).ToList())).ToList();
         // NCs raised on App Forms answers ("Validation required" fields, migration 0080), in their rounds: a round raised only by
         // them has no requirement and was left out (2026-11-15). Main only (the surveillance portal has no App Forms checks).
@@ -211,7 +231,7 @@ public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions>
 
         return new ReportPageView(
             kind, title, AssessmentInput.BaseZedId(unit.ZedId.Length > 0 ? unit.ZedId : recordId), recordId, level, levelName,
-            DocumentLevels.IsBuiltIn(level) ? null : await BadgeAsync(db, level, ct), draft, rejected,
+            await BadgeAsync(db, level, ct), draft, rejected,
             $"{AssessmentInput.BaseZedId(recordId)} / {title.ToUpperInvariant()}", FileName(recordId, level, title),
             UnitOf(unit, data.Latitude, data.Longitude, mapPath is null ? null : links.Map(recordId, mapPath)),
             result, facts, journey, sectionResults,
@@ -223,7 +243,16 @@ public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions>
             certified && verifyUrl.Length > 0 ? new ReportPageVerify(verifyUrl, QrDataUri(verifyUrl)) : null,
             null,
             draft || date.Length == 0 ? null
-                : new ReportPageRow(rejected ? "Rejected on" : surveillance ? "Surveillance completed on" : "Certified on", date));
+                : new ReportPageRow(rejected ? "Rejected on" : surveillance ? "Surveillance completed on" : "Certified on", date),
+            flow,
+            Profile(caseRows, unit.Text("EnterpriseTypee")),
+            await BasicInfoAsync(db, recordId, level, surveillance, caseRows, visit is not null, ct),
+            Journey(caseRows, flow, rounds.Count, ncClosed,
+                draft ? "draft" : rejected ? "rejected" : surveillance ? "surveillance" : "certified",
+                draft ? "" : date, certificateNo, draft ? "p" : rejected ? "n" : "y", unit.Text("DesktopAssessorName")),
+            Team(caseRows, flow, certificate?.Row.Text("AssessmentAgency") ?? "", unit.Text("DesktopAssessorName"), Value(verified, "FirstSurveDueDate") ?? ""),
+            FinalRemarks(caseRows, flow, unit.Text("AssessorRemarks").Trim()),
+            certified ? new ReportPageCertificate(certificateNo, date, Value(verified, "DateOfExpiry") ?? "", Value(verified, "FirstSurveDueDate") ?? "") : null);
     }
 
     // ------------------------------------------------------------------ handholding milestone
@@ -345,26 +374,36 @@ public sealed class ReportPages(IWebHostEnvironment env, IOptions<PortalOptions>
         new(unit.Name, unit.Place.Trim(' ', ','), unit.Text("UdyogAadharNo"), unit.Text("EnterpriseTypee"), unit.Text("TwoDigitActivity"),
             unit.Text("PlantAddress"), latitude, longitude, map);
 
-    private static ReportPageRequirement Finding(string sectionCode, ReportRequirement r, IReadOnlyList<ReportPageCheckpoint> checkpoints)
+    private static ReportPageRequirement Finding(string sectionCode, ReportRequirement r, IReadOnlyList<ReportPageCheckpoint> checkpoints,
+        ReportCase? c = null, ReportPageFlow? flow = null)
     {
+        var steps = c is not null ? StepAnswers(c, r) : null;
+        var desktopRemarks = flow?.Steps.Contains(StepDesktop) == true ? steps?.DesktopRemarks ?? (VisitOf(flow) is null ? r.Remarks : null) : null;
+        var visitRemarks = flow is not null && VisitOf(flow) is not null ? steps?.VisitRemarks ?? r.Remarks : null;
         var (label, tone) = Is(r.Conformance, "Yes") ? ("Conforms", "y")
             : Is(r.Conformance, "No") ? ("NC raised", "n")
             : Is(r.Conformance, "Partial") ? ("Partial", "p")
             : r.Conformance.Length > 0 ? (r.Conformance, "x")
             : ("Not recorded", "x");
-        return new ReportPageRequirement($"{sectionCode}.{r.RequirementCode}", r.Name, label, tone, r.Remarks, checkpoints);
+        return new ReportPageRequirement($"{sectionCode}.{r.RequirementCode}", r.Name, label, tone, r.Remarks, checkpoints,
+            string.IsNullOrWhiteSpace(desktopRemarks) ? null : desktopRemarks.Trim(), string.IsNullOrWhiteSpace(visitRemarks) ? null : visitRemarks.Trim());
     }
 
     /// <summary>The requirement's checkpoints, with the answer of the assessment the report is of (site, else desktop).</summary>
-    private static IReadOnlyList<ReportPageCheckpoint> Checkpoints(ReportRequirement r, IReadOnlyList<CheckpointAnswers.Checkpoint> answers, string level, bool surveillance)
+    private static IReadOnlyList<ReportPageCheckpoint> Checkpoints(ReportRequirement r, IReadOnlyList<CheckpointAnswers.Checkpoint> answers, string level, bool surveillance,
+        ReportPageFlow? flow = null)
     {
-        var desktopLevel = surveillance ? LevelRegistry.IsLegacyDesktop(level) : DocumentLevels.IsDesktop(level);
+        var hasDesktop = flow?.Steps.Contains(StepDesktop) ?? true;
+        var hasVisit = flow is null || VisitOf(flow) is not null;
+        // The answer of the step the case closed at: the remote / onsite one when it had one (else the level decides, as before).
+        var desktopLevel = flow is not null ? VisitOf(flow) is null : surveillance ? LevelRegistry.IsLegacyDesktop(level) : DocumentLevels.IsDesktop(level);
         var own = r.Id > 0 ? answers.Where(a => a.RequirementId == r.Id).ToList() : [];
         return r.Options.Select(o =>
         {
             var a = own.FirstOrDefault(x => x.OptionCode == o.Code.Trim());
             var answer = desktopLevel ? (a?.Desktop ?? a?.Site) : (a?.Site ?? a?.Desktop);
-            return new ReportPageCheckpoint(o.Code, o.Name, o.SubOptions, answer?.Value);
+            return new ReportPageCheckpoint(o.Code, o.Name, o.SubOptions, answer?.Value,
+                hasDesktop ? a?.Desktop?.Value : null, hasVisit ? a?.Site?.Value : null, Note(hasVisit ? a?.Site : null, hasDesktop ? a?.Desktop : null));
         }).ToList();
     }
 

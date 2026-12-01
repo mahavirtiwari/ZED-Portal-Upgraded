@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9811,
+  "count": 9949,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -1817,6 +1817,30 @@
       ]
     },
     {
+      "key": "common.report.chip.about",
+      "standard": "About",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.chip.basic",
+      "standard": "Basic information",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
       "key": "common.report.chip.cover",
       "standard": "Cover",
       "kind": "label",
@@ -2159,6 +2183,1684 @@
       "placeholders": [],
       "files": [
         "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.about1",
+      "standard": "The MSME Sustainable (ZED) Certification is a scheme of Ministry of MSME to facilitate, assess and certify the applicant MSME based on a matrix of Quality, Productivity, Environment, Energy and other Parameters, leading to the following Certification Levels:",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.about2",
+      "standard": "This report is an outcome of an assessment (Desktop or Remote or Site, as per Certification Level) of the applicant MSME’s unit based on the requirements as laid down in the relevant Certification Level. The intent of this report is to provide information useful for the MSME for it to strengthen its systems and processes and move ahead on the journey of ZED.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.about3",
+      "standard": "In this report, findings are presented on an exception basis only.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.aboutAlt",
+      "standard": "ZED Bronze, Silver and Gold",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.aboutTitle",
+      "standard": "About the ZED Assessment Report",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.address",
+      "standard": "Unit address",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.assessment",
+      "standard": "Assessment",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.assessor",
+      "standard": "Assessor",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.awarded",
+      "standard": "Awarded to the applicant MSME after fulfilling all requirements of this Certification Level as laid down in the MSME sustainable (ZED) Certification Scheme Guidelines of Ministry of MSME",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.awardedTo",
+      "standard": "Awarded to",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.basicSubDesktop",
+      "standard": "As submitted by the unit and checked at the desktop assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.basicSubVisit",
+      "standard": "The unit’s answers next to what the {step} assessor recorded",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.basicText",
+      "standard": "Information contained in this section is as provided by the applicant MSME, relevant to the requirements contained in this Certification Level. The Photographs depicted are geo-tagged & time-stamped and have been uploaded by the applicant through the ZED online systems.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.basicTitle",
+      "standard": "Basic information",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.byParameter",
+      "standard": "Results by parameter",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.certificate",
+      "standard": "Certificate",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.certificateNo",
+      "standard": "Certificate no.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.checkpoint",
+      "standard": "Checkpoint",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.conformedShare",
+      "standard": "requirements conformed",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.coords",
+      "standard": "Latitude {lat} · Longitude {lng} · recorded with the assessment photos",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "lat",
+        "lng"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.coverAssessment",
+      "standard": "Assessment Report",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.coverSurveillance",
+      "standard": "Surveillance Report",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.description",
+      "standard": "Description",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.descriptionAlt",
+      "standard": "Description of {name}",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.desktopInput",
+      "standard": "Input (checked at the desktop assessment)",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.differs",
+      "standard": "Differs",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.disclaimerIntro",
+      "standard": "This disclaimer governs the use of this report. By using this report, you accept this disclaimer in full.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.disclaimerTitle",
+      "standard": "Disclaimer",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.draft",
+      "standard": "Draft",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.draftText",
+      "standard": "Not final: the report is complete after the final submit.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.enterpriseType",
+      "standard": "Enterprise type",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exempted",
+      "standard": "Exempted",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exemptedText",
+      "standard": "Exempted from assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exported",
+      "standard": "Exported",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.field",
+      "standard": "Field",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.finalRemarkOf",
+      "standard": "{step} assessor · final submit",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.finalRemarks",
+      "standard": "Assessor’s final remarks",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.findingsSub",
+      "standard": "Answers shown for: {steps}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "steps"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.findingsSurveillance",
+      "standard": "Surveillance findings",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.findingsText",
+      "standard": "To ensure transparency in the assessment process, the entire process (documents, photographs, comments etc.) is captured on a secured ZED server. No physical document (as evidence) has been sought. The data/evidence captured is not shared externally with anyone, except with the relevant stakeholders involved for award of Certification.",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.findingsTitle",
+      "standard": "Assessment findings",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.assessment",
+      "standard": "Assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.only",
+      "standard": "{steps} assessment only",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "steps"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.steps",
+      "standard": "{steps} assessment",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "steps"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.surveillance",
+      "standard": "Surveillance",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.surveillanceOnly",
+      "standard": "{steps} surveillance only",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "steps"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flow.surveillanceSteps",
+      "standard": "{steps} surveillance",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "steps"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.flowOfCase",
+      "standard": "Assessment flow of this case: {flow}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "flow"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.government",
+      "standard": "Government of India",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.certified",
+      "standard": "Certified",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.desktop",
+      "standard": "Desktop assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.draft",
+      "standard": "Final submit (pending)",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.nc",
+      "standard": "NC round {no}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.onsite",
+      "standard": "Onsite assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.rejected",
+      "standard": "Rejected",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.remote",
+      "standard": "Remote assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.submitted",
+      "standard": "Application submitted",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.j.surveillance",
+      "standard": "Surveillance completed",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.journey",
+      "standard": "Assessment journey",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendConformed",
+      "standard": "Conformed",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendNc",
+      "standard": "Not conformed at first",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendNo",
+      "standard": "does not meet",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendPartial",
+      "standard": "partly meets",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.legendYes",
+      "standard": "meets the checkpoint",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.levelLabel",
+      "standard": "ZED Certification Level",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.location",
+      "standard": "Location",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.manufacturing",
+      "standard": "Manufacturing",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.mapAlt",
+      "standard": "Map of the unit’s location",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ministry",
+      "standard": "Ministry of Micro, Small & Medium Enterprises",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncAllClosed",
+      "standard": "All non-conformances closed",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncCount",
+      "standard": "{count} items",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncOne",
+      "standard": "1 item",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncRaised",
+      "standard": "Non-conformance raised",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncReview",
+      "standard": "Assessor’s review",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncRound",
+      "standard": "NC round {no}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncSub",
+      "standard": "Raised during the assessment and how the unit closed them",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncTitle",
+      "standard": "Non-conformances",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ncUnit",
+      "standard": "Unit’s corrective action",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.nic2",
+      "standard": "Division · 2-digit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.nic4",
+      "standard": "Class · 4-digit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.nic5",
+      "standard": "Sub-class · 5-digit",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.nicNoText",
+      "standard": "Description not saved",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.nicTitle",
+      "standard": "NIC classification",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.no",
+      "standard": "No",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.noFinalRemark",
+      "standard": "No remark given",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.noPhoto",
+      "standard": "No photo",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.noRemark",
+      "standard": "No remark",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.ofi",
+      "standard": "Opportunity for improvement",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.openMap",
+      "standard": "Open in a map",
+      "kind": "button",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.parameter",
+      "standard": "Parameter {code}",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "code"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.parameterScore",
+      "standard": "{ok} of {total} conformed",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "ok",
+        "total"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.partial",
+      "standard": "Partial",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.place",
+      "standard": "District, State",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.products",
+      "standard": "Products manufactured",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.qrAlt",
+      "standard": "QR code of the verification page",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.rawCountry",
+      "standard": "Country",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.rawMaterials",
+      "standard": "Imported raw materials",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.rawName",
+      "standard": "Raw material",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.rawPercent",
+      "standard": "% imported",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.remark",
+      "standard": "Assessor’s remark",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.same",
+      "standard": "Same",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.scanToVerify",
+      "standard": "Scan to verify this report",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.scheme",
+      "standard": "MSME Sustainable (ZED) Certification Scheme",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.service",
+      "standard": "Service",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.sitePhoto",
+      "standard": "Site photo",
+      "kind": "tooltip",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.step.answer",
+      "standard": "Answer",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.step.desktop",
+      "standard": "Desktop",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.step.onsite",
+      "standard": "Onsite",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.step.remote",
+      "standard": "Remote",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.stepAssessor",
+      "standard": "{step} assessor",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.stepRemark",
+      "standard": "{step} assessor’s remark",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.stepVerification",
+      "standard": "{step} verification",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.summarySurveillance",
+      "standard": "Surveillance summary",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.summaryTitle",
+      "standard": "Assessment summary",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.team",
+      "standard": "Assessment team",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.agency",
+      "standard": "Assessment agency",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.co",
+      "standard": "Co-assessor",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.desktop",
+      "standard": "Desktop assessor",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.onsite",
+      "standard": "Onsite assessor (lead)",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.remote",
+      "standard": "Remote assessor (lead)",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.team.surveillanceDue",
+      "standard": "Next surveillance due",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.udyam",
+      "standard": "Udyam registration number",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.udyamNo",
+      "standard": "Udyam no.",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.unit",
+      "standard": "Unit",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.unitAnswer",
+      "standard": "Unit (ZED MSME app)",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.unitName",
+      "standard": "Unit name",
+      "kind": "note",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.unitSub",
+      "standard": "As registered on Udyam and recorded on the ZED portal",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.unitTitle",
+      "standard": "Unit profile",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.validTill",
+      "standard": "Valid till",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.verifyScan",
+      "standard": "Scan the code to open the ZED verification page for {zedId}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "zedId"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.verifyText",
+      "standard": "This report is generated from the ZED portal and needs no signature.",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.verifyTitle",
+      "standard": "Verify this report",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.wayTitle",
+      "standard": "Way forward",
+      "kind": "heading",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.yes",
+      "standard": "Yes",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html",
+        "report/report-page.ts"
+      ]
+    },
+    {
+      "key": "common.report.v3.zedId",
+      "standard": "ZED ID",
+      "kind": "label",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
       ]
     },
     {

@@ -1,12 +1,18 @@
 import { DOCUMENT, NgTemplateOutlet, UpperCasePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, InjectionToken, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, InjectionToken, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { withApiBase } from '../api-base';
-import { REPORT_KINDS, ReportKind, ReportPage, ReportTarget, reportApiUrl, reportLinkApiUrl } from './report.api';
+import {
+  REPORT_KINDS, ReportBasic, ReportCheckpoint, ReportJourneyStep, ReportKind, ReportPage, ReportRequirement, ReportRow, ReportSection, ReportStepName,
+  ReportTarget, reportApiUrl, reportLinkApiUrl,
+} from './report.api';
 import { TextPipe, t } from '../content/page-text';
+
+/** The <style> of the printed report's running header and footer (v3). */
+const PRINT_STYLE_ID = 'zed-report-print';
 
 /** Opens the browser's print dialog (replaced in tests). */
 export const PRINT_PAGE = new InjectionToken<() => void>('PRINT_PAGE', { providedIn: 'root', factory: () => () => window.print() });
@@ -49,7 +55,7 @@ export const zedTitle = (name: string | null | undefined): string => {
   imports: [NgTemplateOutlet, UpperCasePipe, TextPipe],
   templateUrl: './report-page.html',
 })
-export class ReportPageView implements OnInit {
+export class ReportPageView implements OnInit, OnDestroy {
   /**
    * Route parameters and query parameters (component input binding). The router sets an input the address does not carry
    * to undefined (not to the default), so each one is read as '' then.
@@ -105,12 +111,14 @@ export class ReportPageView implements OnInit {
       ];
     }
     return [
-      { id: 'rp-cover', label: t('common.report.chip.cover', 'Cover') },
-      { id: 'rp-summary', label: t('common.report.chip.summary', 'Summary') },
-      { id: 'rp-unit', label: t('common.report.chip.unit', 'Unit details') },
-      ...(r.findings.length ? [{ id: 'rp-findings', label: t('common.report.chip.findings', 'Findings') }] : []),
-      ...(r.ncRounds.length ? [{ id: 'rp-nc', label: t('common.report.chip.nc', 'Non-conformances') }] : []),
-      { id: 'rp-way', label: t('common.report.chip.way', 'Way forward') },
+      { id: 'rv-cover', label: t('common.report.chip.cover', 'Cover') },
+      { id: 'rv-about', label: t('common.report.chip.about', 'About') },
+      { id: 'rv-unit', label: t('common.report.chip.unit', 'Unit details') },
+      { id: 'rv-summary', label: t('common.report.chip.summary', 'Summary') },
+      { id: 'rv-basic', label: t('common.report.chip.basic', 'Basic information') },
+      ...(r.findings.length ? [{ id: 'rv-findings', label: t('common.report.chip.findings', 'Findings') }] : []),
+      ...(r.ncRounds.length ? [{ id: 'rv-nc', label: t('common.report.chip.nc', 'Non-conformances') }] : []),
+      { id: 'rv-way', label: t('common.report.chip.way', 'Way forward') },
     ];
   });
 
@@ -124,6 +132,182 @@ export class ReportPageView implements OnInit {
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  ngOnDestroy(): void {
+    this.document.getElementById(PRINT_STYLE_ID)?.remove();
+  }
+
+  // ------------------------------------------------------------------ v3 (2026-12-01): laid out by the case's own flow
+
+  /** The assessments the case had (Desktop, Remote, Onsite); an older server without them: one answer column. */
+  protected stepsOf(r: ReportPage): (ReportStepName | 'Answer')[] {
+    return r.flow?.steps?.length ? r.flow.steps : ['Answer'];
+  }
+
+  /** The remote or onsite step, when the case had one. */
+  protected visitStep(r: ReportPage): ReportStepName | null {
+    return r.flow?.steps?.find((s) => s !== 'Desktop') ?? null;
+  }
+
+  /** The step the case closed at (its answers are the requirement's result). */
+  protected closingStep(r: ReportPage): ReportStepName | 'Answer' {
+    const steps = this.stepsOf(r);
+    return steps[steps.length - 1];
+  }
+
+  protected stepLabel(step: string): string {
+    switch (step) {
+      case 'Desktop': return t('common.report.v3.step.desktop', 'Desktop');
+      case 'Remote': return t('common.report.v3.step.remote', 'Remote');
+      case 'Onsite': return t('common.report.v3.step.onsite', 'Onsite');
+      default: return t('common.report.v3.step.answer', 'Answer');
+    }
+  }
+
+  protected stepsText(r: ReportPage): string {
+    return this.stepsOf(r).map((s) => this.stepLabel(s)).join(' · ');
+  }
+
+  /** "Desktop + Onsite assessment", "Remote assessment only" (surveillance: "… surveillance"). */
+  protected flowLabel(r: ReportPage): string {
+    const steps = r.flow?.steps ?? [];
+    if (!steps.length) return r.kind === 'surveillance' ? t('common.report.v3.flow.surveillance', 'Surveillance') : t('common.report.v3.flow.assessment', 'Assessment');
+    const names = steps.map((s) => this.stepLabel(s)).join(' + ');
+    if (r.kind === 'surveillance') {
+      return steps.length === 1
+        ? t('common.report.v3.flow.surveillanceOnly', '{steps} surveillance only', { steps: names })
+        : t('common.report.v3.flow.surveillanceSteps', '{steps} surveillance', { steps: names });
+    }
+    return steps.length === 1
+      ? t('common.report.v3.flow.only', '{steps} assessment only', { steps: names })
+      : t('common.report.v3.flow.steps', '{steps} assessment', { steps: names });
+  }
+
+  /** The assessment team; the cover leaves out the surveillance due date. */
+  protected teamOf(r: ReportPage, withDue: boolean): ReportRow[] {
+    return (r.team ?? []).filter((m) => m.value && (withDue || m.label !== 'surveillanceDue'));
+  }
+
+  protected teamLabel(role: string): string {
+    switch (role) {
+      case 'agency': return t('common.report.v3.team.agency', 'Assessment agency');
+      case 'Desktop': return t('common.report.v3.team.desktop', 'Desktop assessor');
+      case 'Remote': return t('common.report.v3.team.remote', 'Remote assessor (lead)');
+      case 'Onsite': return t('common.report.v3.team.onsite', 'Onsite assessor (lead)');
+      case 'co': return t('common.report.v3.team.co', 'Co-assessor');
+      case 'surveillanceDue': return t('common.report.v3.team.surveillanceDue', 'Next surveillance due');
+      default: return role;
+    }
+  }
+
+  protected activityLabel(activity: string): string {
+    if (activity === 'Manufacturing') return t('common.report.v3.manufacturing', 'Manufacturing');
+    if (activity === 'Service') return t('common.report.v3.service', 'Service');
+    return activity;
+  }
+
+  protected nicLabel(digits: string): string {
+    switch (digits) {
+      case '2-digit': return t('common.report.v3.nic2', 'Division · 2-digit');
+      case '4-digit': return t('common.report.v3.nic4', 'Class · 4-digit');
+      case '5-digit': return t('common.report.v3.nic5', 'Sub-class · 5-digit');
+      default: return digits;
+    }
+  }
+
+  protected journeyTitle(j: ReportJourneyStep): string {
+    switch (j.kind) {
+      case 'submitted': return t('common.report.v3.j.submitted', 'Application submitted');
+      case 'Desktop': return t('common.report.v3.j.desktop', 'Desktop assessment');
+      case 'Remote': return t('common.report.v3.j.remote', 'Remote assessment');
+      case 'Onsite': return t('common.report.v3.j.onsite', 'Onsite assessment');
+      case 'nc': return t('common.report.v3.j.nc', 'NC round {no}', { no: j.round });
+      case 'certified': return t('common.report.v3.j.certified', 'Certified');
+      case 'rejected': return t('common.report.v3.j.rejected', 'Rejected');
+      case 'surveillance': return t('common.report.v3.j.surveillance', 'Surveillance completed');
+      case 'draft': return t('common.report.v3.j.draft', 'Final submit (pending)');
+      default: return j.kind;
+    }
+  }
+
+  /** Share of the assessed requirements that conformed (the summary's ring). */
+  protected score(r: ReportPage): number {
+    const total = r.sectionResults.filter((s) => !s.exempted).reduce((a, s) => a + s.total, 0);
+    const ok = r.sectionResults.filter((s) => !s.exempted).reduce((a, s) => a + s.conformed, 0);
+    return total > 0 ? Math.round((ok / total) * 100) : 0;
+  }
+
+  protected dash(pct: number): string {
+    const c = 2 * Math.PI * 15.9;
+    return `${((pct / 100) * c).toFixed(2)} ${c.toFixed(2)}`;
+  }
+
+  protected conformedIn(s: ReportSection): number {
+    return s.requirements.filter((q) => q.tone === 'y').length;
+  }
+
+  protected same(b: ReportBasic): boolean {
+    const norm = (v: string | null) => (v ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean).sort().join(',');
+    return norm(b.unit) === norm(b.assessor);
+  }
+
+  /** A checkpoint's answer at a step (an older server: the one answer). */
+  protected answerOf(r: ReportPage, c: ReportCheckpoint, step: string): string | null {
+    const closing = this.closingStep(r) === step;
+    if (step === 'Desktop') return c.desktop ?? (closing ? c.answer : null);
+    if (step === 'Remote' || step === 'Onsite') return c.visit ?? (closing ? c.answer : null);
+    return c.answer;
+  }
+
+  protected toneOf(answer: string): string {
+    const a = answer.trim().toLowerCase();
+    return a === 'yes' ? 'y' : a === 'no' ? 'n' : a === 'partial' ? 'p' : 'x';
+  }
+
+  protected answerLabel(answer: string): string {
+    switch (answer.trim().toLowerCase()) {
+      case 'yes': return t('common.report.v3.yes', 'Yes');
+      case 'no': return t('common.report.v3.no', 'No');
+      case 'partial': return t('common.report.v3.partial', 'Partial');
+      default: return answer;
+    }
+  }
+
+  /** A requirement's remarks by step (an older server: its one remark, of the closing step). */
+  protected remarksOf(r: ReportPage, q: ReportRequirement): { step: string; text: string }[] {
+    if (q.desktopRemarks === undefined && q.visitRemarks === undefined) return q.remarks ? [{ step: this.closingStep(r), text: q.remarks }] : [];
+    return this.stepsOf(r)
+      .map((st) => ({ step: st as string, text: (st === 'Desktop' ? q.desktopRemarks : q.visitRemarks) ?? '' }))
+      .filter((x) => x.text.trim().length > 0);
+  }
+
+  /** The remark that raised an NC (the requirement's remark at the step the case closed at, else the desktop's). */
+  protected ncFinding(r: ReportPage, code: string): string {
+    const q = r.findings.flatMap((s) => s.requirements).find((x) => x.code === code);
+    if (!q) return '';
+    return (this.visitStep(r) ? q.visitRemarks : q.desktopRemarks) || q.desktopRemarks || q.remarks || '';
+  }
+
+  /**
+   * The printed pages' running header and footer (@page margin boxes; CSS cannot read the page, so the texts are set here).
+   * Margin boxes with content also keep the browser's own date / title / address lines off the PDF.
+   */
+  private setPrintStyle(r: ReportPage): void {
+    if (r.kind === 'milestone' || r.storedPdf) return;
+    const css = (v: string) => `"${v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ')}"`;
+    const title = r.kind === 'surveillance' ? t('common.report.v3.coverSurveillance', 'Surveillance Report') : t('common.report.v3.coverAssessment', 'Assessment Report');
+    let style = this.document.getElementById(PRINT_STYLE_ID);
+    if (!style) {
+      style = this.document.createElement('style');
+      style.id = PRINT_STYLE_ID;
+      this.document.head.appendChild(style);
+    }
+    style.textContent =
+      `@page rv{@top-left{content:${css(`${r.zedId}  ·  ${title}  ·  ${zedTitle(r.levelName)}`)}}` +
+      `@top-right{content:${css(t('common.report.v3.scheme', 'MSME Sustainable (ZED) Certification Scheme'))}}` +
+      `@bottom-left{content:${css(r.unit?.name ?? '')}}` +
+      `@bottom-right{content:counter(page) " / " counter(pages)}}`;
   }
 
   /** CSS class of a level's medal (Bronze, Silver, Gold); other levels show their badge or a neutral medal. */
@@ -196,6 +380,7 @@ export class ReportPageView implements OnInit {
       const r = await firstValueFrom(this.http.get<ReportPage>(token ? reportLinkApiUrl(token) : reportApiUrl(target!)));
       this.report.set(r);
       this.title.setTitle(`ZED | ${r.title}`);
+      this.setPrintStyle(r);
     } catch (err) {
       this.error.set(
         err instanceof HttpErrorResponse && err.status === 404

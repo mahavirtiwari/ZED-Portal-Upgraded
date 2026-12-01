@@ -143,6 +143,72 @@ public sealed class ReportPagesTests : IDisposable
     }
 
     [Fact]
+    public async Task The_report_follows_the_case_own_flow_with_each_step_answers_the_nic_chain_and_the_assessor_basic_information()
+    {
+        // 2026-12-01 (report v3): a Desktop + Onsite case. The requirement rows carry both steps' answers and remarks; the
+        // procedure's own Conformance (one assessment's, by the level's name) is not what the report shows.
+        var report = (Func<object?, ResultSets>)_host.Sql.Procs["SP_REPORT_GET_DETAILS"];
+        _host.Sql.Procs["SP_REPORT_GET_DETAILS"] = args =>
+        {
+            var sets = report(args);
+            if (sets.Count > 4)
+                foreach (var row in sets[4]) row["Id"] = row.Text("SectionCode") == "1" ? 10 + int.Parse(row.Text("RequirementCode"), System.Globalization.CultureInfo.InvariantCulture) : 0;
+            return sets;
+        };
+        _host.Sql.Queries["SELECT TOP 1 AssessmentFlow FROM dbo.MsmeCertifications"] = _ => [new { AssessmentFlow = "DesktopOnsite" }];
+        _host.Sql.Queries["SELECT TOP 1 C.*, DU.UserName"] = _ => [new
+        {
+            AuditsConducted = "Yes", SaAuditsConducted = "No", DomesticCustomers = "Tata Motors", SaDomesticCustomers = "Tata Motors",
+            EnergySources = "Grid,Solar", SaEnergySources = "Solar, Grid", AssessorRemarks = "Documents adequate.", SaAssessorRemarks = "Unit well kept.",
+            DesktopAssessorId = "DA1", V4DesktopName = "Desk Assessor", V4SiteName = "Lead Assessor", V4CoName = "Co Assessor",
+            EvidenceSubmissionDate = "2026-10-01", DesktopVerificationDate = "2026-10-09", AssessmentDate = "2026-10-20",
+        }];
+        _host.Sql.Queries["SELECT TOP 1 M.Activity"] = _ => [new
+        {
+            Activity = "Manufacturing", TwoDigitActivity = "24 - Manufacture of basic metals", FourDigitActivity = "2431 - Casting of iron and steel",
+            FiveDigitActivity = "24311", EnterpriseTypee = "Micro", MajorActivityName = (string?)null, V4SectorName = "Manufacture of basic metals",
+        }];
+        _host.Sql.Queries["SELECT Id, SectionCode, RequirementCode, NcCount"] = _ =>
+        [
+            new { Id = 11, SectionCode = "1", RequirementCode = "1", NcCount = 0, Conformance = "Yes", AssessorRemarks = "", SaConformance = "Yes", SaAssessorRemarks = "Seen.", MsmeRemarks = "" },
+            new { Id = 12, SectionCode = "1", RequirementCode = "2", NcCount = 0, Conformance = "Yes", AssessorRemarks = "Plan uploaded.", SaConformance = "No", SaAssessorRemarks = "Records missing.", MsmeRemarks = "" },
+            new { Id = 13, SectionCode = "1", RequirementCode = "3", NcCount = 0, Conformance = "No", AssessorRemarks = "Not uploaded.", SaConformance = "Yes", SaAssessorRemarks = "", MsmeRemarks = "" },
+            new { Id = 21, SectionCode = "1", RequirementCode = "2", NcCount = 1, Conformance = "Yes", AssessorRemarks = "Records submitted.", SaConformance = "Yes", SaAssessorRemarks = "", MsmeRemarks = "Register started for all lines." },
+        ];
+
+        var client = await SignIn(Me);
+        var page = await Json(await client.GetAsync("/api/msme/certification-documents/bronze/report/page"));
+
+        Assert.Equal(["Desktop", "Onsite"], page.GetProperty("flow").GetProperty("steps").EnumerateArray().Select(s => s.GetString()));
+        // Unit profile: the NIC chain as saved (code and description split), Manufacturing.
+        var profile = page.GetProperty("profile");
+        Assert.Equal("Manufacturing", profile.GetProperty("activity").GetString());
+        Assert.Equal(["24", "2431", "24311"], Values(profile.GetProperty("nic"), "code"));
+        Assert.Equal(["Manufacture of basic metals", "Casting of iron and steel", ""], Values(profile.GetProperty("nic"), "description"));
+        // Basic information: the unit's answer and the onsite assessor's.
+        var basic = page.GetProperty("basicInfo").EnumerateArray().ToList();
+        Assert.Equal("Whether 3rd Party Financial Audits are conducted?", basic[0].GetProperty("label").GetString());
+        Assert.Equal(("Yes", "No"), (basic[0].GetProperty("unit").GetString(), basic[0].GetProperty("assessor").GetString()));
+        Assert.Contains(basic, b => b.GetProperty("unit").GetString() == "Grid, Solar" && b.GetProperty("assessor").GetString() == "Solar, Grid");
+        // Findings: the onsite answer decides the result; both steps' remarks.
+        var first = page.GetProperty("findings")[0].GetProperty("requirements");
+        Assert.Equal("Conforms", first[0].GetProperty("result").GetString());
+        Assert.Equal("NC raised", first[1].GetProperty("result").GetString());
+        Assert.Equal("Plan uploaded.", first[1].GetProperty("desktopRemarks").GetString());
+        Assert.Equal("Records missing.", first[1].GetProperty("visitRemarks").GetString());
+        Assert.Equal("Conforms", first[2].GetProperty("result").GetString());
+        Assert.Equal("Document the review.", page.GetProperty("findings")[0].GetProperty("ofi").GetString());
+        // The unit's corrective action of the NC round, as it typed it.
+        Assert.Equal("Register started for all lines.", page.GetProperty("ncRounds")[0].GetProperty("items")[0].GetProperty("unitResponse").GetString());
+        // Journey, team and final remarks by the steps the case had (roles as codes: the page words them).
+        Assert.Equal(["submitted", "Desktop", "Onsite", "nc", "certified"], Values(page.GetProperty("steps"), "kind"));
+        Assert.Equal("October 9, 2026", page.GetProperty("steps")[1].GetProperty("date").GetString());
+        Assert.Equal(["Desktop", "Onsite", "co", "surveillanceDue"], Values(page.GetProperty("team"), "label"));
+        Assert.Equal(["Documents adequate.", "Unit well kept."], Values(page.GetProperty("finalRemarks"), "text"));
+        Assert.Equal("21102026_1234", page.GetProperty("certificate").GetProperty("number").GetString());
+    }
+
+    [Fact]
     public async Task Photos_are_served_downscaled_by_their_signed_address_only()
     {
         var client = await SignIn(Me);

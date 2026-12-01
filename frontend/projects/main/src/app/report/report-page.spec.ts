@@ -44,11 +44,15 @@ const base: ReportPage = {
       code: '2', name: 'Quality Management', exempted: false, ofi: 'Move the calibration register to the ERP.',
       requirements: [{
         code: '2.1', name: 'Calibration of measuring instruments', result: 'NC raised', tone: 'n', remarks: 'Two calipers past due date.',
-        checkpoints: [{ code: '1', text: 'Calibration list kept', subOptions: [], answer: 'Yes' }, { code: '2', text: 'Due dates tracked', subOptions: [], answer: 'No' }],
+        checkpoints: [
+          { code: '1', text: 'Calibration list kept', subOptions: [], answer: 'Yes', desktop: 'Yes', visit: 'Yes' },
+          { code: '2', text: 'Due dates tracked', subOptions: [], answer: 'No', desktop: 'Yes', visit: 'No', note: 'Two calipers overdue' },
+        ],
+        desktopRemarks: 'List uploaded.', visitRemarks: 'Two calipers past due date.',
       }],
     },
   ],
-  ncRounds: [{ round: 1, products: [], items: [{ code: '2.1', requirement: 'Calibration of measuring instruments', remarks: 'Calibrated.', status: 'Closed', tone: 'y' }] }],
+  ncRounds: [{ round: 1, products: [], items: [{ code: '2.1', requirement: 'Calibration of measuring instruments', remarks: 'Calibrated.', status: 'Closed', tone: 'y', unitResponse: 'Both calipers calibrated; certificates uploaded.' }] }],
   ncClosed: true,
   milestone: null,
   wayForward: ['Apply for the ZED Gold level when ready.'],
@@ -56,6 +60,26 @@ const base: ReportPage = {
   verify: { url: 'https://loginzed.msme.gov.in/Verify/SC/AB12', qrImage: 'data:image/png;base64,AAAA' },
   storedPdf: null,
   dated: { label: 'Certified on', value: 'November 14, 2026' },
+  flow: { code: 'DesktopOnsite', label: 'Desktop + Onsite assessment', steps: ['Desktop', 'Onsite'] },
+  profile: { activity: 'Manufacturing', enterpriseType: 'Small', nic: [
+    { digits: '2-digit', name: 'Division', code: '28', description: 'Manufacture of machinery and equipment n.e.c.' },
+    { digits: '4-digit', name: 'Class', code: '2819', description: 'Manufacture of other general-purpose machinery' },
+    { digits: '5-digit', name: 'Sub-class', code: '28199', description: '' },
+  ] },
+  basicInfo: [
+    { label: 'Key Domestic Customers', unit: 'Tata Motors', assessor: 'Tata Motors, Mahindra' },
+    { label: 'Energy Source(s) used', unit: 'Electricity, Solar', assessor: 'Solar, Electricity' },
+  ],
+  steps: [
+    { kind: 'submitted', date: 'October 1, 2026', who: '', round: 0, tone: '' },
+    { kind: 'Desktop', date: 'October 9, 2026', who: 'A. Desk', round: 0, tone: '' },
+    { kind: 'Onsite', date: 'October 20, 2026', who: 'L. Lead', round: 0, tone: '' },
+    { kind: 'nc', date: '', who: '', round: 1, tone: 'y' },
+    { kind: 'certified', date: 'November 14, 2026', who: 'ZED/S/2026/000123', round: 0, tone: 'y' },
+  ],
+  team: [{ label: 'agency', value: 'Sample Agency' }, { label: 'Desktop', value: 'A. Desk' }, { label: 'Onsite', value: 'L. Lead' }, { label: 'surveillanceDue', value: 'May 14, 2028' }],
+  finalRemarks: [{ step: 'Desktop', text: 'Documents adequate.' }, { step: 'Onsite', text: '' }],
+  certificate: { number: 'ZED/S/2026/000123', date: 'November 14, 2026', validTill: 'November 13, 2029', surveillanceDue: 'May 14, 2028' },
 };
 
 async function settle(fixture: { detectChanges(): void; whenStable(): Promise<unknown> }) {
@@ -90,7 +114,7 @@ describe('Report page', () => {
     http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush(base);
     await settle(fixture);
     expect(el.textContent).not.toContain('This report address is not valid.');
-    expect(el.querySelectorAll('.rp-sheet').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('.rv-page').length).toBeGreaterThan(0);
   });
 
   it('names ZED-X once in the title, never "ZED ZED-X"', async () => {
@@ -101,30 +125,81 @@ describe('Report page', () => {
     expect(el.textContent).not.toContain('ZED ZED-X');
   });
 
-  it('shows the MSME its assessment report as A4 sheets with the design sections', async () => {
+  it('lays the assessment report out by the case\'s own flow (2026-12-01, v3): cover, about, unit profile, summary, basic information, parameters', async () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Silver' });
     http.expectOne('/api/msme/certification-documents/Silver/report/page').flush(base);
     await settle(fixture);
 
     expect(el.querySelector('.rp-title')!.textContent).toContain('Assessment Report · ZED Silver');
     expect([...el.querySelectorAll('.rp-toc button')].map((b) => b.textContent!.trim()))
-      .toEqual(['Cover', 'Summary', 'Unit details', 'Findings', 'Non-conformances', 'Way forward']);
-    expect(el.querySelectorAll('.rp-sheet').length).toBe(6);
-    expect(el.querySelector('.rp-result b')!.textContent).toBe('Certified: ZED Silver');
-    expect([...el.querySelectorAll('.rp-fact b')].map((b) => b.textContent)).toEqual(['3', '2', '1', '1']);
-    expect(el.querySelectorAll('.rp-secrow').length).toBe(3);
-    expect(el.querySelector('.rp-secrow .rp-chip')!.textContent).toBe('Exempted');
-    // Findings: the checkpoint answered Yes highlighted, the assessor's remark, the colour chip.
-    expect(el.querySelector('.rp-opts .sel')!.textContent).toContain('Calibration list kept');
-    expect(el.querySelector('.rp-opts .no')!.textContent).toContain('Due dates tracked');
-    expect(el.querySelector('#rp-findings .rp-remark')!.textContent).toContain('Assessor: Two calipers past due date.');
-    expect(el.querySelector('#rp-findings .rp-chip.rp-c-n')!.textContent).toBe('NC raised');
-    expect(el.querySelector('.rp-ofi')!.textContent).toContain('Move the calibration register');
-    expect(el.querySelector('.rp-hd.rp-ok')!.textContent).toContain('All non-conformances closed');
-    expect((el.querySelector('.rp-ph img') as HTMLImageElement).getAttribute('src')).toBe('/api/report-pages/photo?t=abc');
-    expect((el.querySelector('.rp-qr') as HTMLImageElement).getAttribute('src')).toBe('data:image/png;base64,AAAA');
+      .toEqual(['Cover', 'About', 'Unit details', 'Summary', 'Basic information', 'Findings', 'Non-conformances', 'Way forward']);
+    expect(el.querySelector('.rv-cover')).not.toBeNull();
+    expect([...el.querySelectorAll('.rv-page')].map((p) => p.id)).toEqual(['rv-about', 'rv-unit', 'rv-summary', 'rv-basic', 'rv-findings', 'rv-nc', 'rv-way']);
+    // Cover: the flow and only the assessors the case had.
+    const cover = el.querySelector('.rv-cover')!.textContent!;
+    expect(cover).toContain('Desktop + Onsite assessment');
+    expect(cover).toContain('Onsite assessor (lead)');
+    expect(cover).not.toContain('Next surveillance due');
+    // Unit profile: Manufacturing / Service and the NIC chain 2 → 4 → 5 digits.
+    expect(el.querySelector('.rv-tag')!.textContent!.trim()).toBe('Manufacturing');
+    expect([...el.querySelectorAll('.rv-nic-c')].map((c) => c.textContent!.trim())).toEqual(['28', '2819', '28199']);
+    expect(el.querySelectorAll('.rv-nic-s')[2].textContent).toContain('Description not saved');
+    // Summary: the journey by the flow, the score ring.
+    expect([...el.querySelectorAll('.rv-journey b')].map((b) => b.textContent!.trim()))
+      .toEqual(['Application submitted', 'Desktop assessment', 'Onsite assessment', 'NC round 1', 'Certified']);
+    expect(el.querySelector('.rv-donut text')!.textContent!.trim()).toBe('67%');
+    // Basic information: the unit's answer next to the onsite assessor's; the order of several answers does not matter.
+    const rows = [...el.querySelectorAll('#rv-basic tbody tr')];
+    expect(rows[0].classList).toContain('rv-diff');
+    expect(rows[0].textContent).toContain('Differs');
+    expect(rows[1].textContent).toContain('Same');
+    expect(el.querySelector('#rv-basic thead')!.textContent).toContain('Onsite assessor');
+    // Parameters: a card per parameter, a column per step, the checkpoint note, the remarks labelled by step, the OFI.
+    expect([...el.querySelectorAll('.rv-cp thead th')].map((t) => t.textContent!.trim())).toEqual(['Checkpoint', 'Desktop', 'Onsite']);
+    const second = el.querySelectorAll('.rv-cp tbody tr')[1];
+    expect([...second.querySelectorAll('.rv-pill')].map((p) => p.textContent!.trim())).toEqual(['Yes', 'No']);
+    expect(second.querySelector('.rv-cp-note')!.textContent).toContain('Two calipers overdue');
+    expect([...el.querySelectorAll('.rv-rq .rv-rbox small')].map((x) => x.textContent!.trim()))
+      .toEqual(['Desktop assessor’s remark', 'Onsite assessor’s remark']);
+    expect(el.querySelector('.rv-pc-h')!.textContent).toContain('0 of 1 conformed');
+    expect(el.querySelector('.rv-ofi')!.textContent).toContain('Move the calibration register');
+    expect(el.querySelector('#rv-findings')!.textContent).toContain('No remark given');
+    // NC round: the finding, the unit's corrective action, the assessor's review.
+    const nc = [...el.querySelectorAll('.rv-nci .rv-rbox')].map((b) => b.textContent!.trim());
+    expect(nc[0]).toContain('Two calipers past due date.');
+    expect(nc[1]).toContain('Both calipers calibrated');
+    expect(nc[2]).toContain('Calibrated.');
+    expect(el.querySelector('.rv-allclosed')!.textContent).toContain('All non-conformances closed');
+    expect((el.querySelector('.rv-photos img') as HTMLImageElement).getAttribute('src')).toBe('/api/report-pages/photo?t=abc');
+    expect((el.querySelector('.rv-verify img') as HTMLImageElement).getAttribute('src')).toBe('data:image/png;base64,AAAA');
+    // The printed pages' running header and footer.
+    const style = document.getElementById('zed-report-print')!.textContent!;
+    expect(style).toContain('ZEDMSME000001  ·  Assessment Report  ·  ZED Silver');
+    expect(style).toContain('Shree Precision Components');
     expect(el.querySelector('.zed-report')!.classList).not.toContain('is-draft');
+    fixture.destroy();
+    expect(document.getElementById('zed-report-print')).toBeNull();
     http.verify();
+  });
+
+  it('shows a desktop-only case with one answer column, no assessor comparison and no site assessors', async () => {
+    const { fixture, http, el } = await open({ kind: 'assessment', level: 'Bronze' });
+    http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush({
+      ...base, level: 'Bronze', levelName: 'Bronze', flow: { code: 'Desktop', label: 'Desktop assessment only', steps: ['Desktop'] },
+      basicInfo: [{ label: 'Key Domestic Customers', unit: 'Wtc', assessor: null }],
+      team: [{ label: 'Desktop', value: 'Bronze Assessor' }], finalRemarks: [{ step: 'Desktop', text: '' }], ncRounds: [], ncClosed: false,
+      steps: [{ kind: 'Desktop', date: 'October 9, 2026', who: 'Bronze Assessor', round: 0, tone: '' }, { kind: 'certified', date: 'November 14, 2026', who: '', round: 0, tone: 'y' }],
+      profile: { activity: 'Service', enterpriseType: 'Micro', nic: [{ digits: '2-digit', name: 'Division', code: '52', description: 'Warehousing' }] },
+    });
+    await settle(fixture);
+    expect(el.querySelector('.rv-cover')!.textContent).toContain('Desktop assessment only');
+    expect(el.querySelector('.rv-tag')!.textContent!.trim()).toBe('Service');
+    expect([...el.querySelectorAll('.rv-cp thead th')].map((t) => t.textContent!.trim())).toEqual(['Checkpoint', 'Desktop']);
+    expect(el.querySelector('#rv-basic thead')!.textContent).toContain('Input (checked at the desktop assessment)');
+    expect(el.querySelector('#rv-basic table .rv-pill')).toBeNull();
+    expect([...el.querySelectorAll('.rv-rq .rv-rbox small')].map((x) => x.textContent!.trim())).toEqual(['Desktop assessor’s remark']);
+    expect(el.querySelector('#rv-nc')).toBeNull();
+    expect(el.textContent).not.toContain('Onsite');
   });
 
   it('prints, and downloads the PDF through the print dialog under the report file name', async () => {
@@ -152,9 +227,10 @@ describe('Report page', () => {
     await settle(fixture);
     expect(el.querySelector('.zed-report')!.classList).toContain('is-draft');
     expect(el.querySelector('.rp-title')!.textContent).toContain('Surveillance Report · ZED Gold');
-    expect(el.querySelector('.rp-r-draft')).not.toBeNull();
-    expect(el.querySelector('.rp-qr')).toBeNull();
-    expect(el.querySelector('#rp-way')!.textContent).toContain('DRAFT');
+    expect(el.querySelector('.rv-hero-draft')).not.toBeNull();
+    expect(el.querySelector('.rv-cover h1')!.textContent).toContain('Surveillance Report');
+    expect(el.querySelector('.rv-verify img')).toBeNull();
+    expect(el.querySelector('#rv-way')!.textContent).toContain('Not final');
   });
 
   it('opens an app link with its token, and says when it has expired', async () => {
@@ -162,7 +238,7 @@ describe('Report page', () => {
     http.expectOne('/api/report-pages/link?t=tok%2Fen').flush(null, { status: 404, statusText: 'Not Found' });
     await settle(fixture);
     expect(el.textContent).toContain('This report link has expired or is not valid.');
-    expect(el.querySelector('.rp-sheet')).toBeNull();
+    expect(el.querySelector('.rv')).toBeNull();
   });
 
   it('shows the handholding milestone report: milestones, gaps and plan, meetings', async () => {

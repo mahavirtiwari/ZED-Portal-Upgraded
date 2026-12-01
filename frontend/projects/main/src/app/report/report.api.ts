@@ -25,10 +25,17 @@ export interface ReportProduct {
   verified: string; tone: ReportTone; remarks: string;
 }
 export interface ReportRawMaterial { name: string; percentage: string; country: string }
-export interface ReportCheckpoint { code: string; text: string; subOptions: string[]; answer: 'Yes' | 'Partial' | 'No' | null }
-export interface ReportRequirement { code: string; name: string; result: string; tone: ReportTone; remarks: string; checkpoints: ReportCheckpoint[] }
+/** desktop / visit: the answer at the desktop and at the remote or onsite step (2026-12-01, by the case's flow); note: the assessor's remark or actions. */
+export interface ReportCheckpoint {
+  code: string; text: string; subOptions: string[]; answer: 'Yes' | 'Partial' | 'No' | null;
+  desktop?: string | null; visit?: string | null; note?: string | null;
+}
+export interface ReportRequirement {
+  code: string; name: string; result: string; tone: ReportTone; remarks: string; checkpoints: ReportCheckpoint[];
+  desktopRemarks?: string | null; visitRemarks?: string | null;
+}
 export interface ReportSection { code: string; name: string; exempted: boolean; ofi: string | null; requirements: ReportRequirement[] }
-export interface ReportNcItem { code: string; requirement: string; remarks: string; status: string; tone: ReportTone }
+export interface ReportNcItem { code: string; requirement: string; remarks: string; status: string; tone: ReportTone; unitResponse?: string | null }
 export interface ReportNcRound { round: number; products: ReportProduct[]; items: ReportNcItem[] }
 export interface ReportStep { number: number; name: string; status: string; tone: ReportTone; date: string }
 export interface ReportGap {
@@ -41,6 +48,17 @@ export interface ReportMilestone {
   number: number; existing: string; target: string; consultant: string; dates: string; steps: ReportStep[]; facts: ReportFact[];
   gaps: ReportGap[]; progress: ReportProgress | null; meetings: ReportMeeting[];
 }
+
+/** An assessment step of the case's flow (2026-12-01). */
+export type ReportStepName = 'Desktop' | 'Remote' | 'Onsite';
+export interface ReportFlow { code: string; label: string; steps: ReportStepName[] }
+export interface ReportNic { digits: string; name: string; code: string; description: string }
+export interface ReportProfile { activity: string; enterpriseType: string; nic: ReportNic[] }
+export interface ReportBasic { label: string; unit: string; assessor: string | null }
+/** kind: submitted, Desktop, Remote, Onsite, nc (round), certified, rejected, surveillance, draft. */
+export interface ReportJourneyStep { kind: string; date: string; who: string; round: number; tone: string }
+export interface ReportRemark { step: ReportStepName; text: string }
+export interface ReportCertificate { number: string; date: string; validTill: string; surveillanceDue: string }
 
 /** ReportPageView on the server (api/.../report/page, api/report-pages/link). */
 export interface ReportPage {
@@ -76,6 +94,15 @@ export interface ReportPage {
   storedPdf: string | null;
   /** The cover's date: "Certified on", "Rejected on", "Surveillance completed on", the milestone's dates. */
   dated: ReportRow | null;
+  /** 2026-12-01 (report v3): the case's own flow and what it drives; absent on a milestone report. */
+  flow?: ReportFlow | null;
+  profile?: ReportProfile | null;
+  basicInfo?: ReportBasic[] | null;
+  steps?: ReportJourneyStep[] | null;
+  /** label: agency, Desktop, Remote, Onsite, co, surveillanceDue. */
+  team?: ReportRow[] | null;
+  finalRemarks?: ReportRemark[] | null;
+  certificate?: ReportCertificate | null;
 }
 
 /** Where a report opens: the MSME's own (/msme/report/...) or a record staff may see (/staff/report/.../{zedId}). */

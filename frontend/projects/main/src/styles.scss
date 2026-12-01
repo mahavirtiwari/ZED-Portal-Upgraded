@@ -4,6 +4,7 @@
 @use 'styles/legacy-site-global';
 // 2026-11-15: the report pages (A4 sheets, print), under .zed-report (app/report/report-page.ts).
 @use 'styles/report';
+@use 'styles/report-v3';
 
 body {
   font-family: 'Work Sans', sans-serif;

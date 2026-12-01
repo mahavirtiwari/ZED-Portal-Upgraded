@@ -1,4 +1,5 @@
-<!-- 2026-11-15 (approved design docs/designs/reports-html.html). Styles: styles/_report.scss (global, under .zed-report). -->
+<!-- 2026-11-15 (approved design docs/designs/reports-html.html). Styles: styles/_report.scss (global, under .zed-report).
+     2026-12-01: the assessment and surveillance reports in the v3 layout (main.rv); the handholding milestone report as before. -->
 <div class="zed-report" [class.is-draft]="report()?.draft">
   <header class="rp-toolbar">
     <b class="rp-title">{{ toolbarTitle() }}</b>
@@ -37,6 +38,325 @@
           <a class="rp-btn" [href]="api(r.storedPdf)" target="_blank" rel="noopener">{{ 'Open PDF' | t: 'common.report.stored.openButton' }}</a>
         </div>
       </div>
+    } @else if (r.kind !== 'milestone') {
+      <!-- 2026-12-01 (report v3, approved mock-up): the assessment and surveillance reports, laid out by the case's own flow.
+           Styles: styles/_report-v3.scss (global, under .zed-report .rv). -->
+      <main class="rv">
+        <!-- ====================================================== cover -->
+        <section class="rv-cover" id="rv-cover">
+          <aside class="rv-cv-side">
+            <img class="rv-cv-min" src="Images/header/ministry-white.png" [alt]="'Ministry of Micro, Small & Medium Enterprises' | t: 'common.report.v3.ministry'" />
+            <div class="rv-cv-title">
+              <span>{{ 'MSME Sustainable (ZED) Certification Scheme' | t: 'common.report.v3.scheme' }}</span>
+              <h1>@if (r.kind === 'surveillance') { {{ 'Surveillance Report' | t: 'common.report.v3.coverSurveillance' }} } @else { {{ 'Assessment Report' | t: 'common.report.v3.coverAssessment' }} }</h1>
+              <i></i>
+              <em>{{ zedTitle(r.levelName) }}</em>
+            </div>
+            @if (r.verify; as v) {
+              <div class="rv-cv-verify"><img [src]="v.qrImage" [alt]="'QR code of the verification page' | t: 'common.report.v3.qrAlt'" /><span>{{ 'Scan to verify this report' | t: 'common.report.v3.scanToVerify' }}</span></div>
+            }
+          </aside>
+          <div class="rv-cv-main">
+            <div class="rv-cv-top"><img src="Images/header/zed-logo.png" alt="ZED" /></div>
+            <ng-container *ngTemplateOutlet="medalTpl; context: { $implicit: r, cls: 'rv-cv-medal' }" />
+            <div class="rv-cv-unit">
+              <small>@if (r.rejected || r.draft) { {{ 'Unit' | t: 'common.report.v3.unit' }} } @else { {{ 'Awarded to' | t: 'common.report.v3.awardedTo' }} }</small>
+              <b>{{ r.unit?.name }}</b>
+              @if (r.unit?.place) { <span>{{ r.unit?.place }}</span> }
+            </div>
+            <dl class="rv-cv-grid">
+              <div><dt>{{ 'ZED ID' | t: 'common.report.v3.zedId' }}</dt><dd>{{ r.zedId }}</dd></div>
+              @if (r.certificate?.number) { <div><dt>{{ 'Certificate no.' | t: 'common.report.v3.certificateNo' }}</dt><dd>{{ r.certificate?.number }}</dd></div> }
+              @if (r.dated) { <div><dt>{{ r.dated.label }}</dt><dd>{{ r.dated.value }}</dd></div> }
+              @else if (r.draft) { <div><dt>{{ 'Status' | t: 'common.report.v3.status' }}</dt><dd>{{ 'Draft' | t: 'common.report.v3.draft' }}</dd></div> }
+              @if (r.certificate?.validTill) { <div><dt>{{ 'Valid till' | t: 'common.report.v3.validTill' }}</dt><dd>{{ r.certificate?.validTill }}</dd></div> }
+              @if (r.unit?.udyam) { <div><dt>{{ 'Udyam no.' | t: 'common.report.v3.udyamNo' }}</dt><dd>{{ r.unit?.udyam }}</dd></div> }
+              <div><dt>{{ 'Assessment' | t: 'common.report.v3.assessment' }}</dt><dd>{{ flowLabel(r) }}</dd></div>
+              @for (m of teamOf(r, false); track m.label) { <div><dt>{{ teamLabel(m.label) }}</dt><dd>{{ m.value }}</dd></div> }
+            </dl>
+            <div class="rv-cv-foot"><b>{{ 'Ministry of Micro, Small & Medium Enterprises' | t: 'common.report.v3.ministry' }}</b><span>{{ 'Government of India' | t: 'common.report.v3.government' }}</span></div>
+          </div>
+        </section>
+
+        <!-- ====================================================== about and disclaimer (the original report's wording) -->
+        <section class="rv-page" id="rv-about">
+          <ng-container *ngTemplateOutlet="opener; context: { title: ('About the ZED Assessment Report' | t: 'common.report.v3.aboutTitle') }" />
+          <p>{{ 'The MSME Sustainable (ZED) Certification is a scheme of Ministry of MSME to facilitate, assess and certify the applicant MSME based on a matrix of Quality, Productivity, Environment, Energy and other Parameters, leading to the following Certification Levels:' | t: 'common.report.v3.about1' }}</p>
+          <img class="rv-about-img" src="Images/report/about-zed-levels.jpg" [alt]="'ZED Bronze, Silver and Gold' | t: 'common.report.v3.aboutAlt'" />
+          <p>{{ 'This report is an outcome of an assessment (Desktop or Remote or Site, as per Certification Level) of the applicant MSME’s unit based on the requirements as laid down in the relevant Certification Level. The intent of this report is to provide information useful for the MSME for it to strengthen its systems and processes and move ahead on the journey of ZED.' | t: 'common.report.v3.about2' }}</p>
+          <p class="rv-muted">{{ 'In this report, findings are presented on an exception basis only.' | t: 'common.report.v3.about3' }}</p>
+          @if (r.disclaimer.length) {
+            <ng-container *ngTemplateOutlet="opener; context: { title: ('Disclaimer' | t: 'common.report.v3.disclaimerTitle') }" />
+            <p class="rv-em">{{ 'This disclaimer governs the use of this report. By using this report, you accept this disclaimer in full.' | t: 'common.report.v3.disclaimerIntro' }}</p>
+            <ol class="rv-disc" type="a">@for (d of r.disclaimer; track $index) { <li>{{ d }}</li> }</ol>
+          }
+        </section>
+
+        <!-- ====================================================== unit profile -->
+        <section class="rv-page" id="rv-unit">
+          <ng-container *ngTemplateOutlet="opener; context: { title: ('Unit profile' | t: 'common.report.v3.unitTitle'), sub: ('As registered on Udyam and recorded on the ZED portal' | t: 'common.report.v3.unitSub') }" />
+          @if (r.unit; as u) {
+            <div class="rv-namecard">
+              <div><small>{{ 'Unit name' | t: 'common.report.v3.unitName' }}</small><b>{{ u.name }}</b></div>
+              @if (r.profile?.activity) { <span class="rv-tag" [class.rv-tag-s]="r.profile?.activity === 'Service'">{{ activityLabel(r.profile!.activity) }}</span> }
+            </div>
+            <div class="rv-facts">
+              <div><small>{{ 'Udyam registration number' | t: 'common.report.v3.udyam' }}</small><b>{{ u.udyam || '—' }}</b></div>
+              <div><small>{{ 'Enterprise type' | t: 'common.report.v3.enterpriseType' }}</small><b>{{ r.profile?.enterpriseType || u.enterpriseType || '—' }}</b></div>
+              <div><small>{{ 'District, State' | t: 'common.report.v3.place' }}</small><b>{{ u.place || '—' }}</b></div>
+              <div><small>{{ 'ZED ID' | t: 'common.report.v3.zedId' }}</small><b>{{ r.zedId }}</b></div>
+            </div>
+            @if (r.profile?.nic?.length) {
+              <h3 class="rv-lbl">{{ 'NIC classification' | t: 'common.report.v3.nicTitle' }}</h3>
+              <div class="rv-nic">
+                @for (n of r.profile!.nic; track n.digits) {
+                  <div class="rv-nic-s"><div class="rv-nic-c">{{ n.code || '—' }}</div><div><small>{{ nicLabel(n.digits) }}</small><span>{{ n.description || ('Description not saved' | t: 'common.report.v3.nicNoText') }}</span></div></div>
+                }
+              </div>
+            } @else if (u.nic) {
+              <h3 class="rv-lbl">{{ 'NIC classification' | t: 'common.report.v3.nicTitle' }}</h3><p>{{ u.nic }}</p>
+            }
+            <h3 class="rv-lbl">{{ 'Location' | t: 'common.report.v3.location' }}</h3>
+            <div class="rv-loc" [class.rv-loc-map]="!!u.mapImage">
+              <div>
+                <b>{{ 'Unit address' | t: 'common.report.v3.address' }}</b>
+                <span>{{ u.address }}</span>
+                @if (u.latitude && u.longitude) {
+                  <small>{{ 'Latitude {lat} · Longitude {lng} · recorded with the assessment photos' | t: 'common.report.v3.coords' : { lat: u.latitude, lng: u.longitude } }}
+                    @if (mapLink(r); as link) { <a class="rp-screen" [href]="link" target="_blank" rel="noopener">{{ 'Open in a map' | t: 'common.report.v3.openMap' }}</a> }</small>
+                }
+              </div>
+              @if (u.mapImage) { <img [src]="api(u.mapImage)" [alt]="'Map of the unit’s location' | t: 'common.report.v3.mapAlt'" /> }
+            </div>
+          }
+        </section>
+
+        <!-- ====================================================== summary -->
+        <section class="rv-page" id="rv-summary">
+          <ng-container *ngTemplateOutlet="opener; context: { title: (r.kind === 'surveillance' ? ('Surveillance summary' | t: 'common.report.v3.summarySurveillance') : ('Assessment summary' | t: 'common.report.v3.summaryTitle')), sub: ('Assessment flow of this case: {flow}' | t: 'common.report.v3.flowOfCase' : { flow: flowLabel(r) }) }" />
+          <div [class]="'rv-hero rv-hero-' + (r.result?.tone || 'ok')">
+            <ng-container *ngTemplateOutlet="medalTpl; context: { $implicit: r, cls: 'rv-hero-medal' }" />
+            <div class="rv-hero-t">
+              <small>{{ 'ZED Certification Level' | t: 'common.report.v3.levelLabel' }}</small>
+              <b>{{ r.result?.heading }}</b>
+              @if (!r.draft && !r.rejected) { <p>{{ 'Awarded to the applicant MSME after fulfilling all requirements of this Certification Level as laid down in the MSME sustainable (ZED) Certification Scheme Guidelines of Ministry of MSME' | t: 'common.report.v3.awarded' }}</p> }
+              @else if (r.result?.detail) { <p>{{ r.result?.detail }}</p> }
+              @if (r.certificate; as c) {
+                <div class="rv-hero-m">
+                  @if (c.number) { <span><small>{{ 'Certificate' | t: 'common.report.v3.certificate' }}</small>{{ c.number }}</span> }
+                  @if (c.date) { <span><small>{{ r.dated?.label }}</small>{{ c.date }}</span> }
+                  @if (c.validTill) { <span><small>{{ 'Valid till' | t: 'common.report.v3.validTill' }}</small>{{ c.validTill }}</span> }
+                </div>
+              }
+            </div>
+            <div class="rv-hero-d">
+              <svg viewBox="0 0 36 36" class="rv-donut" role="img" [attr.aria-label]="score(r) + '%'">
+                <circle cx="18" cy="18" r="15.9" class="rv-donut-bg" />
+                <circle cx="18" cy="18" r="15.9" class="rv-donut-fg" [attr.stroke-dasharray]="dash(score(r))" transform="rotate(-90 18 18)" />
+                <text x="18" y="19.6" text-anchor="middle">{{ score(r) }}%</text>
+              </svg>
+              <small>{{ 'requirements conformed' | t: 'common.report.v3.conformedShare' }}</small>
+            </div>
+          </div>
+          <div class="rv-kpis">
+            @for (f of r.facts; track $index) { <div [class]="'rv-k-' + (f.tone || 'n')"><b>{{ f.value }}</b><small>{{ f.label }}</small></div> }
+          </div>
+          @if (r.steps?.length) {
+            <h3 class="rv-lbl">{{ 'Assessment journey' | t: 'common.report.v3.journey' }}</h3>
+            <ol class="rv-journey">
+              @for (j of r.steps; track $index) {
+                <li [class]="'rv-j-' + (j.tone || 'x')"><i></i><b>{{ journeyTitle(j) }}</b>@if (j.date) { <span>{{ j.date }}</span> }@if (j.who) { <small>{{ j.who }}</small> }</li>
+              }
+            </ol>
+          }
+          @if (r.sectionResults.length) {
+            <h3 class="rv-lbl">{{ 'Results by parameter' | t: 'common.report.v3.byParameter' }}</h3>
+            <div class="rv-chart">
+              @for (s of r.sectionResults; track $index) {
+                <div class="rv-ch-r">
+                  <span>{{ s.code }}. {{ s.name }}</span>
+                  @if (s.exempted) { <span class="rv-pill t-x">{{ 'Exempted' | t: 'common.report.v3.exempted' }}</span><span></span> }
+                  @else {
+                    <div class="rv-bar" role="img" [attr.aria-label]="s.conformed + ' / ' + s.total"><i class="g" [style.width.%]="width(s.conformed, s.total)"></i><i class="r" [style.width.%]="width(s.total - s.conformed, s.total)"></i></div>
+                    <b>{{ s.conformed }}/{{ s.total }}</b>
+                  }
+                </div>
+              }
+              <div class="rv-legend"><span><i class="g"></i>{{ 'Conformed' | t: 'common.report.v3.legendConformed' }}</span><span><i class="r"></i>{{ 'Not conformed at first' | t: 'common.report.v3.legendNc' }}</span></div>
+            </div>
+          }
+          @if (teamOf(r, true).length) {
+            <h3 class="rv-lbl">{{ 'Assessment team' | t: 'common.report.v3.team' }}</h3>
+            <div class="rv-team">@for (m of teamOf(r, true); track m.label) { <div><small>{{ teamLabel(m.label) }}</small><b>{{ m.value }}</b></div> }</div>
+          }
+        </section>
+
+        <!-- ====================================================== basic information -->
+        <section class="rv-page" id="rv-basic">
+          <ng-container *ngTemplateOutlet="opener; context: { title: ('Basic information' | t: 'common.report.v3.basicTitle'), sub: visitStep(r) ? ('The unit’s answers next to what the {step} assessor recorded' | t: 'common.report.v3.basicSubVisit' : { step: stepLabel(visitStep(r)!).toLowerCase() }) : ('As submitted by the unit and checked at the desktop assessment' | t: 'common.report.v3.basicSubDesktop') }" />
+          <p class="rv-muted">{{ 'Information contained in this section is as provided by the applicant MSME, relevant to the requirements contained in this Certification Level. The Photographs depicted are geo-tagged & time-stamped and have been uploaded by the applicant through the ZED online systems.' | t: 'common.report.v3.basicText' }}</p>
+          @if (r.sitePhotos.length) {
+            <div class="rv-photos">
+              @for (p of r.sitePhotos; track $index) {
+                <figure><img [src]="api(p.url)" [alt]="p.caption || ('Site photo' | t: 'common.report.v3.sitePhoto')" loading="eager" />@if (p.caption) { <figcaption>{{ p.caption }}</figcaption> }</figure>
+              }
+            </div>
+          }
+          @if (r.basicInfo?.length) {
+            <table class="rv-grid">
+              <thead><tr>
+                <th class="rv-w-no">#</th><th>{{ 'Field' | t: 'common.report.v3.field' }}</th>
+                @if (visitStep(r); as v) {
+                  <th class="rv-w-a">{{ 'Unit (ZED MSME app)' | t: 'common.report.v3.unitAnswer' }}</th>
+                  <th class="rv-w-a">{{ '{step} assessor' | t: 'common.report.v3.stepAssessor' : { step: stepLabel(v) } }}</th><th class="rv-w-m"></th>
+                } @else {
+                  <th class="rv-w-h">{{ 'Input (checked at the desktop assessment)' | t: 'common.report.v3.desktopInput' }}</th>
+                }
+              </tr></thead>
+              <tbody>
+                @for (b of r.basicInfo; track $index) {
+                  <tr [class.rv-diff]="visitStep(r) && !same(b)">
+                    <td class="rv-no">{{ $index + 1 }}</td><td>{{ b.label }}</td><td>{{ b.unit || '—' }}</td>
+                    @if (visitStep(r)) {
+                      <td class="rv-va">{{ b.assessor || '—' }}</td>
+                      <td>@if (same(b)) { <span class="rv-pill t-y">{{ 'Same' | t: 'common.report.v3.same' }}</span> } @else { <span class="rv-pill t-p">{{ 'Differs' | t: 'common.report.v3.differs' }}</span> }</td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else if (r.unitInfo.length) {
+            <table class="rv-grid"><tbody>@for (i of r.unitInfo; track $index) { <tr><td class="rv-no">{{ $index + 1 }}</td><td>{{ i.label }}</td><td>{{ i.value }}</td></tr> }</tbody></table>
+          }
+          @if (r.rawMaterials.length) {
+            <h3 class="rv-lbl">{{ 'Imported raw materials' | t: 'common.report.v3.rawMaterials' }}</h3>
+            <table class="rv-grid">
+              <thead><tr><th>{{ 'Raw material' | t: 'common.report.v3.rawName' }}</th><th>{{ '% imported' | t: 'common.report.v3.rawPercent' }}</th><th>{{ 'Country' | t: 'common.report.v3.rawCountry' }}</th></tr></thead>
+              <tbody>@for (m of r.rawMaterials; track $index) { <tr><td>{{ m.name }}</td><td>{{ m.percentage }}</td><td>{{ m.country }}</td></tr> }</tbody>
+            </table>
+          }
+          @if (r.products.length) {
+            <h3 class="rv-lbl">{{ 'Products manufactured' | t: 'common.report.v3.products' }}</h3>
+            <div class="rv-prods">
+              @for (p of r.products; track $index) { <ng-container *ngTemplateOutlet="product; context: { $implicit: p, r: r }" /> }
+            </div>
+          }
+        </section>
+
+        <!-- ====================================================== findings: one card per parameter -->
+        @if (r.findings.length) {
+          <section class="rv-page" id="rv-findings">
+            <ng-container *ngTemplateOutlet="opener; context: { title: (r.kind === 'surveillance' ? ('Surveillance findings' | t: 'common.report.v3.findingsSurveillance') : ('Assessment findings' | t: 'common.report.v3.findingsTitle')), sub: ('Answers shown for: {steps}' | t: 'common.report.v3.findingsSub' : { steps: stepsText(r) }) }" />
+            <p class="rv-muted">{{ 'To ensure transparency in the assessment process, the entire process (documents, photographs, comments etc.) is captured on a secured ZED server. No physical document (as evidence) has been sought. The data/evidence captured is not shared externally with anyone, except with the relevant stakeholders involved for award of Certification.' | t: 'common.report.v3.findingsText' }}</p>
+            <div class="rv-legend rv-legend-top">
+              <span><span class="rv-pill t-y">{{ 'Yes' | t: 'common.report.v3.yes' }}</span> {{ 'meets the checkpoint' | t: 'common.report.v3.legendYes' }}</span>
+              <span><span class="rv-pill t-p">{{ 'Partial' | t: 'common.report.v3.partial' }}</span> {{ 'partly meets' | t: 'common.report.v3.legendPartial' }}</span>
+              <span><span class="rv-pill t-n">{{ 'No' | t: 'common.report.v3.no' }}</span> {{ 'does not meet' | t: 'common.report.v3.legendNo' }}</span>
+            </div>
+            @for (s of r.findings; track $index) {
+              <article class="rv-pc">
+                <header class="rv-pc-h">
+                  <div class="rv-pc-n">{{ s.code }}</div>
+                  <div class="rv-pc-t"><small>{{ 'Parameter {code}' | t: 'common.report.v3.parameter' : { code: s.code } }}</small><b>{{ s.name }}</b></div>
+                  @if (s.exempted) { <span class="rv-pill t-x">{{ 'Exempted' | t: 'common.report.v3.exempted' }}</span> }
+                  @else {
+                    <div class="rv-pc-s"><div class="rv-pc-bar"><i [style.width.%]="width(conformedIn(s), s.requirements.length)"></i></div>
+                      <span>{{ '{ok} of {total} conformed' | t: 'common.report.v3.parameterScore' : { ok: conformedIn(s), total: s.requirements.length } }}</span></div>
+                  }
+                </header>
+                @if (s.exempted) { <div class="rv-rq rv-muted">{{ 'Exempted from assessment' | t: 'common.report.v3.exemptedText' }}</div> }
+                @for (q of s.requirements; track $index) {
+                  <section class="rv-rq">
+                    <div class="rv-rq-h"><span class="rv-rq-c">{{ q.code }}</span><b>{{ q.name || q.checkpoints[0]?.text }}</b><span [class]="'rv-pill t-' + q.tone">{{ q.result }}</span></div>
+                    @if (q.checkpoints.length) {
+                      <table class="rv-cp">
+                        <thead><tr><th>{{ 'Checkpoint' | t: 'common.report.v3.checkpoint' }}</th>@for (st of stepsOf(r); track st) { <th class="rv-w-ans">{{ stepLabel(st) }}</th> }</tr></thead>
+                        <tbody>
+                          @for (c of q.checkpoints; track $index) {
+                            <tr>
+                              <td><span class="rv-cp-i">{{ $index + 1 }}</span>{{ c.text }}
+                                @for (so of c.subOptions; track $index) { <div class="rv-cp-sub">• {{ so }}</div> }
+                                @if (c.note) { <div class="rv-cp-note">{{ c.note }}</div> }</td>
+                              @for (st of stepsOf(r); track st) {
+                                <td>@if (answerOf(r, c, st); as a) { <span [class]="'rv-pill t-' + toneOf(a)">{{ answerLabel(a) }}</span> } @else { <span class="rv-muted">—</span> }</td>
+                              }
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    }
+                    <div class="rv-rems">
+                      @for (rm of remarksOf(r, q); track rm.step) {
+                        <div class="rv-rbox"><small>{{ '{step} assessor’s remark' | t: 'common.report.v3.stepRemark' : { step: stepLabel(rm.step) } }}</small>{{ rm.text }}</div>
+                      } @empty {
+                        <div class="rv-rbox rv-none"><small>{{ 'Assessor’s remark' | t: 'common.report.v3.remark' }}</small>{{ 'No remark' | t: 'common.report.v3.noRemark' }}</div>
+                      }
+                    </div>
+                  </section>
+                }
+                @if (s.ofi) {
+                  <div class="rv-ofi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6v-1H9v1zm3-19a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z" fill="currentColor" /></svg>
+                    <div><small>{{ 'Opportunity for improvement' | t: 'common.report.v3.ofi' }}</small>{{ s.ofi }}</div></div>
+                }
+              </article>
+            }
+            @if (r.finalRemarks?.length) {
+              <h3 class="rv-lbl">{{ 'Assessor’s final remarks' | t: 'common.report.v3.finalRemarks' }}</h3>
+              <div class="rv-rems">
+                @for (fr of r.finalRemarks; track fr.step) {
+                  <div class="rv-rbox rv-big"><small>{{ '{step} assessor · final submit' | t: 'common.report.v3.finalRemarkOf' : { step: stepLabel(fr.step) } }}</small>
+                    @if (fr.text) { {{ fr.text }} } @else { <i class="rv-muted">{{ 'No remark given' | t: 'common.report.v3.noFinalRemark' }}</i> }</div>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        <!-- ====================================================== non-conformances (only when the case had rounds) -->
+        @if (r.ncRounds.length) {
+          <section class="rv-page" id="rv-nc">
+            <ng-container *ngTemplateOutlet="opener; context: { title: ('Non-conformances' | t: 'common.report.v3.ncTitle'), sub: ('Raised during the assessment and how the unit closed them' | t: 'common.report.v3.ncSub') }" />
+            @for (n of r.ncRounds; track n.round) {
+              <article class="rv-ncr">
+                <header><b>{{ 'NC round {no}' | t: 'common.report.v3.ncRound' : { no: n.round } }}</b><span>@if (n.items.length + n.products.length === 1) { {{ '1 item' | t: 'common.report.v3.ncOne' }} } @else { {{ '{count} items' | t: 'common.report.v3.ncCount' : { count: n.items.length + n.products.length } }} }</span></header>
+                @for (i of n.items; track $index) {
+                  <div class="rv-nci">
+                    <div class="rv-rq-h"><span class="rv-rq-c">{{ i.code }}</span><b>{{ i.requirement }}</b><span [class]="'rv-pill t-' + i.tone">{{ i.status }}</span></div>
+                    <div class="rv-nci-g">
+                      @if (ncFinding(r, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small>{{ finding }}</div> }
+                      @if (i.unitResponse) { <div class="rv-rbox"><small>{{ 'Unit’s corrective action' | t: 'common.report.v3.ncUnit' }}</small>{{ i.unitResponse }}</div> }
+                      @if (i.remarks) { <div class="rv-rbox rv-ok"><small>{{ 'Assessor’s review' | t: 'common.report.v3.ncReview' }}</small>{{ i.remarks }}</div> }
+                    </div>
+                  </div>
+                }
+                @if (n.products.length) {
+                  <div class="rv-prods rv-nci">@for (p of n.products; track $index) { <ng-container *ngTemplateOutlet="product; context: { $implicit: p, r: r }" /> }</div>
+                }
+              </article>
+            }
+            @if (r.ncClosed) { <div class="rv-allclosed">✓ {{ 'All non-conformances closed' | t: 'common.report.v3.ncAllClosed' }}</div> }
+          </section>
+        }
+
+        <!-- ====================================================== way forward -->
+        <section class="rv-page" id="rv-way">
+          <ng-container *ngTemplateOutlet="opener; context: { title: ('Way forward' | t: 'common.report.v3.wayTitle') }" />
+          @if (r.wayForward.length) { <ol class="rv-steps">@for (w of r.wayForward; track $index) { <li>{{ w }}</li> }</ol> }
+          @if (r.verify; as v) {
+            <div class="rv-verify">
+              <img [src]="v.qrImage" [alt]="'QR code of the verification page' | t: 'common.report.v3.qrAlt'" />
+              <div>
+                <small>{{ 'Verify this report' | t: 'common.report.v3.verifyTitle' }}</small>
+                <b>{{ 'Scan the code to open the ZED verification page for {zedId}' | t: 'common.report.v3.verifyScan' : { zedId: r.zedId } }}</b>
+                <span>{{ 'This report is generated from the ZED portal and needs no signature.' | t: 'common.report.v3.verifyText' }}</span>
+                <em>{{ v.url }}</em>
+              </div>
+            </div>
+          } @else if (r.draft) {
+            <div class="rv-verify"><div><small>{{ 'Draft' | t: 'common.report.v3.draft' }}</small><b>{{ 'Not final: the report is complete after the final submit.' | t: 'common.report.v3.draftText' }}</b></div></div>
+          }
+        </section>
+      </main>
     } @else {
       <main class="rp-sheets">
         <!-- ====================================================== cover -->
@@ -71,52 +391,7 @@
           </div>
         </section>
 
-        @if (r.kind !== 'milestone') {
-          <!-- ====================================================== summary -->
-          <section class="rp-sheet" id="rp-summary">
-            <ng-container *ngTemplateOutlet="head; context: { $implicit: r }" />
-            <div class="rp-body">
-              <div class="rp-h"><span class="n"></span><b>{{ r.kind === 'surveillance' ? 'SURVEILLANCE SUMMARY' : 'ASSESSMENT SUMMARY' }}</b></div>
-              @if (r.result; as res) {
-                <div [class]="'rp-result rp-r-' + res.tone">
-                  @if (r.badge) { <img class="rp-medal rp-medal-sm rp-medal-img" [src]="r.badge" [alt]="r.levelName" /> }
-                  @else { <div [class]="medal(r.level) + ' rp-medal-sm'">{{ r.levelName | uppercase }}</div> }
-                  <div><b>{{ res.heading }}</b>{{ res.detail }}</div>
-                </div>
-              }
-              <div class="rp-facts">
-                @for (f of r.facts; track $index) {
-                  <div [class]="'rp-fact rp-f-' + (f.tone || 'n')"><b>{{ f.value }}</b><small>{{ f.label }}</small></div>
-                }
-              </div>
-              @if (r.sectionResults.length) {
-                <div class="rp-h"><span class="n"></span><b>RESULTS BY SECTION</b></div>
-                @for (s of r.sectionResults; track $index) {
-                  <div class="rp-secrow">
-                    <span>{{ s.code }}. {{ s.name }}</span>
-                    @if (s.exempted) {
-                      <span class="rp-chip rp-c-x">Exempted</span><span></span>
-                    } @else {
-                      <div class="rp-bar" role="img" [attr.aria-label]="s.conformed + ' of ' + s.total + ' conformed'">
-                        <i class="rp-g" [style.width.%]="width(s.conformed, s.total)"></i>
-                        <i class="rp-r" [style.width.%]="width(s.total - s.conformed, s.total)"></i>
-                      </div>
-                      <span>{{ s.conformed }} / {{ s.total }}</span>
-                    }
-                  </div>
-                }
-              }
-              @if (r.journey.length) {
-                <div class="rp-h"><span class="n"></span><b>{{ r.kind === 'surveillance' ? 'THIS SURVEILLANCE' : 'ASSESSMENT JOURNEY' }}</b></div>
-                <table class="rp-kv">
-                  @for (j of r.journey; track $index) { <tr><td>{{ j.label }}</td><td>{{ j.value }}</td></tr> }
-                </table>
-              }
-            </div>
-            <ng-container *ngTemplateOutlet="foot; context: { $implicit: r, part: 'Summary' }" />
-          </section>
-        } @else {
-          <!-- ====================================================== milestone overview -->
+        <!-- ====================================================== milestone overview -->
           <section class="rp-sheet" id="rp-overview">
             <ng-container *ngTemplateOutlet="head; context: { $implicit: r }" />
             <div class="rp-body">
@@ -201,7 +476,6 @@
               </section>
             }
           }
-        }
 
         <!-- ====================================================== unit details -->
         <section class="rp-sheet" id="rp-unit">
@@ -256,82 +530,6 @@
           </div>
           <ng-container *ngTemplateOutlet="foot; context: { $implicit: r, part: 'Unit details' }" />
         </section>
-
-        @if (r.findings.length) {
-          <!-- ====================================================== findings -->
-          <section class="rp-sheet" id="rp-findings">
-            <ng-container *ngTemplateOutlet="head; context: { $implicit: r }" />
-            <div class="rp-body">
-              @for (s of r.findings; track $index) {
-                <div class="rp-h"><span class="n"></span><b>{{ r.kind === 'surveillance' ? 'SURVEILLANCE FINDINGS' : 'ASSESSMENT FINDINGS' }} · {{ s.name | uppercase }}</b></div>
-                <table class="rp-t">
-                  <thead><tr><th class="rp-w-code">Code</th><th>Requirement and checkpoints</th><th class="rp-w-res">Result</th></tr></thead>
-                  <tbody>
-                    @if (s.exempted) {
-                      <tr><td class="rp-code">{{ s.code }}</td><td>Exempted from assessment</td><td><span class="rp-chip rp-c-x">Exempted</span></td></tr>
-                    }
-                    @for (q of s.requirements; track $index) {
-                      <tr>
-                        <td class="rp-code">{{ q.code }}</td>
-                        <td>
-                          @if (q.name) { <div class="rp-req">{{ q.name }}</div> }
-                          @if (q.checkpoints.length) {
-                            <div class="rp-opts">
-                              @for (c of q.checkpoints; track $index) {
-                                <div [class.sel]="c.answer === 'Yes'" [class.part]="c.answer === 'Partial'" [class.no]="c.answer === 'No'">
-                                  {{ c.text }}@if (c.answer) { <em> ({{ c.answer }})</em> }
-                                  @for (so of c.subOptions; track $index) { <div class="rp-sub">• {{ so }}</div> }
-                                </div>
-                              }
-                            </div>
-                          }
-                          @if (q.remarks) { <div class="rp-remark">Assessor: {{ q.remarks }}</div> }
-                        </td>
-                        <td><span [class]="'rp-chip rp-c-' + q.tone">{{ q.result }}</span></td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-                @if (s.ofi) {
-                  <div class="rp-ofi"><b>Opportunities for improvement</b><div class="rp-remark">{{ s.ofi }}</div></div>
-                }
-              }
-            </div>
-            <ng-container *ngTemplateOutlet="foot; context: { $implicit: r, part: 'Findings' }" />
-          </section>
-        }
-
-        @if (r.ncRounds.length) {
-          <!-- ====================================================== non-conformances -->
-          <section class="rp-sheet" id="rp-nc">
-            <ng-container *ngTemplateOutlet="head; context: { $implicit: r }" />
-            <div class="rp-body">
-              <div class="rp-h"><span class="n"></span><b>NON-CONFORMANCES</b></div>
-              @for (n of r.ncRounds; track n.round) {
-                <div class="rp-ncround">
-                  <div class="rp-hd"><span>NC round {{ n.round }}</span><span>{{ n.items.length }} {{ n.items.length === 1 ? 'requirement' : 'requirements' }}</span></div>
-                  @if (n.items.length) {
-                    <table class="rp-t">
-                      <thead><tr><th class="rp-w-code">Code</th><th>Requirement</th><th>Assessor's remark</th><th class="rp-w-res">Status</th></tr></thead>
-                      <tbody>
-                        @for (i of n.items; track $index) {
-                          <tr><td class="rp-code">{{ i.code }}</td><td>{{ i.requirement }}</td><td>{{ i.remarks }}</td><td><span [class]="'rp-chip rp-c-' + i.tone">{{ i.status }}</span></td></tr>
-                        }
-                      </tbody>
-                    </table>
-                  }
-                  @if (n.products.length) {
-                    <div class="rp-pad"><ng-container *ngTemplateOutlet="products; context: { $implicit: n.products, verified: 'Verified' }" /></div>
-                  }
-                </div>
-              }
-              @if (r.ncClosed) {
-                <div class="rp-ncround"><div class="rp-hd rp-ok"><span>All non-conformances closed</span><span aria-hidden="true">✓</span></div></div>
-              }
-            </div>
-            <ng-container *ngTemplateOutlet="foot; context: { $implicit: r, part: 'Non-conformances' }" />
-          </section>
-        }
 
         @if (r.milestone?.meetings?.length) {
           <!-- ====================================================== meetings -->
@@ -423,4 +621,30 @@
       }
     </tbody>
   </table>
+</ng-template>
+
+<!-- v3 (2026-12-01): a section's opening line; numbered by CSS (counter rv-sec). -->
+<ng-template #opener let-title="title" let-sub="sub">
+  <header class="rv-op"><span class="rv-op-n" aria-hidden="true"></span><div><h2>{{ title }}</h2>@if (sub) { <p>{{ sub }}</p> }</div></header>
+</ng-template>
+
+<!-- v3: the level's medal (the server's artwork; a drawn medal when none). -->
+<ng-template #medalTpl let-r let-cls="cls">
+  @if (r.badge) { <img [class]="cls" [src]="r.badge" [alt]="r.levelName" /> }
+  @else { <div [class]="medal(r.level) + ' ' + cls">{{ r.levelName | uppercase }}</div> }
+</ng-template>
+
+<!-- v3: a product card (photo, exported, the verification of the step the case closed at, the assessor's remark). -->
+<ng-template #product let-p let-r="r">
+  <div class="rv-prod">
+    @if (p.photo) { <img class="rv-prod-ph" [src]="api(p.photo)" [alt]="p.name" /> } @else { <div class="rv-prod-ph rv-prod-none">{{ 'No photo' | t: 'common.report.v3.noPhoto' }}</div> }
+    <div class="rv-prod-t">
+      <b>{{ p.name }}</b>
+      <div class="rv-prod-k"><span>{{ 'Exported' | t: 'common.report.v3.exported' }}</span>{{ p.exported || '—' }}</div>
+      @if (p.verified) { <div class="rv-prod-k"><span>{{ '{step} verification' | t: 'common.report.v3.stepVerification' : { step: stepLabel(closingStep(r)) } }}</span><span [class]="'rv-pill t-' + p.tone">{{ answerLabel(p.verified) }}</span></div> }
+      @if (p.descriptionNote) { <div class="rv-prod-k"><span>{{ 'Description' | t: 'common.report.v3.description' }}</span>{{ p.descriptionNote }}</div> }
+      @if (p.descriptionPhoto) { <img class="rv-prod-desc" [src]="api(p.descriptionPhoto)" [alt]="'Description of {name}' | t: 'common.report.v3.descriptionAlt' : { name: p.name }" /> }
+      @if (p.remarks) { <div class="rv-rbox"><small>{{ 'Assessor' | t: 'common.report.v3.assessor' }}</small>{{ p.remarks }}</div> }
+    </div>
+  </div>
 </ng-template>
