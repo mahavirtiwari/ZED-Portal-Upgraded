@@ -207,6 +207,28 @@ public sealed partial class ConsultancySAController
         "AND NcCount = (SELECT TOP (1) NcCount FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
         "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);";
 
+    /// <summary>
+    /// 2026-12-01 ("Clear data ... not able to take new pictures"): the consultant's own site tour photos of the unit's current
+    /// milestone (SaPhotos.AssessorId, as SP_APP_SA_SAVE_PHOTOS stores the sender). A site tour taken again after Clear data
+    /// replaces them; the app counts the team's photos without them while it is taken again.
+    /// </summary>
+    public const string OwnSiteTourPhotosSql =
+        "SELECT PhotoId, Name FROM dbo.SaPhotos WHERE AssessorId = @AssessorId AND ZedId = @ZedId AND Certification = @Certification " +
+        "AND PhotoType = 'SiteTour' AND NcCount = (SELECT TOP (1) NcCount FROM dbo.MsmeCertifications WHERE ZedId = @ZedId " +
+        "AND Certification = @Certification AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);";
+
+    /// <summary>
+    /// 2026-12-01: one of the consultant's earlier site tour photos, replaced by the site tour it took again. The row stays (its
+    /// type becomes SiteTourReplaced), out of the site tour's counts and pages, which read PhotoType 'SiteTour'.
+    /// </summary>
+    public const string ReplaceSiteTourPhotoSql =
+        "UPDATE dbo.SaPhotos SET PhotoType = 'SiteTourReplaced', UpdatedDate = GETDATE() WHERE AssessorId = @AssessorId AND ZedId = @ZedId " +
+        "AND Certification = @Certification AND PhotoType = 'SiteTour' AND PhotoId = @PhotoId;";
+
+    private Task<IReadOnlyList<SiteTourSections.PhotoRow>> OwnSiteTourPhotosAsync(string zedId, string certificationType, string assessorId, CancellationToken ct) =>
+        db.QuerySqlAsync<SiteTourSections.PhotoRow>(OwnSiteTourPhotosSql,
+            new { AssessorId = Ansi(assessorId.Trim()), ZedId = Ansi(zedId), Certification = Ansi(certificationType) }, ct);
+
     /// <summary>The site tour sections asked of the unit (Admin → Site Tour Sections of this system; its level and NIC sector).</summary>
     private async Task<IReadOnlyList<SiteTourSection>> UnitSiteTourSectionsAsync(string zedId, string certificationType, CancellationToken ct) =>
         SiteTourSections.For(await SiteTourSections.LoadAsync(settings, ct), await AppFormUnit.ForAsync(db, zedId, certificationType, ct));

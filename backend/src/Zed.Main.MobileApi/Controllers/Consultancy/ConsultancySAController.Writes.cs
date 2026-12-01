@@ -86,9 +86,16 @@ public sealed partial class ConsultancySAController
             log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} lead {SaId} sent the site tour without its photo list (older app)", zedId, request.saId);
             return Fail(SiteTourNeedsUpdate);
         }
+        // 2026-12-01: a site tour taken again after Clear data (replaceOwn, with the whole tour) replaces the consultant's earlier
+        // photos of the milestone: those not in the tour count nowhere, and are set aside once the tour passes the checks.
+        var replaced = request.replaceOwn == true && request.siteTour is not null
+            ? (await OwnSiteTourPhotosAsync(zedId, certification, request.saId ?? "", ct))
+                .Select(r => r.PhotoId).Where(id => !string.IsNullOrEmpty(id) && !tour.Any(p => p.PhotoId == id)).Select(id => id!).Distinct().ToList()
+            : [];
         if (sections.Count > 0)
         {
-            var counts = SiteTourSections.CountSubmitted(sections, await SiteTourPhotosAsync(zedId, certification, ct), tour);
+            var stored = (await SiteTourPhotosAsync(zedId, certification, ct)).Where(r => !replaced.Contains(r.PhotoId ?? "")).ToList();
+            var counts = SiteTourSections.CountSubmitted(sections, stored, tour);
             if (sections.FirstOrDefault(t => counts[t.Id] > t.Max) is { } over)
             {
                 log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} section {Section} over its maximum of {Max}", zedId, over.Id, over.Max);
@@ -101,6 +108,11 @@ public sealed partial class ConsultancySAController
                 return Fail(shortfall);
             }
         }
+
+        foreach (var id in replaced)
+            await db.ExecuteSqlAsync(ReplaceSiteTourPhotoSql, new { AssessorId = Ansi(request.saId!.Trim()), ZedId = Ansi(zedId), Certification = Ansi(certification), PhotoId = Ansi(id) }, ct);
+        if (replaced.Count > 0)
+            log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} {SaId} took the site tour again; {Count} earlier photos replaced", zedId, request.saId, replaced.Count);
 
         var photos = PhotoTable();
         foreach (var p in request.siteTourPhotos ?? [])

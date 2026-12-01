@@ -377,7 +377,9 @@ public sealed partial class ConsultancySAController(
         {
             var sections = await UnitSiteTourSectionsAsync(zedId, certification, ct);
             var counts = SiteTourSections.Count(sections, (await SiteTourPhotosAsync(zedId, certification, ct)).Select(r => (r.PhotoId, r.Name)));
-            response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id])).ToList();
+            // 2026-12-01: of those, the consultant's own (a site tour taken again after Clear data replaces them).
+            var mine = SiteTourSections.Count(sections, (await OwnSiteTourPhotosAsync(zedId, certification, userKey, ct)).Select(r => (r.PhotoId, r.Name)));
+            response.siteTourSections = sections.Select((t, i) => SiteTourSectionInfo.Of(t, i + 1, counts[t.Id], mine[t.Id])).ToList();
         }
         else response.siteTourSections = [];
         // Handholding uses main's questionnaire, and so its videos.

@@ -25,7 +25,7 @@ import {
   type SubmitAssessmentRequest,
   type ZedTrainingInfo,
 } from '../models';
-import { sectionsOf, tourList, withSection } from '../siteTour';
+import { afterTourSent, sectionsOf, tourList, withSection } from '../siteTour';
 import { randomUuid } from '../util/uuid';
 
 export function baseRequest(app: SaApp): BaseServiceRequest {
@@ -146,16 +146,22 @@ export async function submitSiteTour(app: SaApp, photos: PhotoInformation[]): Pr
   // V4: each photo's section goes as `section`, its remark alone as `comment`.
   const sections = sectionsOf(app.details);
   const siteTour = tourList(photos, sections);
+  // 2026-12-01: a site tour taken again after Clear data replaces the consultant's earlier photos on the server.
+  const replaceOwn = app.details?.siteTourRedo ? { replaceOwn: true } : null;
   let response: ServiceResponse | null = null;
   for (let i = 0; i < photos.length; i += 3) {
-    response = await app.api.submitSiteTour({ ...baseRequest(app), siteTourPhotos: photos.slice(i, i + 3).map(p => withSection(p, sections)), siteTour });
+    response = await app.api.submitSiteTour({ ...baseRequest(app), siteTourPhotos: photos.slice(i, i + 3).map(p => withSection(p, sections)), siteTour, ...replaceOwn });
     if (!isSuccess(response)) break;
   }
   return response;
 }
 
-export async function siteTourSubmitted(app: SaApp) {
-  app.details!.isSiteTourSubmitted = true;
+/** The site tour sent: done (a tour taken again: the sections' counts as the server now has them). */
+export async function siteTourSubmitted(app: SaApp, photos: readonly PhotoInformation[] = []) {
+  const d = app.details!;
+  afterTourSent(d, photos);
+  d.isSiteTourSubmitted = true;
+  delete d.siteTourRedo;
   await app.update();
 }
 

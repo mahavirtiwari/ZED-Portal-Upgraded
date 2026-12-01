@@ -569,6 +569,54 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
     }
 
     [Fact]
+    public async Task A_site_tour_taken_again_after_clear_data_replaces_the_consultants_own_earlier_photos()
+    {
+        // 2026-12-01 ("Clear data ... not able to take new pictures"): the co-consultant's two synced photos fill Unit Entrance
+        // & Signage (max 2); the lead's photo of another section stays.
+        OpenSiteTour();
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ =>
+            [new { PhotoId = "old1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "old2", Name = "1. Unit Entrance & Signage - board" }, new { PhotoId = "l1", Name = "2. Raw Material Inward & Store" }];
+        _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = _ =>
+            [new { PhotoId = "old1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "old2", Name = "1. Unit Entrance & Signage - board" }];
+
+        // The case answer says which of the uploaded photos are the consultant's.
+        var d = await Call("/SA/Assessment", new { saId = Co, zedId = Zed, certificationType = "Silver" }, await TokenAsync(Co));
+        var list = d.GetProperty("siteTourSections");
+        Assert.Equal(2, list[0].GetProperty("uploaded").GetInt32());
+        Assert.Equal(2, list[0].GetProperty("mine").GetInt32());
+        Assert.Equal(0, list[1].GetProperty("mine").GetInt32());
+        Assert.Equal(Co, FakeSql.Arg(_t.CallsTo(ConsultancySAController.OwnSiteTourPhotosSql).Last().Args, "AssessorId"));
+
+        // A new photo on top of them is over the maximum ...
+        var again = new { photoId = "new1", section = "entrance" };
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again },
+        }), "Site Tour: \"Unit Entrance & Signage\" takes at most 2 photos. Please remove the extra photos.");
+        Assert.Empty(_t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql));
+
+        // ... unless the tour is taken again: the earlier two are set aside, then the new one stored.
+        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again }, replaceOwn = true,
+        })).GetProperty("status").GetString());
+        var replaced = _t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql).Select(c => FakeSql.Arg(c.Args, "PhotoId")).ToList();
+        Assert.Equal(["old1", "old2"], replaced);
+        Assert.All(_t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql), c => Assert.Equal(Co, FakeSql.Arg(c.Args, "AssessorId")));
+        Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+
+        // A photo of the new tour already stored (an earlier chunk) is not set aside.
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [new { PhotoId = "new1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "l1", Name = "2. Raw Material Inward & Store" }];
+        _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = _ => [new { PhotoId = "new1", Name = "1. Unit Entrance & Signage - gate" }];
+        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new2", "1", "board") },
+            siteTour = new[] { again, new { photoId = "new2", section = "1" } }, replaceOwn = true,
+        })).GetProperty("status").GetString());
+        Assert.Equal(2, _t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql).Count());
+    }
+
+    [Fact]
     public async Task The_lead_consultants_milestone_1_site_tour_needs_every_section_before_it_is_submitted()
     {
         OpenSiteTour();

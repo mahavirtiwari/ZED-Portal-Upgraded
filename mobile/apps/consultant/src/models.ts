@@ -378,7 +378,12 @@ export type AssessmentDetails = BaseServiceResponse & {
   milestone: number;
   technologyUpgradationStatus: Status;
   /** V4: the unit's site tour sections (Admin → Site Tour Sections) and the photos the team has uploaded under each. */
-  siteTourSections?: { id?: string | null; no?: number; title?: string | null; hint?: string | null; min?: number; max?: number; uploaded?: number }[] | null;
+  siteTourSections?: { id?: string | null; no?: number; title?: string | null; hint?: string | null; min?: number; max?: number; uploaded?: number; mine?: number | null }[] | null;
+  /**
+   * 2026-12-01 ("Clear data ... not able to take new pictures"): the site tour this consultant had sent was cleared on the
+   * phone (Clear data) and is being taken again; when it is synced, it replaces the consultant's earlier photos on the server.
+   */
+  siteTourRedo?: boolean;
 };
 
 /** Requests (service/*). Every request also carries `version` and `deviceInfo` (new). */

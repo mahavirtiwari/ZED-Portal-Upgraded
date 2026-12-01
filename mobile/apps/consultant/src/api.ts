@@ -160,7 +160,7 @@ export class SaApi {
     return this.retrofit.postJson<BaseServiceResponse>(this.base + 'SubmitSelfie', this.body(req));
   }
 
-  submitSiteTour(req: BaseServiceRequest & { siteTourPhotos: PhotoInformation[]; siteTour?: { photoId: string; section: string | null }[] }) {
+  submitSiteTour(req: BaseServiceRequest & { siteTourPhotos: PhotoInformation[]; siteTour?: { photoId: string; section: string | null }[]; replaceOwn?: boolean }) {
     return this.rest.postJson<ServiceResponse>(this.base + 'SubmitSiteTour', this.body(req));
   }
 

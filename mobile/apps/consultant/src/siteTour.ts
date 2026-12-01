@@ -6,7 +6,7 @@ import type { AssessmentDetails, PhotoInformation } from './models';
  * A section as the server answers it with the unit (`AssessmentDetails.siteTourSections`, V4): read here with its own
  * type, the property not being in this app's models.
  */
-export type SiteTourSectionInfo = { id?: string | null; no?: number; title?: string | null; hint?: string | null; min?: number; max?: number; uploaded?: number };
+export type SiteTourSectionInfo = { id?: string | null; no?: number; title?: string | null; hint?: string | null; min?: number; max?: number; uploaded?: number; mine?: number | null };
 
 /**
  * The site tour sections of the unit (Admin → Site Tour Sections, answered with the unit as `siteTourSections`): the
@@ -30,17 +30,48 @@ export const STANDARD_SECTIONS: readonly TourSection[] = [
   { key: 'environment', title: 'Environment & Housekeeping', hint: 'Scrap yard, effluent, waste, 5S', min: 2, max: 3, uploaded: 0 },
 ];
 
-export function sectionsOf(d: AssessmentDetails | { siteTourSections?: SiteTourSectionInfo[] | null } | null | undefined): TourSection[] {
-  const list = (d as { siteTourSections?: SiteTourSectionInfo[] | null } | null | undefined)?.siteTourSections;
+type TourSource = { siteTourSections?: SiteTourSectionInfo[] | null; siteTourRedo?: boolean; isSiteTourSubmitted?: boolean };
+
+/**
+ * 2026-12-01: while a cleared site tour is taken again (`siteTourRedo`, not yet synced), the consultant's own earlier photos
+ * (`mine`) are left out of `uploaded`: the new tour replaces them on the server when it is synced (SA/SubmitSiteTour replaceOwn).
+ */
+const redoing = (d: TourSource | null | undefined) => !!d?.siteTourRedo && !d.isSiteTourSubmitted;
+
+export function sectionsOf(d: AssessmentDetails | TourSource | null | undefined): TourSection[] {
+  const src = d as TourSource | null | undefined;
+  const list = src?.siteTourSections;
   if (!list?.length) return STANDARD_SECTIONS.map(s => ({ ...s }));
+  const redo = redoing(src);
   return list.map(s => ({
     key: s.id ?? s.title ?? '',
     title: s.title ?? '',
     hint: s.hint ?? '',
     min: Number(s.min ?? 0),
     max: Number(s.max ?? 0),
-    uploaded: Number(s.uploaded ?? 0),
+    uploaded: Math.max(0, Number(s.uploaded ?? 0) - (redo ? Number(s.mine ?? 0) : 0)),
   }));
+}
+
+/**
+ * 2026-12-01: after a site tour taken again is synced, the sections' counts as the server now has them: the consultant's earlier
+ * photos replaced by the ones just sent (until the next download of the case brings the server's counts).
+ */
+export function afterTourSent(d: TourSource, photos: readonly PhotoInformation[]): void {
+  const list = d.siteTourSections;
+  if (!redoing(d) || !list?.length) return;
+  const sections = sectionsOf({ siteTourSections: list });
+  const sent: Record<string, number> = {};
+  for (const p of photos) {
+    const { section } = decodeTourComment(sections, p.comment);
+    if (section) sent[section] = (sent[section] ?? 0) + 1;
+  }
+  for (const s of list) {
+    const key = s.id ?? s.title ?? '';
+    const now = sent[key] ?? 0;
+    s.uploaded = Math.max(0, Number(s.uploaded ?? 0) - Number(s.mine ?? 0)) + now;
+    s.mine = now;
+  }
 }
 
 /** The section is kept on the phone at the front of the photo's comment: "[Utilities] DG set". */

@@ -91,7 +91,7 @@ export function SubmitParametersScreen() {
         const r = await submitSiteTour(app, photos).catch(() => null);
         ui.hideLoading();
         if (isSuccess(r)) {
-          await siteTourSubmitted(app);
+          await siteTourSubmitted(app, photos);
           removeRow('siteTour');
           ui.toast('Submitted successfully');
         } else ui.toast(failure(r), { long: true });

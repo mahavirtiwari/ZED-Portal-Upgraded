@@ -657,8 +657,14 @@ public sealed class SiteTourSectionInfo
     public int max { get; set; }
     public int uploaded { get; set; }
 
-    public static SiteTourSectionInfo Of(Zed.Core.Assessment.SiteTourSection s, int no, int uploaded) =>
-        new() { id = s.Id, no = no, title = s.Title, hint = s.Hint, min = s.Min, max = s.Max, uploaded = uploaded };
+    /// <summary>
+    /// 2026-12-01 (consultant app): of <see cref="uploaded"/>, the photos the signed-in consultant sent; a site tour it takes
+    /// again after Clear data replaces them. Left out (null) by the site assessor app's answer.
+    /// </summary>
+    public int? mine { get; set; }
+
+    public static SiteTourSectionInfo Of(Zed.Core.Assessment.SiteTourSection s, int no, int uploaded, int? mine = null) =>
+        new() { id = s.Id, no = no, title = s.Title, hint = s.Hint, min = s.Min, max = s.Max, uploaded = uploaded, mine = mine };
 }
 
 /// <summary>2026-11-16: the site assessor's corrected answer to a Basic Information field the agency found Not valid.</summary>

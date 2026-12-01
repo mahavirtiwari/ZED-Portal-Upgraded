@@ -120,7 +120,8 @@ describe('Clear data sections (store and app)', () => {
     expect(by['open-meeting']).toMatchObject({ title: 'Opening Meeting & site photos', detail: '2 records · 1 photo · 1 KB', unsent: true });
     expect(by['training-on-zed']).toMatchObject({ detail: '1 record · 1 photo · 3 KB', unsent: true });
     expect(by['diagnostic-study']).toMatchObject({ title: 'Baseline Diagnostic Study', detail: '2 parameters · 1 photo · 3 KB', unsent: true });
-    expect(by['handholding-action-plan']).toMatchObject({ detail: '2 parameters · 1 photo · 1 KB', unsent: false, note: 'Sent: only the photos kept on the phone are removed.' });
+    // 2026-12-01: a sent section shows only what clearing removes (its photos); its answers stay as the server has them.
+    expect(by['handholding-action-plan']).toMatchObject({ detail: '1 photo · 1 KB', unsent: false, note: 'Sent: only the photos kept on the phone are removed.' });
     expect(by['basic-info']).toMatchObject({ title: 'Basic Information', detail: '1 record', unsent: true });
   });
 

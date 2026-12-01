@@ -257,12 +257,14 @@ export function caseSections(c: CaseData): ClearSection[] {
     ['record', 'records'],
     !!c.openMeeting || !!c.meetingDraft || jobOf(j => j.kind === 'openMeeting'),
   );
-  add(SITE_TOUR, 'Site tour photographs', 'image', photosIn(c.siteTour), 0, ['', ''], c.siteTour.length > 0 && !d.isSiteTourSubmitted);
+  add(SITE_TOUR, 'Site tour photographs', 'image', photosIn(c.siteTour), 0, ['', ''], c.siteTour.length > 0 && !d.isSiteTourSubmitted, siteTourNote(d));
   if (c.selfie) add(SELFIE, 'Selfie on site', 'camera', photosIn(c.selfie), c.selfie.selfieImage?.photo ? 0 : 1, ['record', 'records'], true, undefined, ['selfie', 'selfies']);
+  // 2026-12-01 (the user: "It is not being cleared"): a sent section's answers stay on the phone as the server has them, so once
+  // its photos are cleared nothing is left to clear: it is listed only while the phone holds photos of it.
   const training = ([id, key, title, handholding]: (typeof TRAININGS)[number]) => {
     const info = d[key] as ZedTrainingInfo | null | undefined;
     if (!info) return;
-    add(id, title, 'users', photosIn(info), 1, ['record', 'records'], !sent(info) || jobOf(trainingJob(handholding)), sent(info) ? 'Sent: only the photos kept on the phone are removed.' : undefined);
+    add(id, title, 'users', photosIn(info), sent(info) ? 0 : 1, ['record', 'records'], !sent(info) || jobOf(trainingJob(handholding)), sent(info) ? 'Sent: only the photos kept on the phone are removed.' : undefined);
   };
   const module = ([id, key, title, icon]: (typeof MODULES)[number]) => {
     const data = d[key] as BaseParametersData | null | undefined;
@@ -272,7 +274,7 @@ export function caseSections(c: CaseData): ClearSection[] {
       moduleTitle(d, id, title),
       icon,
       photosIn(data),
-      (data.parameters ?? []).filter(Boolean).length,
+      sent(data) ? 0 : (data.parameters ?? []).filter(Boolean).length,
       ['parameter', 'parameters'],
       !sent(data),
       sent(data) ? 'Sent: only the photos kept on the phone are removed.' : undefined,
@@ -366,6 +368,15 @@ export function planClear(c: CaseData, ids: string[]): ClearPlan {
   if (want.has(SITE_TOUR)) {
     plan.evidenceTypes.push(EVIDENCE_SITE_TOUR);
     plan.photos.push(...photosIn(c.siteTour));
+    // 2026-12-01 (the user: "not able to take new pictures. It is showing completed and inside screen is not opening"): a site
+    // tour already sent stayed "Completed" and closed for good after its photos were cleared. Unless the milestone is closed
+    // (closing meeting / final submission), it opens again to be taken anew; synced, it replaces the photos sent before.
+    if (canRetakeSiteTour(d)) {
+      steps.push(x => {
+        x.isSiteTourSubmitted = false;
+        x.siteTourRedo = true;
+      });
+    }
   }
   if (want.has(SELFIE) && c.selfie) {
     plan.selfie = true;
@@ -423,6 +434,16 @@ export function planClear(c: CaseData, ids: string[]): ClearPlan {
   return plan;
 }
 
+/** A sent site tour can be taken again until the milestone is closed (the closing meeting or the final submission is in). */
+export const canRetakeSiteTour = (d: AssessmentDetails) => !!d.isSiteTourSubmitted && !d.isCloseMeetingSubmitted;
+
+const siteTourNote = (d: AssessmentDetails) =>
+  canRetakeSiteTour(d)
+    ? 'Sent: the Site Tour opens again. The photos you take replace the ones you sent once synced.'
+    : d.isSiteTourSubmitted
+      ? 'Sent: only the photos kept on the phone are removed.'
+      : undefined;
+
 /** The photos the case uses (they stay in the photo table after a clear). */
 export const photosInUse = (c: CaseData) => new Set(photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie, c.meetingDraft, c.siteTour, c.added).map(p => p.photoId));
 
@@ -446,6 +467,7 @@ export function carryOverLocalWork(before: AssessmentDetails, fresh: AssessmentD
   if (before.attendanceData?.attendanceList?.length) fresh.attendanceData = before.attendanceData;
   if (before.openMeetingParticipants?.length) fresh.openMeetingParticipants = before.openMeetingParticipants;
   if (before.technologyUpgradationStatus === Status.SUBMITTED) fresh.technologyUpgradationStatus = before.technologyUpgradationStatus;
+  if (before.siteTourRedo) fresh.siteTourRedo = true;
   for (const k of ['isOpenMeetingSubmitted', 'isSelfieSubmitted', 'isSiteTourSubmitted', 'isCloseMeetingSubmitted', 'isBasicInfoSubmitted'] as const) fresh[k] = !!fresh[k] || !!before[k];
   delete (fresh as Reloadable).reloadAllocation;
 }

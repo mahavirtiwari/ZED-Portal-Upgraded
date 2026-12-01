@@ -522,6 +522,13 @@ public sealed class SubmitSiteTourRequest
 
     /// <summary>2026-11-28: the whole site tour the phone is submitting, as the site assessor app's (<see cref="SiteTourPhotoRef"/>).</summary>
     public List<SiteTourPhotoRef>? siteTour { get; set; }
+
+    /// <summary>
+    /// 2026-12-01: the consultant cleared its site tour that was already sent and took it again (Clear data): its earlier site
+    /// tour photos of the milestone that are not in <see cref="siteTour"/> are replaced (kept as SiteTourReplaced) once the
+    /// tour passes the checks. Needs <see cref="siteTour"/>; sent with every chunk.
+    /// </summary>
+    public bool? replaceOwn { get; set; }
 }
 
 public sealed class SubmitAssessmentRequest
