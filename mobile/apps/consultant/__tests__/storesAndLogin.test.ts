@@ -2,15 +2,19 @@ import { AssessorStore, PREFS } from '../src/db/stores';
 import { login, MILESTONES_MISMATCH, normalizeLoginInput } from '../src/flows/login';
 import {
   addEntry,
-  attendanceLog,
+  attendanceDays,
+  formatMinutes,
   gsonDate,
   isAttendanceDoneToday,
   isLoggedInToday,
   isLoggedOutToday,
   newAttendance,
+  nextPunch,
+  openPairToday,
+  pairMinutes,
   parseGsonDate,
   timeOf,
-  totalHours,
+  todayPairs,
 } from '../src/attendance';
 import { base64Decode } from '../src/util/base64';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -118,27 +122,50 @@ describe('Login (LoginActivity)', () => {
   });
 });
 
-describe('Attendance (AttendanceData of this app: one punch in and one punch out per day)', () => {
-  it('punch rules, today checks and the record', () => {
+describe('Attendance (several punch pairs a day, 03b / 03d)', () => {
+  it('punch rules, today checks, pairs and the day totals', () => {
     const data = { attendanceList: [] as ReturnType<typeof newAttendance>[] };
     const yesterday = new Date(Date.now() - 86_400_000);
     yesterday.setHours(9, 0, 0, 0);
+    // Yesterday's pair was never closed: it stays open on its day and does not block today.
     expect(addEntry(data, newAttendance(null, null, 'LOGIN', yesterday))).toBeNull();
     expect(isLoggedInToday(data)).toBe(false);
-    const morning = new Date();
-    morning.setHours(0, 30, 0, 0);
-    expect(addEntry(data, newAttendance(null, 'Visit', 'LOGIN', morning))).toBeNull();
-    expect(addEntry(data, newAttendance(null, null, 'LOGIN', morning))).toBe("Today's login already captured");
+    expect(nextPunch(data)).toBe('LOGIN');
+    expect(addEntry(data, newAttendance(null, null, 'LOGOUT', new Date()))).toBe("You haven't punched in since last punch out");
+    const at = (h: number, m: number) => {
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      return d;
+    };
+    expect(addEntry(data, newAttendance(null, 'Visit', 'LOGIN', at(0, 30)))).toBeNull();
+    expect(addEntry(data, newAttendance(null, null, 'LOGIN', at(0, 31)))).toBe("You haven't punched out since last punch in");
     expect(isLoggedInToday(data)).toBe(true);
     expect(isAttendanceDoneToday(data)).toBe(false);
-    const later = new Date(morning.getTime() + 3 * 3_600_000);
-    expect(addEntry(data, newAttendance(null, null, 'LOGOUT', later))).toBeNull();
-    expect(addEntry(data, newAttendance(null, null, 'LOGOUT', later))).toBe("Today's logout already captured");
+    expect(nextPunch(data)).toBe('LOGOUT');
+    expect(addEntry(data, newAttendance(null, null, 'LOGOUT', at(3, 30)))).toBeNull();
     expect(isLoggedOutToday(data)).toBe(true);
     expect(isAttendanceDoneToday(data)).toBe(true);
-    const log = attendanceLog(data.attendanceList);
-    expect(log).toHaveLength(2);
-    expect(totalHours(log[1]!)).toBe('3 hrs');
+    // A second pair the same day.
+    expect(addEntry(data, newAttendance(null, null, 'LOGIN', at(3, 45)))).toBeNull();
+    expect(isAttendanceDoneToday(data)).toBe(false);
+    expect(isLoggedOutToday(data)).toBe(false);
+    expect(openPairToday(data)?.inAt).toBe(at(3, 45).getTime());
+    expect(addEntry(data, newAttendance(null, null, 'LOGOUT', at(5, 23)))).toBeNull();
+    const pairs = todayPairs(data);
+    expect(pairs).toHaveLength(2);
+    expect(pairs.map(p => formatMinutes(pairMinutes(p)))).toEqual(['3h 0m', '1h 38m']);
+    // A third, still open.
+    expect(addEntry(data, newAttendance(null, null, 'LOGIN', at(5, 40)))).toBeNull();
+    const days = attendanceDays(data.attendanceList);
+    expect(days).toHaveLength(2);
+    expect(days[0]!.ongoing).toBe(true);
+    expect(days[0]!.minutes).toBe(0);
+    expect(days[1]!.pairs).toHaveLength(3);
+    expect(days[1]!.minutes).toBe(278);
+    expect(formatMinutes(days[1]!.minutes)).toBe('4h 38m');
+    expect(days[1]!.ongoing).toBe(true);
+    expect(days[1]!.firstIn).toBe(at(0, 30).getTime());
+    expect(days[1]!.lastOut).toBe(at(5, 23).getTime());
     expect(data.attendanceList[1]!.comments).toBe('Visit');
   });
 });

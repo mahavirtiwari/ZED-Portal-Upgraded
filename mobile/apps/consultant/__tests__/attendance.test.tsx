@@ -1,0 +1,192 @@
+import React from 'react';
+import { Alert } from 'react-native';
+import ReactTestRenderer, { act } from 'react-test-renderer';
+import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
+import { SCREENS } from '../App';
+import { SaAppProvider } from '../src/app/context';
+import type { SaApp } from '../src/app/SaApp';
+import { newAttendance } from '../src/attendance';
+import { FakeServer, makeApp } from './helpers/harness';
+import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
+
+jest.setTimeout(60000);
+
+type R = ReactTestRenderer.ReactTestRenderer;
+const mounted: R[] = [];
+
+function render(app: SaApp, name = 'AssessmentOptions') {
+  let r!: R;
+  act(() => {
+    r = ReactTestRenderer.create(
+      <UiHost>
+        <SaAppProvider app={app}>
+          <StackNavigator screens={SCREENS} initial={{ name }} />
+        </SaAppProvider>
+      </UiHost>,
+    );
+  });
+  mounted.push(r);
+  return r;
+}
+
+const byTestId = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && typeof n.type === 'string');
+const handler = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && typeof n.props.onPress === 'function')[0]!;
+const textOf = (r: R, id: string) => {
+  const n = r.root.findAll(x => x.props.testID === id && (x.type as unknown) === 'Text')[0]!;
+  return Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '');
+};
+const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
+
+const at = (h: number, m: number) => {
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+};
+
+async function appWith(entries: ReturnType<typeof newAttendance>[] = []) {
+  const server = new FakeServer();
+  const { app } = await makeApp(server);
+  // The SA date has come (yesterday), so the attendance is not locked.
+  await app.saveDetails(loginAnswer({ isOpenMeetingSubmitted: true }), SA_ID, ZED_ID);
+  app.details!.companyProfile = { ...(app.details!.companyProfile ?? {}), saDate: new Date(Date.now() - 86_400_000).toISOString() } as never;
+  app.details!.attendanceData!.attendanceList.push(...entries);
+  return { app, server };
+}
+
+/** Opens Attendance from the milestone's section list. */
+async function openAttendance(app: SaApp) {
+  const r = render(app);
+  await act(async () => undefined);
+  if (byTestId(r, 'attendance').length === 0) await act(async () => handler(r, 'option-attendance').props.onPress());
+  await act(async () => undefined);
+  expect(byTestId(r, 'attendance')).toHaveLength(1);
+  return r;
+}
+
+describe('Attendance (03a-03f): punch pairs, a selfie for every punch, the day log', () => {
+  let alert: jest.SpyInstance;
+  beforeEach(() => {
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    act(() => mounted.splice(0).forEach(r => r.unmount()));
+    jest.restoreAllMocks();
+  });
+
+  it('empty day: punch in opens the popup; submit is disabled without the selfie; with it the punch is sent', async () => {
+    const { app, server } = await appWith();
+    const r = await openAttendance(app);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining(['Today is a scheduled activity day', 'No selfie yet — captured at punch-in', 'Working hours: --h --m', 'No punch pairs yet', 'No attendance recorded yet', 'Multiple punches allowed']),
+    );
+    expect(textOf(r, 'punch-in-value')).toBe('Tap to start');
+    expect(textOf(r, 'punch-out-value')).toBe('--:-- --');
+
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['ATTENDANCE', 'Punch in', 'Starting punch pair 1 of today.', 'Selfie required', 'A geo-tagged selfie must be captured for every punch.', 'Capture selfie', 'Punch in & submit']));
+    // The position is found by the phone when the popup opens.
+    expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
+
+    // Without the selfie: the button looks disabled and nothing is sent.
+    const submitBefore = byTestId(r, 'punch-done')[0]!;
+    expect(JSON.stringify(submitBefore.props.style)).toContain('#F1F3F6');
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    expect(texts(r)).toContain('Please capture selfie');
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+
+    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    await act(async () => handler(r, 'attendance-selfie').props.onPress());
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
+    expect(JSON.stringify(byTestId(r, 'punch-done')[0]!.props.style)).not.toContain('#F1F3F6');
+
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const sent = server.last('SubmitAttendance');
+    expect(sent?.fields?.attendanceType).toBe('LOGIN');
+    expect(sent?.files).toHaveLength(1);
+    expect(app.details!.attendanceData!.attendanceList).toHaveLength(1);
+    expect(alert).toHaveBeenCalledWith('Alert', 'Data submitted successfully', expect.anything(), expect.anything());
+  });
+
+  it('second pair of the day: punch out closes pair 2; today\'s pairs, working hours and the milestone log', async () => {
+    const yesterday = (h: number, m: number) => new Date(at(h, m).getTime() - 86_400_000);
+    const { app, server } = await appWith([
+      { ...newAttendance(null, null, 'LOGIN', yesterday(9, 5)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGOUT', yesterday(17, 42)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGIN', at(0, 18)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGOUT', at(4, 2)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGIN', at(5, 5)), isSubmitted: true },
+    ]);
+    const r = await openAttendance(app);
+    expect(textOf(r, 'punch-in-value')).toBe('12:18 AM · recorded');
+    expect(textOf(r, 'punch-out-value')).toBe('Tap to close pair 2');
+    expect(texts(r)).toContain("TODAY'S PUNCH PAIRS · 2");
+    expect(textOf(r, 'pair-1-hours')).toBe('3h 44m');
+    expect(textOf(r, 'pair-2-hours')).toBe('Ongoing');
+    expect(textOf(r, 'working-hours')).toBe('Working hours today: 3h 44m + ongoing');
+    expect(texts(r)).toContain('MILESTONE ATTENDANCE LOG — 2 DAYS');
+    expect(textOf(r, 'log-0-hours')).toBe('8h 37m');
+    expect(textOf(r, 'log-0-status')).toBe('PRESENT');
+    expect(textOf(r, 'log-1-status')).toBe('IN PROGRESS');
+    expect(textOf(r, 'days-attended')).toBe('1 / 2');
+    expect(textOf(r, 'days-summary')).toBe('1 complete · 1 in progress · Total 12h 21m');
+    expect(texts(r)).toContain('50% attendance completed · Day 2 in progress');
+
+    // The day log of today.
+    await act(async () => handler(r, 'view-day-log').props.onPress());
+    expect(byTestId(r, 'day-log-sheet')).toHaveLength(1);
+    expect(textOf(r, 'day-log-sub')).toBe('2 punch pairs recorded · 1 ongoing');
+    expect(textOf(r, 'day-log-total')).toBe('3h 44m');
+    expect(textOf(r, 'day-log-day-total')).toBe('3h 44m + ongoing');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Punch pair 1', 'Punch pair 2', 'Closed', 'Ongoing', 'In 12:18 AM', 'Out 04:02 AM', 'Out —']));
+    await act(async () => handler(r, 'day-log-close').props.onPress());
+    expect(byTestId(r, 'day-log-sheet')).toHaveLength(0);
+
+    // Punch out: its own popup and selfie.
+    await act(async () => handler(r, 'punch-out').props.onPress());
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Punch out', 'Closing punch pair 2 of today.', 'Punch out & submit']));
+    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam2.jpg', tempPath: '/cache/cam2.jpg' } as never);
+    await act(async () => handler(r, 'attendance-selfie').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGOUT');
+    const list = app.details!.attendanceData!.attendanceList;
+    expect(list).toHaveLength(6);
+    expect(list[5]!.attendanceType).toBe('LOGOUT');
+  });
+
+  it('cancel drops the popup without a punch; a third pair can be started after closing two', async () => {
+    const { app, server } = await appWith([
+      { ...newAttendance(null, null, 'LOGIN', at(0, 10)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGOUT', at(1, 0)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGIN', at(1, 10)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGOUT', at(2, 0)), isSubmitted: true },
+    ]);
+    const r = await openAttendance(app);
+    expect(textOf(r, 'punch-in-value')).toBe('Tap to start pair 3');
+    expect(textOf(r, 'punch-out-value')).toBe('02:00 AM · recorded');
+    expect(textOf(r, 'working-hours')).toBe('Working hours today: 1h 40m');
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    expect(textOf(r, 'punch-sub')).toBe('Starting punch pair 3 of today.');
+    await act(async () => handler(r, 'punch-cancel').props.onPress());
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+  });
+
+  it('before the scheduled date the attendance is locked (11f)', async () => {
+    const { app } = await appWith();
+    app.details!.companyProfile = { ...(app.details!.companyProfile ?? {}), saDate: new Date(Date.now() + 5 * 86_400_000).toISOString() } as never;
+    // The milestone does not push it before the date; open it directly.
+    const r = render(app, 'Attendance');
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['No milestone activity today', 'Attendance actions are locked.', 'Not available — locked']));
+    expect(byTestId(r, 'punch-in')).toHaveLength(0);
+    expect(textOf(r, 'punch-in-value')).toBe('--:-- --');
+  });
+});

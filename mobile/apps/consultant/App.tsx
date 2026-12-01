@@ -7,7 +7,7 @@ import { SaAppProvider, useSa } from './src/app/context';
 import { SaApp } from './src/app/SaApp';
 import { registerHandlers, syncNow } from './src/sync/queue';
 import { AlertScreen, AllocationScreen } from './src/screens/AllocationScreens';
-import { AttendanceLogScreen, AttendanceScreen, PunchInScreen } from './src/screens/AttendanceScreens';
+import { AttendanceScreen } from './src/screens/AttendanceScreens';
 import { BasicInfoSectionScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
 import { CaseDetailScreen } from './src/screens/CaseDetailScreen';
 import { NewSitePhotoScreen, SiteTourScreen } from './src/screens/EvidenceScreens';
@@ -72,8 +72,6 @@ export const SCREENS: ScreenMap = {
   FinalComments: withAssessment(FinalCommentsScreen),
   SubmitParameters: withAssessment(SubmitParametersScreen),
   Attendance: withAssessment(AttendanceScreen),
-  PunchIn: withAssessment(PunchInScreen),
-  AttendanceLog: withAssessment(AttendanceLogScreen),
 };
 
 /** Retry of queued sends whose back-off has passed, while the app is open. */

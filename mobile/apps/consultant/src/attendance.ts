@@ -45,50 +45,106 @@ export function newAttendance(selfie: Attendance['selfie'], comments: string | n
 
 const isToday = (a: Attendance) => day(timeOf(a)) === today();
 
-/** AttendanceData.getLoginEntryToday / getLogoutEntryToday */
+// ------------------------------------------------------------------ punch pairs (03b / 03d: several pairs a day)
+
+/** One punch in and its punch out (null while the pair is open). A punch out without a punch in has no in time. */
+export type PunchPair = { inAt: number | null; outAt: number | null; inEntry: Attendance | null; outEntry: Attendance | null };
+
+/** One day of the record: its pairs in order and the hours of the closed ones. */
+export type AttendanceDay = {
+  /** Midnight of the day (local). */
+  date: number;
+  pairs: PunchPair[];
+  /** Minutes of the closed pairs. */
+  minutes: number;
+  /** A pair of the day is still open. */
+  ongoing: boolean;
+  firstIn: number | null;
+  lastOut: number | null;
+  /** Every entry of the day is on the server. */
+  synced: boolean;
+};
+
+const sorted = (list: Attendance[]) => [...list].sort((a, b) => timeOf(a) - timeOf(b));
+
+/** The minutes of a closed pair. */
+export const pairMinutes = (p: PunchPair) => (p.inAt != null && p.outAt != null ? Math.max(0, Math.floor((p.outAt - p.inAt) / 60000)) : 0);
+
+/** "3h 44m" */
+export const formatMinutes = (minutes: number) => `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+
+/** The pairs of one day's entries: a punch in opens a pair, a punch out closes the day's open pair. */
+export function pairsOf(entries: Attendance[]): PunchPair[] {
+  const pairs: PunchPair[] = [];
+  for (const a of sorted(entries)) {
+    const t = timeOf(a);
+    const open = pairs.length > 0 && pairs[pairs.length - 1]!.outAt == null && pairs[pairs.length - 1]!.inAt != null ? pairs[pairs.length - 1]! : null;
+    if (a.attendanceType === 'LOGIN') pairs.push({ inAt: t, outAt: null, inEntry: a, outEntry: null });
+    else if (open) {
+      open.outAt = t;
+      open.outEntry = a;
+    } else pairs.push({ inAt: null, outAt: t, inEntry: null, outEntry: a });
+  }
+  return pairs;
+}
+
+/** The record by day, oldest first (pairs never run past midnight: a day's open pair stays open). */
+export function attendanceDays(list: Attendance[]): AttendanceDay[] {
+  const byDay = new Map<string, Attendance[]>();
+  for (const a of sorted(list)) {
+    const k = day(timeOf(a));
+    byDay.set(k, [...(byDay.get(k) ?? []), a]);
+  }
+  return [...byDay.values()].map(entries => {
+    const pairs = pairsOf(entries);
+    const d = new Date(timeOf(entries[0]!));
+    const ins = pairs.map(p => p.inAt).filter((t): t is number => t != null);
+    const outs = pairs.map(p => p.outAt).filter((t): t is number => t != null);
+    return {
+      date: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
+      pairs,
+      minutes: pairs.reduce((m, p) => m + pairMinutes(p), 0),
+      ongoing: pairs.some(p => p.inAt != null && p.outAt == null),
+      firstIn: ins.length ? ins[0]! : null,
+      lastOut: outs.length ? outs[outs.length - 1]! : null,
+      synced: entries.every(a => a.isSubmitted),
+    };
+  });
+}
+
+/** Today's pairs. */
+export const todayPairs = (d: AttendanceData | null | undefined): PunchPair[] => pairsOf(d?.attendanceList.filter(isToday) ?? []);
+
+/** Today's open pair (punched in, not yet out). */
+export const openPairToday = (d: AttendanceData | null | undefined): PunchPair | null => {
+  const pairs = todayPairs(d);
+  const last = pairs[pairs.length - 1];
+  return last && last.inAt != null && last.outAt == null ? last : null;
+};
+
+/** The first punch in of today (AttendanceData.getLoginEntryToday). */
 export const loginEntryToday = (d: AttendanceData | null | undefined) => d?.attendanceList.find(a => isToday(a) && a.attendanceType === 'LOGIN') ?? null;
-export const logoutEntryToday = (d: AttendanceData | null | undefined) => d?.attendanceList.find(a => isToday(a) && a.attendanceType === 'LOGOUT') ?? null;
 
+/** Punched in today (once is enough: the sections stay unlocked for the day). */
 export const isLoggedInToday = (d: AttendanceData | null | undefined) => loginEntryToday(d) != null;
-export const isLoggedOutToday = (d: AttendanceData | null | undefined) => logoutEntryToday(d) != null;
-/** isAttendanceDoneToday: punched in and out today. */
-export const isAttendanceDoneToday = (d: AttendanceData | null | undefined) => isLoggedInToday(d) && isLoggedOutToday(d);
+/** Today's last punch closed its pair. */
+export const isLoggedOutToday = (d: AttendanceData | null | undefined) => {
+  const pairs = todayPairs(d);
+  return pairs.length > 0 && pairs[pairs.length - 1]!.outAt != null;
+};
+/** isAttendanceDoneToday: punched in today and no pair left open. */
+export const isAttendanceDoneToday = (d: AttendanceData | null | undefined) => isLoggedInToday(d) && openPairToday(d) == null;
 
-/** AttendanceData.addEntry: null when added, else the reason. */
+/** The next punch: out when today's pair is open, else in. */
+export const nextPunch = (d: AttendanceData | null | undefined): AttendanceType => (openPairToday(d) ? 'LOGOUT' : 'LOGIN');
+
+/** AttendanceData.addEntry: null when added, else the reason. Several pairs a day; a punch out closes today's open pair. */
 export function addEntry(d: AttendanceData, a: Attendance): string | null {
-  if (a.attendanceType === 'LOGIN' && isLoggedInToday(d)) return "Today's login already captured";
-  if (a.attendanceType === 'LOGOUT' && isLoggedOutToday(d)) return "Today's logout already captured";
+  const open = openPairToday(d) != null;
+  if (a.attendanceType === 'LOGIN' && open) return "You haven't punched out since last punch in";
+  if (a.attendanceType === 'LOGOUT' && !open) return "You haven't punched in since last punch out";
   d.attendanceList.push(a);
   return null;
 }
 
 export const anyPendingData = (d: AttendanceData) => d.attendanceList.some(a => !a.isSubmitted);
-
-/** AttendanceLogFragment.AttendanceAdapter: one row per date. */
-export type AttendanceLogRow = { date: number; loginDate: number | null; logoutDate: number | null; status: string };
-
-export function attendanceLog(list: Attendance[]): AttendanceLogRow[] {
-  const log: AttendanceLogRow[] = [];
-  for (const item of list) {
-    const t = timeOf(item);
-    const row = log.find(r => formatDay(r.date) === formatDay(t));
-    if (!row) {
-      log.push({
-        date: t,
-        loginDate: item.attendanceType === 'LOGIN' ? t : null,
-        logoutDate: item.attendanceType === 'LOGOUT' ? t : null,
-        status: item.isSubmitted ? 'Synced' : 'Pending',
-      });
-    } else if (item.attendanceType === 'LOGIN') {
-      row.loginDate = t;
-    } else {
-      row.logoutDate = t;
-    }
-  }
-  return log;
-}
-
-export function totalHours(r: AttendanceLogRow): string {
-  if (r.logoutDate == null || r.loginDate == null) return '';
-  return `${Math.trunc((r.logoutDate - r.loginDate) / 1000 / 3600)} hrs`;
-}
