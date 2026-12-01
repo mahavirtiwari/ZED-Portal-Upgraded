@@ -409,11 +409,11 @@ describe('MilestoneDetailsPage', () => {
     }));
     expect(el.textContent).toContain('Existing Level of Certification');
     expect(el.textContent).toContain('BDSR From: May 1, 2025');
-    expect(el.textContent).toContain('Milestone 1 Co-consultant Name & ID');
+    expect(el.querySelectorAll('[data-milestone-card]')[0].textContent).toContain('Co-consultant (ID - name)');
     expect(el.textContent).toContain('ZEDCC1019 - Co One');
     expect(el.textContent).toContain('PR 1 From: June 1, 2025');
-    expect(el.textContent).not.toContain('Milestone 2 Co-consultant');
-    expect(el.textContent).not.toContain('Milestone 3 Date');
+    expect(el.querySelectorAll('[data-milestone-card]')[1].textContent).not.toContain('Co-consultant');
+    expect(el.querySelectorAll('[data-milestone-card]').length).toBe(2);
     expect(el.textContent).toContain('Location-ZED Certification');
     const maps = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[target=_blank]')).map((a) => a.getAttribute('href'));
     expect(maps).toEqual(['https://www.google.com/maps?q=28.5,77.1', 'https://www.google.com/maps?q=28.6,77.2']);
@@ -425,9 +425,38 @@ describe('MilestoneDetailsPage', () => {
     expect(el.textContent).toContain('Occupational (Workplace) Safety');
     expect(el.textContent).toContain('Financial Performance (Previous Financial Year)');
     expect(el.textContent).toContain('Electrical');
-    const value = (label: string) => el.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)?.value;
+    // 2026-12-01: one table per section, a column per milestone (no read-only input boxes).
+    const value = (label: string) => el.querySelector<HTMLElement>(`td[aria-label="${label}"]`)?.textContent?.trim();
     expect(value('No. of accidents (incl. fatalities & disabilities caused, if any)')).toBe('2');
     expect(value('Turnover')).toBe('10 Cr');
+    expect(value('No. of near misses')).toBe('—');
+    expect(Array.from(el.querySelectorAll('.info-table')[0].querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Item', 'Milestone 1']);
+  });
+
+  it('lays the tabs out as an even bar and keeps Observations out of it', async () => {
+    await open(details());
+    const bar = el.querySelector('.ms-tabs')!;
+    expect(bar.classList).toContain('uv-tabs');
+    expect(bar.querySelectorAll('.nav-link').length).toBe(10);
+    expect(bar.querySelector('zed-qo-button')).toBeNull();
+    expect(el.querySelector('.tab-content')!.classList).toContain('uv-main');
+  });
+
+  it('shows the consultancy plan as a table with a column per milestone', async () => {
+    await open(details({
+      sections: [{ SectionCode: '1', SectionName: 'Quality', SectionsOrder: '1' }],
+      allotments: [
+        { SectionCode: '1', NcCount: 2, AllotedAssessorName: 'Lead', AssessorRank: 'Lead consultant' },
+        { SectionCode: '1', NcCount: 1, AllotedAssessorName: 'Co', AssessorRank: 'Co consultant' },
+      ],
+    }));
+    await tab('Consultancy Plan');
+    const table = el.querySelector('.plan-table')!;
+    expect(Array.from(table.querySelectorAll('thead th')).map((h) => h.textContent!.trim())).toEqual(['Parameter', 'Milestone 1', 'Milestone 2']);
+    const cells = Array.from(table.querySelectorAll('tbody td'));
+    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual(['Parameter', 'Milestone 1', 'Milestone 2']);
+    expect(cells[1].textContent).toContain('Co');
+    expect(cells[2].textContent).toContain('Lead consultant');
   });
 
   it('edits the remarks of a meeting the server marks editable', async () => {

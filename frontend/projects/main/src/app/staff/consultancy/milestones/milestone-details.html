@@ -1,11 +1,19 @@
 <!-- Content of ZEDCS_CONSULTANCY Frontend/Assessment/SaDetails.cshtml, laid out with the V4 blocks. -->
-<!-- 2026-11-14 (approved frame A): the shared header and the key facts strip; the tabs as pills below. -->
+<!-- 2026-11-14 (approved frame A): the shared header and the key facts strip. -->
 <!-- 2026-11-17 (approved staff redesign): "Home > Milestone n > ZED ID" crumbs and the light head buttons. -->
 <!-- 2026-11-19 ("All page wording"): every wording through the t pipe (Admin → Texts → Page wording, staff.milestoneDetails.*). -->
+<!-- 2026-12-01 (the user: "View details - Overview, Plan, Attendance, Opening Meeting, etc. are not aligned"): the look of the
+     desktop and site review pages (white tab bar, white cards with a head, facts grids, teal table heads); the tabs an even grid
+     (one row on a wide screen, five per row on a tablet, two on a phone) and the Observations button beside Back and Refresh. -->
 <zed-page-head [crumbs]="headCrumbs()" [title]="headTitle()">
+  @if (qo.shown()) {
+    <!-- 2026-11-22 (the product owner): the observations as the History-style side panel. -->
+    <zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" />
+  }
   <button type="button" class="btn btn-primary" (click)="goBack()">{{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary" (click)="refresh()">{{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
 </zed-page-head>
+<zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="data()?.zedId ?? zedId()" [certification]="data()?.certification ?? certification()" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
 @if (milestoneRow(1); as m1) {
   <zed-unit-facts [msme]="m1" [udyam]="t(m1, 'UdyogAadharNo')"
                   [extra]="[{ label: ('Desired level' | t: 'staff.milestoneDetails.facts.levelLabel'), value: levelName(t(m1, 'Certification') || certification()) }, { label: ('Current milestone' | t: 'staff.milestoneDetails.facts.milestoneLabel'), value: milestone() ? ('{n} of 3' | t: 'staff.milestoneDetails.facts.milestoneValue' : { n: milestone() }) : '' }]" />
@@ -40,104 +48,123 @@
       <span class="d-block" style="white-space: pre-line">{{ sb.remarks }}</span>
     </div>
   }
-  <div class="zed-tabs cd-v2">
-    <div class="tab-title">
-      <div class="numberCircle">{{ tab() }}</div>
-      <h4>{{ tabs[tab()] }}</h4>
-    </div>
-    <ul class="nav nav-tabs" role="tablist">
+  <div class="zed-tabs">
+    <ul class="nav nav-tabs uv-tabs ms-tabs" role="tablist">
       @for (id of tabIds; track id) {
         <li class="nav-item" role="presentation">
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabs[id] }}</button>
         </li>
       }
-      @if (qo.shown()) {
-        <!-- 2026-11-22 (the product owner): the observations as the History-style side panel. -->
-        <li class="nav-item ms-auto" role="presentation"><zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" /></li>
-      }
     </ul>
 
-    <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="d.zedId" [certification]="d.certification" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
     <!-- 2026-11-17 (approved): the submission checklists ticked with this assessment's submissions. -->
-    <zed-checklist-records [zedId]="d.zedId" [certification]="d.certification" />
-    <div class="tab-content">
+    <zed-checklist-records class="uv-records" [zedId]="d.zedId" [certification]="d.certification" />
+    <div class="tab-content uv-main">
       <!-- ================================================= overview -->
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <div class="table-responsive">
-            <table class="table table-zed details">
-              <tbody>
-                @if (milestoneRow(1); as m1) {
-                  <tr><th class="w-40">{{ 'ZEDID' | t: 'staff.milestoneDetails.overview.zedIdLabel' }}</th><td>{{ t(m1, 'ZedId') || d.zedId }}</td></tr>
-                  <tr><th class="w-40">{{ 'Unit Name' | t: 'staff.milestoneDetails.overview.unitLabel' }}</th><td>{{ t(m1, 'PUnitName') }}</td></tr>
-                  <tr><th>{{ 'Udyam Registration Number' | t: 'staff.milestoneDetails.overview.udyamLabel' }}</th><td>{{ t(m1, 'UdyogAadharNo') }}</td></tr>
-                  <tr><th>{{ 'Unit Address' | t: 'staff.milestoneDetails.overview.addressLabel' }}</th><td>{{ t(m1, 'PlantAddress') }}</td></tr>
-                  <tr><th>{{ 'Existing Level of Certification' | t: 'staff.milestoneDetails.overview.existingLevelLabel' }}</th><td>{{ t(m1, 'LastestCertification') }}</td></tr>
-                  <tr><th>{{ 'Desired Level of Certification' | t: 'staff.milestoneDetails.overview.desiredLevelLabel' }}</th><td>{{ t(m1, 'Certification') || d.certification }}</td></tr>
-                }
-                @for (m of milestoneRows(); track $index; let i = $index) {
-                  <tr>
-                    <th>{{ 'Milestone {n} Date' | t: 'staff.milestoneDetails.overview.milestoneDateLabel' : { n: i + 1 } }}</th>
-                    <td>
-                      @switch (i) {
-                        @case (0) {
-                          <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover. -->
-                          <span class="abbr-help" [title]="'Baseline Diagnostic Study Report' | t: 'staff.milestoneDetails.overview.bdsrTitle'">{{ 'BDSR From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.bdsrDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span><br />
-                          <span class="abbr-help" [title]="'Handholding Action Plan' | t: 'staff.milestoneDetails.overview.hapTitle'">{{ 'HAP From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.hapDates' : { from: t(m, 'HapFromDate'), to: t(m, 'HapToDate') } }}</span>
-                        }
-                        @case (1) { <span class="abbr-help" [title]="'Progress review 1' | t: 'staff.milestoneDetails.overview.review1Title'">{{ 'PR 1 From: {from} PR 1 To: {to}' | t: 'staff.milestoneDetails.overview.review1Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
-                        @default { <span class="abbr-help" [title]="'Progress review 2' | t: 'staff.milestoneDetails.overview.review2Title'">{{ 'PR 2 From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.review2Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
+          @if (milestoneRow(1); as m1) {
+            <section class="uv-card" aria-labelledby="msUnitTitle">
+              <div class="uv-card-head">
+                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>
+                <h4 id="msUnitTitle">{{ 'Unit' | t: 'staff.milestoneDetails.overview.unitCard.title' }}</h4>
+              </div>
+              <dl class="uv-facts cols-5">
+                <div class="fact"><dt>{{ 'ZEDID' | t: 'staff.milestoneDetails.overview.zedIdLabel' }}</dt><dd>{{ t(m1, 'ZedId') || d.zedId }}</dd></div>
+                <div class="fact"><dt>{{ 'Unit Name' | t: 'staff.milestoneDetails.overview.unitLabel' }}</dt><dd>{{ t(m1, 'PUnitName') || '—' }}</dd></div>
+                <div class="fact"><dt>{{ 'Udyam Registration Number' | t: 'staff.milestoneDetails.overview.udyamLabel' }}</dt><dd>{{ t(m1, 'UdyogAadharNo') || '—' }}</dd></div>
+                <div class="fact"><dt>{{ 'Existing Level of Certification' | t: 'staff.milestoneDetails.overview.existingLevelLabel' }}</dt><dd>{{ t(m1, 'LastestCertification') || '—' }}</dd></div>
+                <div class="fact"><dt>{{ 'Desired Level of Certification' | t: 'staff.milestoneDetails.overview.desiredLevelLabel' }}</dt><dd>{{ t(m1, 'Certification') || d.certification }}</dd></div>
+                <div class="fact wide"><dt>{{ 'Unit Address' | t: 'staff.milestoneDetails.overview.addressLabel' }}</dt><dd>{{ t(m1, 'PlantAddress') || '—' }}</dd></div>
+              </dl>
+            </section>
+          }
+          @for (m of milestoneRows(); track $index; let i = $index) {
+            <section class="uv-card" [attr.aria-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 }" data-milestone-card>
+              <div class="uv-card-head">
+                <span class="ms-num" aria-hidden="true">{{ i + 1 }}</span>
+                <h4>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 } }}</h4>
+                @if (t(m, 'CertificationStatusDate')) { <span class="uv-chip good">{{ 'Completed' | t: 'staff.milestoneDetails.overview.completedChip' }}</span> }
+              </div>
+              <dl class="uv-facts">
+                <div class="fact span-2">
+                  <dt>{{ 'Dates' | t: 'staff.milestoneDetails.overview.card.datesLabel' }}</dt>
+                  <dd>
+                    @switch (i) {
+                      @case (0) {
+                        <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover. -->
+                        <span class="abbr-help d-block" [title]="'Baseline Diagnostic Study Report' | t: 'staff.milestoneDetails.overview.bdsrTitle'">{{ 'BDSR From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.bdsrDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span>
+                        <span class="abbr-help d-block" [title]="'Handholding Action Plan' | t: 'staff.milestoneDetails.overview.hapTitle'">{{ 'HAP From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.hapDates' : { from: t(m, 'HapFromDate'), to: t(m, 'HapToDate') } }}</span>
                       }
-                    </td>
-                  </tr>
-                  <tr><th>{{ 'Milestone {n} Completed on' | t: 'staff.milestoneDetails.overview.completedLabel' : { n: i + 1 } }}</th><td>{{ t(m, 'CertificationStatusDate') }}</td></tr>
-                  <tr><th>{{ 'Milestone {n} CO Name & ID' | t: 'staff.milestoneDetails.overview.coLabel' : { n: i + 1 } }}</th><td>{{ t(m, 'CertificationBodyUserId') }} - {{ t(m, 'AgencyName') }}</td></tr>
-                  <tr><th>{{ 'Milestone {n} Lead Consultant Name & ID' | t: 'staff.milestoneDetails.overview.leadLabel' : { n: i + 1 } }}</th><td>{{ t(m, 'SiteAssessorId') }} - {{ t(m, 'SiteAssessorName') }}</td></tr>
-                  @if (t(m, 'CoAssessorId')) {
-                    <tr><th>{{ 'Milestone {n} Co-consultant Name & ID' | t: 'staff.milestoneDetails.overview.coConsultantLabel' : { n: i + 1 } }}</th><td>{{ t(m, 'CoAssessorId') }} - {{ t(m, 'CoAssessorName') }}</td></tr>
-                  }
-                  @if (t(m, 'TechExpert')) {
-                    <tr><th>{{ 'Milestone {n} Technical Expert Name & ID' | t: 'staff.milestoneDetails.overview.expertLabel' : { n: i + 1 } }}</th><td>{{ t(m, 'TechExpert') }} - {{ t(m, 'TechExpertName') }}</td></tr>
-                  }
+                      @case (1) { <span class="abbr-help" [title]="'Progress review 1' | t: 'staff.milestoneDetails.overview.review1Title'">{{ 'PR 1 From: {from} PR 1 To: {to}' | t: 'staff.milestoneDetails.overview.review1Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
+                      @default { <span class="abbr-help" [title]="'Progress review 2' | t: 'staff.milestoneDetails.overview.review2Title'">{{ 'PR 2 From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.review2Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
+                    }
+                  </dd>
+                </div>
+                <div class="fact"><dt>{{ 'Completed on' | t: 'staff.milestoneDetails.overview.card.completedLabel' }}</dt><dd>{{ t(m, 'CertificationStatusDate') || '—' }}</dd></div>
+                <div class="fact"><dt>{{ 'Consultant Organisation (ID - name)' | t: 'staff.milestoneDetails.overview.card.coLabel' }}</dt><dd>{{ t(m, 'CertificationBodyUserId') }} - {{ t(m, 'AgencyName') }}</dd></div>
+                <div class="fact"><dt>{{ 'Lead consultant (ID - name)' | t: 'staff.milestoneDetails.overview.card.leadLabel' }}</dt><dd>{{ t(m, 'SiteAssessorId') }} - {{ t(m, 'SiteAssessorName') }}</dd></div>
+                @if (t(m, 'CoAssessorId')) {
+                  <div class="fact"><dt>{{ 'Co-consultant (ID - name)' | t: 'staff.milestoneDetails.overview.card.coConsultantLabel' }}</dt><dd>{{ t(m, 'CoAssessorId') }} - {{ t(m, 'CoAssessorName') }}</dd></div>
                 }
-              </tbody>
-            </table>
-          </div>
+                @if (t(m, 'TechExpert')) {
+                  <div class="fact"><dt>{{ 'Technical expert (ID - name)' | t: 'staff.milestoneDetails.overview.card.expertLabel' }}</dt><dd>{{ t(m, 'TechExpert') }} - {{ t(m, 'TechExpertName') }}</dd></div>
+                }
+              </dl>
+            </section>
+          }
 
           <!-- The old page also drew a Google static map above each table; V4 links to the map instead. -->
-          <div class="loc-grid">
-            <div>
-              <p class="sub-heading">{{ 'Location-ZED Certification' | t: 'staff.milestoneDetails.location.zedTitle' }}</p>
-              <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ lat: t(d.zedLocation, 'ZedSaLatitude'), lng: t(d.zedLocation, 'ZedSaLongitude') }" />
+          <section class="uv-card" aria-labelledby="msLocTitle">
+            <div class="uv-card-head">
+              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg></span>
+              <h4 id="msLocTitle">{{ 'Locations' | t: 'staff.milestoneDetails.location.cardTitle' }}</h4>
             </div>
-            @for (loc of d.locations.slice(0, 3); track $index; let i = $index) {
-              <div>
-                <p class="sub-heading">{{ 'Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: i + 1 } }}</p>
-                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ lat: t(loc, 'SaLatitude'), lng: t(loc, 'SaLongitude') }" />
-              </div>
-            } @empty {
-              <div>
-                <p class="sub-heading">{{ 'Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: 1 } }}</p>
-                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ lat: '', lng: '' }" />
-              </div>
-            }
-          </div>
+            <div class="ms-locs">
+              <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-ZED Certification' | t: 'staff.milestoneDetails.location.zedTitle'), lat: t(d.zedLocation, 'ZedSaLatitude'), lng: t(d.zedLocation, 'ZedSaLongitude') }" />
+              @for (loc of d.locations.slice(0, 3); track $index; let i = $index) {
+                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: i + 1 }), lat: t(loc, 'SaLatitude'), lng: t(loc, 'SaLongitude') }" />
+              } @empty {
+                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: 1 }), lat: '', lng: '' }" />
+              }
+            </div>
+          </section>
         </div>
       }
 
       <!-- ================================================= consultancy plan -->
       @if (tab() === 2) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <h4 class="block-title">{{ 'Consultancy Plan' | t: 'staff.milestoneDetails.plan.title' }}</h4>
-          @for (pl of d.sections; track $index) {
-            <div class="plan-card">
-              <p class="sub-heading mb-1">{{ 'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle' }}</p>
-              <p class="plan-param">{{ t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</p>
-              @for (a of allotmentsOf(pl); track $index) {
-                <h6 class="consultancy-milestone">{{ 'Milestone {n}:' | t: 'staff.milestoneDetails.plan.milestoneLabel' : { n: t(a, 'NcCount') } }} <span>{{ t(a, 'AllotedAssessorName') }} - {{ t(a, 'AssessorRank') }}</span></h6>
-              }
+          <section class="uv-card" aria-labelledby="msPlanTitle">
+            <div class="uv-card-head">
+              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>
+              <h4 id="msPlanTitle">{{ 'Consultancy Plan' | t: 'staff.milestoneDetails.plan.title' }}</h4>
             </div>
-          }
+            <table class="table ms-table ms-stack plan-table">
+              <thead>
+                <tr>
+                  <th class="col-param">{{ 'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle' }}</th>
+                  @for (n of planMilestones(); track n) { <th>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n } }}</th> }
+                </tr>
+              </thead>
+              <tbody>
+                @for (pl of d.sections; track $index) {
+                  <tr>
+                    <td class="col-param" [attr.data-label]="'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle'"><b>{{ t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</b></td>
+                    @for (n of planMilestones(); track n) {
+                      <td [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n }">
+                        <div>
+                          @for (a of allotmentsOf(pl, n); track $index) {
+                            <span class="d-block">{{ t(a, 'AllotedAssessorName') }}</span><small class="muted d-block">{{ t(a, 'AssessorRank') }}</small>
+                          } @empty { <span class="muted">—</span> }
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
         </div>
       }
 
@@ -145,38 +172,44 @@
       @if (tab() === 3) {
         <div class="tab-pane fade show active" role="tabpanel">
           @for (c of d.attendanceConsultants; track $index) {
-            <!-- 2026-11-21 (UI audit): the consultant's name (the ID beside it), not only the ID. -->
-            <h4 class="block-title">{{ t(c, 'AssessorName') || t(c, 'ConsultantId') }}@if (t(c, 'AssessorName')) { <small class="att-id">({{ t(c, 'ConsultantId') }})</small> } - {{ t(c, 'AssessorType') === 'Consultant' ? ('Consultant' | t: 'staff.milestoneDetails.attendance.consultantType') : t(c, 'AssessorType') }}</h4>
-            <div class="table-responsive">
-              <table class="table table-zed table-bordered att-table">
+            <section class="uv-card">
+              <!-- 2026-11-21 (UI audit): the consultant's name (the ID beside it), not only the ID. -->
+              <div class="uv-card-head">
+                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg></span>
+                <h4>{{ t(c, 'AssessorName') || t(c, 'ConsultantId') }}@if (t(c, 'AssessorName')) { <small class="att-id">({{ t(c, 'ConsultantId') }})</small> }</h4>
+                <span class="uv-chip info">{{ t(c, 'AssessorType') === 'Consultant' ? ('Consultant' | t: 'staff.milestoneDetails.attendance.consultantType') : t(c, 'AssessorType') }}</span>
+              </div>
+              <table class="table ms-table ms-stack att-table">
                 <thead>
-                  <tr class="text-center"><th>{{ 'Milestone' | t: 'staff.milestoneDetails.attendance.column.milestone' }}</th><th>{{ 'Day' | t: 'staff.milestoneDetails.attendance.column.day' }}</th><th>{{ 'Date' | t: 'staff.milestoneDetails.attendance.column.date' }}</th><th>{{ 'Punch-In' | t: 'staff.milestoneDetails.attendance.column.in' }}</th><th>{{ 'Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out' }}</th><th>{{ 'No. of Hours' | t: 'staff.milestoneDetails.attendance.column.hours' }}</th><th>{{ 'Punch-In Selfie' | t: 'staff.milestoneDetails.attendance.column.inSelfie' }}</th><th>{{ 'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie' }}</th></tr>
+                  <tr><th>{{ 'Milestone' | t: 'staff.milestoneDetails.attendance.column.milestone' }}</th><th>{{ 'Day' | t: 'staff.milestoneDetails.attendance.column.day' }}</th><th>{{ 'Date' | t: 'staff.milestoneDetails.attendance.column.date' }}</th><th>{{ 'Punch-In' | t: 'staff.milestoneDetails.attendance.column.in' }}</th><th>{{ 'Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out' }}</th><th>{{ 'No. of Hours' | t: 'staff.milestoneDetails.attendance.column.hours' }}</th><th>{{ 'Punch-In Selfie' | t: 'staff.milestoneDetails.attendance.column.inSelfie' }}</th><th>{{ 'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie' }}</th></tr>
                 </thead>
                 <tbody>
                   @for (a of attendanceOf(c); track $index) {
-                    <tr class="text-center">
-                      <td>{{ t(a, 'MileStoneNo') }}</td>
-                      <td>{{ 'Day {n}' | t: 'staff.milestoneDetails.attendance.dayText' : { n: t(a, 'RowNumber') } }}</td>
-                      <td>{{ attendanceDate(a) }}</td>
-                      <td>{{ t(a, 'LoginTime') || ('Not punched in' | t: 'staff.milestoneDetails.attendance.notIn') }}</td>
-                      <td>{{ t(a, 'LogoutTime') || ('Not punched out' | t: 'staff.milestoneDetails.attendance.notOut') }}</td>
+                    <tr>
+                      <td [attr.data-label]="'Milestone' | t: 'staff.milestoneDetails.attendance.column.milestone'">{{ t(a, 'MileStoneNo') }}</td>
+                      <td [attr.data-label]="'Day' | t: 'staff.milestoneDetails.attendance.column.day'">{{ 'Day {n}' | t: 'staff.milestoneDetails.attendance.dayText' : { n: t(a, 'RowNumber') } }}</td>
+                      <td [attr.data-label]="'Date' | t: 'staff.milestoneDetails.attendance.column.date'">{{ attendanceDate(a) }}</td>
+                      <td [attr.data-label]="'Punch-In' | t: 'staff.milestoneDetails.attendance.column.in'">{{ t(a, 'LoginTime') || ('Not punched in' | t: 'staff.milestoneDetails.attendance.notIn') }}</td>
+                      <td [attr.data-label]="'Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out'">{{ t(a, 'LogoutTime') || ('Not punched out' | t: 'staff.milestoneDetails.attendance.notOut') }}</td>
                       <!-- 2026-11-21 (UI audit): no duration without both punches (as sa-details), never a negative one. -->
-                      <td>{{ t(a, 'NoOfMinutes') !== '' && n(a, 'NoOfMinutes') >= 0 && n(a, 'NoOfHours') >= 0 ? ('{hours} Hours ({minutes} Minutes)' | t: 'staff.milestoneDetails.attendance.hoursText' : { hours: t(a, 'NoOfHours'), minutes: t(a, 'NoOfMinutes') }) : '-' }}</td>
-                      <td>
+                      <td [attr.data-label]="'No. of Hours' | t: 'staff.milestoneDetails.attendance.column.hours'">{{ t(a, 'NoOfMinutes') !== '' && n(a, 'NoOfMinutes') >= 0 && n(a, 'NoOfHours') >= 0 ? ('{hours} Hours ({minutes} Minutes)' | t: 'staff.milestoneDetails.attendance.hoursText' : { hours: t(a, 'NoOfHours'), minutes: t(a, 'NoOfMinutes') }) : '-' }}</td>
+                      <td [attr.data-label]="'Punch-In Selfie' | t: 'staff.milestoneDetails.attendance.column.inSelfie'">
                         @if (a['LoginPhotoUrl']) {
-                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LoginPhotoUrl']))"><img class="selfie" [src]="a['LoginPhotoUrl']" [alt]="'Login Selfie' | t: 'staff.milestoneDetails.attendance.inSelfieAlt'" width="50" height="50" /></button>
-                        }
+                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LoginPhotoUrl']))"><img class="selfie" [src]="a['LoginPhotoUrl']" [alt]="'Login Selfie' | t: 'staff.milestoneDetails.attendance.inSelfieAlt'" width="48" height="48" /></button>
+                        } @else { <span class="muted">—</span> }
                       </td>
-                      <td>
+                      <td [attr.data-label]="'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie'">
                         @if (a['LogoutPhotoUrl']) {
-                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LogoutPhotoUrl']))"><img class="selfie" [src]="a['LogoutPhotoUrl']" [alt]="'Logout Selfie' | t: 'staff.milestoneDetails.attendance.outSelfieAlt'" width="50" height="50" /></button>
-                        }
+                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LogoutPhotoUrl']))"><img class="selfie" [src]="a['LogoutPhotoUrl']" [alt]="'Logout Selfie' | t: 'staff.milestoneDetails.attendance.outSelfieAlt'" width="48" height="48" /></button>
+                        } @else { <span class="muted">—</span> }
                       </td>
                     </tr>
                   }
                 </tbody>
               </table>
-            </div>
+            </section>
+          } @empty {
+            <p class="ms-empty">{{ 'No attendance recorded yet.' | t: 'staff.milestoneDetails.attendance.empty' }}</p>
           }
         </div>
       }
@@ -185,7 +218,9 @@
       @if (tab() === 4) {
         <div class="tab-pane fade show active" role="tabpanel">
           @for (m of d.openMeetings; track $index) {
-            <ng-container [ngTemplateOutlet]="meeting" [ngTemplateOutletContext]="{ $implicit: m, photoTitle: ('Opening Meeting Photo:' | t: 'staff.milestoneDetails.meeting.openingPhotoTitle') }" />
+            <ng-container [ngTemplateOutlet]="meeting" [ngTemplateOutletContext]="{ $implicit: m, photoTitle: ('Opening Meeting Photo:' | t: 'staff.milestoneDetails.meeting.openingPhotoTitle'), row: null }" />
+          } @empty {
+            <p class="ms-empty">{{ 'No meeting recorded yet.' | t: 'staff.milestoneDetails.meeting.empty' }}</p>
           }
         </div>
       }
@@ -193,53 +228,54 @@
       <!-- ================================================= consultants selfie -->
       @if (tab() === 5) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <h4 class="block-title">{{ 'Selfies' | t: 'staff.milestoneDetails.selfies.title' }}</h4>
-          <div class="milestone-border">
+          <section class="uv-card" aria-labelledby="msSelfieTitle">
+            <div class="uv-card-head">
+              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></span>
+              <h4 id="msSelfieTitle">{{ 'Selfies' | t: 'staff.milestoneDetails.selfies.title' }}</h4>
+            </div>
             @for (om of d.openMeetings; track $index) {
-              <!-- The old page coloured every milestone as milestone 1 here. -->
-              <ng-container [ngTemplateOutlet]="photoTable" [ngTemplateOutletContext]="{ css: 'milestone-1', title: ('Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: om.ncCount ?? '' }), photos: byMilestone(d.selfies, om.ncCount) }" />
+              <ng-container [ngTemplateOutlet]="photoGroup" [ngTemplateOutletContext]="{ n: om.ncCount ?? '', photos: byMilestone(d.selfies, om.ncCount), note: 'captured' }" />
             }
-          </div>
+          </section>
         </div>
       }
 
       <!-- ================================================= basic information -->
       @if (tab() === 6) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <h4 class="block-title">{{ 'Site Exterior Photos' | t: 'staff.milestoneDetails.siteExterior.title' }}</h4>
-          <div class="milestone-border">
+          <section class="uv-card" aria-labelledby="msExteriorTitle">
+            <div class="uv-card-head">
+              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6" /></svg></span>
+              <h4 id="msExteriorTitle">{{ 'Site Exterior Photos' | t: 'staff.milestoneDetails.siteExterior.title' }}</h4>
+            </div>
             @for (om of d.openMeetings; track $index) {
-              <ng-container [ngTemplateOutlet]="photoTable" [ngTemplateOutletContext]="{ css: 'milestone-' + (om.ncCount ?? ''), title: ('Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: om.ncCount ?? '' }), photos: byMilestone(d.siteExterior, om.ncCount) }" />
+              <ng-container [ngTemplateOutlet]="photoGroup" [ngTemplateOutletContext]="{ n: om.ncCount ?? '', photos: byMilestone(d.siteExterior, om.ncCount), note: 'captured' }" />
             }
-          </div>
+          </section>
 
           @for (section of basicInfoSections; track section.title) {
-            <h4 class="block-title">{{ section.title }}</h4>
-            <div class="milestone-border">
-              @for (b of d.basicInformation; track $index) {
-                <table class="table table-bordered table-zed ms-table">
+            <section class="uv-card" [attr.aria-label]="section.title">
+              <div class="uv-card-head"><h4>{{ section.title }}</h4></div>
+              <table class="table ms-table info-table">
+                <thead>
                   <tr>
-                    <td rowspan="3" [class]="'milestone-' + t(b, 'NcCount')"><p>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: t(b, 'NcCount') } }}</p></td>
-                    <td class="p-0"></td>
+                    <th class="col-label">{{ 'Item' | t: 'staff.milestoneDetails.basicInfo.itemColumn' }}</th>
+                    @for (b of d.basicInformation; track $index) { <th>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: t(b, 'NcCount') } }}</th> }
                   </tr>
-                  <tr>
-                    <td>
-                      <div class="info-grid">
-                        @for (f of section.fields; track f.field) {
-                          @if (f.heading) {
-                            <div class="info-heading">{{ f.heading }}</div>
-                          }
-                          <div class="info-field" [class.half]="f.half">
-                            <span class="form-label">{{ f.label }}</span>
-                            <input type="text" class="form-control" readonly [attr.aria-label]="f.label" [value]="t(b, f.field)" />
-                          </div>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                </table>
-              }
-            </div>
+                </thead>
+                <tbody>
+                  @for (f of section.fields; track f.field) {
+                    @if (f.heading) {
+                      <tr class="info-heading"><td [attr.colspan]="d.basicInformation.length + 1">{{ f.heading }}</td></tr>
+                    }
+                    <tr>
+                      <th scope="row" class="col-label">{{ f.label }}</th>
+                      @for (b of d.basicInformation; track $index) { <td [attr.data-field]="f.field" [attr.aria-label]="f.label" [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: t(b, 'NcCount') }">{{ t(b, f.field) || '—' }}</td> }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </section>
           }
         </div>
       }
@@ -247,33 +283,29 @@
       <!-- ================================================= site tour -->
       @if (tab() === 7) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <h4 class="block-title">{{ 'SITE TOUR PICTURES' | t: 'staff.milestoneDetails.siteTour.title' }}</h4>
-          <div class="photo-grid">
-            @for (p of d.siteTour; track $index) {
-              <div class="evidence-img">
-                @if (p.url) {
-                  <button type="button" class="btn btn-link p-0 w-100" (click)="openImage(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button>
-                } @else {
-                  <span class="muted small">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
-                }
-                <p class="sub-heading mt-2 mb-0">{{ p.name }}</p>
-              </div>
-            }
-          </div>
+          <section class="uv-card" aria-labelledby="msTourTitle">
+            <div class="uv-card-head">
+              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4" /></svg></span>
+              <h4 id="msTourTitle">{{ 'SITE TOUR PICTURES' | t: 'staff.milestoneDetails.siteTour.title' }}</h4>
+            </div>
+            <div class="ms-tiles">
+              @for (p of d.siteTour; track $index) {
+                <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p, note: '' }" />
+              }
+            </div>
+          </section>
         </div>
       }
 
       <!-- ================================================= trainings -->
       @if (tab() === 8) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <h4 class="block-title">{{ 'TRAINING ON ZED' | t: 'staff.milestoneDetails.training.zedTitle' }}</h4>
           <ng-container [ngTemplateOutlet]="training"
-                        [ngTemplateOutletContext]="{ $implicit: d.zedTrainings[0] ?? {}, photos: d.zedTrainingPhotos, upper: true }" />
+                        [ngTemplateOutletContext]="{ $implicit: d.zedTrainings[0] ?? {}, photos: d.zedTrainingPhotos, upper: true, title: ('TRAINING ON ZED' | t: 'staff.milestoneDetails.training.zedTitle') }" />
 
           @for (hht of d.handholdingTrainings; track $index) {
-            <h4 class="block-title">{{ 'Milestone {n} - TRAINING ON HANDHOLDING IMPLEMENTATION PLAN' | t: 'staff.milestoneDetails.training.handholdingTitle' : { n: t(hht, 'NcCount') } }}</h4>
             <ng-container [ngTemplateOutlet]="training"
-                          [ngTemplateOutletContext]="{ $implicit: hht, photos: trainingPhotos(d.handholdingTrainingPhotos, hht), upper: false }" />
+                          [ngTemplateOutletContext]="{ $implicit: hht, photos: trainingPhotos(d.handholdingTrainingPhotos, hht), upper: false, title: ('Milestone {n} - TRAINING ON HANDHOLDING IMPLEMENTATION PLAN' | t: 'staff.milestoneDetails.training.handholdingTitle' : { n: t(hht, 'NcCount') }) }" />
           }
         </div>
       }
@@ -459,33 +491,27 @@
       @if (tab() === 10) {
         <div class="tab-pane fade show active" role="tabpanel">
           @for (m of d.closeMeetings; track $index) {
-            <ng-container [ngTemplateOutlet]="meeting" [ngTemplateOutletContext]="{ $implicit: m, photoTitle: ('Closing Meeting Photo:' | t: 'staff.milestoneDetails.meeting.closingPhotoTitle') }" />
-            @if (milestoneRow(m.ncCount ?? 0); as row) {
-              @if (n(row, 'CertificationStatus') > 13 && t(row, 'SaAssessorRemarks')) {
-                <div class="alert alert-success mt-3"><strong>{{ 'Consultant Final Comments :' | t: 'staff.milestoneDetails.closing.finalCommentsLabel' }}</strong> {{ t(row, 'SaAssessorRemarks') }}</div>
-              }
-              @if (canEditFinalComments(m, row)) {
-                <div class="form-actions mt-2">
-                  <input type="button" [value]="'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" [disabled]="busy()" (click)="openFinalComments(row)" />
-                </div>
-              }
-            }
+            <ng-container [ngTemplateOutlet]="meeting" [ngTemplateOutletContext]="{ $implicit: m, photoTitle: ('Closing Meeting Photo:' | t: 'staff.milestoneDetails.meeting.closingPhotoTitle'), row: milestoneRow(m.ncCount ?? 0) }" />
+          } @empty {
+            <p class="ms-empty">{{ 'No meeting recorded yet.' | t: 'staff.milestoneDetails.meeting.empty' }}</p>
           }
-          <div class="form-actions">
-            @if (d.permissions.canSendBack) {
-              <input type="button" [value]="'Send Back to Consultant' | t: 'staff.milestoneDetails.closing.sendBackButton'" class="btn btn-outline-danger" [disabled]="busy()" (click)="openDialog('sendBack')" />
-            }
-            <!-- 2026-11-16 (approved): the CO's Reject (the old page had the dialog but no button). -->
-            @if (d.permissions.canReject) {
-              <input type="button" [value]="'Reject' | t: 'staff.milestoneDetails.closing.rejectButton'" class="btn btn-danger" [disabled]="busy()" (click)="openDialog('reject')" />
-            }
-            @if (d.permissions.canConsultantFinalSubmit) {
-              <input type="button" [value]="'Final Submit' | t: 'staff.milestoneDetails.closing.finalSubmitButton'" class="btn btn-primary" [disabled]="busy()" (click)="openConsultantSubmit()" />
-            }
-            @if (d.permissions.canCoFinalSubmit) {
-              <input type="button" [value]="'Final Submit' | t: 'staff.milestoneDetails.closing.finalSubmitButton'" class="btn btn-primary" [disabled]="busy()" (click)="openDialog('coSubmit')" />
-            }
-          </div>
+          @if (d.permissions.canSendBack || d.permissions.canReject || d.permissions.canConsultantFinalSubmit || d.permissions.canCoFinalSubmit) {
+            <div class="uv-card ms-actions">
+              @if (d.permissions.canSendBack) {
+                <input type="button" [value]="'Send Back to Consultant' | t: 'staff.milestoneDetails.closing.sendBackButton'" class="btn btn-outline-danger" [disabled]="busy()" (click)="openDialog('sendBack')" />
+              }
+              <!-- 2026-11-16 (approved): the CO's Reject (the old page had the dialog but no button). -->
+              @if (d.permissions.canReject) {
+                <input type="button" [value]="'Reject' | t: 'staff.milestoneDetails.closing.rejectButton'" class="btn btn-danger" [disabled]="busy()" (click)="openDialog('reject')" />
+              }
+              @if (d.permissions.canConsultantFinalSubmit) {
+                <input type="button" [value]="'Final Submit' | t: 'staff.milestoneDetails.closing.finalSubmitButton'" class="btn btn-primary" [disabled]="busy()" (click)="openConsultantSubmit()" />
+              }
+              @if (d.permissions.canCoFinalSubmit) {
+                <input type="button" [value]="'Final Submit' | t: 'staff.milestoneDetails.closing.finalSubmitButton'" class="btn btn-primary" [disabled]="busy()" (click)="openDialog('coSubmit')" />
+              }
+            </div>
+          }
         </div>
       }
     </div>
@@ -493,62 +519,72 @@
 }
 
 <!-- ================================================= templates -->
-<ng-template #location let-lat="lat" let-lng="lng">
-  <table class="table table-zed details">
-    <tbody>
-      <tr><th class="w-40">{{ 'Latitude' | t: 'staff.milestoneDetails.location.latitudeLabel' }}</th><td>{{ lat }}</td></tr>
-      <tr><th>{{ 'Longitude' | t: 'staff.milestoneDetails.location.longitudeLabel' }}</th><td>{{ lng }}</td></tr>
-      @if (mapUrl(lat, lng); as href) {
-        <tr><td colspan="2"><a class="btn btn-outline-primary btn-sm" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.milestoneDetails.location.mapLink' }}</a></td></tr>
-      }
-    </tbody>
-  </table>
+<!-- One location: its title (and the map link), latitude and longitude. -->
+<ng-template #location let-title="title" let-lat="lat" let-lng="lng">
+  <div class="ms-loc">
+    <span class="ms-loc-title">{{ title }}</span>
+    <dl class="ms-coords">
+      <dt>{{ 'Latitude' | t: 'staff.milestoneDetails.location.latitudeLabel' }}</dt><dd>{{ lat || '—' }}</dd>
+      <dt>{{ 'Longitude' | t: 'staff.milestoneDetails.location.longitudeLabel' }}</dt><dd>{{ lng || '—' }}</dd>
+    </dl>
+    @if (mapUrl(lat, lng); as href) {
+      <a class="map-link" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.milestoneDetails.location.mapLink' }}</a>
+    }
+  </div>
 </ng-template>
 
-<!-- One milestone's photos as rows: name, thumbnail, capture time, VIEW (site exterior, selfies). -->
-<ng-template #photoTable let-css="css" let-title="title" let-photos="photos">
-  <table class="table table-bordered table-zed ms-table">
-    <tr>
-      <td rowspan="3" [class]="css"><p>{{ title }}</p></td>
-      <td class="p-0"></td>
-    </tr>
-    <tr>
-      <td>
-        @for (p of $any(photos); track $index) {
-          <div class="photo-row">
-            <p class="photo-name">{{ p.name }}</p>
-            <div class="photo-file">
-              @if (p.url) { <img [src]="p.url" alt="" height="60" /> }
-              <span class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: p.createdDate } }}</span>
-            </div>
-            <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!p.url" (click)="openImage(p.url)">{{ 'View' | t: 'staff.milestoneDetails.photo.viewButton' }}</button>
-          </div>
-        }
-      </td>
-    </tr>
-  </table>
+<!-- One milestone's photos (site exterior, selfies): the milestone, then the photos as even tiles. -->
+<ng-template #photoGroup let-n="n" let-photos="photos" let-note="note">
+  <div class="ms-group">
+    <div class="ms-group-head"><span class="ms-num" aria-hidden="true">{{ n }}</span>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n } }}</div>
+    <div class="ms-tiles">
+      @for (p of $any(photos); track $index) {
+        <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: p, note }" />
+      } @empty {
+        <p class="ms-empty m-0">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</p>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<!-- A photo tile: the picture (opens large), its name and when it was taken. -->
+<ng-template #tile let-p let-note="note">
+  <figure class="ms-tile">
+    @if (p.url) {
+      <button type="button" class="ms-thumb" [attr.aria-label]="'View' | t: 'staff.milestoneDetails.photo.viewButton'" (click)="openImage(p.url)"><img [src]="p.url" [alt]="p.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button>
+    } @else {
+      <span class="ms-thumb ms-nophoto">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
+    }
+    <figcaption>
+      <b>{{ p.name }}</b>
+      @if (note === 'captured' && p.createdDate) { <small class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: p.createdDate } }}</small> }
+    </figcaption>
+  </figure>
 </ng-template>
 
 <!-- A requirement's photos of one milestone ("Generated at"). -->
 <ng-template #evidence let-photos>
-  <table class="table m-0">
-    @for (pp of $any(photos); track $index) {
-      <tr>
-        <td>
-          <div class="photo-row">
-            <p class="photo-name">{{ pp.name }}</p>
-            <div class="photo-file">
-              @if (pp.url) { <img [src]="pp.url" alt="" height="60" /> }
-              <span class="muted">{{ 'Generated at {time}' | t: 'staff.milestoneDetails.photo.generatedNote' : { time: pp.createdDate } }}</span>
-            </div>
-            <button type="button" class="btn btn-outline-primary btn-sm zp-btn" [disabled]="!pp.url" (click)="openImage(pp.url)">{{ 'View' | t: 'staff.milestoneDetails.photo.viewButton' }}</button>
-          </div>
-        </td>
-      </tr>
-    } @empty {
-      <tr><td><p class="p-2 mb-0 muted">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</p></td></tr>
-    }
-  </table>
+  <!-- 2026-12-01: the photos as even tiles (as the other tabs), not rows with the time floating in the middle. -->
+  <div class="ms-evidence">
+    <div class="zp-label">{{ 'EVIDENCE' | t: 'staff.milestoneDetails.parameters.evidenceLabel' }}</div>
+    <div class="ms-tiles ms-tiles-sm">
+      @for (pp of $any(photos); track $index) {
+        <figure class="ms-tile">
+          @if (pp.url) {
+            <button type="button" class="ms-thumb" [attr.aria-label]="'View' | t: 'staff.milestoneDetails.photo.viewButton'" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name ?? ('Photo' | t: 'staff.milestoneDetails.photoAlt')" /></button>
+          } @else {
+            <span class="ms-thumb ms-nophoto">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
+          }
+          <figcaption>
+            @if (pp.name) { <b>{{ pp.name }}</b> }
+            <small class="muted">{{ 'Generated at {time}' | t: 'staff.milestoneDetails.photo.generatedNote' : { time: pp.createdDate } }}</small>
+          </figcaption>
+        </figure>
+      } @empty {
+        <p class="ms-empty m-0">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</p>
+      }
+    </div>
+  </div>
 </ng-template>
 
 <!-- A bullet list of a requirement (milestone 1): edit and delete icons, "Add More". -->
@@ -597,79 +633,100 @@
   </div>
 </ng-template>
 
-<ng-template #meeting let-m let-photoTitle="photoTitle">
-  <h4 class="block-title">{{ 'MILESTONE {n}' | t: 'staff.milestoneDetails.meeting.title' : { n: $any(m).ncCount } }}</h4>
-  <div class="meeting">
-    <div class="meeting-remark">
-      <p class="sub-heading">{{ 'CONSULTANT REMARK' | t: 'staff.milestoneDetails.consultantRemarkTitle' }}</p>
-      <p>{{ $any(m).comments }}</p>
-      @if ($any(m).editable) {
-        <input type="button" [value]="'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="openMeetingRemarks($any(m))" />
-      }
+<!-- A meeting (opening or closing) of one milestone: the remark, the photos, the participants; on the closing meeting (`row`)
+     the consultant's final comments too. -->
+<ng-template #meeting let-m let-photoTitle="photoTitle" let-row="row">
+  <section class="uv-card" [attr.aria-label]="'MILESTONE {n}' | t: 'staff.milestoneDetails.meeting.title' : { n: $any(m).ncCount }">
+    <div class="uv-card-head">
+      <span class="ms-num" aria-hidden="true">{{ $any(m).ncCount }}</span>
+      <h4>{{ 'MILESTONE {n}' | t: 'staff.milestoneDetails.meeting.title' : { n: $any(m).ncCount } }}</h4>
     </div>
-    <div class="evidence-img">
-      <p class="sub-heading">{{ photoTitle }}</p>
-      @for (pp of $any(m).photos; track $index) {
-        @if (pp.url) {
-          <button type="button" class="btn btn-link p-0 w-100" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name ?? ('Meeting photo' | t: 'staff.milestoneDetails.meeting.photoAlt')" /></button>
+    <div class="ms-body">
+      <div class="meeting">
+        <div>
+          <p class="ms-label">{{ 'CONSULTANT REMARK' | t: 'staff.milestoneDetails.consultantRemarkTitle' }}</p>
+          <div class="value-box">{{ $any(m).comments }}</div>
+          @if ($any(m).editable) {
+            <input type="button" [value]="'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm mt-2" (click)="openMeetingRemarks($any(m))" />
+          }
+        </div>
+        <div>
+          <p class="ms-label">{{ photoTitle }}</p>
+          <div class="ms-photos">
+            @for (pp of $any(m).photos; track $index) {
+              @if (pp.url) {
+                <button type="button" class="ms-thumb" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="pp.name ?? ('Meeting photo' | t: 'staff.milestoneDetails.meeting.photoAlt')" /></button>
+              }
+            } @empty {
+              <span class="muted">{{ 'No Documents Uploaded' | t: 'staff.milestoneDetails.photo.empty' }}</span>
+            }
+          </div>
+        </div>
+      </div>
+      <p class="ms-label mt-3">{{ 'PARTICIPANTS' | t: 'staff.milestoneDetails.meeting.participantsTitle' }}</p>
+      <div class="participants">
+        @for (p of $any(m).participants; track $index) {
+          <div class="participant">
+            <strong>{{ $index + 1 }}. {{ p['Name'] }}</strong>
+            <span class="muted">{{ p['Designation'] }}</span>
+          </div>
+        }
+      </div>
+      @if (row) {
+        @if (n(row, 'CertificationStatus') > 13 && t(row, 'SaAssessorRemarks')) {
+          <div class="alert alert-success mt-3 mb-0"><strong>{{ 'Consultant Final Comments :' | t: 'staff.milestoneDetails.closing.finalCommentsLabel' }}</strong> {{ t(row, 'SaAssessorRemarks') }}</div>
+        }
+        @if (canEditFinalComments(m, row)) {
+          <input type="button" [value]="'Edit Remarks' | t: 'staff.milestoneDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm mt-2" [disabled]="busy()" (click)="openFinalComments(row)" />
         }
       }
     </div>
-  </div>
-  <p class="sub-heading mt-3">{{ 'PARTICIPANTS' | t: 'staff.milestoneDetails.meeting.participantsTitle' }}</p>
-  <div class="participants">
-    @for (p of $any(m).participants; track $index) {
-      <div class="participant">
-        <strong>{{ $index + 1 }}. {{ p['Name'] }}</strong>
-        <span class="muted">{{ p['Designation'] }}</span>
-      </div>
-    }
-  </div>
+  </section>
 </ng-template>
 
 <!-- A training: photos, topic, date, attendance sheet, the consultant's remark. -->
-<ng-template #training let-tr let-photos="photos" let-upper="upper">
-  @if (!upper) {
-    <h6 class="consultancy-milestone"><span>{{ t(tr, 'AssessorRank') }}</span></h6>
-  }
-  <ng-container [ngTemplateOutlet]="trainingPhotosRow" [ngTemplateOutletContext]="{ $implicit: photos }" />
-  <div class="training-facts">
-    <div class="fact"><p class="sub-heading">{{ upper ? ('TRAINING TOPIC' | t: 'staff.milestoneDetails.training.topicUpperTitle') : ('Training Topic' | t: 'staff.milestoneDetails.training.topicTitle') }}</p><small>{{ t(tr, 'TrainingTopic') }}</small></div>
-    <div class="fact"><p class="sub-heading">{{ upper ? ('TRAINING DATE' | t: 'staff.milestoneDetails.training.dateUpperTitle') : ('Training Date' | t: 'staff.milestoneDetails.training.dateTitle') }}</p><small>{{ shortDate(t(tr, 'CreatedDate')) }}</small></div>
-  </div>
-  @for (pp of named($any(photos), 'Attendance Sheet'); track $index) {
-    <div class="fact photo-row">
-      <p class="photo-name">{{ 'Attendance Record' | t: 'staff.milestoneDetails.training.attendanceTitle' }}</p>
-      <div class="photo-file">
-        @if (pp.url) { <img [src]="pp.url" alt="" height="60" /> }
-        <span class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: pp.createdDate } }}</span>
-      </div>
-      <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!pp.url" (click)="openImage(pp.url)">{{ 'View' | t: 'staff.milestoneDetails.photo.viewButton' }}</button>
+<ng-template #training let-tr let-photos="photos" let-upper="upper" let-title="title">
+  <section class="uv-card" [attr.aria-label]="title">
+    <div class="uv-card-head">
+      <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4zM7 9v5c0 2 2.5 3 5 3s5-1 5-3V9" /></svg></span>
+      <h4>{{ title }}</h4>
+      @if (!upper && t(tr, 'AssessorRank')) { <span class="uv-chip info">{{ t(tr, 'AssessorRank') }}</span> }
     </div>
-  }
-  <div class="fact">
-    <p class="sub-heading">{{ 'CONSULTANT REMARK' | t: 'staff.milestoneDetails.consultantRemarkTitle' }}</p>
-    @if (tr['Id'] !== undefined && isEditing({ kind: 'training', id: tr['Id'] })) {
-      <ng-container [ngTemplateOutlet]="editor" />
-    } @else {
-      <div class="value-box">{{ t(tr, 'Remarks') }}</div>
-      @if (tr['Editable'] === true) {
-        <input type="button" [value]="'Edit' | t: 'staff.milestoneDetails.training.editButton'" class="btn btn-outline-primary btn-sm mt-2" [attr.aria-label]="'Edit consultant remark' | t: 'staff.milestoneDetails.training.editAria'" (click)="startEdit({ kind: 'training', id: tr['Id'] }, tr['Remarks'])" />
-      }
-    }
-  </div>
-</ng-template>
-
-<ng-template #trainingPhotosRow let-photos>
-  <div class="photo-grid">
-    @for (pp of named($any(photos), 'Training Photo'); track $index) {
-      <div class="evidence-img">
-        @if (pp.url) {
-          <button type="button" class="btn btn-link p-0 w-100" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Training photo' | t: 'staff.milestoneDetails.training.photoAlt'" /></button>
+    <div class="ms-body">
+      <div class="ms-photos">
+        @for (pp of named($any(photos), 'Training Photo'); track $index) {
+          @if (pp.url) {
+            <button type="button" class="ms-thumb" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Training photo' | t: 'staff.milestoneDetails.training.photoAlt'" /></button>
+          }
         }
       </div>
-    }
-  </div>
+      <dl class="uv-facts ms-facts">
+        <div class="fact"><dt>{{ upper ? ('TRAINING TOPIC' | t: 'staff.milestoneDetails.training.topicUpperTitle') : ('Training Topic' | t: 'staff.milestoneDetails.training.topicTitle') }}</dt><dd>{{ t(tr, 'TrainingTopic') || '—' }}</dd></div>
+        <div class="fact"><dt>{{ upper ? ('TRAINING DATE' | t: 'staff.milestoneDetails.training.dateUpperTitle') : ('Training Date' | t: 'staff.milestoneDetails.training.dateTitle') }}</dt><dd>{{ shortDate(t(tr, 'CreatedDate')) || '—' }}</dd></div>
+        @for (pp of named($any(photos), 'Attendance Sheet'); track $index) {
+          <div class="fact span-2">
+            <dt>{{ 'Attendance Record' | t: 'staff.milestoneDetails.training.attendanceTitle' }}</dt>
+            <dd class="ms-att">
+              @if (pp.url) {
+                <button type="button" class="ms-thumb ms-thumb-sm" (click)="openImage(pp.url)"><img [src]="pp.url" alt="" /></button>
+              }
+              <span class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: pp.createdDate } }}</span>
+              <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="!pp.url" (click)="openImage(pp.url)">{{ 'View' | t: 'staff.milestoneDetails.photo.viewButton' }}</button>
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="ms-label">{{ 'CONSULTANT REMARK' | t: 'staff.milestoneDetails.consultantRemarkTitle' }}</p>
+      @if (tr['Id'] !== undefined && isEditing({ kind: 'training', id: tr['Id'] })) {
+        <ng-container [ngTemplateOutlet]="editor" />
+      } @else {
+        <div class="value-box">{{ t(tr, 'Remarks') }}</div>
+        @if (tr['Editable'] === true) {
+          <input type="button" [value]="'Edit' | t: 'staff.milestoneDetails.training.editButton'" class="btn btn-outline-primary btn-sm mt-2" [attr.aria-label]="'Edit consultant remark' | t: 'staff.milestoneDetails.training.editAria'" (click)="startEdit({ kind: 'training', id: tr['Id'] }, tr['Remarks'])" />
+        }
+      }
+    </div>
+  </section>
 </ng-template>
 
 <ng-template #editor>

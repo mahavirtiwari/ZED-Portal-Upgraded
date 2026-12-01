@@ -9,6 +9,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../../content/content-text';
 import { num, text } from '../../assessment/assessment-shared';
 import { isZedId } from '../../assessment/assessment.api';
+import { UNIT_VIEW_STYLES } from '../../assessment/da-details.layout';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../../assessment/checkpoint-dialog';
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
@@ -205,55 +206,9 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meeting
   imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, ConfirmDialog, TextPipe],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
-  styles: [CHECKPOINT_CHIP_STYLES, `
-    /* 2026-11-14 (approved frame A): pill tabs, the tab's content on white, light key-value tables. */
-    .cd-v2 > .tab-title { display: none; }
-    .cd-v2 > .nav-tabs { border-bottom: 0; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-    .cd-v2 > .nav-tabs .nav-link { border: 1px solid var(--zt-soft, #d9eef0); border-radius: 6px; background: #eef6f6; color: var(--zt-ink, #174a4e); font-weight: 600; font-size: 13.5px; padding: 5px 14px; }
-    .cd-v2 > .nav-tabs .nav-link.active { background: var(--zt-dark, #23656b); border-color: var(--zt-dark, #23656b); color: #fff; }
-    .cd-v2 > .tab-content { background: #fff; border: 1px solid #dfe9ea; border-radius: 12px; padding: 16px 18px; }
-    .cd-v2 table.details th { background: #f8fbfb !important; color: #5f6f70 !important; font-weight: 700; font-size: 13px; }
-    .cd-v2 table.details td, .cd-v2 table.details th { border-color: #d0dcdd !important; }
-    .details { margin-bottom: 0; }
-    .w-40 { width: 40%; }
-    /* Section bars (the old page's black "panel-black" headings). */
-    .block-title { margin: 18px 0 10px; padding: 9px 14px; background: #eef6f6; border: 1px solid #dfe9ea; border-radius: 10px; color: #23474a; font-size: 15px; font-weight: 700; }
-    .tab-pane > .block-title:first-child { margin-top: 0; }
-    .sub-heading { font-weight: 700; color: #3b4b4c; margin-bottom: 6px; }
-    .loc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 18px; margin-top: 16px; }
-    .plan-card { border: 1px solid #dfe9ea; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
-    .plan-param { font-size: 16px; font-weight: 700; color: #23474a; margin-bottom: 6px; }
-    .ms-table { margin: 2px 0 0; }
-    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
-    .info-grid .info-heading { grid-column: 1 / -1; font-weight: 700; color: #23474a; padding: 6px 10px; background: #eef6f6; border-radius: 8px; }
-    .info-grid .info-field { grid-column: 1 / -1; }
-    .info-grid .info-field.half { grid-column: auto; }
-    .info-field .form-label { display: block; margin-bottom: 4px; }
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    .evidence-img img { max-width: 100%; }
-    .photo-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 6px 0; }
-    .photo-row + .photo-row { border-top: 1px solid #eef3f3; }
-    .photo-name { margin: 0; font-weight: 600; flex: 1 1 160px; }
-    /* 2026-11-21 (UI audit): the attendance cells keep their words whole at 390 px (the table scrolls instead). */
-    .att-table th, .att-table td { word-break: normal; overflow-wrap: normal; hyphens: none; white-space: nowrap; }
-    .att-id { font-weight: 400; color: #5f6f70; }
-    .abbr-help { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
-    .photo-file { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; }
-    .photo-file img { border-radius: 6px; }
-    .selfie { border-radius: 6px; object-fit: cover; }
-    .add-more { list-style: none; margin-top: 6px; }
-    .value-box { padding: 10px; min-height: 70px; background: #fff; border: 1px solid #dfe9ea; border-radius: 8px; white-space: pre-wrap; }
-    .meeting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-    .participants { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-    .participant { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #dfe9ea; border-radius: 10px; background: #fff; }
-    .training-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-    .fact { border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
-    .editor textarea { max-width: 100%; }
-    .preview-img { max-width: 100%; }
-    @media (max-width: 640px) {
-      .meeting, .info-grid { grid-template-columns: 1fr; }
-    }
-  `],
+  // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
+  styles: [CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
+  styleUrls: ['./milestone-details.css'],
 })
 export class MilestoneDetailsPage {
   readonly zedId = input.required<string>();
@@ -375,9 +330,15 @@ export class MilestoneDetailsPage {
     return rows.find((m) => num(m, 'NcCount') === n) ?? rows[n - 1] ?? null;
   }
 
-  protected allotmentsOf(section: Row): Row[] {
-    return (this.data()?.allotments ?? []).filter((a) => text(a, 'SectionCode') === text(section, 'SectionCode'));
+  /** A parameter's consultants (of one milestone when `milestone` is given). */
+  protected allotmentsOf(section: Row, milestone?: number): Row[] {
+    return (this.data()?.allotments ?? []).filter(
+      (a) => text(a, 'SectionCode') === text(section, 'SectionCode') && (milestone === undefined || num(a, 'NcCount') === milestone));
   }
+
+  /** 2026-12-01: the milestones of the consultancy plan (its columns), in order. */
+  protected readonly planMilestones = computed(() =>
+    [...new Set((this.data()?.allotments ?? []).map((a) => num(a, 'NcCount')).filter((n) => n > 0))].sort((a, b) => a - b));
 
   protected requirementsOf(section: Row): Row[] {
     return (this.data()?.requirements ?? []).filter((r) => text(r, 'SectionCode') === text(section, 'SectionCode'));

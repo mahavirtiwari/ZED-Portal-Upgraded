@@ -1,0 +1,97 @@
+/* 2026-12-01 (the user: "View details - Overview, Plan, Attendance, Opening Meeting, etc. are not aligned"): the handholding
+   milestone page in the look of the desktop and site review pages (UNIT_VIEW_STYLES: white tab bar, cards, facts grids). */
+.muted { color: #6f8487; }
+/* The tabs as an even grid: two per row on a phone, five on a tablet, one full row when the bar is wide enough. */
+.zed-tabs { container-type: inline-size; }
+.zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs > li { display: flex; min-width: 0; }
+.zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs > li > .nav-link { flex: 1; justify-content: center; text-align: center; white-space: normal; line-height: 1.25; padding: 6px 10px; }
+@container (min-width: 700px) { .zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@container (min-width: 1180px) {
+  .zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs { display: flex; flex-wrap: nowrap; }
+  .zed-tabs .uv-tabs.ms-tabs.nav.nav-tabs > li { flex: 1 1 auto; }
+}
+.uv-card-head { flex-wrap: wrap; }
+.uv-card-head h4 { min-width: 0; overflow-wrap: anywhere; }
+.att-id { font-size: 13px; font-weight: 500; color: #6f8487; margin-left: 4px; }
+.uv-facts .fact.span-2 { grid-column: span 2; }
+@media (min-width: 1200px) { .uv-facts.cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 479.98px) { .uv-facts .fact.span-2 { grid-column: auto; } }
+.abbr-help { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+.ms-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #24666b; color: #fff; display: inline-grid; place-items: center; font-size: 12.5px; font-weight: 700; }
+.ms-empty { padding: 14px 4px; margin: 0; color: #6f8487; }
+
+/* Locations: even boxes, title and map link on one line, latitude and longitude aligned. */
+.ms-locs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; padding: 16px 20px; }
+.ms-loc { display: flex; flex-direction: column; gap: 8px; border: 1px solid #e3eced; border-radius: 10px; padding: 12px 14px; background: #fafcfc; }
+.ms-loc-title { font-size: 13.5px; font-weight: 700; color: #17373b; }
+.ms-loc .map-link { margin-top: auto; font-size: 13px; }
+.ms-coords { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 13.5px; }
+.ms-coords dt { font-weight: 600; color: #6f8487; }
+.ms-coords dd { margin: 0; color: #17373b; overflow-wrap: anywhere; }
+
+/* Tables inside a card (plan, attendance, basic information): full width, no outer margin, words wrap. */
+.uv-card > .ms-table { margin: 0; }
+.ms-table th, .ms-table td { vertical-align: middle; overflow-wrap: break-word; word-break: normal; }
+.plan-table .col-param { width: 34%; }
+.att-table th, .att-table td { text-align: center; }
+.selfie { border-radius: 6px; object-fit: cover; }
+.info-table { table-layout: fixed; }
+.info-table .col-label { width: 40%; text-align: left; }
+.info-table tbody th.col-label { font-weight: 600; color: #3d5559; background: #fafcfc; }
+.info-table td, .info-table thead th:not(.col-label) { text-align: center; }
+.info-table .info-heading td { text-align: left; font-weight: 700; color: #17373b; background: #eef6f6; }
+/* Phone: the plan and attendance rows as label / value lines (no table wider than the card). */
+@media (max-width: 639.98px) {
+  .ms-stack thead { display: none; }
+  .ms-stack tr { display: block; border-bottom: 1px solid #dde7e8; padding: 6px 0; }
+  .ms-stack td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 5px 14px; text-align: right; }
+  .ms-stack td::before { content: attr(data-label); flex: none; max-width: 45%; text-align: left; font-weight: 700; color: #3d5559; }
+  .plan-table .col-param { width: auto; }
+  /* Basic information: the item on its own line, the milestones' values side by side below it. */
+  .info-table thead { display: none; }
+  .info-table tr { display: flex; flex-wrap: wrap; border-bottom: 1px solid #dde7e8; }
+  .info-table tbody th.col-label, .info-table .info-heading td { flex: 0 0 100%; width: auto; border: 0; }
+  .info-table td { flex: 1 1 0; min-width: 0; border: 0; padding-top: 2px; }
+  .info-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; color: #6f8487; }
+  .info-table .info-heading td::before { content: none; }
+}
+
+/* Photos: even tiles (same picture box), the name and the time below. */
+.ms-group { padding: 14px 20px 0; }
+.ms-group + .ms-group { border-top: 1px solid #edf2f2; }
+.ms-group-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 700; color: #17373b; }
+.ms-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 16px 20px; }
+.ms-group .ms-tiles { padding: 0 0 16px; }
+.ms-evidence { margin: 10px 0; }
+.ms-evidence .ms-tiles { padding: 4px 0 0; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.ms-tile { display: flex; flex-direction: column; margin: 0; border: 1px solid #dde7e8; border-radius: 10px; overflow: hidden; background: #fff; }
+.ms-tile figcaption { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; font-size: 13px; color: #17373b; overflow-wrap: anywhere; }
+.ms-tile figcaption small { font-size: 12px; }
+.ms-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 0; background: #f3f8f8; overflow: hidden; cursor: zoom-in; font-size: 12px; color: #6f8487; }
+.ms-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ms-nophoto { display: grid; place-items: center; cursor: default; }
+.ms-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.ms-photos .ms-thumb { border: 1px solid #dde7e8; border-radius: 8px; }
+.ms-photos:empty { display: none; }
+
+/* Meetings and trainings. */
+.ms-body { padding: 16px 20px; }
+.ms-label { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6f8487; }
+.meeting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 20px; }
+.participants { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.participant { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #dde7e8; border-radius: 10px; background: #fafcfc; overflow-wrap: anywhere; }
+.uv-facts.ms-facts { padding: 14px 0; }
+.ms-att { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ms-thumb.ms-thumb-sm { width: 64px; border-radius: 6px; }
+.ms-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 14px 20px; }
+@media (max-width: 639.98px) {
+  .meeting { grid-template-columns: minmax(0, 1fr); }
+  .ms-tiles, .ms-evidence .ms-tiles, .ms-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Parameters tab (bullets, values, in-page editor). */
+.value-box { padding: 10px; min-height: 70px; background: #fff; border: 1px solid #dfe9ea; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.add-more { list-style: none; margin-top: 6px; }
+.editor textarea { max-width: 100%; }
+.preview-img { max-width: 100%; }

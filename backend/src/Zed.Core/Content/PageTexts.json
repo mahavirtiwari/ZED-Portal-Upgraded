@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9947,
+  "count": 9953,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -77276,7 +77276,7 @@
     {
       "key": "staff.milestoneDetails.attendance.consultantType",
       "standard": "Consultant",
-      "kind": "heading",
+      "kind": "text",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -77295,6 +77295,18 @@
       "placeholders": [
         "n"
       ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.attendance.empty",
+      "standard": "No attendance recorded yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -77708,6 +77720,18 @@
       "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.basicInfo.itemColumn",
+      "standard": "Item",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
@@ -78629,6 +78653,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.location.cardTitle",
+      "standard": "Locations",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.location.latitudeLabel",
       "standard": "Latitude",
       "kind": "label",
@@ -78703,6 +78739,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.meeting.empty",
+      "standard": "No meeting recorded yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.meeting.openingPhotoTitle",
       "standard": "Opening Meeting Photo:",
       "kind": "heading",
@@ -78755,7 +78803,7 @@
     {
       "key": "staff.milestoneDetails.milestoneText",
       "standard": "Milestone {n}",
-      "kind": "note",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -78818,43 +78866,85 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.overview.coConsultantLabel",
-      "standard": "Milestone {n} Co-consultant Name & ID",
+      "key": "staff.milestoneDetails.overview.card.coConsultantLabel",
+      "standard": "Co-consultant (ID - name)",
       "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
-      "key": "staff.milestoneDetails.overview.coLabel",
-      "standard": "Milestone {n} CO Name & ID",
+      "key": "staff.milestoneDetails.overview.card.coLabel",
+      "standard": "Consultant Organisation (ID - name)",
       "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
     },
     {
-      "key": "staff.milestoneDetails.overview.completedLabel",
-      "standard": "Milestone {n} Completed on",
+      "key": "staff.milestoneDetails.overview.card.completedLabel",
+      "standard": "Completed on",
       "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.card.datesLabel",
+      "standard": "Dates",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.card.expertLabel",
+      "standard": "Technical expert (ID - name)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.card.leadLabel",
+      "standard": "Lead consultant (ID - name)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.completedChip",
+      "standard": "Completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -78884,20 +78974,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.overview.expertLabel",
-      "standard": "Milestone {n} Technical Expert Name & ID",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.overview.hapDates",
       "standard": "HAP From: {from} To: {to}",
       "kind": "text",
@@ -78920,34 +78996,6 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.overview.leadLabel",
-      "standard": "Milestone {n} Lead Consultant Name & ID",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.overview.milestoneDateLabel",
-      "standard": "Milestone {n} Date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -79010,6 +79058,18 @@
       "key": "staff.milestoneDetails.overview.udyamLabel",
       "standard": "Udyam Registration Number",
       "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.unitCard.title",
+      "standard": "Unit",
+      "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -79141,6 +79201,18 @@
     {
       "key": "staff.milestoneDetails.parameters.estimatedTimeLabel",
       "standard": "ESTIMATED TIME (IN DAYS)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.parameters.evidenceLabel",
+      "standard": "EVIDENCE",
       "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
@@ -79426,20 +79498,6 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.plan.milestoneLabel",
-      "standard": "Milestone {n}:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
