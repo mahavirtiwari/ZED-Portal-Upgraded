@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9800,
+  "count": 9811,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30979,6 +30979,18 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.column.completedAs",
+      "standard": "Completed as",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.column.completedOn",
       "standard": "Completed on",
       "kind": "label",
@@ -31231,6 +31243,22 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.count.completedParts",
+      "standard": "DA {da} · SA {sa} · Both {both}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [
+        "da",
+        "sa",
+        "both"
+      ],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.count.duplicates",
       "standard": "Duplicates flagged",
       "kind": "label",
@@ -31445,6 +31473,18 @@
     {
       "key": "staff.assessmentResults.export.column.coId",
       "standard": "CO ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.export.column.completedAs",
+      "standard": "Completed as",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -31721,6 +31761,54 @@
     {
       "key": "staff.assessmentResults.filter.byZedId",
       "standard": "ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.completedAsBoth",
+      "standard": "Both DA and SA",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.completedAsDa",
+      "standard": "DA only",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.completedAsLabel",
+      "standard": "Completed as",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.completedAsSa",
+      "standard": "SA only",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -32115,6 +32203,30 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.row.daShort",
+      "standard": "DA",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.row.daTitle",
+      "standard": "Desktop assessment completed",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.row.leadLabel",
       "standard": "Lead consultant",
       "kind": "label",
@@ -32182,6 +32294,30 @@
       "key": "staff.assessmentResults.row.rejectedChip",
       "standard": "Rejected",
       "kind": "text",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.row.saShort",
+      "standard": "SA",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.row.saTitle",
+      "standard": "Site assessment completed",
+      "kind": "heading",
       "portal": "staff",
       "page": "assessmentResults",
       "pageName": "Assessment results",

@@ -46,4 +46,23 @@ public sealed class RowMappingDbTests
         var ids = (await db.QuerySqlAsync<IdRow>("SELECT TOP (50) UserId AS ZedId FROM dbo.Users WHERE RoleId = 3;")).Select(r => r.ZedId!.Trim()).ToList();
         await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.AssessorAreas.Row>(Zed.Portal.Features.Staff.Users.AssessorAreas.Sql, new { Ids = ids });
     }
+
+    /// <summary>2026-12-01: the assessor's Completed list (DA / SA / both), for every assessor with records, with and without the filters.</summary>
+    [Fact]
+    public async Task The_assessor_completed_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var ids = (await db.QuerySqlAsync<IdRow>(
+            "SELECT DISTINCT TOP (50) X.Id AS ZedId FROM dbo.MsmeCertifications P CROSS APPLY (VALUES (P.DesktopAssessorId), (P.SiteAssessorId), (P.CoAssessorId)) X(Id) " +
+            "WHERE X.Id IS NOT NULL;")).Select(r => r.ZedId!.Trim()).ToList();
+        foreach (var id in ids)
+        {
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.AssessorRow>(
+                Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.AssessorCompletedSql,
+                new { UserId = id, State = (int?)null, Level = (string?)null, Size = (string?)null, ZedId = (string?)null, UnitName = (string?)null, Udyam = (string?)null });
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.AssessorRow>(
+                Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.AssessorCompletedSql,
+                new { UserId = id, State = (int?)27, Level = "Silver", Size = "Small", ZedId = "ZED", UnitName = "a", Udyam = "UDYAM" });
+        }
+    }
 }

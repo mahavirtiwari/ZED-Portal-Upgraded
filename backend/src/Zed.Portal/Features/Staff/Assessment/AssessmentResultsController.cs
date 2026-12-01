@@ -32,7 +32,7 @@ namespace Zed.Portal.Features.Staff.Assessment;
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [Route("api/staff/assessment")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor)]
-public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host) : StaffApiController
+public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalHost host) : StaffApiController
 {
     private static readonly string[] Fields =
     [
@@ -74,12 +74,15 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
     /// The count cards. <paramref name="WaitingReallot"/> and <paramref name="Reallotted"/> (Rejected, main only): rejected records whose
     /// unit's level is back on the Allot list (CertificationStatus 2 or 3) or allotted again (past 3, not rejected); null elsewhere.
     /// </summary>
-    public sealed record CountsResponse(int Total, int CertifiedThisMonth, int SurveillanceDue90, int Duplicates, int? WaitingReallot, int? Reallotted);
+    /// <param name="CompletedDa">Assessor, Completed on main (2026-12-01): the records whose desktop assessment only this assessor completed,
+    /// <paramref name="CompletedSa"/> the site assessment only, <paramref name="CompletedBoth"/> both (every filter but completedAs); null elsewhere.</param>
+    public sealed record CountsResponse(int Total, int CertifiedThisMonth, int SurveillanceDue90, int Duplicates, int? WaitingReallot, int? Reallotted,
+        int? CompletedDa = null, int? CompletedSa = null, int? CompletedBoth = null);
 
     [HttpGet("completed/counts")]
     public Task<ActionResult<CountsResponse>> CompletedCounts(
-        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, CancellationToken ct) =>
-        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct);
+        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, string? completedAs, CancellationToken ct) =>
+        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct, completedAs);
 
     [HttpGet("rejected/counts")]
     public async Task<ActionResult<CountsResponse>> RejectedCounts(
@@ -95,8 +98,11 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
     public sealed record LiveRow(string? ZedId, string? Certification, int? CertificationStatus);
 
     private async Task<ActionResult<CountsResponse>> Counts(
-        int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, CancellationToken ct)
+        int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, CancellationToken ct,
+        string? completedAs = null)
     {
+        if (status == CompletedStatus && ForAssessorList)
+            return await AssessorCounts(state, certification, size, searchBy, search, completedAs, ct);
         var res = await List(status, state, certification, size, gender, searchBy, search, 1, null, ct, all: true);
         if (res.Value is not { } page) return res.Result!;
         var rows = page.Rows;
@@ -132,8 +138,9 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
 
     [HttpGet("completed")]
     public Task<ActionResult<PageResponse>> Completed(
-        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize, CancellationToken ct) =>
-        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct);
+        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
+        string? completedAs, CancellationToken ct) =>
+        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct, completedAs: completedAs);
 
     [HttpGet("rejected")]
     public async Task<ActionResult<PageResponse>> Rejected(
@@ -146,7 +153,7 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
 
     private async Task<ActionResult<PageResponse>> List(
         int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
-        CancellationToken ct, bool all = false)
+        CancellationToken ct, bool all = false, string? completedAs = null)
     {
         // Agencies use these screens with desktop or site verification (menu: either sub-role).
         var user = CurrentUser;
@@ -164,6 +171,18 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
         var page = Math.Max(pageNo ?? 1, 1);
         // all: every row for the counts (at most CountLimit); the query string's page sizes stay 10 to 200.
         var size2 = all ? CountLimit : pageSize is 10 or 20 or 50 or 100 or 200 ? pageSize.Value : 20;
+
+        // 2026-12-01: the assessor's Completed list on main is its records with a completed part (AssessmentResultsController.Assessor.cs).
+        if (status == CompletedStatus && ForAssessorList)
+        {
+            if (!AssessmentInput.Filter(completedAs, CompletedAsValues, out var only)) return this.Problem400("Invalid filter.");
+            var mine = (await AssessorRowsAsync(s, c, z, text is null ? null : by ?? "Zed Id", text, ct)).Where(x => Wanted(x.As, only)).ToList();
+            var me = UserId;
+            var pageRows = mine.Skip((page - 1) * size2).Take(size2)
+                .Select((x, i) => AssessorListRow(x.Row, x.As, (page - 1) * size2 + i + 1, me)).ToList();
+            await AddAssessorDates(pageRows, ct);
+            return new PageResponse(pageRows, mine.Count, page, size2);
+        }
 
         // Main's paginated procedure has @Gender but its condition is commented out (and main's pages had no Gender filter).
         if (host.System != PortalSystem.Main || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
@@ -186,8 +205,35 @@ public sealed class AssessmentResultsController(ISqlExecutor db, PortalHost host
 
         var total = sets[1].FirstOrDefault() is { } t && int.TryParse(t.Text("TotalCounts"), out var n) ? n : 0;
         var rows = Pick(sets[0], WithReason(Fields));
-        if (status == CompletedStatus && !all && IsRole(UserRole.DesktopAssessor)) await AddAssessorDates(rows, ct);
         return new PageResponse(rows, total, page, size2);
+    }
+
+    /// <summary>The assessor's own Completed list (main, not limited to a login scope; the other portals keep theirs).</summary>
+    private bool ForAssessorList => host.System == PortalSystem.Main && IsRole(UserRole.DesktopAssessor);
+
+    /// <summary>The count cards of the assessor's Completed list: the same rows as the list, and how many per completed part.</summary>
+    private async Task<ActionResult<CountsResponse>> AssessorCounts(
+        string? state, string? certification, string? size, string? searchBy, string? search, string? completedAs, CancellationToken ct)
+    {
+        if (!AssessmentInput.State(state, out var s) ||
+            !AssessmentInput.Filter(certification, AssessmentInput.Levels, out var c) ||
+            !AssessmentInput.Filter(size, AssessmentInput.Sizes, out var z) ||
+            !AssessmentInput.Filter(searchBy, SearchBy, out var by) ||
+            !AssessmentInput.Filter(completedAs, CompletedAsValues, out var only))
+            return this.Problem400("Invalid filter.");
+        var text = AssessmentInput.Text(search);
+        if (text?.Length > 50) return this.Problem400("Search text must be at most 50 characters.");
+        var all = await AssessorRowsAsync(s, c, z, text is null ? null : by ?? "Zed Id", text, ct);
+        var rows = all.Where(x => Wanted(x.As, only)).Select(x => x.Row).ToList();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
+        // Certified: at the site (16 with its number) or at the desktop (6 with its number); the other rows' status date is not a certification.
+        static bool Certified(AssessorRow r) => (r.CertificationStatus == 16 && !string.IsNullOrWhiteSpace(r.SaCertificateNo)) ||
+            (r.CertificationStatus == 6 && !string.IsNullOrWhiteSpace(r.DaCertificateNo));
+        var thisMonth = rows.Count(r => Certified(r) && r.CertificationStatusDate is { } d && d.Year == today.Year && d.Month == today.Month);
+        var due = rows.Count(r => r.FirstSurveDueDate is { } d && DateOnly.FromDateTime(d) >= today && DateOnly.FromDateTime(d) <= today.AddDays(90));
+        var duplicates = rows.Count(r => r.SameUdyamAddress > 0);
+        return new CountsResponse(rows.Count, thisMonth, due, duplicates, null, null,
+            all.Count(x => x.As == "DA"), all.Count(x => x.As == "SA"), all.Count(x => x.As == "Both"));
     }
 
     /// <summary>

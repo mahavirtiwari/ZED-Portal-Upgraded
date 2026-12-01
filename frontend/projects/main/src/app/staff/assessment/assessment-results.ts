@@ -70,7 +70,7 @@ const EXPORT_LIMIT = 10_000;
           <zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.assessmentResults.exportingButton') : ('Export' | t: 'staff.assessmentResults.exportButton') }}</button>
       }
     </zed-page-head>
-    <zed-list-counts [counts]="counts()" />
+    <zed-list-counts [counts]="counts()" [subRows]="assessorView()" />
 
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -136,6 +136,18 @@ const EXPORT_LIMIT = 10_000;
             <option value="Medium">{{ 'Medium' | t: 'staff.assessmentResults.filter.sizeMedium' }}</option>
           </select>
         </div>
+        @if (assessorView()) {
+          <!-- 2026-12-01 (the user): which part of the case this assessor completed: desktop (DA) only, site (SA) only or both. -->
+          <div class="filter">
+            <label class="form-label" for="resCompletedAs">{{ 'Completed as' | t: 'staff.assessmentResults.filter.completedAsLabel' }}</label>
+            <select class="form-select" id="resCompletedAs" [(ngModel)]="completedAs" (ngModelChange)="search()">
+              <option value="">{{ 'Show all' | t: 'staff.assessmentResults.filter.showAll' }}</option>
+              <option value="DA">{{ 'DA only' | t: 'staff.assessmentResults.filter.completedAsDa' }}</option>
+              <option value="SA">{{ 'SA only' | t: 'staff.assessmentResults.filter.completedAsSa' }}</option>
+              <option value="Both">{{ 'Both DA and SA' | t: 'staff.assessmentResults.filter.completedAsBoth' }}</option>
+            </select>
+          </div>
+        }
         @if (surveillance) {
           <!-- Completed Surveillance's Gender filter (the procedure's @Gender), with the old option values. -->
           <div class="filter">
@@ -190,6 +202,7 @@ const EXPORT_LIMIT = 10_000;
               <th>{{ surveillance ? ('Level / Surveillance No' | t: 'staff.assessmentResults.column.levelSurveillance') : ('Level' | t: 'staff.assessmentResults.column.level') }}</th>
               @if (!surveillance) { <th>{{ 'Phase' | t: 'staff.assessmentResults.column.phase' }}</th> }
               <th>{{ 'Mode' | t: 'staff.assessmentResults.column.mode' }}</th>
+              @if (assessorView()) { <th>{{ 'Completed as' | t: 'staff.assessmentResults.column.completedAs' }}</th> }
               @if (!isAgency()) { <th>{{ 'Agency' | t: 'staff.assessmentResults.column.agency' }}</th> }
               @if (!isAssessor()) { <th>{{ 'Assessor' | t: 'staff.assessmentResults.column.assessor' }}</th> }
               @if (isAssessor()) {
@@ -258,6 +271,11 @@ const EXPORT_LIMIT = 10_000;
                   <td>@if (col(s, 'CertificationPhase'); as ph) { <span class="chip" [class.is-good]="ph === 'ACTIVE'" [class.is-bad]="badPhase(ph)">{{ ph }}</span> }</td>
                 }
                 <td><span class="chip">{{ mode(s) }}</span></td>
+                @if (assessorView()) {
+                  <td class="text-nowrap">
+                    @for (p of parts(s); track p.key) { <span class="chip is-good rs-part-chip" [title]="p.title">{{ p.label }}</span> }
+                  </td>
+                }
                 @if (!isAgency()) {
                   <td class="rs-name"><b>{{ col(s, 'AgencyName') }}</b><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
                 }
@@ -267,13 +285,14 @@ const EXPORT_LIMIT = 10_000;
                   </td>
                 }
                 @if (isAssessor()) {
+                  <!-- 2026-12-01: each line named DA / SA (the part it is the date of). -->
                   <td class="stack">
-                    <div>@if (col(s, 'DeskAssessment') === 'D') { {{ col(s, 'DocVerifiAllot') }} }</div>
-                    <div>@if (col(s, 'SiteAssessment') === 'S') { {{ col(s, 'ScheduledOn') }} }</div>
+                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ col(s, 'DocVerifiAllot') }}</div> }
+                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ col(s, 'ScheduledOn') }}</div> }
                   </td>
                   <td class="stack">
-                    <div>@if (col(s, 'DeskAssessment') === 'D') { {{ assessedOn(s, 'desk') }} }</div>
-                    <div>@if (col(s, 'SiteAssessment') === 'S') { {{ assessedOn(s, 'site') }} }</div>
+                    @if (col(s, 'DeskAssessment') === 'D') { <div><span class="rs-part">{{ 'DA' | t: 'staff.assessmentResults.row.daShort' }}</span>{{ assessedOn(s, 'desk') }}</div> }
+                    @if (col(s, 'SiteAssessment') === 'S') { <div><span class="rs-part">{{ 'SA' | t: 'staff.assessmentResults.row.saShort' }}</span>{{ assessedOn(s, 'site') }}</div> }
                   </td>
                 } @else {
                   <td class="text-nowrap">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
@@ -347,6 +366,8 @@ const EXPORT_LIMIT = 10_000;
     .rs-dupn.rs-dup { color: #c8473c; }
     .rs-reason { min-width: 200px; max-width: 360px; white-space: pre-wrap; }
     .rs-act { margin-right: 6px; font-weight: 600; }
+    .rs-part { display: inline-block; min-width: 24px; margin-right: 6px; font-size: 11px; font-weight: 700; color: #6f8487; }
+    .rs-part-chip + .rs-part-chip { margin-left: 4px; }
   `,
 })
 export class AssessmentResultsPage {
@@ -383,6 +404,8 @@ export class AssessmentResultsPage {
   protected gender = '';
   protected searchBy = 'Zed Id';
   protected searchText = '';
+  /** Assessor, Completed on main (2026-12-01): '' all, 'DA' only, 'SA' only, 'Both'. */
+  protected completedAs = '';
 
   protected readonly rows = signal<Row[]>([]);
   /**
@@ -431,7 +454,11 @@ export class AssessmentResultsPage {
     const c = this.countsRes();
     const total = this.pager.total();
     if (this.completed()) {
-      const list: ListCount[] = [{ label: t('staff.assessmentResults.count.completed', 'Completed'), value: total, tone: 'good' }];
+      // 2026-12-01: the assessor's Completed tile also says how many it completed as DA only, SA only and both.
+      const parts = this.assessorView() && c?.completedDa !== null && c?.completedDa !== undefined
+        ? t('staff.assessmentResults.count.completedParts', 'DA {da} · SA {sa} · Both {both}', { da: c.completedDa, sa: c.completedSa ?? 0, both: c.completedBoth ?? 0 })
+        : null;
+      const list: ListCount[] = [{ label: t('staff.assessmentResults.count.completed', 'Completed'), value: total, tone: 'good', sub: parts }];
       if (!this.consultancy && !this.surveillance) {
         list.push({ label: t('staff.assessmentResults.count.certifiedThisMonth', 'Certified this month'), value: c?.certifiedThisMonth ?? 0 },
           { label: t('staff.assessmentResults.count.surveillanceDue', 'Surveillance due in 90 days'), value: c?.surveillanceDue90 ?? 0, tone: 'warn' },
@@ -449,6 +476,20 @@ export class AssessmentResultsPage {
   protected readonly isMasterAdmin = computed(() => this.user()?.roleId === StaffRole.MasterAdmin);
   protected readonly isAgency = computed(() => this.user()?.roleId === StaffRole.Agency);
   protected readonly isAssessor = computed(() => this.user()?.roleId === StaffRole.DesktopAssessor);
+  /**
+   * 2026-12-01 (the user: "DA completed, SA completed, both"): the assessor's Completed list on main lists the cases whose desktop
+   * (DA) or site (SA) assessment it completed, also before the certification; the "Completed as" filter, column and tile line.
+   */
+  protected readonly assessorView = computed(() => this.isAssessor() && this.completed() && !this.consultancy && !this.surveillance);
+
+  /** The parts of the row the assessor completed (the API's CompletedAs: DA, SA or Both), as chips. */
+  protected parts(s: Row): { key: string; label: string; title: string }[] {
+    const as = text(s, 'CompletedAs');
+    const out: { key: string; label: string; title: string }[] = [];
+    if (as === 'DA' || as === 'Both') out.push({ key: 'DA', label: t('staff.assessmentResults.row.daShort', 'DA'), title: t('staff.assessmentResults.row.daTitle', 'Desktop assessment completed') });
+    if (as === 'SA' || as === 'Both') out.push({ key: 'SA', label: t('staff.assessmentResults.row.saShort', 'SA'), title: t('staff.assessmentResults.row.saTitle', 'Site assessment completed') });
+    return out;
+  }
 
   constructor() {
     effect(() => {
@@ -656,7 +697,7 @@ export class AssessmentResultsPage {
 
   /** 2026-11-21 (UI audit C4): some filter is set (else the empty list says there is none yet). */
   protected anyFilter(): boolean {
-    return !!(this.state || this.level || this.size || this.gender || this.searchText.trim());
+    return !!(this.state || this.level || this.size || this.gender || this.completedAs || this.searchText.trim());
   }
 
   private filter(pageNo: number, pageSize: number): ResultsFilter & { gender?: string } {
@@ -672,6 +713,7 @@ export class AssessmentResultsPage {
     };
     // Sent as a query parameter like the others (empty values are left out).
     if (this.surveillance && this.completed()) filter.gender = this.gender;
+    if (this.assessorView()) filter.completedAs = this.completedAs;
     return filter;
   }
 
@@ -728,16 +770,19 @@ export class AssessmentResultsPage {
       };
     }
     const main = !this.surveillance;
+    const mine = this.assessorView();
     return {
       name: 'Completed',
       columns: [t('staff.assessmentResults.export.column.zedId', 'ZED ID'), t('staff.assessmentResults.export.column.unit', 'Unit'), t('staff.assessmentResults.export.column.place', 'District / State'), t('staff.assessmentResults.export.column.level', 'Level'),
         main ? t('staff.assessmentResults.export.column.phase', 'Phase') : t('staff.assessmentResults.export.column.surveillanceNo', 'Surveillance No'), t('staff.assessmentResults.export.column.mode', 'Mode'), t('staff.assessmentResults.export.column.agency', 'Agency'),
         t('staff.assessmentResults.export.column.agencyId', 'Agency ID'), t('staff.assessmentResults.export.column.desktopAssessor', 'Desktop assessor'), t('staff.assessmentResults.export.column.siteAssessor', 'Site assessor'), t('staff.assessmentResults.export.column.coAssessor', 'Co-assessor'),
         t('staff.assessmentResults.export.column.allottedOn', 'Allotted on'), t('staff.assessmentResults.export.column.assessmentDate', 'Assessment date'), t('staff.assessmentResults.export.column.completedOn', 'Completed on'),
-        ...(main ? [t('staff.assessmentResults.export.column.surveillanceDue', 'Surveillance due'), t('staff.assessmentResults.export.column.duplicates', 'Duplicates')] : []), t('staff.assessmentResults.export.column.reason', 'Reason for rejection')],
+        ...(main ? [t('staff.assessmentResults.export.column.surveillanceDue', 'Surveillance due'), t('staff.assessmentResults.export.column.duplicates', 'Duplicates')] : []), t('staff.assessmentResults.export.column.reason', 'Reason for rejection'),
+        ...(mine ? [t('staff.assessmentResults.export.column.completedAs', 'Completed as')] : [])],
       rows: rows.map((s) => [col(s, 'ZedId'), col(s, 'PUnitName'), place(s), col(s, 'Certification'), main ? col(s, 'CertificationPhase') : col(s, 'SurveillanceNo'), this.mode(s),
         col(s, 'AgencyName'), col(s, 'CertificationBodyUserId'), col(s, 'DesktopAssessorName'), col(s, 'SiteAssessorName'), col(s, 'CoAssessorName'), col(s, 'DocVerifiAllot'),
-        col(s, 'SaAssessmentDate'), col(s, 'CertificationStatusDate'), ...(main ? [col(s, 'FirstSurveDueDate'), col(s, 'SameUdyamAddress')] : []), col(s, 'ReasonForRejection')]),
+        col(s, 'SaAssessmentDate'), col(s, 'CertificationStatusDate'), ...(main ? [col(s, 'FirstSurveDueDate'), col(s, 'SameUdyamAddress')] : []), col(s, 'ReasonForRejection'),
+        ...(mine ? [this.parts(s).map((p) => p.label).join(' + ')] : [])]),
     };
   }
 }

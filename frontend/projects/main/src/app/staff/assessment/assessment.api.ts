@@ -69,6 +69,10 @@ export interface ResultCounts {
   /** Rejected on main: back on the Allot list / allotted again; null elsewhere. */
   waitingReallot: number | null;
   reallotted: number | null;
+  /** Assessor, Completed on main (2026-12-01): records whose desktop assessment only / site assessment only / both it completed; null elsewhere. */
+  completedDa?: number | null;
+  completedSa?: number | null;
+  completedBoth?: number | null;
 }
 
 export interface ResultsFilter {
@@ -77,6 +81,8 @@ export interface ResultsFilter {
   size?: string;
   searchBy?: string;
   search?: string;
+  /** Assessor, Completed on main (2026-12-01): 'DA' only, 'SA' only or 'Both'; empty for all. */
+  completedAs?: string;
   pageNo: number;
   pageSize: number;
 }

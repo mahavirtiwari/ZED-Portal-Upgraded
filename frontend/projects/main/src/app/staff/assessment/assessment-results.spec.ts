@@ -77,3 +77,84 @@ describe('AssessmentResultsPage gender filter', () => {
     expect((rejected.nativeElement as HTMLElement).querySelector('#resGender')).toBeNull();
   });
 });
+
+/** 2026-12-01 (the user: "DA completed, SA completed, both" on the assessor's Assessment completed). */
+describe('AssessmentResultsPage assessor: completed as DA / SA / both', () => {
+  let http: HttpTestingController;
+
+  async function settle(fixture: ComponentFixture<unknown>) {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  async function create(roleId: number) {
+    await TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ASSESSMENT_SYSTEM, useValue: 'main' }],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).setUser({ userId: 'AS1', userName: 'A', roleId, role: roleId === 3 ? 'DesktopAssessor' : 'MasterAdmin', subRoles: [] });
+    const fixture = TestBed.createComponent(AssessmentResultsPage);
+    fixture.componentRef.setInput('kind', 'completed');
+    await settle(fixture);
+    for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
+    return fixture;
+  }
+
+  const counts = { total: 3, certifiedThisMonth: 0, surveillanceDue90: 0, duplicates: 0, waitingReallot: null, reallotted: null, completedDa: 2, completedSa: 0, completedBoth: 1 };
+  const rows = [
+    { ZedId: 'ZEDM000023', Certification: 'Silver', PUnitName: 'Unit 23', CompletedAs: 'DA', DeskAssessment: 'D', SiteAssessment: '', DocVerifiAllot: 'November 2, 2026',
+      DesktopVerificationCompleted: 'November 20, 2026', CertificationStatus: 6 },
+    { ZedId: 'ZEDM000030', Certification: 'Gold', PUnitName: 'Unit 30', CompletedAs: 'Both', DeskAssessment: 'D', SiteAssessment: 'S', DocVerifiAllot: 'October 1, 2026',
+      ScheduledOn: 'November 10, 2026', DesktopVerificationCompleted: 'October 9, 2026', CompletedOn: 'November 25, 2026', CertificationStatus: 16 },
+  ];
+
+  afterEach(() => http.verify());
+
+  it('shows which part each case was completed as, the tile line, and filters by it', async () => {
+    const fixture = await create(3);
+    const el: HTMLElement = fixture.nativeElement;
+    const first = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(first.request.params.has('completedAs')).toBe(false);
+    first.flush({ rows, totalCount: 2, pageNo: 1, pageSize: 10 });
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush(counts);
+    await settle(fixture);
+
+    const options = [...el.querySelectorAll<HTMLOptionElement>('#resCompletedAs option')];
+    expect(options.map((o) => o.text.trim())).toEqual(['Show all', 'DA only', 'SA only', 'Both DA and SA']);
+    expect(options.map((o) => o.value)).toEqual(['', 'DA', 'SA', 'Both']);
+    const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads).toContain('Completed as');
+    const trs = [...el.querySelectorAll('tbody tr')];
+    expect([...trs[0].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA']);
+    expect([...trs[1].querySelectorAll('.rs-part-chip')].map((c) => c.textContent!.trim())).toEqual(['DA', 'SA']);
+    // Each date line names its part.
+    expect(trs[1].textContent).toContain('SANovember 25, 2026');
+    expect(el.querySelector('.lc')!.textContent).toContain('DA');
+    expect([...el.querySelectorAll('.lc-chip')].map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['DA 2', 'SA 0', 'Both 1']);
+
+    const select = el.querySelector('#resCompletedAs') as HTMLSelectElement;
+    select.value = 'Both';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(req.request.params.get('completedAs')).toBe('Both');
+    req.flush({ rows: [rows[1]], totalCount: 1, pageNo: 1, pageSize: 10 });
+    const c = http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts');
+    expect(c.request.params.get('completedAs')).toBe('Both');
+    c.flush(counts);
+  });
+
+  it('the master admin has no "Completed as" filter or column', async () => {
+    const fixture = await create(7);
+    const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(req.request.params.has('completedAs')).toBe(false);
+    req.flush({ rows: [], totalCount: 0, pageNo: 1, pageSize: 10 });
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush({ ...counts, completedDa: null, completedSa: null, completedBoth: null });
+    await settle(fixture);
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('#resCompletedAs')).toBeNull();
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Completed as');
+  });
+});
