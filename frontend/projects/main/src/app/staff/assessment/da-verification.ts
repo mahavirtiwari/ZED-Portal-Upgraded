@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
@@ -14,6 +14,7 @@ import { RowMenu, RowMenuItem } from '../row-menu';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 /**
  * Desktop assessor: units allotted for desktop verification — accept/reject, then assess. Port of
@@ -74,7 +75,7 @@ import { TextPipe, t } from '../../content/page-text';
                   <button type="button" class="btn btn-primary dv-act" (click)="acceptFor.set(s); modalError.set('')">{{ 'Accept' | t: 'staff.daVerification.row.acceptButton' }}</button>
                 }
                 @if (f(s, 'DesktopAccepted')) {
-                  <a [routerLink]="['/staff/assessment/da-details', col(s, 'ZedId'), col(s, 'Certification')]" class="btn btn-primary dv-act">{{ 'Assess' | t: 'staff.daVerification.row.assessButton' }}</a>
+                  <a [routerLink]="['/staff/assessment/da-details', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-primary dv-act">{{ 'Assess' | t: 'staff.daVerification.row.assessButton' }}</a>
                 }
                 <zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.daVerification.row.menuAria' : { zedId: col(s, 'ZedId') }" (picked)="act(s, $event)" />
               </td>
@@ -132,7 +133,7 @@ import { TextPipe, t } from '../../content/page-text';
 })
 export class DaVerificationPage {
   private readonly api = inject(AssessmentApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   protected readonly legacy = useLegacyPortal();
   protected readonly col = text;
@@ -221,7 +222,7 @@ export class DaVerificationPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'profile') void this.router.navigateByUrl('/' + this.legacy.profile(text(s, 'ZedId')));
+    if (key === 'profile') this.newTab.open('/' + this.legacy.profile(text(s, 'ZedId')));
     else if (key === 'reject') this.openReject(s);
   }
 

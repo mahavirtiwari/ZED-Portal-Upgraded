@@ -37,7 +37,7 @@ import { TextPipe } from '../../content/page-text';
           @for (s of view.page(); track $index) {
             <tr>
               <td class="text-center">{{ view.serial($index) }}</td>
-              <td class="text-center"><div class="row-actions justify-content-center"><a class="btn btn-primary" [routerLink]="['/staff/assessment/sa-details', col(s, 'ZedId'), col(s, 'Certification')]">{{ 'Assess' | t: 'staff.siteVerification.assessButton' }}</a></div></td>
+              <td class="text-center"><div class="row-actions justify-content-center"><a class="btn btn-primary" [routerLink]="['/staff/assessment/sa-details', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.siteVerification.assessButton' }}</a></div></td>
               <td class="text-center"><strong class="dash-text-clr">{{ col(s, 'ZedId') }}</strong></td>
               <td class="text-center"><strong>{{ col(s, 'Certification') }}</strong></td>
               <td>{{ col(s, 'CertificationBodyUserId') }}<br />{{ col(s, 'AssessorName') }}</td>

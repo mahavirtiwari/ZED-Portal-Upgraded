@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { StaffRole } from '../staff-menu';
@@ -13,6 +13,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 type RowAction = 'allot' | 'reallot' | 'accept' | 'reject' | 'open';
 
@@ -75,7 +76,7 @@ const NO_FILTER: FaFilter = { level: '', agency: '', from: '', to: '' };
 })
 export class FaSubmissionsPage {
   private readonly api = inject(FaApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   private readonly user = inject(AuthService).currentUser;
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.faSubmissions.crumb', 'Financial Assistance') }));
@@ -255,7 +256,7 @@ export class FaSubmissionsPage {
       case 'reallot': void this.openAllot(r); break;
       case 'accept': void this.openAccept(r); break;
       case 'reject': this.openReject(r); break;
-      case 'open': void this.router.navigate(['/staff/financial-assistance', r.ZedId], { queryParams: { certification: r.CertificationType } }); break;
+      case 'open': this.newTab.open(['/staff/financial-assistance', r.ZedId], { queryParams: { certification: r.CertificationType } }); break;
     }
   }
 

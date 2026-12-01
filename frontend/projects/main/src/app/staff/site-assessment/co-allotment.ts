@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Assessor, Row, SiteAssessmentApi, milestoneReviewLink, todayIso } from './site-assessment.api';
 import { PagedView, PagerComponent, searchRows } from '../pager';
 import { PageHead } from '../../msme/shared/page-head';
@@ -13,6 +13,7 @@ import { RowMenu, RowMenuItem } from '../row-menu';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 interface CoForm {
   unit: Row;
@@ -109,7 +110,7 @@ export function stageLabel(milestone: number): string {
                   <button type="button" class="btn btn-primary co-act allot" (click)="open(s)">{{ 'Accept' | t: 'staff.coAllotment.acceptButton' }}</button>
                 }
                 <!-- 2026-11-18 (the user: "accept, reject, view details and other option similar to combination one"). -->
-                <a class="btn btn-outline-primary co-act co-view" [routerLink]="detailsLink(s)">{{ 'View details' | t: 'staff.coAllotment.viewDetailsButton' }}</a>
+                <a class="btn btn-outline-primary co-act co-view" [routerLink]="detailsLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.coAllotment.viewDetailsButton' }}</a>
                 <zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.coAllotment.row.menuAria' : { zedId: s['ZedId'] }" (picked)="act(s, $event)" />
               </td>
             </tr>
@@ -247,7 +248,7 @@ export class CoAllotmentPage {
   private readonly toast = inject(ToastService);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.coAllotment.title', 'Allot Consultancy') }));
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
 
   /** The milestone review page of the unit (Consultancy's assessment details; read-only for the CO before it allots). */
   protected detailsLink(s: Row): string {
@@ -312,8 +313,8 @@ export class CoAllotmentPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') void this.router.navigateByUrl(this.detailsLink(s));
-    else if (key === 'profile') void this.router.navigateByUrl(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
+    if (key === 'details') this.newTab.open(this.detailsLink(s));
+    else if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
     else if (key === 'reject') this.openReject(s);
   }
 

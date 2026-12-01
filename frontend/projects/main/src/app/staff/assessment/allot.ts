@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, HostListener, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PagedView, PagerComponent } from '../pager';
@@ -16,6 +16,7 @@ import { RowMenu, RowMenuItem } from '../row-menu';
 import { ToastService } from '../toast';
 import { AttentionService } from '../attention';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -545,7 +546,7 @@ type Tab = 'allot' | 'reallot';
 })
 export class AllotPage {
   private readonly api = inject(AssessmentApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly attention = inject(AttentionService);
   protected readonly legacy = useLegacyPortal();
   protected readonly states = STATES;
@@ -732,7 +733,7 @@ export class AllotPage {
   }
 
   protected act(s: Row, key: string): void {
-    void this.router.navigateByUrl(this.href(s, key));
+    this.newTab.open(this.href(s, key));
   }
 
   protected openAllot(units: Row[]): void {

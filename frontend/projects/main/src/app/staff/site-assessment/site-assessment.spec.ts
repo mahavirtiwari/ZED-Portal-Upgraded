@@ -133,10 +133,10 @@ describe('SaAllotmentPage', () => {
     };
     const first = await menuOf(0);
     expect(first.map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile', 'Reject']);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     first.find((b) => b.textContent!.trim() === 'View MSME profile')!.click();
     await settle(fixture);
-    expect(navigate).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001');
+    expect(open).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001', '_blank', 'noopener');
     // Allotted to a site assessor, or rejected already: no Reject.
     expect((await menuOf(1)).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
     expect((await menuOf(2)).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);

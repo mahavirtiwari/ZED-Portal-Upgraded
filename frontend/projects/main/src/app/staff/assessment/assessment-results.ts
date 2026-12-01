@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -20,6 +20,7 @@ import { TableExport } from '../table-export';
 import { AllotDialog, daysUntil, place, shortDate } from './allot';
 import { LevelMedal } from './level-medal';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
+import { NewTab } from '../new-tab';
 
 /** Certificates and reports for staff (authorised downloads, same visibility as the DA review page). */
 const DOCUMENTS_API = withApiBase('/api/staff/certification-documents');
@@ -250,7 +251,7 @@ const EXPORT_LIMIT = 10_000;
                 <td class="stack text-nowrap"><div>{{ col(s, 'DocVerifiAllot') }}</div><div>{{ col(s, 'CertificationStatusDate') }}</div></td>
                 <td class="text-end text-nowrap">
                   @if (recTech(s); as k) {
-                    <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" class="btn btn-sm rs-act"
+                    <a [routerLink]="['/staff/consultancy/technology', col(s, 'ZedId'), col(s, 'Certification')]" target="_blank" rel="noopener" class="btn btn-sm rs-act"
                        [class.btn-primary]="k === 'recommend'" [class.btn-outline-primary]="k !== 'recommend'">{{ k === 'recommend' ? ('Recommend Technologies' | t: 'staff.assessmentResults.row.recommendLink') : ('View Recommended Technologies' | t: 'staff.assessmentResults.row.viewTechLink') }}</a>
                   }
                   @if (menu(s); as items) { @if (items.length) { <zed-row-menu [items]="items" [label]="'More actions for {id}' | t: 'staff.assessmentResults.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" /> } }
@@ -375,7 +376,7 @@ export class AssessmentResultsPage {
   readonly kind = input<'completed' | 'rejected'>('completed');
 
   private readonly api = inject(AssessmentApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   private readonly attention = inject(AttentionService);
   private readonly exporter = inject(TableExport);
@@ -669,9 +670,9 @@ export class AssessmentResultsPage {
   protected act(s: Row, key: string): void {
     const href = this.href(s, key);
     if (!href) return;
-    // Certificates and reports open in a new tab, as the old buttons did; the pages of this portal in place.
+    // Certificates and reports open in a new tab, as the old buttons did; 2026-12-01: the pages of this portal too (NewTab).
     if (['pledge', 'certificate', 'report'].includes(key) || key.startsWith('report')) window.open(href, '_blank', 'noopener');
-    else void this.router.navigateByUrl(href);
+    else this.newTab.open(href);
   }
 
   /** Master admin, Rejected: the unit's row on the Allot list (re-allotted there with the same checks), if it is on it. */

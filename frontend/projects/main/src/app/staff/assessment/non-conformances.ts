@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -13,6 +13,7 @@ import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
+import { NewTab } from '../new-tab';
 
 /** The mode of a row (the procedure's ModeOfAssessment; none: desktop). */
 type Mode = 'Desktop' | 'Remote' | 'Onsite';
@@ -102,7 +103,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
               <td class="text-end text-nowrap">
                 @if (f(s, 'DesktopAccepted')) {
                   <!-- 2026-12-01: a round raised at the remote or onsite assessment (status 14) is reviewed on the site assessment page. -->
-                  <a [routerLink]="assessLink(s)"
+                  <a [routerLink]="assessLink(s)" target="_blank" rel="noopener"
                      class="btn btn-primary nc-act">{{ 'Assess' | t: 'staff.nonConformances.row.assessButton' }}</a>
                 }
                 <zed-row-menu [items]="menu()" [label]="'More actions for {id}' | t: 'staff.nonConformances.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" />
@@ -132,7 +133,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
 })
 export class NonConformancesPage {
   private readonly api = inject(AssessmentApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   protected readonly legacy = useLegacyPortal();
   protected readonly states = STATES;
   /** Every level, the Admin's too (Administration → Certification Levels, 2026-11-08). */
@@ -223,7 +224,7 @@ export class NonConformancesPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'profile') void this.router.navigateByUrl('/' + this.legacy.profile(text(s, 'ZedId')));
+    if (key === 'profile') this.newTab.open('/' + this.legacy.profile(text(s, 'ZedId')));
   }
 
   async load(): Promise<void> {

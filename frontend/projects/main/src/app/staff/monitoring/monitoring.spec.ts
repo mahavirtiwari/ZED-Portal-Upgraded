@@ -116,12 +116,12 @@ describe('MonitoringPage', () => {
     // 2026-11-22: the same-PAN count (clickable) with the duplicates noted under it.
     expect(rows[1].querySelector('.mo-dup')!.textContent!.trim()).toBe('3 duplicate(s)');
     expect(await openMenu(rows[0])).toEqual(['Assessment details', 'View MSME profile']);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await pick('Assessment details');
-    expect(navigate).toHaveBeenCalledWith('/staff/assessment/sa-details/ZEDMSME000001/Silver');
+    expect(open).toHaveBeenCalledWith('/staff/assessment/sa-details/ZEDMSME000001/Silver', '_blank', 'noopener');
     await openMenu(rows[0]);
     await pick('View MSME profile');
-    expect(navigate).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001');
+    expect(open).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001', '_blank', 'noopener');
   });
 
   it('filters by agency and mode and searches the loaded list on the client', async () => {

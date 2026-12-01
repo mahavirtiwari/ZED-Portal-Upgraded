@@ -40,8 +40,8 @@
     <div class="hs-links">
       <button type="button" class="btn hs-btn" [disabled]="exporting()" (click)="export()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" /></svg> {{ 'Export' | t: 'staff.history.exportButton' }}</button>
-      <a class="btn hs-btn" [routerLink]="['/staff/msme-profile', searched()]">{{ 'MSME profile' | t: 'staff.history.profileLink' }}</a>
-      @if (assessmentLink(); as link) { <a class="btn btn-outline-primary hs-btn-o" [routerLink]="link">{{ 'Assessment details' | t: 'staff.history.assessmentLink' }}</a> }
+      <a class="btn hs-btn" [routerLink]="['/staff/msme-profile', searched()]" target="_blank" rel="noopener">{{ 'MSME profile' | t: 'staff.history.profileLink' }}</a>
+      @if (assessmentLink(); as link) { <a class="btn btn-outline-primary hs-btn-o" [routerLink]="link" target="_blank" rel="noopener">{{ 'Assessment details' | t: 'staff.history.assessmentLink' }}</a> }
     </div>
   </section>
 

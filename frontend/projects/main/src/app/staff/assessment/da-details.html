@@ -34,7 +34,7 @@
         ? ('The MSME has answered NC {round}, raised at the site assessment. It is reviewed on the site assessment page.' | t: 'staff.daDetails.siteNc.answeredText' : { round: sn.round })
         : ('NC {round} was raised at the site assessment and waits for the MSME. It is reviewed on the site assessment page.' | t: 'staff.daDetails.siteNc.waitingText' : { round: sn.round }) }}</span>
       @if (sn.link) {
-        <a [routerLink]="['/staff/remote', d.zedId, d.certification]" class="btn btn-primary btn-sm ms-2 open-site-nc">{{ 'Review NC {round}' | t: 'staff.daDetails.siteNc.openButton' : { round: sn.round } }}</a>
+        <a [routerLink]="['/staff/remote', d.zedId, d.certification]" target="_blank" rel="noopener" class="btn btn-primary btn-sm ms-2 open-site-nc">{{ 'Review NC {round}' | t: 'staff.daDetails.siteNc.openButton' : { round: sn.round } }}</a>
       }
     </div>
   }
@@ -85,7 +85,7 @@
             <div class="uv-card-head">
               <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h6M10 16h6" /></svg></span>
               <h4 id="daSummaryTitle">{{ 'Assessment summary' | t: 'staff.daDetails.summary.title' }}</h4>
-              @if (historyLink()) { <a class="uv-link" routerLink="/staff/history" [queryParams]="{ zedId: d.zedId }">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
+              @if (historyLink()) { <a class="uv-link" routerLink="/staff/history" [queryParams]="{ zedId: d.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
             </div>
             <dl class="uv-facts facts">
               @for (fc of summaryFacts(); track fc.label) {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { StaffRole } from '../../staff-menu';
@@ -13,6 +13,7 @@ import { RowMenu, RowMenuItem } from '../../row-menu';
 import { ConfirmAsk, ConfirmDialog } from '../../confirm-dialog';
 import { ToastService } from '../../toast';
 import { TextPipe, t } from '../../../content/page-text';
+import { NewTab } from '../../new-tab';
 
 type Dialog =
   | { kind: 'allot'; row: TuSubmission; options: UserOption[]; choice: string }
@@ -62,7 +63,7 @@ const NO_COUNTS: TuCounts = { New: 0, InProgress: 0, Qc: 0, Approved: 0, Rejecte
 })
 export class TuSubmissionsPage {
   private readonly api = inject(TuApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   private readonly user = inject(AuthService).currentUser;
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.tuSubmissions.oldCrumb', 'Old TU Applications') }));
@@ -203,7 +204,7 @@ export class TuSubmissionsPage {
   }
 
   protected act(r: TuSubmission, key: string): void {
-    if (key === 'profile') void this.router.navigate(['/staff/msme-profile', r.ZedId]);
+    if (key === 'profile') this.newTab.open(['/staff/msme-profile', r.ZedId]);
     else if (key === 'reject') this.openReject(r);
   }
 

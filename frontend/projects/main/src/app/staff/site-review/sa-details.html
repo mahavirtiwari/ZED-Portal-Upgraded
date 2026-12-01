@@ -24,7 +24,7 @@
   @if (perms().assessorOnCurrentPortal) {
     <div class="alert alert-info" role="status">
       {{ "The site assessor's actions (validation, conformance, remarks, NC review, final submit) are on the site assessment page." | t: 'staff.saDetails.assessorNote.text' }}
-      <a [routerLink]="['/staff/remote', d.zedId, d.certification]" class="btn btn-primary btn-sm ms-2 open-site-assessment">{{ 'Open the site assessment' | t: 'staff.saDetails.assessorNote.openButton' }}</a>
+      <a [routerLink]="['/staff/remote', d.zedId, d.certification]" target="_blank" rel="noopener" class="btn btn-primary btn-sm ms-2 open-site-assessment">{{ 'Open the site assessment' | t: 'staff.saDetails.assessorNote.openButton' }}</a>
     </div>
   }
 

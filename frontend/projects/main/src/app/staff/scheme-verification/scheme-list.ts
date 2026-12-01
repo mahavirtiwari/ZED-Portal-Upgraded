@@ -139,7 +139,7 @@ const ONSITE_MODES: readonly Mode[] = ['onsiteAllotment', 'onsiteQc'];
                   <div class="sv-act">
                     @if (acts[0]; as a) {
                       @if (a.key === 'open') {
-                        <a class="btn btn-outline-primary btn-sm" [routerLink]="[r.id]">{{ a.label }}</a>
+                        <a class="btn btn-outline-primary btn-sm" [routerLink]="[r.id]" target="_blank" rel="noopener">{{ a.label }}</a>
                       } @else {
                         <button type="button" class="btn btn-primary btn-sm" (click)="act(r, a.key)">{{ a.label }}</button>
                       }

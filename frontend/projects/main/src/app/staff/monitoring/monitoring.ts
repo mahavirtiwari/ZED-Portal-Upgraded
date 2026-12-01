@@ -25,6 +25,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress } from '../address';
 import { dateSpan } from '../site-assessment/site-assessment.api';
 import { SamePanCount } from '../msme-profile/same-pan';
+import { NewTab } from '../new-tab';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
 
@@ -127,6 +128,7 @@ const DEFAULT_STATUS = 3;
 export class MonitoringPage {
   private readonly api = inject(MonitoringApi);
   private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   private readonly exporter = inject(TableExport);
   private readonly system = inject(ASSESSMENT_SYSTEM);
@@ -513,8 +515,8 @@ export class MonitoringPage {
 
   protected act(r: Row, key: string): void {
     switch (key) {
-      case 'details': void this.router.navigateByUrl(this.detailsLink(r)); break;
-      case 'profile': void this.router.navigateByUrl(this.profileLink(r)); break;
+      case 'details': this.newTab.open(this.detailsLink(r)); break;
+      case 'profile': this.newTab.open(this.profileLink(r)); break;
       case 'extend': this.open({ kind: 'extend', unit: r, days: 0 }); break;
       case 'stepBack': this.open({ kind: 'stepBack', unit: r }); break;
       case 'sendBack': this.open({ kind: 'sendBack', unit: r }); break;

@@ -19,7 +19,6 @@ import { AssessmentApi, DaDetails, FinalSubmitCheck, NcRound, OpenedType, Row, c
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
-import { Location } from '@angular/common';
 import { PageHead } from '../../msme/shared/page-head';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
@@ -34,6 +33,7 @@ import { LevelMedal } from './level-medal';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
+import { NewTab } from '../new-tab';
 
 /**
  * 2026-11-17 (the user's staff design 14): the tab bar's names. 2026-11-18 (the new staff-14 series): five tabs: the NC 1 … NC 5
@@ -173,9 +173,9 @@ export class DaDetailsPage {
   protected readonly result = computed(() => unitResult(this.msme()));
   protected readonly stage = computed(() => desktopStage(this.msme()));
   protected readonly ncList = computed(() => ncLines(this.msme()));
-  private readonly location = inject(Location);
+  private readonly newTab = inject(NewTab);
   protected goBack(): void {
-    this.location.back();
+    this.newTab.back();
   }
   protected readonly msme = computed<Row>(() => this.data()?.msme ?? {});
   protected readonly perms = computed(() => this.data()?.permissions ?? { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW });

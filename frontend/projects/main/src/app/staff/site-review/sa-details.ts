@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { SamePanCount, SamePanUnits } from '../msme-profile/same-pan';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
@@ -26,6 +25,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { StepTracker } from '../../msme/shared/step-tracker';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, idName, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
+import { NewTab } from '../new-tab';
 
 /** Tab ids of the old page (SaDetails.cshtml tabTitles). */
 export function saTabTitle(id: number): string {
@@ -144,9 +144,9 @@ export class SaDetailsPage {
     }
     return facts;
   });
-  private readonly location = inject(Location);
+  private readonly newTab = inject(NewTab);
   protected goBack(): void {
-    this.location.back();
+    this.newTab.back();
   }
   protected readonly perms = computed(() => this.data()?.permissions ?? { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: false });
   protected readonly review = computed(() => this.perms().review ?? NO_REVIEW);

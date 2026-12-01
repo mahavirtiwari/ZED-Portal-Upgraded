@@ -13,7 +13,6 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
-import { Location } from '@angular/common';
 import { PageHead } from '../../../msme/shared/page-head';
 import { staffCrumbs } from '../../staff-crumbs';
 import { ConfirmAsk, ConfirmDialog } from '../../confirm-dialog';
@@ -26,6 +25,7 @@ import { SubmitChecklist, allTicked } from '../../quality/submit-checklist';
 import { ChecklistRecords } from '../../quality/checklist-records';
 import { QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
+import { NewTab } from '../../new-tab';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.
@@ -351,9 +351,9 @@ export class MilestoneDetailsPage {
     confirmLabel: t('staff.milestoneDetails.deleteBullet.confirmButton', 'Delete'),
     danger: true,
   }));
-  private readonly location = inject(Location);
+  private readonly newTab = inject(NewTab);
   protected goBack(): void {
-    this.location.back();
+    this.newTab.back();
   }
   protected readonly perms = computed(() => this.data()?.permissions);
   /** The milestone rows in order (the old page's msme, msme2, msme3). */

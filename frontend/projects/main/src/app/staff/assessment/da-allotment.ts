@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { MessageResponse } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
@@ -15,6 +15,7 @@ import { ConfirmAsk, ConfirmDialog, ConfirmResult } from '../confirm-dialog';
 import { AllotAssessorDialog, AllotChoice, agencyRejectAsk, assessorsForUnit, rejectionOf } from './da-allot-actions';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 type Stage = 'pending' | 'allotted' | 'rejected';
 
@@ -102,7 +103,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
                 @if (canReallot(s)) {
                   <button type="button" class="btn da-act re-allot" (click)="openAllot(s)">{{ 'Re-allot' | t: 'staff.daAllotment.row.reallotButton' }}</button>
                 }
-                <a class="btn btn-outline-primary da-act da-view" [routerLink]="detailsLink(s)">{{ 'View details' | t: 'staff.daAllotment.row.detailsButton' }}</a>
+                <a class="btn btn-outline-primary da-act da-view" [routerLink]="detailsLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.daAllotment.row.detailsButton' }}</a>
                 <zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.daAllotment.row.menuAria' : { zedId: col(s, 'ZedId') }" (picked)="act(s, $event)" />
               </td>
             </tr>
@@ -142,7 +143,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
 })
 export class DaAllotmentPage {
   private readonly api = inject(AssessmentApi);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   private readonly toast = inject(ToastService);
   protected readonly legacy = useLegacyPortal();
   protected readonly col = text;
@@ -247,8 +248,8 @@ export class DaAllotmentPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') void this.router.navigateByUrl(this.detailsLink(s));
-    else if (key === 'profile') void this.router.navigateByUrl('/' + this.legacy.profile(text(s, 'ZedId')));
+    if (key === 'details') this.newTab.open(this.detailsLink(s));
+    else if (key === 'profile') this.newTab.open('/' + this.legacy.profile(text(s, 'ZedId')));
     else if (key === 'reject') this.openReject(s);
   }
 

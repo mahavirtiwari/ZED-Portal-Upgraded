@@ -338,12 +338,14 @@ describe('assessment list pages', () => {
     const cell = links[0].closest('td')!;
     expect([...cell.querySelectorAll('button, a')].map((b) => b.textContent!.trim()).slice(0, 2)).toEqual(['Accept', 'View details']);
 
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
     (el.querySelector('tbody .rm-btn') as HTMLButtonElement).click();
     await settle(fixture);
     ([...el.querySelectorAll<HTMLButtonElement>('.rm-item')].find((b) => b.textContent!.trim() === 'View details')!).click();
     await settle(fixture);
-    expect(navigate).toHaveBeenCalledWith('/staff/assessment/da-details/ZEDMSME000001/Bronze');
+    expect(open).toHaveBeenCalledWith('/staff/assessment/da-details/ZEDMSME000001/Bronze', '_blank', 'noopener');
+    // 2026-12-01 (the user: open details in a new tab): the row's link too.
+    expect(links[0].getAttribute('target')).toBe('_blank');
   });
 
   it('Desktop Verification: accept before assess', async () => {

@@ -102,7 +102,7 @@
               <div class="fa-act">
                 @if (acts[0]; as a) {
                   @if (a.key === 'open') {
-                    <a class="btn btn-outline-primary btn-sm" [routerLink]="['/staff/financial-assistance', s.ZedId]" [queryParams]="{ certification: s.CertificationType }">{{ a.label }}</a>
+                    <a class="btn btn-outline-primary btn-sm" [routerLink]="['/staff/financial-assistance', s.ZedId]" [queryParams]="{ certification: s.CertificationType }" target="_blank" rel="noopener">{{ a.label }}</a>
                   } @else {
                     <button type="button" class="btn btn-sm" [class.btn-primary]="a.key !== 'reallot'" [class.btn-outline-primary]="a.key === 'reallot'" (click)="act(s, a.key)">{{ a.label }}</button>
                   }

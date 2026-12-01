@@ -65,7 +65,7 @@
           <td class="cell-lines">
             <strong>{{ s['PUnitName'] }}</strong>
             @if (seesHistory()) {
-              <a [routerLink]="['/staff/history']" [queryParams]="{ zedId: s['ZedId'] }" [title]="'Customer history of this ZED ID' | t: 'staff.registeredMsme.historyTooltip'">{{ s['ZedId'] }}</a>
+              <a [routerLink]="['/staff/history']" [queryParams]="{ zedId: s['ZedId'] }" target="_blank" rel="noopener" [title]="'Customer history of this ZED ID' | t: 'staff.registeredMsme.historyTooltip'">{{ s['ZedId'] }}</a>
             } @else {
               <span>{{ s['ZedId'] }}</span>
             }
@@ -108,12 +108,12 @@
                 @if (isSuperAdmin() && main) {
                   <button type="button" class="btn btn-outline-primary" (click)="resend(s)">{{ 'Resend Details' | t: 'staff.registeredMsme.resendButton' }}</button>
                 }
-                <a class="btn btn-outline-primary" [routerLink]="profileUrl(s)">{{ 'View Profile' | t: 'staff.registeredMsme.profileButton' }}</a>
+                <a class="btn btn-outline-primary" [routerLink]="profileUrl(s)" target="_blank" rel="noopener">{{ 'View Profile' | t: 'staff.registeredMsme.profileButton' }}</a>
                 @if (seesHistory()) {
-                  <a class="btn btn-outline-primary" [routerLink]="['/staff/history']" [queryParams]="{ zedId: s['ZedId'] }">{{ 'History' | t: 'staff.registeredMsme.historyButton' }}</a>
+                  <a class="btn btn-outline-primary" [routerLink]="['/staff/history']" [queryParams]="{ zedId: s['ZedId'] }" target="_blank" rel="noopener">{{ 'History' | t: 'staff.registeredMsme.historyButton' }}</a>
                 }
                 @if (assessmentLink(s); as link) {
-                  <a class="btn btn-outline-primary" [routerLink]="link">{{ 'Assessment Details' | t: 'staff.registeredMsme.assessmentButton' }}</a>
+                  <a class="btn btn-outline-primary" [routerLink]="link" target="_blank" rel="noopener">{{ 'Assessment Details' | t: 'staff.registeredMsme.assessmentButton' }}</a>
                 }
                 @if (isSuperAdmin()) {
                   <button type="button" class="btn btn-outline-danger" (click)="openDisable(s)">{{ 'IN-ACTIVE MSME' | t: 'staff.registeredMsme.deactivateButton' }}</button>

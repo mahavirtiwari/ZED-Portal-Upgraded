@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { Row, SITE_SYSTEM, SiteAssessmentApi, dateSpan, milestoneReviewLink } from './site-assessment.api';
@@ -13,6 +13,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { TextPipe, t } from '../../content/page-text';
 import { RemoteAllotments } from '../remote-allotments';
+import { NewTab } from '../new-tab';
 
 /**
  * "Remote/Onsite Assessment" list of an assessor with the site verification sub-role. Port of
@@ -86,7 +87,7 @@ import { RemoteAllotments } from '../remote-allotments';
                 }
                 <td><span [class]="'chip ' + milestoneState(s).tone">{{ milestoneState(s).label }}</span></td>
                 <td class="text-end text-nowrap">
-                  <a class="btn btn-primary ra-act details" [routerLink]="reviewLink(s)">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
+                  <a class="btn btn-primary ra-act details" [routerLink]="reviewLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
                   <zed-row-menu [items]="profileMenu()" [label]="'More actions for {zedId}' | t: 'staff.remoteAssessments.row.menuAria' : { zedId: s['ZedId'] }" (picked)="openProfile(s)" />
                 </td>
               </tr>
@@ -134,26 +135,26 @@ import { RemoteAllotments } from '../remote-allotments';
                     @if (surveillance && s['OnsiteVisit']) {
                       <!-- 2026-11-14 (Onsite surveillance): assessed in the assessor app; reviewed here after its closing meeting. -->
                       @if (+(s['CertificationStatus'] ?? 0) === 13) {
-                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
+                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
                       } @else if (+(s['CertificationStatus'] ?? 0) === 14) {
-                        <a class="btn btn-primary assess review-nc" [routerLink]="remoteLink(s)">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
+                        <a class="btn btn-primary assess review-nc" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
                       }
                     } @else if (surveillance) {
                       <!-- That portal's list: ASSESS only on Onsite rows (held on the meeting link); no VIEW DETAILS. -->
                       @if (s['ModeOfAssessment'] === 'Onsite Assessment') {
-                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
+                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
                       }
                     } @else if (s['ModeOfAssessment'] === 'Onsite Assessment') {
-                      <a class="btn btn-outline-primary" [routerLink]="['/staff/assessment/sa-details', s['ZedId'], s['Certification']]">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
+                      <a class="btn btn-outline-primary" [routerLink]="['/staff/assessment/sa-details', s['ZedId'], s['Certification']]" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
                       <!-- V4: after the SA app's closing meeting the lead assessor reviews and final-submits here (old SaDetails page). -->
                       @if (+(s['CertificationStatus'] ?? 0) === 13) {
-                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
+                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
                       } @else if (+(s['CertificationStatus'] ?? 0) === 14) {
                         <!-- An NC round: the MSME's answers are reviewed and final-submitted on the same page (NC tab). -->
-                        <a class="btn btn-primary assess review-nc" [routerLink]="remoteLink(s)">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
+                        <a class="btn btn-primary assess review-nc" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
                       }
                     } @else if (s['ModeOfAssessment'] === 'Remote Assessment') {
-                      <a class="btn btn-primary assess" [routerLink]="remoteLink(s)">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
+                      <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
                     }
                   </div>
                 </td>
@@ -187,7 +188,7 @@ export class RemoteAssessmentsPage {
   private readonly api = inject(SiteAssessmentApi);
   /** 2026-11-21 (Assessor UI audit): the menu's check of the same list; this page's reading refreshes it (one request). */
   private readonly remoteAllotments = inject(RemoteAllotments);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
   protected readonly span = dateSpan;
   protected readonly profileMenu = computed<RowMenuItem[]>(() => [{ key: 'profile', label: t('staff.remoteAssessments.menu.profile.label', 'View MSME profile'), icon: 'people' }]);
@@ -307,7 +308,7 @@ export class RemoteAssessmentsPage {
   }
 
   protected openProfile(s: Row): void {
-    void this.router.navigate(['/staff/msme-profile', this.str(s['ZedId'])]);
+    this.newTab.open(['/staff/msme-profile', this.str(s['ZedId'])]);
   }
   protected readonly loading = signal(false);
   protected readonly error = signal('');

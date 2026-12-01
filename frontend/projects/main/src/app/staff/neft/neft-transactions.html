@@ -98,7 +98,7 @@
                   <button type="button" class="btn btn-primary nf-act" (click)="open(t)">{{ 'Approve' | t: 'staff.neft.row.approve.button' }}</button>
                 }
               }
-              <a [routerLink]="tuLink(t)" class="btn btn-outline-primary nf-act">{{ 'View details' | t: 'staff.neft.row.details.link' }}</a>
+              <a [routerLink]="tuLink(t)" target="_blank" rel="noopener" class="btn btn-outline-primary nf-act">{{ 'View details' | t: 'staff.neft.row.details.link' }}</a>
               <zed-row-menu [items]="reportMenu()" [label]="'More actions for {zedId}' | t: 'staff.neft.row.menu.label' : { zedId: t.ZedId }" (picked)="openReport(t)" />
             </td>
           </tr>

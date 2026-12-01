@@ -13,6 +13,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
 import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress, joinAddress } from '../address';
+import { NewTab } from '../new-tab';
 
 export type ProfileRow = Record<string, string | number | boolean | null>;
 
@@ -303,8 +304,9 @@ export class StaffMsmeProfilePage {
     return this.text(p.enterprise, 'EnterpriseName') || this.text(p.unit, 'PUnitName') || this.zedId;
   }
 
+  private readonly newTab = inject(NewTab);
   protected back(): void {
-    history.back();
+    this.newTab.back();
   }
 }
 

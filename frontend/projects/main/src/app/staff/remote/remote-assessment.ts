@@ -18,7 +18,6 @@ import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
-import { Location } from '@angular/common';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { ConfirmDialog } from '../confirm-dialog';
@@ -29,6 +28,7 @@ import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
@@ -333,9 +333,9 @@ export class RemoteAssessmentPage {
     confirmLabel: t('staff.remote.removePhoto.confirmButton', 'Remove'),
     danger: true,
   }));
-  private readonly location = inject(Location);
+  private readonly newTab = inject(NewTab);
   protected goBack(): void {
-    this.location.back();
+    this.newTab.back();
   }
   protected readonly maxRecordingLinks = MAX_RECORDING_LINKS;
   protected recordingLink = '';

@@ -97,7 +97,7 @@
               <button type="button" class="btn tu-act re-allot" (click)="openAccept(s)">{{ 'Re-allot' | t: 'staff.tuSubmissions.row.reallotButton' }}</button>
             }
             @if (canOpen(s)) {
-              <a class="btn btn-outline-primary tu-act" [routerLink]="['/staff/consultancy/technology/verification', s.ZedId, s.CertificationType]">
+              <a class="btn btn-outline-primary tu-act" [routerLink]="['/staff/consultancy/technology/verification', s.ZedId, s.CertificationType]" target="_blank" rel="noopener">
                 {{ isDfo() ? ('View' | t: 'staff.tuSubmissions.row.viewButton') : ('View details' | t: 'staff.tuSubmissions.row.detailsButton') }}
               </a>
             }

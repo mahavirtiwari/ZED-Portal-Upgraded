@@ -33,11 +33,11 @@
     @if (historyLink || assessmentLinks().length) {
       <div class="pf-links">
         @if (historyLink) {
-          <a class="btn btn-ph" [routerLink]="historyLink" [queryParams]="{ zedId: zedId }">
+          <a class="btn btn-ph" [routerLink]="historyLink" [queryParams]="{ zedId: zedId }" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg> {{ 'ZED ID history' | t: 'staff.msmeProfile.historyLink' }}</a>
         }
         @for (a of assessmentLinks(); track a.level) {
-          <a class="btn btn-outline-primary" [routerLink]="a.link">{{ a.label }}</a>
+          <a class="btn btn-outline-primary" [routerLink]="a.link" target="_blank" rel="noopener">{{ a.label }}</a>
         }
       </div>
     }

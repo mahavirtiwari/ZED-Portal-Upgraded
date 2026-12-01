@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Assessor, Row, SITE_SYSTEM, SiteAssessmentApi } from './site-assessment.api';
 import { CoAllotmentPage } from './co-allotment';
 import { PagedView, PagerComponent, searchRows } from '../pager';
@@ -17,6 +17,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { NewTab } from '../new-tab';
 
 /**
  * "Allot SA Assessments" for agencies with the site verification sub-role. Port of
@@ -105,7 +106,7 @@ import { TextPipe, t } from '../../content/page-text';
                 } @else if (!s['ReasonForRejection']) {
                   <button type="button" class="btn btn-primary sa-act" (click)="open(s)">{{ 'Accept' | t: 'staff.saAllotment.acceptButton' }}</button>
                 }
-                <a class="btn btn-outline-primary sa-act sa-view" [routerLink]="detailsLink(s)">{{ 'View details' | t: 'staff.saAllotment.viewDetailsButton' }}</a>
+                <a class="btn btn-outline-primary sa-act sa-view" [routerLink]="detailsLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.saAllotment.viewDetailsButton' }}</a>
                 <zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.saAllotment.row.menuAria' : { zedId: s['ZedId'] }" (picked)="act(s, $event)" />
               </td>
             </tr>
@@ -158,7 +159,7 @@ export class SaAllotmentPage {
   private readonly api = inject(SiteAssessmentApi);
   private readonly assessmentApi = inject(AssessmentApi);
   private readonly toast = inject(ToastService);
-  private readonly router = inject(Router);
+  private readonly newTab = inject(NewTab);
   protected readonly system = inject(SITE_SYSTEM);
   protected readonly surveillance = this.system === 'surveillance';
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
@@ -256,8 +257,8 @@ export class SaAllotmentPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') void this.router.navigateByUrl(this.detailsLink(s));
-    else if (key === 'profile') void this.router.navigateByUrl(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
+    if (key === 'details') this.newTab.open(this.detailsLink(s));
+    else if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
     else if (key === 'reject') void this.openReject(s);
   }
 
