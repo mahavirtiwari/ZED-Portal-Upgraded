@@ -19,6 +19,10 @@ public sealed class DesktopAssessmentTests : IDisposable
     /// <summary>MsmeCertifications row of ZEDMSME000001/Bronze: allotted to AGENCY1 and its accepted desktop assessor ASSESSOR1.</summary>
     private object _record = Record(status: 3);
 
+    // Sets 8 (the unit's photos) and 9 (the procedure's lat/long row) of SP_ASSESSMENT_DA_DETAILS.
+    private object[] _daPhotoRows = [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.6", Longitude = "77.2", DocumentOpenedTime = 0 }];
+    private object[] _latLongRows = [new { Latitude = "28.6", Longitude = "77.2", SaLatitude = "1" }];
+
     private static object Record(int status, int nc = 0, int nc1 = 0) => new
     {
         ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = nc, NcStatus = 0, Nc1Status = nc1, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0, Nc5Status = 0,
@@ -53,8 +57,8 @@ public sealed class DesktopAssessmentTests : IDisposable
                 [new { Id = 11, SectionCode = "1", RequirementCode = "2", Conformance = (string?)null, OpenedFlag = true }],
                 [], [],
                 [new { Id = 31, ZedId = Zed, SectionCode = "1", RequirementCode = "2", EvidenceId = 5551, EvidenceCode = "3", EvidenceName = "Policy", ValidationRequired = true, SyncedDate = "May 01, 2024" }],
-                [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.6", Longitude = "77.2", DocumentOpenedTime = 0 }],
-                [new { Latitude = "28.6", Longitude = "77.2", SaLatitude = "1" }],
+                [.. _daPhotoRows],
+                [.. _latLongRows],
                 [new { RefEvidenceId = 31, FileName = "Screenshot_1.pdf" }],
                 [new { Code = "E1", Question = "Q", Answer = "Yes", CheckListType = "ESG", SubmissionDate = DateTime.Now }]);
         };
@@ -129,6 +133,29 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal("pdf", product.GetProperty("DescriptionKind").GetString());
         Assert.False(json.GetProperty("sections")[0].TryGetProperty("AllotedAssessorId", out _));
         Assert.Equal("28.6", json.GetProperty("location").GetProperty("Latitude").GetString());
+    }
+
+    /// <summary>
+    /// 2026-12-01 (the owner, ZEDM000023 Bronze): the location is the Site Exterior photo's coordinates, as at desktop assessment,
+    /// even once the case is remote and the procedure's lat/long row (set 9) reads the product photo; set 9 when that photo has none.
+    /// </summary>
+    [Fact]
+    public async Task Location_stays_the_site_exterior_photo_coordinates_once_the_case_is_remote()
+    {
+        var client = await As("ASSESSOR1");
+        _latLongRows = [new { Latitude = "26.1", Longitude = "80.2", SaLatitude = (string?)null }];   // the product photo
+        _daPhotoRows =
+        [
+            new { Id = 60, PhotoId = "776", PhotoType = "SiteExteriorPhotos", Latitude = "0", Longitude = "0", DocumentOpenedTime = 0 },
+            new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.6139", Longitude = "77.2090", DocumentOpenedTime = 0 },
+        ];
+        var location = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("location");
+        Assert.Equal("28.6139", location.GetProperty("Latitude").GetString());
+        Assert.Equal("77.2090", location.GetProperty("Longitude").GetString());
+
+        _daPhotoRows = [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = (string?)null, Longitude = (string?)null, DocumentOpenedTime = 0 }];
+        location = (await client.GetFromJsonAsync<JsonElement>(Base)).GetProperty("location");
+        Assert.Equal("26.1", location.GetProperty("Latitude").GetString());
     }
 
     /// <summary>

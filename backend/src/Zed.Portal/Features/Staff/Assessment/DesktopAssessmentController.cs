@@ -256,7 +256,7 @@ public sealed partial class DesktopAssessmentController(
             WithSubPointTexts(Pick(da[6], SubOptionFields), texts),
             evidences,
             Photos(da[8], zedId, level, moved, system),
-            da[9].FirstOrDefault() is { } ll ? Pick(ll, ["Latitude", "Longitude"]) : null,
+            (surveillance ? da[9].FirstOrDefault() : UnitLocation.Row(da)) is { } ll ? Pick(ll, ["Latitude", "Longitude"]) : null,   // 2026-12-01: as at desktop assessment
             Pick(da[esg], EsgFields),
             rounds,
             permissions,
