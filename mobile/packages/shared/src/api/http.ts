@@ -51,6 +51,21 @@ export function isSessionExpired(e: unknown): e is SessionExpiredError {
   return e instanceof SessionExpiredError || (e instanceof Error && e.name === 'SessionExpiredError');
 }
 
+/**
+ * New 2026-12-01: the "sign-in has expired" refusal of a call made with `keepSession` (opening a certificate or report):
+ * the session goes on, the screen says the document could not be opened (and may renew the token and ask again).
+ */
+export class AppTokenRefusedError extends ApiError {
+  constructor(message: string = SESSION_EXPIRED_MESSAGE) {
+    super(message, 401);
+    this.name = 'AppTokenRefusedError';
+  }
+}
+
+export function isAppTokenRefused(e: unknown): e is AppTokenRefusedError {
+  return e instanceof AppTokenRefusedError || (e instanceof Error && e.name === 'AppTokenRefusedError');
+}
+
 /** HTTP header of the app sign-in token. */
 export const APP_TOKEN_HEADER = 'X-Zed-App-Token';
 
@@ -105,9 +120,14 @@ export class HttpClient {
     this.session = session;
   }
 
-  /** `options.timeoutMs`: this call only (2026-11-15: the branding call waits 5 s, not the client's 60 s). */
-  async getJson<T>(url: string, options?: { timeoutMs?: number }): Promise<T> {
-    return this.parse<T>(await this.send('GET', url, undefined, {}, options?.timeoutMs));
+  /**
+   * `options.timeoutMs`: this call only (2026-11-15: the branding call waits 5 s, not the client's 60 s).
+   * `options.keepSession` (2026-12-01): a refusal of the token throws {@link AppTokenRefusedError} and does not end the
+   * session (a document or report that cannot be opened never signs the user out).
+   */
+  async getJson<T>(url: string, options?: { timeoutMs?: number; keepSession?: boolean }): Promise<T> {
+    const keep = options?.keepSession === true;
+    return this.parse<T>(await this.send('GET', url, undefined, {}, options?.timeoutMs, keep), keep);
   }
 
   /** JSON body as Gson wrote it: null fields left out. */
@@ -135,7 +155,14 @@ export class HttpClient {
     return res.text();
   }
 
-  private async send(method: string, url: string, body: string | FormData | undefined, headers: Record<string, string>, timeoutMs = this.timeoutMs) {
+  private async send(
+    method: string,
+    url: string,
+    body: string | FormData | undefined,
+    headers: Record<string, string>,
+    timeoutMs = this.timeoutMs,
+    keepSession = false,
+  ) {
     this.onRequest?.(method, url);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -154,7 +181,7 @@ export class HttpClient {
     if (!res.ok) {
       // The token refusal may come with an error status; its body decides.
       const text = await res.text().catch(() => '');
-      this.checkSession(text.trim() === '' ? null : tryParse(text));
+      this.checkSession(text.trim() === '' ? null : tryParse(text), keepSession);
       // V4 answers unhandled errors with a legacy JSON body ({status:"0", errorMessage}); Retrofit still threw on
       // the status code, so the screens showed "HTTP 500 ...". Keep that.
       throw new ApiError(`HTTP ${res.status} ${res.statusText || STATUS_TEXT[res.status] || ''}`.trim(), res.status);
@@ -162,7 +189,7 @@ export class HttpClient {
     return res;
   }
 
-  private async parse<T>(res: Response): Promise<T> {
+  private async parse<T>(res: Response, keepSession = false): Promise<T> {
     const text = await res.text();
     if (text.trim() === '') throw new ApiError('Empty response', res.status);
     let body: unknown;
@@ -171,13 +198,17 @@ export class HttpClient {
     } catch {
       throw new ApiError('Invalid response from server', res.status);
     }
-    this.checkSession(body);
+    this.checkSession(body, keepSession);
     return body as T;
   }
 
-  /** The "sign-in has expired" refusal: the session ends (sign-out, login page) and the call fails as unsent. */
-  private checkSession(body: unknown) {
+  /**
+   * The "sign-in has expired" refusal: the session ends (sign-out, login page) and the call fails as unsent; with
+   * `keepSession` the call fails with {@link AppTokenRefusedError} and the session goes on.
+   */
+  private checkSession(body: unknown, keepSession = false) {
     if (!isSessionExpiredResponse(body)) return;
+    if (keepSession) throw new AppTokenRefusedError();
     this.session?.expire(SESSION_EXPIRED_MESSAGE);
     throw new SessionExpiredError();
   }

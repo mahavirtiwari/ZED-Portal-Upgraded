@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
+import { htmlToPlain, isAppTokenRefused, isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
 import type { MsmeApp } from '../app/MsmeApp';
 
 const FILE = /\.(pdf|jpe?g|png|docx?|xlsx?|pptx?|csv|txt)$/i;
@@ -21,13 +21,41 @@ export function isSignInRefused(e: unknown): boolean {
   return /\bHTTP 401\b/.test(message);
 }
 
-/** True when the portal says the app's sign-in has ended (the session is then expired and the login page shown). */
-async function signInEnded(app: MsmeApp): Promise<boolean> {
+/** An Admin text (Admin → Texts) as plain text: the app's built-in wording until the server's arrives. */
+export function plainText(app: MsmeApp, key: string): string {
+  const r = app.texts.get(key);
+  return r ? htmlToPlain(r.html).trim() : '';
+}
+
+/**
+ * New 2026-12-01: asks the mobile host once for a new sign-in token (Msme/RenewToken) after the portal refused the current
+ * one for a certificate or report, and keeps it. True when there is a new token to try again with. Never signs out: the
+ * mobile host answers a token it does not renew with its own text, not "sign-in has expired".
+ */
+export async function renewSignIn(app: MsmeApp): Promise<boolean> {
+  const before = app.session.appToken;
+  if (!before) return false;
   try {
-    await app.api.getProfile();
-    return false;
+    const r = await app.api.renewToken();
+    const token = String(r.status) === '1' ? r.appToken?.trim() : null;
+    if (!token || token === before) return false;
+    await app.session.renewed(token);
+    return app.session.appToken === token;
   } catch {
-    return app.session.expiredMessage != null;
+    return false;
+  }
+}
+
+/**
+ * Runs a call that sends the sign-in token to the portal; when the portal refuses the token (a download's "HTTP 401", a JSON
+ * call's AppTokenRefusedError) the token is renewed once and the call made again.
+ */
+export async function withRenewedSignIn<T>(app: MsmeApp, call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (e) {
+    if (!(isSignInRefused(e) || isAppTokenRefused(e)) || !(await renewSignIn(app))) throw e;
+    return call();
   }
 }
 
@@ -45,21 +73,16 @@ export async function openDocument(app: MsmeApp, ui: Ui, path: string, name: str
   const fileName = path === 'pledge' ? `Pledge_Certificate_${app.user?.MsmeDetails?.ZedId ?? ''}.pdf` : fileNameFor(path, name);
   ui.showLoading();
   try {
-    const local = await zedDevice().downloadFile(app.api.documentUrl(path), fileName, app.session.appToken);
+    const local = await withRenewedSignIn(app, () => zedDevice().downloadFile(app.api.documentUrl(path), fileName, app.session.appToken));
     if (fileName.toLowerCase().endsWith('.pdf')) zedDevice().openPdf(local, fileName);
     else if (IMAGE.test(fileName)) zedDevice().openImage(local);
     else ui.showAlert('This document can be opened from My Documents on the ZED portal.');
   } catch (e) {
-    // Changed 2026-11-07: a refused download no longer signs the user out. The portal refuses the token when its
-    // Mobile:AppTokenKey differs from the mobile host's (a server setting, docs/MOBILE-API.md), which is not the user's
-    // sign-in expiring; a really expired sign-in still ends the session on the app's other calls (shared http.ts).
-    if (isSignInRefused(e)) {
-      // 2026-11-14: a download cannot read the portal's answer, so one JSON call of the portal asks again: when the
-      // sign-in has ended (a password reset or change elsewhere, an old token) that answer signs the app out to its
-      // login page (shared http.ts), where a new sign-in gives a token the portal accepts.
-      if (await signInEnded(app)) return;
-      ui.showAlert('This document could not be opened right now. Please try again later.');
-    }
+    // 2026-12-01: a refused download never signs the user out. The 2026-11-14 check asked the portal's AppProfile, whose
+    // refusal ended the session; where the portal could not read the mobile host's tokens at all (no shared key: every
+    // certificate and report) each tap signed the user out and a new sign-in did not help. Now the token was renewed once
+    // above (withRenewedSignIn); still refused, the user is told to sign in again (Admin text app.msme.documents.signInAgain).
+    if (isSignInRefused(e)) ui.showAlert(plainText(app, 'app.msme.documents.signInAgain'));
     // New (2026-11-07): a document whose file is not on the server yet says so.
     else if (/HTTP 404/.test(e instanceof Error ? e.message : String(e))) ui.toast('This document is not available yet.', { long: true });
     else ui.toast('Unknown error occurred while downloading file', { long: true });

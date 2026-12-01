@@ -41,6 +41,7 @@ import {
 import type { SchemePageResponse } from '../api';
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
+import { withRenewedSignIn } from '../components/documents';
 import {
   ACCOUNT_FIELD,
   BANK_SECTION,
@@ -397,7 +398,8 @@ export function IncentiveSchemeScreen() {
   const openFile = async (name: string) => {
     ui.showLoading();
     try {
-      const local = await zedDevice().downloadFile(app.api.schemeDocumentUrl(code, name), name, app.session.appToken);
+      // 2026-12-01: a refused token renews the sign-in once and downloads again (never a sign-out).
+      const local = await withRenewedSignIn(app, () => zedDevice().downloadFile(app.api.schemeDocumentUrl(code, name), name, app.session.appToken));
       if (/\.pdf$/i.test(name)) zedDevice().openPdf(local, name);
       else zedDevice().openImage(local);
     } catch {

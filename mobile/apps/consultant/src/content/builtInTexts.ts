@@ -9,6 +9,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.siteTour.missingSection": "\"{{Section}}\" ({{Captured}} of {{Required}} photos)",
   // Login: two days before the site assessment (Consultancy)
   "app.consultant.login.windowNote": "You can only login 2 days prior to your allocated Site Assessment date",
+  // Reports: report needs a new sign-in (Consultancy)
+  "app.consultant.reports.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Technology Upgradation: data is correct (checkbox) (Consultancy)
   "app.consultant.tu.dataCorrect.checkbox": "I am confirming that the above data is correct",
   // Voice typing: mic button (spoken label) (Consultancy)

@@ -23,7 +23,7 @@ public static class MsmeAppToken
     {
         var token = request.Headers[AppTokens.Header].ToString();
         if (string.IsNullOrWhiteSpace(token)) return (null, AppTokenCheck.Missing);
-        if (tokens.Read(token) is not { } t || (t.Unit ?? t.User) is not { Length: > 0 } zedId) return (null, AppTokenCheck.Invalid);
+        if (await tokens.ReadAsync(token, ct) is not { } t || (t.Unit ?? t.User) is not { Length: > 0 } zedId) return (null, AppTokenCheck.Invalid);
         var check = await tokens.CheckAsync(token, MobileApps.Msme, null, zedId, ct);
         return (check == AppTokenCheck.Valid ? zedId : null, check);
     }

@@ -149,6 +149,30 @@ public sealed partial class MsmeController(
         return LegacyJson(response);
     }
 
+    /// <summary>The answer of <see cref="RenewToken"/> to a token it does not renew (not the "sign-in has expired" text: no sign-out).</summary>
+    public const string RenewRefusedMessage = "Your sign-in could not be renewed.";
+
+    /// <summary>
+    /// New 2026-12-01: a new sign-in token for the app's current one (header <see cref="AppTokens.Header"/>), when that one is
+    /// still valid on this host. The portal refuses a token it cannot read (one issued before the deployment's tokens were
+    /// signed with the database-held key, <see cref="AppTokens"/>); the rebuilt ZED MSME app then asks here once and opens
+    /// its certificate or report with the new token instead of being signed out. <c>{ status: "1", appToken }</c>, else
+    /// <c>{ status: "0", errorMessage }</c> with <see cref="RenewRefusedMessage"/>.
+    /// </summary>
+    [HttpPost]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> RenewToken(CancellationToken ct)
+    {
+        var token = Request.Headers[AppTokens.Header].ToString();
+        var check = await tokens.CheckAsync(token, MobileApps.Msme, null, null, ct);
+        if (check != AppTokenCheck.Valid || tokens.Read(token) is not { } t)
+        {
+            log.LogInformation("MSME app token not renewed: {Check}", check);
+            return Fail(RenewRefusedMessage);
+        }
+        return LegacyJson(new { status = "1", appToken = await tokens.IssueAsync(MobileApps.Msme, t.User, t.Unit, ct) });
+    }
+
     /// <summary>The button states the app shows (fourth result set of the login procedure, and GetMsmeStatus).</summary>
     internal static MsmeStatus StatusFrom(IDictionary<string, object?> st) => new()
     {

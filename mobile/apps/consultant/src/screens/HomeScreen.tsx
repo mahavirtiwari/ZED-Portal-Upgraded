@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
-import { htmlToPlain, isNetworkAvailable, SESSION_EXPIRED_MESSAGE, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
+import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
@@ -412,6 +412,9 @@ const errorText = (e: unknown) => (typeof e === 'object' && e !== null && 'messa
 function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl'] }) {
   const app = useSa();
   const ui = useUi();
+  // 2026-12-01: a report the portal refused the sign-in for says so (Admin text); it used to sign the user out.
+  const signInAgainText = useAppText('app.consultant.reports.signInAgain');
+  const signInAgain = signInAgainText ? htmlToPlain(signInAgainText.html).trim() : '';
   const [query, setQuery] = useState('');
   const all = app.reports;
   const q = query.trim().toLowerCase();
@@ -433,7 +436,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
       else if (String(link.status) === '1' && link.url) await Linking.openURL(link.url);
       else ui.toast(link.errorMessage?.trim() || 'The report is available once the milestone is completed.', { long: true });
     } catch (e) {
-      if (/\bHTTP 401\b/.test(errorText(e))) app.session.expire(SESSION_EXPIRED_MESSAGE);
+      if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
       else ui.toast('The report could not be opened right now. Please try again.', { long: true });
     } finally {
       ui.hideLoading();
@@ -448,7 +451,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
       const local = await zedDevice().downloadFile(app.reportUrl(r.zedId, r.certificationType, r.reportPath), fileName, app.session.appToken);
       zedDevice().openPdf(local, fileName);
     } catch (e) {
-      if (/\bHTTP 401\b/.test(errorText(e))) app.session.expire(SESSION_EXPIRED_MESSAGE);
+      if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
       else ui.toast('Unknown error occurred while downloading file', { long: true });
     } finally {
       ui.hideLoading();

@@ -52,6 +52,15 @@ public sealed record AppToken(string App, string User, string? Unit, string Stam
 /// (the same key on a deployment's mobile host and portal, which checks the app's calls to the portal), or, without a
 /// key, protected with ASP.NET Data Protection, which only the issuing host can read. Modes per app:
 /// <see cref="AppTokenOptions"/>; a refusal answers like the device-binding refusal with <see cref="ExpiredMessage"/>.
+/// <para>
+/// 2026-12-01 ("certificates and reports do not open in the app, and tapping one signs me out"): the shared key had to be
+/// set by hand on every app pool, and where the portal and the mobile host did not hold the same one the portal could read
+/// no app token at all. Now the token is signed with a key kept in the issuing system's own database (<c>dbo.V4Settings</c>
+/// row <see cref="SharedKeySetting"/>, created once by the first host that needs it), which the deployment's mobile host
+/// and portal both reach whatever their settings: <c>h2.{payload}.{database MAC}[.{settings MAC}]</c>; a reader checks the
+/// MAC it holds a key for. Without the database key, <c>Mobile:AppTokenKey</c> gives <c>h1.</c> tokens as before, and
+/// with neither Data Protection gives <c>d1.</c>.
+/// </para>
 /// </summary>
 public sealed class AppTokens
 {
@@ -61,7 +70,33 @@ public sealed class AppTokens
     public const string ExpiredMessage = "Your sign-in has expired. Please sign in again.";
 
     private const string HmacPrefix = "h1.";
+    private const string SharedPrefix = "h2.";
     private const string ProtectedPrefix = "d1.";
+
+    /// <summary>The <c>dbo.V4Settings</c> key of the database-held signing key (base64 of 32 random bytes; never shown).</summary>
+    public const string SharedKeySetting = "Mobile.AppTokenSigningKey";
+
+    /// <summary>
+    /// The database-held key, created once when <c>@Create</c> = 1 and there is none (two hosts creating it at once: the
+    /// primary key keeps the first, the other reads it). Nothing before migration 0011 (no table).
+    /// </summary>
+    internal const string SharedKeySql = """
+        IF OBJECT_ID('dbo.V4Settings', 'U') IS NOT NULL
+        BEGIN
+            IF @Create = 1 AND NOT EXISTS (SELECT 1 FROM dbo.V4Settings WHERE SettingKey = @SettingKey)
+            BEGIN
+                BEGIN TRY
+                    INSERT dbo.V4Settings (SettingKey, SettingValue, UpdatedBy) VALUES (@SettingKey, @SettingValue, 'system');
+                END TRY
+                BEGIN CATCH
+                    IF ERROR_NUMBER() NOT IN (2601, 2627) THROW;
+                END CATCH;
+            END;
+            SELECT SettingValue FROM dbo.V4Settings WHERE SettingKey = @SettingKey;
+        END;
+        """;
+
+    private static readonly TimeSpan SharedKeyRetry = TimeSpan.FromSeconds(30);
     private const string Purpose = "Zed.Mobile.AppToken.v1";
     private const int MaxLength = 4096;
     private static readonly TimeSpan StampCacheTime = TimeSpan.FromSeconds(60);
@@ -74,6 +109,8 @@ public sealed class AppTokens
     private readonly string system;
     private readonly TimeProvider time;
     private readonly byte[]? key;
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> sharedKeys = new(StringComparer.Ordinal);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTimeOffset> sharedKeyRetryAt = new(StringComparer.Ordinal);
     private bool warnedNoIssuerDb;
 
     public AppTokens(IOptions<MobileOptions> options, IDataProtectionProvider protection, ISqlExecutor db, IMemoryCache cache,
@@ -108,16 +145,33 @@ public sealed class AppTokens
         var payload = new Payload(app, user, string.IsNullOrWhiteSpace(unit) ? null : unit.Trim(), await StampAsync(user, fresh: true, ct) ?? "", system,
             now.ToUnixTimeSeconds(), now.AddDays(days).ToUnixTimeSeconds());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+        if (await SharedKeyAsync(db, system, create: true, ct) is { } shared)
+        {
+            // 2026-12-01: readable by every host of the deployment through its database; also by the settings key when set.
+            var body = SharedPrefix + Base64Url.EncodeToString(bytes);
+            var token = body + "." + Base64Url.EncodeToString(Mac(shared, body));
+            return key is null ? token : token + "." + Base64Url.EncodeToString(Mac(key, body));
+        }
         if (key is not null)
         {
             var body = HmacPrefix + Base64Url.EncodeToString(bytes);
-            return body + "." + Base64Url.EncodeToString(Mac(body));
+            return body + "." + Base64Url.EncodeToString(Mac(key, body));
         }
         return ProtectedPrefix + Base64Url.EncodeToString(protector.Protect(bytes));
     }
 
-    /// <summary>The token's content when it is genuine and from this deployment (expired or not), else null.</summary>
+    /// <summary>
+    /// The token's content when it is genuine and from this deployment (expired or not), else null. Only the keys already
+    /// loaded are used: <see cref="ReadAsync"/> loads the database-held key first.
+    /// </summary>
     public AppToken? Read(string? token) => Read(token, system);
+
+    /// <summary><see cref="Read(string?)"/> after loading this deployment's database-held key (the portal reading the app's token).</summary>
+    public async Task<AppToken?> ReadAsync(string? token, CancellationToken ct = default)
+    {
+        await SharedKeyAsync(db, system, create: true, ct);
+        return Read(token, system);
+    }
 
     /// <summary>
     /// The token's content when it is genuine and was issued by the deployment <paramref name="issuer"/>, else null. A
@@ -136,8 +190,21 @@ public sealed class AppTokens
                 var dot = token.LastIndexOf('.');
                 if (dot <= HmacPrefix.Length) return null;
                 var body = token[..dot];
-                if (!CryptographicOperations.FixedTimeEquals(Mac(body), Base64Url.DecodeFromChars(token.AsSpan(dot + 1)))) return null;
+                if (!CryptographicOperations.FixedTimeEquals(Mac(key, body), Base64Url.DecodeFromChars(token.AsSpan(dot + 1)))) return null;
                 bytes = Base64Url.DecodeFromChars(body.AsSpan(HmacPrefix.Length));
+            }
+            else if (token.StartsWith(SharedPrefix, StringComparison.Ordinal))
+            {
+                // h2.{payload}.{database MAC}[.{settings MAC}]: the database key of the issuer, else the settings key.
+                var parts = token.Split('.');
+                if (parts.Length is < 3 or > 4 || parts[1].Length == 0) return null;
+                var body = SharedPrefix + parts[1];
+                var genuine = (sharedKeys.TryGetValue(issuer, out var shared) &&
+                               CryptographicOperations.FixedTimeEquals(Mac(shared, body), Base64Url.DecodeFromChars(parts[2]))) ||
+                              (key is not null && parts.Length == 4 &&
+                               CryptographicOperations.FixedTimeEquals(Mac(key, body), Base64Url.DecodeFromChars(parts[3])));
+                if (!genuine) return null;
+                bytes = Base64Url.DecodeFromChars(parts[1]);
             }
             else if (token.StartsWith(ProtectedPrefix, StringComparison.Ordinal))
             {
@@ -186,6 +253,9 @@ public sealed class AppTokens
         CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(token)) return AppTokenCheck.Missing;
+        // The issuer's database-held key: this host's own database, or the issuer's (read only) for another deployment's token.
+        if (token.TrimStart().StartsWith(SharedPrefix, StringComparison.Ordinal))
+            await SharedKeyAsync(stamps, issuer, create: issuer == system && ReferenceEquals(stamps, db), ct);
         if (Read(token, issuer) is not { } t) return AppTokenCheck.Invalid;
         if (!string.Equals(t.App, app, StringComparison.OrdinalIgnoreCase)) return AppTokenCheck.OtherApp;
         if (time.GetUtcNow() >= t.ExpiresAt) return AppTokenCheck.Expired;
@@ -278,7 +348,42 @@ public sealed class AppTokens
         }
     }
 
-    private byte[] Mac(string body) => HMACSHA256.HashData(key!, Encoding.ASCII.GetBytes(Purpose + "|" + body));
+    private static byte[] Mac(byte[] macKey, string body) => HMACSHA256.HashData(macKey, Encoding.ASCII.GetBytes(Purpose + "|" + body));
+
+    /// <summary>
+    /// The database-held signing key of the deployment <paramref name="issuer"/> (<see cref="SharedKeySetting"/> in
+    /// <paramref name="database"/>), created there once when <paramref name="create"/>; cached for the host's life. Null when
+    /// the database cannot give one (no table, no row and not created, a database error: logged, tried again after 30 s).
+    /// </summary>
+    private async Task<byte[]?> SharedKeyAsync(ISqlExecutor? database, string issuer, bool create, CancellationToken ct)
+    {
+        if (sharedKeys.TryGetValue(issuer, out var known)) return known;
+        if (database is null) return null;
+        var now = time.GetUtcNow();
+        if (sharedKeyRetryAt.TryGetValue(issuer, out var retry) && now < retry) return null;
+        try
+        {
+            var rows = await database.QuerySqlAsync<string?>(SharedKeySql, new
+            {
+                SettingKey = SharedKeySetting,
+                SettingValue = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                Create = create ? 1 : 0,
+            }, ct);
+            if (rows.FirstOrDefault() is { Length: > 0 } stored)
+            {
+                var bytes = new byte[stored.Length];
+                if (Convert.TryFromBase64String(stored.Trim(), bytes, out var length) && length >= 32)
+                    return sharedKeys.GetOrAdd(issuer, bytes[..length]);
+                log.LogError("dbo.V4Settings {Setting} of {Issuer} is not base64 of at least 32 bytes; app tokens are not signed with it", SharedKeySetting, issuer);
+            }
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "The app token signing key of {Issuer} could not be read from dbo.V4Settings", issuer);
+        }
+        sharedKeyRetryAt[issuer] = now + SharedKeyRetry;
+        return null;
+    }
 
     private static byte[]? ReadKey(string? configured, ILogger log)
     {

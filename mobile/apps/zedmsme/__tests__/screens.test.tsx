@@ -1,8 +1,8 @@
 import React from 'react';
-import { Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import NetInfo from '@react-native-community/netinfo';
-import { formatDate, StackNavigator, UiHost, zedDevice } from '@zed/shared';
+import { formatDate, SESSION_EXPIRED_MESSAGE, StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost, AppDrawerOverlay } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
@@ -90,6 +90,47 @@ describe('CertificationOptionsFragment', () => {
       expect(openURL).not.toHaveBeenCalled();
     } finally {
       openURL.mockRestore();
+    }
+  });
+
+  it('View Report: a refused token is renewed once and the report opens, never a sign-out (2026-12-01)', async () => {
+    const expired = { status: '0', errorMessage: SESSION_EXPIRED_MESSAGE };
+    let renewed = false;
+    const server = new FakeServer(req => {
+      if (req.url.endsWith('mobileapi/msme/RenewToken')) {
+        renewed = true;
+        return { status: '1', appToken: 'h2.renewed' };
+      }
+      if (req.url.includes('AppReportLink'))
+        return req.headers?.['X-Zed-App-Token'] === 'h2.renewed' ? { status: '1', url: 'https://zed.test/report/link?t=signed' } : expired;
+      return { status: '1' };
+    });
+    const app = await signedInApp(server);
+    await app.session.signedIn(ZED_ID, 'h1.token');
+    certificationDetailsOf(app.user?.MsmeDetails?.msmeStatus, 'Bronze')!.report = 'r.pdf';
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    try {
+      const r = render(app, 'CertificationOptions', { certificationType: 'Bronze' });
+      await act(async () => handler(r, 'option-report', 'onPress').props.onPress());
+      expect(renewed).toBe(true);
+      expect(openURL).toHaveBeenCalledWith('https://zed.test/report/link?t=signed');
+      expect(app.session.appToken).toBe('h2.renewed');
+      expect(app.session.expiredMessage).toBeNull();
+
+      // Renewal refused as well: the plain message, the user stays signed in.
+      openURL.mockClear();
+      server.responder = req =>
+        req.url.endsWith('mobileapi/msme/RenewToken') ? { status: '0', errorMessage: 'Your sign-in could not be renewed.' } : req.url.includes('AppReportLink') ? expired : { status: '1' };
+      await act(async () => handler(r, 'option-report', 'onPress').props.onPress());
+      expect(openURL).not.toHaveBeenCalled();
+      expect(alert.mock.calls.some(c => c.join(' ').includes('The report could not be opened with your current sign-in.'))).toBe(true);
+      expect(alert.mock.calls.some(c => c.join(' ').includes(SESSION_EXPIRED_MESSAGE))).toBe(false);
+      expect(app.session.appToken).toBe('h2.renewed');
+      expect(app.session.expiredMessage).toBeNull();
+    } finally {
+      openURL.mockRestore();
+      alert.mockRestore();
     }
   });
 

@@ -11,6 +11,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.siteTour.missingSection": "\"{{Section}}\" ({{Captured}} of {{Required}} photos)",
   // Login: two days before the site assessment (Main)
   "app.assessor.login.windowNote": "You can only login 2 days prior to your allocated Site Assessment date",
+  // Reports: report needs a new sign-in (Main)
+  "app.assessor.reports.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Opening meeting: remarks not entered (Main)
   "app.assessor.meeting.noRemarks": "Please enter the opening meeting remarks",
   // Opening meeting: no participant from the unit (Main)

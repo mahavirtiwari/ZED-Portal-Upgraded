@@ -1,5 +1,5 @@
 import React from 'react';
-import { Linking, ToastAndroid } from 'react-native';
+import { Alert, Linking, ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { APP_TOKEN_HEADER, StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
@@ -191,6 +191,29 @@ describe('screens', () => {
     } finally {
       openURL.mockRestore();
     }
+  });
+
+  it('a report the portal refuses says to sign in again and never signs the user out (2026-12-01)', async () => {
+    const report = {
+      zedId: ZED_ID, certificationType: 'Silver', enterpriseName: 'Unit', milestone: 2, reportAvailable: true,
+      reportPath: `SA/AppReport?zedId=${ZED_ID}&certificationType=Silver&milestone=2`, reportLinkPath: `SA/AppReportLink?zedId=${ZED_ID}&certificationType=Silver&milestone=2`,
+    };
+    const s = server({ Reports: { status: '1', reports: [report] } });
+    // The portal answers 401 (it cannot read the app token); it used to sign the user out.
+    const inner = s.fetch;
+    s.fetch = async (url: string, init?: RequestInit) =>
+      url.includes('/SA/AppReport') ? ({ ok: false, status: 401, statusText: 'Unauthorized', text: async () => '' } as Response) : inner(url, init);
+    const { app } = await makeApp(s);
+    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
+    await app.refreshReports();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const r = render(app, 'Home', { tab: 'reports' });
+    await act(async () => undefined);
+    await act(async () => r.root.findAll(n => n.props.testID === 'report-open-' + ZED_ID && typeof n.props.onPress === 'function')[0]!.props.onPress());
+    expect(app.session.expiredMessage).toBeNull();
+    expect(app.session.appToken).toBe('tok-a');
+    expect(alert.mock.calls.some(c => c.join(' ').includes('could not be opened with your current sign-in'))).toBe(true);
+    alert.mockRestore();
   });
 
   it('the case detail lists the milestones and opens the current one', async () => {

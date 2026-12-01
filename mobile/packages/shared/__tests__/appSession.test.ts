@@ -1,4 +1,4 @@
-import { APP_TOKEN_HEADER, HttpClient, isNetworkError, isSessionExpired, SessionExpiredError } from '../src/api/http';
+import { APP_TOKEN_HEADER, AppTokenRefusedError, HttpClient, isAppTokenRefused, isNetworkError, isSessionExpired, SessionExpiredError } from '../src/api/http';
 import { SESSION_EXPIRED_MESSAGE, takeAppToken } from '../src/api/legacy';
 import { AppSession, AppTokenStore } from '../src/auth/appSession';
 import { SyncQueue } from '../src/sync/syncQueue';
@@ -53,6 +53,36 @@ describe('app sign-in token (audit C1)', () => {
       await new Promise(r => setTimeout(r, 0));
       expect(await store.get('U1')).toBeNull();
     }
+  });
+
+  it('keepSession: a refused token fails the call without ending the session (documents, reports; 2026-12-01)', async () => {
+    for (const status of [200, 401]) {
+      const { store, session: s } = await session();
+      await s.signedIn('U1', 'tok');
+      const c = new HttpClient({ fetchImpl: () => answer({ status: '0', errorMessage: SESSION_EXPIRED_MESSAGE }, status) });
+      c.useSession(s);
+      const e = (await c.getJson('https://h/report', { keepSession: true }).catch(x => x)) as Error;
+      expect(e).toBeInstanceOf(AppTokenRefusedError);
+      expect(isAppTokenRefused(e)).toBe(true);
+      expect(isSessionExpired(e)).toBe(false);
+      expect(isNetworkError(e)).toBe(false);
+      expect(s.expiredMessage).toBeNull();
+      expect(s.appToken).toBe('tok');
+      expect(await store.get('U1')).toBe('tok');
+    }
+  });
+
+  it('a renewed token is kept and sent from then on; nothing without a signed-in user', async () => {
+    const { store, session: s } = await session();
+    await s.renewed('new');
+    expect(s.appToken).toBeNull();
+    await s.signedIn('U1', 'tok');
+    const seen: Array<string | null> = [];
+    s.subscribe(() => seen.push(s.appToken));
+    await s.renewed('h2.new');
+    expect(s.appToken).toBe('h2.new');
+    expect(await store.get('U1')).toBe('h2.new');
+    expect(seen).toEqual(['h2.new']);
   });
 
   it('a refusal before sign-in does not show the expired page; other refusals are untouched', async () => {

@@ -88,6 +88,19 @@ export class AppSession implements AppTokenSource {
     this.notify();
   }
 
+  /**
+   * New 2026-12-01: the server gave a new token for the current one (the ZED MSME app's Msme/RenewToken): kept for the
+   * signed-in user and sent from now on. Nothing without a signed-in user.
+   */
+  async renewed(token: string): Promise<void> {
+    const user = this.user;
+    if (user == null || !token) return;
+    await this.store.set(user, token);
+    if (this.user !== user) return;
+    this.token = token;
+    this.notify();
+  }
+
   /** Logout / login page: the token is no longer sent (the stored one stays for an offline sign-in). */
   clear(): void {
     if (this.user == null && this.token == null) return;

@@ -81,6 +81,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.evidences.finalSubmit.confirm": "I confirm that all information and documents/photos submitted pertain to the selected unit only.",
   // Certification: read-only message (MainAndSurveillance)
   "app.msme.certification.readOnly": "To view Basic Information &amp; Documents uploaded, please login through the web module.",
+  // My Documents: document could not be opened (Main)
+  "app.msme.documents.openFailed": "This document could not be opened right now. Please try again later.",
+  // My Documents: document needs a new sign-in (Main)
+  "app.msme.documents.signInAgain": "This document could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
+  // Certification: report could not be opened (Main)
+  "app.msme.report.openFailed": "The report could not be opened right now. Please try again.",
+  // Certification: report needs a new sign-in (Main)
+  "app.msme.report.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Non-conformances: what is a non-conformance (MainAndSurveillance)
   "app.msme.nc.whatIsNc": "<p>What is <b>Non-Conformance</b>?</p><p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>",
   // Offline: banner (MainAndSurveillance)

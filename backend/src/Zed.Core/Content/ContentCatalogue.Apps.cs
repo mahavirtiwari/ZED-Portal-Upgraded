@@ -215,6 +215,15 @@ public static partial class ContentCatalogue
             "I confirm that all information and documents/photos submitted pertain to the selected unit only."),
         App("app.msme.certification.readOnly", "Certification: read-only message", MsmeApp, MainAndSurveillance,
             "To view Basic Information &amp; Documents uploaded, please login through the web module."),
+        // 2026-12-01: a certificate, document or report the app could not open (never a sign-out).
+        App("app.msme.documents.openFailed", "My Documents: document could not be opened", MsmeApp, Main,
+            "This document could not be opened right now. Please try again later."),
+        App("app.msme.documents.signInAgain", "My Documents: document needs a new sign-in", MsmeApp, Main,
+            "This document could not be opened with your current sign-in. Please sign out, sign in again and try once more."),
+        App("app.msme.report.openFailed", "Certification: report could not be opened", MsmeApp, Main,
+            "The report could not be opened right now. Please try again."),
+        App("app.msme.report.signInAgain", "Certification: report needs a new sign-in", MsmeApp, Main,
+            "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more."),
         App("app.msme.nc.whatIsNc", "Non-conformances: what is a non-conformance", MsmeApp, MainAndSurveillance, """
             <p>What is <b>Non-Conformance</b>?</p>
             <p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>
@@ -393,6 +402,9 @@ public static partial class ContentCatalogue
             "\"{{Section}}\" ({{Captured}} of {{Required}} photos)", "Section", "Captured", "Required"),
         App("app.assessor.login.windowNote", "Login: two days before the site assessment", AssessorApp, Main,
             "You can only login 2 days prior to your allocated Site Assessment date"),
+        // 2026-12-01: a report the portal refused the sign-in for (it used to sign the user out).
+        App("app.assessor.reports.signInAgain", "Reports: report needs a new sign-in", AssessorApp, Main,
+            "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more."),
         // 2026-11-30: the opening meeting needs its remarks and a participant from the unit (the assessors are added and locked).
         App("app.assessor.meeting.noRemarks", "Opening meeting: remarks not entered", AssessorApp, Main,
             "Please enter the opening meeting remarks"),
@@ -533,6 +545,9 @@ public static partial class ContentCatalogue
             "\"{{Section}}\" ({{Captured}} of {{Required}} photos)", "Section", "Captured", "Required"),
         App("app.consultant.login.windowNote", "Login: two days before the site assessment", ConsultantApp, Consultancy,
             "You can only login 2 days prior to your allocated Site Assessment date"),
+        // 2026-12-01: a report the portal refused the sign-in for (it used to sign the user out).
+        App("app.consultant.reports.signInAgain", "Reports: report needs a new sign-in", ConsultantApp, Consultancy,
+            "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more."),
         App("app.consultant.tu.dataCorrect.checkbox", "Technology Upgradation: data is correct (checkbox)", ConsultantApp, Consultancy,
             "I am confirming that the above data is correct"),
         // Consultant app: voice typing (2026-11-21: the mic of every comment box; a tap listens in English (India), a long press in Hindi)

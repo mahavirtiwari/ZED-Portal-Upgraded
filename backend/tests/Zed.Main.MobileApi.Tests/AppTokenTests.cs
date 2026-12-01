@@ -245,6 +245,101 @@ public sealed class AppTokenTests : IDisposable
         var fresh = await Standalone(sql, Key).IssueAsync(MobileApps.SiteAssessor, "ZEDAS0001", UnitA);
         Assert.Equal(AppTokenCheck.Valid, await cached.CheckAsync(fresh, MobileApps.SiteAssessor, "ZEDAS0001", null));
     }
+
+    // ---------------------------------------------------------------- Database-held key (2026-12-01)
+
+    /// <summary>A database whose dbo.V4Settings keeps the signing key the first host creates (AppTokens.SharedKeySql).</summary>
+    internal static FakeSql WithSharedKeyStore(FakeSql sql)
+    {
+        string? stored = null;
+        sql.Queries["IF OBJECT_ID('dbo.V4Settings'"] = args =>
+        {
+            if (stored is null && FakeSql.Arg(args, "Create") == "1") stored = FakeSql.Arg(args, "SettingValue");
+            return stored is null ? [] : [stored];
+        };
+        return sql;
+    }
+
+    [Fact]
+    public async Task Without_a_shared_setting_the_portal_reads_the_mobile_hosts_token_through_the_database()
+    {
+        // The certificates and reports of the ZED MSME app: the portal (its own Data Protection keys, no Mobile:AppTokenKey)
+        // could read no token of the mobile host, refused every document with "sign-in has expired", and the app signed out.
+        var sql = WithSharedKeyStore(new FakeSql());
+        var token = await Standalone(sql).IssueAsync(MobileApps.Msme, UnitA, UnitA);
+        Assert.StartsWith("h2.", token);
+
+        var portal = Standalone(sql);
+        Assert.Equal(UnitA, (await portal.ReadAsync(token))!.Unit);
+        Assert.Equal(AppTokenCheck.Valid, await portal.CheckAsync(token, MobileApps.Msme, null, UnitA));
+        // The key is read once per host, not on every call.
+        await portal.CheckAsync(token, MobileApps.Msme, null, UnitA);
+        Assert.Equal(2, sql.Calls.Count(c => c.Name.StartsWith("IF OBJECT_ID('dbo.V4Settings'")));
+    }
+
+    [Fact]
+    public async Task A_portal_with_the_setting_reads_a_token_of_a_mobile_host_without_it()
+    {
+        // The update put Mobile__AppTokenKey on the portals' app pools but not on the mobile hosts'.
+        var sql = WithSharedKeyStore(new FakeSql());
+        var token = await Standalone(sql, key: null).IssueAsync(MobileApps.Msme, UnitA, UnitA);
+        Assert.Equal(AppTokenCheck.Valid, await Standalone(sql, Key).CheckAsync(token, MobileApps.Msme, null, UnitA));
+    }
+
+    [Fact]
+    public async Task With_both_keys_a_host_that_cannot_reach_the_database_key_checks_the_setting()
+    {
+        var sql = WithSharedKeyStore(new FakeSql());
+        var token = await Standalone(sql, Key).IssueAsync(MobileApps.Msme, UnitA, UnitA);
+        Assert.Equal(4, token.Split('.').Length);
+        // E.g. a host whose database has no dbo.V4Settings yet: the settings MAC.
+        Assert.Equal(AppTokenCheck.Valid, await Standalone(new FakeSql(), Key).CheckAsync(token, MobileApps.Msme, null, UnitA));
+        // Neither key: not genuine.
+        Assert.Equal(AppTokenCheck.Invalid, await Standalone(new FakeSql()).CheckAsync(token, MobileApps.Msme, null, UnitA));
+    }
+
+    [Fact]
+    public async Task A_forged_or_altered_database_signed_token_is_invalid()
+    {
+        var sql = WithSharedKeyStore(new FakeSql());
+        var token = await Standalone(sql).IssueAsync(MobileApps.Msme, UnitA, UnitA);
+        var parts = token.Split('.');
+        var other = System.Buffers.Text.Base64Url.EncodeToString(Encoding.UTF8.GetBytes(
+            Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(parts[1])).Replace(UnitA, UnitB)));
+        Assert.Equal(AppTokenCheck.Invalid, await Standalone(sql).CheckAsync($"h2.{other}.{parts[2]}", MobileApps.Msme, null, null));
+        // Another database's key (another deployment): not genuine here.
+        Assert.Equal(AppTokenCheck.Invalid, await Standalone(WithSharedKeyStore(new FakeSql())).CheckAsync(token, MobileApps.Msme, null, null));
+    }
+
+    [Fact]
+    public async Task Without_the_settings_table_tokens_stay_as_before()
+    {
+        var sql = new FakeSql(); // no dbo.V4Settings answer
+        Assert.StartsWith("h1.", await Standalone(sql, Key).IssueAsync(MobileApps.Msme, UnitA, UnitA));
+        Assert.StartsWith("d1.", await Standalone(sql).IssueAsync(MobileApps.Msme, UnitA, UnitA));
+    }
+
+    // ---------------------------------------------------------------- RenewToken (2026-12-01)
+
+    [Fact]
+    public async Task RenewToken_gives_a_new_token_for_a_valid_one_and_never_the_sign_out_text()
+    {
+        WithSharedKeyStore(_host.Sql);
+        var old = await Tokens.IssueAsync(MobileApps.Msme, UnitA, UnitA);
+
+        var (e, _) = await Post("/Msme/RenewToken", "{}", old);
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        var renewed = Tokens.Read(e.GetProperty("appToken").GetString());
+        Assert.Equal(UnitA, renewed!.Unit);
+        Assert.Equal(MobileApps.Msme, renewed.App);
+
+        foreach (var bad in new[] { null, "h1.x.y", await Tokens.IssueAsync(MobileApps.SiteAssessor, "ZEDAS0001", UnitA) })
+        {
+            var (refused, _) = await Post("/Msme/RenewToken", "{}", bad);
+            Assert.Equal("0", refused.GetProperty("status").GetString());
+            Assert.NotEqual(Expired, refused.GetProperty("errorMessage").GetString());
+        }
+    }
 }
 
 /// <summary>The Bronze surveillance app's token: the allotted desktop assessor, for the unit of the login.</summary>

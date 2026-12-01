@@ -120,6 +120,13 @@ and the rebuilt apps send it back on every call. **The contract is fixed** (the 
   section `Common`, so that a deployment's mobile host and its portal hold the same key). Without the key the token is
   protected with ASP.NET Data Protection, which only the issuing host can read: the portals then see every app token
   as invalid. **Set the key before any app is enforced**; tokens issued before it stay good on the mobile host.
+  2026-12-01: tokens are also signed with a key kept in the issuing system's own database (`dbo.V4Settings` row
+  `Mobile.AppTokenSigningKey`, base64 of 32 random bytes, created once by the first host that needs it; never shown), so
+  a deployment's mobile host and portal read each other's tokens whatever their settings:
+  `h2.{payload}.{database MAC}[.{settings MAC}]` (the settings MAC when `Mobile:AppTokenKey` is set too). A reader checks
+  the MAC it holds a key for. Without that row (no `dbo.V4Settings`) the tokens stay `h1.` (settings key) or `d1.`. Before
+  this, a portal without the mobile host's key refused every certificate and report of the ZED MSME app with the
+  "sign-in has expired" text and the app signed out on each tap.
 - **Revocation**: the session stamp in the token must still be the user's (read at most once a minute per host). A
   password change or a block that bumps the stamp ends the user's app tokens within a minute. If the stamp cannot be
   read (e.g. the column is missing), the error is logged and tokens are not refused for it.
@@ -220,7 +227,18 @@ The ZED MSME app 2.0 (`mobile/apps/zedmsme`) also downloads its documents from t
 with its sign-in token (`X-Zed-App-Token`, required whatever the MSME token mode). `path` is an address from
 `GetMyDocuments` (V4 no longer serves those as public files) or `pledge` for the pledge certificate, drawn now; only what
 `SP_MSME_GET_MY_DOCUMENTS` lists for the token's ZED ID is served (`MsmeAppFilesController`, as the web's
-`MsmeFilesController`). The portal needs the same `Mobile:AppTokenKey` as the mobile host to read the token.
+`MsmeFilesController`). The portal reads the token with the database-held key (see "App sign-in token"), or the
+shared `Mobile:AppTokenKey`.
+
+2026-12-01: a refused token never signs the app out here. The app asks the mobile host once for a new token,
+`POST Msme/RenewToken` with the current token in `X-Zed-App-Token` (body `{}`): `{ "status": "1", "appToken" }` while the
+current token is valid on the mobile host (a token issued before the database-held key, which the portal cannot read, is
+replaced by one it can), else `{ "status": "0", "errorMessage": "Your sign-in could not be renewed." }` (never the
+"sign-in has expired" text). With the new token it downloads again; still refused, it shows the Admin text
+`app.msme.documents.signInAgain` (reports: `app.msme.report.signInAgain`). "View Report" reads `Msme/AppReportLink` with
+`keepSession` (shared `HttpClient.getJson`): a refusal there is `AppTokenRefusedError`, not a sign-out. The ZED SA and
+ZED Consultancy apps show `app.assessor.reports.signInAgain` / `app.consultant.reports.signInAgain` on a refused report
+instead of signing out.
 
 2026-11-15: the reports are pages of the portal (built from the live data; Print and Download PDF on the page, nothing
 stored). "View Report" calls `GET Msme/AppReportLink?certification={Level}|{Level}Surveillance[&milestone=n]` with the same

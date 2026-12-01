@@ -67,7 +67,7 @@ public sealed class ConsultantAppController(
     public async Task<IActionResult> AppReport(string? zedId, string? certificationType, int? milestone, CancellationToken ct)
     {
         var token = Request.Headers[AppTokens.Header].ToString();
-        if (tokens.Read(token) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
+        if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
 
         // Handholding is towards Silver, Gold or ZED-X, in milestones 1 to 3.
@@ -101,7 +101,7 @@ public sealed class ConsultantAppController(
     public async Task<IActionResult> AppReportLink(string? zedId, string? certificationType, int? milestone, CancellationToken ct)
     {
         var token = Request.Headers[AppTokens.Header].ToString();
-        if (tokens.Read(token) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
+        if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
 
         if (!AssessmentInput.IsId(zedId) || Zed.Core.Data.LevelRegistry.HandholdingLevel(DocumentLevels.Level(certificationType)) is null || milestone is < 1 or > DocumentLevels.Milestones)

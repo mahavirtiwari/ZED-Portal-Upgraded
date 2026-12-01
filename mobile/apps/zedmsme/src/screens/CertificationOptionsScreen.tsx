@@ -5,6 +5,7 @@ import {
   colors,
   dimens,
   htmlToPlain,
+  isAppTokenRefused,
   isToday,
   ScreenFrame,
   sharedIcons,
@@ -20,7 +21,7 @@ import { useOpenDrawer } from '../app/AppDrawer';
 import { useMsme } from '../app/context';
 import { CertificationCard, certificationCardState } from '../components/CertificationCard';
 import { ClickableOption } from '../components/ClickableOption';
-import { openDocument } from '../components/documents';
+import { openDocument, plainText, withRenewedSignIn } from '../components/documents';
 import { SyncAllButton } from '../components/SyncAllButton';
 import {
   anyActiveNc,
@@ -58,11 +59,13 @@ export function CertificationOptionsScreen() {
   const onReport = async () => {
     ui.showLoading();
     try {
-      const r = await app.api.getReportLink(type);
+      // 2026-12-01: a refused token renews the sign-in once and asks again; it never signs the user out.
+      const r = await withRenewedSignIn(app, () => app.api.getReportLink(type));
       if (String(r.status) === '1' && r.url) await Linking.openURL(r.url);
       else alert(r.errorMessage?.trim() || 'The report is available once the certification is complete.');
-    } catch {
-      ui.toast('The report could not be opened right now. Please try again.');
+    } catch (e) {
+      if (isAppTokenRefused(e)) alert(plainText(app, 'app.msme.report.signInAgain'));
+      else ui.toast(plainText(app, 'app.msme.report.openFailed'));
     } finally {
       ui.hideLoading();
     }

@@ -240,6 +240,42 @@ public sealed class MsmeDocumentsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_app_opens_its_certificates_when_the_portal_and_the_mobile_host_share_no_key_setting()
+    {
+        // 2026-12-01 (the app's certificates did not open and tapping one signed the user out): the mobile host issues the
+        // token with its own Data Protection keys and no Mobile:AppTokenKey on either host. The database-held key
+        // (dbo.V4Settings, AppTokens.SharedKeySql) lets the portal read it.
+        WriteFile($"Certifications/DA/{Me}/Bronze.pdf", "%PDF-1.4 bronze");
+        string? stored = null;
+        _host.Sql.Queries["IF OBJECT_ID('dbo.V4Settings'"] = args =>
+        {
+            if (stored is null && FakeSql.Arg(args, "Create") == "1") stored = FakeSql.Arg(args, "SettingValue");
+            return stored is null ? [] : [stored];
+        };
+        var mobileHost = new Zed.Core.Mobile.AppTokens(
+            Microsoft.Extensions.Options.Options.Create(new Zed.Core.Mobile.MobileOptions()),
+            new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), _host.Sql,
+            new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Mobile.AppTokens>.Instance, new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main));
+        var token = await mobileHost.IssueAsync(Zed.Core.Mobile.MobileApps.Msme, Me, Me);
+        var client = _host.CreateClient();
+
+        async Task<HttpResponseMessage> Get(string path)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, path);
+            request.Headers.Add(Zed.Core.Mobile.AppTokens.Header, token);
+            return await client.SendAsync(request);
+        }
+
+        var bronze = await Get("/Msme/AppDocument?path=" + Uri.EscapeDataString($"{Site}/Certifications/DA/{Me}/Bronze.pdf"));
+        Assert.Equal(HttpStatusCode.OK, bronze.StatusCode);
+        Assert.Equal("application/pdf", bronze.Content.Headers.ContentType!.MediaType);
+        var pledge = await Get("/Msme/AppDocument?path=pledge");
+        Assert.Equal(HttpStatusCode.OK, pledge.StatusCode);
+        Assert.StartsWith("%PDF", await pledge.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Pledge_certificate_page_data_and_download()
     {
         var client = await SignInAsync();

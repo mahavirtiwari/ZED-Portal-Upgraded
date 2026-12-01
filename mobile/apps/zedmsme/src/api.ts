@@ -419,7 +419,19 @@ export class MsmeApi {
    * with the sign-in token); "View Report" opens it in the browser, where Download PDF saves it on the phone.
    */
   getReportLink(certification: CertificationType) {
-    return this.http.getJson<ReportLinkResponse>(this.portalMsme + 'AppReportLink?certification=' + encodeURIComponent(certification));
+    // 2026-12-01: a refused token never signs the user out here (AppTokenRefusedError; the screen renews it and asks again).
+    return this.http.getJson<ReportLinkResponse>(this.portalMsme + 'AppReportLink?certification=' + encodeURIComponent(certification), {
+      keepSession: true,
+    });
+  }
+
+  /**
+   * New 2026-12-01 (Msme/RenewToken on the mobile host): a new sign-in token for the current one while that one is valid
+   * there. Asked once when the portal refuses the token for a certificate or report (a token issued before the portal could
+   * read the mobile host's tokens); `{ status: "0" }` otherwise, never the "sign-in has expired" text.
+   */
+  renewToken() {
+    return this.http.postJson<BaseServiceResponse & { appToken?: string | null }>(this.msme + 'RenewToken', {});
   }
 
   // ----- Financial Assistance (FinAssistanceViewModel) -----

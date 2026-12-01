@@ -51,7 +51,7 @@ public sealed class AssessorAppController(
     public async Task<IActionResult> AppReport(string? zedId, string? certificationType, CancellationToken ct)
     {
         var token = Request.Headers[AppTokens.Header].ToString();
-        if (tokens.Read(token) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
+        if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
 
         // Site levels only: Bronze has no site assessor. 2026-11-27: by the case's own flow (migration 0117), else its level's.
@@ -75,7 +75,7 @@ public sealed class AssessorAppController(
     public async Task<IActionResult> AppReportLink(string? zedId, string? certificationType, CancellationToken ct)
     {
         var token = Request.Headers[AppTokens.Header].ToString();
-        if (tokens.Read(token) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
+        if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
 
         if (!AssessmentInput.IsId(zedId) || DocumentLevels.Level(certificationType) is not { } level) return NotFound();
