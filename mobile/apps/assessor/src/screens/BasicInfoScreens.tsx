@@ -694,7 +694,7 @@ export function BasicInfoRowScreen() {
                   !!product.productPhoto,
                   <PhotosField
                     photos={product.productPhoto ? [product.productPhoto] : []}
-                    onChange={list => setProduct(p => ({ ...p, productPhoto: list[0] ?? p.productPhoto }))}
+                    onChange={list => setProduct(p => ({ ...p, productPhoto: list[0] ?? null }))}
                     capturer={capturer}
                     store={app.photos}
                     testID="product-photo"
@@ -708,7 +708,7 @@ export function BasicInfoRowScreen() {
                   !!product.productDescriptionPhoto,
                   <PhotosField
                     photos={product.productDescriptionPhoto ? [product.productDescriptionPhoto] : []}
-                    onChange={list => setProduct(p => ({ ...p, productDescriptionPhoto: list[0] ?? p.productDescriptionPhoto }))}
+                    onChange={list => setProduct(p => ({ ...p, productDescriptionPhoto: list[0] ?? null }))}
                     capturer={capturer}
                     store={app.photos}
                     allowPick

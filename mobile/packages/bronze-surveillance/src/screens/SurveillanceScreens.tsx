@@ -256,7 +256,7 @@ export function RemoteAssessmentDetailsScreen() {
           label="Representative Selfie"
           photos={data.selfie ? [data.selfie] : []}
           allowDelete={!data.isSelfieSubmitted}
-          onChange={l => update(() => l.length > 0 && (data.selfie = l[0]))}
+          onChange={l => update(() => (data.selfie = l[0] ?? null))}
           capturer={capturer}
           store={app.photos}
         />
@@ -264,7 +264,7 @@ export function RemoteAssessmentDetailsScreen() {
           label="Site Exterior Photo"
           photos={data.siteExteriorPhoto ? [data.siteExteriorPhoto] : []}
           allowDelete={!data.isSelfieSubmitted}
-          onChange={l => update(() => l.length > 0 && (data.siteExteriorPhoto = l[0]))}
+          onChange={l => update(() => (data.siteExteriorPhoto = l[0] ?? null))}
           capturer={capturer}
           store={app.photos}
         />

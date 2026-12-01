@@ -406,7 +406,7 @@ export function NcProductScreen() {
         label="Product Photos"
         photos={product.productPhoto ? [product.productPhoto] : []}
         onChange={list => {
-          if (list.length > 0) product.productPhoto = list[0];
+          product.productPhoto = list[0] ?? null;
           rerender(x => x + 1);
           app.persist();
         }}
@@ -419,7 +419,7 @@ export function NcProductScreen() {
         photos={product.productDescriptionPhoto ? [product.productDescriptionPhoto] : []}
         allowPick
         onChange={list => {
-          if (list.length > 0) product.productDescriptionPhoto = list[0];
+          product.productDescriptionPhoto = list[0] ?? null;
           rerender(x => x + 1);
           app.persist();
         }}

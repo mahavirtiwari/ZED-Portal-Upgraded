@@ -11,7 +11,6 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Log
-import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -236,9 +235,10 @@ object PhotoPipeline {
 
     /** PhotoCaptureHelper.copyImage. */
     private fun copyImage(context: Context, uri: Uri, bitmap: Bitmap): String? {
-        val extension: String? = MimeTypeMap.getSingleton().getExtensionFromMimeType(context.contentResolver.getType(uri))
+        // Fixed 2026-12-01: always ".jpg", as the bitmap is written as JPEG. The legacy code named the file after the
+        // picked type (.png, .heic, .webp), which the server refused or filed apart from the photo's "<id>.jpg".
         context.contentResolver.openInputStream(uri)?.use {
-            val file = File(context.filesDir, UUID.randomUUID().toString() + ".${(extension ?: "jpg")}")
+            val file = File(context.filesDir, UUID.randomUUID().toString() + ".jpg")
             file.createNewFile()
             FileOutputStream(file).use { fos -> bitmap.compress(Bitmap.CompressFormat.JPEG, FILE_JPEG_QUALITY, fos) }
             return file.absolutePath

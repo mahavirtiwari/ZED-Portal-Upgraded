@@ -20,8 +20,8 @@ import {
   apiBase,
   baseRequest,
   contextFields,
-  extensionOf,
-  fileNameOf,
+  uploadExtension,
+  uploadFileName,
   fileUri,
   gsonJson,
   HttpClient,
@@ -429,7 +429,7 @@ export class MsmeApi {
     return this.http.postMultipart<BaseServiceResponse>(this.msme + 'SubmitFinancialPhotos', [
       { name: 'zedId', value: zedId },
       ...contextFields(this.ctx()),
-      ...photos.map(p => filePart('files', p, p.photoId + extensionOf(fileNameOf(p.photoPath ?? '')))),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
     ]);
   }
 
@@ -516,7 +516,7 @@ export class MsmeApi {
       { name: 'isFirst', value: String(isFirst) },
       { name: 'isLast', value: String(isLast) },
       ...contextFields(this.ctx()),
-      filePart('file_data', photo, fileNameOf(photo.photoPath ?? '')),
+      filePart('file_data', photo, uploadFileName(photo)),
     ]);
   }
 
@@ -541,7 +541,7 @@ export class MsmeApi {
       { name: 'userName', value: username },
       { name: 'certificationType', value: certificationType },
       ...contextFields(this.ctx()),
-      ...photos.map(p => filePart('files', p, p.photoId + extensionOf(fileNameOf(p.photoPath ?? '')))),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
     ]);
   }
 
@@ -592,7 +592,7 @@ export class MsmeApi {
       { name: 'certificationType', value: certificationType },
       { name: 'productDetailsNc', value: json },
       ...contextFields(this.ctx()),
-      ...photos.map(p => filePart('files', p, p.photoId + extensionOf(fileNameOf(p.photoPath ?? '')))),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
     ]);
   }
 
@@ -618,7 +618,7 @@ export class MsmeApi {
       { name: 'isLast', value: String(isLast) },
     ];
     if (msmeRemarks != null) fields.push({ name: 'msmeRemarks', value: msmeRemarks });
-    fields.push(...contextFields(this.ctx()), filePart('file_data', photo, fileNameOf(photo.photoPath ?? '')));
+    fields.push(...contextFields(this.ctx()), filePart('file_data', photo, uploadFileName(photo)));
     return this.http.postMultipart<BaseServiceResponse>(this.ncBase(surveillance) + 'SubmitNcRequirement', fields);
   }
 
@@ -699,7 +699,7 @@ export class MsmeApi {
       { name: 'field', value: field },
       {
         name: 'file',
-        file: { uri: fileUri(photo.photoPath ?? ''), name: fileNameOf(photo.photoPath ?? ''), type: photo.isPdf ? 'application/pdf' : 'image/jpeg' },
+        file: { uri: fileUri(photo.photoPath ?? ''), name: uploadFileName(photo), type: photo.isPdf ? 'application/pdf' : 'image/jpeg' },
       },
     ]);
   }

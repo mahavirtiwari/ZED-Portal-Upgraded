@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ToastAndroid } from 'react-native';
 import {
   ENTER_REQUIRED_DATA,
@@ -49,6 +49,22 @@ export function ProductDialog({
   const photoCol = columnOf(columns, 'productPhoto');
   const descriptionCol = columnOf(columns, 'productDescriptionPhoto');
 
+  // Fixed 2026-12-01: a photo whose stored copy is gone (a delete used to leave it on the product, shown but no longer
+  // on the phone, so Proceed said "product photos missing") is dropped when the product opens, so that Add comes back.
+  useEffect(() => {
+    let open = true;
+    const gone = async (photo: ProductDetails['productPhoto']) => photo != null && (await app.photos.get(photo.photoId))?.photoPath == null;
+    Promise.all([gone(product?.productPhoto), gone(product?.productDescriptionPhoto)])
+      .then(([photo, description]) => {
+        if (open && (photo || description))
+          setP(x => ({ ...x, ...(photo ? { productPhoto: null } : {}), ...(description ? { productDescriptionPhoto: null } : {}) }));
+      })
+      .catch(() => undefined);
+    return () => {
+      open = false;
+    };
+  }, [app, product]);
+
   const submit = () => {
     const next = { ...p, productName: valueOrNull(name) };
     const e = rowErrors(columns, next);
@@ -80,7 +96,7 @@ export function ProductDialog({
           <PhotosField
             label={photoCol.label}
             photos={p.productPhoto ? [p.productPhoto] : []}
-            onChange={list => setP(x => ({ ...x, productPhoto: list[0] ?? x.productPhoto }))}
+            onChange={list => setP(x => ({ ...x, productPhoto: list[0] ?? null }))}
             capturer={capturer}
             store={app.photos}
             testID="product-photo"
@@ -93,7 +109,7 @@ export function ProductDialog({
           <PhotosField
             label={descriptionCol.label}
             photos={p.productDescriptionPhoto ? [p.productDescriptionPhoto] : []}
-            onChange={list => setP(x => ({ ...x, productDescriptionPhoto: list[0] ?? x.productDescriptionPhoto }))}
+            onChange={list => setP(x => ({ ...x, productDescriptionPhoto: list[0] ?? null }))}
             capturer={capturer}
             store={app.photos}
             allowPick

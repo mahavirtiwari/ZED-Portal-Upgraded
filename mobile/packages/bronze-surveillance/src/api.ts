@@ -19,8 +19,8 @@ import {
   apiBase,
   baseRequest,
   contextFields,
-  extensionOf,
-  fileNameOf,
+  uploadExtension,
+  uploadFileName,
   fileUri,
   gsonJson,
   HttpClient,
@@ -219,7 +219,7 @@ export class MsmeApi {
       { name: 'isFirst', value: String(isFirst) },
       { name: 'isLast', value: String(isLast) },
       ...contextFields(this.ctx()),
-      filePart('file_data', photo, fileNameOf(photo.photoPath ?? '')),
+      filePart('file_data', photo, uploadFileName(photo)),
     ]);
   }
 
@@ -229,7 +229,7 @@ export class MsmeApi {
       { name: 'userName', value: username },
       { name: 'certificationType', value: certificationType },
       ...contextFields(this.ctx()),
-      ...photos.map(p => filePart('files', p, p.photoId + extensionOf(fileNameOf(p.photoPath ?? '')))),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
     ]);
   }
 
@@ -268,7 +268,7 @@ export class MsmeApi {
       { name: 'certificationType', value: certificationType },
       { name: 'productDetailsNc', value: json },
       ...contextFields(this.ctx()),
-      ...photos.map(p => filePart('files', p, p.photoId + extensionOf(fileNameOf(p.photoPath ?? '')))),
+      ...photos.map(p => filePart('files', p, p.photoId + uploadExtension(p))),
     ]);
   }
 
@@ -293,7 +293,7 @@ export class MsmeApi {
       { name: 'isLast', value: String(isLast) },
     ];
     if (msmeRemarks != null) fields.push({ name: 'msmeRemarks', value: msmeRemarks });
-    fields.push(...contextFields(this.ctx()), filePart('file_data', photo, fileNameOf(photo.photoPath ?? '')));
+    fields.push(...contextFields(this.ctx()), filePart('file_data', photo, uploadFileName(photo)));
     return this.http.postMultipart<BaseServiceResponse>(this.survey + 'SubmitNcRequirement', fields);
   }
 
@@ -326,7 +326,7 @@ export class MsmeApi {
       { name: 'certificationType', value: certificationType },
       { name: fileKey, value: gsonJson(photo) },
       ...contextFields(this.ctx()),
-      filePart('file_data', photo, photo.photoId + extensionOf(fileNameOf(photo.photoPath ?? ''))),
+      filePart('file_data', photo, photo.photoId + uploadExtension(photo)),
     ]);
   }
 

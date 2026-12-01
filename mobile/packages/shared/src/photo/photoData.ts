@@ -51,6 +51,22 @@ export function fileNameOf(path: string): string {
   return i >= 0 ? path.substring(i + 1) : path;
 }
 
+/**
+ * The extension a stored photo is uploaded with: ".pdf" for a PDF, else ".jpg". Fixed 2026-12-01: a picked image is
+ * re-encoded as JPEG (PhotoPipeline.copyImage) but its file was named after the picked type (.png, .heic, .webp…); the
+ * server refused those types and filed a .png apart from the "<photoId>.jpg" it records for the photo.
+ */
+export function uploadExtension(p: Pick<PhotoData, 'isPdf'>): string {
+  return p.isPdf ? '.pdf' : '.jpg';
+}
+
+/** The stored file's name with the extension of what it holds (uploadExtension). */
+export function uploadFileName(p: Pick<PhotoData, 'isPdf' | 'photoPath'>): string {
+  const name = fileNameOf(p.photoPath ?? '');
+  const ext = extensionOf(name);
+  return (ext ? name.slice(0, -ext.length) : name) + uploadExtension(p);
+}
+
 export function fileUri(path: string): string {
   return path.startsWith('file://') || path.startsWith('content://') ? path : 'file://' + path;
 }
