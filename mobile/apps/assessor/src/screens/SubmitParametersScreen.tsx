@@ -19,7 +19,7 @@ import {
   syncSelfie,
 } from '../flows/submissions';
 import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ServiceResponse } from '../models';
-import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
+import { sectionsOf, takesSiteTour, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
 import { TickBox } from './ParametersScreens';
@@ -53,7 +53,9 @@ export function SubmitParametersScreen() {
     const rows: PendingRow[] = [];
     if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting', title: t('sync.row.openingMeeting') });
     if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: t('sync.row.selfie') });
-    const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
+    // 2026-12-03: the site tour is the lead's only; site tour photos a co-assessor's phone kept from before are not offered
+    // (the server refuses them), so they never hold up the parameters.
+    const tour = takesSiteTour(d) ? await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR) : [];
     if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: t('sync.row.siteTour') });
     if (basicInfoPending(d)) rows.push({ kind: 'basicInfo', title: t('sync.row.basicInfo') });
     setPending(rows);
@@ -93,16 +95,14 @@ export function SubmitParametersScreen() {
         ui.toast(t('sync.submitted'));
       } else ui.toast(failure(t, r), { long: true });
     } else if (row.kind === 'siteTour') {
-      const allowed = d.userType === 2 || ((await app.store.meeting(app.userId, true)) == null && d.isOpenMeetingSubmitted);
+      const allowed = (await app.store.meeting(app.userId, true)) == null && d.isOpenMeetingSubmitted;
       if (!allowed) return ui.toast(t('sync.tourNeedsMeeting'), { long: true });
       const photos = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
       // 2026-11-28: the lead's site tour goes only once every section has its photos (the team's uploaded ones counted);
-      // the server refuses it otherwise. The co-assessor's photos join the team's tour.
-      if (d.userType !== 2) {
-        const sections = sectionsOf(d);
-        const missing = tourMissingMessage(app.texts, sections, tourCounts(sections, photos, false));
-        if (missing) return ui.showAlert(missing);
-      }
+      // the server refuses it otherwise.
+      const sections = sectionsOf(d);
+      const missing = tourMissingMessage(app.texts, sections, tourCounts(sections, photos, false));
+      if (missing) return ui.showAlert(missing);
       const send = async () => {
         ui.showLoading(t('sync.pleaseWait'));
         const r = await submitSiteTour(app, photos).catch(() => null);
@@ -212,7 +212,7 @@ export function SubmitParametersScreen() {
   const synced = [
     d.userType === 1 && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? t('sync.row.openingMeeting') : null,
     d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? t('sync.row.selfie') : null,
-    d.isSiteTourSubmitted ? t('sync.row.siteTour') : null,
+    takesSiteTour(d) && d.isSiteTourSubmitted ? t('sync.row.siteTour') : null,
     d.userType === 1 && isSaBasicInfoSubmitted(d) ? t('sync.row.basicInfo') : null,
   ].filter((x): x is string => x != null);
   const submittedParams = (d.allottedParameters ?? []).filter(p => p && p.status === SUBMITTED);

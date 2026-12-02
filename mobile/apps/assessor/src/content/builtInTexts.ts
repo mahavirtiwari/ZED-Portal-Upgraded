@@ -1519,6 +1519,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.lock.waitingForLead": "Waiting for the Lead Assessor's allocation",
   // Case: workspace: lock note (site photos not done) (Main)
   "app.assessor.workspace.lock.sitePhotos": "Locked · finish Site Photos",
+  // Case: workspace: site tour row: lock note (co-assessor; the lead takes the site tour) (Main)
+  "app.assessor.workspace.lock.leadOnly": "Lead Assessor only",
   // Case: workspace: lock note (parameters not complete) (Main)
   "app.assessor.workspace.lock.completeParameters": "Locked · complete all parameters",
   // Case: workspace: before the SA date (alert) (Main)
@@ -1533,6 +1535,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.workspace.allocated": "Parameters are allocated. Continue with the steps below.",
   // Case: workspace: site tour before the opening meeting (toast) (Main)
   "app.assessor.workspace.openMeetingForTour": "Please open the meeting to start site tour",
+  // Case: workspace: site tour tapped by a co-assessor (toast) (Main)
+  "app.assessor.workspace.siteTourLeadOnly": "The site tour is taken by the Lead Assessor only",
   // Case: workspace: opening meeting without site photos (toast) (Main)
   "app.assessor.workspace.sitePhotosNeeded": "Please capture 2 site exterior photos",
   // Case: workspace: checklist before the opening meeting (toast) (Main)

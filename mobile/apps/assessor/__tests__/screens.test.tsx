@@ -1,4 +1,5 @@
 import React from 'react';
+import { ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
@@ -73,6 +74,31 @@ describe('Assessment Detail (AssessmentOptionsActivity)', () => {
     expect(byTestId(r, 'option-basic-info')).toHaveLength(0);
     expect(byTestId(r, 'option-final-submission')).toHaveLength(1);
     expect(texts(r)).toContain('Yes / Partial / No conformance per requirement');
+  });
+
+  // 2026-12-03 (the user: "Site tour will only be taken by lead now").
+  it('a co-assessor sees the Site Tour locked to the lead and is told so; it does not open', async () => {
+    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+    const app = await appWith(loginAnswer({ userType: 2 }));
+    app.details!.attendanceData!.attendanceList.push(newAttendance(null, 'LOGIN'));
+    app.details!.isOpenMeetingSubmitted = true;
+    const r = render(app, 'AssessmentOptions');
+    expect(texts(r)).toContain('Lead Assessor only');
+    await act(async () => handler(r, 'option-site-tour').props.onPress());
+    expect(toast).toHaveBeenLastCalledWith('The site tour is taken by the Lead Assessor only', expect.anything());
+    expect(byTestId(r, 'site-tour')).toHaveLength(0);
+    expect(byTestId(r, 'assessment-options')).toHaveLength(1);
+    toast.mockRestore();
+  });
+
+  it('the lead still opens the Site Tour after the opening meeting', async () => {
+    const app = await appWith();
+    app.details!.attendanceData!.attendanceList.push(newAttendance(null, 'LOGIN'));
+    app.details!.isOpenMeetingSubmitted = true;
+    const r = render(app, 'AssessmentOptions');
+    expect(texts(r)).not.toContain('Lead Assessor only');
+    await act(async () => handler(r, 'option-site-tour').props.onPress());
+    expect(byTestId(r, 'site-tour')).toHaveLength(1);
   });
 
   it('after a punch out the punch-in check comes first (the "already punched out" branch cannot be reached)', async () => {

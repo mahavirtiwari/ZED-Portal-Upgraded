@@ -546,14 +546,20 @@ public sealed class SaAppTests : IDisposable
     public async Task A_section_takes_at_most_its_maximum_counting_the_team_photos()
     {
         OpenSiteTour();
-        // Unit Entrance & Signage takes 2: one stored (by the lead), one resent (counted once), one new is too many.
-        _t.Fake.Queries[SiteTourSections.PhotosSql] = _ => [new { PhotoId = "l1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "t1", Name = "1. Unit Entrance & Signage - board" }];
-        var ok = await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board") } });
+        // Unit Entrance & Signage takes 2: one stored (an earlier tour), one resent (counted once), one new is too many.
+        // Every other section has its minimum stored.
+        _t.Fake.Queries[SiteTourSections.PhotosSql] = _ => StoredTour("entrance", 1)
+            .Concat([new { PhotoId = "l1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "t1", Name = "1. Unit Entrance & Signage - board" }]).ToList();
+        var ok = await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board") }, siteTour = new[] { Ref("t1", "entrance") },
+        });
         Assert.Equal("1", ok.GetProperty("status").GetString());
 
         var e = await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board"), TourPhoto("t2", "1", "name board") },
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board"), TourPhoto("t2", "1", "name board") },
+            siteTour = new[] { Ref("t1", "entrance"), Ref("t2", "1") },
         });
         Assert.Equal("0", e.GetProperty("status").GetString());
         Assert.Equal("Site Tour: \"Unit Entrance & Signage\" takes at most 2 photos. Please remove the extra photos.", e.GetProperty("errorMessage").GetString());
@@ -621,7 +627,7 @@ public sealed class SaAppTests : IDisposable
     }
 
     [Fact]
-    public async Task An_older_app_of_the_lead_is_asked_to_update_and_the_co_assessor_adds_photos_to_the_team_tour()
+    public async Task An_older_app_of_the_lead_is_asked_to_update_and_the_co_assessor_is_refused_the_site_tour()
     {
         OpenSiteTour();
         _t.Fake.Queries[SiteTourSections.PhotosSql] = _ => [];
@@ -630,13 +636,20 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal(SAController.SiteTourNeedsUpdate, older.GetProperty("errorMessage").GetString());
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
 
-        // The co-assessor's photos join the team's tour; the lead's tour (and the closing meeting) needs every section.
-        var co = await _t.Json("/SA/SubmitSiteTour", new
+        // 2026-12-03: the site tour is the lead's only; a co-assessor's photos (with or without the photo list, even with
+        // every section already full) are refused before anything is stored.
+        _t.Fake.Queries[SiteTourSections.PhotosSql] = _ => SaWriteTests.FullTour();
+        foreach (var co in new[]
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") }, siteTour = new[] { Ref("c1", "entrance") },
-        });
-        Assert.Equal("1", co.GetProperty("status").GetString());
-        Assert.Equal("1. Unit Entrance & Signage - gate", AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_SAVE_PHOTOS"), "PhotoList")!.Rows[0]["Name"]);
+            await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") }, siteTour = new[] { Ref("c1", "entrance") } }),
+            await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c2", null, "old app") } }),
+        })
+        {
+            Assert.Equal("0", co.GetProperty("status").GetString());
+            Assert.Equal(SAController.SiteTourLeadOnly, co.GetProperty("errorMessage").GetString());
+        }
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+        Assert.Empty(_t.AllFiles());
     }
 
     [Fact]

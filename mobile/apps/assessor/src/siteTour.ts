@@ -11,6 +11,12 @@ import type { AssessmentDetails, PhotoInformation } from './models';
  */
 export type TourSection = { key: string; title: string; hint: string; min: number; max: number; uploaded: number };
 
+/**
+ * 2026-12-03 (the user: "Site tour will only be taken by lead now"): only the lead assessor takes the site tour; a
+ * co-assessor's case screen shows the step locked and Sync Assessment offers no site tour (SA/SubmitSiteTour refuses it).
+ */
+export const takesSiteTour = (d: Pick<AssessmentDetails, 'userType'>) => d.userType === 1;
+
 /** The server's standard sections (Zed.Core.Assessment.SiteTourSections.Defaults). */
 export const STANDARD_SECTIONS: readonly TourSection[] = [
   { key: 'entrance', title: 'Unit Entrance & Signage', hint: 'Gate, unit name board, premises', min: 1, max: 2, uploaded: 0 },

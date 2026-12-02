@@ -640,6 +640,13 @@ public sealed partial class SAController(
         RequireCertification(request.certificationType);
         if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.LeadOrCo, ct))
             return NotAllotted(nameof(SubmitSiteTour), request.saId, request.zedId);
+        // 2026-12-03 (the user: "Site tour will only be taken by lead now"): the co-assessor's photos are refused before
+        // anything is stored; the app no longer offers the co-assessor the site tour.
+        if (!await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.Lead, ct))
+        {
+            log.LogInformation("SA/SubmitSiteTour: {ZedId} co-assessor {SaId} sent site tour photos; refused (lead only)", request.zedId, request.saId);
+            return Fail(SiteTourLeadOnly);
+        }
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
@@ -649,37 +656,32 @@ public sealed partial class SAController(
         // sector); the name stored (SaPhotos.Name, which the web's site review and remote assessment pages show) is then
         // "3. Production / Machine Shop - remark", cut to 200 characters. Without one, the comment as before. A section takes
         // at most its maximum of photos, the team's photos already stored included.
-        // 2026-11-28: the lead assessor's site tour is the unit's: refused unless, with the team's photos already stored, every
-        // section has its minimum. The app sends the whole tour (siteTour) with every chunk, so the first chunk is refused
-        // before anything is stored. The co-assessor's photos join the team's without that rule (the lead's tour, or the
-        // closing meeting, holds the team to it).
+        // 2026-11-28: the lead assessor's site tour is the unit's: refused unless, with the team's photos already stored (an
+        // earlier tour, or a co-assessor's photos sent before 2026-12-03), every section has its minimum. The app sends the
+        // whole tour (siteTour) with every chunk, so the first chunk is refused before anything is stored.
         var sections = await UnitSiteTourSectionsAsync(request.zedId!, request.certificationType!, ct);
         var sent = (request.siteTourPhotos ?? []).Where(p => !string.IsNullOrEmpty(p.photo)).ToList();
         var tour = SiteTourOf(sent.Select(p => (p.photoId, p.section)), request.siteTour?.Select(p => (p.photoId, p.section)));
         foreach (var p in tour)
             if (!string.IsNullOrWhiteSpace(p.Section) && SiteTourSections.Find(sections, p.Section) is null)
                 return Fail(UnknownSiteTourSection);
-        var lead = await IsAllottedAsync(request.saId, request.zedId, request.certificationType, Role.Lead, ct);
-        if (lead && request.siteTour is null)
+        if (request.siteTour is null)
         {
             log.LogInformation("SA/SubmitSiteTour: {ZedId} lead {SaId} sent the site tour without its photo list (older app)", request.zedId, request.saId);
             return Fail(SiteTourNeedsUpdate);
         }
-        if (lead || tour.Any(p => !string.IsNullOrWhiteSpace(p.Section)))
+        var stored = await SiteTourSections.PhotosAsync(db, request.zedId!, request.certificationType!, ct);
+        var counts = SiteTourSections.CountSubmitted(sections, stored, tour);
+        if (sections.FirstOrDefault(t => counts[t.Id] > t.Max) is { } over)
         {
-            var stored = await SiteTourSections.PhotosAsync(db, request.zedId!, request.certificationType!, ct);
-            var counts = SiteTourSections.CountSubmitted(sections, stored, tour);
-            if (sections.FirstOrDefault(t => counts[t.Id] > t.Max) is { } over)
-            {
-                log.LogInformation("SA/SubmitSiteTour: {ZedId} section {Section} over its maximum of {Max}", request.zedId, over.Id, over.Max);
-                return Fail(TooManySiteTourPhotos(over));
-            }
-            if (lead && SiteTourSections.SubmitShortfall(sections, counts) is { } shortfall)
-            {
-                log.LogInformation("SA/SubmitSiteTour: {ZedId} refused, sections short of their photos: {Sections}", request.zedId,
-                    string.Join(", ", SiteTourSections.Missing(sections, counts).Select(s => s.Id)));
-                return Fail(shortfall);
-            }
+            log.LogInformation("SA/SubmitSiteTour: {ZedId} section {Section} over its maximum of {Max}", request.zedId, over.Id, over.Max);
+            return Fail(TooManySiteTourPhotos(over));
+        }
+        if (SiteTourSections.SubmitShortfall(sections, counts) is { } shortfall)
+        {
+            log.LogInformation("SA/SubmitSiteTour: {ZedId} refused, sections short of their photos: {Sections}", request.zedId,
+                string.Join(", ", SiteTourSections.Missing(sections, counts).Select(s => s.Id)));
+            return Fail(shortfall);
         }
 
         var photos = PhotoTable();
@@ -821,6 +823,9 @@ public sealed partial class SAController(
 
     /// <summary>SA/SubmitSiteTour: the lead's app sent the site tour without the whole tour's photo list (an older app).</summary>
     public const string SiteTourNeedsUpdate = "Please update the ZED SA app to submit the site tour.";
+
+    /// <summary>SA/SubmitSiteTour: a co-assessor sent site tour photos (2026-12-03: the lead assessor takes the site tour).</summary>
+    public const string SiteTourLeadOnly = "The site tour is taken by the Lead Assessor only.";
 
     /// <summary>
     /// The whole site tour being submitted: the photo list the app sent (<c>siteTour</c>) and this chunk's photos, one entry

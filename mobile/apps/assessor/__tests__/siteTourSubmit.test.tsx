@@ -7,7 +7,7 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { BUILT_IN_TEXTS } from '../src/content/builtInTexts';
 import { submitSiteTour } from '../src/flows/submissions';
-import { EVIDENCE_SITE_TOUR, type AssessmentDetails, type PhotoInformation } from '../src/models';
+import { COMPLETED, EVIDENCE_SITE_TOUR, type AssessmentDetails, type PhotoInformation } from '../src/models';
 import { encodeTourComment, sectionsOf, tourCounts, tourMissing, tourMissingMessage } from '../src/siteTour';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -121,15 +121,19 @@ describe('Sync Assessment → Site Tour', () => {
     alert.mockRestore();
   });
 
-  it('the co-assessor photos join the team tour without that check', async () => {
+  // 2026-12-03: the site tour is the lead's only.
+  it('a co-assessor is offered no site tour (photos kept from before included), so the parameters are not held up', async () => {
     const { app, server } = await twoSectionTour(2);
+    app.details!.isSiteTourSubmitted = true;
+    app.details!.allottedParameters![0]!.status = COMPLETED;
     const r = render(app, 'SubmitParameters');
     await flush();
-    await act(async () => handler(r, 'sync-siteTour').props.onPress());
-    await flush();
-    const sent = server.requests.filter(q => q.url.endsWith('SubmitSiteTour'));
-    expect(sent).toHaveLength(1);
-    expect(sent[0]!.json!.siteTour).toEqual([{ photoId: 'p1', section: 'gate' }, { photoId: 'p2', section: 'forge' }]);
-    expect(app.details!.isSiteTourSubmitted).toBe(true);
+    expect(r.root.findAll(n => n.props.testID === 'sync-siteTour')).toHaveLength(0);
+    // Nothing else pending: the completed parameter can be synced at once.
+    expect(handler(r, 'submit-param-0')).toBeDefined();
+    // Not shown as synced either: the lead's tour is not the co-assessor's step.
+    const shown = r.root.findAll(n => (n.type as unknown) === 'Text').map(n => String(n.props.children ?? ''));
+    expect(shown).not.toContain('Site Tour');
+    expect(server.requests.filter(q => q.url.endsWith('SubmitSiteTour'))).toHaveLength(0);
   });
 });
