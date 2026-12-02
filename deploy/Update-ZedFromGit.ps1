@@ -574,6 +574,8 @@ try {
     # 3. Backup
     $backup = Join-Path $InstallRoot "backups\$timestamp"
     Write-Step "Backup to $backup"
+    # The folder must exist even when no application changed: the environment settings and backup.json are written to it.
+    New-Item -ItemType Directory -Force -Path $backup | Out-Null
     $backedUp = @()
     foreach ($name in $installApps) {
         $source = Join-Path $InstallRoot $catalog[$name].Folder
