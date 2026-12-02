@@ -259,3 +259,25 @@ describe('checkpoints (V4: Yes / Partial / No per checkpoint)', () => {
     expect(conformanceOf([{ id: 9303, answer: null, actions: [] }])).toBeNull();
   });
 });
+
+describe('Parameter Allocation: assessor sheet (2026-12-02)', () => {
+  it('opens a sheet of the team with roles, ticks the chosen one and clears it', async () => {
+    const app = await appWith(allocationAnswer());
+    const r = render(app, 'Allocation');
+    await act(async () => handler(r, 'param-0-assignee').props.onPress());
+    expect(byTestId(r, 'assessor-sheet')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Select assessor', 'Test Parameter One', 'RN Lead Assessor', 'Lead Assessor', 'RN Co Assessor', 'Co Assessor']));
+    expect(texts(r)).not.toContain('Select');
+    expect(byTestId(r, 'assessor-clear')).toHaveLength(0);
+    await act(async () => handler(r, 'assessor-option-1').props.onPress());
+    expect(byTestId(r, 'assessor-sheet')).toHaveLength(0);
+    expect(texts(r)).toEqual(expect.arrayContaining(['RN Co Assessor', 'Co Assessor']));
+    // Reopened: the chosen one is selected and Clear selection takes it off.
+    await act(async () => handler(r, 'param-0-assignee').props.onPress());
+    expect(r.root.findAll(n => n.props.testID === 'assessor-option-1' && n.props.accessibilityState?.selected === true).length).toBeGreaterThan(0);
+    await act(async () => handler(r, 'assessor-clear').props.onPress());
+    expect(byTestId(r, 'assessor-sheet')).toHaveLength(0);
+    expect(texts(r).filter(t => t === 'Select assessor').length).toBeGreaterThanOrEqual(2);
+    act(() => r.unmount());
+  });
+});

@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { submitAllocation } from '../flows/submissions';
 import { FAILED_TO_SUBMIT, type AssessorDetails, type ParametersDetails } from '../models';
-import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
 /** The assessor's role under the name (AssessorDetails.userType: 1 lead, 2 co-assessor). */
 const roleOf = (a: AssessorDetails | undefined) => (a?.userType === '1' ? 'Lead Assessor' : a?.userType === '2' ? 'Co Assessor' : null);
@@ -47,6 +47,8 @@ export function AllocationScreen() {
   const [details, setDetails] = useState<ParametersDetails[]>(() => (d.inputParameters ?? []).filter(Boolean).map(p => ({ ...p })));
   const [errors, setErrors] = useState<Set<number>>(new Set());
   const [showCounts, setShowCounts] = useState(true);
+  /** 2026-12-02: the parameter whose assessor is being picked (a sheet of the team, not the plain Android list). */
+  const [picking, setPicking] = useState<number | null>(null);
   const alertShown = useRef(false);
   const assessors = (d.assessors ?? []).filter(a => a?.assessorName != null && a.assessorId != null);
 
@@ -65,11 +67,10 @@ export function AllocationScreen() {
     if (name != null) setErrors(e => new Set([...e].filter(x => x !== index)));
   };
 
-  const pick = async (index: number) => {
-    const names = ['Select', ...assessors.map(a => a.assessorName!)];
-    const i = await ui.pickItem(null, names);
-    if (i == null || i < 0) return;
-    assign(index, i === 0 ? null : names[i]!);
+  const pick = (index: number) => setPicking(index);
+  const choose = (name: string | null) => {
+    if (picking != null) assign(picking, name);
+    setPicking(null);
   };
 
   const validateData = (): boolean => {
@@ -198,11 +199,71 @@ export function AllocationScreen() {
           {allDone ? `${allocated} of ${toAllocate.length} sections allocated.` : 'Co-assessors cannot log in until parameters are allocated.'}
         </Text>
       </ZScroll>
+      {picking != null && details[picking] ? (
+        <AssessorSheet parameter={details[picking]!.parameterName ?? ''} assessors={assessors} selectedId={details[picking]!.assigneeId ?? null} onChoose={choose} onClose={() => setPicking(null)} />
+      ) : null}
     </Page>
   );
 }
 
+/** The team to assign a parameter to: initials, name and role, a tick on the current one; Clear selection when assigned. */
+function AssessorSheet({
+  parameter,
+  assessors,
+  selectedId,
+  onChoose,
+  onClose,
+}: {
+  parameter: string;
+  assessors: AssessorDetails[];
+  selectedId: string | null;
+  onChoose: (name: string | null) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal transparent animationType="fade" onRequestClose={onClose} visible>
+      <Sheet title="Select assessor" onClose={onClose} testID="assessor-sheet">
+        <Text style={[z.sub, { marginTop: -6, marginBottom: 10 }]} testID="assessor-sheet-parameter">
+          {parameter}
+        </Text>
+        <ScrollView style={{ maxHeight: 360 }}>
+          {assessors.map((a, i) => {
+            const on = a.assessorId === selectedId;
+            return (
+              <Pressable
+                key={`${a.assessorId}-${i}`}
+                style={[styles.option, on && styles.optionOn, i === assessors.length - 1 && { marginBottom: 0 }]}
+                onPress={() => onChoose(a.assessorName!)}
+                testID={`assessor-option-${i}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}>
+                <Avatar name={a.assessorName!} size={36} />
+                <View style={styles.optionText}>
+                  <Text style={styles.optionName}>{a.assessorName}</Text>
+                  {roleOf(a) ? <Text style={styles.role}>{roleOf(a)}</Text> : null}
+                </View>
+                {on ? <ZIcon name="check" size={20} color={C.primaryText} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {selectedId != null ? (
+          <Pressable style={styles.clear} onPress={() => onChoose(null)} testID="assessor-clear">
+            <Text style={styles.clearText}>Clear selection</Text>
+          </Pressable>
+        ) : null}
+      </Sheet>
+    </Modal>
+  );
+}
+
 const styles = StyleSheet.create({
+  option: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: C.divider, marginBottom: 8 },
+  optionOn: { borderColor: C.primaryEdge, backgroundColor: C.primaryBg },
+  optionText: { flex: 1, marginLeft: 12 },
+  optionName: { fontSize: 15, fontWeight: '700', color: C.tPrimary },
+  clear: { marginTop: 12, alignItems: 'center', paddingVertical: 10 },
+  clearText: { fontSize: 14, fontWeight: '700', color: C.danger },
   alertBox: { flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center' },
   alertWell: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
   alertText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.tPrimary, marginVertical: 20 },
