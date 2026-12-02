@@ -22,6 +22,8 @@ import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink 
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
+import { GateItem, SubmitGate } from '../case-overview/submit-gate';
+import { ToastService } from '../toast';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
@@ -85,7 +87,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, DashIcon, DaAllotmentBanner, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, DashIcon, DaAllotmentBanner, TextPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -503,7 +505,46 @@ export class DaDetailsPage {
       const level = this.level();
       untracked(() => void this.load(zedId, level, true));
     });
+    // 2026-12-02 (the user: "I am clicking on Final submit but not getting any message"): the banner is at the top of the
+    // page, far from the buttons low on the tabs, so every notice is also a toast where the user is.
+    effect(() => {
+      const n = this.notice();
+      if (n) untracked(() => (n.ok ? this.toast.success(n.text) : this.toast.error(n.text)));
+    });
   }
+
+  private readonly toast = inject(ToastService);
+  /** A refused final submit: the server's message and what is incomplete, shown right above the Final Submit button. */
+  protected readonly submitGate = signal<{ message: string; items: GateItem[] } | null>(null);
+  /** Parameters not complete yet (exempted ones count as complete). */
+  protected readonly incompleteSections = computed(() => (this.data()?.sections ?? []).filter((s) => !parameterComplete(this.sectionProgress(s), this.exempted(s))));
+
+  /** What the final submit gates check, from the page's own data, as links to the tab or parameter. */
+  protected readonly gateItems = computed<GateItem[]>(() => {
+    const d = this.data();
+    if (!d) return [];
+    const items: GateItem[] = [];
+    const open = this.incompleteSections();
+    if (open.length) {
+      const shown = open.slice(0, 5);
+      items.push({
+        key: 'parameters',
+        lead: open.length === 1 ? t('staff.daDetails.gate.parameterOne', '1 parameter is not complete:') : t('staff.daDetails.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
+        links: shown.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => { this.tab.set(3); this.selectSection(s); } })),
+        more: open.length > shown.length ? t('staff.daDetails.gate.more', 'and {count} more', { count: open.length - shown.length }) : undefined,
+      });
+    }
+    const se = this.siteExterior();
+    const unchecked = (se.length && !text(se[0], 'IsVerified') ? 1 : 0) + (se.length ? 0 : 1) + d.products.filter((p) => !text(p, 'IsVerified')).length;
+    if (unchecked) {
+      items.push({
+        key: 'basic',
+        lead: unchecked === 1 ? t('staff.daDetails.gate.basicOne', 'Basic information: 1 item needs attention') : t('staff.daDetails.gate.basicMany', 'Basic information: {count} items need attention', { count: unchecked }),
+        go: () => { this.tab.set(2); this.basicFilter.set('attention'); },
+      });
+    }
+    return items;
+  });
 
   // ------------------------------------------------------------------ view helpers
 
@@ -799,14 +840,19 @@ export class DaDetailsPage {
     if (!d) return;
     this.busy.set(true);
     try {
+      this.submitGate.set(null);
       const check = await firstValueFrom(this.api.checkFinalSubmit(d.zedId, d.certification));
       if (!check.allowed) {
-        this.notice.set({ ok: false, text: check.message ?? t('staff.daDetails.finalSubmit.incompleteError', 'Please complete the assessment before final submit.') });
+        // 2026-12-02: feedback where the user is: a toast and, above the button, what is incomplete (with links).
+        const message = check.message ?? t('staff.daDetails.finalSubmit.incompleteError', 'Please complete the assessment before final submit.');
+        this.toast.error(t('staff.daDetails.finalSubmit.refusedTitle', 'Final submit not possible'), message);
+        this.submitGate.set({ message, items: this.gateItems() });
         return;
       }
       this.modalError.set('');
       this.finalSubmitEdit.set({ check, remarks: '', confirmed: false, ticked: [] });
     } catch (err) {
+      this.submitGate.set({ message: apiErrorMessage(err), items: this.gateItems() });
       this.notice.set({ ok: false, text: apiErrorMessage(err) });
     } finally {
       this.busy.set(false);

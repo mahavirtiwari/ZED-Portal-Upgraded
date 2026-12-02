@@ -4,6 +4,7 @@ import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { RemoteAssessmentPage } from './remote-assessment';
+import { ToastService } from '../toast';
 import { RemoteDetails } from './remote.api';
 
 const BASE = '/api/staff/remote/ZEDMSME000001/Silver';
@@ -343,7 +344,9 @@ describe('RemoteAssessmentPage', () => {
     await settle(fixture);
     http.expectOne(BASE + '/final-submit/check').flush({ allowed: false, message: 'You may have missed one or more OFI comments. Please review.', raisesNc: false });
     await settle(fixture);
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('OFI comments');
+    // 2026-12-02: a toast and the message right above the Final Submit button.
+    expect(TestBed.inject(ToastService).toasts().at(-1)).toMatchObject({ tone: 'error', title: 'Final submit not possible' });
+    expect(el.querySelector('[data-submit-gate]')!.textContent).toContain('OFI comments');
 
     (el.querySelector('.final-submit') as HTMLButtonElement).click();
     await settle(fixture);

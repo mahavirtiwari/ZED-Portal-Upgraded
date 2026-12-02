@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +28,8 @@ import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
+import { GateItem, SubmitGate } from '../case-overview/submit-gate';
+import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -115,7 +117,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, SubmitGate],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -379,7 +381,28 @@ export class RemoteAssessmentPage {
 
   constructor() {
     void this.load();
+    // 2026-12-02 (the user: "I am clicking on Final submit but not getting any message"): every notice is also a toast, where
+    // the user is (the banner is at the top of the page, the buttons low on the tabs).
+    effect(() => {
+      const n = this.notice();
+      if (n) untracked(() => (n.ok ? this.toast.success(n.text) : this.toast.error(n.text)));
+    });
   }
+
+  private readonly toast = inject(ToastService);
+  /** A refused final submit: the server's message and the parameters not complete, right above the Final Submit button. */
+  protected readonly submitGate = signal<{ message: string; items: GateItem[] } | null>(null);
+  protected readonly gateItems = computed<GateItem[]>(() => {
+    const open = this.pn.incomplete();
+    if (!open.length) return [];
+    const shown = open.slice(0, 5);
+    return [{
+      key: 'parameters',
+      lead: open.length === 1 ? t('staff.remote.gate.parameterOne', '1 parameter is not complete:') : t('staff.remote.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
+      links: shown.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => { this.tab.set('parameters'); this.pn.select(s); } })),
+      more: open.length > shown.length ? t('staff.remote.gate.more', 'and {count} more', { count: open.length - shown.length }) : undefined,
+    }];
+  });
 
   // ------------------------------------------------------------------ data
 
@@ -773,9 +796,12 @@ export class RemoteAssessmentPage {
     this.notice.set(null);
     this.busy.set(true);
     try {
+      this.submitGate.set(null);
       const check = await firstValueFrom(this.api.checkFinalSubmit(this.zedId, this.certification));
       if (!check.allowed) {
-        this.notice.set({ ok: false, text: check.message ?? t('staff.remote.finalSubmit.incompleteError', 'Please complete the assessment before final submit.') });
+        const message = check.message ?? t('staff.remote.finalSubmit.incompleteError', 'Please complete the assessment before final submit.');
+        this.toast.error(t('staff.remote.finalSubmit.refusedTitle', 'Final submit not possible'), message);
+        this.submitGate.set({ message, items: this.gateItems() });
         return;
       }
       this.modalError.set('');

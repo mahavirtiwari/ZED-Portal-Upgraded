@@ -78,6 +78,8 @@ export class ParameterNav<S, R> {
     return list.find((s) => this.src.id(s) === id) ?? list[0] ?? null;
   });
   readonly complete = computed(() => this.src.sections().filter((s) => parameterComplete(this.progress(s), this.exempted(s))).length);
+  /** 2026-12-02: the parameters not complete yet (named in a refused final submit). */
+  readonly incomplete = computed(() => this.src.sections().filter((s) => !parameterComplete(this.progress(s), this.exempted(s))));
 
   constructor(private readonly src: ParameterSource<S, R>) {}
 

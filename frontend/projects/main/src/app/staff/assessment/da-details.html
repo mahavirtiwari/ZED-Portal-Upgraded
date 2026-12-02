@@ -494,9 +494,11 @@
           @if (t(msme(), 'AssessorRemarks')) {
             <div class="final-remarks"><strong>{{ 'Assessor Final Remarks:' | t: 'staff.daDetails.params.finalRemarks.label' }}</strong> {{ t(msme(), 'AssessorRemarks') }}</div>
           }
+          @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           <div class="submit-bar">
             @if (perms().canFinalSubmit && currentRound() === 0) {
               <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
+              @if (incompleteSections().length) { <span class="zc-left" data-left>{{ '{left} of {total} parameters left' | t: 'staff.daDetails.gate.left' : { left: incompleteSections().length, total: d.sections.length } }}</span> }
             }
             <zed-review-actions [zedId]="d.zedId" [certification]="d.certification" stage="desktop" [actions]="review()" (done)="reviewed($event)" />
           </div>
@@ -890,6 +892,7 @@
             @if (nc === 5 && n(msme(), 'SendBackStatus') === 1 && t(msme(), 'SendBackRemarks')) {
               <div class="alert alert-success"><strong>{{ 'Agency Send Back Comments:' | t: 'staff.daDetails.round.sendBackComments.label' }}</strong> {{ t(msme(), 'SendBackRemarks') }}</div>
             }
+            @if (submitGate(); as g) { @if (currentRound() === nc) { <zed-submit-gate [message]="g.message" [items]="g.items" /> } }
             <div class="submit-bar">
               @if (perms().canFinalSubmit && currentRound() === nc) {
                 <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />

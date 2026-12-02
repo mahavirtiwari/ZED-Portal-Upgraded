@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10008,
+  "count": 10020,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41910,6 +41910,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.finalSubmit.refusedTitle",
+      "standard": "Final submit not possible",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
       "key": "staff.daDetails.finalSubmit.remarks.label",
       "standard": "Assessor Final Remarks",
       "kind": "label",
@@ -41955,6 +41967,87 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.basicMany",
+      "standard": "Basic information: {count} items need attention",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.basicOne",
+      "standard": "Basic information: 1 item needs attention",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.left",
+      "standard": "{left} of {total} parameters left",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "left",
+        "total"
+      ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.more",
+      "standard": "and {count} more",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.parameterMany",
+      "standard": "{count} parameters are not complete:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.parameterOne",
+      "standard": "1 parameter is not complete:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -96419,6 +96512,18 @@
       ]
     },
     {
+      "key": "staff.remote.finalSubmit.refusedTitle",
+      "standard": "Final submit not possible",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.finalSubmit.submitButton",
       "standard": "Submit",
       "kind": "button",
@@ -96452,6 +96557,46 @@
       "placeholders": [],
       "files": [
         "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.gate.more",
+      "standard": "and {count} more",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.gate.parameterMany",
+      "standard": "{count} parameters are not complete:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.gate.parameterOne",
+      "standard": "1 parameter is not complete:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
       ]
     },
     {
@@ -113890,6 +114035,18 @@
       "placeholders": [],
       "files": [
         "staff/settings/submission-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.submitGate.title",
+      "standard": "The assessment is not complete yet.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "submitGate",
+      "pageName": "Submit gate",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/submit-gate.ts"
       ]
     },
     {

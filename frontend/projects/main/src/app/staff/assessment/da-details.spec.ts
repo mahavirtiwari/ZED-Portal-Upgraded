@@ -6,6 +6,7 @@ import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaDetails } from './assessment.api';
 import { DaDetailsPage } from './da-details';
 import { flushBasicInfo } from '../case-overview/basic-compare.testing';
+import { ToastService } from '../toast';
 import { NO_REVIEW } from '../monitoring/review.api';
 
 const BASE = '/api/staff/assessment/da/ZEDMSME000001/Bronze';
@@ -276,8 +277,20 @@ describe('DaDetailsPage', () => {
     await settle();
     http.expectOne(BASE + '/final-submit/check').flush({ allowed: false, message: 'You may have missed assessment of one or more products. Please review.', raisesNc: false });
     await settle();
-    expect(el.querySelector('.alert-danger')!.textContent).toContain('missed assessment of one or more products');
+    expect(el.querySelector('[data-submit-gate]')!.textContent).toContain('missed assessment of one or more products');
     expect(el.querySelector('.modal')).toBeNull();
+    // 2026-12-02 (the user: "not getting any message"): a toast, and right above the button what is incomplete, as links.
+    const toasts = TestBed.inject(ToastService).toasts();
+    expect(toasts.at(-1)).toMatchObject({ tone: 'error', title: 'Final submit not possible', message: 'You may have missed assessment of one or more products. Please review.' });
+    const gate = el.querySelector('[data-submit-gate]')!;
+    expect(gate.closest('zed-submit-gate')!.nextElementSibling!.classList).toContain('submit-bar');
+    expect(gate.querySelector('[data-gate="parameters"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 parameter is not complete: Leadership');
+    expect(el.querySelector('[data-left]')!.textContent!.trim()).toBe('1 of 1 parameters left');
+    gate.querySelector<HTMLButtonElement>('[data-gate="basic"] .zc-gate-link')!.click();
+    await settle();
+    expect(el.querySelector('zed-basic-compare')).not.toBeNull();
+    tab('Parameters');
+    await settle();
 
     button('Final Submit')!.click();
     await settle();

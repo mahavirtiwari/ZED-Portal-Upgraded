@@ -651,6 +651,7 @@
             @if (t(msme(), 'SaAssessorRemarks')) { <div><strong>{{ 'SA Remarks:' | t: 'staff.remote.params.saRemarks.label' }}</strong> {{ t(msme(), 'SaAssessorRemarks') }}</div> }
           </div>
           @if (canAssess()) {
+            @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
             <div class="submit-bar">
               <button type="button" class="btn btn-primary btn-md final-submit" [disabled]="busy()" (click)="openFinalSubmit()">{{ 'Final Submit' | t: 'staff.remote.finalSubmitButton' }}</button>
             </div>
@@ -839,6 +840,7 @@
             </div>
 
             @if (canAssessNc()) {
+              @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
               <div class="submit-bar">
                 <button type="button" class="btn btn-primary btn-md final-submit nc-final-submit" [disabled]="busy()" (click)="openFinalSubmit()">{{ 'Final Submit' | t: 'staff.remote.finalSubmitButton' }}</button>
               </div>
