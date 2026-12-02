@@ -743,7 +743,7 @@ public static partial class ContentCatalogue
         App("app.assessor.actions.clear.understandLoss", "Clear data: I understand tick", AssessorApp, Main, "I understand the unsynced work in these sections will be lost."),
         App("app.assessor.actions.clear.everythingTitle", "Clear data: remove everything confirmation title", AssessorApp, Main, "Remove everything for this assessment?"),
         App("app.assessor.actions.clear.everythingText", "Clear data: remove everything confirmation text", AssessorApp, Main, "Every step of this assessment is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The assessment is downloaded again when you open it online."),
-        App("app.assessor.actions.clear.nothingKept", "Clear data: nothing kept on the phone", AssessorApp, Main, "Nothing of this assessment is kept on the phone."),
+        App("app.assessor.actions.clear.nothingKept", "Clear data: nothing kept on the phone", AssessorApp, Main, "Nothing to clear. No data of this assessment is kept on this phone."),
         App("app.assessor.actions.clear.cleaned", "Clear data: everything removed toast", AssessorApp, Main, "Assessment data removed from the phone"),
         App("app.assessor.actions.clear.failed", "Clear data: could not clear toast", AssessorApp, Main, "Could not clear the data, please try again"),
         App("app.assessor.actions.clear.sectionsCleared.one", "Clear data: sections removed toast (one)", AssessorApp, Main, "1 section removed from the phone"),

@@ -213,13 +213,16 @@ export function caseSections(c: CaseData, t: T): ClearSection[] {
   };
   const jobOf = (kind: string) => c.jobs.some(j => j.kind === kind);
   const params = (d.allottedParameters ?? []).filter(Boolean);
+  // 2026-12-03 (the user: "I have not allocated any parameters then why clear is there"): the parameters downloaded with the
+  // case are not captured data; the section is listed only for parameters with checklist answers or evidence on this phone.
+  const worked = params.filter(p => p.status === COMPLETED || p.status === SUBMITTED || (p.requirements ?? []).some(answered));
 
   add(
     ALLOCATION,
     t('clearData.section.allocation'),
     'edit',
     photosIn(params, addedOf(c, params)),
-    params.length || (d.inputParameters ?? []).length,
+    worked.length,
     ['clearData.section.count.parameter.one', 'clearData.section.count.parameter.other'],
     params.some(parameterUnsent) || addedOf(c, params).length > 0,
     // 2026-12-02: the allocation itself is on the server; the lead changes it with a re-allocation before the opening meeting.

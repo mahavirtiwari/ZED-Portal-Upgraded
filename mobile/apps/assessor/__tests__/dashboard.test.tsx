@@ -119,7 +119,7 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
     await act(async () => handler(r, `clean-${NEXT_ID}`).props.onPress());
     await act(async () => undefined);
     expect(textOf(r, 'clear-data-name')).toBe('Sunrise Precision');
-    expect(textOf(r, 'clear-data-empty')).toBe('Nothing of this assessment is kept on the phone.');
+    expect(textOf(r, 'clear-data-empty')).toBe('Nothing to clear. No data of this assessment is kept on this phone.');
   });
 
   it('empty: "No assessments yet" and when cases appear', async () => {

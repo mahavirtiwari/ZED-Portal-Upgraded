@@ -351,7 +351,8 @@ describe('Clear data sheet', () => {
     await act(async () => undefined);
     await press(r, 'clean-ZEDS000009');
     expect(byTestId(r, 'clear-data-surveillance')).toHaveLength(1);
-    expect(byTestId(r, 'clear-row-allocation')).toHaveLength(1);
+    // 2026-12-03: the downloaded parameters are not captured data: no Parameter Allocation row until something is answered.
+    expect(byTestId(r, 'clear-row-allocation')).toHaveLength(0);
     await press(r, 'clear-row-site-tour');
     await press(r, 'clear-selected');
     await press(r, 'clear-understand');

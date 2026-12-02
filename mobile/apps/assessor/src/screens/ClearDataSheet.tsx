@@ -162,7 +162,10 @@ export function ClearDataSheet({ a, target: given, onClose, onCleared }: { a?: A
             {anyUnsent ? <Warning text={ct.unsyncedWarning} testID="clear-unsynced-warning" /> : null}
             <View style={st.buttons}>
               <ZButton title={t('common.cancel')} variant="ghost" onPress={onClose} style={{ flex: 1 }} testID="clear-cancel" />
-              <ZButton title={t('clearData.clearSelected')} variant="danger" disabled={chosen.length === 0} onPress={() => setStep('confirm')} style={{ flex: 1.2 }} testID="clear-selected" />
+              {/* 2026-12-03: with nothing to clear, only Cancel. */}
+              {list.length > 0 ? (
+                <ZButton title={t('clearData.clearSelected')} variant="danger" disabled={chosen.length === 0} onPress={() => setStep('confirm')} style={{ flex: 1.2 }} testID="clear-selected" />
+              ) : null}
             </View>
             {list.length > 0 ? (
               <Pressable style={st.everything} onPress={() => setStep('everything')} accessibilityRole="button" testID="clear-everything">

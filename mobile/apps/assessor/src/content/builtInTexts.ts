@@ -602,7 +602,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Clear data: remove everything confirmation text (Main)
   "app.assessor.actions.clear.everythingText": "Every step of this assessment is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The assessment is downloaded again when you open it online.",
   // Clear data: nothing kept on the phone (Main)
-  "app.assessor.actions.clear.nothingKept": "Nothing of this assessment is kept on the phone.",
+  "app.assessor.actions.clear.nothingKept": "Nothing to clear. No data of this assessment is kept on this phone.",
   // Clear data: everything removed toast (Main)
   "app.assessor.actions.clear.cleaned": "Assessment data removed from the phone",
   // Clear data: could not clear toast (Main)
