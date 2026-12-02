@@ -49,14 +49,13 @@ function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | nu
   );
 }
 
-/** The name / remark box of the add sheets: orange with the edit mark once something is typed. */
+/** The name / remark box of the add sheets: orange once something is typed (2026-12-03: no edit mark, it did nothing). */
 function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: string; onChangeText: (t: string) => void; placeholder: string; error: boolean; testID: string }) {
   const filled = value.length > 0;
   return (
     <View style={[styles.note, filled && styles.noteFilled, error && styles.noteError]}>
-      {filled ? <ZIcon name="edit" size={18} color={C.primary} /> : null}
       <ZedTextInput
-        style={[styles.noteInput, filled && styles.noteInputFilled]}
+        style={styles.noteInput}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -506,7 +505,6 @@ const styles = StyleSheet.create({
   noteError: { borderColor: C.danger },
   noteInput: { flex: 1, fontSize: 13, color: C.tPrimary, paddingVertical: 10, textAlignVertical: 'top' },
   noteVoice: { alignSelf: 'flex-start', marginTop: 2, marginRight: -8 },
-  noteInputFilled: { marginLeft: 10 },
   error: { color: C.danger, fontSize: 12, marginTop: 4 },
   hint: { fontSize: 11, color: C.tMuted, marginTop: 8 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 18 },
