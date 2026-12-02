@@ -384,7 +384,8 @@ export class MilestoneDetailsPage {
     ];
     if (v(latest, 'CoAssessorId')) work.push({ label: t('staff.milestoneDetails.overview.card.coConsultantLabel', 'Co-consultant (ID - name)'), ...idName(latest, 'CoAssessorId', 'CoAssessorName'), key: 'co-consultant' });
     const done = st.current >= st.steps.length ? v(this.milestoneRow(3), 'CertificationStatusDate') : '';
-    work.push({ label: t('staff.milestoneDetails.overview.completedLabel', 'Completed'), value: done || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
+    // 2026-12-02 (four to a row): Current milestone | Completed | the co-consultant.
+    work.splice(5, 0, { label: t('staff.milestoneDetails.overview.completedLabel', 'Completed'), value: done || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' });
     return [
       { title: t('staff.milestoneDetails.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
       { title: t('staff.milestoneDetails.overview.handholdingCard.title', 'Handholding'), icon: 'assessment', cells: work, key: 'assessment' },

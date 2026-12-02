@@ -420,10 +420,10 @@ describe('DaDetailsPage', () => {
     expect(map.textContent!.trim()).toBe('Open map');
     expect(map.getAttribute('href')).toBe('https://www.google.com/maps?q=28.6,77.2');
     expect(map.getAttribute('target')).toBe('_blank');
-    // The separators: the right column has the vertical line, the rows after the first the horizontal one.
-    expect(cell('level').classList).toContain('zc-c2');
-    expect(cell('level').classList).toContain('zc-first');
-    expect(cell('udyam').classList).not.toContain('zc-first');
+    // 2026-12-02: four to a row: Documents submitted | Allotted | Completed | (an empty cell keeping the row whole).
+    const grid = [...cards[1].querySelectorAll('.zc-grid > .zc-cell')].map((c) => c.getAttribute('data-cell') ?? 'filler');
+    expect(grid).toEqual(['agency', 'assessor', 'mode', 'result', 'submitted', 'allotted', 'completed', 'filler']);
+    expect(cell('completed').classList).not.toContain('zc-wide');
     // The four cards that opened the other tabs are gone (their counts stay on the tabs); no old summary card.
     expect(el.querySelector('.ov-links, .ov-link, .summary, table.kv')).toBeNull();
     expect([...el.querySelectorAll('.nav-link .uv-tab-n')].length).toBeGreaterThan(0);

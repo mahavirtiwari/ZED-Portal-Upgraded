@@ -110,6 +110,7 @@ export class SaSurveillanceTab {
       { label: t('staff.saDetails.surveillance.overview.mode.label', 'Mode of Assessment'), value: t('staff.saDetails.surveillance.overview.remoteMode.text', 'Remote Assessment'), key: 'mode' },
       { label: t('staff.saDetails.fact.result.label', 'Result'), value: result.label, chip: result.tone, key: 'result' },
       { label: t('staff.saDetails.surveillance.overview.surveillanceDate.label', 'Surveillance Assessment Date'), value: v(s, 'AssessmentDate'), key: 'sur-date' },
+      { label: t('staff.saDetails.surveillance.overview.completed.label', 'Surveillance Assessment Completed On'), value: v(s, 'CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' },
     ];
     for (const i of [1, 2, 3, 4, 5]) {
       if (v(s, `Nc${i}Raised`)) work.push({ label: t('staff.saDetails.surveillance.overview.ncRaised.label', 'Surveillance Non-Conformance {round} Raised On', { round: i }), value: v(s, `Nc${i}Raised`), key: `nc${i}-raised` });
@@ -117,16 +118,15 @@ export class SaSurveillanceTab {
     }
     if (v(sl, 'SurLatitude')) {
       work.push({
-        label: t('staff.saDetails.surveillance.location.surveillance.heading', 'Surveillance Assessment'), wide: true, key: 'sur-location',
+        label: t('staff.saDetails.surveillance.location.surveillance.heading', 'Surveillance Assessment'), key: 'sur-location',
         value: coords(v(sl, 'SurLatitude'), v(sl, 'SurLongitude')), map: { coords: '', url: mapLink(v(sl, 'SurLatitude'), v(sl, 'SurLongitude')) },
       });
     }
     const link = this.details().surveillance?.meetingLink;
     if (link) {
-      work.push({ label: t('staff.saDetails.surveillance.overview.meetingLink.label', 'Meeting link'), value: '', wide: true, key: 'meeting',
+      work.push({ label: t('staff.saDetails.surveillance.overview.meetingLink.label', 'Meeting link'), value: '', key: 'meeting',
         link: { label: t('staff.saDetails.surveillance.overview.joinButton', 'Click here to Join'), url: link } });
     }
-    work.push({ label: t('staff.saDetails.surveillance.overview.completed.label', 'Surveillance Assessment Completed On'), value: v(s, 'CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
     return [
       { title: t('staff.saDetails.surveillance.overview.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
       { title: t('staff.saDetails.surveillance.overview.surveillanceCard.title', 'Surveillance'), icon: 'assessment', cells: work, key: 'assessment' },

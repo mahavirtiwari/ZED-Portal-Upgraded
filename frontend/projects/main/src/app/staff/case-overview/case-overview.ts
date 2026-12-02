@@ -51,27 +51,38 @@ export interface CaseCard {
   key?: string;
 }
 
-/** A cell placed in the two-column grid: its column (1, 2 or the whole row) and whether it is on the first row. */
+/** A cell of the grid, or an empty filler that keeps the last row of a run whole (its separators even). */
 export interface PlacedCell extends CaseCell {
-  col: 1 | 2 | 0;
-  first: boolean;
+  filler?: boolean;
+  /** A filler that, two to a row (tablet), would stand in a row with no real cell: hidden there. */
+  tabletEmpty?: boolean;
 }
 
-/** Places the cells two to a row; a wide cell takes a row of its own (after a half-filled row). */
-export function placeCells(cells: CaseCell[]): PlacedCell[] {
-  let row = 0;
-  let col = 0;
-  return cells.map((c) => {
+/**
+ * 2026-12-02 (the user: "change the Unit box in one row and assessment in other"): each card takes the full width and its
+ * cells sit four to a row (two on a tablet, one on a phone). A run of cells before a wide cell, and the last run, is padded
+ * with empty fillers to a whole row of four, so every row is complete and its separators line up (four is a whole number of
+ * two-cell rows too; on a phone the fillers are hidden).
+ */
+export function placeCells(cells: CaseCell[], columns = 4): PlacedCell[] {
+  const out: PlacedCell[] = [];
+  let run = 0;
+  const pad = () => {
+    const rest = run % columns;
+    if (rest) for (let i = rest; i < columns; i++) out.push({ label: '', filler: true, tabletEmpty: rest <= 2 && i >= 2 });
+    run = 0;
+  };
+  for (const c of cells) {
     if (c.wide) {
-      if (col) { row++; col = 0; }
-      const placed: PlacedCell = { ...c, col: 0, first: row === 0 };
-      row++;
-      return placed;
+      pad();
+      out.push({ ...c });
+    } else {
+      out.push({ ...c });
+      run++;
     }
-    const placed: PlacedCell = { ...c, col: col ? 2 : 1, first: row === 0 };
-    if (col) { row++; col = 0; } else col = 1;
-    return placed;
-  });
+  }
+  pad();
+  return out;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -156,8 +167,8 @@ export class CaseHeader {
 }
 
 /**
- * The two summary cards side by side (stacked on a phone): a head row (teal icon tile and title) and the cells two to a row
- * with a line between the columns and between the rows.
+ * The two summary cards, each on its own full-width row (2026-12-02: side by side their heights differed): a head row
+ * (teal icon tile and title) and the cells four to a row with a line between the columns and between the rows.
  */
 @Component({
   selector: 'zed-case-summary',
@@ -178,7 +189,10 @@ export class CaseHeader {
         </div>
         <dl class="zc-grid">
           @for (c of card.cells; track $index) {
-            <div class="zc-cell" [class.zc-c2]="c.col === 2" [class.zc-wide]="c.col === 0" [class.zc-first]="c.first" [attr.data-cell]="c.key || null">
+            @if (c.filler) {
+              <div class="zc-cell zc-filler" [class.zc-filler-t]="c.tabletEmpty" aria-hidden="true"></div>
+            } @else {
+            <div class="zc-cell" [class.zc-wide]="c.wide" [attr.data-cell]="c.key || null">
               <dt>{{ c.label }}</dt>
               <dd>
                 @if (c.samePan) {
@@ -201,6 +215,7 @@ export class CaseHeader {
                 @if (c.link; as ln) { <a class="btn btn-primary btn-sm zc-btn" [href]="ln.url" target="_blank" rel="noopener noreferrer">{{ ln.label }}</a> }
               </dd>
             </div>
+            }
           }
         </dl>
       </section>

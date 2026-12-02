@@ -160,11 +160,13 @@ export class SaDetailsPage {
         { label: t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'), ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
       );
     }
+    // 2026-12-02 (four to a row): Mode | Result, then Documents submitted | Allotted | Completed | the extras.
     work.push(
       { label: t('staff.saDetails.fact.mode.label', 'Mode of assessment'), value: v('ModeOfAssessment'), key: 'mode' },
       { label: t('staff.saDetails.fact.result.label', 'Result'), value: this.result().label, chip: this.result().tone, key: 'result' },
       { label: t('staff.saDetails.fact.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
       { label: t('staff.saDetails.fact.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
+      { label: t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' },
     );
     if (!this.isQc()) {
       work.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
@@ -174,14 +176,13 @@ export class SaDetailsPage {
       { label: t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' },
       { label: t('staff.saDetails.fact.desktopCompleted.label', 'Desktop verification completed'), value: v('DesktopVerificationCompleted'), key: 'desktop-completed' },
       {
-        label: t('staff.saDetails.fact.siteLocation.label', 'Site assessment location'), wide: true, key: 'site-location',
+        label: t('staff.saDetails.fact.siteLocation.label', 'Site assessment location'), key: 'site-location',
         value: coords(loc?.['SaLatitude'], loc?.['SaLongitude']), map: { coords: '', url: mapLink(loc?.['SaLatitude'], loc?.['SaLongitude']) },
       },
     );
     if (d?.surveillance?.meetingLink) {
-      work.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, wide: true, key: 'meeting' });
+      work.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, key: 'meeting' });
     }
-    work.push({ label: t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
     return [
       { title: t('staff.saDetails.summary.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
       { title: t('staff.saDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },

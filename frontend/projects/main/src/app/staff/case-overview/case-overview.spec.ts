@@ -125,21 +125,17 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
       expect(cards.every((c) => !!c.querySelector('.zc-card-head .zc-ico svg'))).toBe(true);
     });
 
-    it('lays the cells two to a row with separators: a line between the columns and between the rows', () => {
-      const cell = (k: string) => el.querySelector(`[data-cell="${k}"]`)!;
-      // First row: no top line; the right cell has the vertical line.
-      expect(cell('unit-name').classList).toContain('zc-first');
-      expect(cell('unit-name').classList).not.toContain('zc-c2');
-      expect(cell('level').classList).toContain('zc-first');
-      expect(cell('level').classList).toContain('zc-c2');
-      // Second row: the line above.
-      expect(cell('udyam').classList).not.toContain('zc-first');
-      expect(cell('same-pan').classList).toContain('zc-c2');
-      // The address takes the whole row.
-      expect(cell('address').classList).toContain('zc-wide');
-      // An odd extra cell, then the wide "Completed" on its own row.
-      expect(cell('extra').classList).not.toContain('zc-c2');
-      expect(cell('completed').classList).toContain('zc-wide');
+    it('puts each card on its own full-width row, cells four to a row, rows padded so the separators line up (2026-12-02)', () => {
+      const cards = [...el.querySelectorAll('zed-case-summary .zc-card')];
+      const order = (card: Element) => [...card.querySelectorAll('.zc-grid > .zc-cell')].map((c) => c.getAttribute('data-cell') ?? 'filler');
+      // Unit: the four facts, then the address on its own row.
+      expect(order(cards[0])).toEqual(['unit-name', 'level', 'udyam', 'same-pan', 'address']);
+      expect(el.querySelector('[data-cell="address"]')!.classList).toContain('zc-wide');
+      // Assessment: four, then the extra cell and three empty cells before the wide row, so every row is whole.
+      expect(order(cards[1])).toEqual(['agency', 'assessor', 'mode', 'result', 'extra', 'filler', 'filler', 'filler', 'completed']);
+      expect(cards[1].querySelectorAll('.zc-filler[aria-hidden="true"]').length).toBe(3);
+      // The cards stand one under the other (the summary is one column).
+      expect(cards[0].nextElementSibling).toBe(cards[1]);
     });
 
     it('shows each label above its value: bold level, ID under the name, result as a chip, a dash when empty', () => {
@@ -169,9 +165,15 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
 });
 
 describe('Case overview helpers', () => {
-  it('places cells two to a row, a wide cell on a row of its own', () => {
-    const placed = placeCells([{ label: 'a' }, { label: 'b' }, { label: 'c' }, { label: 'w', wide: true }, { label: 'd' }, { label: 'e' }]);
-    expect(placed.map((p) => [p.label, p.col, p.first])).toEqual([['a', 1, true], ['b', 2, true], ['c', 1, false], ['w', 0, false], ['d', 1, false], ['e', 2, false]]);
+  it('pads each run of cells to whole rows of four, a wide cell on a row of its own', () => {
+    const placed = placeCells([{ label: 'a' }, { label: 'b' }, { label: 'c' }, { label: 'w', wide: true }, { label: 'd' }, { label: 'e' }, { label: 'f' }, { label: 'g' }, { label: 'h' }]);
+    expect(placed.map((p) => (p.filler ? '·' : p.label)).join('')).toBe('abc·wdefgh···');
+    expect(placeCells([{ label: 'a' }, { label: 'b' }, { label: 'c' }, { label: 'd' }]).some((p) => p.filler)).toBe(false);
+    expect(placeCells([{ label: 'a' }], 2).map((p) => !!p.filler)).toEqual([false, true]);
+    // Two to a row (tablet) a filler with no real cell beside it would make an empty row: it is marked to hide there.
+    expect(placeCells([{ label: 'a' }, { label: 'b' }]).map((p) => !!p.tabletEmpty)).toEqual([false, false, true, true]);
+    expect(placeCells([{ label: 'a' }]).map((p) => !!p.tabletEmpty)).toEqual([false, false, true, true]);
+    expect(placeCells([{ label: 'a' }, { label: 'b' }, { label: 'c' }]).map((p) => !!p.tabletEmpty)).toEqual([false, false, false, false]);
   });
 
   it('shortens dates of the current year on the status line and keeps other notes', () => {

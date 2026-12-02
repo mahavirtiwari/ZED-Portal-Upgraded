@@ -519,7 +519,7 @@ describe('SaDetailsPage (surveillance)', () => {
   const edits = () => Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks');
   /** Table rows as "header value" lines. */
   // 2026-12-02 (approved overview redesign): the overview's cells as "Label Value", one per cell (the old table's rows).
-  const rows = () => Array.from(el.querySelectorAll('zed-case-summary .zc-cell')).map((c) => `${c.querySelector('dt')!.textContent!.trim()} ${c.querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()}`).join(' | ');
+  const rows = () => Array.from(el.querySelectorAll('zed-case-summary .zc-cell[data-cell]')).map((c) => `${c.querySelector('dt')!.textContent!.trim()} ${c.querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()}`).join(' | ');
 
   /** Surveillance rows: requirement 11 is the surveillance copy of main's requirement R12 (section 1). */
   function surveillanceDetails(overrides: Partial<SaDetails> = {}): SaDetails {

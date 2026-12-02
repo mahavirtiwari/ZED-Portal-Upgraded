@@ -76,19 +76,23 @@ $zc-teal: var(--zt-dark, #24666b);
 }
 .zc-note p, .zc-note .alert { margin: 0; padding: 0; background: none; border: 0; color: inherit; font-size: inherit; }
 
-// The two summary cards.
-.zc-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; align-items: start; }
-@media (max-width: 767.98px) { .zc-summary { grid-template-columns: minmax(0, 1fr); } }
+// The two summary cards, one under the other (2026-12-02: side by side their heights differed). The cells sit four to a row
+// (two on a tablet, one on a phone); the 1px gaps over the line colour are the separators, so every cell of a row has the
+// row's height and the lines always meet.
+.zc-summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 0 0 16px; }
 .zc-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; min-width: 0; }
 .zc-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid $zc-line; }
 .zc-card .zc-card-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
 .zc-ico { flex: none; width: 28px; height: 28px; border-radius: 8px; background: #e6f2f3; display: grid; place-items: center; color: #24666b; }
 .zc-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.zc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
-.zc-cell { grid-column: 1; min-width: 0; padding: 11px 18px; border-top: 1px solid $zc-line; }
-.zc-cell.zc-c2 { grid-column: 2; border-left: 1px solid $zc-line; }
+.zc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: $zc-line; margin: 0; }
+.zc-cell { min-width: 0; padding: 11px 18px; background: #fff; }
 .zc-cell.zc-wide { grid-column: 1 / -1; }
-.zc-cell.zc-first { border-top: 0; }
+@media (max-width: 991.98px) { .zc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .zc-cell.zc-filler-t { display: none; } }
+@media (max-width: 575.98px) {
+  .zc-grid { grid-template-columns: minmax(0, 1fr); }
+  .zc-cell.zc-filler { display: none; }
+}
 .zc-cell dt { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: $zc-muted; }
 .zc-cell dd { margin: 0; font-size: 14px; font-weight: 500; color: $zc-ink; overflow-wrap: break-word; }
 .zc-cell .zc-strong { font-weight: 700; }
@@ -98,10 +102,6 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-map-link:hover { color: #1b4f53; text-decoration: underline; }
 .zc-map-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
 .zc-btn { margin-top: 6px; }
-@media (max-width: 359.98px) {
-  .zc-grid { grid-template-columns: minmax(0, 1fr); }
-  .zc-cell.zc-c2 { grid-column: 1; border-left: 0; border-top: 1px solid $zc-line; }
-}
 
 // 2026-12-02 (approved): "Before you accept · N checks" (staff/case-overview/before-accept.ts).
 .zc-ba { background: #fff; border: 1px solid #ecd98a; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); overflow: hidden; margin: 0 0 16px; }

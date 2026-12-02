@@ -264,15 +264,16 @@ export class DaDetailsPage {
       { label: t('staff.daDetails.summary.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
       { label: t('staff.daDetails.summary.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
     );
+    // 2026-12-02 (four to a row): Documents submitted | Allotted | Completed | the module's extra cell.
+    work.push({ label: t('staff.daDetails.summary.completed.label', 'Completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' });
     if (sv) {
-      // Surveillance: where the unit was found at the surveillance (the address' map) and at the original ZED assessment.
+      // Surveillance: where the unit was found at the original ZED assessment (the address' map is the surveillance's).
       const zl = sv.zedLocation;
       work.push({
-        label: t('staff.daDetails.summary.zedLocation.label', 'ZED assessment location'), wide: true, key: 'zed-location',
+        label: t('staff.daDetails.summary.zedLocation.label', 'ZED assessment location'), key: 'zed-location',
         value: coords(zl?.['ZedLatitude'], zl?.['ZedLongitude']), map: { coords: '', url: mapLink(zl?.['ZedLatitude'], zl?.['ZedLongitude']) },
       });
     }
-    work.push({ label: t('staff.daDetails.summary.completed.label', 'Completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), wide: true, key: 'completed' });
     return [
       { title: t('staff.daDetails.summary.unitCard.title', 'Unit'), icon: 'unit', cells: unit, key: 'unit' },
       { title: t('staff.daDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },

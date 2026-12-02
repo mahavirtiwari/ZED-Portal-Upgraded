@@ -65,7 +65,8 @@ export function profileDate(value: string | null | undefined, withTime = false):
             </div>
             <dl class="zc-grid">
               @for (c of card.cells; track $index) {
-                <div class="zc-cell" [class.zc-c2]="c.col === 2" [class.zc-wide]="c.col === 0" [class.zc-first]="c.first" [attr.data-cell]="c.key || null">
+                @if (c.filler) { <div class="zc-cell zc-filler" aria-hidden="true"></div> } @else {
+                <div class="zc-cell" [class.zc-wide]="c.wide" [attr.data-cell]="c.key || null">
                   <dt>{{ c.label }}</dt>
                   <dd>
                     @if (c.chip) { <span [class]="'zc-chip ' + c.chip">{{ c.value || '—' }}</span> }
@@ -73,6 +74,7 @@ export function profileDate(value: string | null | undefined, withTime = false):
                     @if (c.sub) {&ngsp;<small class="zc-sub">{{ c.sub }}</small> }
                   </dd>
                 </div>
+                }
               }
             </dl>
           </section>
@@ -82,8 +84,13 @@ export function profileDate(value: string | null | undefined, withTime = false):
   `,
   styles: `
     :host { display: block; }
+    /* 2026-12-02: the shared summary now stacks the case pages' cards with four cells to a row; this page keeps its cards side
+       by side (the scope card across) with two cells to a row (one on a phone). */
+    .zc-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     .zc-summary .sp-wide { grid-column: 1 / -1; }
-    .zc-summary .sp-wide .zc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .zc-summary .zc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 767.98px) { .zc-summary { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 575.98px) { .zc-summary .zc-grid { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class StaffProfilePage {
@@ -123,7 +130,7 @@ export class StaffProfilePage {
   protected readonly cards = computed<(Omit<ProfileCard, 'cells'> & { cells: ReturnType<typeof placeCells> })[]>(() => {
     const p = this.profile();
     if (!p) return [];
-    return this.build(p).map((c) => ({ ...c, cells: placeCells(c.cells) }));
+    return this.build(p).map((c) => ({ ...c, cells: placeCells(c.cells, 2) }));
   });
 
   constructor() {
