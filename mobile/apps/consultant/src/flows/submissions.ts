@@ -1,5 +1,7 @@
-import { basicInfoForSubmit, errorResponse, isNetworkError, isSuccess, type BaseServiceResponse } from '@zed/shared';
+import { AppTexts, basicInfoForSubmit, errorResponse, isNetworkError, isSuccess, type BaseServiceResponse } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { BUILT_IN_TEXTS } from '../content/builtInTexts';
+import { textsOf, type T } from '../content/texts';
 import {
   EVIDENCE_ADDED,
   isFourthMilestone,
@@ -11,7 +13,6 @@ import {
   removeIfPhotoExists,
   Status,
   SUBMITTED,
-  UNKNOWN_ERROR,
   type AllottedParameters,
   type Attendance,
   type BaseServiceRequest,
@@ -42,16 +43,17 @@ export function newAssessmentRequest(app: SaApp): SubmitAssessmentRequest {
 /** Keys of the sync queue jobs (one per kind and consultancy). */
 export const jobKey = (app: SaApp, kind: string, id = '') => `${app.userId}:${kind}${id ? ':' + id : ''}`;
 
-/** The message of a call that got no answer (the legacy showed the exception text). */
-export const NO_NETWORK = 'Network not available';
+/** The standard wording, for callers without the app's texts. */
+const standard = textsOf(new AppTexts(null, BUILT_IN_TEXTS));
 
-export function failureMessage(e: unknown): string {
-  if (isNetworkError(e)) return NO_NETWORK;
-  return (e as Error)?.message || UNKNOWN_ERROR;
+/** The message of a failed call: no answer `flow.noNetwork` (the legacy showed the exception text), else the error's own. */
+export function failureMessage(e: unknown, t: T = standard): string {
+  if (isNetworkError(e)) return t('flow.noNetwork');
+  return (e as Error)?.message || t('messages.unknownError');
 }
 
-/** A refusal's message, or the legacy fallback. */
-export const refusalMessage = (r: BaseServiceResponse | null | undefined, fallback = UNKNOWN_ERROR) => (r?.errorMessage?.trim() ? r.errorMessage : fallback);
+/** A refusal's message, or the legacy fallback ("Unknown Error Occurred"). */
+export const refusalMessage = (r: BaseServiceResponse | null | undefined, fallback = standard('messages.unknownError')) => (r?.errorMessage?.trim() ? r.errorMessage : fallback);
 
 // ------------------------------------------------------------------ Allocation
 
@@ -177,7 +179,7 @@ export const ownerVideoSeconds = (v: OwnerVideo) => Math.min(OWNER_VIDEO_MAX_SEC
 export async function submitOwnerVideo(app: SaApp): Promise<ServiceResponse | null> {
   const d = app.details!;
   const v = d.ownerVideo;
-  if (!v?.videoPath || !v.photo?.photoPath) return errorResponse('Owner Video Byte is not complete.') as ServiceResponse;
+  if (!v?.videoPath || !v.photo?.photoPath) return errorResponse(textsOf(app.texts)('flow.ownerVideoIncomplete')) as ServiceResponse;
   const r = await app.api.submitOwnerVideo(baseRequest(app), v, ownerVideoSeconds(v));
   if (isSuccess(r)) {
     v.status = Status.SUBMITTED;
@@ -219,7 +221,7 @@ export async function saveCloseMeeting(app: SaApp, request: SubmitAssessmentRequ
 export async function submitEndAssessment(app: SaApp, request: SubmitAssessmentRequest, onEvidenceRefused: (message: string) => void): Promise<ServiceResponse | null> {
   const refused = await submitAddedEvidences(app, request.userType);
   if (refused) {
-    onEvidenceRefused(refusalMessage(refused, 'Failed to submit data, Please try again'));
+    onEvidenceRefused(refusalMessage(refused, textsOf(app.texts)('messages.failedToSubmit')));
     return null;
   }
   return app.api.submitEndAssessment(request);
@@ -236,7 +238,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
   try {
     return await app.api.submitBasicInfo({ ...baseRequest(app), basicInformation }, form);
   } catch (e) {
-    return errorResponse(failureMessage(e));
+    return errorResponse(failureMessage(e, textsOf(app.texts)));
   }
 }
 
@@ -259,15 +261,16 @@ export const needsBasicInfoFirst = (app: SaApp) => needsSaBasicInfo(app.details!
  * message of the first failure.
  */
 export async function uploadPhotos(app: SaApp, sectionName: string, photos: ConsultantPhoto[]): Promise<string | null> {
+  const t = textsOf(app.texts);
   for (const photo of photos) {
     if (photo.filePath && photo.filePath.trim() !== '') continue;
     try {
       const r = await app.api.submitPhotos(app.zedId, app.saId, app.certificationType, sectionName, photo);
-      if (!r?.filePath) return refusalMessage(r);
+      if (!r?.filePath) return refusalMessage(r, t('messages.unknownError'));
       photo.filePath = r.filePath;
       photo.isUploadAttempted = false;
     } catch (e) {
-      return failureMessage(e);
+      return failureMessage(e, t);
     }
   }
   return null;
@@ -289,7 +292,7 @@ export async function submitTraining(app: SaApp, info: ZedTrainingInfo, handhold
   try {
     return { response: await app.api.submitTraining({ ...baseRequest(app), trainingInfo: info }, handholding) };
   } catch (e) {
-    return { response: null, error: failureMessage(e) };
+    return { response: null, error: failureMessage(e, textsOf(app.texts)) };
   } finally {
     await app.update();
   }
@@ -317,6 +320,7 @@ export const MODULE_SECTION: Record<ParametersModule, string> = {
 
 /** processRequirementsSubmission: the parameter's evidences (uploads), then its submit call; SUBMITTED on success. */
 export async function submitModuleParameter(app: SaApp, module: ParametersModule, parameter: AllottedParameters): Promise<string | null> {
+  const t = textsOf(app.texts);
   const photos = (parameter.requirements ?? []).flatMap(r => r.capturedEvidences ?? []);
   const failed = await uploadPhotos(app, MODULE_SECTION[module], photos);
   if (failed) {
@@ -325,14 +329,14 @@ export async function submitModuleParameter(app: SaApp, module: ParametersModule
   }
   try {
     const r = await app.api.submitModuleParameter(module, { ...baseRequest(app), allottedParameterObj: parameter });
-    if (!isSuccess(r)) return refusalMessage(r);
+    if (!isSuccess(r)) return refusalMessage(r, t('messages.unknownError'));
     parameter.status = SUBMITTED;
     // The plan just sent is what the server now has from this app: the base of the next merge.
     if (module === 'handholdingActionPlan')
       for (const req of parameter.requirements ?? []) if (req) req.plannedActivitiesBase = [...(req.plannedActivities ?? [])];
     return null;
   } catch (e) {
-    return failureMessage(e);
+    return failureMessage(e, t);
   } finally {
     await app.update();
   }
@@ -344,11 +348,12 @@ export async function submitProgressReviewSelfie(app: SaApp, data: BaselineDiagn
   if (!selfie) return null;
   const failed = await uploadPhotos(app, 'Progress Review', [selfie]);
   if (failed) return failed;
+  const t = textsOf(app.texts);
   try {
     const r = await app.api.submitSelfieData({ ...baseRequest(app), selfie });
-    return isSuccess(r) ? null : refusalMessage(r);
+    return isSuccess(r) ? null : refusalMessage(r, t('messages.unknownError'));
   } catch (e) {
-    return failureMessage(e);
+    return failureMessage(e, t);
   } finally {
     await app.update();
   }

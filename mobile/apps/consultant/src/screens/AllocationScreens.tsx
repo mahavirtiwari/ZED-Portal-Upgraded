@@ -2,32 +2,34 @@ import React, { useRef, useState } from 'react';
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { submitAllocation } from '../flows/submissions';
-import { FAILED_TO_SUBMIT, type AssessorDetails, type ParametersDetails } from '../models';
+import { type AssessorDetails, type ParametersDetails } from '../models';
 import { milestoneLabel } from '../portfolio';
 import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
 /** The consultant's role under the name (AssessorDetails.userType: 1 lead, 2 co-consultant). */
-const roleOf = (a: AssessorDetails | undefined) => (a?.userType === '1' ? 'Lead Consultant' : a?.userType === '2' ? 'Co-consultant' : null);
+const roleOf = (t: T, a: AssessorDetails | undefined) => (a?.userType === '1' ? t('portfolio.role.lead') : a?.userType === '2' ? t('portfolio.role.co') : null);
 
 /** AlertActivity: allocation pending (exclamation) or submitted (done). */
 export function AlertScreen() {
   const app = useSa();
+  const t = useT();
   const nav = useNavigation();
   const { params } = useRoute<{ allocationPending?: boolean }>();
   const pending = params.allocationPending === true;
   return (
     <Page testID="alert-screen">
-      <HeroHeader title="Parameter Allocation" subtitle={app.zedId} />
+      <HeroHeader title={t('alert.title')} subtitle={app.zedId} />
       <View style={styles.alertBox}>
         <View style={[styles.alertWell, { backgroundColor: pending ? C.warningBg : C.successBg }]}>
           <ZIcon name={pending ? 'info' : 'check'} size={40} color={pending ? C.warning : C.success} />
         </View>
         <Text style={styles.alertText} testID="alert-message">
-          {pending ? 'Allocation from Lead Consultant pending.\n\nPlease try again after sometime.' : 'Allocation Submitted'}
+          {pending ? t('alert.pending') : t('alert.submitted')}
         </Text>
         <ZButton
-          title="Exit"
+          title={t('alert.exit')}
           testID="alert-exit"
           style={styles.alertButton}
           // Opened with CLEAR_TASK: finish() on "pending" closed the app.
@@ -38,10 +40,9 @@ export function AlertScreen() {
   );
 }
 
-/** The design's short role on the pills: "Lead" / "Co". */
+/** The design's short role on the pills: "Lead" / "Co" (compared below; shown through `shortRoleText`). */
 const shortRole = (a: AssessorDetails | undefined) => (a?.userType === '1' ? 'Lead' : 'Co');
-
-const TWO_DAY_RULE = 'Distribute parameters to your co-member at least 2 days before the milestone date — otherwise they cannot sign in for this milestone.';
+const shortRoleText = (t: T, a: AssessorDetails | undefined) => (shortRole(a) === 'Lead' ? t('allocation.pill.lead') : t('allocation.pill.co'));
 
 /**
  * AllocationActivity: the lead consultant allots each parameter to a consultant. 2026-12-01 (the approved designs,
@@ -52,6 +53,7 @@ const TWO_DAY_RULE = 'Distribute parameters to your co-member at least 2 days be
  */
 export function AllocationScreen() {
   const app = useSa();
+  const t = useT();
   const ui = useUi();
   const nav = useNavigation();
   const d = app.details!;
@@ -62,7 +64,7 @@ export function AllocationScreen() {
   const assessors = (d.assessors ?? []).filter(a => a?.assessorName != null && a.assessorId != null);
 
   if (!d.inputParameters) {
-    ui.toast('Input Parameters missing');
+    ui.toast(t('allocation.inputMissing'));
     nav.reset([{ name: 'Login' }]);
     return null;
   }
@@ -72,7 +74,7 @@ export function AllocationScreen() {
     if (!a) return '';
     const role = shortRole(a);
     const shared = assessors.filter(x => shortRole(x) === role).length > 1;
-    return shared ? `${role} · ${initialsOf(a.assessorName ?? '')}` : role;
+    return shared ? t('allocation.pill.shared', { Role: shortRoleText(t, a), Initials: initialsOf(a.assessorName ?? '') }) : shortRoleText(t, a);
   };
   /** Requirements of a parameter, when the server has sent them (the allotted copy). */
   const requirementsOf = (p: ParametersDetails) =>
@@ -96,15 +98,15 @@ export function AllocationScreen() {
     });
     setErrors(missing);
     if (missing.size > 0) {
-      ui.showAlert('Please assign all the parameters to proceed');
+      ui.showAlert(t('allocation.assignAll'));
       return false;
     }
     return true;
   };
 
   const callSubmitService = async () => {
-    if (!(await isNetworkAvailable())) return ui.toast('Network not available', { long: true });
-    ui.showLoading('Please Wait...');
+    if (!(await isNetworkAvailable())) return ui.toast(t('allocation.networkUnavailable'), { long: true });
+    ui.showLoading(t('allocation.pleaseWait'));
     let response = null;
     try {
       response = await submitAllocation(app, details);
@@ -114,10 +116,10 @@ export function AllocationScreen() {
       ui.hideLoading();
     }
     if (isSuccess(response)) {
-      ui.toast('Allocation Submitted successfully', { long: true });
+      ui.toast(t('allocation.submitted'), { long: true });
       nav.reset([{ name: 'Alert' }]);
     } else {
-      ui.toast(response?.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
+      ui.toast(response?.errorMessage ? response.errorMessage : t('allocation.failed'), { long: true });
     }
   };
 
@@ -129,10 +131,10 @@ export function AllocationScreen() {
       alertShown.current = true;
       ui.alert(
         null,
-        'Please review the allocated data before submission.',
+        t('allocation.review.message'),
         [
-          { text: 'Submit', style: 'cancel', onPress: () => callSubmitService() },
-          { text: 'Review' },
+          { text: t('common.submit'), style: 'cancel', onPress: () => callSubmitService() },
+          { text: t('allocation.review.reviewButton') },
         ],
         false,
       );
@@ -146,17 +148,17 @@ export function AllocationScreen() {
 
   return (
     <Page testID="allocation">
-      <HeroHeader title="Parameter Allocation" subtitle={`${unit} · ${milestoneLabel(d.milestone)}`} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
+      <HeroHeader title={t('allocation.title')} subtitle={`${unit} · ${milestoneLabel(d.milestone, t)}`} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <View style={styles.rule} testID="two-day-rule">
           <ZIcon name="users" size={20} color={C.warning} />
           <View style={styles.ruleText}>
-            <Text style={styles.ruleTitle}>Two-day rule</Text>
-            <Text style={styles.ruleBody}>{TWO_DAY_RULE}</Text>
+            <Text style={styles.ruleTitle}>{t('allocation.twoDayRule.title')}</Text>
+            <Text style={styles.ruleBody}>{t('allocation.twoDayRule.text')}</Text>
           </View>
         </View>
 
-        <SectionLabel label="Team" />
+        <SectionLabel label={t('allocation.team.label')} />
         {assessors.map(a => (
           <View key={a.assessorId!} style={styles.row} testID={`team-${a.assessorId}`}>
             <View style={styles.initial}>
@@ -164,13 +166,20 @@ export function AllocationScreen() {
             </View>
             <View style={styles.rowText}>
               <Text style={styles.name}>{a.assessorName}</Text>
-              <Text style={styles.sub}>{a.assessorId === app.saId ? `${a.assessorId} · you` : `${a.assessorId} · ${roleOf(a) ?? ''}`}</Text>
+              <Text style={styles.sub}>{a.assessorId === app.saId ? t('allocation.team.you', { Id: a.assessorId }) : `${a.assessorId} · ${roleOf(t, a) ?? ''}`}</Text>
             </View>
             <Pill label={pillOf(a)} kind={kindOf(a)} />
           </View>
         ))}
 
-        <SectionLabel label="Parameter split" right={<Text style={styles.splitCount} testID="split-count">{`${allocated} of ${toAllocate.length} allotted`}</Text>} />
+        <SectionLabel
+          label={t('allocation.split.label')}
+          right={
+            <Text style={styles.splitCount} testID="split-count">
+              {t('allocation.split.count', { Allocated: allocated, Total: toAllocate.length })}
+            </Text>
+          }
+        />
         {details.map((p, i) => {
           const assignee = p.assigneeId != null ? assessors.find(a => a.assessorId === p.assigneeId) : undefined;
           const error = errors.has(i);
@@ -188,16 +197,22 @@ export function AllocationScreen() {
                   {p.parameterName ?? ''}
                 </Text>
                 <Text style={styles.sub}>
-                  {[`Parameter ${i + 1}`, reqs ? `${reqs} requirement${reqs === 1 ? '' : 's'}` : null, assignee ? assignee.assessorName : null].filter(Boolean).join(' · ')}
+                  {[
+                    t('allocation.split.parameter', { No: i + 1 }),
+                    reqs ? t(reqs === 1 ? 'allocation.split.requirements.one' : 'allocation.split.requirements.other', { Count: reqs }) : null,
+                    assignee ? assignee.assessorName : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </Text>
-                {error ? <Text style={styles.errorText}>Assign this parameter</Text> : null}
+                {error ? <Text style={styles.errorText}>{t('allocation.split.missing')}</Text> : null}
               </View>
               {p.isExcemptedFromSa ? (
-                <Badge label="Exempted" tone="danger" small />
+                <Badge label={t('allocation.split.exempted')} tone="danger" small />
               ) : assignee ? (
                 <Pill label={pillOf(assignee)} kind={kindOf(assignee)} testID={`param-${i}-pill`} />
               ) : (
-                <Pill label="Assign" kind={error ? 'missing' : 'assign'} testID={`param-${i}-pill`} />
+                <Pill label={t('allocation.pill.assign')} kind={error ? 'missing' : 'assign'} testID={`param-${i}-pill`} />
               )}
             </Pressable>
           );
@@ -205,7 +220,7 @@ export function AllocationScreen() {
 
         {allocated > 0 ? (
           <>
-            <SectionLabel label="Allocation preview" />
+            <SectionLabel label={t('allocation.preview.label')} />
             <Card style={styles.counts}>
               {assessors.map((a, i) => {
                 const mine = details.map((p, n) => (p.assigneeId != null && p.assigneeId === a.assessorId ? n + 1 : 0)).filter(n => n > 0);
@@ -214,26 +229,28 @@ export function AllocationScreen() {
                     <Avatar name={a.assessorName!} size={32} />
                     <View style={styles.rowText}>
                       <Text style={styles.name}>{a.assessorName}</Text>
-                      <Text style={styles.sub}>{[roleOf(a), mine.length ? `Parameter ${mine.join(', ')}` : null].filter(Boolean).join(' · ')}</Text>
+                      <Text style={styles.sub}>{[roleOf(t, a), mine.length ? t('allocation.preview.parameters', { Numbers: mine.join(', ') }) : null].filter(Boolean).join(' · ')}</Text>
                     </View>
                     <Text style={styles.countValue} testID={`count-${a.assessorId}`}>
-                      {`${mine.length} parameter${mine.length === 1 ? '' : 's'}`}
+                      {t(mine.length === 1 ? 'allocation.preview.count.one' : 'allocation.preview.count.other', { Count: mine.length })}
                     </Text>
                   </View>
                 );
               })}
               <View style={[z.rowBetween, styles.total]}>
-                <Text style={styles.totalLabel}>Total allocated</Text>
-                <Text style={styles.totalValue} testID="allocation-total">{`${allocated} of ${toAllocate.length} parameters`}</Text>
+                <Text style={styles.totalLabel}>{t('allocation.preview.totalLabel')}</Text>
+                <Text style={styles.totalValue} testID="allocation-total">
+                  {t('allocation.preview.total', { Allocated: allocated, Total: toAllocate.length })}
+                </Text>
               </View>
             </Card>
           </>
         ) : null}
       </ZScroll>
       <View style={styles.bar}>
-        <ZButton title="Reset" variant="outline" onPress={reset} disabled={allocated === 0} style={styles.barButton} testID="reset-allocation" />
+        <ZButton title={t('allocation.reset')} variant="outline" onPress={reset} disabled={allocated === 0} style={styles.barButton} testID="reset-allocation" />
         <ZButton
-          title="Save Allocation"
+          title={t('allocation.save')}
           onPress={submitData}
           disabled={toAllocate.length > 0 && allocated === 0}
           style={styles.barButton}
@@ -242,8 +259,8 @@ export function AllocationScreen() {
       </View>
       {picked && picking != null ? (
         <AssigneePicker
-          title={`Assign Parameter ${picking + 1}`}
-          subtitle={[picked.parameterName, requirementsOf(picked) ? `${requirementsOf(picked)} requirements` : null].filter(Boolean).join(' · ')}
+          title={t('allocation.picker.title', { No: picking + 1 })}
+          subtitle={[picked.parameterName, requirementsOf(picked) ? t('allocation.picker.requirements', { Count: requirementsOf(picked) }) : null].filter(Boolean).join(' · ')}
           team={assessors}
           current={picked.assigneeId ?? null}
           onClose={() => setPicking(null)}
@@ -293,11 +310,12 @@ function AssigneePicker({
   onClose: () => void;
   onAssign: (id: string | null) => void;
 }) {
+  const t = useT();
   const [choice, setChoice] = useState<string | null>(current);
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose} visible>
       <View style={styles.backdrop} testID="assignee-picker">
-        <Pressable style={styles.backdropTap} onPress={onClose} accessibilityLabel="Close" />
+        <Pressable style={styles.backdropTap} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.sheetHead}>
@@ -305,11 +323,11 @@ function AssigneePicker({
               <Text style={styles.sheetTitle}>{title}</Text>
               {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
             </View>
-            <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="picker-close">
+            <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel={t('common.close')} testID="picker-close">
               <ZIcon name="close" size={18} color={C.tSecondary} />
             </Pressable>
           </View>
-          <SectionLabel label="Scheduled team" />
+          <SectionLabel label={t('allocation.picker.team')} />
           {team.map(a => {
             const on = choice === a.assessorId;
             return (
@@ -324,15 +342,15 @@ function AssigneePicker({
                 <Avatar name={a.assessorName!} size={36} />
                 <View style={styles.rowText}>
                   <Text style={styles.name}>{a.assessorName}</Text>
-                  <Text style={styles.sub}>{roleOf(a) ?? ''}</Text>
+                  <Text style={styles.sub}>{roleOf(t, a) ?? ''}</Text>
                 </View>
                 <View style={[styles.radio, on && styles.radioOn]}>{on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.6} /> : null}</View>
               </Pressable>
             );
           })}
           <View style={styles.sheetButtons}>
-            <ZButton title="Cancel" variant="ghost" onPress={onClose} style={styles.barButton} testID="picker-cancel" />
-            <ZButton title="Assign" onPress={() => onAssign(choice)} style={styles.barButton} testID="picker-assign" />
+            <ZButton title={t('common.cancel')} variant="ghost" onPress={onClose} style={styles.barButton} testID="picker-cancel" />
+            <ZButton title={t('allocation.picker.assign')} onPress={() => onAssign(choice)} style={styles.barButton} testID="picker-assign" />
           </View>
         </View>
       </View>

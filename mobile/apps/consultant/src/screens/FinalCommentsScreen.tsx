@@ -4,7 +4,7 @@ import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute,
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
-import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, FAILED_TO_SUBMIT, isLead, SAVED_LOCALLY, UNKNOWN_ERROR, type SubmitAssessmentRequest } from '../models';
+import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isLead, type SubmitAssessmentRequest } from '../models';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
 import { base64Uri, BulletComments, Footer, geoText, ParticipantRow, SubmitButton, useBulletComment } from './MeetingScreens';
 
@@ -56,7 +56,7 @@ export function FinalCommentsScreen() {
       return leave(t('finalComments.syncSiteTourFirst'));
     }
     const offline = async () => {
-      if (await saveCloseMeeting(app, request)) leave(SAVED_LOCALLY);
+      if (await saveCloseMeeting(app, request)) leave(t('messages.savedLocally'));
       else ui.toast(t('finalComments.networkUnavailable'));
     };
     if (!(await isNetworkAvailable())) return offline();
@@ -64,7 +64,7 @@ export function FinalCommentsScreen() {
       ui.showLoading();
       const r = await submitBasicInformation(app, d.saBasicInformation);
       ui.hideLoading();
-      if (!isSuccess(r)) return ui.toast(r.errorMessage ?? UNKNOWN_ERROR);
+      if (!isSuccess(r)) return ui.toast(r.errorMessage ?? t('messages.unknownError'));
       await basicInfoSubmitted(app);
       return submitData();
     }
@@ -87,7 +87,7 @@ export function FinalCommentsScreen() {
         ui.toast(t('finalComments.submitError'));
       }
     } else if (response) {
-      ui.toast(response.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
+      ui.toast(response.errorMessage ? response.errorMessage : t('messages.failedToSubmit'), { long: true });
     }
   };
 

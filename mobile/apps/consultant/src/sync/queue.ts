@@ -38,7 +38,8 @@ export function registerHandlers(app: SaApp) {
     const info = handholding ? d.handholdingTraining : d.zedTrainingInfo;
     if (!info || info.status === 'SUBMITTED' || !isTrainingValid(info)) return { ok: true };
     const { response, error } = await submitTraining(app, info, handholding);
-    if (error === 'Network not available') throw Object.assign(new Error(error), { name: 'NetworkError' });
+    // No answer (failureMessage's `flow.noNetwork`): retried later as a network failure.
+    if (error && error === appText(app.texts, 'flow.noNetwork')) throw Object.assign(new Error(error), { name: 'NetworkError' });
     if (!response) return { ok: false, error: error ?? failedToSubmit() };
     if (!isSuccess(response)) return refusal(response);
     await trainingSubmitted(app, info);

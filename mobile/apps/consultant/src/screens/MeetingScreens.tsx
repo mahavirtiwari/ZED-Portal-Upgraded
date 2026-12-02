@@ -4,6 +4,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { PREFS } from '../db/stores';
 import {
   newAssessmentRequest,
@@ -16,13 +17,10 @@ import {
 } from '../flows/submissions';
 import { useInlineCapture } from '../photo/capture';
 import {
-  FAILED_TO_SUBMIT,
   hasSitePhotos,
   requestPhoto,
-  SAVED_LOCALLY,
   SITE_EXTERIOR_PHOTO,
   SITE_INTERIOR_PHOTO,
-  UNKNOWN_ERROR,
   type Participant,
   type PhotoInformation,
   type SubmitAssessmentRequest,
@@ -77,10 +75,10 @@ export function DashedBox({ label, icon = 'camera', onPress, style, testID }: { 
   );
 }
 
-/** The outlined "Capture photograph" tile (capture_tile): camera, title and the geo-tag hint. */
+/** The outlined "Capture photograph" tile (capture_tile): camera, title and the geo-tag hint (null: none). */
 export function CaptureTile({
-  title = 'Capture photograph',
-  hint = 'Geo-tagged and time-stamped automatically',
+  title,
+  hint,
   onPress,
   style,
   testID,
@@ -91,11 +89,13 @@ export function CaptureTile({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
+  const t = useT();
+  const shownHint = hint === undefined ? t('meeting.captureTile.hint') : hint;
   return (
     <Pressable style={({ pressed }) => [styles.captureTile, pressed && { opacity: 0.85 }, style]} onPress={onPress} accessibilityRole="button" testID={testID}>
       <ZIcon name="camera" size={28} color={C.primary} />
-      <Text style={styles.captureTitle}>{title}</Text>
-      {hint ? <Text style={[z.muted, { marginTop: 3, textAlign: 'center' }]}>{hint}</Text> : null}
+      <Text style={styles.captureTitle}>{title ?? t('meeting.captureTile.title')}</Text>
+      {shownHint ? <Text style={[z.muted, { marginTop: 3, textAlign: 'center' }]}>{shownHint}</Text> : null}
     </Pressable>
   );
 }
@@ -139,12 +139,13 @@ export function ShotTile({
 
 /** The tinted time / place card of the punch popups (03c / 03e). */
 export function TimePlaceCard({ time, place }: { time: string; place: string }) {
+  const t = useT();
   return (
     <View style={styles.timePlace}>
       <View style={z.rowCenter}>
         <ZIcon name="calendar" size={18} color={C.primaryDark} />
         <View style={{ marginLeft: 10, flex: 1 }}>
-          <Text style={styles.smallCaps}>TIME</Text>
+          <Text style={styles.smallCaps}>{t('meeting.timePlace.time')}</Text>
           <Text style={styles.timeValue}>{time}</Text>
         </View>
       </View>
@@ -160,6 +161,7 @@ export function TimePlaceCard({ time, place }: { time: string; place: string }) 
 
 /** The selfie card of the punch popups (03c / 03f): preview, "Selfie required / captured", geo-tag, Capture / Retake. */
 export function SelfieCard({ uri, geo, onPress, testID }: { uri: string | null; geo: string | null; onPress: () => void; testID?: string }) {
+  const t = useT();
   return (
     <View style={[styles.selfieCard, !uri && styles.selfieCardEmpty]}>
       {uri ? (
@@ -169,25 +171,25 @@ export function SelfieCard({ uri, geo, onPress, testID }: { uri: string | null; 
       )}
       <View style={{ flex: 1, marginLeft: 16 }}>
         {uri ? <ZIcon name="camera" size={22} color={C.primaryDark} /> : null}
-        <Text style={[styles.selfieState, !uri && { marginTop: 0 }]}>{uri ? 'Selfie captured' : 'Selfie required'}</Text>
+        <Text style={[styles.selfieState, !uri && { marginTop: 0 }]}>{uri ? t('meeting.selfie.captured') : t('meeting.selfie.required')}</Text>
         {uri ? (
           <View style={[z.rowCenter, { marginTop: 6 }]}>
             <ZIcon name="map-pin" size={12} color={C.tMuted} />
             <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={2}>
-              {geo ? `Geo-tagged · ${geo}` : 'Geo-tagged'}
+              {geo ? t('meeting.selfie.geoTaggedAt', { Location: geo }) : t('meeting.selfie.geoTagged')}
             </Text>
           </View>
         ) : (
-          <Text style={[z.muted, { marginTop: 4 }]}>A geo-tagged selfie must be captured for every punch.</Text>
+          <Text style={[z.muted, { marginTop: 4 }]}>{t('meeting.selfie.requiredText')}</Text>
         )}
         {uri ? (
           <Pressable style={styles.pill} onPress={onPress} testID={testID}>
-            <Text style={styles.pillText}>Retake</Text>
+            <Text style={styles.pillText}>{t('meeting.selfie.retake')}</Text>
           </Pressable>
         ) : (
           <Pressable style={styles.pillFilled} onPress={onPress} testID={testID}>
             <ZIcon name="camera" size={15} color={C.tInverse} />
-            <Text style={styles.pillFilledText}>Capture selfie</Text>
+            <Text style={styles.pillFilledText}>{t('meeting.selfie.capture')}</Text>
           </Pressable>
         )}
       </View>
@@ -229,6 +231,7 @@ export function Initial({ name, size = 30 }: { name: string; size?: number }) {
 
 /** A participant card (name, designation) with an optional delete. */
 export function ParticipantRow({ p, index, onDelete }: { p: Participant; index: number; onDelete?: () => void }) {
+  const t = useT();
   return (
     <View style={styles.participant}>
       <Initial name={p.name ?? ''} />
@@ -239,7 +242,7 @@ export function ParticipantRow({ p, index, onDelete }: { p: Participant; index: 
         <Text style={z.sub}>{p.designation}</Text>
       </View>
       {onDelete ? (
-        <Pressable onPress={onDelete} hitSlop={8} style={styles.deleteTouch} accessibilityLabel="Delete participant" testID={`participant-${index}-delete`}>
+        <Pressable onPress={onDelete} hitSlop={8} style={styles.deleteTouch} accessibilityLabel={t('participant.deleteLabel')} testID={`participant-${index}-delete`}>
           <TrashIcon />
         </Pressable>
       ) : null}
@@ -267,13 +270,14 @@ export const bulletText = (points: readonly string[]) => points.map(p => BULLET 
  */
 export function useBulletComment(limit?: number, initial = '') {
   const ui = useUi();
+  const tx = useT();
   const [comment, setComment] = useState(initial);
   const [point, setPoint] = useState('');
   const points = bulletsOf(comment);
   const withPoint = (t: string) => bulletText([...points, t]);
   const tooLong = (text: string) => {
     if (limit == null || text.length <= limit) return false;
-    ui.toast(`Comments can be up to ${limit} characters`);
+    ui.toast(tx('meeting.comments.tooLong', { Limit: limit }));
     return true;
   };
   const add = () => {
@@ -303,6 +307,7 @@ export function useBulletComment(limit?: number, initial = '') {
 
 /** The points of a comment (one bullet each, removable) and the box to add the next one. */
 export function BulletComments({ b, placeholder, error, testID }: { b: ReturnType<typeof useBulletComment>; placeholder: string; error?: string | null; testID: string }) {
+  const tx = useT();
   return (
     <View style={{ marginBottom: 12 }}>
       <View style={[styles.bullets, error ? { borderColor: C.danger } : null]} testID={`${testID}-points`}>
@@ -310,7 +315,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
           <View key={`${i}-${t}`} style={styles.bulletRow} testID={`${testID}-point-${i}`}>
             <View style={styles.bulletDot} />
             <Text style={styles.bulletText}>{t}</Text>
-            <Pressable onPress={() => b.remove(i)} hitSlop={8} testID={`${testID}-point-${i}-remove`} accessibilityLabel="Remove">
+            <Pressable onPress={() => b.remove(i)} hitSlop={8} testID={`${testID}-point-${i}-remove`} accessibilityLabel={tx('common.remove')}>
               <ZIcon name="close" size={14} color={C.tMuted} />
             </Pressable>
           </View>
@@ -320,7 +325,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
             value={b.point}
             onChangeText={b.setPoint}
             maxLength={b.room}
-            placeholder={b.points.length ? 'Add another point' : placeholder}
+            placeholder={b.points.length ? tx('meeting.comments.addAnother') : placeholder}
             placeholderTextColor={C.tMuted}
             style={styles.bulletInput}
             multiline
@@ -331,7 +336,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
             testID={testID}
           />
           <VoiceInputButton value={b.point} onChangeText={b.setPoint} maxLength={b.room} style={styles.bulletVoice} testID={testID} />
-          <ZButton title="Add" small variant="outline" onPress={b.add} testID={`${testID}-add`} />
+          <ZButton title={tx('meeting.comments.add')} small variant="outline" onPress={b.add} testID={`${testID}-add`} />
         </View>
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -344,6 +349,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
 /** SiteImagesCapturingActivity: the site exterior and interior photos, kept in the opening meeting row. */
 export function SiteImagesScreen() {
   const app = useSa();
+  const t = useT();
   const ui = useUi();
   const nav = useNavigation();
   const { capture } = useInlineCapture();
@@ -379,30 +385,30 @@ export function SiteImagesScreen() {
 
   const proceed = async () => {
     if (!request) return;
-    if (!exterior.photo) return ui.toast('Please capture site exterior photo');
-    if (!interior.photo) return ui.toast('Please capture site interior photo');
+    if (!exterior.photo) return ui.toast(t('sitePhotos.exteriorMissing'));
+    if (!interior.photo) return ui.toast(t('sitePhotos.interiorMissing'));
     if (await saveSitePhotos(app, request, exterior, interior)) nav.pop();
-    else ui.toast(UNKNOWN_ERROR);
+    else ui.toast(t('sitePhotos.unknownError'));
   };
 
   const shots = [
-    { key: 'exterior' as const, label: 'Site Exterior', hint: 'With unit name board', photo: exterior },
-    { key: 'interior' as const, label: 'Site Interior', hint: 'Working area', photo: interior },
+    { key: 'exterior' as const, label: t('sitePhotos.exterior.label'), hint: t('sitePhotos.exterior.hint'), photo: exterior },
+    { key: 'interior' as const, label: t('sitePhotos.interior.label'), hint: t('sitePhotos.interior.hint'), photo: interior },
   ];
   const done = shots.filter(s => s.photo.photo).length;
 
   return (
     <Page testID="site-images">
-      <HeroHeader title="Site Photos" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('sitePhotos.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <View style={styles.banner}>
           <ZIcon name="camera" size={22} color={C.primaryDark} />
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={styles.bannerTitle}>Site Photos · 2 photos required</Text>
-            <Text style={z.sub}>The site exterior (with the unit name board) and the interior (working area).</Text>
+            <Text style={styles.bannerTitle}>{t('sitePhotos.banner.title')}</Text>
+            <Text style={z.sub}>{t('sitePhotos.banner.text')}</Text>
             <View style={[z.rowCenter, { marginTop: 4 }]}>
               <ZIcon name="map-pin" size={11} color={C.primaryDark} />
-              <Text style={styles.bannerGeo}>All photos geo-tagged automatically</Text>
+              <Text style={styles.bannerGeo}>{t('sitePhotos.banner.geo')}</Text>
             </View>
           </View>
         </View>
@@ -412,23 +418,23 @@ export function SiteImagesScreen() {
               <ShotTile
                 key={s.key}
                 uri={base64Uri(s.photo.photo)}
-                caption={s.photo.timeStamp ? `${s.label} · ${s.photo.timeStamp}` : s.label}
+                caption={s.photo.timeStamp ? t('sitePhotos.caption', { Label: s.label, Time: s.photo.timeStamp }) : s.label}
                 onPress={() => take(s.key)}
                 style={styles.tile}
                 testID={`site-${s.key}`}
               />
             ) : (
-              <CaptureTile key={s.key} title="Capture" hint={`${s.label}\n${s.hint}`} onPress={() => take(s.key)} style={styles.tile} testID={`site-${s.key}`} />
+              <CaptureTile key={s.key} title={t('sitePhotos.capture')} hint={`${s.label}\n${s.hint}`} onPress={() => take(s.key)} style={styles.tile} testID={`site-${s.key}`} />
             ),
           )}
         </View>
         <Strip
           tone={done === 2 ? 'success' : 'warning'}
           icon={done === 2 ? 'check' : 'camera'}
-          title={`${done} of 2 photos captured`}
-          text={done === 2 ? 'Section ready for submission.' : 'Both site photos are mandatory.'}
+          title={t('sitePhotos.strip.title', { Done: done })}
+          text={done === 2 ? t('sitePhotos.strip.ready') : t('sitePhotos.strip.mandatory')}
         />
-        <SubmitButton title="Proceed" ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
+        <SubmitButton title={t('sitePhotos.proceed')} ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
       </ZScroll>
     </Page>
   );
@@ -437,10 +443,12 @@ export function SiteImagesScreen() {
 /** MeetingDataCollectionActivity: opening (submitted here) or closing (continues to the final comments) meeting. */
 export function MeetingScreen() {
   const app = useSa();
+  const t = useT();
   const ui = useUi();
   const nav = useNavigation();
   const { params } = useRoute<{ isCloseMeeting?: boolean }>();
   const isClose = params.isCloseMeeting === true;
+  // The photo's name kept with the request (data, not shown).
   const title = isClose ? 'Closing Meeting Photo' : 'Opening Meeting Photo';
   const d = app.details!;
   // The opening meeting row (site photos, and anything saved before), or a new request.
@@ -451,7 +459,7 @@ export function MeetingScreen() {
   const [coords, setCoords] = useState<Coordinates | null>(null);
   const [participants, setParticipants] = useState<Participant[]>(() => {
     if (isClose && d.openMeetingParticipants?.length) return d.openMeetingParticipants.map(p => ({ name: p.name, designation: p.designation }));
-    return (d.assessors ?? []).filter(Boolean).map(a => ({ name: a.assessorName, designation: a.userType === '1' ? 'Lead Consultant' : 'Consultant' }));
+    return (d.assessors ?? []).filter(Boolean).map(a => ({ name: a.assessorName, designation: a.userType === '1' ? t('portfolio.role.lead') : t('meeting.participants.designation.consultant') }));
   });
   // Comments as "• point" lines, 500 characters in all as before.
   const remarks = useBulletComment(COMMENT_MAX);
@@ -466,7 +474,7 @@ export function MeetingScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // showAlert of this screen also leaves it (for the offline message and a mocked location alike).
-  const leave = (message: string) => ui.alert(null, message, [{ text: 'OK', onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
+  const leave = (message: string) => ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
   const { capture } = useInlineCapture({ onConnectionFailure: leave });
 
   const takePhoto = async () => {
@@ -485,14 +493,14 @@ export function MeetingScreen() {
   const deleteParticipant = (index: number) => {
     ui.alert(
       null,
-      'Are you sure, You want to delete the participant?',
+      t('participant.deleteConfirm'),
       [
-        { text: 'No', style: 'cancel' },
+        { text: t('common.no'), style: 'cancel' },
         {
-          text: 'Yes',
+          text: t('common.yes'),
           onPress: () => {
             setParticipants(list => list.filter((_, i) => i !== index));
-            ui.toast('Participant Deleted Successfully');
+            ui.toast(t('participant.deleted'));
           },
         },
       ],
@@ -504,14 +512,14 @@ export function MeetingScreen() {
   const prepare = (comment: string): boolean => {
     const request = currentRequest();
     if (!photo.photo) {
-      ui.toast(isClose ? 'Please capture closing meeting photo' : 'Please capture opening meeting photo');
+      ui.toast(isClose ? t('meeting.photoMissing.close') : t('meeting.photoMissing.open'));
       return false;
     }
     // removeIfPhotoExists(name), then the new photo
     request.assessmentPhotos = (request.assessmentPhotos ?? []).filter(p => !(p.name ?? '').includes(photo.name ?? ''));
     request.assessmentPhotos.push(photo);
     if (!coords) {
-      ui.toast('Please capture Geotag');
+      ui.toast(t('meeting.geotagMissing'));
       return false;
     }
     request.latitude = coords.latitude;
@@ -521,7 +529,7 @@ export function MeetingScreen() {
       p.longitude = request.longitude;
     }
     if (participants.length === 0) {
-      ui.toast('Please enter at least one Participant details');
+      ui.toast(t('meeting.participantsMissing'));
       return false;
     }
     if (isClose) {
@@ -536,13 +544,13 @@ export function MeetingScreen() {
   const submitOpen = async () => {
     const request = currentRequest();
     await app.store.saveMeeting(app.userId, request, true);
-    if (!hasSitePhotos(request)) return ui.toast('Please capture site photos to proceed');
+    if (!hasSitePhotos(request)) return ui.toast(t('meeting.sitePhotosMissing'));
     const offline = async () => {
-      if (await saveOpenMeetingOffline(app, request, participants)) leave(SAVED_LOCALLY);
-      else ui.toast('Network is not available');
+      if (await saveOpenMeetingOffline(app, request, participants)) leave(t('meeting.savedLocally'));
+      else ui.toast(t('meeting.networkUnavailable'));
     };
     if (!(await isNetworkAvailable())) return offline();
-    ui.showLoading('Please Wait...');
+    ui.showLoading(t('meeting.pleaseWait'));
     let response = null;
     try {
       response = await submitOpenMeeting(app, request);
@@ -554,11 +562,11 @@ export function MeetingScreen() {
     }
     ui.hideLoading();
     if (isSuccess(response)) {
-      ui.toast('Submitted successfully', { long: true });
+      ui.toast(t('meeting.submitted'), { long: true });
       await openMeetingSubmitted(app, participants);
       nav.reset([{ name: 'AssessmentOptions' }]);
     } else {
-      ui.toast(response?.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
+      ui.toast(response?.errorMessage ? response.errorMessage : t('meeting.failed'), { long: true });
     }
   };
 
@@ -573,15 +581,15 @@ export function MeetingScreen() {
 
   const captured = !!photo.photo;
   const full = participants.length >= 15;
-  const meetingName = isClose ? 'Closing meeting' : 'Opening meeting';
+  const meetingName = isClose ? t('meeting.photo.name.close') : t('meeting.photo.name.open');
 
   return (
     <Page testID="meeting">
-      <HeroHeader title={isClose ? 'Closing Meeting' : 'Opening Meeting'} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={isClose ? t('meeting.title.close') : t('meeting.title.open')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
         {coords ? (
           <Card testID="lat-long">
-            <Text style={styles.smallCaps}>AUTO-CAPTURED</Text>
+            <Text style={styles.smallCaps}>{t('meeting.autoCaptured')}</Text>
             <View style={[z.rowCenter, { marginTop: 8 }]}>
               <ClockIcon size={16} color={C.primaryDark} />
               <Text style={[styles.timeValue, { marginTop: 0, marginLeft: 8 }]} testID="meeting-time">
@@ -590,14 +598,17 @@ export function MeetingScreen() {
             </View>
             <View style={[z.rowCenter, { marginTop: 6 }]}>
               <ZIcon name="map-pin" size={16} color={C.primaryDark} />
-              <Text style={[z.sub, { marginLeft: 8, flex: 1 }]}>{`Latitude : ${coords.latitude}   Longitude : ${coords.longitude}`}</Text>
+              <Text style={[z.sub, { marginLeft: 8, flex: 1 }]}>{t('meeting.latLong', { Latitude: coords.latitude, Longitude: coords.longitude })}</Text>
             </View>
           </Card>
         ) : (
-          <Strip icon="map-pin" text="Date, time and geo-location are captured automatically with the meeting photograph. Location must be on." />
+          <Strip icon="map-pin" text={t('meeting.autoCaptureNote')} />
         )}
 
-        <SectionLabel label="Participants" right={<Text style={z.muted}>{isClose ? 'Auto-added from the opening meeting' : 'Auto-added from the scheduled team'}</Text>} />
+        <SectionLabel
+          label={t('meeting.participants.label')}
+          right={<Text style={z.muted}>{isClose ? t('meeting.participants.fromOpening') : t('meeting.participants.fromTeam')}</Text>}
+        />
         {participants.map((p, i) => (
           <ParticipantRow key={`${p.name}-${i}`} p={p} index={i} onDelete={() => deleteParticipant(i)} />
         ))}
@@ -610,14 +621,14 @@ export function MeetingScreen() {
           testID="add-participant"
         >
           <ZIcon name="plus" size={18} color={full ? C.tMuted : C.primaryDark} />
-          <Text style={[styles.addRowText, full && { color: C.tMuted }]}>Add participant</Text>
+          <Text style={[styles.addRowText, full && { color: C.tMuted }]}>{t('meeting.participants.add')}</Text>
         </Pressable>
 
-        <SectionLabel label="Meeting photograph" />
+        <SectionLabel label={t('meeting.photo.label')} />
         {shownPhoto ? (
           <ShotTile
             uri={base64Uri(shownPhoto)}
-            caption={captured && photo.timeStamp ? `${meetingName} · ${photo.timeStamp}` : `${meetingName} · tap to capture`}
+            caption={captured && photo.timeStamp ? t('meeting.photo.caption', { Meeting: meetingName, Time: photo.timeStamp }) : t('meeting.photo.tapToCapture', { Meeting: meetingName })}
             onPress={takePhoto}
             style={styles.meetingShot}
             testID="meeting-photo"
@@ -628,13 +639,13 @@ export function MeetingScreen() {
 
         {!isClose ? (
           <View>
-            <SectionLabel label="Meeting remarks" right={<CharCounter used={remarks.used} limit={COMMENT_MAX} />} />
-            <BulletComments b={remarks} placeholder="Add a point of the discussion" testID="meeting-comment" />
+            <SectionLabel label={t('meeting.remarks.label')} right={<CharCounter used={remarks.used} limit={COMMENT_MAX} />} />
+            <BulletComments b={remarks} placeholder={t('meeting.remarks.placeholder')} testID="meeting-comment" />
           </View>
         ) : null}
       </ZScroll>
       <Footer>
-        <SubmitButton title={isClose ? 'Proceed' : 'Submit'} ready={captured && participants.length > 0} onPress={onSubmit} testID="meeting-submit" />
+        <SubmitButton title={isClose ? t('meeting.proceed') : t('common.submit')} ready={captured && participants.length > 0} onPress={onSubmit} testID="meeting-submit" />
       </Footer>
     </Page>
   );
@@ -649,27 +660,28 @@ function promptParticipant(ui: ReturnType<typeof useUi>): Promise<Participant | 
 
 function ParticipantDialog({ onDone }: { onDone: (p: Participant | null) => void }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const [name, setName] = useState('');
   const [designation, setDesignation] = useState('');
   const [error, setError] = useState<{ name?: string; designation?: string }>({});
   const add = () => {
-    if (name.length <= 0) return setError({ name: 'Please enter the Participant Name' });
-    if (designation.length <= 0) return setError({ designation: 'Please enter the Participant Designation' });
+    if (name.length <= 0) return setError({ name: t('participant.nameMissing') });
+    if (designation.length <= 0) return setError({ designation: t('participant.designationMissing') });
     onDone({ name, designation });
   };
   return (
     <View style={[styles.dialog, { paddingBottom: Math.max(insets.bottom, 18) }]} testID="participant-dialog">
       <View style={styles.handle} />
       <View style={[z.rowBetween, styles.dialogHead]}>
-        <Text style={styles.dialogTitle}>Add Participant</Text>
-        <Pressable style={styles.close} onPress={() => onDone(null)} hitSlop={8} accessibilityLabel="Close" testID="participant-close">
+        <Text style={styles.dialogTitle}>{t('participant.title')}</Text>
+        <Pressable style={styles.close} onPress={() => onDone(null)} hitSlop={8} accessibilityLabel={t('common.close')} testID="participant-close">
           <ZIcon name="close" size={16} color={C.tSecondary} />
         </Pressable>
       </View>
-      <Field label="Full name" placeholder="Enter full name" icon="user" value={name} onChangeText={setName} autoCapitalize="words" error={error.name} testID="participant-name" />
+      <Field label={t('participant.name.label')} placeholder={t('participant.name.placeholder')} icon="user" value={name} onChangeText={setName} autoCapitalize="words" error={error.name} testID="participant-name" />
       <Field
-        label="Designation"
-        placeholder="Enter designation"
+        label={t('participant.designation.label')}
+        placeholder={t('participant.designation.placeholder')}
         icon="clipboard"
         value={designation}
         onChangeText={setDesignation}
@@ -678,8 +690,8 @@ function ParticipantDialog({ onDone }: { onDone: (p: Participant | null) => void
         testID="participant-designation"
       />
       <View style={styles.dialogButtons}>
-        <ZButton title="Cancel" variant="ghost" onPress={() => onDone(null)} style={{ flex: 1 }} testID="participant-cancel" />
-        <ZButton title="Add Participant" onPress={add} style={{ flex: 1, marginLeft: 12 }} testID="participant-add" />
+        <ZButton title={t('common.cancel')} variant="ghost" onPress={() => onDone(null)} style={{ flex: 1 }} testID="participant-cancel" />
+        <ZButton title={t('participant.add')} onPress={add} style={{ flex: 1, marginLeft: 12 }} testID="participant-add" />
       </View>
     </View>
   );

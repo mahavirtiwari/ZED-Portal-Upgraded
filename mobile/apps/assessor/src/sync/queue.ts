@@ -1,6 +1,6 @@
 import { isNetworkError, isSuccess, type HandlerResult, type SyncJob } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
-import { FAILED_TO_SUBMIT } from '../models';
+import { textsOf } from '../content/texts';
 import { selfieSyncAllowed, submitAttendance, syncOpenMeeting, syncSelfie } from '../flows/submissions';
 import { SCHEME_JOBS } from '../schemes/schemeVisits';
 
@@ -10,10 +10,10 @@ import { SCHEME_JOBS } from '../schemes/schemeVisits';
  * Parameters, site tour photos and the closing meeting stay on "Sync Assessment" as before: sending them would end
  * steps the assessor may still be working on.
  */
-const refusal = (r: { errorMessage?: string | null } | null): HandlerResult => ({ ok: false, error: r?.errorMessage?.trim() ? r.errorMessage : FAILED_TO_SUBMIT });
-
 export function registerHandlers(app: SaApp) {
   const guard = (job: SyncJob) => app.details != null && job.userId === app.userId;
+  const t = textsOf(app.texts);
+  const refusal = (r: { errorMessage?: string | null } | null): HandlerResult => ({ ok: false, error: r?.errorMessage?.trim() ? r.errorMessage : t('messages.failedToSubmit') });
 
   app.queue.register('openMeeting', async job => {
     if (!guard(job)) throw new Error('Assessment not open');
@@ -23,7 +23,7 @@ export function registerHandlers(app: SaApp) {
 
   app.queue.register('selfie', async job => {
     if (!guard(job)) throw new Error('Assessment not open');
-    if (!(await selfieSyncAllowed(app))) return { ok: false, error: 'Please sync Opening Meeting data to sync Selfie' };
+    if (!(await selfieSyncAllowed(app))) return { ok: false, error: t('sync.selfieNeedsMeeting') };
     const r = await syncSelfie(app);
     return isSuccess(r) ? { ok: true } : refusal(r);
   });

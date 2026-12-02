@@ -138,7 +138,10 @@ export const isAttendanceDoneToday = (d: AttendanceData | null | undefined) => i
 /** The next punch: out when today's pair is open, else in. */
 export const nextPunch = (d: AttendanceData | null | undefined): AttendanceType => (openPairToday(d) ? 'LOGOUT' : 'LOGIN');
 
-/** AttendanceData.addEntry: null when added, else the reason. Several pairs a day; a punch out closes today's open pair. */
+/**
+ * AttendanceData.addEntry: null when added, else the reason. Several pairs a day; a punch out closes today's open pair.
+ * The screen shows the reason in the Admin's wording (punch.notPunchedOut / punch.notPunchedIn).
+ */
 export function addEntry(d: AttendanceData, a: Attendance): string | null {
   const open = openPairToday(d) != null;
   if (a.attendanceType === 'LOGIN' && open) return "You haven't punched out since last punch in";

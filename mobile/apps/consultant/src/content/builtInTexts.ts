@@ -1247,7 +1247,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.input.comment.label": "Enter Here",
   // Comment dialog: Add button (Consultancy)
   "app.consultant.input.comment.add": "Add",
-  // Comment dialog: comment required (error) (Consultancy)
+  // Field required (error: comment dialog, Training fields) (Consultancy)
   "app.consultant.input.required": "Required",
   // Points list: Add Comment button (Consultancy)
   "app.consultant.input.points.addComment": "Add Comment",
@@ -1257,7 +1257,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.video.watchButton": "Watch video",
   // Requirement video: could not open (toast) (Consultancy)
   "app.consultant.video.openFailed": "The video could not be opened.",
-  // Background sync: send failed without a server message (Consultancy)
+  // App messages: send failed without a server message (sync, closing meeting comments, evidence) (Consultancy)
   "app.consultant.messages.failedToSubmit": "Failed to submit data, Please try again",
   // Case status: Scheduled (Consultancy)
   "app.consultant.portfolio.stage.scheduled": "Scheduled",
@@ -1325,6 +1325,478 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.siteTour.shortfall.other": "Site Tour: \"{{Section}}\" needs at least {{Min}} photos ({{Captured}} captured). Please capture and sync them before the closing meeting.",
   // Sync data: consultancy submitted (alert) (Consultancy)
   "app.consultant.sync.completed": "Assessment completed successfully and all the details are submitted\n\n Thank You!",
+  // Attendance: title (Consultancy)
+  "app.consultant.attendance.title": "Attendance",
+  // Attendance: day strip: locked (title) (Consultancy)
+  "app.consultant.attendance.status.lockedTitle": "No milestone activity today",
+  // Attendance: day strip: locked (text) (Consultancy)
+  "app.consultant.attendance.status.lockedText": "Attendance actions are locked.",
+  // Attendance: day strip: scheduled day (title) (Consultancy)
+  "app.consultant.attendance.status.openTitle": "Today is a scheduled activity day",
+  // Attendance: day strip: scheduled day (text) (Consultancy)
+  "app.consultant.attendance.status.openText": "Attendance actions are unlocked.",
+  // Attendance: selfie section label (Consultancy)
+  "app.consultant.attendance.selfie.label": "Selfie",
+  // Attendance: selfie taken today (with the time) (Consultancy)
+  "app.consultant.attendance.selfie.captured": "Selfie captured — {{Time}}",
+  // Attendance: selfie: locked note (Consultancy)
+  "app.consultant.attendance.selfie.locked": "Not available — locked",
+  // Attendance: selfie: none yet (Consultancy)
+  "app.consultant.attendance.selfie.none": "No selfie yet — captured at punch-in",
+  // Attendance: selfie: geo-tag box (no geo-tag yet) (Consultancy)
+  "app.consultant.attendance.selfie.geoNone": "Geo-tag will be attached automatically",
+  // Attendance: today section label (with the date) (Consultancy)
+  "app.consultant.attendance.today.label": "Today · {{Date}}",
+  // Attendance: Punch-in tile title (Consultancy)
+  "app.consultant.attendance.punchIn": "Punch-in",
+  // Attendance: Punch-out tile title (Consultancy)
+  "app.consultant.attendance.punchOut": "Punch-out",
+  // Attendance: punch tile: recorded (with the time) (Consultancy)
+  "app.consultant.attendance.tile.recorded": "{{Time}} · recorded",
+  // Attendance: Punch-in tile: first punch of the day (Consultancy)
+  "app.consultant.attendance.tile.start": "Tap to start",
+  // Attendance: Punch-in tile: next pair (with the pair number) (Consultancy)
+  "app.consultant.attendance.tile.startPair": "Tap to start pair {{Number}}",
+  // Attendance: Punch-out tile: close the open pair (with the pair number) (Consultancy)
+  "app.consultant.attendance.tile.closePair": "Tap to close pair {{Number}}",
+  // Attendance: today's punch pairs label (with the count) (Consultancy)
+  "app.consultant.attendance.pairs.label": "Today's punch pairs · {{Count}}",
+  // Attendance: View day log link (Consultancy)
+  "app.consultant.attendance.pairs.viewDayLog": "View day log",
+  // Attendance: punch pair still open (hours column) (Consultancy)
+  "app.consultant.attendance.pairs.ongoing": "Ongoing",
+  // Attendance: working hours today (with the hours) (Consultancy)
+  "app.consultant.attendance.pairs.workingHours": "Working hours today: {{Hours}}",
+  // Attendance: working hours (no pair yet) (Consultancy)
+  "app.consultant.attendance.pairs.noHours": "Working hours: --h --m",
+  // Attendance: no punch pairs yet (empty state) (Consultancy)
+  "app.consultant.attendance.pairs.none": "No punch pairs yet",
+  // Attendance: hours with a pair still open (working hours, day log total) (Consultancy)
+  "app.consultant.attendance.hoursOngoing": "{{Hours}} + ongoing",
+  // Attendance: attendance log label (milestone, no day yet) (Consultancy)
+  "app.consultant.attendance.log.title.milestone": "Milestone attendance log",
+  // Attendance: attendance log label (technology upgradation, no day yet) (Consultancy)
+  "app.consultant.attendance.log.title.tu": "Technology upgradation attendance log",
+  // Attendance: attendance log label (milestone, one day) (Consultancy)
+  "app.consultant.attendance.log.titleDays.milestone.one": "Milestone attendance log — {{Count}} day",
+  // Attendance: attendance log label (milestone, several days) (Consultancy)
+  "app.consultant.attendance.log.titleDays.milestone.other": "Milestone attendance log — {{Count}} days",
+  // Attendance: attendance log label (technology upgradation, one day) (Consultancy)
+  "app.consultant.attendance.log.titleDays.tu.one": "Technology upgradation attendance log — {{Count}} day",
+  // Attendance: attendance log label (technology upgradation, several days) (Consultancy)
+  "app.consultant.attendance.log.titleDays.tu.other": "Technology upgradation attendance log — {{Count}} days",
+  // Attendance: attendance log: Day / date column (Consultancy)
+  "app.consultant.attendance.log.col.day": "DAY / DATE",
+  // Attendance: attendance log: In column (Consultancy)
+  "app.consultant.attendance.log.col.in": "IN",
+  // Attendance: attendance log: Out column (Consultancy)
+  "app.consultant.attendance.log.col.out": "OUT",
+  // Attendance: attendance log: Hours column (Consultancy)
+  "app.consultant.attendance.log.col.hours": "HRS",
+  // Attendance: attendance log: Selfie column (Consultancy)
+  "app.consultant.attendance.log.col.selfie": "SELFIE",
+  // Attendance: attendance log: Status column (Consultancy)
+  "app.consultant.attendance.log.col.status": "STATUS",
+  // Attendance: attendance log: day number (Consultancy)
+  "app.consultant.attendance.log.day": "Day {{Number}}",
+  // Attendance: attendance log: date (today) (Consultancy)
+  "app.consultant.attendance.log.dateToday": "{{Date}} · Today",
+  // Attendance: attendance log: date (one pair) (Consultancy)
+  "app.consultant.attendance.log.datePairs.one": "{{Date}} · {{Count}} pair",
+  // Attendance: attendance log: date (several pairs) (Consultancy)
+  "app.consultant.attendance.log.datePairs.other": "{{Date}} · {{Count}} pairs",
+  // Attendance: attendance log: Present chip (Consultancy)
+  "app.consultant.attendance.log.status.present": "PRESENT",
+  // Attendance: attendance log: In progress chip (Consultancy)
+  "app.consultant.attendance.log.status.inProgress": "IN PROGRESS",
+  // Attendance: attendance log: No punch-out chip (Consultancy)
+  "app.consultant.attendance.log.status.noPunchOut": "NO PUNCH-OUT",
+  // Attendance: attendance log: empty state (title) (Consultancy)
+  "app.consultant.attendance.log.emptyTitle": "No attendance recorded yet",
+  // Attendance: attendance log: empty state (text) (Consultancy)
+  "app.consultant.attendance.log.emptyText": "Days appear here as you punch in and out.",
+  // Attendance: total days attended (title) (Consultancy)
+  "app.consultant.attendance.days.label": "Total days attended",
+  // Attendance: total days attended: complete days (Consultancy)
+  "app.consultant.attendance.days.complete": "{{Count}} complete",
+  // Attendance: total days attended: days in progress (Consultancy)
+  "app.consultant.attendance.days.inProgress": "{{Count}} in progress",
+  // Attendance: total days attended: total hours (Consultancy)
+  "app.consultant.attendance.days.total": "Total {{Hours}}",
+  // Attendance: total days attended: share completed (Consultancy)
+  "app.consultant.attendance.days.caption": "{{Percent}}% attendance completed",
+  // Attendance: total days attended: share completed (a day in progress) (Consultancy)
+  "app.consultant.attendance.days.captionInProgress": "{{Percent}}% attendance completed · Day {{Number}} in progress",
+  // Attendance: multiple punches note (title) (Consultancy)
+  "app.consultant.attendance.note.title": "Multiple punches allowed",
+  // Attendance: multiple punches note (text) (Consultancy)
+  "app.consultant.attendance.note.text": "More than one punch-in / punch-out pair can be recorded in a day. Hours of all pairs are totalled for the day.",
+  // Attendance: alert title (submitted, not sent, saved on the phone) (Consultancy)
+  "app.consultant.attendance.alert.title": "Alert",
+  // Attendance: punch submitted (alert) (Consultancy)
+  "app.consultant.attendance.submitted": "Data submitted successfully",
+  // Attendance: no network, punch saved on the phone (alert) (Consultancy)
+  "app.consultant.attendance.savedLocally": "Network unavailable, your data will be saved locally.",
+  // Attendance: punch not sent, no reason given (alert) (Consultancy)
+  "app.consultant.attendance.unknownError": "Unknown Error Occurred",
+  // Attendance day log: caption above the title (Consultancy)
+  "app.consultant.attendance.dayLog.caps": "ATTENDANCE LOG",
+  // Attendance day log: title (day number, date) (Consultancy)
+  "app.consultant.attendance.dayLog.title": "Day {{Number}} · {{Date}}",
+  // Attendance day log: pairs recorded (one pair) (Consultancy)
+  "app.consultant.attendance.dayLog.recorded.one": "{{Count}} punch pair recorded",
+  // Attendance day log: pairs recorded (several pairs) (Consultancy)
+  "app.consultant.attendance.dayLog.recorded.other": "{{Count}} punch pairs recorded",
+  // Attendance day log: pairs recorded, some open (one pair) (Consultancy)
+  "app.consultant.attendance.dayLog.recordedOngoing.one": "{{Count}} punch pair recorded · {{Ongoing}} ongoing",
+  // Attendance day log: pairs recorded, some open (several pairs) (Consultancy)
+  "app.consultant.attendance.dayLog.recordedOngoing.other": "{{Count}} punch pairs recorded · {{Ongoing}} ongoing",
+  // Attendance day log: punch pair title (with the number) (Consultancy)
+  "app.consultant.attendance.dayLog.pairTitle": "Punch pair {{Number}}",
+  // Attendance day log: Ongoing chip and hours (Consultancy)
+  "app.consultant.attendance.dayLog.ongoing": "Ongoing",
+  // Attendance day log: Closed chip (Consultancy)
+  "app.consultant.attendance.dayLog.closed": "Closed",
+  // Attendance day log: punch-in time (Consultancy)
+  "app.consultant.attendance.dayLog.in": "In {{Time}}",
+  // Attendance day log: punch-out time (Consultancy)
+  "app.consultant.attendance.dayLog.out": "Out {{Time}}",
+  // Attendance day log: total for the day label (Consultancy)
+  "app.consultant.attendance.dayLog.total": "Total for the day",
+  // Punch in / out pop-up: caption above the title (Consultancy)
+  "app.consultant.punch.caps": "ATTENDANCE",
+  // Punch in / out pop-up: title (punch in) (Consultancy)
+  "app.consultant.punch.titleIn": "Punch in",
+  // Punch in / out pop-up: title (punch out) (Consultancy)
+  "app.consultant.punch.titleOut": "Punch out",
+  // Punch in / out pop-up: subtitle (punch in, with the pair number) (Consultancy)
+  "app.consultant.punch.subIn": "Starting punch pair {{Number}} of today.",
+  // Punch in / out pop-up: subtitle (punch out, with the pair number) (Consultancy)
+  "app.consultant.punch.subOut": "Closing punch pair {{Number}} of today.",
+  // Punch in / out pop-up: place (found by the phone) (Consultancy)
+  "app.consultant.punch.place.autoDetected": "{{Location}} · auto-detected",
+  // Punch in / out pop-up: place (still looking) (Consultancy)
+  "app.consultant.punch.place.finding": "Finding your location...",
+  // Punch in / out pop-up: place (not found) (Consultancy)
+  "app.consultant.punch.place.withSelfie": "Location is captured with the selfie",
+  // Punch in / out pop-up: Capture selfie button (Consultancy)
+  "app.consultant.punch.selfie.capture": "Capture selfie",
+  // Punch in / out pop-up: Retake button (Consultancy)
+  "app.consultant.punch.selfie.retake": "Retake",
+  // Punch in / out pop-up: selfie taken (Consultancy)
+  "app.consultant.punch.selfie.captured": "Selfie captured",
+  // Punch in / out pop-up: selfie not taken yet (Consultancy)
+  "app.consultant.punch.selfie.required": "Selfie required",
+  // Punch in / out pop-up: selfie geo-tag note (Consultancy)
+  "app.consultant.punch.selfie.geoTagged": "Geo-tagged",
+  // Punch in / out pop-up: selfie hint (Consultancy)
+  "app.consultant.punch.selfie.hint": "A geo-tagged selfie must be captured for every punch.",
+  // Punch in / out pop-up: submit button (punch in) (Consultancy)
+  "app.consultant.punch.submitIn": "Punch in &amp; submit",
+  // Punch in / out pop-up: submit button (punch out) (Consultancy)
+  "app.consultant.punch.submitOut": "Punch out &amp; submit",
+  // Punch in / out pop-up: submit without a selfie (snackbar) (Consultancy)
+  "app.consultant.punch.selfieRequired": "Please capture selfie",
+  // Punch in / out pop-up: punch in while a pair is open (snackbar) (Consultancy)
+  "app.consultant.punch.notPunchedOut": "You haven't punched out since last punch in",
+  // Punch in / out pop-up: punch out without a punch in (snackbar) (Consultancy)
+  "app.consultant.punch.notPunchedIn": "You haven't punched in since last punch out",
+  // Allocation status: title (Consultancy)
+  "app.consultant.alert.title": "Parameter Allocation",
+  // Allocation status: allocation from the lead still pending (Consultancy)
+  "app.consultant.alert.pending": "Allocation from Lead Consultant pending.\n\nPlease try again after sometime.",
+  // Allocation status: allocation submitted (Consultancy)
+  "app.consultant.alert.submitted": "Allocation Submitted",
+  // Allocation status: Exit button (Consultancy)
+  "app.consultant.alert.exit": "Exit",
+  // Parameter Allocation: title (Consultancy)
+  "app.consultant.allocation.title": "Parameter Allocation",
+  // Parameter Allocation: no parameters received (toast) (Consultancy)
+  "app.consultant.allocation.inputMissing": "Input Parameters missing",
+  // Parameter Allocation: two-day rule title (Consultancy)
+  "app.consultant.allocation.twoDayRule.title": "Two-day rule",
+  // Parameter Allocation: two-day rule text (Consultancy)
+  "app.consultant.allocation.twoDayRule.text": "Distribute parameters to your co-member at least 2 days before the milestone date — otherwise they cannot sign in for this milestone.",
+  // Parameter Allocation: team section label (Consultancy)
+  "app.consultant.allocation.team.label": "Team",
+  // Parameter Allocation: team: your own row (ID · you) (Consultancy)
+  "app.consultant.allocation.team.you": "{{Id}} · you",
+  // Parameter Allocation: pill: lead (Consultancy)
+  "app.consultant.allocation.pill.lead": "Lead",
+  // Parameter Allocation: pill: co-consultant (Consultancy)
+  "app.consultant.allocation.pill.co": "Co",
+  // Parameter Allocation: pill when two share the role (role · initials) (Consultancy)
+  "app.consultant.allocation.pill.shared": "{{Role}} · {{Initials}}",
+  // Parameter Allocation: pill of a parameter not yet assigned (Consultancy)
+  "app.consultant.allocation.pill.assign": "Assign",
+  // Parameter Allocation: parameter split section label (Consultancy)
+  "app.consultant.allocation.split.label": "Parameter split",
+  // Parameter Allocation: parameter split: count allotted (Consultancy)
+  "app.consultant.allocation.split.count": "{{Allocated}} of {{Total}} allotted",
+  // Parameter Allocation: parameter split: parameter number (Consultancy)
+  "app.consultant.allocation.split.parameter": "Parameter {{No}}",
+  // Parameter Allocation: parameter split: requirements (one) (Consultancy)
+  "app.consultant.allocation.split.requirements.one": "{{Count}} requirement",
+  // Parameter Allocation: parameter split: requirements (several) (Consultancy)
+  "app.consultant.allocation.split.requirements.other": "{{Count}} requirements",
+  // Parameter Allocation: parameter split: not assigned (inline error) (Consultancy)
+  "app.consultant.allocation.split.missing": "Assign this parameter",
+  // Parameter Allocation: parameter split: Exempted badge (Consultancy)
+  "app.consultant.allocation.split.exempted": "Exempted",
+  // Parameter Allocation: allocation preview section label (Consultancy)
+  "app.consultant.allocation.preview.label": "Allocation preview",
+  // Parameter Allocation: allocation preview: parameter numbers of a member (Consultancy)
+  "app.consultant.allocation.preview.parameters": "Parameter {{Numbers}}",
+  // Parameter Allocation: allocation preview: count of a member (one) (Consultancy)
+  "app.consultant.allocation.preview.count.one": "{{Count}} parameter",
+  // Parameter Allocation: allocation preview: count of a member (several) (Consultancy)
+  "app.consultant.allocation.preview.count.other": "{{Count}} parameters",
+  // Parameter Allocation: allocation preview: total label (Consultancy)
+  "app.consultant.allocation.preview.totalLabel": "Total allocated",
+  // Parameter Allocation: allocation preview: total value (Consultancy)
+  "app.consultant.allocation.preview.total": "{{Allocated}} of {{Total}} parameters",
+  // Parameter Allocation: Reset button (Consultancy)
+  "app.consultant.allocation.reset": "Reset",
+  // Parameter Allocation: Save Allocation button (Consultancy)
+  "app.consultant.allocation.save": "Save Allocation",
+  // Parameter Allocation: parameters not all assigned (alert) (Consultancy)
+  "app.consultant.allocation.assignAll": "Please assign all the parameters to proceed",
+  // Parameter Allocation: review before submission (alert) (Consultancy)
+  "app.consultant.allocation.review.message": "Please review the allocated data before submission.",
+  // Parameter Allocation: review before submission: Review button (Consultancy)
+  "app.consultant.allocation.review.reviewButton": "Review",
+  // Parameter Allocation: no network (toast) (Consultancy)
+  "app.consultant.allocation.networkUnavailable": "Network not available",
+  // Parameter Allocation: submitting (loading) (Consultancy)
+  "app.consultant.allocation.pleaseWait": "Please Wait...",
+  // Parameter Allocation: submitted (toast) (Consultancy)
+  "app.consultant.allocation.submitted": "Allocation Submitted successfully",
+  // Parameter Allocation: not submitted (toast) (Consultancy)
+  "app.consultant.allocation.failed": "Failed to submit data, Please try again",
+  // Parameter Allocation: assignee picker: title (Consultancy)
+  "app.consultant.allocation.picker.title": "Assign Parameter {{No}}",
+  // Parameter Allocation: assignee picker: requirements count (Consultancy)
+  "app.consultant.allocation.picker.requirements": "{{Count}} requirements",
+  // Parameter Allocation: assignee picker: scheduled team label (Consultancy)
+  "app.consultant.allocation.picker.team": "Scheduled team",
+  // Parameter Allocation: assignee picker: Assign button (Consultancy)
+  "app.consultant.allocation.picker.assign": "Assign",
+  // On-site screens: capture tile: title (Consultancy)
+  "app.consultant.meeting.captureTile.title": "Capture photograph",
+  // On-site screens: capture tile: geo-tag hint (Consultancy)
+  "app.consultant.meeting.captureTile.hint": "Geo-tagged and time-stamped automatically",
+  // On-site screens: punch time / place card: TIME label (Consultancy)
+  "app.consultant.meeting.timePlace.time": "TIME",
+  // On-site screens: selfie card: captured (Consultancy)
+  "app.consultant.meeting.selfie.captured": "Selfie captured",
+  // On-site screens: selfie card: required (Consultancy)
+  "app.consultant.meeting.selfie.required": "Selfie required",
+  // On-site screens: selfie card: geo-tag (with the place) (Consultancy)
+  "app.consultant.meeting.selfie.geoTaggedAt": "Geo-tagged · {{Location}}",
+  // On-site screens: selfie card: geo-tag (no place) (Consultancy)
+  "app.consultant.meeting.selfie.geoTagged": "Geo-tagged",
+  // On-site screens: selfie card: no selfie yet text (Consultancy)
+  "app.consultant.meeting.selfie.requiredText": "A geo-tagged selfie must be captured for every punch.",
+  // On-site screens: selfie card: Retake button (Consultancy)
+  "app.consultant.meeting.selfie.retake": "Retake",
+  // On-site screens: selfie card: Capture selfie button (Consultancy)
+  "app.consultant.meeting.selfie.capture": "Capture selfie",
+  // On-site screens: comment points: too long (toast) (Consultancy)
+  "app.consultant.meeting.comments.tooLong": "Comments can be up to {{Limit}} characters",
+  // On-site screens: comment points: next point placeholder (Consultancy)
+  "app.consultant.meeting.comments.addAnother": "Add another point",
+  // On-site screens: comment points: Add button (Consultancy)
+  "app.consultant.meeting.comments.add": "Add",
+  // Participants: delete participant (spoken label) (Consultancy)
+  "app.consultant.participant.deleteLabel": "Delete participant",
+  // Participants: delete participant (confirmation) (Consultancy)
+  "app.consultant.participant.deleteConfirm": "Are you sure, You want to delete the participant?",
+  // Participants: participant deleted (toast) (Consultancy)
+  "app.consultant.participant.deleted": "Participant Deleted Successfully",
+  // Add Participant dialog: title (Consultancy)
+  "app.consultant.participant.title": "Add Participant",
+  // Add Participant dialog: full name label (Consultancy)
+  "app.consultant.participant.name.label": "Full name",
+  // Add Participant dialog: full name placeholder (Consultancy)
+  "app.consultant.participant.name.placeholder": "Enter full name",
+  // Add Participant dialog: designation label (Consultancy)
+  "app.consultant.participant.designation.label": "Designation",
+  // Add Participant dialog: designation placeholder (Consultancy)
+  "app.consultant.participant.designation.placeholder": "Enter designation",
+  // Add Participant dialog: no name (inline error) (Consultancy)
+  "app.consultant.participant.nameMissing": "Please enter the Participant Name",
+  // Add Participant dialog: no designation (inline error) (Consultancy)
+  "app.consultant.participant.designationMissing": "Please enter the Participant Designation",
+  // Add Participant dialog: Add Participant button (Consultancy)
+  "app.consultant.participant.add": "Add Participant",
+  // Site Photos: title (Consultancy)
+  "app.consultant.sitePhotos.title": "Site Photos",
+  // Site Photos: banner title (Consultancy)
+  "app.consultant.sitePhotos.banner.title": "Site Photos · 2 photos required",
+  // Site Photos: banner text (Consultancy)
+  "app.consultant.sitePhotos.banner.text": "The site exterior (with the unit name board) and the interior (working area).",
+  // Site Photos: banner geo-tag note (Consultancy)
+  "app.consultant.sitePhotos.banner.geo": "All photos geo-tagged automatically",
+  // Site Photos: exterior photo name (Consultancy)
+  "app.consultant.sitePhotos.exterior.label": "Site Exterior",
+  // Site Photos: exterior photo hint (Consultancy)
+  "app.consultant.sitePhotos.exterior.hint": "With unit name board",
+  // Site Photos: interior photo name (Consultancy)
+  "app.consultant.sitePhotos.interior.label": "Site Interior",
+  // Site Photos: interior photo hint (Consultancy)
+  "app.consultant.sitePhotos.interior.hint": "Working area",
+  // Site Photos: capture tile title (Consultancy)
+  "app.consultant.sitePhotos.capture": "Capture",
+  // Site Photos: captured photo caption (name · time) (Consultancy)
+  "app.consultant.sitePhotos.caption": "{{Label}} · {{Time}}",
+  // Site Photos: count of photos captured (Consultancy)
+  "app.consultant.sitePhotos.strip.title": "{{Done}} of 2 photos captured",
+  // Site Photos: both photos captured (Consultancy)
+  "app.consultant.sitePhotos.strip.ready": "Section ready for submission.",
+  // Site Photos: photos still missing (Consultancy)
+  "app.consultant.sitePhotos.strip.mandatory": "Both site photos are mandatory.",
+  // Site Photos: Proceed button (Consultancy)
+  "app.consultant.sitePhotos.proceed": "Proceed",
+  // Site Photos: no exterior photo (toast) (Consultancy)
+  "app.consultant.sitePhotos.exteriorMissing": "Please capture site exterior photo",
+  // Site Photos: no interior photo (toast) (Consultancy)
+  "app.consultant.sitePhotos.interiorMissing": "Please capture site interior photo",
+  // Site Photos: not saved (toast) (Consultancy)
+  "app.consultant.sitePhotos.unknownError": "Unknown Error Occurred",
+  // Opening / Closing Meeting: title (opening) (Consultancy)
+  "app.consultant.meeting.title.open": "Opening Meeting",
+  // Opening / Closing Meeting: title (closing) (Consultancy)
+  "app.consultant.meeting.title.close": "Closing Meeting",
+  // Opening / Closing Meeting: auto-captured card label (Consultancy)
+  "app.consultant.meeting.autoCaptured": "AUTO-CAPTURED",
+  // Opening / Closing Meeting: auto-captured latitude and longitude (Consultancy)
+  "app.consultant.meeting.latLong": "Latitude : {{Latitude}}   Longitude : {{Longitude}}",
+  // Opening / Closing Meeting: before the photo, auto-capture note (Consultancy)
+  "app.consultant.meeting.autoCaptureNote": "Date, time and geo-location are captured automatically with the meeting photograph. Location must be on.",
+  // Opening / Closing Meeting: participants section label (Consultancy)
+  "app.consultant.meeting.participants.label": "Participants",
+  // Opening / Closing Meeting: participants note (closing) (Consultancy)
+  "app.consultant.meeting.participants.fromOpening": "Auto-added from the opening meeting",
+  // Opening / Closing Meeting: participants note (opening) (Consultancy)
+  "app.consultant.meeting.participants.fromTeam": "Auto-added from the scheduled team",
+  // Opening / Closing Meeting: designation of an added co-consultant (Consultancy)
+  "app.consultant.meeting.participants.designation.consultant": "Consultant",
+  // Opening / Closing Meeting: Add participant button (Consultancy)
+  "app.consultant.meeting.participants.add": "Add participant",
+  // Opening / Closing Meeting: meeting photograph section label (Consultancy)
+  "app.consultant.meeting.photo.label": "Meeting photograph",
+  // Opening / Closing Meeting: photo caption meeting name (opening) (Consultancy)
+  "app.consultant.meeting.photo.name.open": "Opening meeting",
+  // Opening / Closing Meeting: photo caption meeting name (closing) (Consultancy)
+  "app.consultant.meeting.photo.name.close": "Closing meeting",
+  // Opening / Closing Meeting: photo caption (meeting · time) (Consultancy)
+  "app.consultant.meeting.photo.caption": "{{Meeting}} · {{Time}}",
+  // Opening / Closing Meeting: photo caption, new photo still needed (Consultancy)
+  "app.consultant.meeting.photo.tapToCapture": "{{Meeting}} · tap to capture",
+  // Opening / Closing Meeting: meeting remarks section label (Consultancy)
+  "app.consultant.meeting.remarks.label": "Meeting remarks",
+  // Opening / Closing Meeting: meeting remarks placeholder (Consultancy)
+  "app.consultant.meeting.remarks.placeholder": "Add a point of the discussion",
+  // Opening / Closing Meeting: Proceed button (closing) (Consultancy)
+  "app.consultant.meeting.proceed": "Proceed",
+  // Opening / Closing Meeting: no opening meeting photo (toast) (Consultancy)
+  "app.consultant.meeting.photoMissing.open": "Please capture opening meeting photo",
+  // Opening / Closing Meeting: no closing meeting photo (toast) (Consultancy)
+  "app.consultant.meeting.photoMissing.close": "Please capture closing meeting photo",
+  // Opening / Closing Meeting: no geo-tag (toast) (Consultancy)
+  "app.consultant.meeting.geotagMissing": "Please capture Geotag",
+  // Opening / Closing Meeting: no participant (toast) (Consultancy)
+  "app.consultant.meeting.participantsMissing": "Please enter at least one Participant details",
+  // Opening / Closing Meeting: site photos not captured (toast) (Consultancy)
+  "app.consultant.meeting.sitePhotosMissing": "Please capture site photos to proceed",
+  // Opening / Closing Meeting: no network, saved on the phone (alert) (Consultancy)
+  "app.consultant.meeting.savedLocally": "Network is not available. Data saved locally, you can submit later while syncing parameters",
+  // Opening / Closing Meeting: no network, not saved (toast) (Consultancy)
+  "app.consultant.meeting.networkUnavailable": "Network is not available",
+  // Opening / Closing Meeting: submitting (loading) (Consultancy)
+  "app.consultant.meeting.pleaseWait": "Please Wait...",
+  // Opening / Closing Meeting: submitted (toast) (Consultancy)
+  "app.consultant.meeting.submitted": "Submitted successfully",
+  // Opening / Closing Meeting: not submitted (toast) (Consultancy)
+  "app.consultant.meeting.failed": "Failed to submit data, Please try again",
+  // Login: signed in (toast) (Consultancy)
+  "app.consultant.login.flow.successful": "Login Successful.",
+  // Login: wrong ID or password, no server message (toast) (Consultancy)
+  "app.consultant.login.flow.invalidUser": "Invalid Username or Password",
+  // Login: offline, not signed in on this phone before (toast) (Consultancy)
+  "app.consultant.login.flow.networkUnavailable": "Network Unavailable",
+  // Open milestone: case not kept on the phone, offline (toast) (Consultancy)
+  "app.consultant.login.flow.profileMissing": "MSME Profile Missing",
+  // Open milestone: milestone differs from the one on the phone (alert) (Consultancy)
+  "app.consultant.login.flow.milestonesMismatch": "The milestones doesn't match, please check",
+  // Open milestone: case could not be opened, no server message (toast) (Consultancy)
+  "app.consultant.login.flow.openFailed": "Unable to open the case, please try again.",
+  // Update the app: question (alert) (Consultancy)
+  "app.consultant.login.flow.updateApp": "There is an Updated version of the app available in Play store, Please update from Google Play store.",
+  // Sending: no answer from the server (toast or alert) (Consultancy)
+  "app.consultant.flow.noNetwork": "Network not available",
+  // Sync data: Owner Video Byte not complete (toast) (Consultancy)
+  "app.consultant.flow.ownerVideoIncomplete": "Owner Video Byte is not complete.",
+  // Sending: unknown error, no server message (toast or alert) (Consultancy)
+  "app.consultant.messages.unknownError": "Unknown Error Occurred",
+  // Training: data missing or invalid (snackbar) (Consultancy)
+  "app.consultant.messages.dataError": "Missing/Invalid Data",
+  // Training: submitted (toast) (Consultancy)
+  "app.consultant.messages.dataSubmitted": "Data submitted successfully",
+  // Training: no network, saved on the phone (alert) (Consultancy)
+  "app.consultant.messages.networkSavedLocally": "Network not available, your data will be saved locally.",
+  // Milestone: no punch-in today (snackbar) (Consultancy)
+  "app.consultant.messages.attendanceAlert": "Please log the attendance today to proceed",
+  // Milestone: opening meeting not done yet (snackbar) (Consultancy)
+  "app.consultant.messages.openingMeetingPending": "Opening meeting is pending",
+  // Closing meeting comments: no network, saved on the phone (alert) (Consultancy)
+  "app.consultant.messages.savedLocally": "Network is not available. Data saved locally, you can submit later while syncing parameters",
+  // Photo capture: GPS off (alert) (Consultancy)
+  "app.consultant.messages.enableGps": "Please Enable GPS/Location services",
+  // Clear data: section: opening meeting and site photos (Consultancy)
+  "app.consultant.clearData.section.openMeeting": "Opening Meeting &amp; site photos",
+  // Clear data: section: site tour photographs (Consultancy)
+  "app.consultant.clearData.section.siteTour": "Site tour photographs",
+  // Clear data: section: selfie on site (Consultancy)
+  "app.consultant.clearData.section.selfie": "Selfie on site",
+  // Clear data: section: added evidence (Consultancy)
+  "app.consultant.clearData.section.addedEvidence": "Added evidence",
+  // Clear data: section: other photos (Consultancy)
+  "app.consultant.clearData.section.otherPhotos": "Other photos",
+  // Clear data: section note: parameter allocation downloaded again (Consultancy)
+  "app.consultant.clearData.section.note.allocation": "Downloaded again when you open the case online.",
+  // Clear data: section note: sent, only the photos go (Consultancy)
+  "app.consultant.clearData.section.note.sentPhotosOnly": "Sent: only the photos kept on the phone are removed.",
+  // Clear data: section note: Owner Video Byte sent, only the files go (Consultancy)
+  "app.consultant.clearData.section.note.sentVideo": "Sent: only the video and photograph kept on the phone are removed.",
+  // Clear data: section note: sent site tour opens again (Consultancy)
+  "app.consultant.clearData.section.note.siteTourRetake": "Sent: the Site Tour opens again. The photos you take replace the ones you sent once synced.",
+  // Clear data: section note: other photos (Consultancy)
+  "app.consultant.clearData.section.note.otherPhotos": "Taken for this case but not kept in any section.",
+  // Clear data: section detail: 1 parameter (Consultancy)
+  "app.consultant.clearData.section.count.parameter.one": "{{Count}} parameter",
+  // Clear data: section detail: parameters (count) (Consultancy)
+  "app.consultant.clearData.section.count.parameter.other": "{{Count}} parameters",
+  // Clear data: section detail: 1 day (Consultancy)
+  "app.consultant.clearData.section.count.day.one": "{{Count}} day",
+  // Clear data: section detail: days (count) (Consultancy)
+  "app.consultant.clearData.section.count.day.other": "{{Count}} days",
+  // Clear data: section detail: 1 record (Consultancy)
+  "app.consultant.clearData.section.count.record.one": "{{Count}} record",
+  // Clear data: section detail: records (count) (Consultancy)
+  "app.consultant.clearData.section.count.record.other": "{{Count}} records",
+  // Clear data: section detail: 1 photo (Consultancy)
+  "app.consultant.clearData.section.count.photo.one": "{{Count}} photo",
+  // Clear data: section detail: photos (count) (Consultancy)
+  "app.consultant.clearData.section.count.photo.other": "{{Count}} photos",
+  // Clear data: section detail: 1 selfie (Consultancy)
+  "app.consultant.clearData.section.count.selfie.one": "{{Count}} selfie",
+  // Clear data: section detail: selfies (count) (Consultancy)
+  "app.consultant.clearData.section.count.selfie.other": "{{Count}} selfies",
+  // Clear data: section detail: 1 video (Consultancy)
+  "app.consultant.clearData.section.count.video.one": "{{Count}} video",
+  // Clear data: section detail: videos (count) (Consultancy)
+  "app.consultant.clearData.section.count.video.other": "{{Count}} videos",
   // Voice typing: mic button (spoken label) (Consultancy)
   "app.consultant.voice.button": "Speak to type (hold for Hindi)",
   // Voice typing: listening prompt (Consultancy)

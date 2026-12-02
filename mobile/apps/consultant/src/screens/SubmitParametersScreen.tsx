@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
-import { useT, type T } from '../content/texts';
+import { textsOf, useT, type T } from '../content/texts';
 import { caseSections, CLOSE_MEETING, formatBytes, loadCaseData, OPEN_MEETING, OWNER_VIDEO, SELFIE, SITE_TOUR, type ClearSection } from '../clearData';
 import { PREFS } from '../db/stores';
 import { baseRequest, ownerVideoSeconds, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitOwnerVideo, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
@@ -93,7 +93,7 @@ export function SubmitParametersScreen() {
     // 2026-12-01: milestone 3's Owner Video Byte once attached.
     if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) rows.push({ kind: 'ownerVideo' });
     // The Clear data sections of this case (their photo count and size), as the open case holds them.
-    setSections(await loadCaseData(app, app.saId, app.zedId, app.details).then(caseSections, () => []));
+    setSections(await loadCaseData(app, app.saId, app.zedId, app.details).then(c => caseSections(c, textsOf(app.texts)), () => []));
     setPending(rows);
   }, [app, d]);
 

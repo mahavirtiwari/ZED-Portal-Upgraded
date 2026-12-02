@@ -19,7 +19,7 @@ import {
 import { SaApi } from '../api';
 import { carryOverLocalWork, caseSections, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
-import { setAppTexts } from '../content/texts';
+import { setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { BUILT_IN_BASIC_INFO, CONSULTANT_BASIC_INFO } from '../forms';
 import { normalizeDetails, type AssessmentDetails } from '../models';
@@ -312,7 +312,7 @@ export class SaApp {
     const a = this._assessor;
     if (!a) return [];
     const id = a.assessorId + zedId;
-    return caseSections(await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null));
+    return caseSections(await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null), textsOf(this.texts));
   }
 
   /** 2026-12-01: whether the phone holds unsynced work of a case (the milestone 2 "Sync Data" section's status). */

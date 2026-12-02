@@ -2,32 +2,34 @@ import React, { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { submitAllocation } from '../flows/submissions';
 import { openAssessment } from '../flows/login';
-import { FAILED_TO_SUBMIT, type AssessorDetails, type ParametersDetails } from '../models';
+import type { AssessorDetails, ParametersDetails } from '../models';
 import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
 /** The assessor's role under the name (AssessorDetails.userType: 1 lead, 2 co-assessor). */
-const roleOf = (a: AssessorDetails | undefined) => (a?.userType === '1' ? 'Lead Assessor' : a?.userType === '2' ? 'Co Assessor' : null);
+const roleOf = (a: AssessorDetails | undefined, t: T) => (a?.userType === '1' ? t('allocation.role.lead') : a?.userType === '2' ? t('allocation.role.co') : null);
 
 /** AlertActivity: allocation pending (exclamation) or submitted (done). */
 export function AlertScreen() {
   const app = useSa();
+  const t = useT();
   const nav = useNavigation();
   const { params } = useRoute<{ allocationPending?: boolean }>();
   const pending = params.allocationPending === true;
   return (
     <Page testID="alert-screen">
-      <HeroHeader title="Parameter Allocation" subtitle={app.zedId} />
+      <HeroHeader title={t('alert.title')} subtitle={app.zedId} />
       <View style={styles.alertBox}>
         <View style={[styles.alertWell, { backgroundColor: pending ? C.warningBg : C.successBg }]}>
           <ZIcon name={pending ? 'info' : 'check'} size={40} color={pending ? C.warning : C.success} />
         </View>
         <Text style={styles.alertText} testID="alert-message">
-          {pending ? 'Allocation from Lead Assessor pending.\n\nPlease try again after sometime.' : 'Allocation Submitted'}
+          {pending ? t('alert.pending') : t('alert.submitted')}
         </Text>
         <ZButton
-          title="Exit"
+          title={t('alert.exit')}
           testID="alert-exit"
           style={styles.alertButton}
           // Redesign: back to the dashboard (the login page forwards a signed-in assessor there); the legacy closed the
@@ -43,6 +45,7 @@ export function AlertScreen() {
 export function AllocationScreen() {
   const app = useSa();
   const ui = useUi();
+  const t = useT();
   const nav = useNavigation();
   const d = app.details!;
   /** 2026-12-02: the lead's new allocation before the opening meeting (preloaded with the current assessors). */
@@ -62,7 +65,7 @@ export function AllocationScreen() {
   const assessors = (d.assessors ?? []).filter(a => a?.assessorName != null && a.assessorId != null);
 
   if (!d.inputParameters) {
-    ui.toast('Input Parameters missing');
+    ui.toast(t('allocation.inputMissing'));
     nav.reset([{ name: 'Login' }]);
     return null;
   }
@@ -89,15 +92,15 @@ export function AllocationScreen() {
     });
     setErrors(missing);
     if (missing.size > 0) {
-      ui.showAlert('Please assign all the parameters to proceed');
+      ui.showAlert(t('allocation.assignAll'));
       return false;
     }
     return true;
   };
 
   const callSubmitService = async () => {
-    if (!(await isNetworkAvailable())) return ui.toast('Network not available', { long: true });
-    ui.showLoading('Please Wait...');
+    if (!(await isNetworkAvailable())) return ui.toast(t('allocation.noNetwork'), { long: true });
+    ui.showLoading(t('allocation.pleaseWait'));
     let response = null;
     try {
       response = await submitAllocation(app, details);
@@ -109,7 +112,7 @@ export function AllocationScreen() {
     if (isSuccess(response) && reallocate) {
       // The details again from the server: the lead's own parameters as allocated now.
       const summary = app.assessments.find(a => a.zedId === app.zedId) ?? { zedId: app.zedId, certificationType: d.certificationType ?? '' };
-      ui.showLoading('Please Wait...');
+      ui.showLoading(t('allocation.pleaseWait'));
       try {
         await openAssessment(app, summary as Parameters<typeof openAssessment>[1], true);
       } catch {
@@ -117,13 +120,13 @@ export function AllocationScreen() {
       } finally {
         ui.hideLoading();
       }
-      ui.toast('Parameters re-allocated', { long: true });
+      ui.toast(t('allocation.reallocated'), { long: true });
       nav.pop();
     } else if (isSuccess(response)) {
-      ui.toast('Allocation Submitted successfully', { long: true });
+      ui.toast(t('allocation.submitted'), { long: true });
       nav.reset([{ name: 'Alert' }]);
     } else {
-      ui.toast(response?.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
+      ui.toast(response?.errorMessage ? response.errorMessage : t('allocation.failedToSubmit'), { long: true });
     }
   };
 
@@ -131,11 +134,11 @@ export function AllocationScreen() {
     if (!validateData()) return;
     if (reallocate) {
       return ui.alert(
-        'Re-allocate parameters?',
-        'Co-assessors get the new allocation when they next open the assessment online.',
+        t('allocation.reallocateConfirm.title'),
+        t('allocation.reallocateConfirm.text'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Re-allocate', onPress: () => callSubmitService() },
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('allocation.reallocateConfirm.button'), onPress: () => callSubmitService() },
         ],
         false,
       );
@@ -146,10 +149,10 @@ export function AllocationScreen() {
       alertShown.current = true;
       ui.alert(
         null,
-        'Please review the allocated data before submission.',
+        t('allocation.reviewConfirm.text'),
         [
-          { text: 'Submit', style: 'cancel', onPress: () => callSubmitService() },
-          { text: 'Review' },
+          { text: t('common.submit'), style: 'cancel', onPress: () => callSubmitService() },
+          { text: t('allocation.reviewConfirm.review') },
         ],
         false,
       );
@@ -162,13 +165,13 @@ export function AllocationScreen() {
 
   return (
     <Page testID="allocation">
-      <HeroHeader title="Parameter Allocation" subtitle={app.zedId} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
+      <HeroHeader title={t('allocation.title')} subtitle={app.zedId} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
       <ZScroll contentContainerStyle={z.screenPad}>
-        <Text style={styles.intro}>{'Assign each clause to a team member.\nLead Assessor reviews all sections.'}</Text>
+        <Text style={styles.intro}>{t('allocation.intro')}</Text>
 
         <Card style={styles.counts}>
           <Pressable style={z.rowBetween} onPress={() => setShowCounts(s => !s)} testID="details-label">
-            <SectionLabel label="Allocation details" style={styles.flatLabel} />
+            <SectionLabel label={t('allocation.detailsLabel')} style={styles.flatLabel} />
             <ZIcon name={showCounts ? 'chevron-down' : 'chevron-right'} size={18} color={C.tMuted} />
           </Pressable>
           {showCounts
@@ -177,7 +180,7 @@ export function AllocationScreen() {
                   <Avatar name={a.assessorName!} size={26} />
                   <View style={styles.countName}>
                     <Text style={styles.name}>{a.assessorName}</Text>
-                    {roleOf(a) ? <Text style={styles.role}>{roleOf(a)}</Text> : null}
+                    {roleOf(a, t) ? <Text style={styles.role}>{roleOf(a, t)}</Text> : null}
                   </View>
                   <Text style={styles.countValue} testID={`count-${a.assessorId}`}>
                     {details.filter(p => p.assigneeId != null && p.assigneeId === a.assessorId).length}
@@ -187,7 +190,7 @@ export function AllocationScreen() {
             : null}
         </Card>
 
-        <SectionLabel label="Parameters" />
+        <SectionLabel label={t('allocation.parametersLabel')} />
         {details.map((p, i) => {
           const assignee = p.assigneeName != null ? assessors.find(a => a.assessorId === p.assigneeId) : undefined;
           const error = errors.has(i);
@@ -198,7 +201,7 @@ export function AllocationScreen() {
                   {p.parameterName}
                   {error ? '  (!)' : ''}
                 </Text>
-                {p.isExcemptedFromSa ? <Badge label="Exempted" tone="danger" small /> : null}
+                {p.isExcemptedFromSa ? <Badge label={t('allocation.exempted')} tone="danger" small /> : null}
               </View>
               <Pressable
                 style={[styles.select, p.assigneeName != null && styles.selectOn, p.isExcemptedFromSa && styles.selectOff]}
@@ -210,7 +213,7 @@ export function AllocationScreen() {
                     <Avatar name={p.assigneeName} size={22} />
                     <View style={styles.selectText}>
                       <Text style={styles.name}>{p.assigneeName}</Text>
-                      {roleOf(assignee) ? <Text style={styles.role}>{roleOf(assignee)}</Text> : null}
+                      {roleOf(assignee, t) ? <Text style={styles.role}>{roleOf(assignee, t)}</Text> : null}
                     </View>
                   </>
                 ) : (
@@ -218,7 +221,7 @@ export function AllocationScreen() {
                     <View style={styles.userWell}>
                       <ZIcon name="user" size={12} color={C.tMuted} />
                     </View>
-                    <Text style={[styles.selectText, styles.placeholder]}>Select assessor</Text>
+                    <Text style={[styles.selectText, styles.placeholder]}>{t('allocation.selectAssessor')}</Text>
                   </>
                 )}
                 <ZIcon name="chevron-down" size={18} color={C.tMuted} />
@@ -227,9 +230,9 @@ export function AllocationScreen() {
           );
         })}
 
-        <ZButton title="Save allocation" onPress={submitData} style={styles.save} testID="submit-allocation" />
+        <ZButton title={t('allocation.save')} onPress={submitData} style={styles.save} testID="submit-allocation" />
         <Text style={[styles.hint, allDone && styles.hintDone]} testID="allocation-hint">
-          {allDone ? `${allocated} of ${toAllocate.length} sections allocated.` : 'Co-assessors cannot log in until parameters are allocated.'}
+          {allDone ? t('allocation.hint.done', { Allocated: allocated, Total: toAllocate.length }) : t('allocation.hint.pending')}
         </Text>
       </ZScroll>
       {picking != null && details[picking] ? (
@@ -253,9 +256,10 @@ function AssessorSheet({
   onChoose: (name: string | null) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose} visible>
-      <Sheet title="Select assessor" onClose={onClose} testID="assessor-sheet">
+      <Sheet title={t('allocation.sheet.title')} onClose={onClose} testID="assessor-sheet">
         <Text style={[z.sub, { marginTop: -6, marginBottom: 10 }]} testID="assessor-sheet-parameter">
           {parameter}
         </Text>
@@ -273,7 +277,7 @@ function AssessorSheet({
                 <Avatar name={a.assessorName!} size={36} />
                 <View style={styles.optionText}>
                   <Text style={styles.optionName}>{a.assessorName}</Text>
-                  {roleOf(a) ? <Text style={styles.role}>{roleOf(a)}</Text> : null}
+                  {roleOf(a, t) ? <Text style={styles.role}>{roleOf(a, t)}</Text> : null}
                 </View>
                 {on ? <ZIcon name="check" size={20} color={C.primaryText} /> : null}
               </Pressable>
@@ -282,7 +286,7 @@ function AssessorSheet({
         </ScrollView>
         {selectedId != null ? (
           <Pressable style={styles.clear} onPress={() => onChoose(null)} testID="assessor-clear">
-            <Text style={styles.clearText}>Clear selection</Text>
+            <Text style={styles.clearText}>{t('allocation.sheet.clear')}</Text>
           </Pressable>
         ) : null}
       </Sheet>

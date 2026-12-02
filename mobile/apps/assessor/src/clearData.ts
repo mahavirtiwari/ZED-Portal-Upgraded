@@ -25,6 +25,7 @@ import {
   type SubmitAssessmentRequest,
   type SubmitSelfieImageRequest,
 } from './models';
+import type { T } from './content/texts';
 import type { IconName } from './ui/zed';
 
 /** One section of the Clear data sheet. */
@@ -137,7 +138,17 @@ export function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** A count as "1 photo" / "8 photos": the keys of its one and other wording (Admin texts, clearData.section.count.*). */
+type CountKeys = readonly [one: string, other: string];
+const PHOTOS: CountKeys = ['clearData.section.count.photo.one', 'clearData.section.count.photo.other'];
+const SELFIES: CountKeys = ['clearData.section.count.selfie.one', 'clearData.section.count.selfie.other'];
+const RECORDS: CountKeys = ['clearData.section.count.record.one', 'clearData.section.count.record.other'];
+const count = (t: T, n: number, keys: CountKeys) => t(n === 1 ? keys[0] : keys[1], { Count: n });
+
+/** "2 records · 4 photos · 24.6 MB" of a scheme visit's section too (schemes/schemeVisits.ts). */
+export function countsDetail(t: T, records: number, photos: number, bytes: number, photoKeys: CountKeys = PHOTOS, recordKeys: CountKeys = RECORDS): string {
+  return [records ? count(t, records, recordKeys) : null, photos ? count(t, photos, photoKeys) : null, bytes ? formatBytes(bytes) : null].filter(Boolean).join(' · ');
+}
 
 /** Removes photos from the photo table and their files. */
 export async function removePhotos(store: PhotoStore, photos: PhotoRef[]): Promise<void> {
@@ -173,7 +184,7 @@ function addedOf(c: CaseData, params: AllottedParameters[]): PhotoInformation[] 
 }
 
 /** The sections the phone holds data for, in the order of the assessment's steps. */
-export function caseSections(c: CaseData): ClearSection[] {
+export function caseSections(c: CaseData, t: T): ClearSection[] {
   const d = c.details;
   if (!d) return [];
   const stored = new Map(c.stored.map(p => [p.photoId, p]));
@@ -184,10 +195,10 @@ export function caseSections(c: CaseData): ClearSection[] {
     icon: IconName,
     refs: PhotoRef[],
     records: number,
-    label: [string, string],
+    label: CountKeys,
     unsent: boolean,
     note?: string,
-    photoLabel: [string, string] = ['photo', 'photos'],
+    photoLabel: CountKeys = PHOTOS,
   ) => {
     let photos = 0;
     let bytes = 0;
@@ -198,67 +209,66 @@ export function caseSections(c: CaseData): ClearSection[] {
       bytes += base64Bytes(r.photo) || base64Bytes(s?.photo);
     }
     if (records === 0 && photos === 0) return;
-    const parts = [records ? count(records, label[0], label[1]) : null, photos ? count(photos, photoLabel[0], photoLabel[1]) : null, bytes ? formatBytes(bytes) : null];
-    out.push({ id, title, icon, detail: parts.filter(Boolean).join(' · '), unsent, note, photos, bytes });
+    out.push({ id, title, icon, detail: countsDetail(t, records, photos, bytes, photoLabel, label), unsent, note, photos, bytes });
   };
   const jobOf = (kind: string) => c.jobs.some(j => j.kind === kind);
   const params = (d.allottedParameters ?? []).filter(Boolean);
 
   add(
     ALLOCATION,
-    'Parameter Allocation',
+    t('clearData.section.allocation'),
     'edit',
     photosIn(params, addedOf(c, params)),
     params.length || (d.inputParameters ?? []).length,
-    ['parameter', 'parameters'],
+    ['clearData.section.count.parameter.one', 'clearData.section.count.parameter.other'],
     params.some(parameterUnsent) || addedOf(c, params).length > 0,
     // 2026-12-02: the allocation itself is on the server; the lead changes it with a re-allocation before the opening meeting.
-    'With the checklist answers. The allocation stays on the server and comes back when you open the assessment online; to change it, re-allocate before the Opening Meeting.',
+    t('clearData.section.allocationNote'),
   );
   const attendance = (d.attendanceData?.attendanceList ?? []).filter(Boolean);
   add(
     ATTENDANCE,
-    'Attendance',
+    t('clearData.section.attendance'),
     'calendar',
     photosIn(attendance),
     new Set(attendance.map(a => String(a.time ?? '').slice(0, 10))).size,
-    ['day', 'days'],
+    ['clearData.section.count.day.one', 'clearData.section.count.day.other'],
     attendance.some(a => !a.isSubmitted) || jobOf('attendance'),
     undefined,
-    ['selfie', 'selfies'],
+    SELFIES,
   );
   add(
     OPEN_MEETING,
-    'Opening Meeting',
+    t('clearData.section.openingMeeting'),
     'users',
     photosIn(c.openMeeting, c.meetingDraft),
     (c.openMeeting ? 1 : 0) + (c.meetingDraft ? 1 : 0) + (d.openMeetingParticipants?.length ? 1 : 0),
-    ['record', 'records'],
+    RECORDS,
     !!c.openMeeting || !!c.meetingDraft || jobOf('openMeeting'),
   );
-  add(SITE_TOUR, 'Site tour photographs', 'image', photosIn(c.siteTour), 0, ['', ''], c.siteTour.length > 0 && !d.isSiteTourSubmitted);
-  if (c.selfie) add(SELFIE, 'Selfie on site', 'camera', photosIn(c.selfie), c.selfie.selfieImage?.photo ? 0 : 1, ['record', 'records'], true, undefined, ['selfie', 'selfies']);
-  if (d.saBasicInformation) add(BASIC_INFO, 'Basic Info', 'document', photosIn(d.saBasicInformation), 1, ['record', 'records'], !isSaBasicInfoSubmitted(d));
+  add(SITE_TOUR, t('clearData.section.siteTour'), 'image', photosIn(c.siteTour), 0, RECORDS, c.siteTour.length > 0 && !d.isSiteTourSubmitted);
+  if (c.selfie) add(SELFIE, t('clearData.section.selfie'), 'camera', photosIn(c.selfie), c.selfie.selfieImage?.photo ? 0 : 1, RECORDS, true, undefined, SELFIES);
+  if (d.saBasicInformation) add(BASIC_INFO, t('clearData.section.basicInfo'), 'document', photosIn(d.saBasicInformation), 1, RECORDS, !isSaBasicInfoSubmitted(d));
   params.forEach((p, i) => {
     const linked = addedOf(c, [p]);
     add(
       parameterSection(p, i),
-      `Checklist · ${p.parameterName || p.parameterCode || `Parameter ${i + 1}`}`,
+      t('clearData.section.checklist', { Parameter: p.parameterName || p.parameterCode || t('clearData.section.parameterFallback', { Number: i + 1 }) }),
       'clipboard',
       photosIn(p, linked),
       (p.requirements ?? []).filter(answered).length,
-      ['answer', 'answers'],
+      ['clearData.section.count.answer.one', 'clearData.section.count.answer.other'],
       parameterUnsent(p) || linked.length > 0,
-      p.status === SUBMITTED ? 'Submitted: only the photos kept on the phone are removed.' : undefined,
+      p.status === SUBMITTED ? t('clearData.section.submittedNote') : undefined,
     );
   });
-  if (c.closeMeeting) add(CLOSE_MEETING, d.userType === 1 ? 'Closing Meeting' : 'Final Comments', 'flag', photosIn(c.closeMeeting), 1, ['record', 'records'], true);
+  if (c.closeMeeting) add(CLOSE_MEETING, d.userType === 1 ? t('clearData.section.closingMeeting') : t('clearData.section.finalComments'), 'flag', photosIn(c.closeMeeting), 1, RECORDS, true);
   const linkedAll = new Set(addedOf(c, params).map(e => e.evidenceId));
   const unlinked = c.added.filter(e => !linkedAll.has(e.evidenceId));
-  add(ADDED_EVIDENCE, 'Other added evidence', 'paperclip', photosIn(unlinked), unlinked.filter(e => !e.photo).length, ['record', 'records'], unlinked.length > 0);
+  add(ADDED_EVIDENCE, t('clearData.section.addedEvidence'), 'paperclip', photosIn(unlinked), unlinked.filter(e => !e.photo).length, RECORDS, unlinked.length > 0);
   const known = new Set(photosIn(d, c.openMeeting, c.closeMeeting, c.selfie, c.meetingDraft, c.siteTour, c.added).map(p => p.photoId));
   const other = c.stored.filter(p => !known.has(p.photoId));
-  add(OTHER_PHOTOS, 'Other photos', 'image', other, 0, ['', ''], other.some(p => p.status === PHOTO_TO_SUBMIT), 'Taken for this assessment but not kept in any step.');
+  add(OTHER_PHOTOS, t('clearData.section.otherPhotos'), 'image', other, 0, RECORDS, other.some(p => p.status === PHOTO_TO_SUBMIT), t('clearData.section.otherPhotosNote'));
   return out;
 }
 

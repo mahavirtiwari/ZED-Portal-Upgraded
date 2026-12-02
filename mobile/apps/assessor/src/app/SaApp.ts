@@ -22,7 +22,7 @@ import { SaApi, type FormCorrection, type SaSystem } from '../api';
 import type { BronzeCase } from '../bronze/cases';
 import { carryOverLocalWork, caseSections, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
-import { appText, setAppTexts } from '../content/texts';
+import { appText, setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO } from '../forms';
 import { EVIDENCE_ADDED, EVIDENCE_SITE_TOUR, normalizeDetails, type AssessmentDetails } from '../models';
@@ -495,7 +495,7 @@ export class SaApp {
     const a = this._assessor;
     if (!a) return [];
     const id = a.assessorId + zedId;
-    return caseSections(await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null));
+    return caseSections(await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null), textsOf(this.texts));
   }
 
   /**

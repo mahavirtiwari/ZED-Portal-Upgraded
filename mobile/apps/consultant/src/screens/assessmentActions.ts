@@ -2,7 +2,7 @@ import { BackHandler, Linking } from 'react-native';
 import { isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf, type T } from '../content/texts';
-import { openAssessment, UPDATE_APP } from '../flows/login';
+import { openAssessment } from '../flows/login';
 import type { AssessmentSummary } from '../portfolio';
 import { syncNow } from '../sync/queue';
 
@@ -15,7 +15,7 @@ export const TYPE_TO_CONFIRM = 'CLEAR';
 export function showUpdateAlert(ui: Ui, t: T) {
   ui.alert(
     null,
-    UPDATE_APP,
+    t('login.flow.updateApp'),
     [
       { text: t('actions.update.exit'), onPress: () => BackHandler.exitApp(), style: 'cancel' },
       {

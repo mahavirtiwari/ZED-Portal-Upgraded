@@ -1,16 +1,13 @@
 import { isNetworkError, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
 import { applyServerAllocation, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
 import type { BronzeCase } from '../bronze/cases';
 import type { AssessmentSummary, SignInResponse } from '../portfolio';
 
-export const LOGIN_SUCCESSFUL = 'Login Successful.';
-export const INVALID_USER = 'Invalid Username or Password';
-export const NETWORK_UNAVAILABLE = 'Network Unavailable';
-export const ENTER_ALL_DETAILS = 'Please enter all the details.';
-export const UPDATE_APP =
-  'There is an Updated version of ZED SA App available in Play store, Please update from Google Play store.';
+/** The messages of signing in and opening a unit: Admin texts (login.flow.*), read with the app's texts. */
+const texts = (app: SaApp) => textsOf(app.texts);
 
 export type LoginInput = { assessorId: string; password: string; zedId: string };
 
@@ -36,7 +33,7 @@ const localStatusApplies = (zedId: string | null | undefined) => zedId === '';
  */
 export async function login(app: SaApp, input: LoginInput, online: boolean): Promise<LoginOutcome> {
   if (!online) {
-    if (!app.compareCredentials(input.assessorId, input.password, input.zedId)) return { kind: 'toast', message: NETWORK_UNAVAILABLE };
+    if (!app.compareCredentials(input.assessorId, input.password, input.zedId)) return { kind: 'toast', message: texts(app)('login.flow.networkUnavailable') };
     return offlineSignIn(app, input);
   }
   let resp: AssessmentDetails | null = null;
@@ -54,10 +51,10 @@ export async function login(app: SaApp, input: LoginInput, online: boolean): Pro
     const out = await proceedWith(app, resp, input);
     if (out.kind !== 'proceed') return out;
     await app.session.signedIn(app.tokenKey(input.assessorId + input.zedId), token);
-    return { ...out, toast: LOGIN_SUCCESSFUL };
+    return { ...out, toast: texts(app)('login.flow.success') };
   }
   if (resp && status === '2') return { kind: 'update' };
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : INVALID_USER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : texts(app)('login.flow.invalidUser') };
 }
 
 const hasParams = (d: AssessmentDetails | null) => !!d?.allottedParameters?.length;
@@ -81,7 +78,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       } else {
         return {
           kind: 'alert',
-          message: `There is an assessment already in progress for the assessor Id ${input.assessorId}. Please complete that before starting a new one.`,
+          message: texts(app)('login.flow.inProgress', { AssessorId: input.assessorId }),
         };
       }
     }
@@ -140,7 +137,7 @@ export function normalizeSignIn(assessorId: string, password: string): { assesso
  */
 export async function signIn(app: SaApp, input: { assessorId: string; password: string }, online: boolean): Promise<SignInOutcome> {
   const offline = async (): Promise<SignInOutcome> => {
-    if (!app.compareCredentials(input.assessorId, input.password, '')) return { kind: 'toast', message: NETWORK_UNAVAILABLE };
+    if (!app.compareCredentials(input.assessorId, input.password, '')) return { kind: 'toast', message: texts(app)('login.flow.networkUnavailable') };
     await app.resumeAssessor(input.assessorId);
     app.useSystem('main');
     await app.session.resumed(input.assessorId);
@@ -168,7 +165,7 @@ export async function signIn(app: SaApp, input: { assessorId: string; password: 
     const surveillance = await surveillanceSignIn(app, input);
     await app.signedInAs({ ...(resp.profile ?? {}), assessorId: resp.profile?.assessorId || input.assessorId },
       [...(resp.assessments ?? []).map(x => ({ ...x, system: 'main' as const })), ...surveillance.assessments], surveillance.bronzeCases);
-    return { kind: 'proceed', toast: LOGIN_SUCCESSFUL };
+    return { kind: 'proceed', toast: texts(app)('login.flow.success') };
   }
   if (resp && status === '2') return { kind: 'update' };
   // 2026-11-21: refused by the main host: a Bronze surveillance desktop assessor may be known on the surveillance host only
@@ -179,9 +176,9 @@ export async function signIn(app: SaApp, input: { assessorId: string; password: 
     app.useSystem('surveillance');
     app.saveCredentials(input.assessorId, input.password, '');
     await app.signedInAs({ ...(only.profile ?? {}), assessorId: only.profile?.assessorId || input.assessorId }, only.assessments, only.bronzeCases);
-    return { kind: 'proceed', toast: LOGIN_SUCCESSFUL };
+    return { kind: 'proceed', toast: texts(app)('login.flow.success') };
   }
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : INVALID_USER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : texts(app)('login.flow.invalidUser') };
 }
 
 type SurveillanceSignIn = { signedIn: boolean; profile?: SignInResponse['profile']; assessments: AssessmentSummary[]; bronzeCases: BronzeCase[] | null };
@@ -218,7 +215,7 @@ export async function openAssessment(app: SaApp, a: AssessmentSummary, online: b
   const input = { assessorId, password: '', zedId: a.zedId };
   const offline = async (): Promise<OpenOutcome> => {
     const d = await app.loadDetails(assessorId, a.zedId);
-    if (!d) return { kind: 'toast', message: NETWORK_UNAVAILABLE };
+    if (!d) return { kind: 'toast', message: texts(app)('login.flow.openOffline') };
     return { kind: 'open', userType: d.userType || 1, allottedParamsAvailable: hasParams(d) };
   };
   // 2026-11-14: the unit's own host (a surveillance visit on the surveillance host).
@@ -240,7 +237,5 @@ export async function openAssessment(app: SaApp, a: AssessmentSummary, online: b
     return { kind: 'open', userType: out.userType ?? 1, allottedParamsAvailable: out.allottedParamsAvailable };
   }
   if (resp && status === '2') return { kind: 'update' };
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : UNKNOWN_ANSWER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : texts(app)('login.flow.openFailed') };
 }
-
-const UNKNOWN_ANSWER = 'Unable to open the assessment, please try again.';

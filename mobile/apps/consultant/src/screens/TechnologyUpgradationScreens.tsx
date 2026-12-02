@@ -79,7 +79,7 @@ export function TechnologyUpgradationScreen() {
       try {
         setData(await app.api.financialAssistanceDetails(app.zedId));
       } catch (e) {
-        ui.showAlert(failureMessage(e));
+        ui.showAlert(failureMessage(e, t));
         ui.snackbar(t('tu.loadFailed'));
       } finally {
         ui.hideLoading();
@@ -121,7 +121,7 @@ export function TechnologyUpgradationScreen() {
       }
     } catch (e) {
       ui.hideLoading();
-      ui.showAlert(failureMessage(e));
+      ui.showAlert(failureMessage(e, t));
     }
   };
 
@@ -303,7 +303,7 @@ function TechnologyDetailsView({
         tech.AmountPaid = amount;
       } catch (e) {
         ui.hideLoading();
-        return ui.showAlert(failureMessage(e));
+        return ui.showAlert(failureMessage(e, t));
       }
     }
     if (!invoice?.isValidateClicked || !purchased?.isValidateClicked) return ui.snackbar(t('tu.details.documentsNotValidated'));
@@ -389,7 +389,7 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
       if (isPdf) zedDevice().openPdf(path, photoId);
       else zedDevice().openImage(path);
     } catch (e) {
-      ui.showAlert(failureMessage(e));
+      ui.showAlert(failureMessage(e, t));
     } finally {
       ui.hideLoading();
     }
@@ -421,11 +421,11 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
                 document.isValidateClicked = true;
                 onValidated();
               } else {
-                ui.showAlert(refusalMessage(r));
+                ui.showAlert(refusalMessage(r, t('messages.unknownError')));
               }
             } catch (e) {
               ui.hideLoading();
-              ui.showAlert(failureMessage(e));
+              ui.showAlert(failureMessage(e, t));
             }
           }}
         />

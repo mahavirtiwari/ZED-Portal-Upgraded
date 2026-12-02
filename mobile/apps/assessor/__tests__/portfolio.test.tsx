@@ -1,10 +1,12 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { Alert, Linking } from 'react-native';
-import { APP_TOKEN_HEADER, StackNavigator, UiHost } from '@zed/shared';
+import { APP_TOKEN_HEADER, AppTexts, StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
+import { BUILT_IN_TEXTS } from '../src/content/builtInTexts';
+import { textsOf } from '../src/content/texts';
 import { openAssessment, signIn } from '../src/flows/login';
 import { saveOpenMeetingOffline } from '../src/flows/submissions';
 import { bulletsOf, bulletText, initialChecks, listedProblem } from '../src/listedEvidence';
@@ -14,6 +16,9 @@ import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
 jest.setTimeout(60000);
+
+/** The standard wording of the app's texts. */
+const standardT = textsOf(new AppTexts(null, BUILT_IN_TEXTS));
 
 const unit = (over: Partial<AssessmentSummary> = {}): AssessmentSummary => ({
   zedId: ZED_ID,
@@ -363,10 +368,10 @@ describe('site tour sections', () => {
     const local = [photo('[Forge shop] a', '1'), photo('[Gate] b', '2'), photo('no section', '3')];
     const counts = tourCounts(admin, local, false);
     expect(counts).toEqual({ gate: 2, forge: 1 });
-    expect(tourShortfall(admin, counts)).toBe(
+    expect(tourShortfall(standardT, admin, counts)).toBe(
       'Site Tour: "Forge shop" needs at least 2 photos (1 captured). Please capture and sync them before the closing meeting.',
     );
-    expect(tourShortfall(admin, tourCounts(admin, [...local, photo('[Forge shop] c', '4')], false))).toBeNull();
+    expect(tourShortfall(standardT, admin, tourCounts(admin, [...local, photo('[Forge shop] c', '4')], false))).toBeNull();
     // Once this phone's tour is submitted its photos are among the uploaded ones.
     expect(tourCounts(admin, local, true)).toEqual({ gate: 1, forge: 0 });
     expect(encodeTourComment(admin, 'forge', 'x')).toBe('[Forge shop] x');

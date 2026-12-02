@@ -12,22 +12,12 @@ export const SUBMITTED = 3;
 export const YES = 'Yes';
 export const NO = 'No';
 export const PARTIAL = 'Partial';
-export const MANDATORY = 'Mandatory';
-export const DATA_ERROR = 'Missing/Invalid Data';
-export const UNKNOWN_ERROR = 'Unknown Error Occurred';
-export const PLEASE_ENTER_DETAILS = 'Please enter required details';
+// The legacy messages (Unknown Error Occurred, Missing/Invalid Data, saved locally...) are Admin texts `messages.*` (content/texts.ts).
+/** Section status values compared in the code; the screens show their Admin texts. */
 export const NOT_COMPLETED = 'Not completed';
 export const IN_PROGRESS_TEXT = 'In Progress';
 export const COMPLETED_TEXT = 'Completed';
 export const SUBMITTED_TEXT = 'Submitted';
-export const ENABLE_GPS_MESSAGE = 'Please Enable GPS/Location services';
-export const FAILED_TO_SUBMIT = 'Failed to submit data, Please try again';
-export const SAVED_LOCALLY = 'Network is not available. Data saved locally, you can submit later while syncing parameters';
-/** strings.xml network_not_available_data_saved_locally */
-export const NETWORK_SAVED_LOCALLY = 'Network not available, your data will be saved locally.';
-export const DATA_SUBMITTED = 'Data submitted successfully';
-export const OPENING_MEETING_PENDING = 'Opening meeting is pending';
-export const ATTENDANCE_ALERT = 'Please log the attendance today to proceed';
 export const BRONZE = 'Bronze';
 export const SILVER = 'Silver';
 export const GOLD = 'Gold';

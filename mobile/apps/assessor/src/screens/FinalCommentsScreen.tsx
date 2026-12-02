@@ -5,7 +5,7 @@ import { useSa } from '../app/context';
 import { isLatestEntryLogout } from '../attendance';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
-import { areAllParametersSubmitted, FAILED_TO_SUBMIT, SAVED_LOCALLY, UNKNOWN_ERROR, type SubmitAssessmentRequest } from '../models';
+import { areAllParametersSubmitted, type SubmitAssessmentRequest } from '../models';
 import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
 import { base64Uri, geoText, SubmitButton } from './MeetingScreens';
 
@@ -57,7 +57,7 @@ export function FinalCommentsScreen() {
 
   const submitData = async (): Promise<void> => {
     const offline = async () => {
-      if (await saveCloseMeeting(app, request)) leave(SAVED_LOCALLY);
+      if (await saveCloseMeeting(app, request)) leave(t('messages.savedLocally'));
       else ui.toast(t('finalComments.networkUnavailable'));
     };
     if (!(await isNetworkAvailable())) return offline();
@@ -65,7 +65,7 @@ export function FinalCommentsScreen() {
       ui.showLoading();
       const r = await submitBasicInformation(app, d.saBasicInformation);
       ui.hideLoading();
-      if (!isSuccess(r)) return ui.toast(r.errorMessage ?? UNKNOWN_ERROR);
+      if (!isSuccess(r)) return ui.toast(r.errorMessage ?? t('messages.unknownError'));
       await basicInfoSubmitted(app);
       return submitData();
     }
@@ -105,7 +105,7 @@ export function FinalCommentsScreen() {
         ui.toast(t('finalComments.submitError'));
       }
     } else {
-      ui.toast(response?.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
+      ui.toast(response?.errorMessage ? response.errorMessage : t('messages.failedToSubmit'), { long: true });
     }
   };
 

@@ -19,8 +19,8 @@ import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { queueTraining, submitTraining, trainingSubmitted } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
-import { DATA_ERROR, DATA_SUBMITTED, isTrainingValid, NETWORK_SAVED_LOCALLY, Status, type ConsultantPhoto, type ZedTrainingInfo } from '../models';
-import { REQUIRED, usePresentPhotos } from '../ui/inputs';
+import { isTrainingValid, Status, type ConsultantPhoto, type ZedTrainingInfo } from '../models';
+import { usePresentPhotos } from '../ui/inputs';
 import { C, Field, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { BulletComments, CaptureTile, ClockIcon, Footer, ShotTile, SubmitButton, useBulletComment } from './MeetingScreens';
 
@@ -68,7 +68,7 @@ export function TrainingScreen() {
     info.trainingTime = time || null;
     info.remarks = remarksText.trim() ? remarksText : null;
     setErrors(new Set(Object.entries({ topic, date, time, remarks: remarksText }).filter(([, v]) => v.trim() === '').map(([k]) => k)));
-    if (!isTrainingValid(info)) return ui.snackbar(DATA_ERROR);
+    if (!isTrainingValid(info)) return ui.snackbar(t('messages.dataError'));
 
     if (handholding) d.handholdingTraining = info;
     else d.zedTrainingInfo = info;
@@ -77,7 +77,7 @@ export function TrainingScreen() {
     if (!(await isNetworkAvailable())) {
       // New: sent by the sync queue when the connection returns (the legacy waited for the next Proceed online).
       await queueTraining(app, handholding);
-      ui.alert(t('training.savedLocallyTitle'), NETWORK_SAVED_LOCALLY, [{ text: t('common.ok'), onPress: () => nav.pop() }], false);
+      ui.alert(t('training.savedLocallyTitle'), t('messages.networkSavedLocally'), [{ text: t('common.ok'), onPress: () => nav.pop() }], false);
       return;
     }
     ui.showLoading();
@@ -86,7 +86,7 @@ export function TrainingScreen() {
     if (error) return ui.showAlert(error);
     if (response && isSuccess(response)) {
       await trainingSubmitted(app, info);
-      ui.toast(DATA_SUBMITTED);
+      ui.toast(t('messages.dataSubmitted'));
       nav.pop();
     } else if (response?.errorMessage) {
       ui.toast(response.errorMessage);
@@ -107,7 +107,7 @@ export function TrainingScreen() {
     }
   };
 
-  const err = (k: string) => (errors.has(k) ? REQUIRED : null);
+  const err = (k: string) => (errors.has(k) ? t('input.required') : null);
   const ready =
     topic.trim() !== '' && date !== '' && time !== '' && (remarks.comment.trim() !== '' || remarks.point.trim() !== '') && !!photos?.length && !!sheets?.length;
   return (

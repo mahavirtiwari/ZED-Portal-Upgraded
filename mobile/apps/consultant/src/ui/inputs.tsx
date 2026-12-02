@@ -5,9 +5,6 @@ import { icons } from '../assets/icons';
 import { useT, type T as TextsT } from '../content/texts';
 import { DialogFrame, SaButton, sa } from './kit';
 
-/** The standard "Required" (ModuleScreens, TrainingScreen; this file shows the Admin text `input.required`). */
-export const REQUIRED = 'Required';
-
 /** DropdownInputHelper: read-only field ("Select one"), a "Select" list dialog; disabled when `disabled`. */
 export function DropdownInput({
   label,
@@ -53,18 +50,20 @@ export function DropdownInput({
 
 /**
  * CommentInputFragment: "Enter Here" (multiline, required), ADD, and the close icon. Drawn outside the app's screens
- * (ui.custom): the texts come with the caller's `t`; without it, the standard wording.
+ * (ui.custom): the caller's `t`, else the started app's texts.
  */
-function CommentDialog({ t, initial, onDone }: { t?: TextsT; initial: string | null; onDone: (text: string | null) => void }) {
+function CommentDialog({ t: given, initial, onDone }: { t?: TextsT; initial: string | null; onDone: (text: string | null) => void }) {
+  const own = useT();
+  const t = given ?? own;
   const [text, setText] = useState(initial ?? '');
   const [error, setError] = useState<string | null>(null);
   return (
     <DialogFrame onClose={() => onDone(null)}>
       <View testID="comment-dialog">
-        <TextField label={t ? t('input.comment.label') : 'Enter Here'} value={text} onChange={v => (setText(v), setError(null))} error={error} multiline testID="comment-input" />
+        <TextField label={t('input.comment.label')} value={text} onChange={v => (setText(v), setError(null))} error={error} multiline testID="comment-input" />
         <SaButton
-          title={t ? t('input.comment.add') : 'Add'}
-          onPress={() => (text.trim() === '' ? setError(t ? t('input.required') : REQUIRED) : onDone(text))}
+          title={t('input.comment.add')}
+          onPress={() => (text.trim() === '' ? setError(t('input.required')) : onDone(text))}
           style={{ alignSelf: 'flex-end' }}
           testID="comment-add"
         />

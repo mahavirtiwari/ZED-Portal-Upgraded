@@ -1121,18 +1121,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.row.saveProduct": "Save product",
   // Basic Info: raw material entry: save button (Main)
   "app.assessor.basicInfo.row.saveMaterial": "Save material",
-  // Basic Info: progress, questions answered (Main)
-  "app.assessor.basicInfo.answered": "{{Answered}} of {{Total}} answered",
-  // Basic Info: progress, draft saved at (Main)
-  "app.assessor.basicInfo.draftSaved": "Draft saved {{Time}}",
-  // Basic Info: unit and value question, value label (Main)
-  "app.assessor.basicInfo.value": "Value",
-  // Basic Info: unit and value question, unit label (Main)
-  "app.assessor.basicInfo.unit": "Unit",
-  // Basic Info: bottom bar, save draft button (Main)
-  "app.assessor.basicInfo.saveDraft": "Save draft",
-  // Basic Info: bottom bar, submit button (Main)
-  "app.assessor.basicInfo.submitShort": "Submit",
   // Clear data: sheet heading (Main)
   "app.assessor.clearData.overline": "CLEAR DATA",
   // Clear data: surveillance visit badge (Main)
@@ -1203,8 +1191,416 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.portfolio.role.co": "Co Assessor",
   // My assessments: level filter: all levels (Main)
   "app.assessor.portfolio.levelAll": "All",
+  // Basic Info: progress, questions answered (Main)
+  "app.assessor.basicInfo.answered": "{{Answered}} of {{Total}} answered",
+  // Basic Info: progress, draft saved at (Main)
+  "app.assessor.basicInfo.draftSaved": "Draft saved {{Time}}",
+  // Basic Info: unit and value question, value label (Main)
+  "app.assessor.basicInfo.value": "Value",
+  // Basic Info: unit and value question, unit label (Main)
+  "app.assessor.basicInfo.unit": "Unit",
+  // Basic Info: bottom bar, save draft button (Main)
+  "app.assessor.basicInfo.saveDraft": "Save draft",
+  // Basic Info: bottom bar, submit button (Main)
+  "app.assessor.basicInfo.submitShort": "Submit",
   // Sync Assessment: row: basic info (Main)
   "app.assessor.sync.row.basicInfo": "Basic Info",
+  // Attendance: title (Main)
+  "app.assessor.attendance.title": "Attendance",
+  // Attendance: punch-in left open on an earlier day: strip title (Main)
+  "app.assessor.attendance.earlierDay.title": "Punch-in from an earlier day",
+  // Attendance: punch-in left open on an earlier day: strip text (Main)
+  "app.assessor.attendance.earlierDay.text": "Punch out, then punch in for today.",
+  // Attendance: assessment day: strip title (Main)
+  "app.assessor.attendance.unlocked.title": "Today is an Assessment day",
+  // Attendance: assessment day: strip text (Main)
+  "app.assessor.attendance.unlocked.text": "Attendance actions are unlocked.",
+  // Attendance: selfie card: section label (Main)
+  "app.assessor.attendance.selfie.label": "Assessor selfie",
+  // Attendance: selfie card: captured chip with the time (Main)
+  "app.assessor.attendance.selfie.capturedAt": "Selfie captured · {{Time}}",
+  // Attendance: selfie card: captured chip (no time) (Main)
+  "app.assessor.attendance.selfie.captured": "Selfie captured",
+  // Attendance: today card: section label (Main)
+  "app.assessor.attendance.today": "Today - {{Date}}",
+  // Attendance: today card: punch-in tile title (Main)
+  "app.assessor.attendance.punchIn": "Punch-in",
+  // Attendance: today card: punch-in tile hint (Main)
+  "app.assessor.attendance.punchInTap": "Tap to punch in",
+  // Attendance: today card: punch-out tile title (Main)
+  "app.assessor.attendance.punchOut": "Punch-out",
+  // Attendance: today card: punch-out tile hint (Main)
+  "app.assessor.attendance.punchOutTap": "Tap to punch out",
+  // Attendance: today card: punch-out tile lock note (not punched in) (Main)
+  "app.assessor.attendance.punchOutLocked": "Locked",
+  // Attendance: today card: punch pairs section label (Main)
+  "app.assessor.attendance.pairs": "Today's punch pairs · {{Count}}",
+  // Attendance: today card: punch pair still open (Main)
+  "app.assessor.attendance.pairOngoing": "Ongoing",
+  // Attendance: today card: working hours (Main)
+  "app.assessor.attendance.workingHours": "Working hours: {{Hours}}",
+  // Attendance: attendance log: section label (Main)
+  "app.assessor.attendance.log.title": "Assessment attendance log",
+  // Attendance: attendance log: day / date column head (Main)
+  "app.assessor.attendance.log.head.day": "DAY / DATE",
+  // Attendance: attendance log: in column head (Main)
+  "app.assessor.attendance.log.head.in": "IN",
+  // Attendance: attendance log: out column head (Main)
+  "app.assessor.attendance.log.head.out": "OUT",
+  // Attendance: attendance log: hours column head (Main)
+  "app.assessor.attendance.log.head.hours": "HRS",
+  // Attendance: attendance log: status column head (Main)
+  "app.assessor.attendance.log.head.status": "STATUS",
+  // Attendance: attendance log: day number (Main)
+  "app.assessor.attendance.log.day": "Day {{Number}}",
+  // Attendance: attendance log: status chip (today) (Main)
+  "app.assessor.attendance.log.statusToday": "Today",
+  // Attendance: attendance log: status chip (earlier day) (Main)
+  "app.assessor.attendance.log.statusPresent": "Present",
+  // Attendance: total days attended label (Main)
+  "app.assessor.attendance.daysAttended": "Total days attended",
+  // Attendance: pending entries: strip title (Main)
+  "app.assessor.attendance.pending.title": "Pending attendance",
+  // Attendance: pending entries: strip text (Main)
+  "app.assessor.attendance.pending.text": "Some entries are not yet sent to the server.",
+  // Attendance: pending entries: sync button (Main)
+  "app.assessor.attendance.pending.sync": "Sync Pending Data",
+  // Attendance: footnote (Main)
+  "app.assessor.attendance.footnote": "Attendance is geo-tagged and time-stamped; it syncs with the case record when you run Sync Assessment.",
+  // Attendance: alert title (send result, no network) (Main)
+  "app.assessor.attendance.alertTitle": "Alert",
+  // Attendance: punch not sent, unknown error (alert) (Main)
+  "app.assessor.attendance.unknownError": "Unknown Error Occurred",
+  // Attendance: punch sent (alert) (Main)
+  "app.assessor.attendance.submitted": "Data submitted successfully",
+  // Attendance: no network, punch saved on the phone (alert) (Main)
+  "app.assessor.attendance.offline": "Network unavailable, your data will be saved locally.",
+  // Attendance: pending entries sent (toast) (Main)
+  "app.assessor.attendance.synced": "Data submitted",
+  // Attendance log: sheet heading (Main)
+  "app.assessor.attendance.dayLog.overline": "ATTENDANCE LOG",
+  // Attendance log: title (day number and date) (Main)
+  "app.assessor.attendance.dayLog.title": "Day {{Number}} · {{Date}}",
+  // Attendance log: pairs recorded (one) (Main)
+  "app.assessor.attendance.dayLog.pairs.one": "{{Count}} punch pair recorded",
+  // Attendance log: pairs recorded (more than one) (Main)
+  "app.assessor.attendance.dayLog.pairs.other": "{{Count}} punch pairs recorded",
+  // Attendance log: pairs recorded with open ones (one pair) (Main)
+  "app.assessor.attendance.dayLog.pairsOngoing.one": "{{Count}} punch pair recorded · {{Ongoing}} ongoing",
+  // Attendance log: pairs recorded with open ones (more than one pair) (Main)
+  "app.assessor.attendance.dayLog.pairsOngoing.other": "{{Count}} punch pairs recorded · {{Ongoing}} ongoing",
+  // Attendance log: punch pair card title (Main)
+  "app.assessor.attendance.dayLog.pairTitle": "Punch pair {{Number}}",
+  // Attendance log: punch pair still open (chip and hours) (Main)
+  "app.assessor.attendance.dayLog.ongoing": "Ongoing",
+  // Attendance log: punch pair closed chip (Main)
+  "app.assessor.attendance.dayLog.closed": "Closed",
+  // Attendance log: punch in time (Main)
+  "app.assessor.attendance.dayLog.in": "In {{Time}}",
+  // Attendance log: punch out time (Main)
+  "app.assessor.attendance.dayLog.out": "Out {{Time}}",
+  // Attendance log: total for the day label (Main)
+  "app.assessor.attendance.dayLog.dayTotal": "Total for the day",
+  // Attendance log: total for the day with an open pair (Main)
+  "app.assessor.attendance.dayLog.dayTotalOngoing": "{{Hours}} + ongoing",
+  // Punch in/out: pop-up heading (Main)
+  "app.assessor.punch.overline": "ATTENDANCE",
+  // Punch in/out: punch in title (Main)
+  "app.assessor.punch.in.title": "Punch in",
+  // Punch in/out: punch in hint (Main)
+  "app.assessor.punch.in.hint": "Capture your selfie &amp; confirm to start the day.",
+  // Punch in/out: punch in submit button (Main)
+  "app.assessor.punch.in.submit": "Punch in &amp; submit",
+  // Punch in/out: punch out title (Main)
+  "app.assessor.punch.out.title": "Punch out",
+  // Punch in/out: punch out hint (Main)
+  "app.assessor.punch.out.hint": "Capture your selfie &amp; confirm to close the day.",
+  // Punch in/out: punch out submit button (Main)
+  "app.assessor.punch.out.submit": "Punch out &amp; submit",
+  // Punch in/out: location found (Main)
+  "app.assessor.punch.autoDetected": "{{Location}} · auto-detected",
+  // Punch in/out: finding the location (Main)
+  "app.assessor.punch.findingLocation": "Finding your location...",
+  // Punch in/out: location not found yet (Main)
+  "app.assessor.punch.locationWithSelfie": "Location is captured with the selfie",
+  // Punch in/out: selfie box: selfie captured (Main)
+  "app.assessor.punch.selfie.captured": "Selfie captured",
+  // Punch in/out: selfie box: selfie required (Main)
+  "app.assessor.punch.selfie.required": "Selfie required",
+  // Punch in/out: selfie box: geo-tag note (Main)
+  "app.assessor.punch.selfie.geoTagged": "Geo-tagged",
+  // Punch in/out: selfie box: capture button (Main)
+  "app.assessor.punch.selfie.capture": "Capture",
+  // Punch in/out: selfie box: retake button (Main)
+  "app.assessor.punch.selfie.retake": "Retake",
+  // Punch in/out: no selfie (toast) (Main)
+  "app.assessor.punch.needSelfie": "Please capture selfie",
+  // Punch in/out: punch in again without a punch out (toast) (Main)
+  "app.assessor.punch.notPunchedOut": "You haven't punched out since last punch in",
+  // Punch in/out: punch out again without a punch in (toast) (Main)
+  "app.assessor.punch.notPunchedIn": "You haven't punched in since last punch out",
+  // Case: unit profile missing (toast) (Main)
+  "app.assessor.case.profileMissing": "MSME Profile Missing",
+  // Case: assessment progress label (Main)
+  "app.assessor.case.progressLabel": "ASSESSMENT PROGRESS",
+  // Case: requirements assessed and parameters (Main)
+  "app.assessor.case.progressCount": "{{Done}} of {{Total}} requirements assessed · {{Parameters}} parameters",
+  // Case: schedule and scope section label (Main)
+  "app.assessor.case.scheduleLabel": "Schedule &amp; scope",
+  // Case: schedule: scheduled dates label (Main)
+  "app.assessor.case.info.scheduled": "Scheduled",
+  // Case: schedule: assessment type label (Main)
+  "app.assessor.case.info.type": "Assessment type",
+  // Case: schedule: assessment type (level, parameters, requirements) (Main)
+  "app.assessor.case.info.typeValue": "{{Level}} · {{Parameters}} parameters · {{Requirements}} requirements",
+  // Case: schedule: sector label (Main)
+  "app.assessor.case.info.sector": "Sector (NIC 2 digit)",
+  // Case: schedule: OSA / DA score label (Main)
+  "app.assessor.case.info.score": "OSA / DA score",
+  // Case: schedule: address label (opens the map) (Main)
+  "app.assessor.case.info.address": "Address · tap to view on map",
+  // Case: unit SPOC section label (Main)
+  "app.assessor.case.spocLabel": "Unit SPOC",
+  // Case: parameters re-allocated away: note title (Main)
+  "app.assessor.case.reallocated.title": "Parameters re-allocated by the Lead Assessor",
+  // Case: parameters re-allocated away: note (one parameter) (Main)
+  "app.assessor.case.reallocated.text.one": "{{Parameters}} moved to another assessor; the answers on this phone for it were removed.",
+  // Case: parameters re-allocated away: note (several parameters) (Main)
+  "app.assessor.case.reallocated.text.other": "{{Parameters}} moved to another assessor; the answers on this phone for them were removed.",
+  // Case: workspace: section label (Main)
+  "app.assessor.workspace.label": "Workspace",
+  // Case: workspace: completed chip (Main)
+  "app.assessor.workspace.badge.completed": "Completed",
+  // Case: workspace: in progress chip (Main)
+  "app.assessor.workspace.badge.inProgress": "In progress",
+  // Case: workspace: parameter allocation row (Main)
+  "app.assessor.workspace.allocation.title": "Parameter Allocation",
+  // Case: workspace: parameter allocation row: subtitle (lead, can re-allocate) (Main)
+  "app.assessor.workspace.allocation.reallocate": "Tap to re-allocate before the Opening Meeting",
+  // Case: workspace: parameter allocation row: subtitle (lead) (Main)
+  "app.assessor.workspace.allocation.lead": "Assign clauses to team",
+  // Case: workspace: parameter allocation row: subtitle (co-assessor) (Main)
+  "app.assessor.workspace.allocation.co": "Parameters allotted to you",
+  // Case: workspace: parameter allocation row: lock note (opening meeting done) (Main)
+  "app.assessor.workspace.allocation.lockedMeetingDone": "Locked · opening meeting done",
+  // Case: workspace: attendance row (Main)
+  "app.assessor.workspace.attendance.title": "Attendance",
+  // Case: workspace: attendance row: subtitle (Main)
+  "app.assessor.workspace.attendance.subtitle": "Punch-in / out · Selfie",
+  // Case: workspace: attendance row: punched in today chip (Main)
+  "app.assessor.workspace.attendance.punchedIn": "Punched in today",
+  // Case: workspace: site photos row (Main)
+  "app.assessor.workspace.sitePhotos.title": "Site Photos",
+  // Case: workspace: site photos row: subtitle (Main)
+  "app.assessor.workspace.sitePhotos.subtitle": "Up to 2 exterior photos",
+  // Case: workspace: opening meeting row (Main)
+  "app.assessor.workspace.openingMeeting.title": "Opening Meeting",
+  // Case: workspace: opening meeting row: subtitle (Main)
+  "app.assessor.workspace.openingMeeting.subtitle": "Participants · remarks · photo",
+  // Case: workspace: site tour row (Main)
+  "app.assessor.workspace.siteTour.title": "Site Tour",
+  // Case: workspace: site tour row: subtitle (Main)
+  "app.assessor.workspace.siteTour.subtitle": "Up to 30 walkthrough photos",
+  // Case: workspace: basic info row (Main)
+  "app.assessor.workspace.basicInfo.title": "Basic Info",
+  // Case: workspace: basic info row: subtitle (Main)
+  "app.assessor.workspace.basicInfo.subtitle": "Auditee details &amp; scope",
+  // Case: workspace: assessment checklist row (Main)
+  "app.assessor.workspace.checklist.title": "Assessment Checklist",
+  // Case: workspace: assessment checklist row: subtitle (Main)
+  "app.assessor.workspace.checklist.subtitle": "Yes / Partial / No conformance per requirement",
+  // Case: workspace: closing meeting row (Main)
+  "app.assessor.workspace.closingMeeting.title": "Closing Meeting",
+  // Case: workspace: closing meeting row: subtitle (Main)
+  "app.assessor.workspace.closingMeeting.subtitle": "Findings · acknowledgement",
+  // Case: workspace: sync assessment row (Main)
+  "app.assessor.workspace.sync.title": "Sync Assessment",
+  // Case: workspace: sync assessment row: subtitle (Main)
+  "app.assessor.workspace.sync.subtitle": "Upload offline data",
+  // Case: workspace: final submit button (co-assessor) (Main)
+  "app.assessor.workspace.finalSubmit": "Final Submit",
+  // Case: workspace: lock note (opening meeting not done) (Main)
+  "app.assessor.workspace.lock.openingMeeting": "Locked · finish Opening Meeting",
+  // Case: workspace: lock note (lead, parameters not allocated) (Main)
+  "app.assessor.workspace.lock.allocateFirst": "Locked · allocate parameters first",
+  // Case: workspace: lock note (co-assessor, allocation pending) (Main)
+  "app.assessor.workspace.lock.waitingForLead": "Waiting for the Lead Assessor's allocation",
+  // Case: workspace: lock note (site photos not done) (Main)
+  "app.assessor.workspace.lock.sitePhotos": "Locked · finish Site Photos",
+  // Case: workspace: lock note (parameters not complete) (Main)
+  "app.assessor.workspace.lock.completeParameters": "Locked · complete all parameters",
+  // Case: workspace: before the SA date (alert) (Main)
+  "app.assessor.workspace.notSaDate": "You can only start the Assessment on allotted SA Date",
+  // Case: workspace: no parameters to allocate (alert) (Main)
+  "app.assessor.workspace.noParameters": "No parameters to allocate",
+  // Case: workspace: attendance not logged today (message) (Main)
+  "app.assessor.workspace.attendanceNeeded": "Please log the attendance today to proceed",
+  // Case: workspace: already punched out (message) (Main)
+  "app.assessor.workspace.punchedOut": "You've already punched out for the day",
+  // Case: workspace: parameters already allocated (toast) (Main)
+  "app.assessor.workspace.allocated": "Parameters are allocated. Continue with the steps below.",
+  // Case: workspace: site tour before the opening meeting (toast) (Main)
+  "app.assessor.workspace.openMeetingForTour": "Please open the meeting to start site tour",
+  // Case: workspace: opening meeting without site photos (toast) (Main)
+  "app.assessor.workspace.sitePhotosNeeded": "Please capture 2 site exterior photos",
+  // Case: workspace: checklist before the opening meeting (toast) (Main)
+  "app.assessor.workspace.openMeetingForAssessment": "Please open the meeting to start assessment",
+  // Case: workspace: closing meeting with parameters open (alert) (Main)
+  "app.assessor.workspace.completeToClose": "Please complete all the parameters to close the meeting",
+  // Case: workspace: closing meeting without basic info (alert) (Main)
+  "app.assessor.workspace.basicInfoToClose": "Please capture Basic Info to close the meeting",
+  // Case: workspace: final submit with parameters open (alert) (Main)
+  "app.assessor.workspace.completeToFinal": "Please complete all the parameters to proceed to final submission",
+  // Site tour: closing meeting stopped, a section short of its photo (minimum 1) (Main)
+  "app.assessor.siteTour.shortfall.one": "Site Tour: \"{{Section}}\" needs at least {{Min}} photo ({{Captured}} captured). Please capture and sync them before the closing meeting.",
+  // Site tour: closing meeting stopped, a section short of its photos (Main)
+  "app.assessor.siteTour.shortfall.other": "Site Tour: \"{{Section}}\" needs at least {{Min}} photos ({{Captured}} captured). Please capture and sync them before the closing meeting.",
+  // Case: unit on the map: no address (toast) (Main)
+  "app.assessor.map.invalidAddress": "Invalid Address",
+  // Case: unit on the map: map could not open (alert) (Main)
+  "app.assessor.map.failed": "Failed to load given Address",
+  // Parameter Allocation: pending or submitted page: title (Main)
+  "app.assessor.alert.title": "Parameter Allocation",
+  // Parameter Allocation: pending or submitted page: allocation pending (co-assessor) (Main)
+  "app.assessor.alert.pending": "Allocation from Lead Assessor pending.\n\nPlease try again after sometime.",
+  // Parameter Allocation: pending or submitted page: allocation submitted (Main)
+  "app.assessor.alert.submitted": "Allocation Submitted",
+  // Parameter Allocation: pending or submitted page: exit button (Main)
+  "app.assessor.alert.exit": "Exit",
+  // Parameter Allocation: title (Main)
+  "app.assessor.allocation.title": "Parameter Allocation",
+  // Parameter Allocation: introduction (Main)
+  "app.assessor.allocation.intro": "Assign each clause to a team member.\nLead Assessor reviews all sections.",
+  // Parameter Allocation: allocation details section label (Main)
+  "app.assessor.allocation.detailsLabel": "Allocation details",
+  // Parameter Allocation: role (lead assessor) (Main)
+  "app.assessor.allocation.role.lead": "Lead Assessor",
+  // Parameter Allocation: role (co-assessor) (Main)
+  "app.assessor.allocation.role.co": "Co Assessor",
+  // Parameter Allocation: parameters section label (Main)
+  "app.assessor.allocation.parametersLabel": "Parameters",
+  // Parameter Allocation: parameter exempted chip (Main)
+  "app.assessor.allocation.exempted": "Exempted",
+  // Parameter Allocation: assessor box placeholder (Main)
+  "app.assessor.allocation.selectAssessor": "Select assessor",
+  // Parameter Allocation: save allocation button (Main)
+  "app.assessor.allocation.save": "Save allocation",
+  // Parameter Allocation: all allocated note (Main)
+  "app.assessor.allocation.hint.done": "{{Allocated}} of {{Total}} sections allocated.",
+  // Parameter Allocation: not all allocated note (Main)
+  "app.assessor.allocation.hint.pending": "Co-assessors cannot log in until parameters are allocated.",
+  // Parameter Allocation: parameters missing (toast) (Main)
+  "app.assessor.allocation.inputMissing": "Input Parameters missing",
+  // Parameter Allocation: parameters not assigned (alert) (Main)
+  "app.assessor.allocation.assignAll": "Please assign all the parameters to proceed",
+  // Parameter Allocation: no network (toast) (Main)
+  "app.assessor.allocation.noNetwork": "Network not available",
+  // Parameter Allocation: saving (loading) (Main)
+  "app.assessor.allocation.pleaseWait": "Please Wait...",
+  // Parameter Allocation: re-allocated (toast) (Main)
+  "app.assessor.allocation.reallocated": "Parameters re-allocated",
+  // Parameter Allocation: allocation submitted (toast) (Main)
+  "app.assessor.allocation.submitted": "Allocation Submitted successfully",
+  // Parameter Allocation: not saved (toast) (Main)
+  "app.assessor.allocation.failedToSubmit": "Failed to submit data, Please try again",
+  // Parameter Allocation: re-allocate confirmation title (Main)
+  "app.assessor.allocation.reallocateConfirm.title": "Re-allocate parameters?",
+  // Parameter Allocation: re-allocate confirmation (Main)
+  "app.assessor.allocation.reallocateConfirm.text": "Co-assessors get the new allocation when they next open the assessment online.",
+  // Parameter Allocation: re-allocate confirmation: re-allocate button (Main)
+  "app.assessor.allocation.reallocateConfirm.button": "Re-allocate",
+  // Parameter Allocation: review before submission confirmation (Main)
+  "app.assessor.allocation.reviewConfirm.text": "Please review the allocated data before submission.",
+  // Parameter Allocation: review before submission: review button (Main)
+  "app.assessor.allocation.reviewConfirm.review": "Review",
+  // Parameter Allocation: select assessor sheet: title (Main)
+  "app.assessor.allocation.sheet.title": "Select assessor",
+  // Parameter Allocation: select assessor sheet: clear selection button (Main)
+  "app.assessor.allocation.sheet.clear": "Clear selection",
+  // Clear data: section: parameter allocation (Main)
+  "app.assessor.clearData.section.allocation": "Parameter Allocation",
+  // Clear data: section: parameter allocation (note) (Main)
+  "app.assessor.clearData.section.allocationNote": "With the checklist answers. The allocation stays on the server and comes back when you open the assessment online; to change it, re-allocate before the Opening Meeting.",
+  // Clear data: section: attendance (Main)
+  "app.assessor.clearData.section.attendance": "Attendance",
+  // Clear data: section: opening meeting (Main)
+  "app.assessor.clearData.section.openingMeeting": "Opening Meeting",
+  // Clear data: section: site tour photographs (Main)
+  "app.assessor.clearData.section.siteTour": "Site tour photographs",
+  // Clear data: section: selfie on site (Main)
+  "app.assessor.clearData.section.selfie": "Selfie on site",
+  // Clear data: section: basic info (Main)
+  "app.assessor.clearData.section.basicInfo": "Basic Info",
+  // Clear data: section: a parameter's checklist (Main)
+  "app.assessor.clearData.section.checklist": "Checklist · {{Parameter}}",
+  // Clear data: section: parameter without a name (Main)
+  "app.assessor.clearData.section.parameterFallback": "Parameter {{Number}}",
+  // Clear data: section: parameter already submitted (note) (Main)
+  "app.assessor.clearData.section.submittedNote": "Submitted: only the photos kept on the phone are removed.",
+  // Clear data: section: closing meeting (lead assessor) (Main)
+  "app.assessor.clearData.section.closingMeeting": "Closing Meeting",
+  // Clear data: section: final comments (co-assessor) (Main)
+  "app.assessor.clearData.section.finalComments": "Final Comments",
+  // Clear data: section: other added evidence (Main)
+  "app.assessor.clearData.section.addedEvidence": "Other added evidence",
+  // Clear data: section: other photos (Main)
+  "app.assessor.clearData.section.otherPhotos": "Other photos",
+  // Clear data: section: other photos (note) (Main)
+  "app.assessor.clearData.section.otherPhotosNote": "Taken for this assessment but not kept in any step.",
+  // Clear data: what a section holds: one photo (Main)
+  "app.assessor.clearData.section.count.photo.one": "{{Count}} photo",
+  // Clear data: what a section holds: several photos (Main)
+  "app.assessor.clearData.section.count.photo.other": "{{Count}} photos",
+  // Clear data: what a section holds: one selfie (Main)
+  "app.assessor.clearData.section.count.selfie.one": "{{Count}} selfie",
+  // Clear data: what a section holds: several selfies (Main)
+  "app.assessor.clearData.section.count.selfie.other": "{{Count}} selfies",
+  // Clear data: what a section holds: one record (Main)
+  "app.assessor.clearData.section.count.record.one": "{{Count}} record",
+  // Clear data: what a section holds: several records (Main)
+  "app.assessor.clearData.section.count.record.other": "{{Count}} records",
+  // Clear data: what a section holds: one parameter (Main)
+  "app.assessor.clearData.section.count.parameter.one": "{{Count}} parameter",
+  // Clear data: what a section holds: several parameters (Main)
+  "app.assessor.clearData.section.count.parameter.other": "{{Count}} parameters",
+  // Clear data: what a section holds: one day (Main)
+  "app.assessor.clearData.section.count.day.one": "{{Count}} day",
+  // Clear data: what a section holds: several days (Main)
+  "app.assessor.clearData.section.count.day.other": "{{Count}} days",
+  // Clear data: what a section holds: one answer (Main)
+  "app.assessor.clearData.section.count.answer.one": "{{Count}} answer",
+  // Clear data: what a section holds: several answers (Main)
+  "app.assessor.clearData.section.count.answer.other": "{{Count}} answers",
+  // App messages: unknown error (toast) (Main)
+  "app.assessor.messages.unknownError": "Unknown Error Occurred",
+  // App messages: data not submitted (toast) (Main)
+  "app.assessor.messages.failedToSubmit": "Failed to submit data, Please try again",
+  // App messages: saved on the phone, no network (alert) (Main)
+  "app.assessor.messages.savedLocally": "Network is not available. Data saved locally, you can submit later while syncing parameters",
+  // App messages: location services off (alert) (Main)
+  "app.assessor.messages.enableGps": "Please Enable GPS/Location services",
+  // Login: signed in (toast) (Main)
+  "app.assessor.login.flow.success": "Login Successful.",
+  // Login: wrong ID or password (toast) (Main)
+  "app.assessor.login.flow.invalidUser": "Invalid Username or Password",
+  // Login: offline and no sign-in kept on the phone (toast) (Main)
+  "app.assessor.login.flow.networkUnavailable": "Network Unavailable",
+  // Login: another assessment in progress (alert) (Main)
+  "app.assessor.login.flow.inProgress": "There is an assessment already in progress for the assessor Id {{AssessorId}}. Please complete that before starting a new one.",
+  // Login: newer app version in the Play Store (alert) (Main)
+  "app.assessor.login.flow.updateApp": "There is an Updated version of ZED SA App available in Play store, Please update from Google Play store.",
+  // Assessments: open: offline and not on the phone (toast) (Main)
+  "app.assessor.login.flow.openOffline": "Network Unavailable",
+  // Assessments: open: the assessment could not be opened (toast) (Main)
+  "app.assessor.login.flow.openFailed": "Unable to open the assessment, please try again.",
+  // Basic Info: submit: a product's photos missing (toast) (Main)
+  "app.assessor.flow.basicInfo.productPhotosMissing": "{{Product}} product photos missing, please capture again",
+  // Basic Info: submit: photos of the entries missing (toast) (Main)
+  "app.assessor.flow.basicInfo.entryPhotosMissing": "Photos of the entries missing, please capture again",
+  // Scheme visits: Sync: photo no longer on the phone (Main)
+  "app.assessor.schemes.sync.photoGone": "The photo is no longer on the phone. Please take it again.",
+  // Scheme visits: Answers: claimed amount (Main)
+  "app.assessor.schemes.answers.claimValue": "Rs. {{Amount}}",
   // Voice typing: mic button (spoken label) (Main)
   "app.assessor.voice.button": "Speak to type (hold for Hindi)",
   // Voice typing: listening prompt (Main)

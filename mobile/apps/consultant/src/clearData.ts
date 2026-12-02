@@ -9,6 +9,7 @@
  * them removes (planClear); SaApp.clearSections carries the plan out on the stores, so the other sections stay as they are.
  */
 import { PHOTO_TO_SUBMIT, zedDevice, type PhotoData, type PhotoStore, type SyncJob, type SyncQueue } from '@zed/shared';
+import type { T } from './content/texts';
 import { PREFS, type AssessorStore, type Prefs } from './db/stores';
 import {
   COMPLETED,
@@ -81,18 +82,27 @@ export const OWNER_VIDEO = 'owner-video';
 export const ADDED_EVIDENCE = 'added-evidence';
 export const OTHER_PHOTOS = 'other-photos';
 
-/** The milestone deliverables kept in the case's JSON, by section (as the milestone page names them). */
+/** The milestone deliverables kept in the case's JSON, by section (titled as the milestone page: its Admin texts). */
 const MODULES = [
-  [DIAGNOSTIC_STUDY, 'baselineDiagnosticStudyData', 'Baseline Diagnostic Study', 'clipboard'],
-  [ACTION_PLAN, 'handholdingActionPlanData', 'Handholding Action Plan', 'flag'],
-  [TECHNOLOGY_INTERVENTION, 'suggestionForTechnologyIntervention', 'Suggestion for Technology Intervention', 'settings'],
-  [PROGRESS_REVIEW, 'progressReview', 'Progress Review', 'clipboard'],
+  [DIAGNOSTIC_STUDY, 'baselineDiagnosticStudyData', 'milestone.section.diagnosticStudy', 'clipboard'],
+  [ACTION_PLAN, 'handholdingActionPlanData', 'milestone.section.handholdingActionPlan', 'flag'],
+  [TECHNOLOGY_INTERVENTION, 'suggestionForTechnologyIntervention', 'milestone.section.technologyIntervention', 'settings'],
+  [PROGRESS_REVIEW, 'progressReview', 'milestone.section.progressReview1', 'clipboard'],
 ] as const;
 
 const TRAININGS = [
-  [TRAINING_ON_ZED, 'zedTrainingInfo', 'Training on ZED', false],
-  [TRAINING_ON_HANDHOLDING, 'handholdingTraining', 'Training on Handholding Implementation Plan', true],
+  [TRAINING_ON_ZED, 'zedTrainingInfo', 'milestone.section.trainingOnZed', false],
+  [TRAINING_ON_HANDHOLDING, 'handholdingTraining', 'milestone.section.trainingOnHandholding', true],
 ] as const;
+
+/** The counted items of a section's detail (Admin texts, one and several). */
+const PARAMETERS: [string, string] = ['clearData.section.count.parameter.one', 'clearData.section.count.parameter.other'];
+const DAYS: [string, string] = ['clearData.section.count.day.one', 'clearData.section.count.day.other'];
+const RECORDS: [string, string] = ['clearData.section.count.record.one', 'clearData.section.count.record.other'];
+const PHOTOS: [string, string] = ['clearData.section.count.photo.one', 'clearData.section.count.photo.other'];
+const SELFIES: [string, string] = ['clearData.section.count.selfie.one', 'clearData.section.count.selfie.other'];
+const VIDEOS: [string, string] = ['clearData.section.count.video.one', 'clearData.section.count.video.other'];
+const NONE: [string, string] = ['', ''];
 
 /** Set on a row whose allocation was cleared: the next download takes the server's parameters and keeps the rest. */
 type Reloadable = AssessmentDetails & { reloadAllocation?: boolean };
@@ -190,7 +200,8 @@ export function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "1 photo", "8 photos" (the keys of one and several). */
+const count = (t: T, n: number, [one, many]: [string, string]) => t(n === 1 ? one : many, { Count: n });
 
 /** Removes photos from the photo table and their files. */
 export async function removePhotos(store: PhotoStore, photos: PhotoRef[]): Promise<void> {
@@ -211,11 +222,12 @@ export async function removePhotos(store: PhotoStore, photos: PhotoRef[]): Promi
 // ------------------------------------------------------------------ sections
 
 const sent = (s: { status?: Status | null } | null | undefined) => s?.status === Status.SUBMITTED;
-const moduleTitle = (d: AssessmentDetails, id: string, title: string) => (id === PROGRESS_REVIEW ? (isThirdMilestone(d) ? 'Progress Review 2' : 'Progress Review 1') : title);
+const moduleTitle = (t: T, d: AssessmentDetails, id: string, title: string) =>
+  t(id === PROGRESS_REVIEW ? (isThirdMilestone(d) ? 'milestone.section.progressReview2' : 'milestone.section.progressReview1') : title);
 const trainingJob = (handholding: boolean) => (j: SyncJob) => j.kind === 'training' && (j.payload.handholding === true) === handholding;
 
-/** The sections the phone holds data for, in the order of the milestone page. */
-export function caseSections(c: CaseData): ClearSection[] {
+/** The sections the phone holds data for, in the order of the milestone page (`t`: the app's texts). */
+export function caseSections(c: CaseData, t: T): ClearSection[] {
   const d = c.details;
   if (!d) return [];
   const stored = new Map(c.stored.map(p => [p.photoId, p]));
@@ -229,7 +241,7 @@ export function caseSections(c: CaseData): ClearSection[] {
     label: [string, string],
     unsent: boolean,
     note?: string,
-    photoLabel: [string, string] = ['photo', 'photos'],
+    photoLabel: [string, string] = PHOTOS,
   ) => {
     let photos = 0;
     let bytes = 0;
@@ -240,7 +252,7 @@ export function caseSections(c: CaseData): ClearSection[] {
       bytes += base64Bytes(r.photo) || base64Bytes(s?.photo);
     }
     if (records === 0 && photos === 0) return;
-    const parts = [records ? count(records, label[0], label[1]) : null, photos ? count(photos, photoLabel[0], photoLabel[1]) : null, bytes ? formatBytes(bytes) : null];
+    const parts = [records ? count(t, records, label) : null, photos ? count(t, photos, photoLabel) : null, bytes ? formatBytes(bytes) : null];
     out.push({ id, title, icon, detail: parts.filter(Boolean).join(' · '), unsent, note, photos, bytes });
   };
   const jobOf = (test: (j: SyncJob) => boolean) => c.jobs.some(test);
@@ -248,61 +260,61 @@ export function caseSections(c: CaseData): ClearSection[] {
 
   add(
     ALLOCATION,
-    'Parameter Allocation',
+    t('milestone.section.parameterAllocation'),
     'edit',
     photosIn(params),
     params.length || (d.inputParameters ?? []).length,
-    ['parameter', 'parameters'],
+    PARAMETERS,
     false,
-    'Downloaded again when you open the case online.',
+    t('clearData.section.note.allocation'),
   );
   const attendance = (d.attendanceData?.attendanceList ?? []).filter(Boolean);
   add(
     ATTENDANCE,
-    'Attendance',
+    t('milestone.section.attendance'),
     'calendar',
     photosIn(attendance),
     new Set(attendance.map(a => String(a.time ?? '').slice(0, 10))).size,
-    ['day', 'days'],
+    DAYS,
     attendance.some(a => !a.isSubmitted) || jobOf(j => j.kind === 'attendance'),
     undefined,
-    ['selfie', 'selfies'],
+    SELFIES,
   );
   add(
     OPEN_MEETING,
-    'Opening Meeting & site photos',
+    t('clearData.section.openMeeting'),
     'users',
     photosIn(c.openMeeting, c.meetingDraft),
     (c.openMeeting ? 1 : 0) + (c.meetingDraft ? 1 : 0) + (d.openMeetingParticipants?.length ? 1 : 0),
-    ['record', 'records'],
+    RECORDS,
     !!c.openMeeting || !!c.meetingDraft || jobOf(j => j.kind === 'openMeeting'),
   );
-  add(SITE_TOUR, 'Site tour photographs', 'image', photosIn(c.siteTour), 0, ['', ''], c.siteTour.length > 0 && !d.isSiteTourSubmitted, siteTourNote(d));
-  if (c.selfie) add(SELFIE, 'Selfie on site', 'camera', photosIn(c.selfie), c.selfie.selfieImage?.photo ? 0 : 1, ['record', 'records'], true, undefined, ['selfie', 'selfies']);
+  add(SITE_TOUR, t('clearData.section.siteTour'), 'image', photosIn(c.siteTour), 0, NONE, c.siteTour.length > 0 && !d.isSiteTourSubmitted, siteTourNote(t, d));
+  if (c.selfie) add(SELFIE, t('clearData.section.selfie'), 'camera', photosIn(c.selfie), c.selfie.selfieImage?.photo ? 0 : 1, RECORDS, true, undefined, SELFIES);
   // 2026-12-01 (the user: "It is not being cleared"): a sent section's answers stay on the phone as the server has them, so once
   // its photos are cleared nothing is left to clear: it is listed only while the phone holds photos of it.
   const training = ([id, key, title, handholding]: (typeof TRAININGS)[number]) => {
     const info = d[key] as ZedTrainingInfo | null | undefined;
     if (!info) return;
-    add(id, title, 'users', photosIn(info), sent(info) ? 0 : 1, ['record', 'records'], !sent(info) || jobOf(trainingJob(handholding)), sent(info) ? 'Sent: only the photos kept on the phone are removed.' : undefined);
+    add(id, t(title), 'users', photosIn(info), sent(info) ? 0 : 1, RECORDS, !sent(info) || jobOf(trainingJob(handholding)), sent(info) ? t('clearData.section.note.sentPhotosOnly') : undefined);
   };
   const module = ([id, key, title, icon]: (typeof MODULES)[number]) => {
     const data = d[key] as BaseParametersData | null | undefined;
     if (!data) return;
     add(
       id,
-      moduleTitle(d, id, title),
+      moduleTitle(t, d, id, title),
       icon,
       photosIn(data),
       sent(data) ? 0 : (data.parameters ?? []).filter(Boolean).length,
-      ['parameter', 'parameters'],
+      PARAMETERS,
       !sent(data),
-      sent(data) ? 'Sent: only the photos kept on the phone are removed.' : undefined,
+      sent(data) ? t('clearData.section.note.sentPhotosOnly') : undefined,
     );
   };
   training(TRAININGS[0]);
   module(MODULES[0]);
-  if (d.saBasicInformation) add(BASIC_INFO, 'Basic Information', 'document', photosIn(d.saBasicInformation), 1, ['record', 'records'], !isSaBasicInfoSubmitted(d));
+  if (d.saBasicInformation) add(BASIC_INFO, t('milestone.section.basicInfo'), 'document', photosIn(d.saBasicInformation), 1, RECORDS, !isSaBasicInfoSubmitted(d));
   module(MODULES[1]);
   module(MODULES[2]);
   training(TRAININGS[1]);
@@ -313,20 +325,21 @@ export function caseSections(c: CaseData): ClearSection[] {
     const sentVideo = isOwnerVideoSubmitted(d);
     add(
       OWNER_VIDEO,
-      'Owner Video Byte',
+      t('milestone.section.ownerVideo'),
       'video',
       photosIn(ov.photo),
       ov.videoPath ? 1 : 0,
-      ['video', 'videos'],
+      VIDEOS,
       !sentVideo,
-      sentVideo ? 'Sent: only the video and photograph kept on the phone are removed.' : undefined,
+      sentVideo ? t('clearData.section.note.sentVideo') : undefined,
     );
   }
-  if (c.closeMeeting) add(CLOSE_MEETING, isLead(d) ? 'Closing Meeting' : 'Final Submission', 'flag', photosIn(c.closeMeeting), 1, ['record', 'records'], true);
-  add(ADDED_EVIDENCE, 'Added evidence', 'paperclip', photosIn(c.added), c.added.filter(e => !e.photo).length, ['record', 'records'], c.added.length > 0);
+  if (c.closeMeeting)
+    add(CLOSE_MEETING, isLead(d) ? t('milestone.section.closingMeeting') : t('milestone.section.finalSubmission'), 'flag', photosIn(c.closeMeeting), 1, RECORDS, true);
+  add(ADDED_EVIDENCE, t('clearData.section.addedEvidence'), 'paperclip', photosIn(c.added), c.added.filter(e => !e.photo).length, RECORDS, c.added.length > 0);
   const known = photosInUse(c);
   const other = c.stored.filter(p => !known.has(p.photoId));
-  add(OTHER_PHOTOS, 'Other photos', 'image', other, 0, ['', ''], other.some(p => p.status === PHOTO_TO_SUBMIT), 'Taken for this case but not kept in any section.');
+  add(OTHER_PHOTOS, t('clearData.section.otherPhotos'), 'image', other, 0, NONE, other.some(p => p.status === PHOTO_TO_SUBMIT), t('clearData.section.note.otherPhotos'));
   return out;
 }
 
@@ -483,12 +496,8 @@ export function planClear(c: CaseData, ids: string[]): ClearPlan {
 /** A sent site tour can be taken again until the milestone is closed (the closing meeting or the final submission is in). */
 export const canRetakeSiteTour = (d: AssessmentDetails) => !!d.isSiteTourSubmitted && !d.isCloseMeetingSubmitted;
 
-const siteTourNote = (d: AssessmentDetails) =>
-  canRetakeSiteTour(d)
-    ? 'Sent: the Site Tour opens again. The photos you take replace the ones you sent once synced.'
-    : d.isSiteTourSubmitted
-      ? 'Sent: only the photos kept on the phone are removed.'
-      : undefined;
+const siteTourNote = (t: T, d: AssessmentDetails) =>
+  canRetakeSiteTour(d) ? t('clearData.section.note.siteTourRetake') : d.isSiteTourSubmitted ? t('clearData.section.note.sentPhotosOnly') : undefined;
 
 /** The photos the case uses (they stay in the photo table after a clear). */
 export const photosInUse = (c: CaseData) => new Set(photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie, c.meetingDraft, c.siteTour, c.added).map(p => p.photoId));

@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { ensureCameraPermission, findCurrentLocation, formatDate, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { ENABLE_GPS_MESSAGE } from '../models';
 
 /**
  * LocationFetcher.getNotAvailable of this app: without a fix the last known location (the native side already falls
@@ -48,7 +47,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
   const locate = useCallback(async (): Promise<Coordinates | null> => {
     for (;;) {
       if (!zedDevice().isGpsEnabled()) {
-        await new Promise<void>(resolve => ui.alert(null, ENABLE_GPS_MESSAGE, [{ text: t('common.ok'), onPress: () => resolve() }], false));
+        await new Promise<void>(resolve => ui.alert(null, t('messages.enableGps'), [{ text: t('common.ok'), onPress: () => resolve() }], false));
         return null;
       }
       ui.showLoading(t('photo.locating'));

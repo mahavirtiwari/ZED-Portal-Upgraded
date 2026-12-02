@@ -1,5 +1,5 @@
 import { AssessorStore, PREFS } from '../src/db/stores';
-import { login, MILESTONES_MISMATCH, normalizeLoginInput } from '../src/flows/login';
+import { login, normalizeLoginInput } from '../src/flows/login';
 import {
   addEntry,
   attendanceDays,
@@ -87,7 +87,7 @@ describe('Login (LoginActivity)', () => {
     expect(app.details!.isOpenMeetingSubmitted).toBe(true);
     expect(app.details!.isBasicInfoSubmitted).toBe(true);
     answer = loginAnswer({ milestone: 2 });
-    expect(await login(app, input, true)).toEqual({ kind: 'alert', message: MILESTONES_MISMATCH });
+    expect(await login(app, input, true)).toEqual({ kind: 'alert', message: "The milestones doesn't match, please check" });
   });
 
   it('a stored technology upgradation without parameters is kept; no offline credential then', async () => {

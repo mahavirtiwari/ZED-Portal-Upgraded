@@ -8,7 +8,6 @@ import { newAssessmentRequest } from '../flows/submissions';
 import { milestoneSections, shownStatus, type Section, type SectionId } from '../milestone';
 import {
   allowCloseMeetingCapturing,
-  ATTENDANCE_ALERT,
   COMPLETED_TEXT,
   EVIDENCE_SITE_TOUR,
   hasSitePhotos,
@@ -18,7 +17,6 @@ import {
   isSiteTourMilestone,
   isFourthMilestone,
   isLead,
-  OPENING_MEETING_PENDING,
   Status,
   type ParametersModule,
 } from '../models';
@@ -214,8 +212,8 @@ export function MilestoneScreen() {
   /** The checks every section but the attendance starts with (AssessmentOptionsActivity). */
   const step = (action: () => void | Promise<void>, needsOpenMeeting = true) => () => {
     if (!allocationReady()) return;
-    if (!attendanceTaken()) return ui.snackbar(ATTENDANCE_ALERT);
-    if (needsOpenMeeting && !d.isOpenMeetingSubmitted) return ui.snackbar(OPENING_MEETING_PENDING);
+    if (!attendanceTaken()) return ui.snackbar(t('messages.attendanceAlert'));
+    if (needsOpenMeeting && !d.isOpenMeetingSubmitted) return ui.snackbar(t('messages.openingMeetingPending'));
     return action();
   };
   /** The closing meeting and final submission had no punch-in check on the legacy dashboard. */
@@ -241,7 +239,7 @@ export function MilestoneScreen() {
     // 2026-12-01: the lead's only (the section is not listed for a co-consultant).
     'site-tour': step(() => {
       if (d.isOpenMeetingSubmitted) nav.push('SiteTour');
-      else ui.snackbar(OPENING_MEETING_PENDING);
+      else ui.snackbar(t('messages.openingMeetingPending'));
     }, false),
     'training-on-zed': step(() => nav.push('Training', { handholding: false })),
     'diagnostic-study': module('baselineDiagnostic'),

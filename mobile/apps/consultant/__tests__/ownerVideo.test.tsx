@@ -6,17 +6,24 @@ import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
+import { BUILT_IN_TEXTS } from '../src/content/builtInTexts';
 import { Status } from '../src/models';
-import {
-  OWNER_POINTS,
-  TICK_POINTS_FIRST,
-  VIDEO_NOT_MP4,
-  VIDEO_TOO_LONG,
-} from '../src/screens/OwnerVideoScreen';
 import { deletedFiles, FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
 jest.setTimeout(60000);
+
+/** The standard wording of an Admin text of the screen. */
+const standard = (key: string) => BUILT_IN_TEXTS['app.consultant.' + key]!;
+const OWNER_POINTS = [
+  'ownerVideo.point.unitAndOwner',
+  'ownerVideo.point.experience',
+  'ownerVideo.point.improvements',
+  'ownerVideo.point.benefits',
+].map(standard);
+const TICK_POINTS_FIRST = standard('ownerVideo.tickPointsFirst');
+const VIDEO_TOO_LONG = standard('ownerVideo.tooLong');
+const VIDEO_NOT_MP4 = standard('ownerVideo.notMp4');
 
 function render(app: SaApp, name: string) {
   let r!: ReactTestRenderer.ReactTestRenderer;

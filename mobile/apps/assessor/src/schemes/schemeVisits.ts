@@ -19,7 +19,8 @@ import {
   type SyncQueue,
 } from '@zed/shared';
 import type { SaApi } from '../api';
-import type { ClearSection } from '../clearData';
+import { countsDetail, type ClearSection } from '../clearData';
+import { appText, textsOf } from '../content/texts';
 import { schemeText } from './texts';
 import {
   itemSlot,
@@ -78,7 +79,6 @@ export type DetailResult = { detail: SchemeVisitDetail | null; error?: string | 
 
 const geo = (v: number | string | null | undefined) => (v == null || v === '' ? null : String(v));
 const refusal = (r: { errorMessage?: string | null } | null | undefined, fallback: string): HandlerResult => ({ ok: false, error: r?.errorMessage?.trim() || fallback });
-const FAILED = 'Failed to submit data, Please try again';
 
 /** "2026-11-20T11:05:00" (local time), as the server writes its dates. */
 export function isoLocal(d: Date): string {
@@ -101,6 +101,11 @@ export class SchemeVisits {
 
   private t(key: string, fields?: Record<string, string | number>) {
     return schemeText(this.deps.texts, key, fields);
+  }
+
+  /** The app's shared messages (app.assessor.messages.*), e.g. "Please sign in again.". */
+  private message(key: string) {
+    return appText(this.deps.texts, 'messages.' + key);
   }
 
   /** The applications allotted to the assessor (the last answer, kept for offline use). */
@@ -185,7 +190,7 @@ export class SchemeVisits {
         await this.pruneRemoved(r.visit);
         return { detail: r.visit, fromServer: true };
       }
-      return { detail: await this.deps.cache.get<SchemeVisitDetail>(key), error: r?.errorMessage || FAILED, fromServer: false };
+      return { detail: await this.deps.cache.get<SchemeVisitDetail>(key), error: r?.errorMessage || this.message('failedToSubmit'), fromServer: false };
     }
     return { detail: await this.deps.cache.get<SchemeVisitDetail>(key), fromServer: false };
   }
@@ -381,13 +386,13 @@ export class SchemeVisits {
 
   async sendStart(job: SyncJob): Promise<HandlerResult> {
     const j = await this.job(job);
-    if (!j) return { ok: false, error: 'Please sign in again.' };
+    if (!j) return { ok: false, error: this.message('signInAgain') };
     if (!j.draft || j.draft.startSent) return { ok: true };
     const selfie = await this.input(j.draft.selfie);
     const site = await this.input(j.draft.site);
     if (!selfie || !site) return { ok: false, error: this.t('start.needBoth') || 'Please take the selfie and the site photo.' };
     const r = await this.deps.api().schemeStart({ saId: j.saId, applicationId: j.id, selfie, site });
-    if (!isSuccess(r)) return refusal(r, FAILED);
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     await this.mutate(j.id, d => {
       d.startSent = true;
       if (r.visitStartedOn) d.startedAt = r.visitStartedOn;
@@ -398,15 +403,15 @@ export class SchemeVisits {
 
   async sendPhoto(job: SyncJob): Promise<HandlerResult> {
     const j = await this.job(job);
-    if (!j) return { ok: false, error: 'Please sign in again.' };
+    if (!j) return { ok: false, error: this.message('signInAgain') };
     const ref = j.draft?.photos.find(p => p.photoId === job.payload.photoId);
     if (!ref || ref.uploaded) return { ok: true };
     const photo = await this.input(ref);
-    if (!photo) return { ok: false, error: 'The photo is no longer on the phone. Please take it again.' };
+    if (!photo) return { ok: false, error: this.t('sync.photoGone') };
     const m = /^onsite\/(.+)\/(\d+)$/.exec(ref.slot);
     if (!m) return { ok: true };
     const r = await this.deps.api().schemeSavePhoto({ saId: j.saId, applicationId: j.id, section: m[1]!, index: Number(m[2]), photo });
-    if (!isSuccess(r)) return refusal(r, FAILED);
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     await this.mutate(j.id, d => {
       const p = d.photos.find(x => x.photoId === ref.photoId);
       if (p) {
@@ -420,10 +425,10 @@ export class SchemeVisits {
 
   async sendRemove(job: SyncJob): Promise<HandlerResult> {
     const j = await this.job(job);
-    if (!j) return { ok: false, error: 'Please sign in again.' };
+    if (!j) return { ok: false, error: this.message('signInAgain') };
     const photoId = String(job.payload.photoId ?? '');
     const r = await this.deps.api().schemeDeletePhoto({ saId: j.saId, applicationId: j.id, photoId });
-    if (!isSuccess(r)) return refusal(r, FAILED);
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     await this.mutate(j.id, d => {
       for (const x of d.removed) if (x.photoId === photoId) x.sent = true;
     });
@@ -436,7 +441,7 @@ export class SchemeVisits {
    */
   async sendSave(job: SyncJob): Promise<HandlerResult> {
     const j = await this.job(job);
-    if (!j) return { ok: false, error: 'Please sign in again.' };
+    if (!j) return { ok: false, error: this.message('signInAgain') };
     const d = j.draft;
     if (!d || !d.saveDirty) return { ok: true };
     const rev = d.saveRev;
@@ -460,7 +465,7 @@ export class SchemeVisits {
       remarks: d.remarks ?? undefined,
       checks,
     });
-    if (!isSuccess(r)) return refusal(r, FAILED);
+    if (!isSuccess(r)) return refusal(r, this.message('failedToSubmit'));
     let again = false;
     await this.mutate(j.id, x => {
       if (x.saveRev === rev) x.saveDirty = held;
@@ -488,7 +493,7 @@ export class SchemeVisits {
       return { ok: false, message: this.t('submit.unsynced', { Error: error }) || error };
     }
     const r = await this.deps.api().schemeSubmit({ saId: this.saId, applicationId: id, ...input });
-    if (!isSuccess(r)) return { ok: false, message: r?.errorMessage || FAILED };
+    if (!isSuccess(r)) return { ok: false, message: r?.errorMessage || this.message('failedToSubmit') };
     await this.clearAll(id);
     this._list = this._list.filter(v => v.applicationId !== id);
     await this.deps.cache.set(LIST_KEY + this.saId, this._list);
@@ -527,10 +532,8 @@ export class SchemeVisits {
       }
       return { photos, bytes };
     };
-    const detail = (n: number, bytes: number, records = 0) =>
-      [records ? `${records} ${records === 1 ? 'record' : 'records'}` : null, n ? `${n} ${n === 1 ? 'photo' : 'photos'}` : null, bytes ? formatSize(bytes) : null]
-        .filter(Boolean)
-        .join(' · ');
+    const t = textsOf(this.deps.texts);
+    const detail = (n: number, bytes: number, records = 0) => countsDetail(t, records, n, bytes);
     if (d.selfie || d.site) {
       const s = size([d.selfie, d.site]);
       out.push({
@@ -637,9 +640,4 @@ export class SchemeVisits {
   async image(photoId: string): Promise<string | null> {
     return (await this.deps.photos.get(photoId))?.photo ?? null;
   }
-}
-
-function formatSize(n: number): string {
-  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }

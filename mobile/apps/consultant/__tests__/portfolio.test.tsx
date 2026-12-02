@@ -5,7 +5,7 @@ import { APP_TOKEN_HEADER, StackNavigator, UiHost, zedDevice } from '@zed/shared
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
-import { MILESTONES_MISMATCH, openAssessment, signIn } from '../src/flows/login';
+import { openAssessment, signIn } from '../src/flows/login';
 import { milestoneProgress, milestoneSections } from '../src/milestone';
 import { counts, matches, milestoneLabel, milestonesOf, type AssessmentSummary } from '../src/portfolio';
 import { Status } from '../src/models';
@@ -134,7 +134,7 @@ describe('opening a case', () => {
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
     await openAssessment(app, unit(), true);
     answers.Assessment = loginAnswer({ milestone: 2 });
-    expect(await openAssessment(app, unit({ milestone: 2 }), true)).toEqual({ kind: 'alert', message: MILESTONES_MISMATCH });
+    expect(await openAssessment(app, unit({ milestone: 2 }), true)).toEqual({ kind: 'alert', message: "The milestones doesn't match, please check" });
   });
 
   it('passes on the server refusal and needs the network the first time', async () => {

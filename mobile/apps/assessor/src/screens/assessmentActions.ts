@@ -2,7 +2,7 @@ import { BackHandler, Linking } from 'react-native';
 import { isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf, type T } from '../content/texts';
-import { openAssessment, UPDATE_APP } from '../flows/login';
+import { openAssessment } from '../flows/login';
 import type { AssessmentSummary } from '../portfolio';
 import { syncNow } from '../sync/queue';
 
@@ -33,7 +33,7 @@ export const clearDataTexts = (t: T) => ({
 export function showUpdateAlert(ui: Ui, t: T) {
   ui.alert(
     null,
-    UPDATE_APP,
+    t('login.flow.updateApp'),
     [
       { text: t('actions.update.exit'), onPress: () => BackHandler.exitApp(), style: 'cancel' },
       {
@@ -77,9 +77,9 @@ export async function viewAssessment(app: SaApp, ui: Ui, nav: Nav, a: Assessment
 }
 
 /** The unit's address in the phone's map app (lat/long when the server has them). */
-export function openMap(ui: Ui, address: string | null | undefined, latitude?: string | null, longitude?: string | null) {
+export function openMap(ui: Ui, t: T, address: string | null | undefined, latitude?: string | null, longitude?: string | null) {
   const q = latitude && longitude ? `${latitude},${longitude}` : (address ?? '').trim();
-  if (!q) return ui.toast('Invalid Address');
+  if (!q) return ui.toast(t('map.invalidAddress'));
   const url = latitude && longitude ? `geo:${q}?q=${q}` : 'geo:0,0?q=' + q.replace(/ /g, '+');
-  Linking.openURL(url).catch(() => ui.showAlert('Failed to load given Address'));
+  Linking.openURL(url).catch(() => ui.showAlert(t('map.failed')));
 }

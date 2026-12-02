@@ -43,19 +43,6 @@ const OWNER_POINT_KEYS = [
   'ownerVideo.point.benefits',
 ] as const;
 
-/** The standard wording of the points and alerts above (the screen shows the Admin texts; kept for the tests). */
-export const OWNER_POINTS = [
-  'Name of the unit and of the owner',
-  'Experience of the ZED handholding support',
-  'Key improvements made across the 3 milestones',
-  'Benefits realised — quality, cost, energy, safety',
-] as const;
-export const TICK_POINTS_FIRST =
-  'Please go through the points the owner should cover with the owner, and tick each, before recording.';
-export const VIDEO_TOO_LONG =
-  'The video can be at most 1 minute long. Please record or choose a shorter one.';
-export const VIDEO_NOT_MP4 = 'Please choose an MP4 video.';
-
 /** A little slack over the minute: the camera stops at the limit, a frame or two may run over. */
 const MAX_MS = OWNER_VIDEO_MAX_SECONDS * 1000 + 999;
 const MONTHS = [

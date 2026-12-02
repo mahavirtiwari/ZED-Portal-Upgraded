@@ -1,15 +1,10 @@
 import { isNetworkError, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { textsOf } from '../content/texts';
 import { isFourthMilestone, mergeRequirementVideos, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
 import type { AssessmentSummary } from '../portfolio';
 
-export const LOGIN_SUCCESSFUL = 'Login Successful.';
-export const INVALID_USER = 'Invalid Username or Password';
-export const NETWORK_UNAVAILABLE = 'Network Unavailable';
-export const ENTER_ALL_DETAILS = 'Please enter all the details.';
-export const PROFILE_MISSING = 'MSME Profile Missing';
-export const MILESTONES_MISMATCH = "The milestones doesn't match, please check";
-export const UPDATE_APP = 'There is an Updated version of the app available in Play store, Please update from Google Play store.';
+// The outcomes' messages are Admin texts `login.flow.*` (the update question: `login.flow.updateApp`, assessmentActions.ts).
 
 export type LoginInput = { assessorId: string; password: string; zedId: string };
 
@@ -32,8 +27,9 @@ export type LoginOutcome =
  * stored credential and the stored consultancy.
  */
 export async function login(app: SaApp, input: LoginInput, online: boolean): Promise<LoginOutcome> {
+  const t = textsOf(app.texts);
   if (!online) {
-    if (!app.compareCredentials(input.assessorId, input.password, input.zedId)) return { kind: 'toast', message: NETWORK_UNAVAILABLE };
+    if (!app.compareCredentials(input.assessorId, input.password, input.zedId)) return { kind: 'toast', message: t('login.flow.networkUnavailable') };
     return offlineSignIn(app, input);
   }
   let resp: AssessmentDetails | null = null;
@@ -51,10 +47,10 @@ export async function login(app: SaApp, input: LoginInput, online: boolean): Pro
     const out = await proceedWith(app, resp, input);
     if (out.kind !== 'proceed') return out;
     await app.session.signedIn(input.assessorId + input.zedId, token);
-    return { ...out, toast: LOGIN_SUCCESSFUL };
+    return { ...out, toast: t('login.flow.successful') };
   }
   if (resp && status === '2') return { kind: 'update' };
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : INVALID_USER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : t('login.flow.invalidUser') };
 }
 
 const hasParams = (d: AssessmentDetails | null) => !!d?.allottedParameters?.length;
@@ -67,6 +63,7 @@ async function offlineSignIn(app: SaApp, input: LoginInput): Promise<LoginOutcom
 }
 
 async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, input: LoginInput): Promise<LoginOutcome> {
+  const t = textsOf(app.texts);
   if (loginResp) {
     normalizeDetails(loginResp);
     const current = await app.loadDetails(input.assessorId, input.zedId);
@@ -77,7 +74,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       await app.saveDetails(loginResp, input.assessorId, input.zedId);
     }
     const d = app.details!;
-    if (loginResp.milestone !== 0 && loginResp.milestone !== d.milestone) return { kind: 'alert', message: MILESTONES_MISMATCH };
+    if (loginResp.milestone !== 0 && loginResp.milestone !== d.milestone) return { kind: 'alert', message: t('login.flow.milestonesMismatch') };
     let available = false;
     if (hasParams(d)) {
       available = true;
@@ -97,7 +94,7 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
   }
   // Offline (compareCredentials passed): the stored consultancy is needed.
   const d = await app.loadDetails(input.assessorId, input.zedId);
-  if (!d) return { kind: 'toast', message: PROFILE_MISSING };
+  if (!d) return { kind: 'toast', message: t('login.flow.profileMissing') };
   return { kind: 'proceed', userType: null, allottedParamsAvailable: hasParams(d) };
 }
 
@@ -117,8 +114,9 @@ export function normalizeSignIn(assessorId: string, password: string): { assesso
  * sign-in.
  */
 export async function signIn(app: SaApp, input: { assessorId: string; password: string }, online: boolean): Promise<SignInOutcome> {
+  const t = textsOf(app.texts);
   const offline = async (): Promise<SignInOutcome> => {
-    if (!app.compareCredentials(input.assessorId, input.password, '')) return { kind: 'toast', message: NETWORK_UNAVAILABLE };
+    if (!app.compareCredentials(input.assessorId, input.password, '')) return { kind: 'toast', message: t('login.flow.networkUnavailable') };
     await app.resumeAssessor(input.assessorId);
     await app.session.resumed(input.assessorId);
     return { kind: 'proceed' };
@@ -137,10 +135,10 @@ export async function signIn(app: SaApp, input: { assessorId: string; password: 
     await app.session.signedIn(input.assessorId, token);
     app.saveCredentials(input.assessorId, input.password, '');
     await app.signedInAs({ ...(resp.profile ?? {}), assessorId: resp.profile?.assessorId || input.assessorId }, resp.assessments ?? []);
-    return { kind: 'proceed', toast: LOGIN_SUCCESSFUL };
+    return { kind: 'proceed', toast: t('login.flow.successful') };
   }
   if (resp && status === '2') return { kind: 'update' };
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : INVALID_USER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : t('login.flow.invalidUser') };
 }
 
 export type OpenOutcome =
@@ -155,11 +153,12 @@ export type OpenOutcome =
  * before). Offline: the stored row of this consultant and unit.
  */
 export async function openAssessment(app: SaApp, a: AssessmentSummary, online: boolean): Promise<OpenOutcome> {
+  const t = textsOf(app.texts);
   const assessorId = app.assessor?.assessorId ?? '';
   const input = { assessorId, password: '', zedId: a.zedId };
   const offline = async (): Promise<OpenOutcome> => {
     const d = await app.loadDetails(assessorId, a.zedId);
-    if (!d) return { kind: 'toast', message: PROFILE_MISSING };
+    if (!d) return { kind: 'toast', message: t('login.flow.profileMissing') };
     return { kind: 'open', userType: d.userType || 1, allottedParamsAvailable: hasParams(d) };
   };
   if (!online) return offline();
@@ -179,7 +178,5 @@ export async function openAssessment(app: SaApp, a: AssessmentSummary, online: b
     return { kind: 'open', userType: out.userType ?? 1, allottedParamsAvailable: out.allottedParamsAvailable };
   }
   if (resp && status === '2') return { kind: 'update' };
-  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : UNKNOWN_ANSWER };
+  return { kind: 'toast', message: resp?.errorMessage ? resp.errorMessage : t('login.flow.openFailed') };
 }
-
-const UNKNOWN_ANSWER = 'Unable to open the case, please try again.';

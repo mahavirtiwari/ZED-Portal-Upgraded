@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { ensureCameraPermission, findCurrentLocation, formatDate, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { ENABLE_GPS_MESSAGE } from '../models';
 
 /** Kept for checkAutoTime (screens/common.ts), whose caller has no texts; the photo screens use autoTime.notAutomatic. */
 export const TIME_NOT_AUTOMATIC = 'Your Date and Time settings are not set to Automatic Time zone. Please change and continue.';
@@ -42,7 +41,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
   const locate = useCallback(async (): Promise<Coordinates | null> => {
     for (;;) {
       if (!zedDevice().isGpsEnabled()) {
-        await new Promise<void>(resolve => ui.alert(null, ENABLE_GPS_MESSAGE, [{ text: t('common.ok'), onPress: () => resolve() }], false));
+        await new Promise<void>(resolve => ui.alert(null, t('messages.enableGps'), [{ text: t('common.ok'), onPress: () => resolve() }], false));
         return null;
       }
       ui.showLoading(t('photo.attemptingLocation'));

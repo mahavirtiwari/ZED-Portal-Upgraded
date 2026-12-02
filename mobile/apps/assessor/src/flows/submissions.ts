@@ -8,12 +8,12 @@ import {
   type PhotoData,
 } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { textsOf } from '../content/texts';
 import { PREFS } from '../db/stores';
 import {
   EVIDENCE_ADDED,
   isSaBasicInfoSubmitted,
   Status,
-  UNKNOWN_ERROR,
   type AllottedParameters,
   type Attendance,
   type BaseServiceRequest,
@@ -265,19 +265,21 @@ export function submitEndAssessment(app: SaApp, request: SubmitAssessmentRequest
  * New: `customFields` and `formVersion` (Admin forms) travel next to the basic information.
  */
 export async function submitBasicInformation(app: SaApp, info: BasicInformation): Promise<BaseServiceResponse> {
+  const t = textsOf(app.texts);
+  const unknownError = t('messages.unknownError');
   const { basicInformation, form } = basicInfoForSubmit(info);
   let response: BaseServiceResponse;
   try {
     response = await app.api.submitBasicInfo({ ...baseRequest(app), basicInformation }, form);
   } catch (e) {
-    return errorResponse(isNetworkError(e) ? e.message : (e as Error).message || UNKNOWN_ERROR);
+    return errorResponse(isNetworkError(e) ? e.message : (e as Error).message || unknownError);
   }
   if (!isSuccess(response)) return response;
   for (const product of basicInformation.productDetailsList) {
     const productPhotos = [product.productPhoto, product.productDescriptionPhoto].filter((p): p is PhotoData => p != null);
     let filled: PhotoData[];
     try {
-      filled = await app.photos.fill(productPhotos, `${product.productName} product photos missing, please capture again`);
+      filled = await app.photos.fill(productPhotos, t('flow.basicInfo.productPhotosMissing', { Product: String(product.productName) }));
     } catch (e) {
       return errorResponse((e as Error).message);
     }
@@ -285,7 +287,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
       try {
         response = await app.api.submitBasicInfoPhotos({ ...baseRequest(app), photos: [photo] });
       } catch (e) {
-        return errorResponse((e as Error).message || UNKNOWN_ERROR);
+        return errorResponse((e as Error).message || unknownError);
       }
     }
   }
@@ -294,7 +296,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
   if (rowPhotos.length) {
     let filled: PhotoData[];
     try {
-      filled = await app.photos.fill(rowPhotos, 'Photos of the entries missing, please capture again');
+      filled = await app.photos.fill(rowPhotos, t('flow.basicInfo.entryPhotosMissing'));
     } catch (e) {
       return errorResponse((e as Error).message);
     }
@@ -302,7 +304,7 @@ export async function submitBasicInformation(app: SaApp, info: BasicInformation)
       try {
         response = await app.api.submitBasicInfoPhotos({ ...baseRequest(app), photos: [photo] });
       } catch (e) {
-        return errorResponse((e as Error).message || UNKNOWN_ERROR);
+        return errorResponse((e as Error).message || unknownError);
       }
     }
   }

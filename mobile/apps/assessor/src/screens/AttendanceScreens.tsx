@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
-  FINDING_LOCATION,
   fileUri,
   findCurrentLocation,
   formatDate,
@@ -16,6 +15,7 @@ import {
   type PhotoData,
 } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import {
   addEntry,
   anyPendingData,
@@ -36,7 +36,7 @@ import {
 } from '../attendance';
 import { queueAttendance, submitAttendance } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
-import { UNKNOWN_ERROR, type Attendance } from '../models';
+import { type Attendance } from '../models';
 import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { base64Uri, geoText, SubmitButton, TimePlaceCard } from './MeetingScreens';
@@ -87,8 +87,14 @@ function useAutoLocation(active: boolean) {
   return found;
 }
 
-const placeText = (selfieGeo: string | null, found: { state: 'finding' | 'ok' | 'none'; geo: string | null }) =>
-  selfieGeo ? `${selfieGeo} · auto-detected` : found.state === 'ok' && found.geo ? `${found.geo} · auto-detected` : found.state === 'finding' ? FINDING_LOCATION : 'Location is captured with the selfie';
+const placeText = (t: T, selfieGeo: string | null, found: { state: 'finding' | 'ok' | 'none'; geo: string | null }) =>
+  selfieGeo
+    ? t('punch.autoDetected', { Location: selfieGeo })
+    : found.state === 'ok' && found.geo
+      ? t('punch.autoDetected', { Location: found.geo })
+      : found.state === 'finding'
+        ? t('punch.findingLocation')
+        : t('punch.locationWithSelfie');
 
 /**
  * The selfie of one punch (PunchInFragment's PhotosField with one photo): capture, or retake (the old one is removed
@@ -111,11 +117,12 @@ function useSelfie() {
 function usePunch(saveData: (a: Attendance) => Promise<void>) {
   const app = useSa();
   const ui = useUi();
+  const t = useT();
   return async (selfie: PhotoData | null, onAdded?: () => void) => {
-    if (!selfie) return ui.snackbar('Please capture selfie');
+    if (!selfie) return ui.snackbar(t('punch.needSelfie'));
     const d = app.details!.attendanceData!;
     const a = newAttendance(selfie, isLatestEntryLogin(d) ? 'LOGOUT' : 'LOGIN');
-    const error = addEntry(d, a);
+    const error = addEntry(d, a, t);
     if (error) return ui.snackbar(error);
     onAdded?.();
     await saveData(a);
@@ -127,6 +134,7 @@ export function AttendanceScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ onResult?: Result }>();
   const data = app.details!.attendanceData!;
   const lastIn = lastLoginEntry(data);
@@ -185,22 +193,22 @@ export function AttendanceScreen() {
       ui.hideLoading();
       // New: no answer -> the entry stays pending and is sent when the connection returns.
       if (isNetworkError(e)) await queueAttendance(app, a);
-      ui.alert('Alert', isNetworkError(e) ? e.message : UNKNOWN_ERROR, [{ text: 'OK' }], false);
+      ui.alert(t('attendance.alertTitle'), isNetworkError(e) ? e.message : t('attendance.unknownError'), [{ text: t('common.ok') }], false);
       return false;
     }
     ui.hideLoading();
     await app.update();
     if (!isSuccess(r)) {
-      ui.alert('Alert', r.errorMessage ?? UNKNOWN_ERROR, [{ text: 'OK' }], false);
+      ui.alert(t('attendance.alertTitle'), r.errorMessage ?? t('attendance.unknownError'), [{ text: t('common.ok') }], false);
       return false;
     }
     if (pendingFlow) return true;
     ui.alert(
-      'Alert',
-      'Data submitted successfully',
+      t('attendance.alertTitle'),
+      t('attendance.submitted'),
       [
         {
-          text: 'OK',
+          text: t('common.ok'),
           onPress: async () => {
             // handleLogoutForTechUpgradation: after the closing meeting, punching out ends the assessment on the phone.
             if (isLogout && app.details?.isCloseMeetingSubmitted) {
@@ -224,7 +232,7 @@ export function AttendanceScreen() {
       await submit(a);
     } else {
       await queueAttendance(app, a);
-      ui.alert('Alert', 'Network unavailable, your data will be saved locally.', [{ text: 'OK', onPress: () => finish(false) }], false);
+      ui.alert(t('attendance.alertTitle'), t('attendance.offline'), [{ text: t('common.ok'), onPress: () => finish(false) }], false);
     }
   };
 
@@ -234,7 +242,7 @@ export function AttendanceScreen() {
       if (!item) break;
       if (!(await submit(item, true))) return;
     }
-    if (!anyPendingData(app.details!.attendanceData!)) ui.snackbar('Data submitted');
+    if (!anyPendingData(app.details!.attendanceData!)) ui.snackbar(t('attendance.synced'));
   };
 
   const punch = usePunch(saveData);
@@ -258,18 +266,18 @@ export function AttendanceScreen() {
   // 22: the day is open for attendance; a punch-in left open on an earlier day must be closed first.
   const status =
     punchedIn && !isAttendanceTakenToday(data)
-      ? { tone: 'warning' as const, icon: 'info' as const, title: 'Punch-in from an earlier day', text: 'Punch out, then punch in for today.' }
-      : { tone: 'success' as const, icon: 'check' as const, title: 'Today is an Assessment day', text: 'Attendance actions are unlocked.' };
+      ? { tone: 'warning' as const, icon: 'info' as const, title: t('attendance.earlierDay.title'), text: t('attendance.earlierDay.text') }
+      : { tone: 'success' as const, icon: 'check' as const, title: t('attendance.unlocked.title'), text: t('attendance.unlocked.text') };
 
   return (
     <Page testID="attendance">
-      <HeroHeader title="Attendance" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('attendance.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <Strip tone={status.tone} icon={status.icon} title={status.title} text={status.text} />
 
         {shownIn ? (
           <Card>
-            <SectionLabel label="Assessor selfie" style={{ marginTop: 0 }} />
+            <SectionLabel label={t('attendance.selfie.label')} style={{ marginTop: 0 }} />
             <View style={styles.selfieWrap} testID="attendance-selfie">
               {shownUri ? (
                 <View style={styles.selfieRing}>
@@ -282,7 +290,7 @@ export function AttendanceScreen() {
               )}
               <View style={styles.capturedChip}>
                 <ZIcon name="check" size={16} color={C.success} />
-                <Text style={styles.capturedText}>{shownAt ? `Selfie captured · ${shownAt}` : 'Selfie captured'}</Text>
+                <Text style={styles.capturedText}>{shownAt ? t('attendance.selfie.capturedAt', { Time: shownAt }) : t('attendance.selfie.captured')}</Text>
               </View>
             </View>
             {shownGeo ? (
@@ -297,12 +305,12 @@ export function AttendanceScreen() {
         ) : null}
 
         <Card>
-          <SectionLabel label={`Today - ${formatDate(new Date(), 'dd MMM yyyy')}`} style={{ marginTop: 0 }} />
+          <SectionLabel label={t('attendance.today', { Date: formatDate(new Date(), 'dd MMM yyyy') })} style={{ marginTop: 0 }} />
           <View style={styles.punchRow}>
             {punchedIn ? (
               // 2026-12-02: once punched in, the Punch-in tile is greyed out (done) and Punch-out is the highlighted one.
               <View style={[styles.punchTile, styles.tileLocked]} testID="punch-in-done" accessibilityState={{ disabled: true }}>
-                <Text style={[styles.punchTitle, { color: C.tMuted }]}>Punch-in</Text>
+                <Text style={[styles.punchTitle, { color: C.tMuted }]}>{t('attendance.punchIn')}</Text>
                 <Text style={styles.punchSub} testID="punch-in-value">
                   {lastIn ? when(timeOf(lastIn)) : '--:--'}
                 </Text>
@@ -310,9 +318,9 @@ export function AttendanceScreen() {
             ) : (
               <Pressable style={({ pressed }) => [styles.punchTile, styles.tileFilled, pressed && { opacity: 0.85 }]} onPress={() => openPopup('LOGIN')} testID="punch-in">
                 <GradientFill />
-                <Text style={[styles.punchTitle, { color: C.tInverse }]}>Punch-in</Text>
+                <Text style={[styles.punchTitle, { color: C.tInverse }]}>{t('attendance.punchIn')}</Text>
                 <Text style={[styles.punchSub, { color: C.heroSubText }]} testID="punch-in-value">
-                  Tap to punch in
+                  {t('attendance.punchInTap')}
                 </Text>
               </Pressable>
             )}
@@ -323,16 +331,16 @@ export function AttendanceScreen() {
                 testID="punch-out"
               >
                 <GradientFill />
-                <Text style={[styles.punchTitle, { color: C.tInverse }]}>Punch-out</Text>
+                <Text style={[styles.punchTitle, { color: C.tInverse }]}>{t('attendance.punchOut')}</Text>
                 <Text style={[styles.punchSub, { color: C.heroSubText }]} testID="punch-out-value">
-                  Tap to punch out
+                  {t('attendance.punchOutTap')}
                 </Text>
               </Pressable>
             ) : (
               <View style={[styles.punchTile, styles.tileLocked]}>
-                <Text style={[styles.punchTitle, { color: C.tMuted }]}>Punch-out</Text>
+                <Text style={[styles.punchTitle, { color: C.tMuted }]}>{t('attendance.punchOut')}</Text>
                 <Text style={styles.punchSub} testID="punch-out-value">
-                  {lastOut ? when(timeOf(lastOut)) : 'Locked'}
+                  {lastOut ? when(timeOf(lastOut)) : t('attendance.punchOutLocked')}
                 </Text>
               </View>
             )}
@@ -340,20 +348,20 @@ export function AttendanceScreen() {
           <View style={styles.divider} />
           {pairs.length > 1 ? (
             <View style={{ marginBottom: 8 }}>
-              <SectionLabel label={`Today's punch pairs · ${pairs.length}`} style={{ marginTop: 0 }} />
+              <SectionLabel label={t('attendance.pairs', { Count: pairs.length })} style={{ marginTop: 0 }} />
               {pairs.map((p, i) => (
                 <PairRow key={i} pair={p} index={i} />
               ))}
             </View>
           ) : null}
           <Text style={[z.sub, pairs.length === 0 && { color: C.tMuted }]} testID="working-hours">
-            {`Working hours: ${pairs.length > 0 ? formatMinutes(todayMinutes) : '—'}`}
+            {t('attendance.workingHours', { Hours: pairs.length > 0 ? formatMinutes(todayMinutes) : '—' })}
           </Text>
         </Card>
 
         {days.length > 0 ? (
           <Card>
-            <SectionLabel label="Assessment attendance log" style={{ marginTop: 0 }} />
+            <SectionLabel label={t('attendance.log.title')} style={{ marginTop: 0 }} />
             <AttendanceTable days={days} onOpen={d => setLogDay(d.date)} />
           </Card>
         ) : null}
@@ -361,26 +369,26 @@ export function AttendanceScreen() {
 
         {anyPendingData(data) ? (
           <View style={styles.pending}>
-            <Strip tone="warning" icon="sync" title="Pending attendance" text="Some entries are not yet sent to the server." />
-            <ZButton title="Sync Pending Data" variant="outline" icon="sync" onPress={syncPending} testID="attendance-sync" />
+            <Strip tone="warning" icon="sync" title={t('attendance.pending.title')} text={t('attendance.pending.text')} />
+            <ZButton title={t('attendance.pending.sync')} variant="outline" icon="sync" onPress={syncPending} testID="attendance-sync" />
           </View>
         ) : null}
-        <Text style={styles.footnote}>Attendance is geo-tagged and time-stamped; it syncs with the case record when you run Sync Assessment.</Text>
+        <Text style={styles.footnote}>{t('attendance.footnote')}</Text>
       </ZScroll>
 
       {popup ? (
         <Sheet testID="punch-sheet">
           <PunchHeader
-            title={popup === 'LOGOUT' ? 'Punch out' : 'Punch in'}
-            sub={popup === 'LOGOUT' ? 'Capture your selfie & confirm to close the day.' : 'Capture your selfie & confirm to start the day.'}
+            title={popup === 'LOGOUT' ? t('punch.out.title') : t('punch.in.title')}
+            sub={popup === 'LOGOUT' ? t('punch.out.hint') : t('punch.in.hint')}
             onClose={closePopup}
           />
-          <TimePlaceCard time={nowText(openedAt)} place={placeText(geoText(selfie.selfie?.latitude, selfie.selfie?.longitude), location)} />
+          <TimePlaceCard time={nowText(openedAt)} place={placeText(t, geoText(selfie.selfie?.latitude, selfie.selfie?.longitude), location)} />
           <PunchSelfie uri={selfieUri(selfie.selfie)} onPress={selfie.take} testID="punch-selfie" />
           <View style={styles.sheetButtons}>
-            <ZButton title="Cancel" variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
+            <ZButton title={t('common.cancel')} variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
             <SubmitButton
-              title={popup === 'LOGOUT' ? 'Punch out & submit' : 'Punch in & submit'}
+              title={popup === 'LOGOUT' ? t('punch.out.submit') : t('punch.in.submit')}
               ready={!!selfie.selfie}
               onPress={done}
               style={{ flex: 64, marginLeft: 12 }}
@@ -397,10 +405,11 @@ export function AttendanceScreen() {
 
 /** The popup's heading (07b): "ATTENDANCE", the title, the hint and a round close button. */
 function PunchHeader({ title, sub, onClose }: { title: string; sub: string; onClose?: () => void }) {
+  const t = useT();
   return (
     <View style={styles.punchHead}>
       <View style={z.rowBetween}>
-        <Text style={styles.caps}>ATTENDANCE</Text>
+        <Text style={styles.caps}>{t('punch.overline')}</Text>
         {onClose ? (
           <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="punch-close">
             <ZIcon name="close" size={14} color={C.tSecondary} />
@@ -418,6 +427,7 @@ function PunchHeader({ title, sub, onClose }: { title: string; sub: string; onCl
  * geo-tag line, and one dark filled button in the middle: Capture, then Retake under the photo.
  */
 export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPress: () => void; testID?: string }) {
+  const t = useT();
   return (
     <View style={styles.shotBox} testID={testID ? `${testID}-box` : undefined}>
       {uri ? (
@@ -429,14 +439,14 @@ export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPr
       )}
       <View style={[z.rowCenter, { marginTop: 10 }]}>
         {uri ? <ZIcon name="check" size={14} color={C.success} /> : null}
-        <Text style={[styles.shotState, uri ? { color: C.success, marginLeft: 4 } : null]}>{uri ? 'Selfie captured' : 'Selfie required'}</Text>
+        <Text style={[styles.shotState, uri ? { color: C.success, marginLeft: 4 } : null]}>{uri ? t('punch.selfie.captured') : t('punch.selfie.required')}</Text>
       </View>
       <View style={[z.rowCenter, { marginTop: 4 }]}>
         <ZIcon name="map-pin" size={12} color={C.tMuted} />
-        <Text style={[z.muted, { marginLeft: 4 }]}>Geo-tagged</Text>
+        <Text style={[z.muted, { marginLeft: 4 }]}>{t('punch.selfie.geoTagged')}</Text>
       </View>
       <Pressable style={({ pressed }) => [styles.shotButton, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID={testID}>
-        <Text style={styles.shotButtonText}>{uri ? 'Retake' : 'Capture'}</Text>
+        <Text style={styles.shotButtonText}>{uri ? t('punch.selfie.retake') : t('punch.selfie.capture')}</Text>
       </Pressable>
     </View>
   );
@@ -444,6 +454,7 @@ export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPr
 
 /** A row of today's punch pairs (the consultant's 03b, when a day has more than one): number, in > out, hours. */
 function PairRow({ pair, index }: { pair: PunchPair; index: number }) {
+  const t = useT();
   const ongoing = pair.inAt != null && pair.outAt == null;
   return (
     <View style={[styles.pairRow, ongoing && styles.pairRowOpen]} testID={`pair-${index + 1}`}>
@@ -454,7 +465,7 @@ function PairRow({ pair, index }: { pair: PunchPair; index: number }) {
       <ZIcon name="chevron-right" size={14} color={C.tMuted} />
       <Text style={[styles.pairTime, { marginLeft: 10 }]}>{pair.outAt != null ? clock(pair.outAt) : '—'}</Text>
       <Text style={[styles.pairHours, ongoing && { color: C.primaryText }]} testID={`pair-${index + 1}-hours`}>
-        {ongoing ? 'Ongoing' : pair.inAt != null ? formatMinutes(pairMinutes(pair)) : '—'}
+        {ongoing ? t('attendance.pairOngoing') : pair.inAt != null ? formatMinutes(pairMinutes(pair)) : '—'}
       </Text>
     </View>
   );
@@ -462,12 +473,13 @@ function PairRow({ pair, index }: { pair: PunchPair; index: number }) {
 
 /** The day-wise attendance table (22): day / date, first in, last out, hours, status (Present / Today). A row opens its day log. */
 function AttendanceTable({ days, onOpen }: { days: AttendanceDay[]; onOpen: (d: AttendanceDay) => void }) {
+  const t = useT();
   return (
     <View>
       <View style={[styles.tr, styles.thRow]}>
-        {['DAY / DATE', 'IN', 'OUT', 'HRS', 'STATUS'].map((h, i) => (
+        {(['day', 'in', 'out', 'hours', 'status'] as const).map((h, i) => (
           <Text key={h} style={[styles.th, { flex: COLS[i] }]}>
-            {h}
+            {t(`attendance.log.head.${h}`)}
           </Text>
         ))}
       </View>
@@ -476,7 +488,7 @@ function AttendanceTable({ days, onOpen }: { days: AttendanceDay[]; onOpen: (d: 
         return (
           <Pressable key={d.date} style={[styles.tr, index < days.length - 1 && styles.trDivider]} onPress={() => onOpen(d)} testID={`log-${index}`}>
             <View style={{ flex: COLS[0] }}>
-              <Text style={styles.day}>{`Day ${index + 1}`}</Text>
+              <Text style={styles.day}>{t('attendance.log.day', { Number: index + 1 })}</Text>
               <Text style={styles.date}>{longDay(d.date)}</Text>
             </View>
             <Text style={[styles.td, { flex: COLS[1] }]}>{d.firstIn != null ? clock24(d.firstIn) : '—'}</Text>
@@ -485,7 +497,7 @@ function AttendanceTable({ days, onOpen }: { days: AttendanceDay[]; onOpen: (d: 
               {formatMinutes(dayMinutes(d))}
             </Text>
             <View style={{ flex: COLS[4], alignItems: 'flex-start' }}>
-              <Chip label={today ? 'Today' : 'Present'} tone={today ? 'warning' : 'success'} testID={`log-${index}-status`} />
+              <Chip label={today ? t('attendance.log.statusToday') : t('attendance.log.statusPresent')} tone={today ? 'warning' : 'success'} testID={`log-${index}-status`} />
             </View>
           </Pressable>
         );
@@ -508,9 +520,10 @@ function Chip({ label, tone, outline, testID }: { label: string; tone: 'success'
 }
 
 function DaysAttended({ count }: { count: number }) {
+  const t = useT();
   return (
     <View style={styles.totals}>
-      <Text style={styles.totalsLabel}>Total days attended</Text>
+      <Text style={styles.totalsLabel}>{t('attendance.daysAttended')}</Text>
       <Text style={styles.totalsValue} testID="days-attended">
         {String(count)}
       </Text>
@@ -520,13 +533,14 @@ function DaysAttended({ count }: { count: number }) {
 
 /** The day log (no SA design: the consultant app's 03d): every punch pair of a day with its in, out and hours, and the total. */
 function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: number; onClose: () => void }) {
+  const t = useT();
   const ongoing = day.pairs.filter(p => p.inAt != null && p.outAt == null).length;
   return (
     <Sheet testID="day-log-sheet">
       <View style={styles.logHead}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.caps}>ATTENDANCE LOG</Text>
-          <Text style={z.h1}>{`Day ${index + 1} · ${longDay(day.date)}`}</Text>
+          <Text style={styles.caps}>{t('attendance.dayLog.overline')}</Text>
+          <Text style={z.h1}>{t('attendance.dayLog.title', { Number: index + 1, Date: longDay(day.date) })}</Text>
         </View>
         <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="day-log-x">
           <ZIcon name="close" size={14} color={C.tSecondary} />
@@ -534,7 +548,7 @@ function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: numbe
       </View>
       <View style={[z.rowBetween, styles.logHeadRow]}>
         <Text style={z.muted} testID="day-log-sub">
-          {`${day.pairs.length} punch ${day.pairs.length === 1 ? 'pair' : 'pairs'} recorded${ongoing ? ` · ${ongoing} ongoing` : ''}`}
+          {t(`attendance.dayLog.${ongoing ? 'pairsOngoing' : 'pairs'}.${day.pairs.length === 1 ? 'one' : 'other'}`, ongoing ? { Count: day.pairs.length, Ongoing: ongoing } : { Count: day.pairs.length })}
         </Text>
         <Text style={styles.logTotal} testID="day-log-total">
           {formatMinutes(day.minutes)}
@@ -550,14 +564,14 @@ function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: numbe
                   <View style={styles.pairNo}>
                     <Text style={styles.pairNoText}>{String(i + 1)}</Text>
                   </View>
-                  <Text style={styles.logPairTitle}>{`Punch pair ${i + 1}`}</Text>
+                  <Text style={styles.logPairTitle}>{t('attendance.dayLog.pairTitle', { Number: i + 1 })}</Text>
                 </View>
-                <Chip label={open ? 'Ongoing' : 'Closed'} tone={open ? 'primary' : 'success'} outline={open} />
+                <Chip label={open ? t('attendance.dayLog.ongoing') : t('attendance.dayLog.closed')} tone={open ? 'primary' : 'success'} outline={open} />
               </View>
               <View style={[z.rowCenter, { paddingTop: 10 }]}>
                 <ClockIcon size={14} color={C.tMuted} />
-                <Text style={[styles.logTime, { marginLeft: 6, width: 104 }]}>{`In ${p.inAt != null ? clock(p.inAt) : '—'}`}</Text>
-                <Text style={[styles.logTime, !p.outAt && { color: C.tMuted, fontWeight: '400' }]}>{`Out ${p.outAt != null ? clock(p.outAt) : '—'}`}</Text>
+                <Text style={[styles.logTime, { marginLeft: 6, width: 104 }]}>{t('attendance.dayLog.in', { Time: p.inAt != null ? clock(p.inAt) : '—' })}</Text>
+                <Text style={[styles.logTime, !p.outAt && { color: C.tMuted, fontWeight: '400' }]}>{t('attendance.dayLog.out', { Time: p.outAt != null ? clock(p.outAt) : '—' })}</Text>
                 <View style={{ marginLeft: 6 }}>
                   {p.outAt != null ? (
                     <View style={styles.tick}>
@@ -567,19 +581,19 @@ function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: numbe
                     <ClockIcon size={12} color={C.primaryText} />
                   )}
                 </View>
-                <Text style={[styles.logHours, open && { color: C.primaryText }]}>{open ? 'Ongoing' : p.inAt != null ? formatMinutes(pairMinutes(p)) : '—'}</Text>
+                <Text style={[styles.logHours, open && { color: C.primaryText }]}>{open ? t('attendance.dayLog.ongoing') : p.inAt != null ? formatMinutes(pairMinutes(p)) : '—'}</Text>
               </View>
             </View>
           );
         })}
         <View style={styles.dayTotal}>
-          <Text style={styles.dayTotalLabel}>Total for the day</Text>
+          <Text style={styles.dayTotalLabel}>{t('attendance.dayLog.dayTotal')}</Text>
           <Text style={styles.dayTotalValue} testID="day-log-day-total">
-            {`${formatMinutes(day.minutes)}${day.ongoing ? ' + ongoing' : ''}`}
+            {day.ongoing ? t('attendance.dayLog.dayTotalOngoing', { Hours: formatMinutes(day.minutes) }) : formatMinutes(day.minutes)}
           </Text>
         </View>
       </ZScroll>
-      <SubmitButton title="Close" ready onPress={onClose} style={{ marginTop: 20 }} testID="day-log-close" />
+      <SubmitButton title={t('common.close')} ready onPress={onClose} style={{ marginTop: 20 }} testID="day-log-close" />
     </Sheet>
   );
 }

@@ -13,9 +13,10 @@ export const YES = 'Yes';
 export const NO = 'No';
 export const MANDATORY = 'Mandatory';
 export const OPTIONAL = 'Optional';
+// 2026-12-02: shown as Admin texts (messages.unknownError, messages.failedToSubmit, messages.savedLocally, messages.dataError);
+// these stay for the screens still reading them.
 export const DATA_ERROR = 'Missing/Invalid Data';
 export const UNKNOWN_ERROR = 'Unknown Error Occurred';
-export const ENABLE_GPS_MESSAGE = 'Please Enable GPS/Location services';
 export const FAILED_TO_SUBMIT = 'Failed to submit data, Please try again';
 export const SAVED_LOCALLY = 'Network is not available. Data saved locally, you can submit later while syncing parameters';
 

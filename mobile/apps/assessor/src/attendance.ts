@@ -1,5 +1,6 @@
 import { formatDate } from '@zed/shared';
 import type { Attendance, AttendanceData, AttendanceType } from './models';
+import type { T } from './content/texts';
 
 /** Gson's Date format of AssessorDataAccessObject: "yyyy-MM-dd'T'HH:mm:ssXXX" (local time with its offset). */
 export function gsonDate(d: Date): string {
@@ -44,10 +45,10 @@ export function lastLogoutEntry(d: AttendanceData): Attendance | null {
   return last == null || (login != null && timeOf(last) < timeOf(login)) ? null : last;
 }
 
-/** AttendanceData.addEntry: null when added, else the reason. */
-export function addEntry(d: AttendanceData, a: Attendance): string | null {
-  if (a.attendanceType === 'LOGIN' && isLatestEntryLogin(d)) return "You haven't punched out since last punch in";
-  if (a.attendanceType === 'LOGOUT' && isLatestEntryLogout(d)) return "You haven't punched in since last punch out";
+/** AttendanceData.addEntry: null when added, else the reason (the Admin's wording with `t`, else the standard one). */
+export function addEntry(d: AttendanceData, a: Attendance, t?: T): string | null {
+  if (a.attendanceType === 'LOGIN' && isLatestEntryLogin(d)) return t ? t('punch.notPunchedOut') : "You haven't punched out since last punch in";
+  if (a.attendanceType === 'LOGOUT' && isLatestEntryLogout(d)) return t ? t('punch.notPunchedIn') : "You haven't punched in since last punch out";
   d.attendanceList.push(a);
   return null;
 }

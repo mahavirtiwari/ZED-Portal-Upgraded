@@ -12,6 +12,7 @@ import { Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-
 import { isNetworkAvailable, isNetworkError, useFocusEffect, useNavigation, useRoute, useUi, zedDevice, type SyncJob, type Ui } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT } from '../content/texts';
 import { useInlineCapture, type InlinePhoto } from '../photo/capture';
 import { formatDate, formatDateTime } from '../portfolio';
 import { problemText, useSchemeTexts, type TextFields } from '../schemes/texts';
@@ -211,6 +212,7 @@ export function SchemeVisitScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const t = useSchemeTexts();
+  const tApp = useT();
   const { params } = useRoute<{ applicationId: number }>();
   const id = Number(params.applicationId);
   const { capture } = useInlineCapture();
@@ -403,7 +405,7 @@ export function SchemeVisitScreen() {
       return ui.showAlert(isNetworkError(e) ? t('submit.offline') : t('visit.notAvailable'));
     }
     ui.hideLoading();
-    if (r.ok) ui.alert(null, r.message, [{ text: 'OK', onPress: () => nav.pop() }], false);
+    if (r.ok) ui.alert(null, r.message, [{ text: tApp('common.ok'), onPress: () => nav.pop() }], false);
     else ui.showAlert(r.message);
   };
 
@@ -704,7 +706,7 @@ function AnswerRow({
           </Pressable>
         ))
       ) : (
-        <Text style={z.body}>{a.isClaim && a.value ? `Rs. ${rupees(Number(a.value))}` : a.value || '—'}</Text>
+        <Text style={z.body}>{a.isClaim && a.value ? t('answers.claimValue', { Amount: rupees(Number(a.value)) }) : a.value || '—'}</Text>
       )}
       {a.desktop?.status ? (
         <Text style={z.muted}>{t('answers.desktop', { Status: a.desktop.status === VALID ? t('answers.valid') : t('answers.notValid') })}</Text>
