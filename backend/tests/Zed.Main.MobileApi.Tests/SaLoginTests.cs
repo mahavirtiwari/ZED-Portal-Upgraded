@@ -8,6 +8,8 @@ public sealed class SaLoginTests : IDisposable
     private const string Password = "Assessor#1";
     private readonly AssessorTestHost _t = new();
     private int _status = 9;
+    private bool _meeting = true;
+    private int _userType = 1;
     private string _role = "3";
 
     public SaLoginTests()
@@ -26,7 +28,7 @@ public sealed class SaLoginTests : IDisposable
                 [new Dictionary<string, object?>
                 {
                     ["AssessmentDate"] = "05/01/2024 10:00:00 AM", ["EnterpriseName"] = "Acme", ["Sector"] = "24", ["UnitAddress"] = "Agra",
-                    ["Email"] = "u@x.in", ["PhoneNumber"] = "999", ["UserType"] = 1, ["CertificationStatus"] = _status,
+                    ["Email"] = "u@x.in", ["PhoneNumber"] = "999", ["UserType"] = _userType, ["CertificationStatus"] = _status,
                     ["LeadAssessorId"] = "ZEDAS0001", ["LeadAssessorName"] = "Lead", ["CoAssessorId"] = "ZEDAS0002", ["CoAssessorName"] = "Co",
                     ["ZedId"] = "ZEDMSME000001", ["CertificationType"] = "Silver", ["AuditsConducted"] = "Yes", ["DomesticCustomers"] = "D",
                     ["InternationalCustomers"] = "I", ["RawMaterialImported"] = "No", ["OutsourcedProcesses"] = "O", ["EnergySources"] = "Solar,Grid",
@@ -38,7 +40,7 @@ public sealed class SaLoginTests : IDisposable
                 [new { Id = 21, SectionCode = "A1", RequirementCode = "R1", AssessorRemarks = "ok" }, new { Id = 22, SectionCode = "B2", RequirementCode = "R9", AssessorRemarks = "" }],
                 [new { Id = 31, SectionCode = "A1", RequirementCode = "R1", OptionCode = "O1", OptionName = "Yes" }],
                 [new { Id = 41, SectionCode = "A1", RequirementCode = "R1", OptionCode = "O1", SubOptionCode = "S1", SubOptionName = "Fully" }],
-                [new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = true, ["SelfieSubmitted"] = false, ["AllowFinalSubmitManual"] = DBNull.Value }]);
+                [new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = _meeting, ["SelfieSubmitted"] = false, ["AllowFinalSubmitManual"] = DBNull.Value }]);
         };
     }
 
@@ -148,6 +150,40 @@ public sealed class SaLoginTests : IDisposable
         var row = Assert.Single(await db.QuerySqlAsync<Zed.Main.MobileApi.Controllers.SAController.CaseTotalsRow>(
             Zed.Main.MobileApi.Controllers.SAController.CaseTotalsSql, new { ZedId = "NOBODY", Level = "Silver" }));
         Assert.Equal(0, row.Parameters);
+    }
+
+    [Fact]
+    public async Task Before_the_opening_meeting_the_lead_gets_every_parameter_with_its_assessor()
+    {
+        // 2026-12-02: re-allocation before the opening meeting; the app preloads the current assignees.
+        _meeting = false;
+        _t.Fake.Queries[Zed.Main.MobileApi.Controllers.SAController.AllocatedSectionsSql] = _ =>
+            [new { SectionId = 1, SectionName = "Leadership", SectionCode = "A1", IsAssessmentExcempted = "No", AssessorId = "ZEDAS0002" },
+             new { SectionId = 2, SectionName = "Safety", SectionCode = "B2", IsAssessmentExcempted = "Yes", AssessorId = (string?)null }];
+        var e = await Login(Password);
+        Assert.Equal(JsonValueKind.Array, e.GetProperty("allottedParameters").ValueKind);
+        var all = e.GetProperty("inputParameters");
+        Assert.Equal(2, all.GetArrayLength());
+        Assert.Equal("ZEDAS0002", all[0].GetProperty("assigneeId").GetString());
+        Assert.Equal("Co", all[0].GetProperty("assigneeName").GetString());
+        Assert.True(all[1].GetProperty("isExcemptedFromSa").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, all[1].GetProperty("assigneeId").ValueKind);
+
+        // After the opening meeting, or for a co-assessor: none.
+        _meeting = true;
+        Assert.Equal(JsonValueKind.Null, (await Login(Password)).GetProperty("inputParameters").ValueKind);
+        _meeting = false;
+        _userType = 2;
+        Assert.Equal(JsonValueKind.Null, (await Login(Password)).GetProperty("inputParameters").ValueKind);
+    }
+
+    [Fact]
+    public async Task The_allocated_sections_read_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        Assert.Empty(await db.QuerySqlAsync<Zed.Main.MobileApi.Controllers.SAController.AllocatedSectionRow>(
+            Zed.Main.MobileApi.Controllers.SAController.AllocatedSectionsSql, new { ZedId = "NOBODY", Level = "Silver" }));
     }
 
     [Fact]

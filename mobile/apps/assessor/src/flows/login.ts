@@ -1,7 +1,7 @@
 import { isNetworkError, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { PREFS } from '../db/stores';
-import { mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
+import { applyServerAllocation, mergeRequirementVideos, normalizeDetails, setAllParametersToCompleted, Status, type AssessmentDetails, type RequirementDetails } from '../models';
 import type { BronzeCase } from '../bronze/cases';
 import type { AssessmentSummary, SignInResponse } from '../portfolio';
 
@@ -86,6 +86,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       }
     }
     const d = app.details!;
+    // 2026-12-02: a re-allocation by the lead before the opening meeting reaches a phone that holds the earlier one.
+    applyServerAllocation(d, loginResp);
     let available = false;
     if (hasParams(d)) {
       available = true;

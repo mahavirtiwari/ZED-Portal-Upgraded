@@ -150,6 +150,74 @@ public sealed class SaWriteTests : IDisposable
         AssertNotAllotted(e, "SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR");
     }
 
+    // ---------------------------------------------------------------- 2026-12-02: re-allocation before the opening meeting
+
+    private object[] _sections = [new { SectionId = 1, SectionCode = "1", AssessorId = Lead, Answered = 0 }, new { SectionId = 2, SectionCode = "2", AssessorId = Co, Answered = 0 }];
+
+    private void Allocated()
+    {
+        _t.Fake.Queries[SAController.CertificationStatusSql] = _ => [9];
+        _t.Fake.Queries[SAController.AllocationStateSql] = _ => _sections;
+        _t.Fake.Queries[SAController.ReallocateSql] = _ => [1];
+    }
+
+    private Task<JsonElement> Reallocate(string section1To) => _t.Json("/SA/SubmitAllocation", new
+    {
+        saId = Lead, zedId = Zed, certificationType = "Silver",
+        allocatedParameters = new[] { new { parameterId = "1", parameterCode = "1", assigneeId = section1To }, new { parameterId = "2", parameterCode = "2", assigneeId = Co } },
+    });
+
+    [Fact]
+    public async Task The_lead_re_allocates_before_the_opening_meeting()
+    {
+        Allocated();
+        _flags["OpenMeetingSubmitted"] = false;
+        AssertOk(await Reallocate(Co));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"));
+        var args = _t.LastArgs(SAController.ReallocateSql);
+        Assert.Equal(Zed, AssessorTestHost.Arg(args, "ZedId"));
+        Assert.Equal("Silver", AssessorTestHost.Arg(args, "Level"));
+        var list = JsonDocument.Parse(AssessorTestHost.Arg(args, "List")!).RootElement;
+        Assert.Equal(2, list.GetArrayLength());
+        Assert.Equal(1, list[0].GetProperty("SectionId").GetInt32());
+        Assert.Equal(Co, list[0].GetProperty("AssessorId").GetString());
+    }
+
+    [Fact]
+    public async Task Re_allocation_is_refused_after_the_opening_meeting()
+    {
+        Allocated();
+        _flags["OpenMeetingSubmitted"] = true;
+        AssertFail(await Reallocate(Co), SAController.ReallocateAfterMeeting);
+        Assert.Empty(_t.CallsTo(SAController.ReallocateSql));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"));
+    }
+
+    [Fact]
+    public async Task Re_allocation_is_refused_when_an_answered_parameter_would_move()
+    {
+        Allocated();
+        _flags["OpenMeetingSubmitted"] = false;
+        _sections = [new { SectionId = 1, SectionCode = "1", AssessorId = Lead, Answered = 2 }, new { SectionId = 2, SectionCode = "2", AssessorId = Co, Answered = 1 }];
+        AssertFail(await Reallocate(Co), SAController.ReallocateAnswered);
+        Assert.Empty(_t.CallsTo(SAController.ReallocateSql));
+        // Answered parameters that stay with their assessor do not stop it.
+        AssertOk(await Reallocate(Lead));
+        Assert.Single(_t.CallsTo(SAController.ReallocateSql));
+    }
+
+    [Fact]
+    public async Task The_allocation_queries_read_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        var args = new { ZedId = "NOBODY", Level = "Silver" };
+        Assert.Empty(await db.QuerySqlAsync<int?>(SAController.CertificationStatusSql, args));
+        Assert.Empty(await db.QuerySqlAsync<SAController.AllocationStateRow>(SAController.AllocationStateSql, args));
+        Assert.Equal(0, Assert.Single(await db.QuerySqlAsync<int>(SAController.ReallocateSql, new { ZedId = "NOBODY", Level = "Silver", List = "[]" })));
+    }
+
     [Fact]
     public async Task Allocation_with_no_assignee_fails_as_before()
     {

@@ -267,6 +267,11 @@ export type AssessmentDetails = BaseServiceResponse & {
   /** 2026-12-02: the case's parameters (not exempted) and their requirements, for the progress before allocation. */
   caseParameters?: number | null;
   caseRequirements?: number | null;
+  /**
+   * 2026-12-02 (phone only): parameters the lead re-allocated to another assessor before the opening meeting while this phone
+   * held answers for them; the case screen says so.
+   */
+  reallocatedAway?: string[] | null;
   /** V4 (redesign): the unit's site tour sections, their photo limits and the team's photos uploaded (siteTour.ts). */
   siteTourSections?: SiteTourSectionInfo[] | null;
   /**
@@ -331,6 +336,29 @@ export function normalizeDetails(d: AssessmentDetails): AssessmentDetails {
  * 2026-11-08: the Admin's requirement videos of a fresh SA/Login answer copied onto the assessment kept on the phone (which
  * is not replaced while in progress): set, changed or removed for each requirement the server sent; the answers stay.
  */
+/**
+ * 2026-12-02: the lead may re-allocate the parameters until the opening meeting. On an online open, before the meeting, the
+ * server's allocation replaces the phone's when it differs: a parameter that stays keeps its work on the phone, a new one comes
+ * from the server, a moved one is dropped (its name kept in `reallocatedAway` when the phone held answers for it). The lead's
+ * list of every parameter with its assessor (`inputParameters`) is the server's. Answers whether the allocation changed.
+ */
+export function applyServerAllocation(d: AssessmentDetails, fresh: AssessmentDetails | null | undefined): boolean {
+  if (!fresh || d === fresh) return false;
+  const serverList = (fresh.allottedParameters ?? []).filter((p): p is AllottedParameters => !!p);
+  const phoneList = (d.allottedParameters ?? []).filter((p): p is AllottedParameters => !!p);
+  if (phoneList.length > 0 && serverList.length > 0) d.inputParameters = fresh.inputParameters ?? null;
+  if (d.isOpenMeetingSubmitted || fresh.isOpenMeetingSubmitted || serverList.length === 0 || phoneList.length === 0) return false;
+  const key = (p: AllottedParameters) => String(p.parameterCode ?? p.parameterId ?? '').trim();
+  const phone = new Map(phoneList.map(p => [key(p), p]));
+  const server = new Set(serverList.map(key));
+  if (phone.size === server.size && [...server].every(k => phone.has(k))) return false;
+  const worked = (p: AllottedParameters) => p.status !== TO_START || (p.requirements ?? []).some(r => r && !!r.conformance);
+  const away = phoneList.filter(p => !server.has(key(p)) && worked(p)).map(p => p.parameterName ?? key(p));
+  d.allottedParameters = serverList.map(p => phone.get(key(p)) ?? p);
+  d.reallocatedAway = away.length ? away : null;
+  return true;
+}
+
 export function mergeRequirementVideos(d: AssessmentDetails, fresh: AssessmentDetails | null | undefined) {
   if (!fresh || d === fresh) return;
   const videos = new Map<string, string | null>();

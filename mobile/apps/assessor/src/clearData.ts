@@ -212,7 +212,8 @@ export function caseSections(c: CaseData): ClearSection[] {
     params.length || (d.inputParameters ?? []).length,
     ['parameter', 'parameters'],
     params.some(parameterUnsent) || addedOf(c, params).length > 0,
-    'With the checklist answers. Downloaded again when you open the assessment online.',
+    // 2026-12-02: the allocation itself is on the server; the lead changes it with a re-allocation before the opening meeting.
+    'With the checklist answers. The allocation stays on the server and comes back when you open the assessment online; to change it, re-allocate before the Opening Meeting.',
   );
   const attendance = (d.attendanceData?.attendanceList ?? []).filter(Boolean);
   add(

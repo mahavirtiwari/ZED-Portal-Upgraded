@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { submitAllocation } from '../flows/submissions';
+import { openAssessment } from '../flows/login';
 import { FAILED_TO_SUBMIT, type AssessorDetails, type ParametersDetails } from '../models';
 import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
@@ -44,7 +45,15 @@ export function AllocationScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const d = app.details!;
-  const [details, setDetails] = useState<ParametersDetails[]>(() => (d.inputParameters ?? []).filter(Boolean).map(p => ({ ...p })));
+  /** 2026-12-02: the lead's new allocation before the opening meeting (preloaded with the current assessors). */
+  const { params } = useRoute<{ reallocate?: boolean }>();
+  const reallocate = params.reallocate === true;
+  const [details, setDetails] = useState<ParametersDetails[]>(() =>
+    (d.inputParameters ?? []).filter(Boolean).map(p => ({
+      ...p,
+      assigneeName: p.assigneeId ? p.assigneeName ?? (d.assessors ?? []).find(a => a?.assessorId === p.assigneeId)?.assessorName ?? null : null,
+    })),
+  );
   const [errors, setErrors] = useState<Set<number>>(new Set());
   const [showCounts, setShowCounts] = useState(true);
   /** 2026-12-02: the parameter whose assessor is being picked (a sheet of the team, not the plain Android list). */
@@ -97,7 +106,20 @@ export function AllocationScreen() {
     } finally {
       ui.hideLoading();
     }
-    if (isSuccess(response)) {
+    if (isSuccess(response) && reallocate) {
+      // The details again from the server: the lead's own parameters as allocated now.
+      const summary = app.assessments.find(a => a.zedId === app.zedId) ?? { zedId: app.zedId, certificationType: d.certificationType ?? '' };
+      ui.showLoading('Please Wait...');
+      try {
+        await openAssessment(app, summary as Parameters<typeof openAssessment>[1], true);
+      } catch {
+        // kept as it was; the next online open brings it
+      } finally {
+        ui.hideLoading();
+      }
+      ui.toast('Parameters re-allocated', { long: true });
+      nav.pop();
+    } else if (isSuccess(response)) {
       ui.toast('Allocation Submitted successfully', { long: true });
       nav.reset([{ name: 'Alert' }]);
     } else {
@@ -107,6 +129,17 @@ export function AllocationScreen() {
 
   const submitData = () => {
     if (!validateData()) return;
+    if (reallocate) {
+      return ui.alert(
+        'Re-allocate parameters?',
+        'Co-assessors get the new allocation when they next open the assessment online.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Re-allocate', onPress: () => callSubmitService() },
+        ],
+        false,
+      );
+    }
     if (alertShown.current) {
       callSubmitService();
     } else {

@@ -7,7 +7,7 @@ import { clearMeetingDraft, newAssessmentRequest, sitePhotosDone } from '../flow
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
 import { formatDate, formatRange, labelOf, progressOf, softToneOf, toneOf } from '../portfolio';
 import { sectionsOf, tourCounts, tourShortfall } from '../siteTour';
-import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, Strip, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
 import { checkAutoTime, MILLIS_PER_DAY, saDateOf } from './common';
@@ -104,7 +104,11 @@ export function AssessmentDetailScreen() {
   const started = (d.allottedParameters ?? []).some(p => p && (p.status === IN_PROGRESS || p.status === COMPLETED || p.status === SUBMITTED));
   const allDone = areAllParametersCompletedOrSubmitted(d) && hasParams;
 
+  // 2026-12-02: the lead may allocate again until the opening meeting (the server has every parameter with its assessor).
+  const canReallocate = lead && available && !d.isOpenMeetingSubmitted && !!d.inputParameters?.length;
+
   const allocation = () => {
+    if (canReallocate) return nav.push('Allocation', { reallocate: true });
     if (!allocationReady()) return;
     const latest = d.attendanceData ? latestEntry(d.attendanceData) : null;
     // CompanyProfileActivity: "Proceed" opened the attendance first when the last entry is no punch-in.
@@ -241,15 +245,24 @@ export function AssessmentDetailScreen() {
           </>
         ) : null}
 
+        {d.reallocatedAway?.length ? (
+          <Strip
+            tone="warning"
+            icon="info"
+            title="Parameters re-allocated by the Lead Assessor"
+            text={`${d.reallocatedAway.join(', ')} moved to another assessor; the answers on this phone for ${d.reallocatedAway.length === 1 ? 'it were' : 'them were'} removed.`}
+          />
+        ) : null}
         <SectionLabel label="Workspace" />
         {/* 07: the rows and their order as the design. */}
         <Card style={{ paddingVertical: 4 }}>
           <ListRow
             icon="edit"
             title="Parameter Allocation"
-            subtitle={lead ? 'Assign clauses to team' : 'Parameters allotted to you'}
+            subtitle={canReallocate ? 'Tap to re-allocate before the Opening Meeting' : lead ? 'Assign clauses to team' : 'Parameters allotted to you'}
             badge={available ? done : null}
-            onPress={allocation}
+            locked={lead && available && d.isOpenMeetingSubmitted ? 'Locked · opening meeting done' : null}
+            onPress={lead && available && d.isOpenMeetingSubmitted ? undefined : allocation}
             testID="start-alloc-button"
           />
           <ListRow

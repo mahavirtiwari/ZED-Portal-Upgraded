@@ -292,6 +292,25 @@ public sealed partial class SAController(
         }
 
         var zedId = unit.Text("ZedId") is { Length: > 0 } z ? z : requestedZedId;
+        // 2026-12-02: allocated, the opening meeting not submitted: the lead may allocate again, so the lead gets every
+        // parameter with its current assessor (the app preloads them); co-assessors and later stages as before.
+        if (response.allottedParameters is not null && response.userType == 1 && !response.isOpenMeetingSubmitted
+            && !string.IsNullOrEmpty(zedId) && !string.IsNullOrEmpty(response.certificationType))
+        {
+            var names = response.assessors?.Where(a => !string.IsNullOrEmpty(a.assessorId)).GroupBy(a => a.assessorId!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().assessorName, StringComparer.OrdinalIgnoreCase)
+                ?? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            response.inputParameters = (await db.QuerySqlAsync<AllocatedSectionRow>(AllocatedSectionsSql, new { ZedId = Ansi(zedId), Level = Ansi(response.certificationType) }, ct))
+                .Select(r => new ParametersDetails
+                {
+                    parameterId = r.SectionId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    parameterName = r.SectionName,
+                    parameterType = "Mandatory",
+                    parameterCode = r.SectionCode,
+                    isExcemptedFromSa = string.Equals(r.IsAssessmentExcempted?.Trim(), "Yes", StringComparison.OrdinalIgnoreCase),
+                    assigneeId = string.IsNullOrWhiteSpace(r.AssessorId) ? null : r.AssessorId.Trim(),
+                    assigneeName = string.IsNullOrWhiteSpace(r.AssessorId) ? null : names.GetValueOrDefault(r.AssessorId.Trim()) ?? r.AssessorId.Trim(),
+                }).ToList();
+        }
         if (!string.IsNullOrEmpty(zedId) && !string.IsNullOrEmpty(response.certificationType))
         {
             var totals = (await db.QuerySqlAsync<CaseTotalsRow>(CaseTotalsSql, new
@@ -400,12 +419,111 @@ public sealed partial class SAController(
         }
         if (list.Rows.Count == 0) return EmptyList(nameof(SubmitAllocation));
 
+        // 2026-12-02: allocated already (status 9): the lead may allocate again until the opening meeting is submitted.
+        var status = (await db.QuerySqlAsync<int?>(CertificationStatusSql, new { ZedId = Ansi(request.zedId?.Trim()), Level = Ansi(request.certificationType?.Trim()) }, ct)).FirstOrDefault();
+        if (status == 9) return LegacyJson(await ReallocateAsync(request, list, ct));
+
         var args = new DynamicParameters();
         args.Add("ZedId", request.zedId);
         args.Add("CertificationType", request.certificationType);
         args.Add("AllotList", list.AsTableValuedParameter("DynamicSectionAllot"));
         return LegacyJson(await ExecAsync("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR", args, ct));
     });
+
+    public const string ReallocateAfterMeeting = "Parameters cannot be re-allocated after the opening meeting";
+    public const string ReallocateAnswered = "Parameters cannot be re-allocated: answers are already synced for a parameter that would move";
+
+    /// <summary>The unit's certification status for the level (8: to allocate, 9: allocated).</summary>
+    public const string CertificationStatusSql =
+        "SELECT TOP (1) CertificationStatus FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level " +
+        "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL;";
+
+    /// <summary>The unit's parameters of the level with their assessor and the requirements answered (synced) in each.</summary>
+    public const string AllocationStateSql =
+        "SELECT S.SectionId, S.SectionCode, S.AssessorId, (SELECT COUNT(*) FROM dbo.MsmeRequirements R WHERE R.ZedId = S.ZedId AND R.SectionType = S.SectionType " +
+        "AND R.SectionCode = S.SectionCode AND R.NcCount = 0 AND LTRIM(RTRIM(ISNULL(R.Conformance, ''))) <> '') AS Answered " +
+        "FROM dbo.MsmeSections S WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND S.NcCount = 0;";
+
+    /// <summary>
+    /// The new allocation in one transaction, only while the unit is still allocated (status 9), recorded in MsmeHistory as
+    /// the first allocation is (SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR). Answers the parameters changed.
+    /// </summary>
+    public const string ReallocateSql =
+        "SET XACT_ABORT ON;\nBEGIN TRAN;\n" +
+        "UPDATE S SET S.AssessorId = J.AssessorId FROM dbo.MsmeSections S " +
+        "INNER JOIN OPENJSON(@List) WITH (SectionId int '$.SectionId', SectionCode varchar(50) '$.SectionCode', AssessorId varchar(100) '$.AssessorId') J " +
+        "ON S.SectionId = J.SectionId AND S.SectionCode = J.SectionCode " +
+        "WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND S.NcCount = 0 " +
+        "AND EXISTS (SELECT 1 FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Level AND C.CertificationStatus = 9);\n" +
+        "DECLARE @Changed int = @@ROWCOUNT;\n" +
+        "IF @Changed > 0 INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType) " +
+        "VALUES (@ZedId, 'Sections re-allocated by Lead assessor before the opening meeting', GETDATE(), @Level, NULL);\n" +
+        "COMMIT;\nSELECT @Changed;";
+
+    /// <summary>Every parameter of the unit's level with its assessor (the lead's re-allocation before the opening meeting).</summary>
+    public const string AllocatedSectionsSql =
+        "SELECT SectionId, SectionName, SectionCode, IsAssessmentExcempted, AssessorId FROM dbo.MsmeSections " +
+        "WHERE ZedId = @ZedId AND SectionType = @Level AND NcCount = 0 ORDER BY SectionId;";
+
+    public sealed class AllocatedSectionRow
+    {
+        public int SectionId { get; init; }
+        public string? SectionName { get; init; }
+        public string? SectionCode { get; init; }
+        public string? IsAssessmentExcempted { get; init; }
+        public string? AssessorId { get; init; }
+    }
+
+    public sealed class AllocationStateRow
+    {
+        public int SectionId { get; init; }
+        public string? SectionCode { get; init; }
+        public string? AssessorId { get; init; }
+        public int Answered { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-02: the lead's new allocation before the opening meeting (the legacy procedure allocates only once, at status
+    /// 8). Refused once the opening meeting is submitted, and when a parameter that would move to another assessor already
+    /// has answers synced (none should: the checklist opens after the opening meeting).
+    /// </summary>
+    private async Task<ServiceResponse> ReallocateAsync(SubmitAllocationRequest request, DataTable list, CancellationToken ct)
+    {
+        var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
+        if (st.OpenMeetingSubmitted)
+        {
+            log.LogInformation("SA/SubmitAllocation: re-allocation of {ZedId} refused, the opening meeting is submitted", request.zedId);
+            return ServiceResponse.Fail(ReallocateAfterMeeting);
+        }
+        var state = await db.QuerySqlAsync<AllocationStateRow>(AllocationStateSql, new { ZedId = Ansi(request.zedId?.Trim()), Level = Ansi(request.certificationType?.Trim()) }, ct);
+        var wanted = list.Rows.Cast<DataRow>().Select(r => new
+        {
+            SectionId = int.TryParse(Convert.ToString(r["SectionId"], System.Globalization.CultureInfo.InvariantCulture), out var id) ? id : 0,
+            SectionCode = Convert.ToString(r["SectionCode"], System.Globalization.CultureInfo.InvariantCulture)?.Trim(),
+            AssessorId = Convert.ToString(r["AssessorId"], System.Globalization.CultureInfo.InvariantCulture)?.Trim(),
+        }).ToList();
+        var moving = state.Where(s => wanted.Any(w => w.SectionId == s.SectionId && Same(w.SectionCode, s.SectionCode) && !Same(w.AssessorId, s.AssessorId))).ToList();
+        if (moving.Any(s => s.Answered > 0))
+        {
+            log.LogWarning("SA/SubmitAllocation: re-allocation of {ZedId} refused, answered parameters would move", request.zedId);
+            return ServiceResponse.Fail(ReallocateAnswered);
+        }
+        try
+        {
+            await db.QuerySqlAsync<int>(ReallocateSql, new
+            {
+                ZedId = Ansi(request.zedId?.Trim()),
+                Level = Ansi(request.certificationType?.Trim()),
+                List = new DbString { Value = System.Text.Json.JsonSerializer.Serialize(wanted), IsAnsi = false, Length = -1 },
+            }, ct);
+            return new ServiceResponse { status = "1" };
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "SA/SubmitAllocation: re-allocation of {ZedId} failed", request.zedId);
+            return ServiceResponse.Fail(ErrorText);
+        }
+    }
 
     [HttpPost]
     [DeviceBound(MobileApps.SiteAssessor, "saId")]
