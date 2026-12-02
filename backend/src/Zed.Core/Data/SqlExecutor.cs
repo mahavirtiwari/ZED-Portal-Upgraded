@@ -108,7 +108,13 @@ public sealed class SqlExecutor(string connectionString, int commandTimeoutSecon
         var sets = new List<IReadOnlyList<IDictionary<string, object?>>>();
         while (!grid.IsConsumed)
         {
-            var rows = (await grid.ReadAsync())
+            // 2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) has no result set; Dapper then
+            // throws "No columns were selected" (Consultancy → add consultant answered 500 after the row was inserted).
+            // No result set = no sets, and callers read an empty result.
+            IEnumerable<dynamic> read;
+            try { read = await grid.ReadAsync(); }
+            catch (InvalidOperationException e) when (e.Message.Contains("No columns were selected", StringComparison.Ordinal)) { break; }
+            var rows = read
                 .Select(r =>
                 {
                     // Some procedures select a column twice (e.g. ZED_SURVEILLANCE SP_MSME_GET_DETAILS:

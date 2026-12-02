@@ -1,4 +1,4 @@
-using Zed.Core.Data;
+﻿using Zed.Core.Data;
 using Zed.Portal.Features.Msme;
 using Zed.Portal.Features.Staff.MsmeProfile;
 
@@ -19,6 +19,17 @@ public sealed class RowMappingDbTests
     private static async Task<List<string>> SomeZedIdsAsync(SqlExecutor db) =>
         [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
             .Select(r => r.ZedId!.Trim())];
+
+    /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
+    [Fact]
+    public async Task A_procedure_without_a_result_set_reads_empty()
+    {
+        if (Db() is not { } db) return;
+        var sets = await db.QueryProcMultipleAsync("sp_executesql", new { stmt = "SET NOCOUNT ON; DECLARE @x int = 1;" });
+        Assert.Equal(0, sets.Count);
+        Assert.Null(sets.Scalar(0));
+        Assert.Empty(sets[0]);
+    }
 
     [Fact]
     public async Task The_same_pan_status_rows_map()

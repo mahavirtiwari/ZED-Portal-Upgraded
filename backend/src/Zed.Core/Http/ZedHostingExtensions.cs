@@ -76,6 +76,11 @@ public static class ZedHostingExtensions
         services.Configure<Zed.Core.Logging.FileLogOptions>(config.GetSection(Zed.Core.Logging.FileLogOptions.Section));
         services.AddSingleton<Zed.Core.Logging.FileLoggerProvider>();
         services.AddSingleton<ILoggerProvider>(sp => sp.GetRequiredService<Zed.Core.Logging.FileLoggerProvider>());
+        // 2026-12-02: no Windows Event Log logger (added by the default builder on Windows). On zedv3 the app pool may not
+        // write to the source '.NET Runtime': logging a start-up error then threw "Cannot open log for source" and the
+        // portal did not start at all (server log, 30 Nov, during a database outage). The file log above keeps every error.
+        foreach (var d in services.Where(d => d.ServiceType == typeof(ILoggerProvider) && d.ImplementationType?.Name == "EventLogLoggerProvider").ToList())
+            services.Remove(d);
         services.Configure<PortalOptions>(config.GetSection(PortalOptions.Section));
 
         ZedDatabaseNames.Configure(config);
