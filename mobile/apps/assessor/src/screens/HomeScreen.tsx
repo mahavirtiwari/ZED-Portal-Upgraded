@@ -23,7 +23,7 @@ import {
   type ReportSummary,
   type TeamMember,
 } from '../portfolio';
-import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll, type IconName, type TabKey } from '../ui/zed';
+import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll, type TabKey } from '../ui/zed';
 import { viewAssessment } from './assessmentActions';
 import { ClearDataSheet } from './ClearDataSheet';
 import { SchemeVisitsHomeCard } from './SchemeVisitScreens';
@@ -206,21 +206,11 @@ function Dashboard({ stored, onView, onClean, onTab, refreshControl }: ListProps
         {ongoing.map(a => (
           <OngoingCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} />
         ))}
-        {/* 2026-11-20: the incentive scheme applications allotted to the assessor for onsite verification (V4, not in 04). */}
+        {/* 2026-11-20: the incentive scheme applications allotted to the assessor for onsite verification (V4, not in 04);
+            2026-12-02: shown only when at least one is allotted (the user removed the empty card). Quick actions removed too. */}
         <SchemeVisitsHomeCard />
         {/* 2026-11-21: the Bronze surveillance cases (desktop assessor, surveillance host). */}
         <BronzeCasesSection />
-        {empty ? null : (
-          <>
-            <DashLabel label="Quick actions" />
-            <View style={st.quick}>
-              <QuickAction icon="clipboard" label="My assessments" onPress={() => onTab('assessments')} testID="quick-assessments" />
-              <QuickAction icon="document" label="Reports" onPress={() => onTab('reports')} testID="quick-reports" />
-              <QuickAction icon="bell" label="Alerts" onPress={() => nav.push('Notifications')} testID="quick-notifications" />
-              <QuickAction icon="help" label="Help" onPress={() => nav.push('Help')} testID="quick-help" />
-            </View>
-          </>
-        )}
       </ZScroll>
       {team ? <TeamPopup a={team} onClose={() => setTeam(null)} /> : null}
     </View>
@@ -259,16 +249,6 @@ function CorrectionsCard() {
   );
 }
 
-function QuickAction({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
-  return (
-    <Pressable style={st.quickItem} onPress={onPress} testID={testID} accessibilityLabel={label}>
-      <View style={st.quickWell}>
-        <ZIcon name={icon} size={22} color={C.primary} />
-      </View>
-      <Text style={st.quickLabel}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /** 04's section heading: small grey capitals, the link on the right. */
 function DashLabel({ label, right }: { label: string; right?: React.ReactNode }) {
@@ -708,10 +688,6 @@ const st = StyleSheet.create({
   teamChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryBg, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 4, gap: 5 },
   teamText: { color: C.primaryText, fontSize: 11, fontWeight: '700' },
   cardActions: { flexDirection: 'row', justifyContent: 'space-between', borderTopColor: C.divider, borderTopWidth: 1, marginTop: 12, paddingTop: 12 },
-  quick: { flexDirection: 'row', justifyContent: 'space-around' },
-  quickItem: { alignItems: 'center', width: 76 },
-  quickWell: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 11, fontWeight: '600', color: C.tSecondary, marginTop: 6, textAlign: 'center' },
   dashLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 10, paddingHorizontal: 8 },
   dashLabel: { fontSize: 12, fontWeight: '800', color: C.tSecondary, letterSpacing: 0.5 },
   dashCard: { borderRadius: 16 },

@@ -80,12 +80,13 @@ async function openFile(app: SaApp, ui: Ui, t: T, applicationId: number, name: s
 
 // ------------------------------------------------------------------ Home entry
 
-/** The Home card that leads to the scheme visits (with how many wait). */
+/** The Home card that leads to the scheme visits (with how many wait); 2026-12-02: nothing when none is allotted. */
 export function SchemeVisitsHomeCard() {
   const app = useSa();
   const nav = useNavigation();
   const t = useSchemeTexts();
   const n = app.schemes.list.length;
+  if (!n) return null;
   return (
     <Card style={{ paddingVertical: 4, marginBottom: 12 }} testID="scheme-visits-card">
       <ListRow

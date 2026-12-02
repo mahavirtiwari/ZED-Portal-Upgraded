@@ -87,7 +87,10 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
 
   it('next assessment: level and Scheduled chips, unit and place, the date range and the team chip', async () => {
     const { r } = await dashboard([unit()]);
-    expect(texts(r)).toEqual(expect.arrayContaining(['NEXT ASSESSMENT', 'See all', 'ZED Gold', 'Scheduled', 'Sunrise Precision', 'Pune, Maharashtra', '3 member team', 'QUICK ACTIONS', 'My assessments']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['NEXT ASSESSMENT', 'See all', 'ZED Gold', 'Scheduled', 'Sunrise Precision', 'Pune, Maharashtra', '3 member team']));
+    // 2026-12-02: no Quick actions on the dashboard.
+    expect(texts(r)).not.toContain('QUICK ACTIONS');
+    expect(byTestId(r, 'quick-assessments')).toHaveLength(0);
     expect(textOf(r, `range-${NEXT_ID}`)).toBe('04 – 05 May 2026');
     expect(byTestId(r, `view-${NEXT_ID}`)).toHaveLength(1);
     // The team chip opens the team: lead, co-assessor and the technical expert.
@@ -102,9 +105,8 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
     const pct = Math.round(progressOf(await app.storedAssessment(ZED_ID)).ratio * 100);
     expect(texts(r)).toEqual(expect.arrayContaining(['ONGOING ASSESSMENTS', ZED_ID, 'In Progress', 'Apex Autocomp', 'ZED Silver']));
     expect(textOf(r, `progress-${ZED_ID}`)).toBe(`${pct}% complete`);
-    // The scheme visits card stays, below the ongoing assessments.
-    const order = r.root.findAll(n => typeof n.props.testID === 'string' && typeof n.type === 'string').map(n => n.props.testID as string);
-    expect(order.indexOf('scheme-visits-card')).toBeGreaterThan(order.indexOf(`assessment-${ZED_ID}`));
+    // 2026-12-02: no scheme visit allotted, so no Scheme visits card.
+    expect(byTestId(r, 'scheme-visits-card')).toHaveLength(0);
 
     // Clean data of the ongoing case: its sheet with the steps kept on the phone.
     await act(async () => handler(r, `clean-${ZED_ID}`).props.onPress());
