@@ -7,6 +7,7 @@ import { actionsFor, checkpointOptions, checkpointProblem, conformanceOf, initia
 import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
 import { COMPLETED, IN_PROGRESS, NO, YES, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, C, Card, HeroHeader, Page, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { TickBox } from './ParametersScreens';
 
@@ -38,6 +39,7 @@ export function CheckpointFlowScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
+  const insets = useSafeAreaInsets();
   const { params } = useRoute<{ parameterId?: string | null; requirementId?: string; onResult?: () => void }>();
   const parameter = useMemo(
     () => (app.details?.allottedParameters ?? []).find(p => p?.parameterId != null && p.parameterId === params.parameterId) ?? null,
@@ -429,7 +431,8 @@ export function CheckpointFlowScreen() {
           </View>
         </Card>
       </ZScroll>
-      <View style={styles.footer}>
+      {/* 2026-12-03: clear of the phone's navigation bar (Submit requirement was half hidden behind it). */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 0) + 14 }]}>
         {last ? (
           <View style={styles.result} testID="cp-result">
             <Text style={styles.resultLabel}>{t('cpflow.result')}</Text>

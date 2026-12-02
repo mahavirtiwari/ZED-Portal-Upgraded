@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -53,6 +54,7 @@ const shortRoleText = (t: T, a: AssessorDetails | undefined) => (shortRole(a) ==
  */
 export function AllocationScreen() {
   const app = useSa();
+  const insets = useSafeAreaInsets();
   const t = useT();
   const ui = useUi();
   const nav = useNavigation();
@@ -247,7 +249,8 @@ export function AllocationScreen() {
           </>
         ) : null}
       </ZScroll>
-      <View style={styles.bar}>
+      {/* 2026-12-03: clear of the phone's navigation bar (buttons were half hidden behind it). */}
+      <View style={[styles.bar, { paddingBottom: 12 + insets.bottom }]}>
         <ZButton title={t('allocation.reset')} variant="outline" onPress={reset} disabled={allocated === 0} style={styles.barButton} testID="reset-allocation" />
         <ZButton
           title={t('allocation.save')}

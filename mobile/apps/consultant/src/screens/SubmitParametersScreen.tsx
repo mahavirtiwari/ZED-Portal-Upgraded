@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -71,6 +72,7 @@ export function syncedAt(at: Date, now = new Date()): string {
  */
 export function SubmitParametersScreen() {
   const app = useSa();
+  const insets = useSafeAreaInsets();
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
@@ -412,7 +414,8 @@ export function SubmitParametersScreen() {
           </>
         )}
       </ZScroll>
-      <View style={styles.bar}>
+      {/* 2026-12-03: clear of the phone's navigation bar (buttons were half hidden behind it). */}
+      <View style={[styles.bar, { paddingBottom: 12 + insets.bottom }]}>
         <ZButton title={allSynced ? t('sync.upToDate') : t('sync.syncNow')} icon="sync" disabled={nothing} style={styles.barButton} testID="sync-now" onPress={syncNow} />
       </View>
     </Page>

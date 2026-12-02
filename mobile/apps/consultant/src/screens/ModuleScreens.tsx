@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, ZedTextInput, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -194,7 +195,9 @@ export function ModuleScreen() {
 
 /** The white bar under a screen with its buttons. */
 function Footer({ children }: { children: React.ReactNode }) {
-  return <View style={styles.footer}>{children}</View>;
+  // 2026-12-03: clear of the phone's navigation bar (buttons were half hidden behind it).
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>{children}</View>;
 }
 
 /** SelfieFragment of the progress review: "Consultant Selfie on Site"; BACK without one leaves the progress review. */
