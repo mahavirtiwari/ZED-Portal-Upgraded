@@ -66,6 +66,8 @@ const MAIN_STAFF_CHILDREN: Routes = [
     title: 'ZED | Technology Upgradation',
     loadComponent: () => import('./staff/consultancy/technology/tu-verification').then((m) => m.TuVerificationPage),
   },
+  // 2026-12-02 (the user, assessor login: "please show there profile which assessor ID"): My profile, every staff login (read-only).
+  { path: 'profile', title: 'ZED | My Profile', loadComponent: () => import('./staff/profile/staff-profile').then((m) => m.StaffProfilePage) },
   // New in V4: the documents and videos the Admin gave to this account type (Admin → Documents/Videos).
   { path: 'documents', title: 'ZED | Documents', loadComponent: () => import('./staff/staff-documents').then((m) => m.StaffRoleDocumentsPage) },
   // V4: an MSME's pledge certificate (the API checks that the user may see one of its records).
@@ -434,6 +436,8 @@ const MAIN_ROUTES: Routes = [
 
 /** Screens of main reused unchanged (or with per-system switches inside) by both systems. */
 const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
+  // 2026-12-02 (the user, assessor login: "please show there profile which assessor ID"): My profile, every staff login (read-only).
+  { path: 'profile', title: 'ZED | My Profile', loadComponent: () => import('./staff/profile/staff-profile').then((m) => m.StaffProfilePage) },
   {
     path: '',
     pathMatch: 'full',

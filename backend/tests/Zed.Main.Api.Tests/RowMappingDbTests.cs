@@ -115,4 +115,48 @@ public sealed class RowMappingDbTests
         Assert.Equal("OP1", row.PhotoId);
         await tx.RollbackAsync();
     }
+
+    /// <summary>
+    /// 2026-12-02: "My profile" (GET api/staff/profile/me) on the three databases (ZED_TEST_SQL's, and its ZED_CONSULTANT and
+    /// ZED_SURVEILLANCE namesakes): the account row of users of every role there, with two sign-ins added inside a transaction that is
+    /// rolled back (so the previous sign-in has a value), and the states / NIC sectors rows.
+    /// </summary>
+    [Fact]
+    public async Task The_staff_profile_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        var read = 0;
+        foreach (var catalog in new[] { main, main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase),
+                     main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) }.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            b.InitialCatalog = catalog;
+            await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+            try { await conn.OpenAsync(); }
+            catch (Microsoft.Data.SqlClient.SqlException) when (catalog != main) { continue; }
+            await using var tx = conn.BeginTransaction();
+            var users = (await Dapper.SqlMapper.QueryAsync<(string UserId, int RoleId)>(conn,
+                "SELECT UserId, RoleId FROM (SELECT UserId, RoleId, ROW_NUMBER() OVER (PARTITION BY RoleId ORDER BY CASE WHEN CreatedBy IS NULL THEN 1 ELSE 0 END, Id DESC) AS N " +
+                "FROM dbo.Users WHERE UserId IS NOT NULL) X WHERE N <= 3;", transaction: tx)).ToList();
+            foreach (var (userId, roleId) in users)
+            {
+                var args = new { UserId = userId, RoleId = roleId };
+                await Dapper.SqlMapper.ExecuteAsync(conn,
+                    "INSERT dbo.UserLoginsWeb (UserId, IpAddress, RoleId, CreatedDate) VALUES (@UserId, '127.0.0.1', @RoleId, DATEADD(day, -1, GETDATE())), (@UserId, '127.0.0.1', @RoleId, GETDATE());",
+                    args, tx);
+                var row = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Profile.StaffProfileController.AccountRow>(conn,
+                    Zed.Portal.Features.Staff.Profile.StaffProfileController.AccountSql, args, tx)).Single();
+                Assert.Equal(roleId, row.RoleId);
+                Assert.NotNull(row.PreviousSignIn);
+                await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Profile.StaffProfileController.AccountRow>(conn,
+                    Zed.Portal.Features.Staff.Profile.StaffProfileController.AccountSqlWithoutSignIns, args, tx);
+                await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Profile.StaffProfileController.AreaRow>(conn,
+                    Zed.Portal.Features.Staff.Profile.StaffProfileController.AreasSql, args, tx);
+                read++;
+            }
+            await tx.RollbackAsync();
+        }
+        Assert.True(read > 0);
+    }
 }

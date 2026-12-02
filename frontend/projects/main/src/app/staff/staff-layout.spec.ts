@@ -44,7 +44,8 @@ describe('StaffLayout (2026-11-18 designs)', () => {
     const el = await render();
     expect(el.querySelector('.user-menu .avatar')!.textContent!.trim()).toBe('M');
     expect(el.querySelector('.user-menu .who b')!.textContent!.trim()).toBe('MASTER ADMIN');
-    expect(el.querySelector('.user-menu .who small')!.textContent!.trim()).toBe('Master Admin');
+    // 2026-12-02: the user ID beside the role.
+    expect(el.querySelector('.user-menu .who small')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Master Admin · ZEDV4MA01');
     expect(el.querySelector('.nav-tools zed-zed-id-search .zs-key')!.textContent!.trim()).toBe('Ctrl K');
     expect(el.querySelector('.nav-tools zed-attention-bell [data-total]')!.textContent!.trim()).toBe('4');
     // The menu starts with the login's home, named "Dashboard" when that is the dashboard (2026-11-27); no "|" separators.
@@ -52,6 +53,36 @@ describe('StaffLayout (2026-11-18 designs)', () => {
     expect(first.textContent!.trim()).toBe('Dashboard');
     expect(first.getAttribute('href')).toBe('/staff/dashboard');
     expect(el.querySelector('#staff-menu')!.textContent).not.toContain('|');
+  });
+
+  // 2026-12-02 (the user, assessor login: "please show there profile which assessor ID"): the account menu's header.
+  it('heads the account menu with the name, user ID, role, sub-role and the assessor agency, then My profile', async () => {
+    const el = await render({}, { userId: 'ZEDBA3653', userName: 'Asha Rao', roleId: 3, role: 'DesktopAssessor', subRoles: ['DesktopVerification'] });
+    (el.querySelector('.user-menu > button') as HTMLButtonElement).click();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/staff/profile/me').flush({
+      userId: 'ZEDBA3653', userName: 'Asha Rao', roleId: 3, organisation: { userId: 'ZEDAA0080', name: 'Mahavir Agency', spocName: null, email: null, mobileNo: null },
+    });
+    await new Promise((r) => setTimeout(r));
+    TestBed.tick();
+    const head = el.querySelector('[data-user-head]')!;
+    const text = head.textContent!.replace(/\s+/g, ' ');
+    expect(head.querySelector('.um-name')!.textContent!.trim()).toBe('Asha Rao');
+    expect(head.querySelector('[data-user-id]')!.textContent!.trim()).toBe('ZEDBA3653');
+    expect(text).toContain('Desktop Assessor · Desktop verification');
+    expect(head.querySelector('[data-user-org]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Mahavir Agency (ZEDAA0080)');
+    const links = [...el.querySelectorAll('.user-menu .dropdown-item')].map((a) => a.textContent!.trim());
+    expect(links).toEqual(['My profile', 'Change Password', 'Logout']);
+    expect(el.querySelector('.user-menu a[href="/staff/profile"]')).not.toBeNull();
+    expect(el.querySelector('[data-chip-id]')!.textContent!.trim()).toBe('ZEDBA3653');
+  });
+
+  it('reads no profile for the menu of a login without an organisation', async () => {
+    const el = await render();
+    (el.querySelector('.user-menu > button') as HTMLButtonElement).click();
+    TestBed.inject(HttpTestingController).expectNone('/api/staff/profile/me');
+    expect(el.querySelector('[data-user-id]')!.textContent!.trim()).toBe('ZEDV4MA01');
+    expect(el.querySelector('[data-user-org]')).toBeNull();
   });
 
   // 2026-11-27 (UI review): a login whose home is the card home (the MSME DFO on main) keeps "Home".

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9941,
+  "count": 9998,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -70377,6 +70377,30 @@
       ]
     },
     {
+      "key": "staff.layout.user.profileLink",
+      "standard": "My profile",
+      "kind": "button",
+      "portal": "staff",
+      "page": "layout",
+      "pageName": "Layout",
+      "placeholders": [],
+      "files": [
+        "staff/staff-layout.ts"
+      ]
+    },
+    {
+      "key": "staff.layout.user.userIdLabel",
+      "standard": "User ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "layout",
+      "pageName": "Layout",
+      "placeholders": [],
+      "files": [
+        "staff/staff-layout.ts"
+      ]
+    },
+    {
       "key": "staff.layout.user.workingForTooltip",
       "standard": "Working for {name} ({id})",
       "kind": "tooltip",
@@ -91667,6 +91691,680 @@
       "placeholders": [],
       "files": [
         "staff/settings/professional-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.accountTitle",
+      "standard": "Account",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.activityBoth",
+      "standard": "Both (Manufacturing and Services)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.activityLabel",
+      "standard": "Sector activity",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.addressLabel",
+      "standard": "Address",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.agencyLevelsLabel",
+      "standard": "Levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.agencyScopeTitle",
+      "standard": "What you may be allotted",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.all",
+      "standard": "All",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.allSectors",
+      "standard": "All NIC sectors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.allStates",
+      "standard": "All states",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.changePasswordLink",
+      "standard": "Change Password",
+      "kind": "button",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.chip.userId",
+      "standard": "User ID: {id}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "id"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.createdLabel",
+      "standard": "Created on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.crumb",
+      "standard": "My profile",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.emailLabel",
+      "standard": "E-mail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.firstSignIn",
+      "standard": "This is your first sign-in",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.lastSignInLabel",
+      "standard": "Last sign-in",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.levelsLabel",
+      "standard": "Levels and modes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.levelsStopped",
+      "standard": "Not allotted: {levels}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "levels"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.loading",
+      "standard": "Loading your profile…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.mobileLabel",
+      "standard": "Mobile",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.nameLabel",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.noLevels",
+      "standard": "No level ticked yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.none",
+      "standard": "None",
+      "kind": "note",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.orgEmailLabel",
+      "standard": "E-mail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.orgMobileLabel",
+      "standard": "Mobile",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.orgSpocLabel",
+      "standard": "SPOC",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.organisationTitle",
+      "standard": "Organisation",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.panLabel",
+      "standard": "PAN",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.poLabel",
+      "standard": "Purchase orders",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.poLine",
+      "standard": "{level}: {used} of {cases} cases used or in progress, {left} left",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "level",
+        "used",
+        "cases",
+        "left"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.preferredStatesLabel",
+      "standard": "Preferred states",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.roleLabel",
+      "standard": "Role",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.scopeTitle",
+      "standard": "What you may assess",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.sectorsLabel",
+      "standard": "NIC sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.spocLabel",
+      "standard": "SPOC name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.statesLabel",
+      "standard": "Applicable states",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.status.active",
+      "standard": "Active",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.status.blocked",
+      "standard": "Blocked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.statusLabel",
+      "standard": "Account status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.subRole.desktop",
+      "standard": "Desktop verification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile-data.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.subRole.financial",
+      "standard": "Financial verification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile-data.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.subRole.site",
+      "standard": "Site verification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile-data.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.subRoleLabel",
+      "standard": "Sub-role",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.subUserLabel",
+      "standard": "Signed in as",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.title",
+      "standard": "My profile",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.type.desktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.type.financial",
+      "standard": "Financial",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.type.site",
+      "standard": "Site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.typesLabel",
+      "standard": "Verification types",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.userIdLabel",
+      "standard": "User ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.agency",
+      "standard": "Your details are kept by the Master Admin: ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.assessor",
+      "standard": "Your details are kept by {agency} ({id}): ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "agency",
+        "id"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.assessorNoAgency",
+      "standard": "Your details are kept by your {agency}: ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "agency"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.other",
+      "standard": "Your details are kept by the Admin: ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
       ]
     },
     {

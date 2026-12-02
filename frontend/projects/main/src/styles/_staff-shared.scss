@@ -251,6 +251,16 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
     radial-gradient(farthest-side at 50% 100%, rgba(16, 61, 64, 0.18), transparent) bottom / 100% 8px no-repeat scroll,
     #fff;
 }
+// 2026-12-02 (the user, assessor login: "show there profile which assessor ID"): the account menu's header (name, user ID, role,
+// an assessor's organisation), wrapping long names and IDs; never cut.
+.zed-navbar.zed-navbar .um-menu { min-width: 240px; max-width: min(320px, calc(100vw - 24px)); }
+.zed-navbar.zed-navbar .um-head { display: flex; flex-direction: column; gap: 3px; padding: 10px 16px 8px; cursor: default; }
+.zed-navbar.zed-navbar .um-name { font-size: 14px; font-weight: 700; color: #17373b; line-height: 1.3; overflow-wrap: anywhere; }
+.zed-navbar.zed-navbar .um-line { font-size: 12.5px; color: #3d5559; line-height: 1.35; overflow-wrap: anywhere; white-space: normal; }
+.zed-navbar.zed-navbar .um-line b { color: #17373b; font-weight: 700; letter-spacing: 0.2px; }
+.zed-navbar.zed-navbar .um-label { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: #6f8487; }
+.zed-navbar.zed-navbar .um-org { color: #24666b; font-weight: 600; }
+.zed-navbar.zed-navbar .um-menu .dropdown-divider { margin: 4px 0; }
 // The phone menu button: a white icon and outline on the teal bar (Bootstrap's default icon is dark, almost invisible there).
 .zed-navbar.zed-navbar .navbar-toggler { padding: 6px 9px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 8px; }
 .zed-navbar.zed-navbar .navbar-toggler:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: none; }

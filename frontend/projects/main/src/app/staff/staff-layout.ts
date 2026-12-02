@@ -10,6 +10,7 @@ import { ATTENTION_ROLES, AttentionBell } from './attention';
 import { ToastHost } from './toast';
 import { ConfirmHost } from './confirm-dialog';
 import { TextPipe } from '../content/page-text';
+import { ASSESSOR_ROLE_IDS, ProfileOrganisation, StaffProfileData, subRoleNames } from './profile/staff-profile-data';
 
 /**
  * Frame of the staff pages: header, role-based menu and footer. Port of the staff branches of
@@ -193,9 +194,24 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                 <button type="button" class="nav-link dropdown-toggle btn btn-link" [attr.aria-expanded]="userMenuOpen()" (click)="toggleUserMenu($event)"
                         [title]="user()?.actingUserId ? ('Working for {name} ({id})' | t: 'staff.layout.user.workingForTooltip' : { name: user()?.userName, id: user()?.userId }) : ''">
                   <span class="avatar" aria-hidden="true">{{ (user()?.actingUserName || user()?.userName || '?').charAt(0) }}</span>
-                  <span class="who"><b>{{ user()?.actingUserName || user()?.userName }}</b><small>{{ roleName() }}</small></span>
+                  <!-- 2026-12-02 (the user, assessor login: "show there profile which assessor ID"): the user ID beside the role. -->
+                  <span class="who"><b>{{ user()?.actingUserName || user()?.userName }}</b><small>{{ roleName() }} · <span data-chip-id>{{ ownId() }}</span></small></span>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end" [class.show]="userMenuOpen()">
+                <ul class="dropdown-menu dropdown-menu-end um-menu" [class.show]="userMenuOpen()">
+                  <!-- 2026-12-02: who is signed in: the name, the user ID, the role and sub-role, an assessor's organisation. -->
+                  <li class="um-head" data-user-head (click)="$event.stopPropagation()">
+                    <b class="um-name">{{ user()?.actingUserName || user()?.userName }}</b>
+                    <span class="um-line"><span class="um-label">{{ 'User ID' | t: 'staff.layout.user.userIdLabel' }}</span>&ngsp;<b data-user-id>{{ ownId() }}</b></span>
+                    @if (user()?.actingUserId) {
+                      <span class="um-line">{{ 'Working for {name} ({id})' | t: 'staff.layout.user.workingForTooltip' : { name: user()?.userName, id: user()?.userId } }}</span>
+                    }
+                    <span class="um-line">{{ roleName() }}@if (subRoleText()) { · {{ subRoleText() }} }</span>
+                    @if (organisation(); as org) {
+                      <span class="um-line um-org" data-user-org>{{ org.name || org.userId }}@if (org.name) { ({{ org.userId }}) }</span>
+                    }
+                  </li>
+                  <li><hr class="dropdown-divider" /></li>
+                  <li><a class="dropdown-item" routerLink="/staff/profile">{{ 'My profile' | t: 'staff.layout.user.profileLink' }}</a></li>
                   <li><a class="dropdown-item" routerLink="/staff/change-password">{{ 'Change Password' | t: 'staff.layout.user.changePasswordLink' }}</a></li>
                   <li><button type="button" class="dropdown-item" (click)="logout()">{{ 'Logout' | t: 'staff.layout.user.logoutButton' }}</button></li>
                 </ul>
@@ -330,6 +346,12 @@ export class StaffLayout {
   protected readonly darkButtons = computed(() => !!this.user());
   /** The role as people say it ("MasterAdmin" -> "Master Admin"). */
   protected readonly roleName = computed(() => staffRoleName(this.user()));
+  /** 2026-12-02: the user ID of the sign-in (a sub-user's own). */
+  protected readonly ownId = computed(() => this.user()?.actingUserId || this.user()?.userId || '');
+  protected readonly subRoleText = computed(() => subRoleNames(this.user()).join(', '));
+  /** An assessor's / consultant's agency (My profile), read when the account menu first opens. */
+  protected readonly organisation = signal<ProfileOrganisation | null>(null);
+  private readonly profileData = inject(StaffProfileData);
   /** 2026-11-25/26: the login's home is the incentives dashboard (the Incentives Master Admin, an incentive agency): no "Home" beside its Dashboard. */
   protected readonly incentivesAdmin = computed(() => {
     const u = this.user();
@@ -437,6 +459,9 @@ export class StaffLayout {
     event.stopPropagation();
     this.openGroup.set(null);
     this.userMenuOpen.update((v) => !v);
+    const u = this.user();
+    if (this.userMenuOpen() && u && ASSESSOR_ROLE_IDS.includes(u.roleId))
+      this.profileData.load().then((p) => this.organisation.set(p.organisation)).catch(() => this.organisation.set(null));
   }
 
   protected toggleGroup(group: string, event: Event): void {
