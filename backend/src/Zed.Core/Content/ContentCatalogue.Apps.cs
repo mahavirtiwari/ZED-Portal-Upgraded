@@ -1066,6 +1066,9 @@ public static partial class ContentCatalogue
         App("app.assessor.portfolio.role.lead", "Assessments: role: lead assessor", AssessorApp, Main, "Lead Assessor"),
         App("app.assessor.portfolio.role.co", "Assessments: role: co-assessor", AssessorApp, Main, "Co Assessor"),
         App("app.assessor.portfolio.levelAll", "My assessments: level filter: all levels", AssessorApp, Main, "All"),
+
+        // Assessor app: Sync Assessment's Basic Info row (2026-12-02: the lead's saved Basic Information synced on its own, design 26)
+        App("app.assessor.sync.row.basicInfo", "Sync Assessment: row: basic info", AssessorApp, Main, "Basic Info"),
         // Assessor app: every screen wording (end)
 
         // Assessor app: voice typing (2026-11-21: the mic of every comment box; a tap listens in English (India), a long press in Hindi)

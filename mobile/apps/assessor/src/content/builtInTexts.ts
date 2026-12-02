@@ -1191,6 +1191,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.portfolio.role.co": "Co Assessor",
   // My assessments: level filter: all levels (Main)
   "app.assessor.portfolio.levelAll": "All",
+  // Sync Assessment: row: basic info (Main)
+  "app.assessor.sync.row.basicInfo": "Basic Info",
   // Voice typing: mic button (spoken label) (Main)
   "app.assessor.voice.button": "Speak to type (hold for Hindi)",
   // Voice typing: listening prompt (Main)

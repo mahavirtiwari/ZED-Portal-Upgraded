@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
+import { isFormChangedRefusal, isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
+import { ASSESSOR_BASIC_INFO } from '../forms';
 import {
   basicInfoSubmitted,
   checkQuestionsData,
@@ -17,13 +18,21 @@ import {
   syncOpenMeeting,
   syncSelfie,
 } from '../flows/submissions';
-import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, SUBMITTED, type AllottedParameters, type ServiceResponse } from '../models';
+import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ServiceResponse } from '../models';
 import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
 import { TickBox } from './ParametersScreens';
 
-type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'closeMeeting'; title: string };
+type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'basicInfo' | 'closeMeeting'; title: string };
+
+/**
+ * 2026-12-02 (the user: "captured Basic info … not able to sync … it is syncing with closing meeting"): the lead's Basic
+ * Information saved on the phone (Save, or Submit offline) is a row of its own, as design 26 (Basic Info · SYNC); the closing
+ * meeting still sends it first when it was not synced.
+ */
+const basicInfoPending = (d: AssessmentDetails) =>
+  d.userType === 1 && !!d.saBasicInformation && isSaBasicInfoCompleted(d) && !isSaBasicInfoSubmitted(d);
 
 const failure = (t: T, r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : t('sync.failedToSubmit'));
 
@@ -46,6 +55,7 @@ export function SubmitParametersScreen() {
     if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: t('sync.row.selfie') });
     const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
     if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: t('sync.row.siteTour') });
+    if (basicInfoPending(d)) rows.push({ kind: 'basicInfo', title: t('sync.row.basicInfo') });
     setPending(rows);
   }, [app, d, t]);
 
@@ -114,6 +124,19 @@ export function SubmitParametersScreen() {
           false,
         );
       } else send();
+    } else if (row.kind === 'basicInfo') {
+      if (!d.saBasicInformation) return;
+      ui.showLoading(t('sync.pleaseWait'));
+      const r = await submitBasicInformation(app, d.saBasicInformation).catch(() => null);
+      ui.hideLoading();
+      if (isSuccess(r)) {
+        await basicInfoSubmitted(app);
+        removeRow('basicInfo');
+        ui.toast(t('sync.submitted'));
+      } else {
+        ui.toast(failure(t, r), { long: true });
+        if (r?.errorMessage && isFormChangedRefusal(r.errorMessage)) await app.forms.refresh(ASSESSOR_BASIC_INFO, () => app.api.getFormDefinition(ASSESSOR_BASIC_INFO));
+      }
     } else {
       // Closing meeting / final comments: the lead's basic information first.
       const request = await app.store.meeting(app.userId, false);
@@ -190,6 +213,7 @@ export function SubmitParametersScreen() {
     d.userType === 1 && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? t('sync.row.openingMeeting') : null,
     d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? t('sync.row.selfie') : null,
     d.isSiteTourSubmitted ? t('sync.row.siteTour') : null,
+    d.userType === 1 && isSaBasicInfoSubmitted(d) ? t('sync.row.basicInfo') : null,
   ].filter((x): x is string => x != null);
   const submittedParams = (d.allottedParameters ?? []).filter(p => p && p.status === SUBMITTED);
   const nothing = rows.length === 0 && !canSyncParams;
