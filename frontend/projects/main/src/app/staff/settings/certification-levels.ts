@@ -9,6 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 import { ToastService } from '../toast';
+import { CertificateDesigns } from './certificate-designs';
 
 export interface CertificationLevel {
   /** Stored everywhere (Bronze, Silver, Gold, ZEDX); cannot change. */
@@ -248,7 +249,7 @@ const API = '/api/staff/settings/levels';
  */
 @Component({
   selector: 'zed-staff-certification-levels',
-  imports: [FormsModule, RouterLink, UpperCasePipe, TextPipe],
+  imports: [FormsModule, RouterLink, UpperCasePipe, TextPipe, CertificateDesigns],
   template: `
     <div class="page-head">
       <div>
@@ -359,6 +360,9 @@ const API = '/api/staff/settings/levels';
                     [disabled]="busy() || !stored()"
                     [attr.aria-label]="l.isEnabled ? ('Disable {name}' | t: 'staff.levels.card.disableAria' : { name: l.name }) : ('Enable {name}' | t: 'staff.levels.card.enableAria' : { name: l.name })"
                     [attr.title]="!l.isEnabled && missing(i).length ? ('Missing: {list}' | t: 'staff.levels.card.missingTooltip' : { list: listText(missing(i)) }) : null" (click)="toggle(l)">{{ l.isEnabled ? ('Disable' | t: 'staff.levels.card.disableButton') : ('Enable' | t: 'staff.levels.card.enableButton') }}</button>
+            <!-- 2026-12-02: the level's certificate design for each assessment flow (right side panel). -->
+            <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="busy() || !stored()" data-designs-open
+                    [attr.aria-label]="'Certificate designs of {name}' | t: 'staff.levels.card.designsAria' : { name: l.name }" (click)="designs.set({ code: l.code, name: l.name })">{{ 'Certificate designs' | t: 'staff.levels.card.designsButton' }}</button>
             <a class="btn btn-link btn-sm ms-auto" [routerLink]="['/staff/masters/parameters', l.code]">{{ 'Questionnaire →' | t: 'staff.levels.card.questionnaireLink' }}</a>
           </div>
           @if (!l.isEnabled && missing(i).length) {
@@ -369,6 +373,9 @@ const API = '/api/staff/settings/levels';
     </div>
     <p class="lv-note mt-3"><span class="info-dot" aria-hidden="true">i</span> {{ 'The fees charged are set in Master → Payments; the questionnaire of each level in the Questionnaire menu.' | t: 'staff.levels.note' }}</p>
 
+    @if (designs(); as d) {
+      <zed-certificate-designs [code]="d.code" [name]="d.name" (closed)="designs.set(null)" />
+    }
     @if (artwork(); as a) {
       <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="lv-art-title">
         <div class="modal-dialog modal-lg">
@@ -736,6 +743,8 @@ export class CertificationLevelsPage {
     return t('staff.levels.edit.parts.note', 'A number must include {zedId} or {zedNo}. The Manufacturing / Services formats apply once filled in.',
       { zedId: '{ZEDID}', zedNo: '{ZEDNO}' });
   }
+  /** 2026-12-02: the level whose certificate designs (one per assessment flow) are open in the side panel. */
+  protected readonly designs = signal<{ code: string; name: string } | null>(null);
   /** The artwork shown in the preview pop-up. */
   protected readonly artwork = signal<{ name: string; kind: ArtworkKind; url: string | null; message: string } | null>(null);
 

@@ -110,7 +110,7 @@ public sealed partial class CertificationLevelsController(
             var nc = ncRules.GetValueOrDefault(l.Code);
             items.Add(Item(l) with
             {
-                Fees = levelFees, Readiness = await ReadinessAsync(l, levelFees, parameters, ct),
+                Fees = levelFees, Readiness = await ReadinessAsync(l, levelFees, parameters, ct, flow),
                 AssessmentFlow = flow,
                 SurveillanceMode = LevelFlows.SurveillanceModeOf(levelFlow?.SurveillanceMode),
                 NcRounds = LevelNcRules.RoundsOf(nc?.NcRounds), NcDays = LevelNcRules.DaysOf(nc?.NcDays, flow),
@@ -150,12 +150,13 @@ public sealed partial class CertificationLevelsController(
 
     internal const string SurveillanceColumnsSql = "SELECT CASE WHEN COL_LENGTH('dbo.Msme', @Pay) IS NULL THEN 0 ELSE 1 END;";
 
-    private async Task<LevelReadiness> ReadinessAsync(CertificationLevel l, IReadOnlyList<LevelFee> fees, IReadOnlyList<CountRow> parameters, CancellationToken ct)
+    private async Task<LevelReadiness> ReadinessAsync(CertificationLevel l, IReadOnlyList<LevelFee> fees, IReadOnlyList<CountRow> parameters, CancellationToken ct,
+        string? flow = null)
     {
         var count = parameters.Where(p => string.Equals(p.Code, l.Code, StringComparison.OrdinalIgnoreCase)).Sum(p => p.Count);
         if (IsBuiltIn(l.Code) || !LevelRegistry.CodePattern().IsMatch(l.Code)) return LevelReadiness.Complete(count);
         var hasFees = new[] { "Micro", "Small", "Medium" }.All(t => fees.Any(f => string.Equals(f.Type, t, StringComparison.OrdinalIgnoreCase)));
-        var artwork = LevelArtwork.Ready(MsmeFilePaths.Root(env, portal.Value), DocumentAssets, l);
+        var artwork = LevelArtwork.Ready(MsmeFilePaths.Root(env, portal.Value), DocumentAssets, l, flow ?? await LevelFlows.FlowAsync(db, l.Code, log, ct));
         var columns = await ColumnsExistAsync(l.Code, ct);
         var agencies = false;
         if (columns)

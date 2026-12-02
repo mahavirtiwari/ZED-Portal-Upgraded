@@ -89,42 +89,67 @@ public static class CertificateComposer
         using (var doc = SKDocument.CreatePdf(output))
         {
             var canvas = doc.BeginPage(A4WidthPt, A4HeightPt);
-            var scale = Math.Min(A4WidthPt / template.Width, A4HeightPt / template.Height);
-            canvas.Scale(scale);
-            canvas.DrawImage(template, 0, 0, new SKSamplingOptions(SKFilterMode.Linear));
-            foreach (var image in request.Images ?? []) DrawImage(canvas, image);
-
-            var characters = request.Texts.SelectMany(t => t.Value ?? "").ToList();
-            using var regular = Typeface(FontFamily, bold: false, request.SubsetFonts, characters);
-            using var bold = Typeface(FontFamily, bold: true, request.SubsetFonts, characters);
-            var others = new Dictionary<(string, bool), SKTypeface>();
-            try
-            {
-                foreach (var text in request.Texts)
-                {
-                    if (string.IsNullOrEmpty(text.Value) || !request.Layout.TryGetValue(text.Field, out var field)) continue;
-                    var typeface = text.Bold ? bold : regular;
-                    if (field.Family is { Length: > 0 } family && family != FontFamily)
-                    {
-                        if (!others.TryGetValue((family, text.Bold), out typeface!))
-                            others[(family, text.Bold)] = typeface = Typeface(family, text.Bold, request.SubsetFonts, characters);
-                    }
-                    DrawText(canvas, text, field, typeface);
-                }
-            }
-            finally
-            {
-                foreach (var t in others.Values) t.Dispose();
-            }
-
-            if (request.QrField is not null && !string.IsNullOrEmpty(request.QrContent) &&
-                request.Layout.TryGetValue(request.QrField, out var qr))
-                DrawQr(canvas, request.QrContent, qr.X, qr.Y, qr.Module);
-
+            canvas.Scale(Math.Min(A4WidthPt / template.Width, A4HeightPt / template.Height));
+            Draw(canvas, template, request, request.SubsetFonts);
             doc.EndPage();
             doc.Close();
         }
         return output.ToArray();
+    }
+
+    /// <summary>
+    /// 2026-12-02 (Administration → Certification Levels, certificate designs): the same drawing as <see cref="RenderPdf"/> as a
+    /// PNG picture of <paramref name="width"/> pixels across (the Admin's preview of a design with sample texts).
+    /// </summary>
+    public static byte[] RenderPng(CertificateRequest request, int width = 1241)
+    {
+        using var template = SKImage.FromEncodedData(request.TemplateImagePath)
+            ?? throw new FileNotFoundException("Certificate template not found or unreadable.", request.TemplateImagePath);
+        var scale = Math.Clamp(width, 100, template.Width) / (float)template.Width;
+        using var surface = SKSurface.Create(new SKImageInfo((int)Math.Round(template.Width * scale), (int)Math.Round(template.Height * scale)))
+            ?? throw new InvalidOperationException("The certificate preview could not be drawn.");
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.White);
+        canvas.Scale(scale);
+        Draw(canvas, template, request, subset: false);
+        canvas.Flush();
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    /// <summary>The template, the pictures, the texts and the QR, in template pixels.</summary>
+    private static void Draw(SKCanvas canvas, SKImage template, CertificateRequest request, bool subset)
+    {
+        canvas.DrawImage(template, 0, 0, new SKSamplingOptions(SKFilterMode.Linear));
+        foreach (var image in request.Images ?? []) DrawImage(canvas, image);
+
+        var characters = request.Texts.SelectMany(t => t.Value ?? "").ToList();
+        using var regular = Typeface(FontFamily, bold: false, subset, characters);
+        using var bold = Typeface(FontFamily, bold: true, subset, characters);
+        var others = new Dictionary<(string, bool), SKTypeface>();
+        try
+        {
+            foreach (var text in request.Texts)
+            {
+                if (string.IsNullOrEmpty(text.Value) || !request.Layout.TryGetValue(text.Field, out var field)) continue;
+                var typeface = text.Bold ? bold : regular;
+                if (field.Family is { Length: > 0 } family && family != FontFamily)
+                {
+                    if (!others.TryGetValue((family, text.Bold), out typeface!))
+                        others[(family, text.Bold)] = typeface = Typeface(family, text.Bold, subset, characters);
+                }
+                DrawText(canvas, text, field, typeface);
+            }
+        }
+        finally
+        {
+            foreach (var t in others.Values) t.Dispose();
+        }
+
+        if (request.QrField is not null && !string.IsNullOrEmpty(request.QrContent) &&
+            request.Layout.TryGetValue(request.QrField, out var qr))
+            DrawQr(canvas, request.QrContent, qr.X, qr.Y, qr.Module);
     }
 
     private static void DrawImage(SKCanvas canvas, CertificateImage image)

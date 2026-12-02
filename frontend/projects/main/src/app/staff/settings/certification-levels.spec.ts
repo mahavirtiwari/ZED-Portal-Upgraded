@@ -74,6 +74,20 @@ describe('CertificationLevelsPage', () => {
     expect(formatCertificateNo('{DDMMYYYY}_{ZEDNO}', d, 'ZEDS000045', 'Gold', 'Services')).toBe('29102026_S000045');
   });
 
+  it('opens the certificate designs of every level, Bronze included, in the side panel (2026-12-02)', async () => {
+    expect(el.querySelector('[data-drawer="cert-designs"]')).toBeNull();
+    (box('Bronze').querySelector('[data-designs-open]') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('[data-drawer="cert-designs"]')).not.toBeNull();
+    http.expectOne(`${api}/Bronze/designs`).flush({ code: 'Bronze', name: 'Bronze', maxBytes: 2097152, flows: [] });
+    await settle();
+    expect(el.querySelector('[data-drawer="cert-designs"]')!.textContent).toContain('Bronze');
+    button(el.querySelector('[data-drawer="cert-designs"]')!, 'Close').click();
+    await settle();
+    expect(el.querySelector('[data-drawer="cert-designs"]')).toBeNull();
+    expect(box('ZED-X').querySelector('[data-designs-open]')!.textContent!.trim()).toBe('Certificate designs');
+  });
+
   it('shows each level as a box with its certificate settings and enables ZED-X', async () => {
     const zedx = box('ZED-X');
     expect(zedx.classList).toContain('is-off');

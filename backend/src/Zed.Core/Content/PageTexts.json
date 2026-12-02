@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10040,
+  "count": 10079,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -70951,6 +70951,32 @@
       ]
     },
     {
+      "key": "staff.levels.card.designsAria",
+      "standard": "Certificate designs of {name}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.card.designsButton",
+      "standard": "Certificate designs",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.card.disableAria",
       "standard": "Disable {name}",
       "kind": "tooltip",
@@ -71442,6 +71468,464 @@
       "placeholders": [],
       "files": [
         "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.back",
+      "standard": "← Back to the designs",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.badFile",
+      "standard": "Please choose a JPG or PNG image of up to 2 MB.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.chosen",
+      "standard": "Chosen: {file} ({size} KB). Not saved yet.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "file",
+        "size"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.current",
+      "standard": "Level’s flow now",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.discard",
+      "standard": "Discard",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.download",
+      "standard": "Download",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.failed",
+      "standard": "The certificate designs could not be loaded. Please try again in a moment.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.foot",
+      "standard": "Certificates issued before a change keep their design.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.fullSize",
+      "standard": "Open full size",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.intro",
+      "standard": "A certified unit gets the design of its level and its own assessment flow. Without one, the built-in design is used.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.layout.desktop",
+      "standard": "Desktop certificate layout",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.layout.site",
+      "standard": "Site certificate layout",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.noThumb",
+      "standard": "No design",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.preview.alt",
+      "standard": "Sample certificate on the {flow} design",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "flow"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.preview.note",
+      "standard": "Sample texts and QR code drawn on the design, where a real certificate prints them. Check that nothing overlaps the artwork.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.preview.title",
+      "standard": "Sample certificate",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.previewButton",
+      "standard": "Preview certificate",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.remove.button",
+      "standard": "Use built-in",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.remove.confirm",
+      "standard": "Remove the uploaded design of {flow}? The built-in design applies again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "flow"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.remove.keep",
+      "standard": "Keep it",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.removed",
+      "standard": "The built-in design applies again.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.replace",
+      "standard": "Replace",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.save",
+      "standard": "Save design",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.saved",
+      "standard": "Certificate design saved.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.size",
+      "standard": "Required size {width} × {height} px, JPG or PNG up to 2 MB",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "width",
+        "height"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.source.builtin",
+      "standard": "Built-in design",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.source.flow",
+      "standard": "Uploaded for this flow",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.source.level",
+      "standard": "The level’s own design (built-in for this flow)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.source.none",
+      "standard": "No design yet: please upload one",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.title",
+      "standard": "Certificate designs",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.upload",
+      "standard": "Upload",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.uploadAria",
+      "standard": "Upload the {flow} certificate design",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "flow"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.view.alt",
+      "standard": "{flow} certificate design",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [
+        "flow"
+      ],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.view.title",
+      "standard": "Design",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.designs.viewButton",
+      "standard": "View",
+      "kind": "button",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certificate-designs.ts"
       ]
     },
     {

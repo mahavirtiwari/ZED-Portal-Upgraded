@@ -110,9 +110,11 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var relative = DocumentLevels.CertificatePath(zedId, level, atDesktop);
         // Every level's validity is the Admin's (Certification Levels); V4 levels also take their logo from there.
         var settings = await CertificationLevels.FindAsync(db, level, log, ct);
+        // 2026-12-02: the design the Admin uploaded for the level and the case's own flow comes first (LevelArtwork.Design).
+        var design = await FlowDesignAsync(db, zedId, level, ct);
         try
         {
-            var pdf = RenderCertificate(level, row, surveillance: false, atDesktop, settings);
+            var pdf = RenderCertificate(level, row, surveillance: false, atDesktop, settings, design: design);
             await _storage.WriteAsync(relative, pdf, ct);
             await RecordStatusAsync(db, zedId, level, "SUCCESS", "SUCCESS", ct);
             log.LogInformation("Certificate {Path} generated", relative);
@@ -211,8 +213,44 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         }
     }
 
+    /// <summary>
+    /// The design uploaded for the level and the case's flow (stored on the case, else the level's: <see cref="CaseFlows"/>) and
+    /// its text layout; null when the level has no design uploaded for that flow (the flow is read only when it has one).
+    /// </summary>
+    private async Task<(string Path, bool Desktop)?> FlowDesignAsync(ISqlExecutor db, string zedId, string level, CancellationToken ct)
+    {
+        if (!LevelArtwork.HasFlowDesigns(_storage.Root, level)) return null;
+        var flow = await CaseFlows.FlowAsync(db, zedId, level, log, ct);
+        if (LevelArtwork.FlowUploaded(_storage.Root, level, flow) is not { } path) return null;
+        log.LogInformation("Certificate of {ZedId} {Level} drawn on the design uploaded for the flow {Flow}", zedId, level, flow);
+        return (path, LevelArtwork.LayoutDesktop(_storage.AssetsFolder, level, flow));
+    }
+
+    /// <summary>
+    /// 2026-12-02 (Administration → Certification Levels, certificate designs): a certificate of the level with sample texts on a
+    /// design (<paramref name="designPath"/>, drawn with the layout <paramref name="desktop"/>), as a PNG picture, so the Admin can
+    /// check where the texts and the QR land. The level's validity and logo are its own; nothing is stored.
+    /// </summary>
+    public byte[] RenderSampleCertificate(CertificationLevel level, string designPath, bool desktop, bool atDesktop)
+    {
+        const string category = "Manufacturing";
+        var number = CertificateNumbers.Format(CertificateNumbers.FormatFor(level, category), DateTime.Today, "ZEDM000123", level.Code, category);
+        var row = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["EnterpriseName"] = "SAMPLE ENTERPRISE PRIVATE LIMITED",
+            [atDesktop ? "DaCertificateNo" : "SaCertificateNo"] = number,
+            ["DateOfCertification"] = DateTime.Today.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture),
+            ["Address"] = "Plot No. 1, Sample Industrial Area, Sample District, Sample State-110001",
+            ["UdyogAadharNo"] = "UDYAM-XX-00-0000000",
+            ["NicCode"] = "25 - Manufacture of fabricated metal products",
+            ["AssessmentAgency"] = "Sample Assessment Agency",
+            ["QrCodeSeqNo"] = "https://example.invalid/Verify/XX/SAMPLE",
+        };
+        return RenderCertificate(level.Code, row, surveillance: false, atDesktop, level, design: (designPath, desktop), png: true);
+    }
+
     private byte[] RenderCertificate(string level, IDictionary<string, object?> row, bool surveillance, bool atDesktop,
-        CertificationLevel? settings = null, int? surveillanceRound = null)
+        CertificationLevel? settings = null, int? surveillanceRound = null, (string Path, bool Desktop)? design = null, bool png = false)
     {
         // 2026-11-15: the number is the record's (desktop or site); the background and its layout are the level's own artwork
         // (Bronze: DaBronze; Silver / Gold: SaSilver / SaGold; a V4 level: the one for how it was certified, else the other),
@@ -223,6 +261,8 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             && LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, desktop) is null
             && LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, !desktop) is not null)
             desktop = !desktop;
+        // 2026-12-02: a design uploaded for the level and the case's flow, with that flow's layout (LevelArtwork.LayoutDesktop).
+        if (!surveillance && design is { } d) desktop = d.Desktop;
         var folder = surveillance ? SurveillanceAssets : _storage.AssetsFolder;
         var layout = CertificateComposer.LoadLayout(Path.Combine(folder, desktop ? "DaCertification.json" : "SaCertification.json"));
         var template = (desktop ? "Da" : "Sa") + level + ".jpg";
@@ -231,6 +271,7 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var templatePath = Path.Combine(folder, template);
         if (!surveillance || !File.Exists(templatePath))
             templatePath = LevelArtwork.CertificateTemplate(_storage.Root, _storage.AssetsFolder, level, desktop) ?? Path.Combine(_storage.AssetsFolder, template);
+        if (!surveillance && design is { } own) templatePath = own.Path;
 
         // Same fonts and alignment as the GDI+ code: DrawString at a point without a format is left aligned;
         // the address box is centred and top aligned, the NIC box centred and bottom aligned.
@@ -267,14 +308,15 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
             if (settings?.LogoPath is { Length: > 0 } logo && _storage.Find(logo) is { } logoPath)
                 images.Add(new CertificateImage(File.ReadAllBytes(logoPath), BadgeCenterX, BadgeCenterY, BadgeSize, BadgeClearRadius));
         }
-        return CertificateComposer.RenderPdf(new CertificateRequest(
+        var request = new CertificateRequest(
             TemplateImagePath: templatePath,
             Layout: layout,
             Texts: texts,
             QrField: "QrCode",
             QrContent: VerifyUrl(portal.Value.PublicBaseUrl, level, row.Text("QrCodeSeqNo")),
             SubsetFonts: true,
-            Images: images));
+            Images: images);
+        return png ? CertificateComposer.RenderPng(request) : CertificateComposer.RenderPdf(request);
     }
 
     /// <summary>
