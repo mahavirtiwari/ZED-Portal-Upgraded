@@ -1200,7 +1200,7 @@ public static partial class ContentCatalogue
         // Assessor app: Case: the assessment workspace page: header, schedule, unit SPOC, re-allocation note (src/screens/AssessmentDetailScreen.tsx)
         App("app.assessor.case.profileMissing", "Case: unit profile missing (toast)", AssessorApp, Main, "MSME Profile Missing"),
         App("app.assessor.case.progressLabel", "Case: assessment progress label", AssessorApp, Main, "ASSESSMENT PROGRESS"),
-        App("app.assessor.case.progressCount", "Case: requirements assessed and parameters", AssessorApp, Main, "{{Done}} of {{Total}} requirements assessed · {{Parameters}} parameters", "Done", "Total", "Parameters"),
+        App("app.assessor.case.progressCount", "Case: requirements assessed and parameters", AssessorApp, Main, "{{Done}} of {{Total}} requirements · {{Parameters}} parameters", "Done", "Total", "Parameters"),
         App("app.assessor.case.scheduleLabel", "Case: schedule and scope section label", AssessorApp, Main, "Schedule &amp; scope"),
         App("app.assessor.case.info.scheduled", "Case: schedule: scheduled dates label", AssessorApp, Main, "Scheduled"),
         App("app.assessor.case.info.type", "Case: schedule: assessment type label", AssessorApp, Main, "Assessment type"),

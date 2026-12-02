@@ -193,7 +193,7 @@ function TextBox({
   );
 }
 
-/** YesNo (2026-12-02): a two-segment switch, the chosen segment white with an orange border and dark orange text. */
+/** YesNo (2026-12-02): two buttons side by side (2026-12-03: apart, with a gap), the chosen one tinted with an orange border and dark orange text. */
 function RadioPair({ value, onChange, ...base }: Base & { value: string | null; onChange: (v: string) => void }) {
   const t = useT();
   return (
@@ -810,24 +810,11 @@ export function BasicInfoRowScreen() {
     return c ? <React.Fragment key={key}>{node(c, { label: c.label, required: c.required, error: errors.get(key), help: c.help })}</React.Fragment> : null;
   };
 
-  /** PhotosField (capture, gallery / PDF pick, view, delete) keeps its own control under the design's capture row. */
-  const photoField = (c: FormField, base: Base, captured: boolean, photos: React.ReactNode) => (
-    <Labelled {...base} label={null}>
-      <View style={[styles.photoHead, captured && styles.photoHeadDone]}>
-        <View style={styles.photoWell}>
-          <ZIcon name={captured ? 'image' : 'camera'} size={20} color={C.primary} />
-        </View>
-        <View style={styles.photoTexts}>
-          <Text style={styles.photoTitle}>
-            {c.label}
-            {base.required ? <Text style={styles.star}> *</Text> : null}
-          </Text>
-          <Text style={styles.photoSub}>{captured ? t('basicInfo.row.photoCaptured') : t('basicInfo.row.photoTap')}</Text>
-        </View>
-      </View>
-      {photos}
-    </Labelled>
-  );
+  /**
+   * PhotosField (capture, gallery / PDF pick, view, delete) under the photo's name. 2026-12-03 (the user): the name is a plain
+   * heading; the card with a camera and "Tap Add to capture" looked like the capture button itself.
+   */
+  const photoField = (_c: FormField, base: Base, _captured: boolean, photos: React.ReactNode) => <Labelled {...base}>{photos}</Labelled>;
 
   return (
     <Page testID="basic-info-row">
@@ -926,9 +913,10 @@ const styles = StyleSheet.create({
   pairRow: { flexDirection: 'row', gap: 10 },
   pairCol: { flex: 1 },
   smallLabel: { fontSize: 11, fontWeight: '600', color: C.tSecondary, marginBottom: 6 },
-  segments: { flexDirection: 'row', backgroundColor: C.muted, borderRadius: 10, padding: 3, borderWidth: 1, borderColor: C.muted },
-  segment: { flex: 1, minHeight: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  segmentOn: { backgroundColor: C.surface, borderColor: C.primary },
+  // 2026-12-03 (the user: "both the buttons are overlapping"): Yes and No are two separate buttons with a gap.
+  segments: { flexDirection: 'row', gap: 12, borderRadius: 10 },
+  segment: { flex: 1, minHeight: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: C.border, backgroundColor: C.surface },
+  segmentOn: { backgroundColor: C.primaryBg, borderColor: C.primary },
   segmentText: { fontSize: 13, fontWeight: '600', color: C.tSecondary },
   segmentTextOn: { color: C.primaryText, fontWeight: '800' },
   addButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 10, backgroundColor: C.primaryDark, marginTop: 4, gap: 6 },
@@ -960,10 +948,4 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, fontSize: 13, color: C.tPrimary },
   rowAction: { padding: 6, marginLeft: 4 },
   rowSubmit: { marginTop: 8 },
-  photoHead: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: C.primary, backgroundColor: C.surface, padding: 12, marginBottom: 6 },
-  photoHeadDone: { backgroundColor: C.primaryBg, borderColor: C.primaryBg },
-  photoWell: { width: 36, height: 36, borderRadius: 8, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
-  photoTexts: { flex: 1 },
-  photoTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
-  photoSub: { fontSize: 11, color: C.tMuted, marginTop: 2 },
 });

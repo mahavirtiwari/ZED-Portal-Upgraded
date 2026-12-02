@@ -1426,7 +1426,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Case: assessment progress label (Main)
   "app.assessor.case.progressLabel": "ASSESSMENT PROGRESS",
   // Case: requirements assessed and parameters (Main)
-  "app.assessor.case.progressCount": "{{Done}} of {{Total}} requirements assessed · {{Parameters}} parameters",
+  "app.assessor.case.progressCount": "{{Done}} of {{Total}} requirements · {{Parameters}} parameters",
   // Case: schedule and scope section label (Main)
   "app.assessor.case.scheduleLabel": "Schedule &amp; scope",
   // Case: schedule: scheduled dates label (Main)
