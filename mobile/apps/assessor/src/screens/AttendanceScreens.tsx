@@ -39,7 +39,7 @@ import { useSaPhotoCapture } from '../photo/capture';
 import { UNKNOWN_ERROR, type Attendance } from '../models';
 import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { base64Uri, geoText, SelfieCard, SubmitButton, TimePlaceCard } from './MeetingScreens';
+import { base64Uri, geoText, SubmitButton, TimePlaceCard } from './MeetingScreens';
 
 type Result = (ok: boolean) => void;
 
@@ -70,7 +70,7 @@ const isTodayDate = (t: number) => longDay(t) === longDay(Date.now());
 /** The hours of a day: closed pairs, and today's open pair until now. */
 const dayMinutes = (d: AttendanceDay, now = Date.now()) => d.pairs.reduce((m, p) => m + pairMinutes(p, isTodayDate(d.date) ? now : undefined), 0);
 
-/** The position found when the punch-out popup opens ("auto-detected"); the selfie's own geo-tag replaces it once taken. */
+/** The position found when a punch popup opens ("auto-detected"); the selfie's own geo-tag replaces it once taken. */
 function useAutoLocation(active: boolean) {
   const [found, setFound] = useState<{ state: 'finding' | 'ok' | 'none'; geo: string | null }>({ state: 'finding', geo: null });
   useEffect(() => {
@@ -134,17 +134,30 @@ export function AttendanceScreen() {
   const punchedIn = isLatestEntryLogin(data);
   const days = attendanceDays(data.attendanceList);
   const pairs = todayPairs(data);
-  const inSelfie = useSelfie();
-  const outSelfie = useSelfie();
-  const [punchOutOpen, setPunchOutOpen] = useState(false);
+  const selfie = useSelfie();
+  // 2026-12-02: punch in and punch out both open the popup (07b): selfie, time and position in one step.
+  const [popup, setPopup] = useState<null | 'LOGIN' | 'LOGOUT'>(null);
   const [openedAt, setOpenedAt] = useState(() => new Date());
   const [logDay, setLogDay] = useState<number | null>(null);
-  const location = useAutoLocation(punchOutOpen);
+  const location = useAutoLocation(popup != null);
 
-  // The punch-out popup (and the day log) close on back like the punch-in form it replaces.
+  /** Cancel / close: a selfie taken for this punch is removed again. */
+  const closePopup = () => {
+    if (selfie.selfie) removePhoto(app.photos, selfie.selfie).catch(() => undefined);
+    selfie.setSelfie(null);
+    setPopup(null);
+  };
+
+  const openPopup = (type: 'LOGIN' | 'LOGOUT') => {
+    selfie.setSelfie(null);
+    setOpenedAt(new Date());
+    setPopup(type);
+  };
+
+  // The punch popup (and the day log) close on back like the punch-in form it replaces.
   useBackHandler(() => {
-    if (punchOutOpen) {
-      setPunchOutOpen(false);
+    if (popup) {
+      closePopup();
       return true;
     }
     if (logDay != null) {
@@ -225,19 +238,20 @@ export function AttendanceScreen() {
   };
 
   const punch = usePunch(saveData);
-  // The punch in is taken here (selfie card + Punch-in); the punch out in its popup (07b). Same rules as the form.
-  const punchIn = () => punch(inSelfie.selfie, () => inSelfie.setSelfie(null));
-  const punchOut = () =>
-    punch(outSelfie.selfie, () => {
-      outSelfie.setSelfie(null);
-      setPunchOutOpen(false);
+  // "Punch in & submit" / "Punch out & submit": the selfie and the time in one step, with the form's rules (one punch in
+  // a day, automatic time, location); the type follows the record (in after an out, out after an in).
+  const done = () =>
+    punch(selfie.selfie, () => {
+      selfie.setSelfie(null);
+      setPopup(null);
     });
 
-  // The selfie card: the current punch-in's selfie, else the one taken for the next punch in.
-  const shown = punchedIn ? lastIn?.selfie ?? null : inSelfie.selfie;
+  // The selfie card (read-only): today's punch-in selfie, once punched in.
+  const shownIn = lastIn && (punchedIn || isTodayDate(timeOf(lastIn))) ? lastIn : null;
+  const shown = shownIn?.selfie ?? null;
   const shownUri = selfieUri(shown);
   const shownGeo = geoText(shown?.latitude, shown?.longitude);
-  const shownAt = punchedIn && lastIn ? formatTime(timeOf(lastIn)) : shown?.timeStamp ?? '';
+  const shownAt = shownIn ? formatTime(timeOf(shownIn)) : '';
   const todayMinutes = pairs.reduce((m, p) => m + pairMinutes(p, Date.now()), 0);
   const shownDay = logDay != null ? days.find(d => d.date === logDay) ?? null : null;
 
@@ -253,34 +267,34 @@ export function AttendanceScreen() {
       <ZScroll contentContainerStyle={z.screenPad}>
         <Strip tone={status.tone} icon={status.icon} title={status.title} text={status.text} />
 
-        <Card>
-          <SectionLabel label="Assessor selfie" style={{ marginTop: 0 }} />
-          <View style={styles.selfieWrap}>
-            {shownUri ? (
-              <Pressable onPress={punchedIn ? undefined : inSelfie.take} disabled={punchedIn} style={styles.selfieRing} testID="attendance-selfie">
-                <Image source={{ uri: shownUri }} style={styles.selfieImage} resizeMode="cover" testID="attendance-selfie-image" />
-              </Pressable>
-            ) : (
-              <Pressable onPress={punchedIn ? undefined : inSelfie.take} disabled={punchedIn} style={styles.selfieEmpty} testID="attendance-selfie">
-                <ZIcon name="camera" size={32} color={C.primary} />
-              </Pressable>
-            )}
-            {shownUri || punchedIn ? (
+        {shownIn ? (
+          <Card>
+            <SectionLabel label="Assessor selfie" style={{ marginTop: 0 }} />
+            <View style={styles.selfieWrap} testID="attendance-selfie">
+              {shownUri ? (
+                <View style={styles.selfieRing}>
+                  <Image source={{ uri: shownUri }} style={styles.selfieImage} resizeMode="cover" testID="attendance-selfie-image" />
+                </View>
+              ) : (
+                <View style={styles.selfieEmpty}>
+                  <ZIcon name="camera" size={32} color={C.primary} />
+                </View>
+              )}
               <View style={styles.capturedChip}>
                 <ZIcon name="check" size={16} color={C.success} />
                 <Text style={styles.capturedText}>{shownAt ? `Selfie captured · ${shownAt}` : 'Selfie captured'}</Text>
               </View>
-            ) : (
-              <Text style={[z.muted, { marginTop: 12 }]}>Tap to capture selfie</Text>
-            )}
-          </View>
-          <View style={styles.geoBox}>
-            <ZIcon name="map-pin" size={13} color={shownGeo ? C.primaryDark : C.tMuted} />
-            <Text style={styles.geoText} numberOfLines={1}>
-              {shownGeo ?? 'Geo-tag will be attached automatically'}
-            </Text>
-          </View>
-        </Card>
+            </View>
+            {shownGeo ? (
+              <View style={styles.geoBox}>
+                <ZIcon name="map-pin" size={13} color={C.primaryDark} />
+                <Text style={styles.geoText} numberOfLines={1}>
+                  {shownGeo}
+                </Text>
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card>
           <SectionLabel label={`Today - ${formatDate(new Date(), 'dd MMM yyyy')}`} style={{ marginTop: 0 }} />
@@ -294,21 +308,18 @@ export function AttendanceScreen() {
                 </Text>
               </View>
             ) : (
-              <Pressable style={({ pressed }) => [styles.punchTile, styles.tileFilled, pressed && { opacity: 0.85 }]} onPress={punchIn} testID="punch-in">
+              <Pressable style={({ pressed }) => [styles.punchTile, styles.tileFilled, pressed && { opacity: 0.85 }]} onPress={() => openPopup('LOGIN')} testID="punch-in">
                 <GradientFill />
                 <Text style={[styles.punchTitle, { color: C.tInverse }]}>Punch-in</Text>
                 <Text style={[styles.punchSub, { color: C.heroSubText }]} testID="punch-in-value">
-                  {inSelfie.selfie ? 'Tap to punch in' : 'Capture selfie first'}
+                  Tap to punch in
                 </Text>
               </Pressable>
             )}
             {punchedIn ? (
               <Pressable
                 style={({ pressed }) => [styles.punchTile, styles.tileOutline, pressed && { opacity: 0.85 }]}
-                onPress={() => {
-                  setOpenedAt(new Date());
-                  setPunchOutOpen(true);
-                }}
+                onPress={() => openPopup('LOGOUT')}
                 testID="punch-out"
               >
                 <Text style={[styles.punchTitle, { color: C.primaryDark }]}>Punch-out</Text>
@@ -356,19 +367,24 @@ export function AttendanceScreen() {
         <Text style={styles.footnote}>Attendance is geo-tagged and time-stamped; it syncs with the case record when you run Sync Assessment.</Text>
       </ZScroll>
 
-      {punchOutOpen ? (
-        <Sheet testID="punch-out-sheet">
-          <PunchHeader title="Punch out" sub="Capture your selfie & confirm to close the day." onClose={() => setPunchOutOpen(false)} />
-          <TimePlaceCard time={nowText(openedAt)} place={placeText(geoText(outSelfie.selfie?.latitude, outSelfie.selfie?.longitude), location)} />
-          <SelfieCard
-            uri={selfieUri(outSelfie.selfie)}
-            geo={null}
-            onPress={outSelfie.take}
-            testID="punch-out-selfie"
+      {popup ? (
+        <Sheet testID="punch-sheet">
+          <PunchHeader
+            title={popup === 'LOGOUT' ? 'Punch out' : 'Punch in'}
+            sub={popup === 'LOGOUT' ? 'Capture your selfie & confirm to close the day.' : 'Capture your selfie & confirm to start the day.'}
+            onClose={closePopup}
           />
+          <TimePlaceCard time={nowText(openedAt)} place={placeText(geoText(selfie.selfie?.latitude, selfie.selfie?.longitude), location)} />
+          <PunchSelfie uri={selfieUri(selfie.selfie)} onPress={selfie.take} testID="punch-selfie" />
           <View style={styles.sheetButtons}>
-            <ZButton title="Cancel" variant="ghost" onPress={() => setPunchOutOpen(false)} style={styles.cancel} testID="punch-out-cancel" />
-            <SubmitButton title="Punch out & submit" ready={!!outSelfie.selfie} onPress={punchOut} style={{ flex: 64, marginLeft: 12 }} testID="punch-out-done" />
+            <ZButton title="Cancel" variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
+            <SubmitButton
+              title={popup === 'LOGOUT' ? 'Punch out & submit' : 'Punch in & submit'}
+              ready={!!selfie.selfie}
+              onPress={done}
+              style={{ flex: 64, marginLeft: 12 }}
+              testID="punch-done"
+            />
           </View>
         </Sheet>
       ) : null}
@@ -385,13 +401,42 @@ function PunchHeader({ title, sub, onClose }: { title: string; sub: string; onCl
       <View style={z.rowBetween}>
         <Text style={styles.caps}>ATTENDANCE</Text>
         {onClose ? (
-          <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="punch-out-close">
+          <Pressable style={styles.close} onPress={onClose} hitSlop={8} accessibilityLabel="Close" testID="punch-close">
             <ZIcon name="close" size={14} color={C.tSecondary} />
           </Pressable>
         ) : null}
       </View>
       <Text style={z.h1}>{title}</Text>
       <Text style={[z.muted, { marginTop: 4 }]}>{sub}</Text>
+    </View>
+  );
+}
+
+/**
+ * The popup's selfie box (07b, tidied 2026-12-02): one camera icon (the photo tile, which also captures), the state and
+ * geo-tag line, and one dark filled button in the middle: Capture, then Retake under the photo.
+ */
+export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPress: () => void; testID?: string }) {
+  return (
+    <View style={styles.shotBox} testID={testID ? `${testID}-box` : undefined}>
+      {uri ? (
+        <Image source={{ uri }} style={styles.shotPhoto} resizeMode="cover" testID={testID ? `${testID}-image` : undefined} />
+      ) : (
+        <Pressable style={styles.shotTile} onPress={onPress} accessibilityLabel="Capture selfie" testID={testID ? `${testID}-tile` : undefined}>
+          <ZIcon name="camera" size={28} color={C.primaryText} />
+        </Pressable>
+      )}
+      <View style={[z.rowCenter, { marginTop: 10 }]}>
+        {uri ? <ZIcon name="check" size={14} color={C.success} /> : null}
+        <Text style={[styles.shotState, uri ? { color: C.success, marginLeft: 4 } : null]}>{uri ? 'Selfie captured' : 'Selfie required'}</Text>
+      </View>
+      <View style={[z.rowCenter, { marginTop: 4 }]}>
+        <ZIcon name="map-pin" size={12} color={C.tMuted} />
+        <Text style={[z.muted, { marginLeft: 4 }]}>Geo-tagged</Text>
+      </View>
+      <Pressable style={({ pressed }) => [styles.shotButton, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID={testID}>
+        <Text style={styles.shotButtonText}>{uri ? 'Retake' : 'Capture'}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -569,6 +614,13 @@ const styles = StyleSheet.create({
   pending: { marginTop: 16 },
   footnote: { fontSize: 11, color: C.tMuted, marginTop: 10 },
   cancel: { flex: 36, minHeight: 52, borderRadius: 12 },
+  shotBox: { alignItems: 'center', borderColor: C.primary, borderWidth: 1, borderRadius: 12, paddingVertical: 16, paddingHorizontal: 12 },
+  shotTile: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
+  shotPhoto: { width: 96, height: 116, borderRadius: 10, backgroundColor: C.tPrimary },
+  shotState: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
+  /** The dark shade of the app colour (primaryText), white text: the one action of the box. */
+  shotButton: { marginTop: 12, minWidth: 140, height: 40, paddingHorizontal: 24, borderRadius: 10, backgroundColor: C.primaryText, alignItems: 'center', justifyContent: 'center' },
+  shotButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse },
   punchHead: { paddingHorizontal: 8, paddingBottom: 14, marginBottom: 14, borderBottomColor: C.divider, borderBottomWidth: 1 },
   caps: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
   close: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },

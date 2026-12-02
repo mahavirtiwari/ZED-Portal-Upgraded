@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
+import { C, ZIcon } from '../src/ui/zed';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
@@ -36,6 +37,11 @@ const textOf = (r: R, id: string) => {
   return Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '');
 };
 const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
+
+const flat = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style) ? Object.assign({}, ...style.flat(5).filter(Boolean).map(x => (typeof x === 'function' ? {} : x))) : ((style as Record<string, unknown>) ?? {});
+/** The camera icons inside a node (ZIcon elements only, not their drawing parts). */
+const cameras = (node: ReactTestRenderer.ReactTestInstance) => node.findAll(n => n.type === ZIcon && n.props.name === 'camera');
 
 const at = (h: number, m: number) => {
   const d = new Date();
@@ -89,6 +95,14 @@ describe('Attendance (03a-03f): punch pairs, a selfie for every punch, the day l
     // The position is found by the phone when the popup opens.
     expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
 
+    // One camera icon in the selfie box, and a dark filled Capture button in its middle.
+    const box = byTestId(r, 'attendance-selfie-box')[0]!;
+    expect(cameras(box)).toHaveLength(1);
+    expect(flat(box.props.style).alignItems).toBe('center');
+    expect(flat(byTestId(r, 'attendance-selfie')[0]!.props.style).backgroundColor).toBe(C.primaryDark);
+    const captureText = r.root.findAll(n => (n.type as unknown) === 'Text' && n.props.children === 'Capture selfie')[0]!;
+    expect(flat(captureText.props.style).color).toBe(C.tInverse);
+
     // Without the selfie: the button looks disabled and nothing is sent.
     const submitBefore = byTestId(r, 'punch-done')[0]!;
     expect(JSON.stringify(submitBefore.props.style)).toContain('#F1F3F6');
@@ -100,6 +114,8 @@ describe('Attendance (03a-03f): punch pairs, a selfie for every punch, the day l
     await act(async () => handler(r, 'attendance-selfie').props.onPress());
     await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
+    expect(byTestId(r, 'attendance-selfie-image')).toHaveLength(1);
+    expect(cameras(byTestId(r, 'attendance-selfie-box')[0]!)).toHaveLength(0);
     expect(JSON.stringify(byTestId(r, 'punch-done')[0]!.props.style)).not.toContain('#F1F3F6');
 
     await act(async () => handler(r, 'punch-done').props.onPress());

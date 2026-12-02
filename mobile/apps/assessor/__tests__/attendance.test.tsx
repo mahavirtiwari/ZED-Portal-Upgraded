@@ -3,9 +3,10 @@ import { Alert } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
+import { C, ZIcon } from '../src/ui/zed';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
-import { newAttendance } from '../src/attendance';
+import { newAttendance, timeOf } from '../src/attendance';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -37,6 +38,11 @@ const textOf = (r: R, id: string) => {
 };
 const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
 
+const flat = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style) ? Object.assign({}, ...style.flat(5).filter(Boolean).map(x => (typeof x === 'function' ? {} : x))) : ((style as Record<string, unknown>) ?? {});
+/** The camera icons inside a node (ZIcon elements only, not their drawing parts). */
+const cameras = (node: ReactTestRenderer.ReactTestInstance) => node.findAll(n => n.type === ZIcon && n.props.name === 'camera');
+
 const at = (h: number, m: number, daysBack = 0) => {
   const d = new Date(Date.now() - daysBack * 86_400_000);
   d.setHours(h, m, 0, 0);
@@ -60,12 +66,86 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     jest.restoreAllMocks();
   });
 
-  it('empty (22_Attendance_Empty): the assessment-day strip, selfie first, punch-out locked', async () => {
+  it('empty (22_Attendance_Empty): the assessment-day strip, no selfie card, Tap to punch in, punch-out locked', async () => {
     const { app } = await appWith();
     const r = render(app);
     await act(async () => undefined);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Attendance actions are unlocked.', 'Tap to capture selfie', 'Capture selfie first', 'Locked', 'Working hours: —']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Attendance actions are unlocked.', 'Tap to punch in', 'Locked', 'Working hours: —']));
+    // The selfie is taken in the punch popup now: no capture card on the screen.
+    expect(texts(r)).not.toContain('ASSESSOR SELFIE');
+    expect(texts(r)).not.toContain('Tap to capture selfie');
+    expect(texts(r)).not.toContain('Capture selfie first');
+    expect(byTestId(r, 'attendance-selfie')).toHaveLength(0);
     expect(byTestId(r, 'log-0')).toHaveLength(0);
+  });
+
+  it('punch in opens the popup; one tap on submit records the selfie, the position and the time together', async () => {
+    const { app, server } = await appWith();
+    const r = render(app);
+    await act(async () => undefined);
+
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['ATTENDANCE', 'Punch in', 'Capture your selfie & confirm to start the day.', 'TIME', 'Selfie required', 'Geo-tagged', 'Capture', 'Cancel', 'Punch in & submit']));
+    expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
+
+    // One camera icon in the selfie box, and a dark filled Capture button in its middle.
+    const box = byTestId(r, 'punch-selfie-box')[0]!;
+    expect(cameras(box)).toHaveLength(1);
+    expect(flat(box.props.style).alignItems).toBe('center');
+    const capture = flat(byTestId(r, 'punch-selfie')[0]!.props.style);
+    expect(capture.backgroundColor).toBe(C.primaryText);
+    const captureText = r.root.findAll(n => (n.type as unknown) === 'Text' && n.props.children === 'Capture')[0]!;
+    expect(flat(captureText.props.style).color).toBe(C.tInverse);
+
+    // Without the selfie nothing is sent.
+    expect(JSON.stringify(byTestId(r, 'punch-done')[0]!.props.style)).toContain('#F1F3F6');
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    expect(texts(r)).toContain('Please capture selfie');
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+
+    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
+    expect(byTestId(r, 'punch-selfie-image')).toHaveLength(1);
+    // Still one camera icon (the photo replaces the tile; the button has none).
+    expect(cameras(byTestId(r, 'punch-selfie-box')[0]!)).toHaveLength(0);
+    expect(JSON.stringify(byTestId(r, 'punch-done')[0]!.props.style)).not.toContain('#F1F3F6');
+
+    const before = Date.now();
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const sent = server.last('SubmitAttendance');
+    expect(sent?.fields?.attendanceType).toBe('LOGIN');
+    expect(sent?.files).toHaveLength(1);
+    const list = app.details!.attendanceData!.attendanceList;
+    expect(list).toHaveLength(1);
+    expect(list[0]!.attendanceType).toBe('LOGIN');
+    expect(list[0]!.selfie).toBeTruthy();
+    // The punch-in time is the moment of the submit (with the selfie, in the same entry).
+    expect(timeOf(list[0]!)).toBeGreaterThanOrEqual(before - 60_000);
+    expect(timeOf(list[0]!)).toBeLessThanOrEqual(Date.now() + 60_000);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+
+    // Punched in: today's selfie read-only, punch-in time on the tile, punch-out open.
+    expect(byTestId(r, 'attendance-selfie')).toHaveLength(1);
+    expect(texts(r).some(t => t.startsWith('Selfie captured · '))).toBe(true);
+    expect(textOf(r, 'punch-out-value')).toBe('Pending');
+    expect(byTestId(r, 'punch-in')).toHaveLength(0);
+  });
+
+  it('cancel closes the punch-in popup without a punch', async () => {
+    const { app, server } = await appWith();
+    const r = render(app);
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-cancel').props.onPress());
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+    expect(app.details!.attendanceData!.attendanceList).toHaveLength(0);
   });
 
   it('captured (22_Attendance_Captured): log with Present / Today, the punch-out popup needs its selfie, the day log', async () => {
@@ -94,20 +174,20 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     // 07b: the punch-out popup; the time and position are taken by the phone.
     await act(async () => handler(r, 'punch-out').props.onPress());
     await act(async () => undefined);
-    expect(byTestId(r, 'punch-out-sheet')).toHaveLength(1);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
     expect(texts(r)).toEqual(expect.arrayContaining(['ATTENDANCE', 'Punch out', 'Capture your selfie & confirm to close the day.', 'Selfie required', 'Capture', 'Punch out & submit']));
     expect(texts(r)).toContain('28.6139, 77.209 · auto-detected');
     // Disabled look without the selfie, and nothing is sent.
-    expect(JSON.stringify(byTestId(r, 'punch-out-done')[0]!.props.style)).toContain('#F1F3F6');
-    await act(async () => handler(r, 'punch-out-done').props.onPress());
+    expect(JSON.stringify(byTestId(r, 'punch-done')[0]!.props.style)).toContain('#F1F3F6');
+    await act(async () => handler(r, 'punch-done').props.onPress());
     expect(texts(r)).toContain('Please capture selfie');
     expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
 
     jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
-    await act(async () => handler(r, 'punch-out-selfie').props.onPress());
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
-    await act(async () => handler(r, 'punch-out-done').props.onPress());
+    await act(async () => handler(r, 'punch-done').props.onPress());
     await act(async () => undefined);
     expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance')).length).toBeGreaterThan(0);
     const list = app.details!.attendanceData!.attendanceList;

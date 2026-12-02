@@ -33,7 +33,7 @@ import { queueAttendance, submitAttendance } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
 import { isFourthMilestone, UNKNOWN_ERROR, type Attendance } from '../models';
 import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
-import { base64Uri, ClockIcon, geoText, SelfieCard, SubmitButton, TimePlaceCard } from './MeetingScreens';
+import { base64Uri, ClockIcon, geoText, SubmitButton, TimePlaceCard } from './MeetingScreens';
 import { saDateOf } from './common';
 
 type Result = (ok: boolean) => void;
@@ -393,7 +393,7 @@ export function AttendanceScreen() {
             </Pressable>
           </View>
           <TimePlaceCard time={punchTime(openedAt)} place={place} />
-          <SelfieCard uri={selfieUri(selfie)} geo={null} onPress={take} testID="attendance-selfie" />
+          <PunchSelfie uri={selfieUri(selfie)} onPress={take} testID="attendance-selfie" />
           <View style={styles.popButtons}>
             <ZButton title="Cancel" variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
             <SubmitButton title={popup === 'LOGOUT' ? 'Punch out & submit' : 'Punch in & submit'} ready={!!selfie} onPress={done} style={{ flex: 1, marginLeft: 12 }} testID="punch-done" />
@@ -403,6 +403,39 @@ export function AttendanceScreen() {
 
       {shownDay ? <DayLogSheet day={shownDay} index={days.indexOf(shownDay)} onClose={() => setLogDay(null)} /> : null}
     </Page>
+  );
+}
+
+/**
+ * The popup's selfie box (03c / 03e, tidied 2026-12-02): one camera icon (the photo tile, which also captures), the state
+ * and geo-tag line, and one dark filled button in the middle: Capture selfie, then Retake under the photo.
+ */
+export function PunchSelfie({ uri, onPress, testID }: { uri: string | null; onPress: () => void; testID?: string }) {
+  return (
+    <View style={[styles.shotBox, !uri && styles.shotBoxEmpty]} testID={testID ? `${testID}-box` : undefined}>
+      {uri ? (
+        <Image source={{ uri }} style={styles.shotPhoto} resizeMode="cover" testID={testID ? `${testID}-image` : undefined} />
+      ) : (
+        <Pressable style={styles.shotTile} onPress={onPress} accessibilityLabel="Capture selfie" testID={testID ? `${testID}-tile` : undefined}>
+          <ZIcon name="camera" size={28} color={C.primaryDark} />
+        </Pressable>
+      )}
+      <View style={[z.rowCenter, { marginTop: 10 }]}>
+        {uri ? <ZIcon name="check" size={14} color={C.success} strokeWidth={2.4} /> : null}
+        <Text style={[styles.shotState, uri ? { color: C.success, marginLeft: 4 } : null]}>{uri ? 'Selfie captured' : 'Selfie required'}</Text>
+      </View>
+      {uri ? (
+        <View style={[z.rowCenter, { marginTop: 4 }]}>
+          <ZIcon name="map-pin" size={12} color={C.tMuted} />
+          <Text style={[z.muted, { marginLeft: 4 }]}>Geo-tagged</Text>
+        </View>
+      ) : (
+        <Text style={[z.muted, { marginTop: 4, textAlign: 'center' }]}>A geo-tagged selfie must be captured for every punch.</Text>
+      )}
+      <Pressable style={({ pressed }) => [styles.shotButton, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID={testID}>
+        <Text style={styles.shotButtonText}>{uri ? 'Retake' : 'Capture selfie'}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -650,6 +683,14 @@ const styles = StyleSheet.create({
   popSub: { fontSize: 12, color: C.tSecondary, marginTop: 4 },
   popButtons: { flexDirection: 'row', marginTop: 16 },
   cancel: { width: 140, minHeight: 52, borderRadius: 12 },
+  shotBox: { alignItems: 'center', borderColor: C.primary, borderWidth: 1.5, borderRadius: 12, paddingVertical: 16, paddingHorizontal: 14 },
+  shotBoxEmpty: { backgroundColor: C.primaryBg },
+  shotTile: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.surface, borderColor: C.primaryEdge, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  shotPhoto: { width: 96, height: 116, borderRadius: 10, backgroundColor: C.tPrimary },
+  shotState: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
+  /** The dark shade of the app colour, white text: the one action of the box. */
+  shotButton: { marginTop: 12, minWidth: 150, height: 40, paddingHorizontal: 24, borderRadius: 10, backgroundColor: C.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  shotButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse },
   roundClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },
   logHeadRow: { marginTop: -10, paddingBottom: 12, marginBottom: 12, borderBottomColor: C.divider, borderBottomWidth: 1 },
   logTotal: { fontSize: 17, fontWeight: '700', color: C.primaryDark },
