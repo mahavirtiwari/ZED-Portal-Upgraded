@@ -94,6 +94,8 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       if (input.password) app.saveCredentials(input.assessorId, input.password, input.zedId);
     }
     if (loginResp.isOpenMeetingSubmitted) d.isOpenMeetingSubmitted = true;
+    // 2026-12-02: the opening meeting's participants from the server when the phone has none (the closing meeting starts from them).
+    if (loginResp.openMeetingParticipants?.length && !d.openMeetingParticipants?.length) d.openMeetingParticipants = loginResp.openMeetingParticipants;
     if (loginResp.isSelfieSubmitted) d.isSelfieSubmitted = true;
     if (loginResp.isSiteTourSubmitted) d.isSiteTourSubmitted = true;
     if (localStatusApplies(loginResp.companyProfile?.zedId)) {

@@ -292,6 +292,12 @@ public sealed partial class SAController(
         }
 
         var zedId = unit.Text("ZedId") is { Length: > 0 } z ? z : requestedZedId;
+        // 2026-12-02: the opening meeting's participants (the closing meeting starts from them, also on a phone without them).
+        if (response.isOpenMeetingSubmitted && !string.IsNullOrEmpty(zedId) && !string.IsNullOrEmpty(response.certificationType))
+        {
+            var people = await db.QuerySqlAsync<MeetingPersonRow>(OpenMeetingParticipantsSql, new { ZedId = Ansi(zedId), Level = Ansi(response.certificationType) }, ct);
+            if (people.Count > 0) response.openMeetingParticipants = people.Select(r => new Participant { name = r.Name?.Trim(), designation = r.Designation?.Trim() }).ToList();
+        }
         // 2026-12-02: allocated, the opening meeting not submitted: the lead may allocate again, so the lead gets every
         // parameter with its current assessor (the app preloads them); co-assessors and later stages as before.
         if (response.allottedParameters is not null && response.userType == 1 && !response.isOpenMeetingSubmitted
@@ -459,6 +465,18 @@ public sealed partial class SAController(
         "IF @Changed > 0 INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType) " +
         "VALUES (@ZedId, 'Sections re-allocated by Lead assessor before the opening meeting', GETDATE(), @Level, NULL);\n" +
         "COMMIT;\nSELECT @Changed;";
+
+    /// <summary>The participants of the unit's latest opening meeting for the level (SP_SA_APP_INSERT_OPEN_MEETING keeps them by RefId).</summary>
+    public const string OpenMeetingParticipantsSql =
+        "SELECT P.Name, P.Designation FROM dbo.MeetingParticipants P WHERE P.ZedId = @ZedId AND P.CertificationType = @Level AND P.MeetingType = 'Open Meeting' " +
+        "AND P.RefId = (SELECT TOP (1) M.RefId FROM dbo.Meetings M WHERE M.ZedId = @ZedId AND M.CertificationType = @Level AND M.MeetingType = 'Open Meeting' ORDER BY M.Id DESC) " +
+        "ORDER BY P.Id;";
+
+    public sealed class MeetingPersonRow
+    {
+        public string? Name { get; init; }
+        public string? Designation { get; init; }
+    }
 
     /// <summary>Every parameter of the unit's level with its assessor (the lead's re-allocation before the opening meeting).</summary>
     public const string AllocatedSectionsSql =

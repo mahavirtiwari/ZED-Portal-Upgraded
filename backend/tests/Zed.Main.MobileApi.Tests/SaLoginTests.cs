@@ -178,6 +178,29 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task After_the_opening_meeting_the_details_carry_its_participants()
+    {
+        // 2026-12-02: the closing meeting starts from them, also on a phone that no longer has them.
+        _t.Fake.Queries[Zed.Main.MobileApi.Controllers.SAController.OpenMeetingParticipantsSql] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000001"
+            ? [new { Name = "Lead", Designation = "Lead Assessor" }, new { Name = "Unit Head ", Designation = "Director" }]
+            : [];
+        var people = (await Login(Password)).GetProperty("openMeetingParticipants");
+        Assert.Equal(["Lead", "Unit Head"], people.EnumerateArray().Select(p => p.GetProperty("name").GetString()));
+        Assert.Equal("Director", people[1].GetProperty("designation").GetString());
+        _meeting = false;
+        Assert.Equal(JsonValueKind.Null, (await Login(Password)).GetProperty("openMeetingParticipants").ValueKind);
+    }
+
+    [Fact]
+    public async Task The_opening_meeting_participants_read_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        Assert.Empty(await db.QuerySqlAsync<Zed.Main.MobileApi.Controllers.SAController.MeetingPersonRow>(
+            Zed.Main.MobileApi.Controllers.SAController.OpenMeetingParticipantsSql, new { ZedId = "NOBODY", Level = "Silver" }));
+    }
+
+    [Fact]
     public async Task The_allocated_sections_read_on_a_real_database()
     {
         if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
