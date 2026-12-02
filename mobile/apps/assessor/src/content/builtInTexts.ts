@@ -1121,6 +1121,18 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.row.saveProduct": "Save product",
   // Basic Info: raw material entry: save button (Main)
   "app.assessor.basicInfo.row.saveMaterial": "Save material",
+  // Basic Info: progress, questions answered (Main)
+  "app.assessor.basicInfo.answered": "{{Answered}} of {{Total}} answered",
+  // Basic Info: progress, draft saved at (Main)
+  "app.assessor.basicInfo.draftSaved": "Draft saved {{Time}}",
+  // Basic Info: unit and value question, value label (Main)
+  "app.assessor.basicInfo.value": "Value",
+  // Basic Info: unit and value question, unit label (Main)
+  "app.assessor.basicInfo.unit": "Unit",
+  // Basic Info: bottom bar, save draft button (Main)
+  "app.assessor.basicInfo.saveDraft": "Save draft",
+  // Basic Info: bottom bar, submit button (Main)
+  "app.assessor.basicInfo.submitShort": "Submit",
   // Clear data: sheet heading (Main)
   "app.assessor.clearData.overline": "CLEAR DATA",
   // Clear data: surveillance visit badge (Main)

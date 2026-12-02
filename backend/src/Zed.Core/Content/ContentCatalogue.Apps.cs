@@ -1026,6 +1026,13 @@ public static partial class ContentCatalogue
         App("app.assessor.basicInfo.row.allRequired", "Basic Info: product or raw material entry: fields missing", AssessorApp, Main, "All the fields are required"),
         App("app.assessor.basicInfo.row.saveProduct", "Basic Info: product entry: save button", AssessorApp, Main, "Save product"),
         App("app.assessor.basicInfo.row.saveMaterial", "Basic Info: raw material entry: save button", AssessorApp, Main, "Save material"),
+        // 2026-12-02: the redesigned Basic Info screen (progress card, unit + value card, bottom bar).
+        App("app.assessor.basicInfo.answered", "Basic Info: progress, questions answered", AssessorApp, Main, "{{Answered}} of {{Total}} answered", "Answered", "Total"),
+        App("app.assessor.basicInfo.draftSaved", "Basic Info: progress, draft saved at", AssessorApp, Main, "Draft saved {{Time}}", "Time"),
+        App("app.assessor.basicInfo.value", "Basic Info: unit and value question, value label", AssessorApp, Main, "Value"),
+        App("app.assessor.basicInfo.unit", "Basic Info: unit and value question, unit label", AssessorApp, Main, "Unit"),
+        App("app.assessor.basicInfo.saveDraft", "Basic Info: bottom bar, save draft button", AssessorApp, Main, "Save draft"),
+        App("app.assessor.basicInfo.submitShort", "Basic Info: bottom bar, submit button", AssessorApp, Main, "Submit"),
         // Assessor app: Clear data sheet (src/screens/ClearDataSheet.tsx)
         App("app.assessor.clearData.overline", "Clear data: sheet heading", AssessorApp, Main, "CLEAR DATA"),
         App("app.assessor.clearData.surveillanceBadge", "Clear data: surveillance visit badge", AssessorApp, Main, "Surveillance visit"),
