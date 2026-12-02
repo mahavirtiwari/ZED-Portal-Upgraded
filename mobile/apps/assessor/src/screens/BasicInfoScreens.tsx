@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import {
   basicInfoValue,
   COMMENT_LENGTH,
+  formatDate,
   decimalFilter,
   isBasicInfoFieldShown,
   isFormChangedRefusal,
   isNetworkAvailable,
   isSuccess,
-  numberedLabel,
   NUMERIC_MAX_LENGTH,
   numericFilter,
   percentageFilter,
@@ -50,6 +51,41 @@ function useForm(app: SaApp): FormDefinition {
   return app.forms.get(ASSESSOR_BASIC_INFO);
 }
 
+/**
+ * 2026-12-02 (approved): a unit drop-down immediately followed by its value is shown as one card. Paired by the form's keys
+ * ("…Units" then "…Value", as the standard capacity and utilization questions) or by labels "<same question> (unit)" /
+ * "<same question> (value)" in the same section; anything else stays two questions. Both answers stay separate fields.
+ */
+const UNIT_SUFFIX = /\(\s*unit\s*\)\s*$/i;
+const VALUE_SUFFIX = /\(\s*value\s*\)\s*$/i;
+export function isUnitValuePair(unit: FormField, value: FormField): boolean {
+  if (unit.type !== 'dropdown' || (value.type !== 'number' && value.type !== 'decimal')) return false;
+  const byKey = /Units?$/.test(unit.key) && /Value$/.test(value.key) && unit.key.replace(/Units?$/, '') === value.key.replace(/Value$/, '');
+  const base = (label: string | null | undefined, suffix: RegExp) => plainLabel((label ?? '').replace(suffix, '')).trim().toLowerCase();
+  const byLabel =
+    UNIT_SUFFIX.test(unit.label ?? '') && VALUE_SUFFIX.test(value.label ?? '') && unit.section === value.section && base(unit.label, UNIT_SUFFIX) === base(value.label, VALUE_SUFFIX);
+  return byKey || byLabel;
+}
+
+/** The pair's question: the value's label without "(value)", else the unit's without "(unit)" (the built-in form's "Enter Value"). */
+export function pairTitle(unit: FormField, value: FormField): string {
+  if (VALUE_SUFFIX.test(value.label ?? '')) return plainLabel((value.label ?? '').replace(VALUE_SUFFIX, '').trim());
+  return plainLabel((unit.label ?? '').replace(UNIT_SUFFIX, '').trim());
+}
+
+/** The design's trash icon (delete, in red). */
+function TrashIcon({ size = 18, color = C.danger }: { size?: number; color?: string }) {
+  const sp = { fill: 'none', stroke: color, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M3 6h18" {...sp} />
+      <Path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" {...sp} />
+      <Path d="M5 6l1 14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-14" {...sp} />
+      <Path d="M10 11v6M14 11v6" {...sp} />
+    </Svg>
+  );
+}
+
 const builtInColumns = (key: string) => BUILT_IN_BASIC_INFO.fields.find(f => f.key === key)!.columns!;
 
 // ------------------------------------------------------------------ the design's form controls
@@ -66,22 +102,46 @@ function SectionBand({ title, right }: { title: string; right?: string }) {
   );
 }
 
-type Base = { label?: string | null; required?: boolean; error?: string | null; help?: string | null; heading?: string | null; testID?: string };
+type Base = {
+  label?: string | null;
+  required?: boolean;
+  error?: string | null;
+  help?: string | null;
+  heading?: string | null;
+  /** 2026-12-02: the question's number (visible questions only), shown in a light orange chip. */
+  number?: number | null;
+  testID?: string;
+};
 
-/** Small caps label with the red required star; a field's error shows under its control, its help below. */
-function Labelled({ label, required, error, help, heading, children, testID }: Base & { children: React.ReactNode }) {
+/** "7. What is…" of the built-in form: the number is drawn in its chip, so the label's own is dropped. */
+const plainLabel = (label: string | null | undefined) => (label ?? '').replace(/^\s*\d+\.\s*/, '');
+
+/**
+ * 2026-12-02 (redesign): the question as the Admin wrote it (sentence case, no capitals) after its number chip, with the red
+ * required star; the help under it; the control; the field's error under the control.
+ */
+function Labelled({ label, required, error, help, heading, number, children, testID }: Base & { children: React.ReactNode }) {
   return (
     <View style={styles.field} testID={testID}>
       {heading ? <Text style={styles.heading}>{heading}</Text> : null}
       {label ? (
-        <Text style={[styles.label, error != null && styles.labelError]}>
-          {label.toUpperCase()}
-          {required ? <Text style={styles.star}> *</Text> : null}
-        </Text>
+        <View style={styles.labelRow}>
+          {number != null ? (
+            <View style={styles.numberChip}>
+              <Text style={styles.numberText} testID={testID ? `${testID}-number` : undefined}>
+                {String(number)}
+              </Text>
+            </View>
+          ) : null}
+          <Text style={[styles.label, error != null && styles.labelError]}>
+            {plainLabel(label)}
+            {required ? <Text style={styles.star}> *</Text> : null}
+          </Text>
+        </View>
       ) : null}
+      {help ? <Text style={styles.help}>{help}</Text> : null}
       {children}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {help ? <Text style={styles.help}>{help}</Text> : null}
     </View>
   );
 }
@@ -133,25 +193,24 @@ function TextBox({
   );
 }
 
-/** YesNo: two radio cards, the chosen one tinted. */
+/** YesNo (2026-12-02): a two-segment switch, the chosen segment white with an orange border and dark orange text. */
 function RadioPair({ value, onChange, ...base }: Base & { value: string | null; onChange: (v: string) => void }) {
   const t = useT();
   return (
     <Labelled {...base}>
-      <View style={styles.pair}>
+      <View style={[styles.segments, base.error != null && styles.boxError]} testID={base.testID ? `${base.testID}-switch` : undefined}>
         {['Yes', 'No'].map(o => {
           const on = value === o;
           return (
             <Pressable
               key={o}
-              style={[styles.radioCard, on && styles.radioCardOn, base.error != null && !on && styles.boxError]}
+              style={[styles.segment, on && styles.segmentOn]}
               onPress={() => onChange(o)}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               testID={base.testID ? `${base.testID}-${o}` : undefined}
             >
-              <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
-              <Text style={[styles.radioText, on && styles.bold]}>{o === 'Yes' ? t('common.yes') : t('common.no')}</Text>
+              <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{o === 'Yes' ? t('common.yes') : t('common.no')}</Text>
             </Pressable>
           );
         })}
@@ -259,7 +318,7 @@ function CheckGroup({ options, value, onChange, ...base }: Base & { options: str
               accessibilityState={{ checked }}
               testID={base.testID ? `${base.testID}-${o}` : undefined}
             >
-              <View style={[styles.checkBox, checked && styles.checkBoxOn]}>{checked ? <ZIcon name="check" size={12} color={C.tInverse} strokeWidth={3} /> : null}</View>
+              {checked ? <ZIcon name="check" size={14} color={C.primaryText} strokeWidth={2.6} /> : null}
               <Text style={[styles.checkText, checked && styles.checkTextOn]}>{o}</Text>
             </Pressable>
           );
@@ -304,12 +363,13 @@ function RowList<T extends { id: string }>({
               ui.alert(t('basicInfo.deleteRow.title'), t('basicInfo.deleteRow.message'), [{ text: t('common.yes'), onPress: () => onDelete(row) }, { text: t('common.no') }])
             }
           >
-            <ZIcon name="close" size={18} color={C.danger} />
+            <TrashIcon />
           </Pressable>
         </View>
       ))}
-      <Pressable style={styles.addPill} onPress={onAdd} testID={base.testID ? `${base.testID}-add` : undefined}>
-        <Text style={styles.addPillText}>{`+ ${addLabel}`}</Text>
+      <Pressable style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.85 }]} onPress={onAdd} accessibilityRole="button" testID={base.testID ? `${base.testID}-add` : undefined}>
+        <ZIcon name="plus" size={16} color={C.tInverse} strokeWidth={2.4} />
+        <Text style={styles.addButtonText}>{addLabel}</Text>
       </Pressable>
     </Labelled>
   );
@@ -330,6 +390,7 @@ export function FormFieldControl({
   error,
   sourceOptions,
   label,
+  number,
 }: {
   field: FormField;
   value: unknown;
@@ -337,10 +398,11 @@ export function FormFieldControl({
   error?: string | null;
   sourceOptions?: (source: string) => string[];
   label?: string;
+  number?: number | null;
 }) {
   const t = useT();
   const options = field.options?.length ? field.options : field.optionsSource && sourceOptions ? sourceOptions(field.optionsSource) : [];
-  const base: Base = { label: label ?? field.label, required: field.required, error, help: field.help, heading: field.heading, testID: `field-${field.key}` };
+  const base: Base = { label: label ?? field.label, required: field.required, error, help: field.help, heading: field.heading, number, testID: `field-${field.key}` };
   switch (field.type) {
     case 'number':
     case 'decimal':
@@ -396,6 +458,9 @@ export function BasicInformationScreen() {
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
   const [, rerender] = useState(0);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** 2026-12-02: "Draft saved 9:41 AM" once the auto-save or Save ran. */
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const saved = () => setSavedAt(formatDate(new Date(), 'h:mm a'));
 
   useEffect(() => {
     isNetworkAvailable()
@@ -415,8 +480,8 @@ export function BasicInformationScreen() {
     }
     rerender(x => x + 1);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    if (immediate) app.update();
-    else saveTimer.current = setTimeout(() => app.update(), 500);
+    if (immediate) app.update().then(saved, () => undefined);
+    else saveTimer.current = setTimeout(() => app.update().then(saved, () => undefined), 500);
   };
   const setValue = (key: string, v: unknown) => change(b => ((b as unknown as Record<string, unknown>)[key] = v), key);
   const str = (key: string) => {
@@ -439,6 +504,7 @@ export function BasicInformationScreen() {
     if (save) {
       info.status = Status.COMPLETED;
       await app.update();
+      saved();
       nav.pop();
       return;
     }
@@ -493,15 +559,15 @@ export function BasicInformationScreen() {
         ),
     });
 
-  const renderField = (f: FormField) => {
-    const label = numberedLabel(def, f);
+  const renderField = (f: FormField, number: number) => {
+    const label = plainLabel(f.label);
     const error = errors.get(f.key);
-    const base: Base = { label, required: f.required, error, help: f.help };
+    const base: Base = { label, required: f.required, error, help: f.help, number };
     if (f.custom && f.type === 'rows') {
       // 2026-11-16: the Admin's repeating entries ("Add more"), photos captured as the Basic Information photos.
       return (
         <RowsFormField
-          field={{ ...f, label }}
+          field={{ ...f, label: `${number}. ${label}` }}
           value={info.customAnswers?.[f.key]}
           onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, true)}
           error={error}
@@ -516,6 +582,7 @@ export function BasicInformationScreen() {
         <FormFieldControl
           field={f}
           label={label}
+          number={number}
           value={info.customAnswers?.[f.key]}
           onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key)}
           error={error}
@@ -597,22 +664,65 @@ export function BasicInformationScreen() {
           />
         );
       default:
-        return <FormFieldControl field={f} label={label} value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} />;
+        return <FormFieldControl field={f} label={label} number={number} value={basicInfoValue(info, f)} onChange={v => setValue(f.key, v)} error={error} />;
     }
   };
 
-  // The fields in the form's order, under a band each time the form's section changes.
+  /** A unit drop-down and its value (2026-12-02: one card, value and unit side by side; two answers as before). */
+  const renderPair = (unit: FormField, value: FormField, number: number) => {
+    const unitError = errors.get(unit.key);
+    const valueError = errors.get(value.key);
+    const unitTest = unit.key === 'monthlyUtilizationUnits' ? 'util-units' : unit.key === 'monthlyManufacturingCapacityUnits' ? 'capacity-units' : `field-${unit.key}`;
+    const valueTest = value.key === 'monthlyUtilizationValue' ? 'util-value' : value.key === 'monthlyManufacturingCapacityValue' ? 'capacity-value' : `field-${value.key}`;
+    const items = unit.options?.length ? unit.options : CAPACITY_UNITS;
+    const valueOf = (k: FormField) => (k.custom ? asText(info.customAnswers?.[k.key]) : str(k.key));
+    const setOf = (k: FormField, v: string) => (k.custom ? change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [k.key]: v }), k.key) : setValue(k.key, v));
+    return (
+      <Labelled label={pairTitle(unit, value)} required={unit.required || value.required} help={value.help ?? unit.help} number={number} testID={`pair-${value.key}`}>
+        <View style={styles.pairRow}>
+          <View style={styles.pairCol}>
+            <Text style={styles.smallLabel}>{t('basicInfo.value')}</Text>
+            <TextBox value={valueOf(value)} onChange={v => setOf(value, v)} numeric={value.type !== 'decimal'} decimal={value.type === 'decimal'} maxLength={value.maxLength} error={valueError} testID={valueTest} />
+          </View>
+          <View style={styles.pairCol}>
+            <Text style={styles.smallLabel}>{t('basicInfo.unit')}</Text>
+            <Select items={items} value={valueOf(unit)} onChange={v => setOf(unit, v)} error={unitError} testID={unitTest} />
+          </View>
+        </View>
+      </Labelled>
+    );
+  };
+
+  // The visible questions in the form's order, numbered without gaps; a unit drop-down followed by its value is one card.
+  const visible = def.fields.filter(f => isBasicInfoFieldShown(def, info, f));
+  const cards: Array<{ fields: FormField[]; section: string | null }> = [];
+  for (let i = 0; i < visible.length; i++) {
+    const f = visible[i]!;
+    const next = visible[i + 1];
+    if (next && isUnitValuePair(f, next)) {
+      cards.push({ fields: [f, next], section: f.section ?? null });
+      i++;
+    } else cards.push({ fields: [f], section: f.section ?? null });
+  }
+  const answeredOf = (f: FormField) => {
+    const v = f.custom ? info.customAnswers?.[f.key] : basicInfoValue(info, f);
+    return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== '';
+  };
+  const requiredCards = cards.filter(c => c.fields.some(f => f.required));
+  const answered = requiredCards.filter(c => c.fields.filter(f => f.required).every(answeredOf)).length;
+
   const body: React.ReactNode[] = [];
   let section: string | null = null;
-  def.fields.forEach(f => {
-    if (!isBasicInfoFieldShown(def, info, f)) return;
-    if (f.section !== section) {
-      section = f.section;
-      body.push(<SectionBand key={`band-${f.key}`} title={def.sections.find(s => s.key === f.section)?.label ?? def.name} />);
+  cards.forEach((c, index) => {
+    const f = c.fields[0]!;
+    if (c.section !== section) {
+      section = c.section;
+      body.push(<SectionBand key={`band-${f.key}`} title={def.sections.find(s => s.key === c.section)?.label ?? def.name} />);
     }
+    const hasError = c.fields.some(x => errors.has(x.key));
     body.push(
-      <View key={f.key} style={styles.pad}>
-        {renderField(f)}
+      <View key={f.key} style={[styles.card, hasError && styles.cardError]} testID={`card-${f.key}`}>
+        {c.fields.length === 2 ? renderPair(c.fields[0]!, c.fields[1]!, index + 1) : renderField(f, index + 1)}
       </View>,
     );
   });
@@ -620,13 +730,28 @@ export function BasicInformationScreen() {
   return (
     <Page testID="basic-information">
       <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}>
-        {body}
-        <View style={[styles.pad, styles.buttons]}>
-          <ZButton title={t('basicInfo.save')} onPress={() => onProceed(true)} testID="basic-save" />
-          <ZButton title={t('basicInfo.submit')} variant="outline" onPress={() => onProceed(false)} testID="basic-submit" />
+      <ZScroll keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <View style={styles.progressCard} testID="basic-progress">
+          <View style={styles.progressHead}>
+            <Text style={styles.progressText} testID="basic-answered">
+              {t('basicInfo.answered', { Answered: answered, Total: requiredCards.length })}
+            </Text>
+            {savedAt ? (
+              <Text style={styles.savedText} testID="basic-saved">
+                {t('basicInfo.draftSaved', { Time: savedAt })}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.track}>
+            <View style={[styles.trackFill, { width: `${requiredCards.length ? Math.round((answered / requiredCards.length) * 100) : 0}%` }]} />
+          </View>
         </View>
+        {body}
       </ZScroll>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} testID="basic-bar">
+        <ZButton title={t('basicInfo.saveDraft')} variant="outline" onPress={() => onProceed(true)} style={styles.barButton} testID="basic-save" />
+        <ZButton title={t('basicInfo.submitShort')} onPress={() => onProceed(false)} style={styles.barButton} testID="basic-submit" />
+      </View>
     </Page>
   );
 }
@@ -753,19 +878,41 @@ export function BasicInfoRowScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingTop: 8 },
+  content: { paddingTop: 12, paddingBottom: 24 },
   pad: { paddingHorizontal: 20 },
-  buttons: { gap: 10, marginTop: 12 },
   band: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: C.muted, height: 36, paddingHorizontal: 20, marginTop: 8, marginBottom: 12 },
   bandText: { fontSize: 11, fontWeight: '700', color: C.primary, letterSpacing: 1 },
   bandRight: { fontSize: 11, fontWeight: '700', color: C.tSecondary },
   field: { marginBottom: 14 },
   heading: { ...z.title, marginBottom: 8 },
-  label: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5, marginBottom: 8 },
+  labelRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8, gap: 10 },
+  numberChip: { minWidth: 26, height: 26, borderRadius: 13, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  numberText: { fontSize: 12, fontWeight: '800', color: C.primaryText },
+  label: { flex: 1, fontSize: 13, fontWeight: '600', color: C.tPrimary, lineHeight: 18, paddingTop: 3 },
   labelError: { color: C.danger },
   star: { color: C.danger, fontSize: 12 },
   error: { color: C.danger, fontSize: 12, marginTop: 4 },
-  help: { fontSize: 11, color: C.tMuted, marginTop: 4 },
+  help: { fontSize: 11, fontWeight: '500', color: C.tMuted, marginTop: -4, marginBottom: 8 },
+  card: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, paddingBottom: 0, marginHorizontal: 16, marginBottom: 10 },
+  cardError: { borderColor: C.danger },
+  progressCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, padding: 14, marginHorizontal: 16, marginBottom: 4 },
+  progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  progressText: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
+  savedText: { fontSize: 11, fontWeight: '500', color: C.tMuted },
+  track: { height: 4, borderRadius: 2, backgroundColor: C.muted, marginTop: 10, overflow: 'hidden' },
+  trackFill: { height: 4, borderRadius: 2, backgroundColor: C.primary },
+  pairRow: { flexDirection: 'row', gap: 10 },
+  pairCol: { flex: 1 },
+  smallLabel: { fontSize: 11, fontWeight: '600', color: C.tSecondary, marginBottom: 6 },
+  segments: { flexDirection: 'row', backgroundColor: C.muted, borderRadius: 10, padding: 3, borderWidth: 1, borderColor: C.muted },
+  segment: { flex: 1, minHeight: 38, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+  segmentOn: { backgroundColor: C.surface, borderColor: C.primary },
+  segmentText: { fontSize: 13, fontWeight: '600', color: C.tSecondary },
+  segmentTextOn: { color: C.primaryText, fontWeight: '800' },
+  addButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 10, backgroundColor: C.primaryDark, marginTop: 4, gap: 6 },
+  addButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse },
+  bar: { flexDirection: 'row', gap: 10, backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12 },
+  barButton: { flex: 1 },
   box: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12 },
   voice: { alignSelf: 'flex-start', marginTop: 2, marginRight: -8 },
   boxFocused: { borderColor: C.primary },
@@ -773,14 +920,6 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 13, color: C.tPrimary, paddingVertical: 10 },
   inputMulti: { minHeight: 88, textAlignVertical: 'top' },
   counter: { fontSize: 11, color: C.tMuted, textAlign: 'right', marginTop: 4 },
-  pair: { flexDirection: 'row', gap: 8 },
-  radioCard: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: 42, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 10 },
-  radioCardOn: { backgroundColor: C.primaryBg, borderColor: C.primary },
-  radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: C.border, alignItems: 'center', justifyContent: 'center', marginRight: 10 },
-  radioOn: { borderColor: C.primary },
-  radioDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary },
-  radioText: { fontSize: 13, color: C.tPrimary },
-  bold: { fontWeight: '700' },
   calendar: { marginRight: 10 },
   dropText: { flex: 1, fontSize: 13, color: C.tPrimary, paddingVertical: 10 },
   placeholder: { color: C.tMuted },
@@ -788,10 +927,8 @@ const styles = StyleSheet.create({
   chip: { height: 30, borderRadius: 15, paddingHorizontal: 12, backgroundColor: C.primaryBg, justifyContent: 'center' },
   chipText: { fontSize: 11, fontWeight: '600', color: C.primary },
   none: { fontSize: 11, color: C.tMuted, marginBottom: 8 },
-  check: { flexDirection: 'row', alignItems: 'center', minHeight: 34, borderRadius: 17, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12 },
+  check: { flexDirection: 'row', alignItems: 'center', minHeight: 34, borderRadius: 17, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12, gap: 6 },
   checkOn: { borderColor: C.primary, backgroundColor: C.primaryBg },
-  checkBox: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.5, borderColor: C.border, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  checkBoxOn: { backgroundColor: C.primary, borderColor: C.primary },
   checkText: { fontSize: 12, color: C.tPrimary },
   checkTextOn: { color: C.primaryDark, fontWeight: '700' },
   rowItem: { flexDirection: 'row', alignItems: 'center', minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12, marginBottom: 8 },
@@ -799,8 +936,6 @@ const styles = StyleSheet.create({
   rowIndexText: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
   rowText: { flex: 1, fontSize: 13, color: C.tPrimary },
   rowAction: { padding: 6, marginLeft: 4 },
-  addPill: { alignSelf: 'flex-start', height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.primary, backgroundColor: C.surface, paddingHorizontal: 16, justifyContent: 'center', marginTop: 2 },
-  addPillText: { fontSize: 12, fontWeight: '700', color: C.primary },
   rowSubmit: { marginTop: 8 },
   photoHead: { flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: C.primary, backgroundColor: C.surface, padding: 12, marginBottom: 6 },
   photoHeadDone: { backgroundColor: C.primaryBg, borderColor: C.primaryBg },
