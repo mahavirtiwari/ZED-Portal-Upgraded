@@ -300,10 +300,10 @@ export function AttendanceScreen() {
           <SectionLabel label={`Today - ${formatDate(new Date(), 'dd MMM yyyy')}`} style={{ marginTop: 0 }} />
           <View style={styles.punchRow}>
             {punchedIn ? (
-              <View style={[styles.punchTile, styles.tileFilled]}>
-                <GradientFill />
-                <Text style={[styles.punchTitle, { color: C.tInverse }]}>Punch-in</Text>
-                <Text style={[styles.punchSub, { color: C.heroSubText }]} testID="punch-in-value">
+              // 2026-12-02: once punched in, the Punch-in tile is greyed out (done) and Punch-out is the highlighted one.
+              <View style={[styles.punchTile, styles.tileLocked]} testID="punch-in-done" accessibilityState={{ disabled: true }}>
+                <Text style={[styles.punchTitle, { color: C.tMuted }]}>Punch-in</Text>
+                <Text style={styles.punchSub} testID="punch-in-value">
                   {lastIn ? when(timeOf(lastIn)) : '--:--'}
                 </Text>
               </View>
@@ -318,13 +318,14 @@ export function AttendanceScreen() {
             )}
             {punchedIn ? (
               <Pressable
-                style={({ pressed }) => [styles.punchTile, styles.tileOutline, pressed && { opacity: 0.85 }]}
+                style={({ pressed }) => [styles.punchTile, styles.tileFilled, pressed && { opacity: 0.85 }]}
                 onPress={() => openPopup('LOGOUT')}
                 testID="punch-out"
               >
-                <Text style={[styles.punchTitle, { color: C.primaryDark }]}>Punch-out</Text>
-                <Text style={styles.punchSub} testID="punch-out-value">
-                  Pending
+                <GradientFill />
+                <Text style={[styles.punchTitle, { color: C.tInverse }]}>Punch-out</Text>
+                <Text style={[styles.punchSub, { color: C.heroSubText }]} testID="punch-out-value">
+                  Tap to punch out
                 </Text>
               </Pressable>
             ) : (
@@ -595,7 +596,6 @@ const styles = StyleSheet.create({
   punchRow: { flexDirection: 'row', gap: 16, marginTop: 6 },
   punchTile: { flex: 1, height: 60, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tileFilled: { backgroundColor: C.primary, overflow: 'hidden' },
-  tileOutline: { backgroundColor: C.surface, borderColor: C.primary, borderWidth: 1 },
   tileLocked: { backgroundColor: C.muted },
   punchTitle: { fontSize: 14, fontWeight: '700' },
   punchSub: { fontSize: 11, color: C.tMuted, marginTop: 3 },

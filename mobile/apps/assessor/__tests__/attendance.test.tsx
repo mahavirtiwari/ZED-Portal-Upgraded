@@ -132,8 +132,9 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     // Punched in: today's selfie read-only, punch-in time on the tile, punch-out open.
     expect(byTestId(r, 'attendance-selfie')).toHaveLength(1);
     expect(texts(r).some(t => t.startsWith('Selfie captured · '))).toBe(true);
-    expect(textOf(r, 'punch-out-value')).toBe('Pending');
+    expect(textOf(r, 'punch-out-value')).toBe('Tap to punch out');
     expect(byTestId(r, 'punch-in')).toHaveLength(0);
+    expect(byTestId(r, 'punch-in-done')).toHaveLength(1);
   });
 
   it('cancel closes the punch-in popup without a punch', async () => {
@@ -156,7 +157,7 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     ]);
     const r = render(app);
     await act(async () => undefined);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Punch-out', 'Pending', 'ASSESSMENT ATTENDANCE LOG', 'Total days attended']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Today is an Assessment day', 'Punch-out', 'Tap to punch out', 'ASSESSMENT ATTENDANCE LOG', 'Total days attended']));
     expect(textOf(r, 'log-0-hours')).toBe('8h 37m');
     expect(textOf(r, 'log-0-status')).toBe('Present');
     expect(textOf(r, 'log-1-status')).toBe('Today');
