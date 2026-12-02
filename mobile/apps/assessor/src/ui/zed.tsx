@@ -768,7 +768,8 @@ const s = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 10, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   buttonSmall: { minHeight: 40, paddingHorizontal: 12 },
   buttonDisabled: { backgroundColor: C.muted, borderColor: C.muted },
-  buttonText: { fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
+  // 2026-12-03: a label that wraps (Sync selected on a narrow phone) stays centred in the button.
+  buttonText: { fontSize: 15, fontWeight: '700', letterSpacing: 0.3, textAlign: 'center', flexShrink: 1 },
   fieldLabel: { fontSize: 12, fontWeight: '700', color: C.tSecondary, marginBottom: 6 },
   field: { flexDirection: 'row', alignItems: 'center', borderColor: C.border, borderWidth: 1, borderRadius: 10, backgroundColor: C.surface, paddingHorizontal: 12, minHeight: 48 },
   fieldInput: { flex: 1, fontSize: 15, color: C.tPrimary, paddingVertical: 10 },
