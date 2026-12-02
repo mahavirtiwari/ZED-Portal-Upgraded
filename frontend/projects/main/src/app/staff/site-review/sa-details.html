@@ -117,40 +117,72 @@
       <!-- ================================================= opening / closing meeting -->
       @for (m of [{ id: 3, meeting: d.openMeeting }, { id: 7, meeting: d.closeMeeting }]; track m.id) {
         @if (tab() === m.id && !surveillance) {
-          <div class="tab-pane fade show active" role="tabpanel">
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ m.id === 3 ? ('OPEN MEETING' | t: 'staff.saDetails.meeting.open.heading') : ('CLOSE MEETING' | t: 'staff.saDetails.meeting.close.heading') }}</div></div>
-            <table class="table table-zed meeting">
-              <tbody>
-                <tr>
-                  <td>
-                    <p class="sub-heading">{{ m.id === 3 ? ('ASSESSOR REMARK' | t: 'staff.saDetails.meeting.open.remark.heading') : ('SITE ASSESSOR REMARK' | t: 'staff.saDetails.meeting.close.remark.heading') }}</p>
-                    <p>{{ m.meeting?.comments }}</p>
-                    @if (review().editRemarks && m.meeting) {
-                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('meeting', m.meeting.id, m.meeting.comments)" />
-                    }
-                  </td>
-                  <td>
-                    <div class="evidence-img bg-grey">
-                      <p class="sub-heading">{{ m.id === 3 ? ('Opening Meeting Photo:' | t: 'staff.saDetails.meeting.open.photo.label') : ('Closing Meeting Photo:' | t: 'staff.saDetails.meeting.close.photo.label') }}</p>
-                      @for (pp of m.meeting?.photos ?? []; track $index) {
-                        @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Meeting' | t: 'staff.saDetails.meeting.photo.alt'" /></button> }
-                      }
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <p class="sub-heading">{{ 'PARTICIPANTS' | t: 'staff.saDetails.meeting.participants.heading' }}</p>
-            @for (p of m.meeting?.participants ?? []; track $index) {
-              <div class="panel panel-default panel-white m-0 mb-4">
-                <div class="panel-body"><p class="sub-heading">{{ $index + 1 }}. {{ t(p, 'Name') }}</p><small>{{ t(p, 'Designation') }}</small></div>
-              </div>
-            }
-            @if (m.id === 7 && d.surveillance?.recordingLinks?.length) {
-              <p class="sub-heading">{{ 'Meeting Recording Link' | t: 'staff.saDetails.meeting.recording.heading' }}</p>
-              @for (l of d.surveillance!.recordingLinks; track l.url) {
-                <p><a [href]="l.url" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">{{ 'View Recording {number}' | t: 'staff.saDetails.meeting.recordingLink' : { number: $index + 1 } }}</a> <small>{{ l.createdDate }}</small></p>
+          <!-- 2026-12-03 (the user approved the redesign): a bar with when it was held and how many took part, the remarks
+               (Edit only here, a dark button) and the participants on the left, the photos with when they were taken and the
+               meeting's latitude and longitude on the right. The closing meeting is the same, with the recording links. -->
+          <div class="tab-pane fade show active zm" role="tabpanel" [attr.data-meeting]="m.id === 3 ? 'open' : 'close'">
+            <div class="zm-bar">
+              @if (m.meeting?.heldOn) {
+                <span class="zm-chip" data-held>{{ 'Held on {date}' | t: 'staff.saDetails.meeting.heldOn' : { date: m.meeting?.heldOn } }}</span>
               }
+              <span class="zm-chip" data-count>{{ '{count} participants' | t: 'staff.saDetails.meeting.participants.count' : { count: m.meeting?.participants?.length ?? 0 } }}</span>
+            </div>
+            <div class="zm-body">
+              <div class="zm-main">
+                <section class="zm-box">
+                  <h4 class="zm-box-h">{{ m.id === 3 ? ('Assessor remarks' | t: 'staff.saDetails.meeting.open.remarks.title') : ('Site assessor remarks' | t: 'staff.saDetails.meeting.close.remarks.title') }}</h4>
+                  <div class="zm-box-b">
+                    <p class="zm-remarks">{{ m.meeting?.comments || '—' }}</p>
+                    @if (review().editRemarks && m.meeting) {
+                      <div class="zm-edit-row">
+                        <button type="button" class="btn btn-dark btn-sm zm-edit" (click)="editRemarks('meeting', m.meeting.id, m.meeting.comments)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>{{ 'Edit Remarks' | t: 'staff.saDetails.editRemarksButton' }}</button>
+                      </div>
+                    }
+                  </div>
+                </section>
+                <table class="table zm-table">
+                  <thead>
+                    <tr>
+                      <th class="zm-no">#</th>
+                      <th>{{ 'Name' | t: 'staff.saDetails.meeting.participants.name' }}</th>
+                      <th>{{ 'Designation' | t: 'staff.saDetails.meeting.participants.designation' }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (p of m.meeting?.participants ?? []; track $index) {
+                      <tr><td class="zm-no">{{ $index + 1 }}</td><td>{{ t(p, 'Name') }}</td><td>{{ t(p, 'Designation') }}</td></tr>
+                    } @empty {
+                      <tr><td colspan="3" class="zm-muted">{{ 'No participants recorded' | t: 'staff.saDetails.meeting.participants.none' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <section class="zm-box zm-photo">
+                <h4 class="zm-box-h">{{ m.id === 3 ? ('Opening meeting photo' | t: 'staff.saDetails.meeting.open.photo.title') : ('Closing meeting photo' | t: 'staff.saDetails.meeting.close.photo.title') }}</h4>
+                <div class="zm-pics">
+                  @for (pp of m.meeting?.photos ?? []; track $index) {
+                    @if (pp.url) { <button type="button" class="zm-pic" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Meeting' | t: 'staff.saDetails.meeting.photo.alt'" /></button> }
+                  } @empty {
+                    <span class="zm-muted">{{ 'No photo' | t: 'staff.saDetails.meeting.photo.none' }}</span>
+                  }
+                </div>
+                <dl class="zm-facts">
+                  <div><dt>{{ 'Taken' | t: 'staff.saDetails.meeting.photo.taken' }}</dt><dd>{{ m.meeting?.photos?.[0]?.createdDate || '—' }}</dd></div>
+                  <div><dt>{{ 'Latitude' | t: 'staff.saDetails.meeting.latitude' }}</dt><dd data-lat>{{ m.meeting?.latitude || '—' }}</dd></div>
+                  <div><dt>{{ 'Longitude' | t: 'staff.saDetails.meeting.longitude' }}</dt><dd data-lng>{{ m.meeting?.longitude || '—' }}</dd></div>
+                </dl>
+              </section>
+            </div>
+            @if (m.id === 7 && d.surveillance?.recordingLinks?.length) {
+              <section class="zm-box zm-recordings">
+                <h4 class="zm-box-h">{{ 'Meeting Recording Link' | t: 'staff.saDetails.meeting.recording.heading' }}</h4>
+                <div class="zm-box-b">
+                  @for (l of d.surveillance!.recordingLinks; track l.url) {
+                    <p><a [href]="l.url" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">{{ 'View Recording {number}' | t: 'staff.saDetails.meeting.recordingLink' : { number: $index + 1 } }}</a> <small>{{ l.createdDate }}</small></p>
+                  }
+                </div>
+              </section>
             }
           </div>
         }
@@ -760,6 +792,14 @@
                     </tr>
                   }
                 </tbody>
+                <!-- 2026-12-03 (the user): the assessor's total time over every punch-in / punch-out. -->
+                <tfoot>
+                  @let total = attendanceMinutes(att);
+                  <tr class="uv-att-total" data-attendance-total>
+                    <th colspan="4" class="text-end">{{ 'Total' | t: 'staff.saDetails.attendance.total.label' }}</th>
+                    <th class="text-center">{{ total >= 60 ? ('{hours} h {minutes} m' | t: 'staff.saDetails.attendance.hoursMinutes.text' : { hours: (total - total % 60) / 60, minutes: total % 60 }) : ('{minutes} m' | t: 'staff.saDetails.attendance.minutes.text' : { minutes: total }) }}</th>
+                  </tr>
+                </tfoot>
               </table>
               </div>
             } @else {

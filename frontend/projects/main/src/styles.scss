@@ -7,6 +7,8 @@
 @use 'styles/report-v3';
 // 2026-12-02: the case details overview (header card with the status line, two summary cards) of every portal.
 @use 'styles/case-overview';
+// 2026-12-03: the Opening / Closing Meeting tabs of the site assessment details page.
+@use 'styles/meeting-card';
 
 body {
   font-family: 'Work Sans', sans-serif;

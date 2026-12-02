@@ -24,6 +24,10 @@ export interface SaMeeting {
   photos: SaPhoto[];
   /** Name, Designation. */
   participants: Row[];
+  /** 2026-12-03: when the meeting was held and where the assessor stood (blank when the app had no location). */
+  heldOn?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 export interface SaProduct {

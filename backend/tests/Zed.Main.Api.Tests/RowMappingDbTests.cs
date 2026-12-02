@@ -128,6 +128,34 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-03: the new ZED SA app's two site exterior photos, saved as SP_SA_APP_INSERT_OPEN_MEETING saves them (Name
+    /// "Site Exterior Photo 1 / 2", PhotoFileName Name_PhotoId, NcCount from the record), inside a transaction that is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task The_app_site_exterior_photo_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(cs);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        var unit = (await Dapper.SqlMapper.QueryAsync<(string ZedId, string Certification)>(conn,
+            "SELECT TOP (1) ZedId, Certification FROM dbo.MsmeCertifications ORDER BY Id DESC;", transaction: tx)).ToList();
+        if (unit.Count == 0) return;
+        var args = new { unit[0].ZedId, unit[0].Certification };
+        await Dapper.SqlMapper.ExecuteAsync(conn,
+            "INSERT dbo.SaPhotos (ZedId, AssessorId, Certification, PhotoType, PhotoId, Name, [TimeStamp], Latitude, Longitude, PhotoExtension, NcCount, PhotoFileName) VALUES " +
+            "(@ZedId, 'SA1', @Certification, 'Open Meeting', 'u1', 'Site Exterior Photo 1', 'Dec 02, 2026 5:40 PM', '21.17', '72.83', NULL, NULL, 'Site Exterior Photo 1_u1'), " +
+            "(@ZedId, 'SA1', @Certification, 'Open Meeting', 'u2', 'Site Exterior Photo 2', 'Dec 02, 2026 5:41 PM', '21.17', '72.83', NULL, 0, 'Site Exterior Photo 2_u2'), " +
+            "(@ZedId, 'SA1', @Certification, 'Open Meeting', 'u3', 'Opening Meeting Photo', 'Dec 02, 2026 5:45 PM', '21.17', '72.83', NULL, 0, 'Opening Meeting Photo_u3');", args, tx);
+
+        var rows = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotoRow>(conn,
+            Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql, args, tx)).ToList();
+        Assert.Equal(["Site Exterior Photo 1_u1", "Site Exterior Photo 2_u2"], rows.Select(r => r.PhotoFileName).Where(f => f!.EndsWith("_u1") || f.EndsWith("_u2")));
+        Assert.DoesNotContain(rows, r => r.Name == "Opening Meeting Photo");
+        await tx.RollbackAsync();
+    }
+
+    /// <summary>
     /// 2026-12-02: "My profile" (GET api/staff/profile/me) on the three databases (ZED_TEST_SQL's, and its ZED_CONSULTANT and
     /// ZED_SURVEILLANCE namesakes): the account row of users of every role there, with two sign-ins added inside a transaction that is
     /// rolled back (so the previous sign-in has a value), and the states / NIC sectors rows.

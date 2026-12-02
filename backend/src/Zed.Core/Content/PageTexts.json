@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10079,
+  "count": 10095,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93919,7 +93919,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality.api.ts"
       ]
     },
     {
@@ -93931,7 +93931,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observation-item.ts"
+        "staff/quality/quality.api.ts"
       ]
     },
     {
@@ -94424,6 +94424,30 @@
       ]
     },
     {
+      "key": "staff.quality.raise.target.parameters.label",
+      "standard": "Parameters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.raise.target.sections.label",
+      "standard": "Sections",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-panel.ts"
+      ]
+    },
+    {
       "key": "staff.quality.raise.text.error",
       "standard": "Please write the observation.",
       "kind": "message",
@@ -94644,6 +94668,102 @@
       "placeholders": [],
       "files": [
         "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.attendance.label",
+      "standard": "Attendance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.basic.label",
+      "standard": "Basic information",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.closing.label",
+      "standard": "Closing meeting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.esg.label",
+      "standard": "ESG compliance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.evidence.label",
+      "standard": "Assessment evidence",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.opening.label",
+      "standard": "Opening meeting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.plan.label",
+      "standard": "Assessment plan",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.section.siteTour.label",
+      "standard": "Site tour",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality.api.ts"
       ]
     },
     {
@@ -103143,33 +103263,21 @@
       ]
     },
     {
+      "key": "staff.saDetails.attendance.total.label",
+      "standard": "Total",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.backButton",
       "standard": "Back",
       "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.chip.all",
-      "standard": "All",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.chip.differs",
-      "standard": "Differences",
-      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -103202,18 +103310,6 @@
       "placeholders": [],
       "files": [
         "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.filterAria",
-      "standard": "Show",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -103405,6 +103501,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.fact.closeMeeting.label",
+      "standard": "Closing meeting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.fact.coAssessor.label",
       "standard": "Co-assessor",
       "kind": "label",
@@ -103479,6 +103587,18 @@
     {
       "key": "staff.saDetails.fact.mode.label",
       "standard": "Mode of assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.openMeeting.label",
+      "standard": "Opening meeting",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -103647,8 +103767,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.close.heading",
-      "standard": "CLOSE MEETING",
+      "key": "staff.saDetails.meeting.close.photo.title",
+      "standard": "Closing meeting photo",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
@@ -103659,8 +103779,34 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.close.photo.label",
-      "standard": "Closing Meeting Photo:",
+      "key": "staff.saDetails.meeting.close.remarks.title",
+      "standard": "Site assessor remarks",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.heldOn",
+      "standard": "Held on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.latitude",
+      "standard": "Latitude",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -103671,32 +103817,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.close.remark.heading",
-      "standard": "SITE ASSESSOR REMARK",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.meeting.open.heading",
-      "standard": "OPEN MEETING",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.meeting.open.photo.label",
-      "standard": "Opening Meeting Photo:",
+      "key": "staff.saDetails.meeting.longitude",
+      "standard": "Longitude",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -103707,8 +103829,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.open.remark.heading",
-      "standard": "ASSESSOR REMARK",
+      "key": "staff.saDetails.meeting.open.photo.title",
+      "standard": "Opening meeting photo",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
@@ -103719,9 +103841,59 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.participants.heading",
-      "standard": "PARTICIPANTS",
+      "key": "staff.saDetails.meeting.open.remarks.title",
+      "standard": "Assessor remarks",
       "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.participants.count",
+      "standard": "{count} participants",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.participants.designation",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.participants.name",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.participants.none",
+      "standard": "No participants recorded",
+      "kind": "note",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -103734,6 +103906,30 @@
       "key": "staff.saDetails.meeting.photo.alt",
       "standard": "Meeting",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.photo.none",
+      "standard": "No photo",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.meeting.photo.taken",
+      "standard": "Taken",
+      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

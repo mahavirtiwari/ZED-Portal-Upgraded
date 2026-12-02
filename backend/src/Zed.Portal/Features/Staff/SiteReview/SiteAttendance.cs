@@ -8,8 +8,7 @@ namespace Zed.Portal.Features.Staff.SiteReview;
 /// 2026-11-16 (approved): the assessors' punch-in / punch-out of a remote or onsite assessment, read straight from
 /// dbo.ZedDailyAttendance (the assessor app's SA/SubmitAttendance; main, and ZED_SURVEILLANCE since migration 0076). The
 /// old Attendance result set of SP_ASSESSMENT_DA_DETAILS joined MsmeCertifications on NcCount = 0, so the tab went empty
-/// as soon as an NC was raised, and surveillance had none. One row per assessor and day: the first punch-in, the last
-/// punch-out, the selfies (served by <see cref="SiteReviewController.File"/>) and where they were taken.
+/// as soon as an NC was raised, and surveillance had none. One row per punch-in and its punch-out (2026-12-03; several a day), the selfies (served by <see cref="SiteReviewController.File"/>) and where they were taken.
 /// </summary>
 public static class SiteAttendance
 {
@@ -78,19 +77,40 @@ public static class SiteAttendance
             var day = 0;
             foreach (var date in person.Select(p => (Punch: p, When: When(p))).Where(x => x.When is not null).GroupBy(x => x.When!.Value.Date).OrderBy(g => g.Key))
             {
-                var login = date.Where(x => string.Equals(x.Punch.AttendanceType, "LOGIN", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.When).FirstOrDefault();
-                var logout = date.Where(x => string.Equals(x.Punch.AttendanceType, "LOGOUT", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.When).LastOrDefault();
-                var minutes = login.Punch is not null && logout.Punch is not null && logout.When > login.When ? (int)(logout.When!.Value - login.When!.Value).TotalMinutes : (int?)null;
-                rows.Add(new()
+                // 2026-12-03 (the user punched in and out twice in a day and saw one row): one row per punch-in and the
+                // punch-out that follows it, in time order; a punch-out with no punch-in before it, or a punch-in never
+                // closed, is a row of its own.
+                ++day;
+                var session = 0;
+                (Punch Punch, DateTime? When) open = default;
+                void Add((Punch Punch, DateTime? When) login, (Punch Punch, DateTime? When) logout)
                 {
-                    ["ConsultantId"] = id, ["AssessorName"] = name, ["RowNumber"] = ++day,
-                    ["TimeStamps"] = date.Key.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
-                    ["LoginTime"] = login.When?.ToString("hh:mm tt", CultureInfo.InvariantCulture),
-                    ["LogoutTime"] = logout.When?.ToString("hh:mm tt", CultureInfo.InvariantCulture),
-                    ["NoOfHours"] = minutes / 60, ["NoOfMinutes"] = minutes % 60,
-                    ["LoginPhotoUrl"] = Photo(login.Punch), ["LogoutPhotoUrl"] = Photo(logout.Punch),
-                    ["LoginLocation"] = Place(login.Punch), ["LogoutLocation"] = Place(logout.Punch),
-                });
+                    var minutes = login.Punch is not null && logout.Punch is not null && logout.When > login.When ? (int)(logout.When!.Value - login.When!.Value).TotalMinutes : (int?)null;
+                    rows.Add(new()
+                    {
+                        ["ConsultantId"] = id, ["AssessorName"] = name, ["RowNumber"] = day, ["Session"] = ++session,
+                        ["TimeStamps"] = date.Key.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
+                        ["LoginTime"] = login.When?.ToString("hh:mm tt", CultureInfo.InvariantCulture),
+                        ["LogoutTime"] = logout.When?.ToString("hh:mm tt", CultureInfo.InvariantCulture),
+                        ["NoOfHours"] = minutes / 60, ["NoOfMinutes"] = minutes % 60,
+                        ["LoginPhotoUrl"] = Photo(login.Punch), ["LogoutPhotoUrl"] = Photo(logout.Punch),
+                        ["LoginLocation"] = Place(login.Punch), ["LogoutLocation"] = Place(logout.Punch),
+                    });
+                }
+                foreach (var x in date.OrderBy(x => x.When))
+                {
+                    if (string.Equals(x.Punch.AttendanceType, "LOGIN", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (open.Punch is not null) Add(open, default);
+                        open = x;
+                    }
+                    else if (string.Equals(x.Punch.AttendanceType, "LOGOUT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        Add(open, x);
+                        open = default;
+                    }
+                }
+                if (open.Punch is not null) Add(open, default);
             }
         }
         return (rows, assessors);

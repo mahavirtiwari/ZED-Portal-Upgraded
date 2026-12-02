@@ -236,6 +236,39 @@ describe('SaDetailsPage', () => {
     expect(Array.from(el.querySelectorAll<HTMLImageElement>('img')).filter((i) => i.getAttribute('src') === selfie).length).toBe(2);
   });
 
+  it('lists every punch-in / punch-out of a day and totals them (2026-12-03)', async () => {
+    const row = (session: number, inAt: string, outAt: string, h: number, m: number) => ({ ConsultantId: 'SA1', RowNumber: 1, Session: session, TimeStamps: '02 Dec 2026',
+      LoginTime: inAt, LogoutTime: outAt, NoOfHours: h, NoOfMinutes: m, LoginPhotoUrl: null, LogoutPhotoUrl: null, LoginLocation: null, LogoutLocation: null });
+    await open(details({
+      consultants: [{ ConsultantId: 'SA1', AssessorType: 'Lead Assessor', AssessorName: 'R Sharma' }],
+      attendance: [row(1, '09:00 AM', '12:40 PM', 3, 40), row(2, '01:30 PM', '05:00 PM', 3, 30)],
+    }));
+    tab('Attendance');
+    await settle();
+    expect(el.querySelectorAll('[data-attendance-row]').length).toBe(2);
+    expect(el.querySelector('[data-attendance-total] th:last-child')!.textContent!.trim()).toBe('7 h 10 m');
+  });
+
+  it('shows a meeting as remarks, participants and the photo with its latitude and longitude, Edit only on the remarks (2026-12-03)', async () => {
+    const shot = FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/Opening Meeting Photo_1.jpg';
+    await open(details({
+      openMeeting: { id: 71, comments: 'Opening done', photos: [{ ...photo(shot, 'Opening Meeting Photo'), createdDate: 'December 02, 2026 05:50 PM' }],
+        participants: [{ Name: 'Owner', Designation: 'MD' }, { Name: 'R Sharma', Designation: 'Lead Assessor' }],
+        heldOn: 'December 02, 2026 05:48 PM', latitude: '21.1702', longitude: '72.8311' },
+    }));
+    tab('Opening Meeting');
+    await settle();
+    const pane = el.querySelector('[data-meeting="open"]')!;
+    const text = pane.textContent!.replace(/\s+/g, ' ');
+    expect(pane.querySelector('[data-held]')!.textContent).toContain('December 02, 2026 05:48 PM');
+    expect(pane.querySelector('[data-count]')!.textContent!.trim()).toBe('2 participants');
+    expect(pane.querySelector('[data-lat]')!.textContent!.trim()).toBe('21.1702');
+    expect(pane.querySelector('[data-lng]')!.textContent!.trim()).toBe('72.8311');
+    expect(text).toContain('Owner');
+    expect(text).not.toContain('Open map');
+    expect(pane.querySelectorAll('tbody tr').length).toBe(2);
+  });
+
   it('lets the agency edit OFI comments and certify after the quality check confirmation', async () => {
     await open(details());
     tab('Parameters');

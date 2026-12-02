@@ -181,6 +181,13 @@ export class SaDetailsPage {
         value: coords(loc?.['SaLatitude'], loc?.['SaLongitude']), map: { coords: '', url: mapLink(loc?.['SaLatitude'], loc?.['SaLongitude']) },
       },
     );
+    // 2026-12-03 (the user: onsite assessment details missing): when the opening and closing meetings were held.
+    if (!this.surveillance) {
+      work.push(
+        { label: t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), value: d?.openMeeting?.heldOn || t('staff.caseOverview.notYet', 'Not yet'), key: 'open-meeting' },
+        { label: t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), value: d?.closeMeeting?.heldOn || t('staff.caseOverview.notYet', 'Not yet'), key: 'close-meeting' },
+      );
+    }
     if (d?.surveillance?.meetingLink) {
       work.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, key: 'meeting' });
     }
@@ -210,10 +217,13 @@ export class SaDetailsPage {
     const raw = (mode: string) => (d?.rawMaterials ?? []).filter((r) => (text(r, 'ModeOfAssessment') || 'DA') === mode)
       .map((r) => ({ rawMaterialName: text(r, 'RawMaterialName'), rawMaterialPercentage: text(r, 'Percentage'), countryName: text(r, 'CountryName') }));
     const products = (list: { productName: string | null; exported: string | null }[]) => list.map((p) => ({ name: p.productName ?? '', exported: p.exported ?? '' }));
+    // 2026-12-03: the new ZED SA app takes the site exterior photos in a step of their own (not in its Basic Information form),
+    // so the row is "asked" on the site side whenever the assessor's photos are there.
+    const sitePhotos = !!d?.saSiteExterior.length;
     return basicRows(this.basicInfo(),
       { column: (c) => text(m, c), products: products(this.daProducts()), raw: raw('DA'), custom: {} },
       { column: (c) => text(m, c), products: products(d?.products ?? []), raw: raw('SA'), custom: {} },
-      this.saCaptured());
+      this.saCaptured()).map((r) => (r.key === 'siteExteriorPhotos' && sitePhotos && !r.sa.asked ? { ...r, sa: { ...r.sa, asked: true } } : r));
   });
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
   /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
@@ -354,6 +364,11 @@ export class SaDetailsPage {
   protected attendanceOf(consultant: Row): Row[] {
     const id = text(consultant, 'ConsultantId').trim().toUpperCase();
     return (this.data()?.attendance ?? []).filter((a) => text(a, 'ConsultantId').trim().toUpperCase() === id);
+  }
+
+  /** 2026-12-03: the assessor's minutes over all their punch-in / punch-out rows (a row without both counts nothing). */
+  protected attendanceMinutes(consultant: Row): number {
+    return this.attendanceOf(consultant).reduce((sum, a) => sum + (num(a, 'NoOfHours') || 0) * 60 + (num(a, 'NoOfMinutes') || 0), 0);
   }
 
   /** "lat,lng" of a punch (server-built) → a map link. */

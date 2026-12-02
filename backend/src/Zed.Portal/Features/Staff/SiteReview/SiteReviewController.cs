@@ -98,7 +98,13 @@ public sealed class SiteReviewController(
 
     public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, string? IsVerified, string? AssessorRemarks);
 
-    public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants);
+    public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants)
+    {
+        /// <summary>2026-12-03: when the meeting was held (Meetings.CreatedDate) and where the assessor stood (Meetings.Latitude/Longitude).</summary>
+        public string? HeldOn { get; init; }
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
+    }
 
     public sealed record Product(
         long? Id, string Source, string? ProductName, string? Exported,
@@ -359,11 +365,11 @@ public sealed class SiteReviewController(
             // A Dashboard Admin set to hide names reads as the old QC login (the page hides the names and the original).
             zedId, level, qc ? nameof(UserRole.QC) : user.RoleName, msme,
             // Surveillance onsite (meeting link) rows: SurLatitude/SurLongitude of the first site tour photo.
-            da[9].FirstOrDefault() is { } ll ? Pick(ll, ["Latitude", "Longitude", "SaLatitude", "SaLongitude", "SurLatitude", "SurLongitude"]) : null,
+            Locations(da[9], ["Latitude", "Longitude", "SaLatitude", "SaLongitude", "SurLatitude", "SurLongitude"], sa[1], sa[5]),
             daPhotos.Where(p => p.Type == "Selfie").Select(p => p.Photo).ToList(),
             daPhotos.Where(p => p.Type == "SiteExteriorPhotos").Select(p => p.Photo).ToList(),
             saSelfies,
-            Photos(sa[0], zedId, level),
+            [.. Photos(sa[0], zedId, level), .. await AppSitePhotosAsync(zedId, level, moved, ct)],
             products,
             Pick(da[2], RawMaterialFields),
             sections,
@@ -501,7 +507,7 @@ public sealed class SiteReviewController(
             Photos(sa[6], zedId, level),
             MeetingOf(sa[1], sa[2], sa[5], zedId, level),
             MeetingOf(sa[3], sa[4], sa[8], zedId, level),
-            da[9].FirstOrDefault() is { } ll ? Pick(ll, ["Latitude", "Longitude", "SaLatitude", "SaLongitude"]) : null);
+            Locations(da[9], ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5]));
     }
 
     /// <summary>Meeting link of the surveillance allotment (MsmeCertifications.MeetingLink) and the recording links (MeetingRecordingLinks, set 15).</summary>
@@ -578,7 +584,69 @@ public sealed class SiteReviewController(
     private static Meeting? MeetingOf(IReadOnlyList<IDictionary<string, object?>> meetings, IEnumerable<IDictionary<string, object?>> participants,
         IEnumerable<IDictionary<string, object?>> photos, string zedId, string level) =>
         meetings.FirstOrDefault() is not { } m ? null
-            : new Meeting(Long(m, "Id"), Str(m, "Comments"), Photos(photos, zedId, level), Pick(participants, ["Name", "Designation"]));
+            : new Meeting(Long(m, "Id"), Str(m, "Comments"), Photos(photos, zedId, level), Pick(participants, ["Name", "Designation"]))
+            {
+                HeldOn = Str(m, "CreatedDate"), Latitude = Coordinate(m, "Latitude"), Longitude = Coordinate(m, "Longitude"),
+            };
+
+    /// <summary>A latitude / longitude text, or null when blank or not a number (the apps sent "0" or "" without a fix).</summary>
+    private static string? Coordinate(IDictionary<string, object?> row, string column) =>
+        row.Text(column).Trim() is { Length: > 0 } v && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n != 0 ? v : null;
+
+    /// <summary>
+    /// The page's locations: the unit's (the MSME app's site exterior photo) and the site assessment's. The procedure took the
+    /// site location from an SA photo named "Site Exterior Photo"; the new ZED SA app names its two "Site Exterior Photo 1 / 2"
+    /// and files them with the opening meeting, so 2026-12-03 the site location falls back to the opening meeting's own geo-tag
+    /// (Meetings.Latitude/Longitude), then to the first geo-tagged opening meeting photo.
+    /// </summary>
+    internal static Dictionary<string, object?>? Locations(IReadOnlyList<IDictionary<string, object?>> latLongs, string[] fields,
+        IReadOnlyList<IDictionary<string, object?>> openMeeting, IEnumerable<IDictionary<string, object?>> openMeetingPhotos)
+    {
+        var location = latLongs.FirstOrDefault() is { } ll ? Pick(ll, fields) : null;
+        if (location is not null && Coordinate(location, "SaLatitude") is not null && Coordinate(location, "SaLongitude") is not null) return location;
+        var tagged = openMeeting.Take(1).Concat(openMeetingPhotos)
+            .FirstOrDefault(r => Coordinate(r, "Latitude") is not null && Coordinate(r, "Longitude") is not null);
+        if (tagged is null) return location;
+        location ??= new Dictionary<string, object?>();
+        location["SaLatitude"] = Coordinate(tagged, "Latitude");
+        location["SaLongitude"] = Coordinate(tagged, "Longitude");
+        return location;
+    }
+
+    /// <summary>
+    /// 2026-12-03: the new ZED SA app's two site exterior photos ("Site Exterior Photo 1 / 2"), which it sends with the opening
+    /// meeting (SaPhotos, PhotoType 'Open Meeting', file {Name}_{PhotoId}.jpg). SP_ASSESSMENT_SA_DETAILS lists only the old
+    /// app's "Site Exterior Photo", so the site column of Basic information said "Not asked".
+    /// </summary>
+    internal const string AppSitePhotosSql =
+        "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks FROM dbo.SaPhotos " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND ISNULL(NcCount, 0) = 0 AND Name LIKE 'Site Exterior Photo [0-9]%' ORDER BY Name, Id;";
+
+    internal sealed class AppSitePhotoRow
+    {
+        public long Id { get; init; }
+        public string? Name { get; init; }
+        public string? PhotoFileName { get; init; }
+        public DateTime? CreatedDate { get; init; }
+        public string? IsVerified { get; init; }
+        public string? AssessorRemarks { get; init; }
+    }
+
+    private async Task<IReadOnlyList<Photo>> AppSitePhotosAsync(string zedId, string level, bool moved, CancellationToken ct)
+    {
+        try
+        {
+            var rows = await db.QuerySqlAsync<AppSitePhotoRow>(AppSitePhotosSql, new { ZedId = zedId, Certification = level }, ct);
+            return rows.Where(r => !string.IsNullOrWhiteSpace(r.PhotoFileName)).Select(r => new Photo(r.Id, r.Name,
+                SiteReviewFiles.Url(zedId, level, $"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}/{zedId}/{level}/{r.PhotoFileName!.Trim()}.jpg"),
+                Display(r.CreatedDate)?.ToString(), r.IsVerified, r.AssessorRemarks)).ToList();
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Site photos of {ZedId} {Level} not readable", zedId, level);
+            return [];
+        }
+    }
 
     private static List<NcProduct> NcProducts(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level) =>
         rows.Select(p =>
