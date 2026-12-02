@@ -837,6 +837,84 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.checkpoint.answer.partial": "Partial",
   // Requirement: checkpoint: answer no (Main)
   "app.assessor.checkpoint.answer.no": "No",
+  // Assessment checklist: summary, requirements done (Main)
+  "app.assessor.checklist.requirementsOf": "{{Done}} of {{Total}} requirements",
+  // Assessment checklist: status Conforms (Main)
+  "app.assessor.checklist.conforms": "Conforms",
+  // Assessment checklist: status In progress (Main)
+  "app.assessor.checklist.inProgress": "In progress",
+  // Assessment checklist: status NC (Main)
+  "app.assessor.checklist.nc": "NC",
+  // Assessment checklist: status Pending (Main)
+  "app.assessor.checklist.pending": "Pending",
+  // Assessment checklist: summary, checkpoints answered (Main)
+  "app.assessor.checklist.checkpoints": "Checkpoints: {{Answered}} of {{Total}} answered",
+  // Assessment checklist: note above the parameters (Main)
+  "app.assessor.checklist.note": "Tap a requirement to answer its checkpoints.",
+  // Assessment checklist: parameter, NCs in it (Main)
+  "app.assessor.checklist.ncCount": "{{Count}} NC",
+  // Assessment checklist: requirement, checkpoints answered (Main)
+  "app.assessor.checklist.checkpointsOf": "{{Answered}} of {{Total}} checkpoints",
+  // Assessment checklist: parameter, requirements done (Main)
+  "app.assessor.checklist.doneOf": "{{Done}}/{{Total}}",
+  // Checkpoint: header (parameter and requirement) (Main)
+  "app.assessor.cpflow.header": "{{Parameter}} · {{Code}}",
+  // Checkpoint: which checkpoint (Main)
+  "app.assessor.cpflow.stepOf": "Checkpoint {{Number}} of {{Total}}",
+  // Checkpoint: requirement card title (Main)
+  "app.assessor.cpflow.requirement": "Requirement {{Code}}",
+  // Checkpoint: checkpoint card title (Main)
+  "app.assessor.cpflow.checkpoint": "CHECKPOINT {{Number}}",
+  // Checkpoint: evidence heading (Main)
+  "app.assessor.cpflow.evidence": "EVIDENCE",
+  // Checkpoint: evidence required for Yes (Main)
+  "app.assessor.cpflow.evidenceRequired": "Required for Yes",
+  // Checkpoint: evidence optional for Partial (Main)
+  "app.assessor.cpflow.evidenceOptional": "Optional for Partial",
+  // Checkpoint: evidence captured (Main)
+  "app.assessor.cpflow.captured": "Captured",
+  // Checkpoint: capture an evidence (Main)
+  "app.assessor.cpflow.capture": "Capture",
+  // Checkpoint: action points heading (Main)
+  "app.assessor.cpflow.actions": "ACTION POINTS",
+  // Checkpoint: action points fixed for No (Main)
+  "app.assessor.cpflow.actionsFixed": "Fixed when the answer is No",
+  // Checkpoint: action points for Partial (Main)
+  "app.assessor.cpflow.actionsUntick": "Untick any not needed",
+  // Checkpoint: remarks heading (Main)
+  "app.assessor.cpflow.remarks": "REMARKS",
+  // Checkpoint: remarks, type a point (Main)
+  "app.assessor.cpflow.remarksPlaceholder": "Type a point and tap Add",
+  // Checkpoint: remarks, add the point (Main)
+  "app.assessor.cpflow.addPoint": "Add",
+  // Checkpoint: Previous button (Main)
+  "app.assessor.cpflow.previous": "Previous",
+  // Checkpoint: Save and next button (Main)
+  "app.assessor.cpflow.saveNext": "Save and next",
+  // Checkpoint: Submit requirement button (last checkpoint) (Main)
+  "app.assessor.cpflow.submitRequirement": "Submit requirement",
+  // Checkpoint: the requirement's automatic result (Main)
+  "app.assessor.cpflow.result": "Requirement result (automatic)",
+  // Checkpoint: result reason, every checkpoint Yes (Main)
+  "app.assessor.cpflow.reason.allYes": "Every checkpoint was answered Yes",
+  // Checkpoint: result reason, a checkpoint No (Main)
+  "app.assessor.cpflow.reason.no": "Checkpoint {{Number}} was answered No",
+  // Checkpoint: result reason, a checkpoint Partial (Main)
+  "app.assessor.cpflow.reason.partial": "Checkpoint {{Number}} was answered Partial",
+  // Checkpoint: result reason, checkpoints not answered (Main)
+  "app.assessor.cpflow.reason.pending": "{{Count}} checkpoint(s) not answered yet",
+  // Checkpoint: error, no answer (Main)
+  "app.assessor.cpflow.error.answer": "Please choose Yes, Partial or No.",
+  // Checkpoint: error, evidence missing for Yes (Main)
+  "app.assessor.cpflow.error.evidence": "Please capture the evidence: {{Evidence}}.",
+  // Checkpoint: error, no evidence photo for Yes (Main)
+  "app.assessor.cpflow.error.photo": "Please add at least one evidence photo.",
+  // Checkpoint: error, no remarks (Main)
+  "app.assessor.cpflow.error.remarks": "Please add at least one remark.",
+  // Checkpoint: error, no action point ticked (Main)
+  "app.assessor.cpflow.error.actions": "Please keep at least one action point ticked.",
+  // Checkpoint: error, remarks too long (Main)
+  "app.assessor.cpflow.error.remarksTooLong": "The remarks can be up to {{Max}} characters.",
   // Requirement: checkpoint: actions needed label (Main)
   "app.assessor.checkpoint.actionsNeeded": "ACTIONS NEEDED",
   // Requirement: checkpoint: what is needed label (Main)
