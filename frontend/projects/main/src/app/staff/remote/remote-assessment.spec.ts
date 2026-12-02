@@ -375,6 +375,27 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelector('#onsiteReview')!.textContent).toContain('Assessed onsite with the SA app');
   });
 
+  // 2026-12-02 (the user): an onsite case says "Onsite", not "Remote", on its Parameters and Basic Info tabs.
+  it('says Onsite instead of Remote on an onsite case', async () => {
+    await create({ ...details(), onsiteReview: true });
+    await openTab('Parameters');
+    const labels = [...el.querySelectorAll('.zp-label, .zp-block-head')].map((x) => x.textContent!.trim());
+    expect(labels).toContain('Onsite conformance');
+    expect(labels).toContain('Photos (onsite assessment)');
+    expect(labels).toContain('Onsite assessor remarks');
+    expect(labels.some((l) => l.startsWith('Remote'))).toBe(false);
+    await openTab('Basic Info');
+    expect(el.querySelector('thead')!.textContent).toContain('Onsite answer');
+  });
+
+  it('keeps Remote on a case held on a meeting link', async () => {
+    await create({ ...details(), meetingLink: 'https://meet.example.test/abc' });
+    await openTab('Parameters');
+    const labels = [...el.querySelectorAll('.zp-label')].map((x) => x.textContent!.trim());
+    expect(labels).toContain('Remote conformance');
+    expect(labels).toContain('Remote assessor remarks');
+  });
+
   // 2026-11-30 (the owner): the onsite review changes no evidence: no participant added, no photo uploaded, in any section.
   it('offers no evidence upload or participant add in an onsite review', async () => {
     await create({ ...details(), onsiteReview: true });

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10034,
+  "count": 10040,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95827,6 +95827,18 @@
       ]
     },
     {
+      "key": "staff.remote.basic.column.onsite",
+      "standard": "Onsite answer",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.basic.column.question",
       "standard": "Question",
       "kind": "label",
@@ -96002,6 +96014,18 @@
       "key": "staff.remote.basic.notCaptured",
       "standard": "Not captured",
       "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.basic.onsiteSelfie.alt",
+      "standard": "Onsite selfie",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -97681,6 +97705,18 @@
       ]
     },
     {
+      "key": "staff.remote.params.autoConformance.onsiteLabel",
+      "standard": "Onsite conformance · automatic",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.params.checkpoints.empty",
       "standard": "No checkpoints.",
       "kind": "note",
@@ -97905,6 +97941,30 @@
       ]
     },
     {
+      "key": "staff.remote.params.onsiteConformance.label",
+      "standard": "Onsite conformance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.params.onsiteRemarks.label",
+      "standard": "Onsite assessor remarks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.params.photo.alt",
       "standard": "Evidence photo",
       "kind": "tooltip",
@@ -97941,8 +98001,20 @@
       ]
     },
     {
-      "key": "staff.remote.params.photos.heading",
-      "standard": "Photos (remote / site assessment)",
+      "key": "staff.remote.params.photos.onsiteHeading",
+      "standard": "Photos (onsite assessment)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.params.photos.remoteHeading",
+      "standard": "Photos (remote assessment)",
       "kind": "heading",
       "portal": "staff",
       "page": "remote",

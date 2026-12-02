@@ -82,7 +82,8 @@ describe('Remote assessment Basic Info (2026-12-01, option A: one comparison tab
   });
 
   it('lists the App Forms questions in groups, numbered, with both answers side by side and the match', async () => {
-    await create(details());
+    // A remote case (held on a meeting link); an onsite case heads the column "Onsite answer" (remote-assessment.spec).
+    await create({ ...details(), meetingLink: 'https://meet.example.test/abc' });
     expect([...el.querySelectorAll('.bi-cmp thead th')].map((h) => h.textContent!.trim()).slice(0, 5))
       .toEqual(['No.', 'Question', "Unit's answer (desktop)", 'Remote answer', 'Match']);
     expect([...el.querySelectorAll('tr.bi-group')].map((g) => g.textContent!.trim())).toEqual(['Photos', 'Products', 'Business details']);

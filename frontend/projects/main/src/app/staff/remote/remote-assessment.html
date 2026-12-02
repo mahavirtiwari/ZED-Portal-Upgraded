@@ -263,7 +263,7 @@
           </div>
           <table class="table bi-cmp basic-info">
             <colgroup><col class="c-no" /><col class="c-q" /><col /><col /><col class="c-m" /><col class="c-a" /></colgroup>
-            <thead><tr><th>{{ 'No.' | t: 'staff.remote.basic.column.serial' }}</th><th>{{ 'Question' | t: 'staff.remote.basic.column.question' }}</th><th>{{ "Unit's answer (desktop)" | t: 'staff.remote.basic.column.unit' }}</th><th>{{ 'Remote answer' | t: 'staff.remote.basic.column.remote' }}</th><th>{{ 'Match' | t: 'staff.remote.basic.column.match' }}</th><th><span class="visually-hidden">{{ 'Action' | t: 'staff.remote.basic.column.action' }}</span></th></tr></thead>
+            <thead><tr><th>{{ 'No.' | t: 'staff.remote.basic.column.serial' }}</th><th>{{ 'Question' | t: 'staff.remote.basic.column.question' }}</th><th>{{ "Unit's answer (desktop)" | t: 'staff.remote.basic.column.unit' }}</th><th>{{ onsiteMode() ? ('Onsite answer' | t: 'staff.remote.basic.column.onsite') : ('Remote answer' | t: 'staff.remote.basic.column.remote') }}</th><th>{{ 'Match' | t: 'staff.remote.basic.column.match' }}</th><th><span class="visually-hidden">{{ 'Action' | t: 'staff.remote.basic.column.action' }}</span></th></tr></thead>
             <tbody>
               @for (r of basicShown(); track r.no; let first = $first; let i = $index) {
                 @if (first || basicShown()[i - 1].group !== r.group) {
@@ -282,7 +282,7 @@
                       <td>
                         @for (s of d.selfies; track $index) {
                           <div class="bi-item">
-                            @if (s.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(s.url)"><img [src]="s.url" [alt]="'Remote selfie' | t: 'staff.remote.basic.remoteSelfie.alt'" /></button> }
+                            @if (s.url) { <button type="button" class="btn btn-link p-0 bi-img" (click)="preview.set(s.url)"><img [src]="s.url" [alt]="onsiteMode() ? ('Onsite selfie' | t: 'staff.remote.basic.onsiteSelfie.alt') : ('Remote selfie' | t: 'staff.remote.basic.remoteSelfie.alt')" /></button> }
                             @if (s.representativeName || s.designation) { <div>{{ s.representativeName }}{{ s.designation ? ', ' + s.designation : '' }}</div> }
                             @if (s.sitePhotoUrl) {
                               <div class="muted">{{ 'Site exterior photo:' | t: 'staff.remote.basic.selfie.sitePhoto.label' }}</div>
@@ -587,7 +587,7 @@
 
                         @if (!pn.exempted(s)) {
                           <div class="zp-block zp-site-photos">
-                            <div class="zp-block-head">{{ 'Photos (remote / site assessment)' | t: 'staff.remote.params.photos.heading' }}</div>
+                            <div class="zp-block-head">{{ onsiteMode() ? ('Photos (onsite assessment)' | t: 'staff.remote.params.photos.onsiteHeading') : ('Photos (remote assessment)' | t: 'staff.remote.params.photos.remoteHeading') }}</div>
                             <div class="zp-block-body">
                               @if (photosOf(r).length) {
                                 <div class="zp-photos">
@@ -632,11 +632,11 @@
                           <div class="zp-conf zp-sa" data-conformance>
                             @if (siteCheckpoints(r).length) {
                               @let ac = autoOf(r);
-                              <div class="zp-label">{{ 'Remote conformance · automatic' | t: 'staff.remote.params.autoConformance.label' }}</div>
+                              <div class="zp-label">{{ onsiteMode() ? ('Onsite conformance · automatic' | t: 'staff.remote.params.autoConformance.onsiteLabel') : ('Remote conformance · automatic' | t: 'staff.remote.params.autoConformance.label') }}</div>
                               <span class="zp-chip" [attr.data-v]="ac.status" data-auto>{{ autoText(ac.status) }}</span>
                               @if (autoCount(ac)) { <div class="zp-auto-count">{{ autoCount(ac) }}</div> }
                             } @else {
-                              <div class="zp-label">{{ 'Remote conformance' | t: 'staff.remote.params.remoteConformance.label' }}</div>
+                              <div class="zp-label">{{ onsiteMode() ? ('Onsite conformance' | t: 'staff.remote.params.onsiteConformance.label') : ('Remote conformance' | t: 'staff.remote.params.remoteConformance.label') }}</div>
                               <div class="zp-row">
                                 @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.remote.params.notGiven.chip' }}</span> }
                                 @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }
@@ -644,7 +644,7 @@
                             }
                           </div>
                           <div class="zp-remarks zp-sa" data-remarks>
-                            <div class="zp-label">{{ 'Remote assessor remarks' | t: 'staff.remote.params.remoteRemarks.label' }}</div>
+                            <div class="zp-label">{{ onsiteMode() ? ('Onsite assessor remarks' | t: 'staff.remote.params.onsiteRemarks.label') : ('Remote assessor remarks' | t: 'staff.remote.params.remoteRemarks.label') }}</div>
                             <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="busy()" (save)="saveRequirementRemarks(r, $event)" />
                           </div>
                         }

@@ -320,6 +320,11 @@ export class RemoteAssessmentPage {
     const m = this.msme();
     return { ...m, EnterpriseName: text(m, 'EnterpriseName') || text(m, 'PUnitName'), ZedId: text(m, 'ZedId') || this.zedId };
   });
+  /** 2026-12-02: an onsite visit (the SA app's review, or no meeting): the page says "Onsite" where it said "Remote". */
+  protected readonly onsiteMode = computed(() => {
+    const d = this.data();
+    return !!d && (!!d.onsiteReview || !(this.meetingMode() || d.meetingLink));
+  });
   protected readonly modeLabel = computed(() => {
     const d = this.data();
     if (!d) return '';
