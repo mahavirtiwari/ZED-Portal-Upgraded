@@ -878,8 +878,9 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     http.expectOne(BASE).flush(
       details({
         esgCheckList: [
-          { Code: 'E1', CheckListType: 'ESG', Question: 'Waste segregated?', Answer: 'Yes' },
-          { Code: '18', CheckListType: 'SOCIAL/OHS', Question: 'First aid kit?', Answer: 'No' },
+          { Code: 'E1', CheckListType: 'ESG', Question: 'Waste segregated?', Answer: 'Yes', IfYesQuestion: 'How often?', IfYesAnswer: 'Daily' },
+          { Code: 'E2', CheckListType: 'ESG', Question: 'Rain water harvesting?', Answer: 'Not Applicable' },
+          { Code: '18', CheckListType: 'SOCIAL/OHS', Question: 'First aid kit?', Answer: 'No', IfNoQuestion: 'Planned by?', IfNoAnswer: 'March 2027' },
           { Code: '20', CheckListType: 'SOCIAL/OHS', Question: 'Fire exits marked?', Answer: 'Yes' },
         ],
       }),
@@ -889,13 +890,30 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     await settle();
 
     expect(el.querySelector('.numberCircle')!.textContent!.trim()).toBe('3');
-    const [esg, social] = Array.from(el.querySelectorAll('table'));
-    expect(Array.from(esg.querySelectorAll('th')).map((th) => th.textContent!.trim())[0]).toBe('S.No');
+    // 2026-12-02 (approved redesign): count tiles, filter chips, a card per check list (today's names), no table.
+    expect(el.querySelector('zed-esg-checklists table')).toBeNull();
+    const tile = (k: string) => el.querySelector(`[data-tile="${k}"] b`)!.textContent!.trim();
+    expect([tile('all'), tile('yes'), tile('no'), tile('na')]).toEqual(['4', '2', '1', '1']);
+    const cards = [...el.querySelectorAll('.ze-card')];
+    expect(cards.map((c) => c.querySelector('.ze-title')!.textContent!.trim())).toEqual(['ESG Check List', 'Social/OHS Check List']);
+    expect(cards.map((c) => c.querySelector('.ze-count')!.textContent!.trim())).toEqual(['2 questions', '2 questions']);
     // 2026-11-21 (Assessor UI audit): numbered by position, not by the stored code (which skipped 19).
-    expect(esg.querySelector('tbody td')!.textContent!.trim()).toBe('1');
-    expect(Array.from(social.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('td')!.textContent!.trim())).toEqual(['1', '2']);
+    expect([...cards[1].querySelectorAll('.ze-no')].map((n) => n.textContent!.trim())).toEqual(['1', '2']);
+    // The answer as a chip (Not Applicable as "Not applicable"); answered follow-ups under their question, coloured by kind.
+    expect([...cards[0].querySelectorAll('.ze-a')].map((a) => [a.textContent!.trim(), a.className.match(/ze-a-(\w+)/)![1]])).toEqual([['Yes', 'yes'], ['Not applicable', 'na']]);
+    const yes = cards[0].querySelector('[data-follow="yes"]')!;
+    expect(yes.textContent!.replace(/\s+/g, ' ').trim()).toBe('If yes · How often? Daily');
+    expect(cards[1].querySelector('[data-follow="no"]')!.classList).toContain('ze-follow-no');
+    expect(cards[1].querySelectorAll('[data-follow]').length).toBe(1);
+    // The filter applies to both lists.
+    el.querySelector<HTMLButtonElement>('[data-filter="yes"]')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.ze-card')].map((c) => c.querySelectorAll('.ze-row').length)).toEqual([1, 1]);
+    el.querySelector<HTMLButtonElement>('[data-filter="na"]')!.click();
+    await settle();
+    expect(el.querySelectorAll('.ze-row').length).toBe(1);
+    expect(el.querySelector('.ze-card[data-list="social"] .ze-empty')).not.toBeNull();
     expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('ESG compliance');
-    expect(Array.from(el.querySelectorAll('.panel-black')).map((p) => p.textContent!.trim())).toEqual(['ESG Check List', 'Social/OHS Check List']);
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     flushBasicInfo(http);
     http.verify();

@@ -187,3 +187,44 @@ $zc-teal: var(--zt-dark, #24666b);
   .zb-card .zb-table td.zb-verdict { display: block; }
   .zb-card .zb-table td.zb-verdict::before { content: none; }
 }
+
+// 2026-12-02 (approved): the ESG compliance tab (case-overview/esg-checklists.ts).
+.ze-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+.ze-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; }
+.ze-tile b { font-size: 22px; font-weight: 800; color: $zc-ink; line-height: 1.2; }
+.ze-tile span { font-size: 12px; font-weight: 600; color: $zc-muted; }
+.ze-tile.ze-yes b { color: #2a8a4d; }
+.ze-tile.ze-no b { color: #b8392f; }
+.ze-tile.ze-na b { color: #5f6f70; }
+.ze-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.ze-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
+  font-size: 13px; font-weight: 500; color: $zc-ink; }
+.ze-chip span { min-width: 22px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; color: $zc-muted; line-height: 20px; text-align: center; }
+.ze-chip.on { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+.ze-chip.on span { background: #3f8a90; color: #fff; }
+.ze-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; margin: 0 0 16px; }
+.ze-head { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid $zc-line; }
+.ze-card .ze-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
+.ze-count { margin-left: auto; font-size: 12.5px; color: $zc-muted; white-space: nowrap; }
+.ze-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; border-top: 1px solid $zc-line; }
+.ze-head + .ze-row { border-top: 0; }
+.ze-row > * { padding: 11px 14px; min-width: 0; }
+.ze-row > * + * { border-left: 1px solid $zc-line; }
+.ze-no { text-align: center; font-size: 12.5px; font-weight: 600; color: $zc-muted; }
+.ze-q { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: $zc-ink; overflow-wrap: break-word; }
+.ze-follow { margin-left: 4px; padding: 3px 0 3px 10px; border-left: 3px solid #2a8a4d; font-size: 12.5px; color: #3d5559; }
+.ze-follow.ze-follow-no { border-left-color: #b8392f; }
+.ze-follow-kind { color: $zc-muted; }
+.ze-follow b { font-weight: 600; color: $zc-ink; }
+.ze-ans { display: flex; align-items: center; justify-content: flex-end; min-width: 132px; }
+.ze-a { display: inline-flex; align-items: center; white-space: nowrap; font-size: 11.5px; font-weight: 700; letter-spacing: 0.3px; border-radius: 11px; padding: 3px 10px;
+  background: #ecf0f0; color: #5f6f70; }
+.ze-a-yes { background: #e5f5ea; color: #2a8a4d; }
+.ze-a-no { background: #fbe9e7; color: #b8392f; }
+.ze-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; }
+@media (max-width: 767.98px) { .ze-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) {
+  .ze-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .ze-row > .ze-ans { grid-column: 2; border-left: 0; border-top: 1px dashed $zc-line; justify-content: flex-start; min-width: 0; padding-top: 8px; }
+  .ze-row > * { padding: 10px; }
+}

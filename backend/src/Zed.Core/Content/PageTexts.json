@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9998,
+  "count": 10008,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41494,90 +41494,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.esg.column.answer",
-      "standard": "Answer",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.noAnswer",
-      "standard": "If No, Answer",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.noQuestion",
-      "standard": "If No, Question",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.question",
-      "standard": "Question",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.sno",
-      "standard": "S.No",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.yesAnswer",
-      "standard": "If Yes, Answer",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.esg.column.yesQuestion",
-      "standard": "If Yes, Question",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.esg.esg.heading",
       "standard": "ESG Check List",
       "kind": "heading",
@@ -41586,7 +41502,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -41598,7 +41514,7 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -50674,6 +50590,212 @@
       "placeholders": [],
       "files": [
         "staff/settings/email-templates.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.answer.na",
+      "standard": "Not applicable",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.answer.no",
+      "standard": "No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.answer.yes",
+      "standard": "Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.chip.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.chip.na",
+      "standard": "Not applicable",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.chip.no",
+      "standard": "No",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.chip.yes",
+      "standard": "Yes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.countMany",
+      "standard": "{count} questions",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.countOne",
+      "standard": "1 question",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.empty",
+      "standard": "No question matches this filter.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.filterAria",
+      "standard": "Show",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.ifNo",
+      "standard": "If no",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.ifYes",
+      "standard": "If yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.tile.na",
+      "standard": "Not applicable",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.tile.no",
+      "standard": "No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.tile.questions",
+      "standard": "Questions",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
+      ]
+    },
+    {
+      "key": "staff.esg.tile.yes",
+      "standard": "Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esg",
+      "pageName": "Esg",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/esg-checklists.ts"
       ]
     },
     {

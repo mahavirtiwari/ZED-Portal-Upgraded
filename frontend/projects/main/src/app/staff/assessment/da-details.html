@@ -271,51 +271,11 @@
       }
 
       <!-- ================================================= ESG -->
+      <!-- 2026-12-02 (the user approved): count tiles and filter chips, one card per check list with today's names, the answer as a
+           chip, an answered "If yes" / "If no" follow-up under its question (the seven-column table is gone). -->
       @if (tab() === 9) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-9">
-          @if (surveillanceSystem) {
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ 'ESG Check List' | t: 'staff.daDetails.esg.esg.heading' }}</div></div>
-          } @else {
-            <h4 class="section-title">{{ 'ESG Check List' | t: 'staff.daDetails.esg.esg.heading' }}</h4>
-          }
-          <div class="table-responsive">
-          <table class="table table-bordered table-zed">
-            <thead>
-              <tr>
-                <th class="text-center">{{ 'S.No' | t: 'staff.daDetails.esg.column.sno' }}</th>
-                <th>{{ 'Question' | t: 'staff.daDetails.esg.column.question' }}</th><th class="text-center">{{ 'Answer' | t: 'staff.daDetails.esg.column.answer' }}</th><th>{{ 'If Yes, Question' | t: 'staff.daDetails.esg.column.yesQuestion' }}</th><th class="text-center">{{ 'If Yes, Answer' | t: 'staff.daDetails.esg.column.yesAnswer' }}</th><th>{{ 'If No, Question' | t: 'staff.daDetails.esg.column.noQuestion' }}</th><th class="text-center">{{ 'If No, Answer' | t: 'staff.daDetails.esg.column.noAnswer' }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (p of esg(); track $index) {
-                <tr>
-                  <!-- 2026-11-21 (Assessor UI audit): numbered by position on every portal (the stored codes skip numbers). -->
-                  <td class="text-center">{{ $index + 1 }}</td>
-                  <td>{{ t(p, 'Question') }}</td><td class="text-center">{{ t(p, 'Answer') }}</td><td>{{ t(p, 'IfYesQuestion') }}</td>
-                  <td class="text-center">{{ t(p, 'IfYesAnswer') }}</td><td>{{ t(p, 'IfNoQuestion') }}</td><td class="text-center">{{ t(p, 'IfNoAnswer') }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          </div>
-          @if (surveillanceSystem) {
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ 'Social/OHS Check List' | t: 'staff.daDetails.esg.social.heading' }}</div></div>
-          } @else {
-            <h4 class="section-title">{{ 'Social/OHS Check List' | t: 'staff.daDetails.esg.social.heading' }}</h4>
-          }
-          <div class="table-responsive">
-          <table class="table table-bordered table-zed">
-            <thead><tr><th class="text-center">{{ 'S.No' | t: 'staff.daDetails.esg.column.sno' }}</th><th>{{ 'Question' | t: 'staff.daDetails.esg.column.question' }}</th><th class="text-center">{{ 'Answer' | t: 'staff.daDetails.esg.column.answer' }}</th><th>{{ 'If Yes, Question' | t: 'staff.daDetails.esg.column.yesQuestion' }}</th><th class="text-center">{{ 'If Yes, Answer' | t: 'staff.daDetails.esg.column.yesAnswer' }}</th><th>{{ 'If No, Question' | t: 'staff.daDetails.esg.column.noQuestion' }}</th><th class="text-center">{{ 'If No, Answer' | t: 'staff.daDetails.esg.column.noAnswer' }}</th></tr></thead>
-            <tbody>
-              @for (p of social(); track $index) {
-                <tr>
-                  <td class="text-center">{{ $index + 1 }}</td><td>{{ t(p, 'Question') }}</td><td class="text-center">{{ t(p, 'Answer') }}</td><td>{{ t(p, 'IfYesQuestion') }}</td>
-                  <td class="text-center">{{ t(p, 'IfYesAnswer') }}</td><td>{{ t(p, 'IfNoQuestion') }}</td><td class="text-center">{{ t(p, 'IfNoAnswer') }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          </div>
+          <zed-esg-checklists [lists]="esgLists()" />
         </div>
       }
 
