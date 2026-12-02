@@ -650,10 +650,10 @@ export function ListRow({
             <ZIcon name="lock" size={12} color={C.tMuted} />
             <Text style={s.lockText}>{locked}</Text>
           </View>
-        ) : badge ? (
-          <View style={{ flexDirection: 'row', marginTop: 4 }}>{badge}</View>
         ) : null}
       </View>
+      {/* 2026-12-02: the status chip on the right, before the arrow (the user asked; it was under the subtitle). */}
+      {!locked && badge ? <View style={{ marginLeft: 8, flexShrink: 0 }}>{badge}</View> : null}
       <ZIcon name="chevron-right" size={18} color={C.tMuted} />
     </Pressable>
   );
