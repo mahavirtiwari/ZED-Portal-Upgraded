@@ -112,14 +112,14 @@ export function basicRaised(d: DaDetails | null): number {
 }
 
 /**
- * 2026-11-21 (the owner): required basic information items the unit did not give (no representative selfie, no site
- * exterior photo) need attention too, not "Accepted".
+ * 2026-11-21 (the owner): required basic information items the unit did not give need attention too, not "Accepted".
+ * 2026-12-02 (the user): the representative selfie left the Basic information tab (it belongs to the remote assessment form),
+ * so only a missing site exterior photo counts.
  */
-export function basicMissing(d: DaDetails | null): { selfie: boolean; siteExterior: boolean; count: number } {
-  if (!d) return { selfie: false, siteExterior: false, count: 0 };
-  const selfie = !d.photos.some((p) => text(p, 'PhotoType') === 'Selfie');
+export function basicMissing(d: DaDetails | null): { siteExterior: boolean; count: number } {
+  if (!d) return { siteExterior: false, count: 0 };
   const siteExterior = !d.photos.some((p) => text(p, 'PhotoType') === 'SiteExteriorPhotos');
-  return { selfie, siteExterior, count: (selfie ? 1 : 0) + (siteExterior ? 1 : 0) };
+  return { siteExterior, count: siteExterior ? 1 : 0 };
 }
 
 /** The basic information items needing attention: raised as NC, or required and missing. */

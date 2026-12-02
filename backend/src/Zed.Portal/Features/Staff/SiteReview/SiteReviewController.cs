@@ -62,7 +62,7 @@ public sealed class SiteReviewController(
         "Nc5Raised", "Nc5Submitted",
         "CertificationStatus", "NcCount", "NcStatus", "Nc1Status", "Nc2Status", "Nc3Status", "Nc4Status", "Nc5Status",
         "IsAutoReject", "SendBackStatus", "SendBackRemarks", "SaAssessorRemarks", "IsSaVerified",
-        "AuditsConducted", "DomesticCustomers", "SaDomesticCustomers", "InternationalCustomers", "SaInternationalCustomers",
+        "AuditsConducted", "SaAuditsConducted", "DomesticCustomers", "SaDomesticCustomers", "InternationalCustomers", "SaInternationalCustomers",
         "RawMaterialImported", "SaRawMaterialImported", "OutsourcedProcesses", "SaOutsourcedProcesses", "EnergySources", "SaEnergySources",
         "ManufacturingCapacityValue", "ManufacturingCapacityUnits", "SaManufacturingCapacityValue", "SaManufacturingCapacityUnits",
         "MonthlyUtilizationValue", "MonthlyUtilizationUnits", "SaMonthlyUtilizationValue", "SaMonthlyUtilizationUnits",

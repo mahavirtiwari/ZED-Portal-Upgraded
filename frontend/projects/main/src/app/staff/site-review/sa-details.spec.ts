@@ -6,6 +6,7 @@ import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { NO_REVIEW } from '../monitoring/review.api';
 import { setAllLevels } from '../../msme/shared/levels';
 import { SaDetailsPage } from './sa-details';
+import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { SaDetails, SaOriginal } from './site-review.api';
 
 const API = '/api/staff/site-review/ZEDMSME000001/Silver';
@@ -75,6 +76,8 @@ describe('SaDetailsPage', () => {
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
     http.expectOne(API).flush(data);
     await settle();
+    flushBasicInfo(http);
+    await settle();
   }
 
   beforeEach(async () => {
@@ -90,6 +93,7 @@ describe('SaDetailsPage', () => {
   // 2026-11-22: the summary's same-PAN count asks for the units of the PAN (answered here when a test does not).
   afterEach(() => {
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    flushBasicInfo(http);
     http.verify();
   });
 
@@ -147,6 +151,53 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.locations')).toBeNull();
     expect(el.querySelector('[data-cell="site-location"]')).not.toBeNull();
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 Raised 11 Nov 2026 · Unit replied 12 Nov 2026 Closed');
+  });
+
+  it('shows the Basic information as the App Forms questions, desktop and site side by side, without the selfies (2026-12-02)', async () => {
+    await open(details({
+      msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', AssessmentDate: '10 Nov 2026', DomesticCustomers: 'Tata', SaDomesticCustomers: 'Tata Motors',
+        AuditsConducted: 'Yes', SaAuditsConducted: 'yes', IsSaVerified: 'Yes' },
+      daSelfies: [photo(FILES + 'mobileapi/Photos/ZEDMSME000001/Silver/Selfie/s.jpg')],
+      products: [...details().products, { id: null, source: 'sa', productName: 'Nut', exported: 'No', photoUrl: null, descriptionUrl: null, descriptionKind: null,
+        isVerified: null, assessorRemarks: null, isSaVerified: null, saAssessorRemarks: null, photos: [] }],
+    }));
+    tab('Basic Information');
+    await settle();
+    const card = el.querySelector('zed-basic-compare')!;
+    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(card.querySelector('.zb-row:not(.zb-heads) .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
+    expect(el.textContent).not.toContain('Msme Representative Selfie');
+    expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
+    expect(el.querySelector('.tab-pane zed-same-pan')).toBeNull();
+    // Same answer in another case: not a difference; another answer, and the product the site assessor added, are.
+    expect(el.querySelector('[data-q="auditsConducted"] [data-differs]')).toBeNull();
+    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-differs]')).not.toBeNull();
+    expect(el.querySelector('[data-q="productDetailsList"] .zb-sa [data-differs]')).not.toBeNull();
+    expect([...el.querySelectorAll('[data-q="productDetailsList"] .zb-sa tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bolt', 'Nut']);
+    expect(el.querySelector('[data-q="productDetailsList"] .zb-sa img')!.getAttribute('src')).toBe(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/6.jpg');
+    // The site exterior photos and their site verdict and remarks, with Edit Remarks as before.
+    expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa img')!.getAttribute('src')).toBe(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/ext.jpg');
+    expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa')!.textContent).toContain('All good');
+    expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa input[value="Edit Remarks"]')).not.toBeNull();
+    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 01 Nov 2026 · Site 10 Nov 2026');
+    const differs = el.querySelector<HTMLButtonElement>('[data-filter="differs"]')!;
+    expect(differs.textContent!.replace(/\s+/g, ' ').trim()).toBe('Differences 2');
+    differs.click();
+    await settle();
+    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual(['productDetailsList', 'domesticCustomers']);
+    // The agency's check of the site assessor's "Validation required" answers stays under the questions.
+    for (const r of http.match((q) => q.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+  });
+
+  it('shows "Before you accept" with the same PAN units in the overview (2026-12-02)', async () => {
+    await open(details());
+    http.expectOne((r) => r.url.endsWith('/same-pan')).flush({ pan: 'ABCDE1234F', this: null, others: [{ unitName: 'Pump Two', address: 'Plot 2' }, { unitName: 'Pump Three', address: 'Plot 3' }] });
+    await settle();
+    const card = el.querySelector('[data-before-accept]')!;
+    expect(card.querySelector('.zc-ba-head')!.textContent!.trim()).toBe('Before you accept · 1 check');
+    expect(card.querySelectorAll('[data-check="same-pan"] li').length).toBe(2);
+    // No photo validation on this page.
+    expect(card.querySelector('[data-check="photos"]')).toBeNull();
   });
 
   // 2026-11-30 (zedv3, an Onsite only Bronze case at the agency's quality check stayed on "Desktop verified").
@@ -538,6 +589,7 @@ describe('SaDetailsPage (surveillance)', () => {
   // 2026-11-22: the summary's same-PAN count asks for the units of the PAN (answered here when a test does not).
   afterEach(() => {
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    flushBasicInfo(http);
     http.verify();
   });
 

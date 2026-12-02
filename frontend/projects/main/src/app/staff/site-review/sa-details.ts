@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { SamePanUnits } from '../msme-profile/same-pan';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -22,6 +21,9 @@ import { QualityObservationsPanel } from '../quality/quality-observations-panel'
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
+import { BeforeAccept } from '../case-overview/before-accept';
+import { NgTemplateOutlet } from '@angular/common';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
@@ -55,7 +57,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, SamePanUnits, CaseHeader, CaseSummary, DashIcon, TextPipe, SiteTourCards],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -185,6 +187,55 @@ export class SaDetailsPage {
       { title: t('staff.saDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },
     ];
   });
+  /**
+   * 2026-12-02 (the user approved the Basic information tab from App Forms): both apps' Basic Information forms as they stand
+   * for the unit, the unit's desktop answers beside the site assessor's, "Differs" where they disagree.
+   */
+  private readonly basicApi = inject(BasicInfoApi);
+  protected readonly basicInfo = signal<BasicInfo | null>(null);
+  protected readonly basicInfoFailed = signal(false);
+  protected readonly basicDiffersOnly = signal(false);
+  /** The products the unit declared (the site assessor's list adds the ones found at the visit). */
+  protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'da'));
+  protected readonly saCaptured = computed(() => {
+    const d = this.data();
+    return SA_COLUMNS.some((c) => text(this.msme(), c).replace(/^-$/, '').trim() !== '')
+      || (d?.rawMaterials ?? []).some((r) => text(r, 'ModeOfAssessment') === 'SA')
+      || (d?.products ?? []).some((p) => p.source === 'sa' || p.photos.length > 0) || !!d?.saSiteExterior.length;
+  });
+  protected readonly basicRowsAll = computed<BasicRow[]>(() => {
+    const d = this.data();
+    const m = this.msme();
+    const raw = (mode: string) => (d?.rawMaterials ?? []).filter((r) => (text(r, 'ModeOfAssessment') || 'DA') === mode)
+      .map((r) => ({ rawMaterialName: text(r, 'RawMaterialName'), rawMaterialPercentage: text(r, 'Percentage'), countryName: text(r, 'CountryName') }));
+    const products = (list: { productName: string | null; exported: string | null }[]) => list.map((p) => ({ name: p.productName ?? '', exported: p.exported ?? '' }));
+    return basicRows(this.basicInfo(),
+      { column: (c) => text(m, c), products: products(this.daProducts()), raw: raw('DA'), custom: {} },
+      { column: (c) => text(m, c), products: products(d?.products ?? []), raw: raw('SA'), custom: {} },
+      this.saCaptured());
+  });
+  protected readonly basicDiffersCount = computed(() => this.basicRowsAll().filter((r) => r.differs).length);
+  protected readonly basicRowsShown = computed(() => this.basicRowsAll().filter((r) => !this.basicDiffersOnly() || r.differs));
+  protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
+  /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
+  protected readonly basicWhen = computed(() => {
+    const m = this.msme();
+    const parts = [];
+    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.saDetails.basic.desktopSubmitted', 'Desktop submitted {date}', { date: text(m, 'BasicInfoStatus') }));
+    if (text(m, 'AssessmentDate')) parts.push(t('staff.saDetails.basic.siteOn', 'Site {date}', { date: text(m, 'AssessmentDate') }));
+    return parts.join(' · ');
+  });
+  protected async loadBasicInfo(): Promise<void> {
+    const d = this.data();
+    if (!d || this.surveillance) return;
+    this.basicInfoFailed.set(false);
+    try {
+      this.basicInfo.set(await this.basicApi.get(d.zedId, this.level() ?? d.certification));
+    } catch {
+      this.basicInfo.set(null);
+      this.basicInfoFailed.set(true);
+    }
+  }
   private readonly newTab = inject(NewTab);
   protected goBack(): void {
     this.newTab.back();
@@ -328,20 +379,6 @@ export class SaDetailsPage {
     }
   }
 
-  /** The Basic information rows 3 to 9 (DA and SA answers side by side). */
-  protected infoLabel(no: number): string {
-    switch (no) {
-      case 3: return t('staff.saDetails.basic.domesticCustomers.label', 'Key Domestic Customers');
-      case 4: return t('staff.saDetails.basic.internationalCustomers.label', 'Key International Customers');
-      case 5: return t('staff.saDetails.basic.rawMaterialImported.label', 'Whether Raw Material is Imported?');
-      case 6: return t('staff.saDetails.basic.outsourced.label', 'Processed Outsourced, if any?');
-      case 7: return t('staff.saDetails.basic.energySources.label', 'Energy Source(s) Used');
-      case 8: return t('staff.saDetails.basic.capacity.label', 'monthly Manufacturing Capacity');
-      case 9: return t('staff.saDetails.basic.utilization.label', 'Monthly Utilization');
-      default: return '';
-    }
-  }
-
   /** A parameter / requirement chip as shown (the code value stays in data-v). */
   protected chipText(value: ParameterChip): string {
     switch (value) {
@@ -425,6 +462,7 @@ export class SaDetailsPage {
       const data = await firstValueFrom(this.api.details(zedId, level));
       if (request !== this.request) return;
       this.data.set(data);
+      if (first || !this.basicInfo()) void this.loadBasicInfo();
       if (first) {
         this.tab.set(1);
         this.original.set(null);

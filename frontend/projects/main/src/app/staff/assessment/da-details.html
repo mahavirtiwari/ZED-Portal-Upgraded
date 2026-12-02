@@ -48,7 +48,7 @@
           <!-- 2026-11-21 (Assessment Agency UI audit, item 10): each tab named by its label for screen readers. -->
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.id]="'da-tab-' + id" [attr.aria-label]="tabLabel(id)" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">
             <span class="uv-tab-name">{{ tabLabel(id) }}</span>
-            @if (id === 2) { <span class="uv-tab-n">{{ '{count} items' | t: 'staff.daDetails.tab.basicCount.label' : { count: basicItems } }}</span> }
+            @if (id === 2 && basicRowsAll().length) { <span class="uv-tab-n">{{ '{count} items' | t: 'staff.daDetails.tab.basicCount.label' : { count: basicRowsAll().length } }}</span> }
             @if (id === 3) { <span class="uv-tab-n">{{ previewMode() ? ('{count} parameters' | t: 'staff.daDetails.tab.paramCount.label' : { count: d.sections.length }) : ('{done} of {total}' | t: 'staff.daDetails.tab.paramDone.label' : { done: completeCount(), total: d.sections.length }) }}</span> }
           </button>
         </li>
@@ -80,9 +80,8 @@
       <!-- ================================================= overview -->
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-1">
-          @if (isAssessorRole() && perms().canAssess) {
-            <zed-text key="staff.assessment.desktop.validateNote.sitePhotos" box="zc-note" />
-          }
+          <!-- 2026-12-02 (approved): the same-PAN check and "Validate the photos" before the summary (they left the Basic information tab). -->
+          <zed-before-accept [zedId]="d.zedId" [validate]="isAssessorRole() && perms().canAssess" (openBasic)="tab.set(2)" />
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
                opened the other tabs are gone (their counts are on the tabs). -->
           <zed-case-summary [cards]="summaryCards()" />
@@ -135,173 +134,122 @@
       }
 
       <!-- ================================================= basic information -->
-      <!-- 2026-11-18 (staff-14d): the S.No / Description / Responses table became grouped cards (photos, products, business details,
-           raw materials) numbered as the unit's form (1 to 11); items not accepted are outlined red with "Raised in NC 1"; the same
-           buttons as before (Validate / Edit, Edit Remarks). -->
+      <!-- 2026-12-02 (the user approved): built from App Forms: only what the apps captured, in their order and with their labels
+           (the Admin's changes included), the unit's desktop answer beside the site assessor's, "Differs" where they disagree; the
+           photos keep their validation (Validate / Edit, remarks, "Raised in NC 1"); the representative selfie left this tab. -->
       @if (tab() === 2) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-2">
-          @if (isAssessorRole()) {
-            <zed-text key="staff.assessment.desktop.validateNote.productPhotos" box="zc-note" />
-          }
-          <!-- 2026-11-17: the other ZED units of the same PAN, before the site exterior photos. -->
-          <zed-same-pan [zedId]="zedId()" />
           @let se = siteExterior()[0];
           @let seRaised = t(se, 'IsVerified') === 'No';
-          <div class="bi-bar">
+          <div class="zb-bar">
             @if (!previewMode()) {
             <div class="bi-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.daDetails.basic.filterAria'">
-              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.daDetails.basic.chip.all' }} <span>{{ basicItems }}</span></button>
+              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.daDetails.basic.chip.all' }} <span>{{ basicRowsAll().length }}</span></button>
               <button type="button" class="bi-chip" [class.on]="basicFilter() === 'attention'" [attr.aria-pressed]="basicFilter() === 'attention'" (click)="basicFilter.set('attention')">{{ 'Needs attention' | t: 'staff.daDetails.basic.chip.attention' }} <span>{{ basicAttentionCount() }}</span></button>
-              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'accepted'" [attr.aria-pressed]="basicFilter() === 'accepted'" (click)="basicFilter.set('accepted')">{{ 'Accepted' | t: 'staff.daDetails.basic.chip.accepted' }} <span>{{ basicItems - basicAttentionCount() }}</span></button>
+              <button type="button" class="bi-chip" [class.on]="basicFilter() === 'accepted'" [attr.aria-pressed]="basicFilter() === 'accepted'" (click)="basicFilter.set('accepted')">{{ 'Accepted' | t: 'staff.daDetails.basic.chip.accepted' }} <span>{{ basicRowsAll().length - basicAttentionCount() }}</span></button>
+              @if (showSiteColumn()) {
+                <button type="button" class="bi-chip" data-filter="differs" [class.on]="basicFilter() === 'differs'" [attr.aria-pressed]="basicFilter() === 'differs'" (click)="basicFilter.set('differs')">{{ 'Differences' | t: 'staff.daDetails.basic.chip.differs' }} <span>{{ basicDiffersCount() }}</span></button>
+              }
             </div>
             }
-            @if (t(msme(), 'BasicInfoStatus')) { <span class="bi-when">{{ 'Submitted by the unit on {date}' | t: 'staff.daDetails.basic.submittedText' : { date: t(msme(), 'BasicInfoStatus') } }}</span> }
+            <span class="zb-when" data-basic-when>{{ basicWhen() }}</span>
           </div>
-
-          @let selfieMissing = basicMissingItems().selfie;
-          @let seMissing = basicMissingItems().siteExterior;
-          @if (basicShown(selfieMissing) || basicShown(seRaised || seMissing)) {
-            <h5 class="bi-group">{{ 'Photos' | t: 'staff.daDetails.basic.photos.heading' }}</h5>
-            <div class="bi-photos basic-info">
-              @if (basicShown(selfieMissing)) {
-                <section class="bi-card" [class.raised]="selfieMissing" data-item="1">
-                  <div class="bi-thumb">
-                    <span class="bi-no">1</span>
-                    @for (p of selfies(); track t(p, 'Id')) {
-                      <button type="button" class="bi-img" (click)="openImage(p['Url'])"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.daDetails.basic.selfie.alt'" /></button>
-                    } @empty { <span class="bi-img bi-none" aria-hidden="true"></span> }
-                  </div>
-                  <div class="bi-body">
-                    <h6>{{ 'MSME representative selfie' | t: 'staff.daDetails.basic.selfie.title' }}</h6>
-                    <span class="uv-chip" [class.good]="selfies().length" [class.bad]="!selfies().length">{{ selfies().length ? ('Photo uploaded' | t: 'staff.daDetails.basic.photoUploaded.chip') : ('No photo: needs attention' | t: 'staff.daDetails.basic.noPhotoAttention.chip') }}</span>
-                  </div>
-                </section>
-              }
-              @if (basicShown(seRaised || seMissing)) {
-                <section class="bi-card" [class.raised]="seRaised || seMissing" data-item="2">
-                  <div class="bi-thumb">
-                    <span class="bi-no">2</span>
-                    @for (p of siteExterior(); track t(p, 'Id')) {
-                      <button type="button" class="bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
-                    } @empty { <span class="bi-img bi-none" aria-hidden="true"></span> }
-                  </div>
-                  <div class="bi-body photo-verdict">
-                    <h6>{{ 'Site exterior photos' | t: 'staff.daDetails.basic.siteExterior.title' }} @if (seRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }</h6>
-                    @if (previewMode()) {
-                      <span class="uv-chip" [class.good]="siteExterior().length">{{ siteExterior().length ? ('Photo uploaded' | t: 'staff.daDetails.basic.photoUploaded.chip') : ('No photo' | t: 'staff.daDetails.basic.noPhoto.chip') }}</span>
-                    } @else if (t(se, 'IsVerified')) {
-                      <span class="uv-chip" [class.good]="!seRaised" [class.bad]="seRaised">{{ 'Verified: {value}' | t: 'staff.daDetails.basic.verified.chip' : { value: t(se, 'IsVerified') } }}</span>
-                      <span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span>
-                      <p>{{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
-                      @if (review().editRemarks) {
-                        <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', se)" />
-                      }
-                    } @else {
-                      <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span>
-                    }
-                    @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
-                      <input type="button" [value]="t(se, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(se, 'IsVerified')" [class.btn-outline-primary]="!!t(se, 'IsVerified')" (click)="editSiteExterior(se)" />
-                    }
-                  </div>
-                </section>
-              }
-            </div>
-          }
-
-          <h5 class="bi-group">{{ 'Products manufactured' | t: 'staff.daDetails.basic.products.heading' }}</h5>
-          @for (p of d.products; track t(p, 'Id'); let i = $index) {
-            @let pRaised = t(p, 'IsVerified') === 'No';
-            @if (basicShown(pRaised)) {
-              <section class="bi-card bi-product" [class.raised]="pRaised" [attr.data-item]="i === 0 ? 4 : null">
-                <div class="bi-pname">
-                  @if (i === 0) { <span class="bi-no">4</span> }
-                  <h6>{{ t(p, 'ProductName') }}</h6>
-                  <span class="uv-chip info">{{ 'Exported: {value}' | t: 'staff.daDetails.basic.exported.chip' : { value: t(p, 'Exported') || '—' } }}</span>
-                  <small>{{ 'Product {number} of {total}' | t: 'staff.daDetails.basic.productOf.label' : { number: i + 1, total: d.products.length } }}</small>
+          @if (basicInfoFailed()) {
+            <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.daDetails.basic.formsFailed' }}
+              <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.daDetails.basic.formsRetry' }}</button></div>
+          } @else if (basicInfo(); as bi) {
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [showSa]="showSiteColumn()" [saCaptured]="saCaptured()">
+              <ng-template zedBasicCell="assessorSelfie" side="da">
+                <div class="zb-pics">
+                  @for (p of selfies(); track t(p, 'Id')) {
+                    <button type="button" class="zb-pic" (click)="openImage(p['Url'])"><img [src]="t(p, 'Url')" [alt]="'Selfie' | t: 'staff.daDetails.basic.selfie.alt'" /></button>
+                  } @empty { <span class="zb-muted">—</span> }
                 </div>
-                <div class="bi-pics">
-                  <figure>
-                    @if (t(p, 'PhotoUrl')) {
-                      <button type="button" class="bi-img sm" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
-                    } @else { <span class="bi-img sm bi-none" aria-hidden="true"></span> }
-                    <figcaption>{{ 'Product photo' | t: 'staff.daDetails.basic.productPhoto.label' }}</figcaption>
-                  </figure>
-                  <figure>
-                    @if (t(p, 'DescriptionKind') === 'pdf') {
-                      <a class="pdf-link" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)">
-                        <span class="pdf-chip" [class.opened]="f(p, 'DescriptionOpened')"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</span>
-                      </a>
-                    } @else if (t(p, 'DescriptionKind') === 'image') {
-                      <button type="button" class="bi-img sm" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
-                    } @else { <span class="bi-img sm bi-none" aria-hidden="true"></span> }
-                    <figcaption>{{ 'Description photo' | t: 'staff.daDetails.basic.descriptionPhoto.label' }}</figcaption>
-                  </figure>
+              </ng-template>
+              <ng-template zedBasicCell="siteExteriorPhotos" side="da">
+                <div class="zb-pics basic-info">
+                  @for (p of siteExterior(); track t(p, 'Id')) {
+                    <button type="button" class="zb-pic bi-img" (click)="openImage(p['Url'], 'SiteExteriorPhoto', p)"><img [src]="t(p, 'Url')" [alt]="'Site exterior' | t: 'staff.daDetails.basic.siteExterior.alt'" /></button>
+                  } @empty { <span class="zb-none" aria-hidden="true"></span> }
                 </div>
-                @if (!previewMode()) {
-                <div class="bi-verdict">
-                  <span class="bi-label">{{ 'Conformance' | t: 'staff.daDetails.basic.conformance.label' }}</span>
-                  @if (t(p, 'IsVerified')) { <span class="uv-chip" [class.good]="!pRaised" [class.bad]="pRaised">{{ t(p, 'IsVerified') }}</span> } @else { <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span> }
-                  @if (canChange(0) && (t(p, 'IsVerified') || (f(p, 'ProductOpened') && f(p, 'DescriptionOpened')))) {
-                    <input type="button" [value]="t(p, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(p, 'IsVerified')" [class.btn-outline-primary]="!!t(p, 'IsVerified')" (click)="editProduct(p)" />
+                <div class="zb-line photo-verdict">
+                  @if (previewMode()) {
+                    <span class="uv-chip" [class.good]="siteExterior().length">{{ siteExterior().length ? ('Photo uploaded' | t: 'staff.daDetails.basic.photoUploaded.chip') : ('No photo' | t: 'staff.daDetails.basic.noPhoto.chip') }}</span>
+                  } @else if (t(se, 'IsVerified')) {
+                    <span class="uv-chip" [class.good]="!seRaised" [class.bad]="seRaised">{{ 'Verified: {value}' | t: 'staff.daDetails.basic.verified.chip' : { value: t(se, 'IsVerified') } }}</span>
+                    @if (seRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
+                    <p><span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span> {{ t(se, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                    @if (review().editRemarks) {
+                      <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('photo', se)" />
+                    }
+                  } @else if (siteExterior().length) {
+                    <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span>
+                  } @else {
+                    <span class="uv-chip bad">{{ 'No photo: needs attention' | t: 'staff.daDetails.basic.noPhotoAttention.chip' }}</span>
+                  }
+                  @if (se && canChange(0) && n(se, 'DocumentOpenedTime') === 0) {
+                    <input type="button" [value]="t(se, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(se, 'IsVerified')" [class.btn-outline-primary]="!!t(se, 'IsVerified')" (click)="editSiteExterior(se)" />
                   }
                 </div>
-                <div class="bi-remarks">
-                  <span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span>
-                  <p>{{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
-                  @if (review().editRemarks) {
-                    <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
-                  }
-                  @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
-                </div>
-                }
-              </section>
-            }
-          } @empty {
-            <p class="muted">{{ 'No products given.' | t: 'staff.daDetails.basic.products.empty' }}</p>
-          }
-
-          @if (basicShown(false)) {
-            <div class="bi-cols">
-              <section class="uv-card">
-                <div class="uv-card-head">
-                  <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 21V5l7-2v18M12 9h7v12M8 9h1M8 13h1M8 17h1M15 13h1M15 17h1M3 21h18" /></svg></span>
-                  <h4>{{ 'Business details' | t: 'staff.daDetails.basic.business.title' }}</h4>
-                </div>
-                <dl class="bi-list">
-                  <div data-item="3"><dt><span>3</span>{{ 'Third-party financial audits' | t: 'staff.daDetails.basic.audits.label' }}</dt><dd>{{ t(msme(), 'AuditsConducted') || '—' }}</dd></div>
-                  <div data-item="5"><dt><span>5</span>{{ 'Key domestic customers' | t: 'staff.daDetails.basic.domesticCustomers.label' }}</dt><dd>{{ t(msme(), 'DomesticCustomers') || ('None stated' | t: 'staff.daDetails.basic.noneStated.text') }}</dd></div>
-                  <div data-item="6"><dt><span>6</span>{{ 'Key international customers' | t: 'staff.daDetails.basic.internationalCustomers.label' }}</dt><dd>{{ t(msme(), 'InternationalCustomers') || ('None stated' | t: 'staff.daDetails.basic.noneStated.text') }}</dd></div>
-                  <div data-item="8"><dt><span>8</span>{{ 'Processes outsourced' | t: 'staff.daDetails.basic.outsourced.label' }}</dt><dd>{{ t(msme(), 'OutsourcedProcesses') || ('None stated' | t: 'staff.daDetails.basic.noneStated.text') }}</dd></div>
-                  <div data-item="9"><dt><span>9</span>{{ 'Energy sources used' | t: 'staff.daDetails.basic.energy.label' }}</dt><dd>{{ t(msme(), 'EnergySources') || '—' }}</dd></div>
-                  <div data-item="10"><dt><span>10</span>{{ 'Monthly manufacturing capacity' | t: 'staff.daDetails.basic.capacity.label' }}</dt><dd>{{ t(msme(), 'ManufacturingCapacityValue') }} {{ t(msme(), 'ManufacturingCapacityUnits') }}</dd></div>
-                  <div data-item="11">
-                    <dt><span>11</span>{{ 'Monthly utilisation' | t: 'staff.daDetails.basic.utilisation.label' }}</dt>
-                    <dd>{{ t(msme(), 'MonthlyUtilizationValue') }} {{ t(msme(), 'MonthlyUtilizationUnits') }}@if (aboveCapacity()) {&ngsp;<span class="uv-chip warn">{{ 'Above capacity' | t: 'staff.daDetails.basic.aboveCapacity.chip' }}</span>}</dd>
-                  </div>
-                </dl>
-              </section>
-              <section class="uv-card">
-                <div class="uv-card-head">
-                  <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>
-                  <h4>{{ 'Raw materials' | t: 'staff.daDetails.basic.raw.title' }}</h4>
-                </div>
-                <dl class="bi-list">
-                  <div data-item="7"><dt><span>7</span>{{ 'Is raw material imported?' | t: 'staff.daDetails.basic.rawImported.label' }}</dt><dd><span class="uv-chip" [class.info]="t(msme(), 'RawMaterialImported') === 'Yes'">{{ t(msme(), 'RawMaterialImported') || '—' }}</span></dd></div>
-                </dl>
-                @if (t(msme(), 'RawMaterialImported') === 'Yes') {
-                  <table class="bi-raw">
-                    <thead><tr><th>{{ 'Raw material' | t: 'staff.daDetails.basic.raw.column.material' }}</th><th class="c">{{ '% imported' | t: 'staff.daDetails.basic.raw.column.percent' }}</th><th class="e">{{ 'Country' | t: 'staff.daDetails.basic.raw.column.country' }}</th></tr></thead>
+              </ng-template>
+              <ng-template zedBasicCell="productDetailsList" side="da" let-row>
+                @if (d.products.length) {
+                  <table class="zb-table">
+                    <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
                     <tbody>
-                      @for (r of d.rawMaterials; track $index) {
-                        <tr><td><b>{{ t(r, 'RawMaterialName') }}</b></td><td class="c">{{ t(r, 'Percentage') }}</td><td class="e">{{ t(r, 'CountryName') }}</td></tr>
+                      @for (p of d.products; track t(p, 'Id')) {
+                        @let pRaised = t(p, 'IsVerified') === 'No';
+                        <tr>
+                          @for (c of row.columns; track c.key) {
+                            <td [attr.data-label]="c.label">
+                              @switch (c.key) {
+                                @case ('productName') { <b>{{ t(p, 'ProductName') || '—' }}</b> }
+                                @case ('exported') { {{ t(p, 'Exported') || '—' }} }
+                                @case ('productPhoto') {
+                                  @if (t(p, 'PhotoUrl')) {
+                                    <button type="button" class="zb-pic bi-img sm" (click)="openImage(p['PhotoUrl'], 'ProductPhoto', p)"><img class="zb-thumb" [src]="t(p, 'PhotoUrl')" [alt]="'Product' | t: 'staff.daDetails.basic.product.alt'" /></button>
+                                  } @else { — }
+                                }
+                                @case ('productDescriptionPhoto') {
+                                  @if (t(p, 'DescriptionKind') === 'pdf') {
+                                    <a class="pdf-link" [href]="t(p, 'DescriptionUrl')" target="_blank" rel="noopener" (click)="markOpened('ProductDescriptionPhoto', p)">
+                                      <span class="pdf-chip" [class.opened]="f(p, 'DescriptionOpened')"><span class="pdf-tag">PDF</span>{{ 'View PDF' | t: 'staff.daDetails.basic.viewPdfLink' }}</span>
+                                    </a>
+                                  } @else if (t(p, 'DescriptionKind') === 'image') {
+                                    <button type="button" class="zb-pic bi-img sm" (click)="openImage(p['DescriptionUrl'], 'ProductDescriptionPhoto', p)"><img class="zb-thumb" [src]="t(p, 'DescriptionUrl')" [alt]="'Product description' | t: 'staff.daDetails.basic.description.alt'" /></button>
+                                  } @else { — }
+                                }
+                              }
+                            </td>
+                          }
+                        </tr>
+                        @if (!previewMode()) {
+                          <tr class="bi-product" [class.raised]="pRaised">
+                            <td class="zb-verdict" [attr.colspan]="row.columns.length">
+                              <div class="zb-line">
+                                <span class="bi-label">{{ 'Conformance' | t: 'staff.daDetails.basic.conformance.label' }}</span>
+                                @if (t(p, 'IsVerified')) { <span class="uv-chip" [class.good]="!pRaised" [class.bad]="pRaised">{{ t(p, 'IsVerified') }}</span> } @else { <span class="uv-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span> }
+                                @if (canChange(0) && (t(p, 'IsVerified') || (f(p, 'ProductOpened') && f(p, 'DescriptionOpened')))) {
+                                  <input type="button" [value]="t(p, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm" [class.btn-primary]="!t(p, 'IsVerified')" [class.btn-outline-primary]="!!t(p, 'IsVerified')" (click)="editProduct(p)" />
+                                }
+                                @if (pRaised && ncTabs().length) { <button type="button" class="bi-nc" (click)="openNc('round', 1)">{{ 'Raised in NC 1' | t: 'staff.daDetails.basic.raisedNc1Button' }}</button> }
+                                <p><span class="bi-label">{{ 'Assessor remarks' | t: 'staff.daDetails.basic.assessorRemarks.label' }}</span> {{ t(p, 'AssessorRemarks') || ('No remarks recorded' | t: 'staff.daDetails.basic.noRemarks.text') }}</p>
+                                @if (review().editRemarks) {
+                                  <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p)" />
+                                }
+                              </div>
+                            </td>
+                          </tr>
+                        }
                       }
                     </tbody>
                   </table>
-                  <p class="bi-count">{{ d.rawMaterials.length === 1 ? ('{count} raw material listed' | t: 'staff.daDetails.basic.raw.countOne.text' : { count: d.rawMaterials.length }) : ('{count} raw materials listed' | t: 'staff.daDetails.basic.raw.count.text' : { count: d.rawMaterials.length }) }}</p>
-                }
-                <p class="bi-note">{{ "Item numbers match the unit's form (1 to 11), so remarks and NCs can be traced back to it." | t: 'staff.daDetails.basic.itemsNote' }}</p>
-              </section>
-            </div>
+                } @else { <span class="zb-muted">{{ 'No products given.' | t: 'staff.daDetails.basic.products.empty' }}</span> }
+              </ng-template>
+              <ng-template zedBasicCell="productDetailsList" side="sa">
+                <span class="zb-muted">{{ saCaptured() ? ('Product photos are on the site review page.' | t: 'staff.daDetails.basic.saProductsNote') : ('Not captured yet' | t: 'staff.basicCompare.notCaptured') }}</span>
+              </ng-template>
+            </zed-basic-compare>
           }
           @if (surveillance(); as sv) {
             <table class="table table-bordered table-zed" [attr.aria-label]="'Surveillance responses' | t: 'staff.daDetails.surveillance.tableAria'">
@@ -315,7 +263,7 @@
               </tbody>
             </table>
           }
-          <zed-app-form-values [zedId]="zedId()" [certification]="level() ?? certification()" />
+          <zed-app-form-values [zedId]="zedId()" [certification]="level() ?? certification()" [skip]="basicForms" />
           @if (!previewMode()) {
             <zed-form-checks kind="desktop" [zedId]="zedId()" [certification]="level() ?? certification()" />
           }

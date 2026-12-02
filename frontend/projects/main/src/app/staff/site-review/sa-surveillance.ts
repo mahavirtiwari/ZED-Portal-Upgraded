@@ -7,6 +7,7 @@ import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
 import { CaseCard, CaseCell, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { BeforeAccept } from '../case-overview/before-accept';
 import { unitResult } from '../assessment/da-details.layout';
 
 /** An "Edit Remarks" request for the parent's remarks pop-up. */
@@ -34,7 +35,7 @@ interface Block<T> {
  */
 @Component({
   selector: 'zed-sa-surveillance-tab',
-  imports: [ReviewActionsBar, RequirementVideo, CaseSummary, TextPipe],
+  imports: [ReviewActionsBar, RequirementVideo, CaseSummary, BeforeAccept, TextPipe],
   templateUrl: './sa-surveillance.html',
   styles: [DETAILS_STYLES, `
     .surveillance-assessment { width: 200px; overflow: auto; vertical-align: middle !important; text-align: center; background-color: #f9cc53; }

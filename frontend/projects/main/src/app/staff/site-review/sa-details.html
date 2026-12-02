@@ -71,6 +71,7 @@
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells (the desktop and site
                locations are in them, with their maps). -->
+          <zed-before-accept [zedId]="d.zedId" />
           <zed-case-summary [cards]="summaryCards()" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="saNcTitle" data-nc-card>
@@ -156,212 +157,112 @@
       }
 
       <!-- ================================================= basic information -->
+      <!-- 2026-12-02 (the user approved): built from App Forms: the questions in the apps' order with their labels, the unit's
+           desktop answer beside the site assessor's, "Differs" where they disagree; the selfies left this tab; the same-PAN check
+           is in the overview ("Before you accept"). -->
       @if (tab() === 4 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <!-- 2026-11-17: the other ZED units of the same PAN, before the site exterior photos. -->
-          <zed-same-pan [zedId]="zedId()" />
-          <div class="table-responsive">
-          <table class="table table-bordered table-zed">
-            <thead><tr><th class="text-center" style="width: 60px">{{ 'S.No' | t: 'staff.saDetails.basic.column.serial' }}</th><th style="width: 24%">{{ 'Description' | t: 'staff.saDetails.basic.column.description' }}</th><th>{{ 'Responses' | t: 'staff.saDetails.basic.column.responses' }}</th></tr></thead>
-            <tbody>
-              <tr>
-                <td class="text-center">1</td>
-                <td>{{ 'Selfies' | t: 'staff.saDetails.basic.selfies.label' }}</td>
-                <td>
-                  <table class="table table-bordered table-zed">
-                    <tbody>
-                      <tr>
-                        <td class="text-center">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td>
-                        <td>
-                          @for (p of d.daSelfies; track $index) {
-                            @if (p.url) {
-                              <div class="evidence-img mb-2 bg-grey">
-                                <button type="button" class="btn btn-link p-0" (click)="openImage(p.url)"><img [src]="p.url" height="60" [alt]="'MSME representative selfie' | t: 'staff.saDetails.basic.msmeSelfie.alt'" /></button>
-                                <p class="sub-heading">{{ 'Msme Representative Selfie' | t: 'staff.saDetails.basic.msmeSelfie.label' }}</p>
-                              </div>
-                            }
-                          }
-                        </td>
-                      </tr>
-                      <tr>
-                        <td class="text-center">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td>
-                        <td>
-                          @for (p of d.saSelfies; track $index) {
-                            @if (p.url) {
-                              <div class="evidence-img mb-2 bg-grey">
-                                <button type="button" class="btn btn-link p-0" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Assessor selfie' | t: 'staff.saDetails.basic.assessorSelfie.alt'" /></button>
-                                <p class="sub-heading">{{ 'Assessor Selfie' | t: 'staff.saDetails.basic.assessorSelfie.label' }}</p>
-                              </div>
-                            }
-                          }
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              <tr>
-                <td class="text-center">1</td>
-                <td>{{ 'Site Exterior Photos' | t: 'staff.saDetails.basic.exterior.label' }}</td>
-                <td>
-                  <table class="table table-bordered table-zed">
-                    <tbody>
-                      <tr>
-                        <td class="text-center">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td>
-                        <td>
-                          @for (p of d.daSiteExterior; track $index) {
-                            @if (p.url) {
-                              <div class="evidence-img mb-2 bg-grey">
-                                <button type="button" class="btn btn-link p-0" (click)="openImage(p.url)"><img [src]="p.url" height="60" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button>
-                                <p class="sub-heading">{{ 'Site Exterior Photo {number}' | t: 'staff.saDetails.exterior.photo.label' : { number: $index + 1 } }}</p>
-                              </div>
-                            }
-                          }
-                        </td>
-                        <td>
-                          <p class="sub-heading">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: d.daSiteExterior[0]?.isVerified } }}</p>
-                          <p class="sub-heading">{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: d.daSiteExterior[0]?.assessorRemarks } }}</p>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td class="text-center">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td>
-                        <td>
-                          @for (p of d.saSiteExterior; track $index) {
-                            @if (p.url) {
-                              <div class="evidence-img mb-2 bg-grey">
-                                <button type="button" class="btn btn-link p-0" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button>
-                                <p class="sub-heading">{{ p.name }}</p>
-                              </div>
-                            }
-                          }
-                        </td>
-                        <td>
-                          <p class="sub-heading">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: t(msme(), 'IsSaVerified') } }}</p>
-                          <p class="sub-heading">
-                            {{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: t(msme(), 'SaAssessorRemarks') } }}
-                            @if (review().editRemarks) {
-                              <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('summary', 0, t(msme(), 'SaAssessorRemarks'))" />
-                            }
-                          </p>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              <tr><td class="text-center">1</td><td>{{ 'Whether 3rd Party Financial Audits are conducted?' | t: 'staff.saDetails.basic.audits.label' }}</td><td>{{ t(msme(), 'AuditsConducted') }}</td></tr>
-              <tr>
-                <td class="text-center">2</td>
-                <td>{{ 'Product manufactured' | t: 'staff.saDetails.basic.products.label' }}</td>
-                <td>
-                  <table class="table table-bordered table-striped">
-                    <tbody>
-                      @for (p of d.products; track $index) {
-                        <tr><th colspan="3">{{ $index + 1 }}. {{ p.productName }} <span class="pull-right">{{ 'Exported: {value}' | t: 'staff.saDetails.basic.exported.label' : { value: p.exported } }}</span></th></tr>
-                        <tr>
-                          <td class="text-center">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td>
-                          <td>
-                            @if (p.photoUrl) {
-                              <button type="button" class="btn btn-link p-0" (click)="openImage(p.photoUrl)"><img [src]="p.photoUrl" height="50" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /></button><small>{{ 'Product Photo' | t: 'staff.saDetails.basic.productPhoto.label' }}</small><br />
-                            }
-                            @if (p.descriptionKind === 'pdf') {
-                              <a [href]="p.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a><small>{{ 'Product Description Photo' | t: 'staff.saDetails.basic.productDescriptionPhoto.label' }}</small>
-                            } @else if (p.descriptionKind === 'image') {
-                              <button type="button" class="btn btn-link p-0" (click)="openImage(p.descriptionUrl)"><img [src]="p.descriptionUrl" height="60" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /></button><small>{{ 'Product Description Photo' | t: 'staff.saDetails.basic.productDescriptionPhoto.label' }}</small>
-                            }
-                          </td>
-                          <td>
-                            @if (p.isVerified) { <strong>{{ 'Conformance:' | t: 'staff.saDetails.basic.product.conformance.label' }}</strong> {{ p.isVerified }}<br /><strong>{{ 'Assessor Remark:' | t: 'staff.saDetails.basic.product.remark.label' }}</strong><br />{{ p.assessorRemarks }} }
-                          </td>
-                        </tr>
-                        <tr>
-                          <td class="text-center">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td>
-                          <td>
-                            @for (pp of p.photos; track $index) {
-                              @if (pp.url) {
-                                <div><button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" style="height: 50px" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /></button> <small>{{ pp.name }}</small></div>
-                              }
-                            }
-                          </td>
-                          <td>
-                            @if (p.photos.length > 0) {
-                              @if (p.isSaVerified === 'Yes' || p.isSaVerified === 'No') {
-                                <strong>{{ 'Verified:' | t: 'staff.saDetails.basic.product.verified.label' }}</strong> {{ p.isSaVerified }}<br /><strong>{{ 'Assessor Remark:' | t: 'staff.saDetails.basic.product.remark.label' }}</strong><br />{{ p.saAssessorRemarks }}
-                              }
-                              <!-- Not for SaProducts rows (source 'sa'): the old button saved nothing (SP_MONITORING_RA_UPDATE_AGENCY_REMARKS has
-                                   no SaProducts branch) and the API's product remarks are MsmeProducts only. -->
-                              @if (review().editRemarks && p.source === 'da') {
-                                <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
-                              }
-                            }
-                          </td>
-                        </tr>
-                      }
-                    </tbody>
-                  </table>
-                </td>
-              </tr>
-              @for (q of [{ no: 3, da: 'DomesticCustomers', sa: 'SaDomesticCustomers' }, { no: 4, da: 'InternationalCustomers', sa: 'SaInternationalCustomers' }, { no: 5, da: 'RawMaterialImported', sa: 'SaRawMaterialImported' }]; track q.no) {
-                <tr>
-                  <td class="text-center">{{ q.no }}</td>
-                  <td>{{ infoLabel(q.no) }}</td>
-                  <td style="padding: 0">
-                    <table class="table table-bordered table-striped">
+          <div class="zb-bar">
+            <div class="bi-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.saDetails.basic.filterAria'">
+              <button type="button" class="bi-chip" [class.on]="!basicDiffersOnly()" [attr.aria-pressed]="!basicDiffersOnly()" (click)="basicDiffersOnly.set(false)">{{ 'All' | t: 'staff.saDetails.basic.chip.all' }} <span>{{ basicRowsAll().length }}</span></button>
+              <button type="button" class="bi-chip" data-filter="differs" [class.on]="basicDiffersOnly()" [attr.aria-pressed]="basicDiffersOnly()" (click)="basicDiffersOnly.set(true)">{{ 'Differences' | t: 'staff.saDetails.basic.chip.differs' }} <span>{{ basicDiffersCount() }}</span></button>
+            </div>
+            <span class="zb-when" data-basic-when>{{ basicWhen() }}</span>
+          </div>
+          @if (basicInfoFailed()) {
+            <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
+              <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
+          } @else if (basicInfo()) {
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [saCaptured]="saCaptured()">
+              <ng-template zedBasicCell="siteExteriorPhotos" side="da">
+                <div class="zb-pics">
+                  @for (p of d.daSiteExterior; track $index) {
+                    @if (p.url) { <button type="button" class="zb-pic" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button> }
+                  } @empty { <span class="zb-muted">—</span> }
+                </div>
+                @if (d.daSiteExterior[0]?.isVerified) {
+                  <div class="zb-line"><span class="uv-chip" [class.good]="d.daSiteExterior[0]?.isVerified === 'Yes'" [class.bad]="d.daSiteExterior[0]?.isVerified === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: d.daSiteExterior[0]?.isVerified } }}</span>
+                    <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: d.daSiteExterior[0]?.assessorRemarks || '—' } }}</p></div>
+                }
+              </ng-template>
+              <ng-template zedBasicCell="siteExteriorPhotos" side="sa">
+                @if (d.saSiteExterior.length) {
+                  <div class="zb-pics">
+                    @for (p of d.saSiteExterior; track $index) {
+                      @if (p.url) { <button type="button" class="zb-pic" (click)="openImage(p.url)"><img [src]="p.url" [alt]="'Site exterior' | t: 'staff.saDetails.exterior.alt'" /></button> }
+                    }
+                  </div>
+                  <div class="zb-line">
+                    @if (t(msme(), 'IsSaVerified')) { <span class="uv-chip" [class.good]="t(msme(), 'IsSaVerified') === 'Yes'" [class.bad]="t(msme(), 'IsSaVerified') === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: t(msme(), 'IsSaVerified') } }}</span> }
+                    <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: t(msme(), 'SaAssessorRemarks') || '—' } }}</p>
+                    @if (review().editRemarks) {
+                      <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('summary', 0, t(msme(), 'SaAssessorRemarks'))" />
+                    }
+                  </div>
+                } @else { <span class="zb-muted">{{ saCaptured() ? ('Not asked' | t: 'staff.basicCompare.notAsked') : ('Not captured yet' | t: 'staff.basicCompare.notCaptured') }}</span> }
+              </ng-template>
+              <ng-template zedBasicCell="productDetailsList" side="da" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'da' }" /></ng-template>
+              <ng-template zedBasicCell="productDetailsList" side="sa" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'sa' }" /></ng-template>
+            </zed-basic-compare>
+          }
+          <!-- The products of one side: the app's columns, then the verdict and remarks of each product. -->
+          <ng-template #saProducts let-row let-side="side">
+                  @let list = side === 'da' ? daProducts() : d.products;
+                  @if (side === 'sa' && !saCaptured()) {
+                    <span class="zb-muted">{{ 'Not captured yet' | t: 'staff.basicCompare.notCaptured' }}</span>
+                  } @else if (list.length) {
+                    <table class="zb-table">
+                      <thead><tr>@for (c of row.columns; track c.key) { <th>{{ c.label }}</th> }</tr></thead>
                       <tbody>
-                        <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td><td>{{ t(msme(), q.da) }}</td></tr>
-                        <tr><td class="text-center" style="width: 100px">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td><td>{{ t(msme(), q.sa) }}</td></tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              }
-              @if (t(msme(), 'RawMaterialImported') === 'Yes') {
-                <tr>
-                  <td class="text-center"></td>
-                  <td>{{ 'Raw Materials' | t: 'staff.saDetails.basic.rawMaterials.label' }}</td>
-                  <td>
-                    <table class="table table-striped table-bordered">
-                      <thead><tr><th></th><th>{{ 'Raw Material Name' | t: 'staff.saDetails.basic.rawMaterials.column.name' }}</th><th>{{ '% of Raw Material Imported' | t: 'staff.saDetails.basic.rawMaterials.column.percent' }}</th><th>{{ 'Name of Country' | t: 'staff.saDetails.basic.rawMaterials.column.country' }}</th></tr></thead>
-                      <tbody>
-                        @for (r of d.rawMaterials; track $index) {
-                          <tr><td>{{ t(r, 'ModeOfAssessment') }}</td><td>{{ t(r, 'RawMaterialName') }}</td><td>{{ t(r, 'Percentage') }}</td><td>{{ t(r, 'CountryName') }}</td></tr>
+                        @for (p of list; track $index) {
+                          <tr>
+                            @for (c of row.columns; track c.key) {
+                              <td [attr.data-label]="c.label">
+                                @switch (c.key) {
+                                  @case ('productName') { <b>{{ p.productName || '—' }}</b> }
+                                  @case ('exported') { {{ p.exported || '—' }} }
+                                  @case ('productPhoto') {
+                                    @if (side === 'da') {
+                                      @if (p.photoUrl) { <button type="button" class="zb-pic" (click)="openImage(p.photoUrl)"><img class="zb-thumb" [src]="p.photoUrl" [alt]="'Product' | t: 'staff.saDetails.basic.product.alt'" /></button> } @else { — }
+                                    } @else {
+                                      @for (pp of p.photos; track $index) {
+                                        @if (pp.url) { <button type="button" class="zb-pic" (click)="openImage(pp.url)"><img class="zb-thumb" [src]="pp.url" [alt]="pp.name || ('Product' | t: 'staff.saDetails.basic.product.alt')" /></button> }
+                                      } @empty { — }
+                                    }
+                                  }
+                                  @case ('productDescriptionPhoto') {
+                                    @if (side === 'da') {
+                                      @if (p.descriptionKind === 'pdf') {
+                                        <a [href]="p.descriptionUrl" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ 'Product description' | t: 'staff.saDetails.basic.productDescription.link' }}</span></a>
+                                      } @else if (p.descriptionKind === 'image') {
+                                        <button type="button" class="zb-pic" (click)="openImage(p.descriptionUrl)"><img class="zb-thumb" [src]="p.descriptionUrl" [alt]="'Product description' | t: 'staff.saDetails.basic.productDescription.alt'" /></button>
+                                      } @else { — }
+                                    } @else { — }
+                                  }
+                                }
+                              </td>
+                            }
+                          </tr>
+                          @let verdict = side === 'da' ? p.isVerified : p.isSaVerified;
+                          @if (verdict || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length)) {
+                            <tr>
+                              <td class="zb-verdict" [attr.colspan]="row.columns.length">
+                                <div class="zb-line">
+                                  @if (verdict) { <span class="uv-chip" [class.good]="verdict === 'Yes'" [class.bad]="verdict === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: verdict } }}</span> }
+                                  <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: (side === 'da' ? p.assessorRemarks : p.saAssessorRemarks) || '—' } }}</p>
+                                  <!-- Not for SaProducts rows (source 'sa'): the API's product remarks are MsmeProducts only. -->
+                                  @if (side === 'sa' && review().editRemarks && p.source === 'da') {
+                                    <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                                  }
+                                </div>
+                              </td>
+                            </tr>
+                          }
                         }
                       </tbody>
                     </table>
-                  </td>
-                </tr>
-              }
-              @for (q of [{ no: 6, da: 'OutsourcedProcesses', sa: 'SaOutsourcedProcesses' }, { no: 7, da: 'EnergySources', sa: 'SaEnergySources' }]; track q.no) {
-                <tr>
-                  <td class="text-center">{{ q.no }}</td>
-                  <td>{{ infoLabel(q.no) }}</td>
-                  <td style="padding: 0">
-                    <table class="table table-bordered table-striped">
-                      <tbody>
-                        <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td><td>{{ t(msme(), q.da) }}</td></tr>
-                        <tr><td class="text-center" style="width: 100px">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td><td>{{ t(msme(), q.sa) }}</td></tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              }
-              @for (q of [{ no: 8, v: 'ManufacturingCapacity' }, { no: 9, v: 'MonthlyUtilization' }]; track q.no) {
-                <tr>
-                  <td class="text-center">{{ q.no }}</td>
-                  <td>{{ infoLabel(q.no) }}</td>
-                  <td style="padding: 0">
-                    <table class="table table-bordered table-striped">
-                      <tbody>
-                        <tr><td class="text-center" style="width: 100px">{{ 'DA' | t: 'staff.saDetails.basic.da.label' }}</td><td>{{ t(msme(), q.v + 'Value') }} {{ t(msme(), q.v + 'Units') }}</td></tr>
-                        <tr><td class="text-center" style="width: 100px">{{ 'SA' | t: 'staff.saDetails.basic.sa.label' }}</td><td>{{ t(msme(), 'Sa' + q.v + 'Value') }} {{ t(msme(), 'Sa' + q.v + 'Units') }}</td></tr>
-                      </tbody>
-                    </table>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          </div>
+                  } @else { <span class="zb-muted">—</span> }
+          </ng-template>
           <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency. -->
           <zed-form-checks kind="agency" [zedId]="zedId()" [certification]="level() ?? certification()" />
         </div>

@@ -1,5 +1,4 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { SamePanCount, SamePanUnits } from '../msme-profile/same-pan';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -20,6 +19,8 @@ import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
+import { BeforeAccept } from '../case-overview/before-accept';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
@@ -27,7 +28,7 @@ import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, desktopStage, ncLines, unitResult } from './da-details.layout';
-import { RoundState, TrackItem, aboveCapacity, basicAttention, basicMissing, ncTracker } from './da-details.overview';
+import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker } from './da-details.overview';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
@@ -48,9 +49,6 @@ export function tabLabel(id: number): string {
     default: return '';
   }
 }
-
-/** The basic information items of the unit's form (1 to 11; staff-14d numbers them so). */
-export const BASIC_ITEMS = 11;
 
 /** Tab ids of the old page: 1 overview, 2 basic info, 9 ESG, 3 parameters, 4..8 NC1..NC5 (the heading above a tab). */
 export function tabTitle(id: number): string {
@@ -86,7 +84,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, SamePanUnits, DashIcon, DaAllotmentBanner, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, DashIcon, DaAllotmentBanner, TextPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -288,10 +286,64 @@ export class DaDetailsPage {
     [t('staff.daDetails.tab.metaDesktop.label', 'Desktop'), text(this.msme(), 'DesktopAssessorName'), text(this.msme(), 'AgencyName')].filter(Boolean).join(' · '));
   /** ZED ID history is the Admin's and the dashboard logins' screen (staff route guard: 7, 10, 11, 17). */
   protected readonly historyLink = computed(() => [7, 10, 11, 17].includes(this.qoAuth.currentUser()?.roleId ?? 0));
-  protected readonly basicItems = BASIC_ITEMS;
-  /** 2026-11-21: missing required items (selfie, site exterior photo) need attention too. */
-  protected readonly basicMissingItems = computed(() => basicMissing(this.data()));
-  protected readonly basicAttentionCount = computed(() => basicAttention(this.data()));
+  /**
+   * 2026-12-02 (the user approved the Basic information tab from App Forms): both apps' Basic Information forms as they stand
+   * for the unit (Admin → App Forms), the questions with the unit's desktop answer and the site assessor's answer.
+   */
+  private readonly basicApi = inject(BasicInfoApi);
+  protected readonly basicInfo = signal<BasicInfo | null>(null);
+  protected readonly basicInfoFailed = signal(false);
+  protected readonly basicForms = [MSME_FORM, SA_FORM];
+  /** The flow has a site step (Remote or Onsite): the site column is shown. */
+  protected readonly showSiteColumn = computed(() => {
+    const flow = text(this.msme(), 'AssessmentFlow').toLowerCase();
+    return flow ? flow !== 'desktop' : (this.level() ?? '') !== 'Bronze';
+  });
+  /** The site assessor filled the form in (any site answer, or a site raw material). */
+  protected readonly saCaptured = computed(() =>
+    SA_COLUMNS.some((c) => text(this.msme(), c).replace(/^-$/, '').trim() !== '') || (this.data()?.rawMaterials ?? []).some((r) => text(r, 'ModeOfAssessment') === 'SA'));
+  protected readonly basicRowsAll = computed<BasicRow[]>(() => {
+    const d = this.data();
+    const m = this.msme();
+    const raw = (mode: string) => (d?.rawMaterials ?? []).filter((r) => (text(r, 'ModeOfAssessment') || 'DA') === mode)
+      .map((r) => ({ rawMaterialName: text(r, 'RawMaterialName'), rawMaterialPercentage: text(r, 'Percentage'), countryName: text(r, 'CountryName') }));
+    const rows = basicRows(this.basicInfo(),
+      { column: (c) => text(m, c), products: (d?.products ?? []).map((p) => ({ name: text(p, 'ProductName'), exported: text(p, 'Exported') })), raw: raw('DA'), custom: {} },
+      // The site assessor's products (their photos) are on the site review page, not in this page's record.
+      { column: (c) => text(m, c), products: null, raw: raw('SA'), custom: {} },
+      this.saCaptured());
+    const missing = basicMissing(d);
+    const productRaised = (d?.products ?? []).some((p) => text(p, 'IsVerified') === 'No');
+    const seRaised = text(this.siteExterior()[0], 'IsVerified') === 'No';
+    return rows.map((r) => ({ ...r, raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
+  });
+  protected readonly basicAttentionCount = computed(() => this.basicRowsAll().filter((r) => r.raised).length);
+  protected readonly basicDiffersCount = computed(() => this.basicRowsAll().filter((r) => r.differs).length);
+  protected readonly basicRowsShown = computed(() => {
+    const f = this.basicFilter();
+    return this.basicRowsAll().filter((r) => f === 'all' || (f === 'differs' ? r.differs : (f === 'attention') === !!r.raised));
+  });
+  /** The App Forms section label ("Basic Information"). */
+  protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.daDetails.basic.fallbackTitle', 'Basic Information'));
+  /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
+  protected readonly basicWhen = computed(() => {
+    const m = this.msme();
+    const parts = [];
+    if (text(m, 'BasicInfoStatus')) parts.push(t('staff.daDetails.basic.desktopSubmitted', 'Desktop submitted {date}', { date: text(m, 'BasicInfoStatus') }));
+    if (this.showSiteColumn() && this.saCaptured() && text(m, 'AssessmentDate')) parts.push(t('staff.daDetails.basic.siteOn', 'Site {date}', { date: text(m, 'AssessmentDate') }));
+    return parts.join(' · ');
+  });
+  protected async loadBasicInfo(): Promise<void> {
+    const d = this.data();
+    if (!d) return;
+    this.basicInfoFailed.set(false);
+    try {
+      this.basicInfo.set(await this.basicApi.get(d.zedId, this.level() ?? d.certification));
+    } catch {
+      this.basicInfo.set(null);
+      this.basicInfoFailed.set(true);
+    }
+  }
   protected readonly aboveCapacity = computed(() => aboveCapacity(this.msme()));
   /** Parameters that conform (every requirement Yes) and that do not (a requirement No). */
   protected readonly paramCounts = computed(() => {
@@ -392,12 +444,8 @@ export class DaDetailsPage {
     return i.row ? this.ncThread(i.row, this.round(i.last), i.last) : [];
   }
 
-  /** Basic information: All / Needs attention (not accepted) / Accepted. */
-  protected readonly basicFilter = signal<'all' | 'attention' | 'accepted'>('all');
-  protected basicShown(raised: boolean): boolean {
-    const f = this.basicFilter();
-    return f === 'all' || (f === 'attention') === raised;
-  }
+  /** Basic information: All / Needs attention (not accepted) / Accepted / Differences (2026-12-02: the site answer differs). */
+  protected readonly basicFilter = signal<'all' | 'attention' | 'accepted' | 'differs'>('all');
 
   /** Parameters tab: requirement cards closed by the user (all open at first). */
   protected readonly closedReqs = signal<ReadonlySet<string>>(new Set());
@@ -853,6 +901,7 @@ export class DaDetailsPage {
       if (request !== this.request) return;
       this.data.set(data);
       if (first) this.tab.set(1);
+      if (first || !this.basicInfo()) void this.loadBasicInfo();
     } catch (err) {
       if (request !== this.request) return;
       this.data.set(null);

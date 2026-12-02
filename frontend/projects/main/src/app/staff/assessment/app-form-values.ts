@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { withApiBase } from '../../api-base';
 import { TextPipe } from '../../content/page-text';
@@ -41,7 +41,7 @@ export interface AppFormValues {
   selector: 'zed-app-form-values',
   imports: [DatePipe, TextPipe],
   template: `
-    @for (f of forms(); track f.form) {
+    @for (f of shown(); track f.form) {
       <div class="card mb-3 app-form-values">
         <div class="card-header"><strong>{{ 'Additional information' | t: 'staff.appFormValues.heading' }}</strong> <small class="text-muted">· {{ f.app }}</small></div>
         <table class="table table-bordered table-zed mb-0">
@@ -97,7 +97,10 @@ export class AppFormValuesPanel {
 
   readonly zedId = input.required<string>();
   readonly certification = input.required<string>();
+  /** 2026-12-02: forms shown elsewhere on the page (the Basic Information forms are in the Basic information tab's questions). */
+  readonly skip = input<string[]>([]);
   protected readonly forms = signal<AppFormValues[]>([]);
+  protected readonly shown = computed(() => this.forms().filter((f) => !this.skip().includes(f.form)));
 
   constructor() {
     effect(() => {

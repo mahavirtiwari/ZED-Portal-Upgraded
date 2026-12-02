@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9966,
+  "count": 9939,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -37949,6 +37949,93 @@
       ]
     },
     {
+      "key": "staff.basicCompare.column.desktop",
+      "standard": "Desktop (DA) · ZED MSME app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.column.question",
+      "standard": "Question",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.column.site",
+      "standard": "Site (SA) · ZED SA app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.differsChip",
+      "standard": "Differs",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.empty",
+      "standard": "No question matches this filter.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.notAsked",
+      "standard": "Not asked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/basic-compare.ts",
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.basicCompare.notCaptured",
+      "standard": "Not captured yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "basicCompare",
+      "pageName": "Basic compare",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html",
+        "staff/case-overview/basic-compare.ts",
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.branding.confirm.resetButton",
       "standard": "Reset",
       "kind": "button",
@@ -38590,6 +38677,92 @@
       "placeholders": [],
       "files": [
         "staff/settings/captcha-settings.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.aria",
+      "standard": "Before you accept",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.openBasic",
+      "standard": "Open Basic information",
+      "kind": "button",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.photosNote",
+      "standard": "Site exterior photos and product photos, in Basic information.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.photosTitle",
+      "standard": "Validate the photos",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.samePanNote",
+      "standard": "Check that this is a different plant.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.titleMany",
+      "standard": "Before you accept · {count} checks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.titleOne",
+      "standard": "Before you accept · 1 check",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
       ]
     },
     {
@@ -40795,56 +40968,8 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.aboveCapacity.chip",
-      "standard": "Above capacity",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.assessorRemarks.label",
       "standard": "Assessor remarks",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.audits.label",
-      "standard": "Third-party financial audits",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.business.title",
-      "standard": "Business details",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.capacity.label",
-      "standard": "Monthly manufacturing capacity",
       "kind": "label",
       "portal": "staff",
       "page": "daDetails",
@@ -40891,6 +41016,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.basic.chip.differs",
+      "standard": "Differences",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.basic.conformance.label",
       "standard": "Conformance",
       "kind": "label",
@@ -40915,53 +41052,29 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.descriptionPhoto.label",
-      "standard": "Description photo",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.domesticCustomers.label",
-      "standard": "Key domestic customers",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.energy.label",
-      "standard": "Energy sources used",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.exported.chip",
-      "standard": "Exported: {value}",
-      "kind": "label",
+      "key": "staff.daDetails.basic.desktopSubmitted",
+      "standard": "Desktop submitted {date}",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
       "placeholders": [
-        "value"
+        "date"
       ],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.basic.fallbackTitle",
+      "standard": "Basic Information",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -40977,9 +41090,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.internationalCustomers.label",
-      "standard": "Key international customers",
-      "kind": "label",
+      "key": "staff.daDetails.basic.formsFailed",
+      "standard": "The App Forms could not be loaded.",
+      "kind": "text",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -40989,9 +41102,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.itemsNote",
-      "standard": "Item numbers match the unit's form (1 to 11), so remarks and NCs can be traced back to it.",
-      "kind": "note",
+      "key": "staff.daDetails.basic.formsRetry",
+      "standard": "Try again",
+      "kind": "button",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -41037,32 +41150,8 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.noneStated.text",
-      "standard": "None stated",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.notChecked.chip",
       "standard": "Not checked",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.outsourced.label",
-      "standard": "Processes outsourced",
       "kind": "label",
       "portal": "staff",
       "page": "daDetails",
@@ -41085,48 +41174,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.photos.heading",
-      "standard": "Photos",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.product.alt",
       "standard": "Product",
       "kind": "tooltip",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.productOf.label",
-      "standard": "Product {number} of {total}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "number",
-        "total"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.productPhoto.label",
-      "standard": "Product photo",
-      "kind": "label",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -41148,18 +41198,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.products.heading",
-      "standard": "Products manufactured",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.raisedNc1Button",
       "standard": "Raised in NC 1",
       "kind": "button",
@@ -41172,85 +41210,9 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.raw.column.country",
-      "standard": "Country",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.raw.column.material",
-      "standard": "Raw material",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.raw.column.percent",
-      "standard": "% imported",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.raw.count.text",
-      "standard": "{count} raw materials listed",
+      "key": "staff.daDetails.basic.saProductsNote",
+      "standard": "Product photos are on the site review page.",
       "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.raw.countOne.text",
-      "standard": "{count} raw material listed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.raw.title",
-      "standard": "Raw materials",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.rawImported.label",
-      "standard": "Is raw material imported?",
-      "kind": "label",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -41272,18 +41234,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.selfie.title",
-      "standard": "MSME representative selfie",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.basic.siteExterior.alt",
       "standard": "Site exterior",
       "kind": "tooltip",
@@ -41296,20 +41246,8 @@
       ]
     },
     {
-      "key": "staff.daDetails.basic.siteExterior.title",
-      "standard": "Site exterior photos",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.submittedText",
-      "standard": "Submitted by the unit on {date}",
+      "key": "staff.daDetails.basic.siteOn",
+      "standard": "Site {date}",
       "kind": "text",
       "portal": "staff",
       "page": "daDetails",
@@ -41318,19 +41256,7 @@
         "date"
       ],
       "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.utilisation.label",
-      "standard": "Monthly utilisation",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -45009,6 +44935,18 @@
     {
       "key": "staff.daVerification.state.assessLabel",
       "standard": "To assess",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.state.inProgressLabel",
+      "standard": "In progress",
       "kind": "label",
       "portal": "staff",
       "page": "daVerification",
@@ -101486,20 +101424,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.assessorSelfie.alt",
-      "standard": "Assessor selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.assessorSelfie.label",
-      "standard": "Assessor Selfie",
+      "key": "staff.saDetails.basic.chip.all",
+      "standard": "All",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -101510,8 +101436,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.audits.label",
-      "standard": "Whether 3rd Party Financial Audits are conducted?",
+      "key": "staff.saDetails.basic.chip.differs",
+      "standard": "Differences",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -101522,119 +101448,23 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.capacity.label",
-      "standard": "monthly Manufacturing Capacity",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.column.description",
-      "standard": "Description",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.column.responses",
-      "standard": "Responses",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.column.serial",
-      "standard": "S.No",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.da.label",
-      "standard": "DA",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.domesticCustomers.label",
-      "standard": "Key Domestic Customers",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.energySources.label",
-      "standard": "Energy Source(s) Used",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.exported.label",
-      "standard": "Exported: {value}",
-      "kind": "label",
+      "key": "staff.saDetails.basic.desktopSubmitted",
+      "standard": "Desktop submitted {date}",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [
-        "value"
+        "date"
       ],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
-      "key": "staff.saDetails.basic.exterior.label",
-      "standard": "Site Exterior Photos",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.internationalCustomers.label",
-      "standard": "Key International Customers",
-      "kind": "label",
+      "key": "staff.saDetails.basic.fallbackTitle",
+      "standard": "Basic Information",
+      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -101644,8 +101474,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.msmeSelfie.alt",
-      "standard": "MSME representative selfie",
+      "key": "staff.saDetails.basic.filterAria",
+      "standard": "Show",
       "kind": "tooltip",
       "portal": "staff",
       "page": "saDetails",
@@ -101656,9 +101486,9 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.msmeSelfie.label",
-      "standard": "Msme Representative Selfie",
-      "kind": "label",
+      "key": "staff.saDetails.basic.formsFailed",
+      "standard": "The App Forms could not be loaded.",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -101668,57 +101498,21 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.outsourced.label",
-      "standard": "Processed Outsourced, if any?",
-      "kind": "label",
+      "key": "staff.saDetails.basic.formsRetry",
+      "standard": "Try again",
+      "kind": "button",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
-        "staff/site-review/sa-details.ts"
+        "staff/site-review/sa-details.html"
       ]
     },
     {
       "key": "staff.saDetails.basic.product.alt",
       "standard": "Product",
       "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.product.conformance.label",
-      "standard": "Conformance:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.product.remark.label",
-      "standard": "Assessor Remark:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.product.verified.label",
-      "standard": "Verified:",
-      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -101752,102 +101546,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.productDescriptionPhoto.label",
-      "standard": "Product Description Photo",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.productPhoto.label",
-      "standard": "Product Photo",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.products.label",
-      "standard": "Product manufactured",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.rawMaterialImported.label",
-      "standard": "Whether Raw Material is Imported?",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.ts"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.rawMaterials.column.country",
-      "standard": "Name of Country",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.rawMaterials.column.name",
-      "standard": "Raw Material Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.rawMaterials.column.percent",
-      "standard": "% of Raw Material Imported",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.rawMaterials.label",
-      "standard": "Raw Materials",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.basic.remarks.label",
       "standard": "Remarks: {value}",
       "kind": "label",
@@ -101862,37 +101560,15 @@
       ]
     },
     {
-      "key": "staff.saDetails.basic.sa.label",
-      "standard": "SA",
-      "kind": "label",
+      "key": "staff.saDetails.basic.siteOn",
+      "standard": "Site {date}",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.selfies.label",
-      "standard": "Selfies",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.basic.utilization.label",
-      "standard": "Monthly Utilization",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
+      "placeholders": [
+        "date"
+      ],
       "files": [
         "staff/site-review/sa-details.ts"
       ]
@@ -104598,6 +104274,7 @@
         "pan"
       ],
       "files": [
+        "staff/case-overview/before-accept.ts",
         "staff/msme-profile/same-pan.ts"
       ]
     },
@@ -104624,6 +104301,7 @@
         "pan"
       ],
       "files": [
+        "staff/case-overview/before-accept.ts",
         "staff/msme-profile/same-pan.ts"
       ]
     },
@@ -104636,6 +104314,7 @@
       "pageName": "Same pan",
       "placeholders": [],
       "files": [
+        "staff/case-overview/before-accept.ts",
         "staff/msme-profile/same-pan.ts"
       ]
     },

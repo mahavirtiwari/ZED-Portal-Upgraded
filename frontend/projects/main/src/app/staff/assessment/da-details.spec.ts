@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaDetails } from './assessment.api';
 import { DaDetailsPage } from './da-details';
+import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { NO_REVIEW } from '../monitoring/review.api';
 
 const BASE = '/api/staff/assessment/da/ZEDMSME000001/Bronze';
@@ -65,6 +66,8 @@ describe('DaDetailsPage', () => {
     flushConfig();
     http.expectOne(BASE).flush(data);
     await settle();
+    flushBasicInfo(http);
+    await settle();
   }
 
   beforeEach(async () => {
@@ -81,6 +84,9 @@ describe('DaDetailsPage', () => {
     // The "to validate" panel (App Forms, migration 0080) asks for its checks.
     for (const r of http.match((req) => req.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    // The Basic information tab's "Additional information" panel (the Admin's fields of other forms).
+    for (const r of http.match((req) => /\/api\/staff\/app-form-values\/[^/]+\/[^/]+$/.test(req.url))) r.flush([]);
+    flushBasicInfo(http);
     http.verify();
   });
 
@@ -453,20 +459,98 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe("NC 1 Raised 14 Nov 2026 · Awaiting the unit's reply Open");
   });
 
-  it('numbers the basic information rows 1, 2, 3 in display order', async () => {
-    await open(details({ products: [{ ...details().products[0], DescriptionKind: 'pdf', DescriptionUrl: BASE + '/files/desc.pdf', DescriptionOpened: false }] }));
+  it('builds the Basic information tab from App Forms: numbered questions with the apps\' labels, no headings of its own, no selfie (2026-12-02)', async () => {
+    await open(details({
+      msme: { ...details().msme, BasicInfoStatus: '13 Nov 2026', AuditsConducted: 'Yes', DomesticCustomers: 'Tata' },
+      products: [{ ...details().products[0], DescriptionKind: 'pdf', DescriptionUrl: BASE + '/files/desc.pdf', DescriptionOpened: false }],
+      photos: [...details().photos, { Id: 62, PhotoType: 'Selfie', Url: BASE + '/files/selfie.jpg' }],
+    }));
     tab('Basic information');
     await settle();
-    for (const r of http.match((req) => req.url.startsWith('/api/staff/app-form-values'))) r.flush([]);
+    for (const r of http.match((req) => req.url.endsWith('/api/staff/app-form-values/ZEDMSME000001/Bronze'))) r.flush([]);
     await settle();
-    // 2026-11-18 (staff-14d): grouped cards, each item numbered as the unit's form.
-    const numbers = Array.from(el.querySelectorAll('[data-item]')).map((r) => Number(r.getAttribute('data-item'))).sort((a, b) => a - b);
-    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    // The product description PDF is a chip, not the missing pdf-icon image.
+    const card = el.querySelector('zed-basic-compare')!;
+    expect(card.querySelector('.zb-title')!.textContent!.trim()).toBe('Basic Information');
+    const rows = [...card.querySelectorAll('.zb-row:not(.zb-heads)')];
+    expect(rows.map((r) => r.querySelector('.zb-no')!.textContent!.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
+    // The ZED MSME app's labels; Key International Customers and Raw Materials are not asked (nothing exported or imported).
+    expect(rows.map((r) => r.querySelector('.zb-label')!.textContent!.trim())).toEqual([
+      'Site Exterior Photos (max. 2 photos)', 'Whether 3rd Party Financial Audits are conducted?', 'Products', 'Key Domestic Customers',
+      'Whether Raw Material is imported?', 'What is the unit monthly manufacturing capacity? (unit)', 'Monthly manufacturing capacity (value)',
+      'What is the monthly utilization of the capacity against the manufacturing capacity? (unit)', 'Monthly utilization (value)',
+      'Processes Outsourced, if any', 'Energy Source(s) used']);
+    expect(el.querySelector('[data-q="auditsConducted"] .zb-da')!.textContent).toContain('Yes');
+    // Bronze desktop only: no site column; the old headings and the selfie are gone; the same-PAN strip moved to the overview.
+    expect(card.querySelector('.zb-sa')).toBeNull();
+    expect(card.querySelector('.zb-heads')!.textContent).not.toContain('Site (SA)');
+    expect(el.textContent).not.toContain('MSME representative selfie');
+    expect(el.textContent).not.toContain('Business details');
+    expect(el.querySelector('.tab-pane zed-same-pan, .tab-pane img[src$="selfie.jpg"]')).toBeNull();
+    expect(el.querySelector('[data-filter="differs"]')).toBeNull();
+    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026');
+    // The products as a small table with the app's column labels; the description PDF is a chip; validation stays.
+    const products = el.querySelector('[data-q="productDetailsList"] .zb-da table')!;
+    expect([...products.querySelectorAll('th')].map((h) => h.textContent!.split(String.fromCharCode(0x200b)).join('').trim())).toEqual(['Name of Product manufactured', 'Whether Exported?', 'Product Photo', 'Product Label/Description Photo']);
     const chip = el.querySelector<HTMLAnchorElement>('a[href$="/files/desc.pdf"]')!;
     expect(chip.querySelector('.pdf-chip .pdf-tag')!.textContent).toBe('PDF');
     expect(chip.querySelector('.pdf-chip')!.classList).not.toContain('opened');
     expect(el.querySelector('img[src*="pdf-icon"]')).toBeNull();
+    expect(el.querySelector<HTMLInputElement>('[data-q="siteExteriorPhotos"] input[value="Validate"]')).not.toBeNull();
+  });
+
+  it('puts the site answers beside the desktop ones and marks and filters the differences (2026-12-02)', async () => {
+    await open(details({
+      msme: { ...details().msme, AssessmentFlow: 'DesktopOnsite', BasicInfoStatus: '13 Nov 2026', AssessmentDate: '18 Dec 2026',
+        DomesticCustomers: 'Tata, Mahindra', SaDomesticCustomers: 'mahindra ,  tata', EnergySources: 'Solar, Electricity', SaEnergySources: 'Electricity',
+        RawMaterialImported: 'Yes', SaRawMaterialImported: 'Yes' },
+      rawMaterials: [{ ModeOfAssessment: 'DA', RawMaterialName: 'Steel', Percentage: '20', CountryName: 'China' }, { ModeOfAssessment: 'SA', RawMaterialName: 'steel', Percentage: '20', CountryName: 'China' }],
+    }));
+    tab('Basic information');
+    await settle();
+    const heads = [...el.querySelectorAll('zed-basic-compare .zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim());
+    expect(heads).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa')!.textContent).toContain('mahindra');
+    expect(el.querySelector('[data-q="domesticCustomers"] [data-differs]')).toBeNull();
+    expect(el.querySelector('[data-q="energySources"] .zb-sa [data-differs]')!.textContent!.trim()).toBe('Differs');
+    expect(el.querySelector('[data-q="rawMaterialsList"] [data-differs]')).toBeNull();
+    expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
+    expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026 · Site 18 Dec 2026');
+    const differs = el.querySelector<HTMLButtonElement>('[data-filter="differs"]')!;
+    expect(differs.textContent!.replace(/\s+/g, ' ').trim()).toBe('Differences 1');
+    differs.click();
+    await settle();
+    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual(['energySources']);
+    // Needs attention still works next to it.
+    (el.querySelector<HTMLButtonElement>('.bi-chip:nth-child(2)'))!.click();
+    await settle();
+    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual([]);
+  });
+
+  it('says "Not captured yet" on the site side before the site visit (2026-12-02)', async () => {
+    await open(details({ msme: { ...details().msme, AssessmentFlow: 'DesktopRemote', DomesticCustomers: 'Tata' } }));
+    tab('Basic information');
+    await settle();
+    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-pending]')!.textContent!.trim()).toBe('Not captured yet');
+    expect(el.querySelector('[data-q="productDetailsList"] .zb-sa')!.textContent).toContain('Not captured yet');
+  });
+
+  it('shows "Before you accept" in the overview: the same PAN units and "Validate the photos", which opens Basic information (2026-12-02)', async () => {
+    await open(details());
+    http.expectOne((r) => r.url.endsWith('/same-pan')).flush({ pan: 'ABCDE1234F', this: null, others: [{ unitName: 'Pump Two', address: 'Plot 2, Guntur' }] });
+    await settle();
+    const card = el.querySelector('[data-before-accept]')!;
+    expect(card.querySelector('.zc-ba-head')!.textContent!.trim()).toBe('Before you accept · 2 checks');
+    expect(card.querySelector('[data-check="same-pan"]')!.textContent).toContain('Same PAN: 1 other ZED unit is registered with PAN ABCDE1234F');
+    expect(card.querySelector('[data-check="same-pan"] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Pump Two · Plot 2, Guntur');
+    // Before the summary cards; the panel opens only from "View units".
+    expect(card.compareDocumentPosition(el.querySelector('zed-case-summary')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(el.querySelector('zed-same-pan-drawer')).toBeNull();
+    card.querySelector<HTMLButtonElement>('[data-check="same-pan"] .zc-ba-link')!.click();
+    await settle();
+    expect(el.querySelector('zed-same-pan-drawer')).not.toBeNull();
+    card.querySelector<HTMLButtonElement>('[data-check="photos"] .zc-ba-link')!.click();
+    await settle();
+    expect(el.querySelector('zed-basic-compare')).not.toBeNull();
   });
 
   it('shows evidences as PDF chips, tinted once opened', async () => {
@@ -813,6 +897,7 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('ESG compliance');
     expect(Array.from(el.querySelectorAll('.panel-black')).map((p) => p.textContent!.trim())).toEqual(['ESG Check List', 'Social/OHS Check List']);
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    flushBasicInfo(http);
     http.verify();
   });
 });

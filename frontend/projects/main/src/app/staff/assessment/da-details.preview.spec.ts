@@ -5,6 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { AgencyAllotment, DaDetails } from './assessment.api';
 import { DaDetailsPage } from './da-details';
 import { NO_REVIEW } from '../monitoring/review.api';
+import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { ToastService } from '../toast';
 
 const BASE = '/api/staff/assessment/da/ZEDMSME000001/Bronze';
@@ -68,6 +69,8 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
     http.expectOne(BASE).flush(data);
     await settle();
+    flushBasicInfo(http);
+    await settle();
   }
 
   beforeEach(async () => {
@@ -84,6 +87,7 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     for (const r of http.match((req) => req.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     for (const r of http.match((req) => req.url.startsWith('/api/staff/app-form-values/'))) r.flush([]);
+    flushBasicInfo(http);
     http.verify();
   });
 

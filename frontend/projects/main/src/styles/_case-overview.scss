@@ -102,3 +102,88 @@ $zc-teal: var(--zt-dark, #24666b);
   .zc-grid { grid-template-columns: minmax(0, 1fr); }
   .zc-cell.zc-c2 { grid-column: 1; border-left: 0; border-top: 1px solid $zc-line; }
 }
+
+// 2026-12-02 (approved): "Before you accept · N checks" (staff/case-overview/before-accept.ts).
+.zc-ba { background: #fff; border: 1px solid #ecd98a; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); overflow: hidden; margin: 0 0 16px; }
+.zc-ba-head { display: flex; align-items: center; gap: 8px; padding: 10px 18px; background: #fdf2dc; color: #8a5505; font-size: 13.5px; }
+.zc-ba-head svg, .zc-ba-ico { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.zc-ba-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 18px; border-top: 1px solid #f3e7c2; color: #17373b; font-size: 13px; }
+.zc-ba-ico { color: #b07a0c; margin-top: 1px; }
+.zc-ba-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: break-word; }
+.zc-ba-text > b { font-size: 13.5px; }
+.zc-ba-muted { color: $zc-muted; font-size: 12.5px; }
+.zc-ba-muted p { display: inline; margin: 0; }
+.zc-ba-list { list-style: none; margin: 8px 0 0; padding: 0; border: 1px solid #e6eded; border-radius: 8px; }
+.zc-ba-list li { padding: 7px 12px; font-size: 12.5px; color: #3d5559; overflow-wrap: break-word; }
+.zc-ba-list li + li { border-top: 1px solid #edf2f2; }
+.zc-ba-list b { color: $zc-ink; }
+.zc-ba-link { flex: none; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: #24666b; cursor: pointer; white-space: nowrap; }
+.zc-ba-link:hover { text-decoration: underline; }
+@media (max-width: 575.98px) {
+  .zc-ba-row { flex-wrap: wrap; }
+  .zc-ba-text { flex-basis: calc(100% - 30px); }
+  .zc-ba-link { margin-left: 30px; }
+}
+
+// 2026-12-02 (approved): the Basic information tab from App Forms, desktop and site side by side (case-overview/basic-compare.ts).
+.zb-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; margin: 0 0 16px; }
+.zb-head { padding: 12px 18px; border-bottom: 1px solid $zc-line; }
+.zb-card .zb-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
+.zb-row { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid $zc-line; }
+.zb-two .zb-row { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+.zb-row.zb-heads { border-top: 0; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
+.zb-q, .zb-a { min-width: 0; padding: 11px 16px; overflow-wrap: break-word; }
+.zb-a { border-left: 1px solid $zc-line; font-size: 13.5px; color: $zc-ink; }
+.zb-heads .zb-a { border-left-color: rgba(255, 255, 255, 0.25); color: #fff; }
+.zb-q { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; font-weight: 600; color: $zc-ink; }
+.zb-heads .zb-q { color: #fff; font-weight: 700; }
+.zb-no { flex: none; min-width: 22px; height: 22px; border-radius: 11px; background: #e6f2f3; color: #24666b; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
+.zb-row.zb-raised { background: #fdf6f5; }
+.zb-row.zb-raised .zb-no { background: #fbe0dc; color: #b8392f; }
+.zb-side { display: none; }
+.zb-muted { color: $zc-muted; font-size: 12.5px; }
+.zb-differs { display: inline-flex; align-items: center; margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
+  border-radius: 11px; padding: 2px 9px; background: #fdf2dc; color: #8a5505; }
+.zb-a .zb-differs { margin-right: 8px; }
+.zb-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; border-top: 1px solid $zc-line; }
+.zb-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; margin: 0; }
+// (".zb-card" in front: the staff skin sizes every td; these small tables stay at 12.5px.)
+.zb-card .zb-table th { background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 8px; text-align: left; overflow-wrap: break-word; hyphens: manual; }
+.zb-card .zb-table td { padding: 6px 8px; border-bottom: 1px solid #edf2f2; vertical-align: top; overflow-wrap: break-word; font-size: 12.5px; color: $zc-ink; }
+.zb-card .zb-table td b { font-size: inherit; }
+.zb-card .zb-table td.zb-verdict { background: #f7fbfb; }
+.zb-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #dde7e8; }
+.zb-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.zb-pic { border: 0; padding: 0; background: none; }
+.zb-pic img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid #dde7e8; }
+.zb-none { display: inline-block; width: 64px; height: 64px; border-radius: 8px; background: #f1f5f5; border: 1px dashed #c9d6d7; }
+.zb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; font-size: 12.5px; }
+.zb-line p { margin: 0; width: 100%; color: #3d5559; }
+@media (max-width: 767.98px) {
+  .zb-row, .zb-two .zb-row { grid-template-columns: minmax(0, 1fr); }
+  .zb-row.zb-heads { display: none; }
+  .zb-a { border-left: 0; border-top: 1px dashed #e6eded; padding-left: 48px; }
+  .zb-side { display: block; margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: $zc-muted; }
+}
+
+// The filter chips of the tab (All, Needs attention, Accepted, Differences) and its top line.
+.zb-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 12px; }
+.zb-when { font-size: 12.5px; color: $zc-muted; }
+.zb-bar .bi-chips, .nc-bar .bi-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.zb-bar .bi-chip, .nc-bar .bi-chip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid #dde7e8; border-radius: 16px; background: #fff;
+  font-size: 13px; font-weight: 500; color: $zc-ink; }
+.zb-bar .bi-chip span, .nc-bar .bi-chip span { min-width: 22px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; font-size: 11px; font-weight: 700; color: $zc-muted; line-height: 20px; text-align: center; }
+.zb-bar .bi-chip.on, .nc-bar .bi-chip.on { background: #24666b; border-color: #24666b; color: #fff; font-weight: 700; }
+.zb-bar .bi-chip.on span, .nc-bar .bi-chip.on span { background: #3f8a90; color: #fff; }
+
+// On a phone the small tables (products, raw materials, the Admin's entries) are one block per entry: each value with its
+// column label in front, so no label has to break inside a word.
+@media (max-width: 575.98px) {
+  .zb-card .zb-table thead { display: none; }
+  .zb-card .zb-table, .zb-card .zb-table tbody, .zb-card .zb-table tr { display: block; width: 100%; }
+  .zb-card .zb-table tr { border-bottom: 1px solid #e6eded; padding: 4px 0; }
+  .zb-card .zb-table td { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); gap: 8px; border: 0; padding: 4px 6px; }
+  .zb-card .zb-table td::before { content: attr(data-label); font-size: 11px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; color: $zc-muted; }
+  .zb-card .zb-table td.zb-verdict { display: block; }
+  .zb-card .zb-table td.zb-verdict::before { content: none; }
+}

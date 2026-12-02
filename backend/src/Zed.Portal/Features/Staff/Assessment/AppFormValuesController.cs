@@ -70,6 +70,58 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
         return result;
     }
 
+    /// <summary>A field of a Basic Information form as the app shows it to this unit (the Admin's label and order; shown fields only).</summary>
+    public sealed record BasicField(string Key, string Label, string Type, bool Custom, AppFieldCondition? When, IReadOnlyList<BasicField>? Columns);
+
+    /// <summary>One Basic Information form: its section label and fields in the app's order.</summary>
+    public sealed record BasicForm(string Form, string Name, string App, string Section, IReadOnlyList<BasicField> Fields);
+
+    /// <summary>An answer to an Admin's own field: as text, and a repeating field's entries.</summary>
+    public sealed record BasicValue(string Value, IReadOnlyList<IReadOnlyList<EntryItem>>? Entries);
+
+    public sealed record BasicInfo(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values);
+
+    /// <summary>
+    /// 2026-12-02 (the user approved the Basic information tab built from App Forms, the desktop and site answers side by
+    /// side): the ZED MSME app's (msme.basicInfo) and the ZED SA app's (assessor.basicInfo) Basic Information forms as they
+    /// stand for this unit and level (Admin → App Forms labels, order, enabled fields, level and sector limits, the When
+    /// conditions), and the answers to the Admin's own fields. The standard answers are the record's columns (the page has them).
+    /// </summary>
+    [HttpGet("basic-info")]
+    public async Task<ActionResult<BasicInfo>> GetBasicInfo(string zedId, string certification, CancellationToken ct)
+    {
+        var level = AssessmentInput.Level(certification);
+        if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
+        var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
+        if (record is null || !record.CanView(CurrentUser)) return NotFound();
+
+        var unit = await AppFormUnit.ForAsync(db, zedId, level, ct);
+        var rows = await forms.Store.ValuesAsync(zedId, level, ct);
+        var result = new List<BasicForm>();
+        var values = new Dictionary<string, IReadOnlyDictionary<string, BasicValue>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in new[] { AppFormCatalogue.MsmeBasicInfo, AppFormCatalogue.AssessorBasicInfo })
+        {
+            if (await forms.GetAsync(host.System, key, ct, unit) is not { } form) continue;
+            static BasicField Field(AppField f) => new(f.Key, f.Label, f.Type, f.Custom, f.When,
+                f.Columns?.Where(c => c.Active).Select(Field).ToList());
+            result.Add(new BasicForm(form.Spec.Key, form.Spec.Name, form.Spec.App, form.Spec.Sections.FirstOrDefault()?.Label ?? form.Spec.Name,
+                form.Fields.Where(f => f.Active).Select(Field).ToList()));
+            var answers = new Dictionary<string, BasicValue>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in rows.Where(r => string.Equals(r.FormKey, key, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(r.Value)
+                                              && !AppFormStandardAnswers.CanValidate(r.FormKey, r.FieldKey)))
+            {
+                if (form.Find(r.FieldKey) is not { Custom: true } field) continue;
+                answers[field.Key] = new BasicValue(AppFormRules.Display(field.Type, r.Value),
+                    field.Type == AppFieldTypes.Rows
+                        ? AppFormRules.Entries(field, r.Value).Select(e => (IReadOnlyList<EntryItem>)e.Select(c => new EntryItem(c.Label, c.Type, c.Text,
+                            c.Photos.Select(id => PhotoUrl(zedId, level, key, id)).ToList())).ToList()).ToList()
+                        : null);
+            }
+            values[key] = answers;
+        }
+        return new BasicInfo(result, values);
+    }
+
     private static string PhotoUrl(string zedId, string level, string form, string photoId) =>
         $"/api/staff/app-form-values/{Uri.EscapeDataString(zedId)}/{Uri.EscapeDataString(level)}/photos/{Uri.EscapeDataString(form)}/{Uri.EscapeDataString(photoId)}";
 

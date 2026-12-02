@@ -327,10 +327,10 @@ public static partial class ContentCatalogue
     private static IEnumerable<ContentBlock> StaffWeb() =>
     [
         // staff/assessment (all builds)
-        Web("staff.assessment.desktop.validateNote.sitePhotos", "Desktop assessment: site photos note", StaffAssessment, All,
-            "<strong>Note: </strong>Click on the site exterior photos to validate"),
-        Web("staff.assessment.desktop.validateNote.productPhotos", "Desktop assessment: product photos note", StaffAssessment, All,
-            "<strong>Note: </strong>Click on the Product photos to validate"),
+        // 2026-12-02 (the user approved "Before you accept"): the line under "Validate the photos" in the Assessment overview; the
+        // two notes of the Basic information tab (site photos, product photos) became this one row (the product photos key retired).
+        Web("staff.assessment.desktop.validateNote.sitePhotos", "Desktop assessment: validate the photos (Before you accept)", StaffAssessment, All,
+            "Site exterior photos and product photos, in Basic information."),
         Web("staff.assessment.desktop.validateNote.documents", "Desktop assessment: documents note", StaffAssessment, All,
             "<strong>Note: </strong>Click on the uploaded documents (PDFs) to validate"),
         Web("staff.assessment.desktop.fairConfirm.checkbox", "Desktop assessment: final submit check box", StaffAssessment, All, FairConfirm),

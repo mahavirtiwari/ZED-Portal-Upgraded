@@ -6,6 +6,7 @@
      surveillance as two cards with separated cells, as the desktop and site review pages; every row of the old table kept. -->
 @if (tab() === 1) {
   <div class="tab-pane fade show active" role="tabpanel">
+    <zed-before-accept [zedId]="t(main(), 'ZedId') || details().zedId" />
     <zed-case-summary [cards]="summaryCards()" />
   </div>
 }

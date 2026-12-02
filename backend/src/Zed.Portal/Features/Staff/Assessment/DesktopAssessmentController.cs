@@ -71,6 +71,9 @@ public sealed partial class DesktopAssessmentController(
         "ManufacturingCapacityValue", "ManufacturingCapacityUnits", "MonthlyUtilizationValue", "MonthlyUtilizationUnits",
         "CertificationStatus", "NcCount", "SecNcCount", "NcStatus", "Nc1Status", "Nc2Status", "Nc3Status", "Nc4Status", "Nc5Status",
         "AssessorRemarks", "SendBackStatus", "SendBackRemarks", "IsAutoReject",
+        // 2026-12-02 (the Basic information tab beside the site answers): the site assessor's answers to the same questions.
+        "AssessmentDate", "SaAuditsConducted", "SaDomesticCustomers", "SaInternationalCustomers", "SaRawMaterialImported", "SaOutsourcedProcesses",
+        "SaEnergySources", "SaManufacturingCapacityValue", "SaManufacturingCapacityUnits", "SaMonthlyUtilizationValue", "SaMonthlyUtilizationUnits",
     ];
 
     /// <summary>Agency and assessor names; the old page hid them from QC users.</summary>
@@ -191,6 +194,9 @@ public sealed partial class DesktopAssessmentController(
         var msme = Pick(main, MsmeFields);
         // 2026-11-17 (staff redesign): the page's result and stage tracker show "Certified" only for a certified record.
         msme["IsCertified"] = record.IsCertified;
+        // 2026-12-02: the case's own flow (migration 0117), when stored: the Basic information tab leaves out the site column for a
+        // desktop-only case (without it the page goes by the level).
+        msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow);
         if (!DashboardScreens.HidesNames(user, host.System))
         {
             foreach (var f in StaffNameFields) msme[f] = Value(main, f);

@@ -233,6 +233,43 @@ public sealed class AppFormsTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/app-form-values/" + Zed + "/Platinum")).StatusCode);
     }
 
+    /// <summary>
+    /// 2026-12-02 (approved): the Basic information tab reads both apps' forms as they stand for the unit (the Admin's label,
+    /// a disabled field left out, the When conditions kept) and the answers to the Admin's own fields.
+    /// </summary>
+    [Fact]
+    public async Task The_basic_information_tab_gets_both_apps_forms_with_the_admins_changes()
+    {
+        const string Zed = "ZEDMSME000001";
+        Stored("domesticCustomers", label: "Main buyers in India");
+        Stored("outsourcedProcesses", enabled: false);
+        Stored("cf_note", custom: true, label: "Note", type: "text", order: 26);
+        _host.Sql.Queries[AssessmentRecords.CertificationSql] = _ => [new { ZedId = Zed, Certification = "Bronze", CertificationStatus = 3, CertificationBodyUserId = "AGENCY2" }];
+        _host.Sql.Queries[SqlAppFormStore.ValuesSql] = _ => [new AppFormValueRow(Msme, Zed, "Bronze", "cf_note", "Exports soon", Zed, new DateTime(2026, 10, 2))];
+        const string Url = "/api/staff/app-form-values/" + Zed + "/bronze/basic-info";
+
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var info = (await master.GetFromJsonAsync<AppFormValuesController.BasicInfo>(Url))!;
+        Assert.Equal([Msme, AppFormCatalogue.AssessorBasicInfo], info.Forms.Select(f => f.Form));
+        var msme = info.Forms[0];
+        Assert.Equal("Basic Information", msme.Section);
+        Assert.Equal("Site Exterior Photos (max. 2 photos)", msme.Fields[0].Label);
+        Assert.Equal("Main buyers in India", msme.Fields.Single(f => f.Key == "domesticCustomers").Label);
+        Assert.DoesNotContain(msme.Fields, f => f.Key == "outsourcedProcesses");
+        Assert.Equal(new AppFieldCondition("rawMaterialImported", "Yes"), msme.Fields.Single(f => f.Key == "rawMaterialsList").When);
+        Assert.Equal(["Name of Raw Material", "% of raw material imported", "Name of Country"],
+            msme.Fields.Single(f => f.Key == "rawMaterialsList").Columns!.Select(c => c.Label));
+        Assert.True(msme.Fields.Single(f => f.Key == "cf_note").Custom);
+        Assert.Equal("Exports soon", info.Values[Msme]["cf_note"].Value);
+        // The site assessment app's form: the same questions, no site exterior photos; the Admin's msme changes are not its own.
+        var sa = info.Forms[1];
+        Assert.DoesNotContain(sa.Fields, f => f.Key == "siteExteriorPhotos");
+        Assert.Equal("Key Domestic Customers", sa.Fields.Single(f => f.Key == "domesticCustomers").Label);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await (await UsersMastersLogin.SignInAsync(_host, "AGENCY1")).GetAsync(Url)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await Admin()).GetAsync(Url)).StatusCode);
+    }
+
     /// <summary>2026-11-16 (approved): the Admin's repeating entries ("Add more") with columns of every own type and photo.</summary>
     [Fact]
     public async Task The_Admin_adds_repeating_entries_with_columns_and_edits_them()
