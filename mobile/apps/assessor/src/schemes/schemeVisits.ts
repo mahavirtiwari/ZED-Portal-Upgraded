@@ -37,6 +37,8 @@ import {
 } from './visits';
 
 const LIST_KEY = 'sa.scheme.list.';
+/** 2026-12-02: the last answer to "does the assessor do scheme visits" (kept for offline use like the list). */
+const VERIFIER_KEY = 'sa.scheme.verifier.';
 const DETAIL_KEY = 'sa.scheme.detail.';
 const DRAFT_KEY = 'sa.scheme.draft.';
 const INDEX_KEY = 'sa.scheme.drafts.';
@@ -86,6 +88,7 @@ export function isoLocal(d: Date): string {
 
 export class SchemeVisits {
   private _list: SchemeVisitSummary[] = [];
+  private _verifier = false;
   private _drafts: SchemeDraft[] = [];
   private loadedFor: string | null = null;
   private chain: Promise<unknown> = Promise.resolve();
@@ -103,6 +106,14 @@ export class SchemeVisits {
   /** The applications allotted to the assessor (the last answer, kept for offline use). */
   get list(): SchemeVisitSummary[] {
     return this._list;
+  }
+
+  /**
+   * 2026-12-02: the assessor does incentive scheme visits (an onsite agency's assessor ticked for a scheme, or one ever named on
+   * an application): the Home card shows only then. Any allotted application counts too.
+   */
+  get onsiteVerifier(): boolean {
+    return this._verifier || this._list.length > 0;
   }
 
   /** The visits the phone holds work for. */
@@ -124,6 +135,7 @@ export class SchemeVisits {
   async load(saId: string): Promise<void> {
     this.loadedFor = saId;
     this._list = (await this.deps.cache.get<SchemeVisitSummary[]>(LIST_KEY + saId)) ?? [];
+    this._verifier = (await this.deps.cache.get<boolean>(VERIFIER_KEY + saId)) ?? false;
     const ids = (await this.deps.cache.get<number[]>(INDEX_KEY + saId)) ?? [];
     const drafts: SchemeDraft[] = [];
     for (const id of ids) {
@@ -136,6 +148,7 @@ export class SchemeVisits {
 
   reset(): void {
     this._list = [];
+    this._verifier = false;
     this._drafts = [];
     this.loadedFor = null;
   }
@@ -152,7 +165,10 @@ export class SchemeVisits {
     const r = await this.deps.api().schemeVisits(saId);
     if (!(isSuccess(r) && Array.isArray(r.visits))) return false;
     this._list = r.visits;
+    // An older server does not say: an allotted application is the only sign then.
+    this._verifier = r.onsiteVerifier ?? r.visits.length > 0;
     await this.deps.cache.set(LIST_KEY + saId, this._list);
+    await this.deps.cache.set(VERIFIER_KEY + saId, this._verifier);
     this.deps.touch();
     return true;
   }

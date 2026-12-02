@@ -61,6 +61,21 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         "WHERE F.SchemeCode IS NOT NULL AND F.OnsiteAssessorId = @UserId AND F.SchemeStatus IN ('OnsiteWithAssessor', 'OnsiteVisit') " +
         "AND ISNULL(F.VerificationStatus, 0) <> 6 ORDER BY F.OnsiteAllotmentDate, F.Id;";
 
+    /// <summary>
+    /// 2026-12-02: whether the assessor does incentive scheme visits at all (the app shows the Scheme visits card only then): an
+    /// assessor of an onsite agency (Users.CreatedBy, an active agency of kind SchemeOnsite) ticked for the onsite verification of
+    /// at least one scheme (Users.SchemeVerification "CODE:O"), or one ever named on an application (OnsiteAssessorId).
+    /// </summary>
+    public const string VerifierSql =
+        "SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.Users U JOIN dbo.Users A ON A.UserId = U.CreatedBy AND A.RoleId = 2 AND ISNULL(A.IsActive, 1) = 1 " +
+        "AND LTRIM(RTRIM(A.AgencyKind)) = '" + OnsiteAgencyKind + "' WHERE U.UserId = @UserId AND U.SchemeVerification LIKE '%:O%') " +
+        "OR EXISTS (SELECT 1 FROM dbo.FinancialAssistance F WHERE F.SchemeCode IS NOT NULL AND F.OnsiteAssessorId = @UserId) THEN 1 ELSE 0 END AS bit) AS OnsiteVerifier;";
+
+    public sealed class VerifierRow
+    {
+        public bool OnsiteVerifier { get; init; }
+    }
+
     public const string UnitSql = "SELECT " + UnitColumns + " FROM (SELECT @ZedId AS ZedId) F " + UnitApply + ";";
 
     public const string SchemesSql = "SELECT SchemeCode, SchemeJson FROM dbo.Incentives WHERE SchemeCode IS NOT NULL;";
@@ -189,10 +204,12 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
     {
         if (await AssessorRefusalAsync(nameof(List), request.saId, ct) is { } refused) return refused;
         var rows = await db.QuerySqlAsync<ListRow>(ListSql, new { UserId = Ansi(request.saId!.Trim(), 50) }, ct);
+        var verifier = (await db.QuerySqlAsync<VerifierRow>(VerifierSql, new { UserId = Ansi(request.saId!.Trim(), 50) }, ct)).FirstOrDefault()?.OnsiteVerifier ?? false;
         var schemes = await SchemesAsync(ct);
         return LegacyJson(new SchemeVisitListResponse
         {
             status = "1",
+            onsiteVerifier = verifier || rows.Count > 0,
             visits = rows.Select(r => new SchemeVisitSummary
             {
                 applicationId = r.Id,

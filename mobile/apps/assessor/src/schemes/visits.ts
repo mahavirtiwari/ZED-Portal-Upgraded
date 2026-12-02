@@ -29,7 +29,8 @@ export type SchemeVisitSummary = {
   visitStartedOn?: string | null;
 };
 
-export type SchemeVisitListResponse = BaseServiceResponse & { visits?: SchemeVisitSummary[] | null };
+/** 2026-12-02: `onsiteVerifier` - the assessor does incentive scheme visits (an older server leaves it out). */
+export type SchemeVisitListResponse = BaseServiceResponse & { visits?: SchemeVisitSummary[] | null; onsiteVerifier?: boolean | null };
 
 export type SchemeVisitFile = { name: string; isPdf: boolean };
 export type CheckState = { status?: string | null; remarks?: string | null };

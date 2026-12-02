@@ -102,6 +102,8 @@ public sealed class SchemeVisitSummary
 public sealed class SchemeVisitListResponse : ServiceResponse
 {
     public List<SchemeVisitSummary>? visits { get; set; }
+    /// <summary>2026-12-02: the assessor does incentive scheme visits (an onsite agency's ticked assessor, or one ever named).</summary>
+    public bool onsiteVerifier { get; set; }
 }
 
 public sealed class SchemeVisitFile

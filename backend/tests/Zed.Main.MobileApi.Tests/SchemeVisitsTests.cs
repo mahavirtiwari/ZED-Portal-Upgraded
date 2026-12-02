@@ -28,6 +28,7 @@ public sealed class SchemeVisitsTests : IDisposable
     private string? _repName;
     private string? _repMobile;
     private readonly List<object> _photos = [];
+    private bool _verifier = true;
 
     public SchemeVisitsTests()
     {
@@ -38,6 +39,7 @@ public sealed class SchemeVisitsTests : IDisposable
         q[SchemeVisitsController.SchemesSql] = _ => [new { SchemeCode = "FA_ONSITE", SchemeJson = SchemeRules.Serialize(Definition()) }];
         q[SchemeVisitsController.UnitSql] = _ => [new { EnterpriseName = "Acme Forgings", PAddress = "Plot 7, MIDC", PCity = "Pune", PDistrictName = "Pune", PStateName = "Maharashtra", PPin = "411001" }];
         q[SchemeVisitsController.PhotosSql] = _ => _photos;
+        q[SchemeVisitsController.VerifierSql] = _ => [new { OnsiteVerifier = _verifier }];
         q[SchemeVisitsController.ListSql] = a => FakeSql.Arg(a, "UserId") == Me
             ? [new { Id, ZedId = Zed, SchemeCode = "FA_ONSITE", SchemeLevel = "Silver", SchemeStatus = _status, ClaimAmount = 80000m, OnsiteAllotmentDate = new DateTime(2026, 11, 19, 10, 0, 0), EnterpriseName = "Acme Forgings", PCity = "Pune", PStateName = "Maharashtra" }]
             : [];
@@ -124,6 +126,38 @@ public sealed class SchemeVisitsTests : IDisposable
     }
 
     // ------------------------------------------------------------------ reads
+
+    [Fact]
+    public async Task The_list_says_whether_the_assessor_does_scheme_visits()
+    {
+        // An onsite agency's ticked assessor with nothing allotted yet: the card shows, empty.
+        var e = await Call("List", new { saId = Other }, Other);
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        Assert.Empty(e.GetProperty("visits").EnumerateArray());
+        Assert.True(e.GetProperty("onsiteVerifier").GetBoolean());
+        Assert.Equal("ZEDAS0102", FakeSql.Arg(Last(SchemeVisitsController.VerifierSql), "UserId"));
+
+        // Any other assessor: no card.
+        _verifier = false;
+        e = await Call("List", new { saId = Other }, Other);
+        Assert.False(e.GetProperty("onsiteVerifier").GetBoolean());
+
+        // An application allotted to the assessor always shows it.
+        e = await Call("List", new { saId = Me });
+        Assert.Single(e.GetProperty("visits").EnumerateArray());
+        Assert.True(e.GetProperty("onsiteVerifier").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_verifier_query_reads_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        foreach (var user in new[] { "ZEDAS0101", "NOBODY" })
+            Assert.Single(await db.QuerySqlAsync<SchemeVisitsController.VerifierRow>(SchemeVisitsController.VerifierSql, new { UserId = user }));
+    }
+
 
     [Fact]
     public async Task The_list_shows_the_applications_allotted_to_the_assessor()

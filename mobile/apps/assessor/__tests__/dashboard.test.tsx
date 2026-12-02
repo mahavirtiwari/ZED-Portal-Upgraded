@@ -35,8 +35,9 @@ const unit = (over: Partial<AssessmentSummary> = {}): AssessmentSummary => ({
   ...over,
 });
 
-function server(assessments: AssessmentSummary[]) {
+function server(assessments: AssessmentSummary[], schemes?: Record<string, unknown>) {
   return new FakeServer(r => {
+    if (schemes && r.url.includes('/SchemeVisits/List')) return schemes;
     const name = r.url.split('/SA/')[1]?.split('?')[0] ?? '';
     if (name === 'SignIn') return { status: '1', appToken: 'tok-a', profile: { assessorId: SA_ID, name: 'RN Lead Assessor' }, assessments };
     if (name === 'Assessment') return { ...loginAnswer(), appToken: 'tok-u' };
@@ -67,8 +68,8 @@ const textOf = (r: R, id: string) => {
 };
 const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
 
-async function dashboard(assessments: AssessmentSummary[], open?: AssessmentSummary) {
-  const { app } = await makeApp(server(assessments));
+async function dashboard(assessments: AssessmentSummary[], open?: AssessmentSummary, schemes?: Record<string, unknown>) {
+  const { app } = await makeApp(server(assessments, schemes));
   await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
   if (open) {
     await openAssessment(app, open, true);
@@ -127,5 +128,35 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['No assessments yet', "You'll see your allocated cases here 2 days before the site-assessment date."]));
     expect(texts(r)).not.toContain('NEXT ASSESSMENT');
     expect(['0', 'TOTAL', 'UPCOMING', 'ONGOING', 'SUBMITTED'].every(t => texts(r).includes(t))).toBe(true);
+  });
+
+  describe('Scheme visits card (2026-12-02: only for assessors who do incentive scheme visits)', () => {
+    const visit = { applicationId: 501, zedId: 'ZEDMSME000321', unitName: 'Acme Forgings', schemeCode: 'FA_ONSITE', status: 'OnsiteWithAssessor' };
+
+    it('an onsite verifier with nothing allotted sees the card with its subtitle', async () => {
+      const { r } = await dashboard([unit()], undefined, { status: '1', visits: [], onsiteVerifier: true });
+      expect(byTestId(r, 'scheme-visits-card')).toHaveLength(1);
+      expect(texts(r)).toEqual(expect.arrayContaining(['Scheme visits', 'Incentive scheme applications allotted to you for onsite verification']));
+      expect(byTestId(r, 'scheme-visits-count')).toHaveLength(0);
+    });
+
+    it('with visits allotted the card shows the count', async () => {
+      const { r } = await dashboard([unit()], undefined, { status: '1', visits: [visit], onsiteVerifier: true });
+      expect(byTestId(r, 'scheme-visits-card')).toHaveLength(1);
+      expect(byTestId(r, 'scheme-visits-count')).toHaveLength(1);
+      expect(texts(r)).toContain('1 scheme visit(s) to do');
+    });
+
+    it('any other assessor does not see it', async () => {
+      const { r } = await dashboard([unit()], undefined, { status: '1', visits: [], onsiteVerifier: false });
+      expect(byTestId(r, 'scheme-visits-card')).toHaveLength(0);
+    });
+
+    it('the last answer is kept for offline use', async () => {
+      const { app } = await dashboard([unit()], undefined, { status: '1', visits: [], onsiteVerifier: true });
+      app.schemes.reset();
+      await app.schemes.load(SA_ID);
+      expect(app.schemes.onsiteVerifier).toBe(true);
+    });
   });
 });

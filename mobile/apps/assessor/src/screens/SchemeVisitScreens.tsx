@@ -86,7 +86,8 @@ export function SchemeVisitsHomeCard() {
   const nav = useNavigation();
   const t = useSchemeTexts();
   const n = app.schemes.list.length;
-  if (!n) return null;
+  // 2026-12-02: only for an assessor who does incentive scheme visits; then always, also with none allotted right now.
+  if (!app.schemes.onsiteVerifier) return null;
   return (
     <Card style={{ paddingVertical: 4, marginBottom: 12 }} testID="scheme-visits-card">
       <ListRow
