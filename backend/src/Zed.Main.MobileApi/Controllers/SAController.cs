@@ -292,6 +292,16 @@ public sealed partial class SAController(
         }
 
         var zedId = unit.Text("ZedId") is { Length: > 0 } z ? z : requestedZedId;
+        if (!string.IsNullOrEmpty(zedId) && !string.IsNullOrEmpty(response.certificationType))
+        {
+            var totals = (await db.QuerySqlAsync<CaseTotalsRow>(CaseTotalsSql, new
+            {
+                ZedId = new DbString { Value = zedId, IsAnsi = true, Length = 50 },
+                Level = new DbString { Value = response.certificationType, IsAnsi = true, Length = 50 },
+            }, ct)).FirstOrDefault();
+            response.caseParameters = totals?.Parameters;
+            response.caseRequirements = totals?.Requirements;
+        }
         if (response.allottedParameters is not null)
         {
             await AttachCheckpointsAsync(response.allottedParameters, zedId, response.certificationType, ct);
@@ -639,6 +649,24 @@ public sealed partial class SAController(
         }
         return LegacyJson(result);
     });
+
+    /// <summary>
+    /// 2026-12-02: the case's own totals for its level and sector questionnaire (the parameters not exempted from the site
+    /// assessment and their requirements of the current NC round), so the app's "Assessment progress" reads "0 of 56
+    /// requirements · 14 parameters" before the lead allots the parameters (or for an assessor allotted none).
+    /// </summary>
+    public const string CaseTotalsSql =
+        "DECLARE @Nc int = (SELECT TOP (1) ISNULL(NcCount, 0) FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level " +
+        "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL);\n" +
+        "SELECT (SELECT COUNT(*) FROM dbo.MsmeSections S WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND ISNULL(S.IsAssessmentExcempted, '') <> 'Yes') AS Parameters, " +
+        "(SELECT COUNT(*) FROM dbo.MsmeRequirements R INNER JOIN dbo.MsmeSections S ON S.ZedId = R.ZedId AND S.SectionType = R.SectionType AND S.SectionCode = R.SectionCode " +
+        "WHERE R.ZedId = @ZedId AND R.SectionType = @Level AND R.NcCount = ISNULL(@Nc, 0) AND ISNULL(S.IsAssessmentExcempted, '') <> 'Yes') AS Requirements;";
+
+    public sealed class CaseTotalsRow
+    {
+        public int Parameters { get; init; }
+        public int Requirements { get; init; }
+    }
 
     /// <summary>The NIC 2-digit sector's name (dbo.Sectors, the sector master).</summary>
     public const string SectorNameSql = "SELECT TOP (1) SectorName FROM dbo.Sectors WHERE LTRIM(RTRIM(SectorCode)) = @Code;";

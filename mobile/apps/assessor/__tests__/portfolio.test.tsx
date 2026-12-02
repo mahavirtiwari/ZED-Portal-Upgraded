@@ -257,6 +257,17 @@ describe('portfolio helpers', () => {
   it('counts, progress, search and dates', () => {
     expect(counts([unit(), unit({ stage: 'inProgress' }), unit({ stage: 'ncRound' }), unit({ stage: 'certified' })])).toEqual({ total: 4, upcoming: 1, ongoing: 1, submitted: 1 });
     expect(progressOf(loginAnswer())).toMatchObject({ total: 3, done: 0, parameters: 2 });
+    // 2026-12-02: before the allocation, the case's own totals (the server's), else the listed parameters not exempted.
+    const inputParameters = [
+      { parameterId: '1', parameterCode: 'A1', parameterName: 'One', isExcemptedFromSa: false },
+      { parameterId: '2', parameterCode: 'A2', parameterName: 'Two', isExcemptedFromSa: true },
+      { parameterId: '3', parameterCode: 'A3', parameterName: 'Three', isExcemptedFromSa: false },
+    ];
+    expect(progressOf(loginAnswer({ allottedParameters: null, inputParameters, caseParameters: 14, caseRequirements: 56 }))).toEqual({ total: 56, done: 0, parameters: 14, ratio: 0 });
+    expect(progressOf(loginAnswer({ allottedParameters: null, inputParameters }))).toEqual({ total: 0, done: 0, parameters: 2, ratio: 0 });
+    // A co-assessor allotted no parameter sees the case's totals too; with parameters allotted, their own.
+    expect(progressOf(loginAnswer({ userType: 2, allottedParameters: [], caseParameters: 14, caseRequirements: 56 }))).toMatchObject({ total: 56, parameters: 14 });
+    expect(progressOf(loginAnswer({ userType: 2, caseParameters: 14, caseRequirements: 56 }))).toMatchObject({ total: 3, parameters: 2 });
     expect(matches(unit(), 'rn test', 'All')).toBe(true);
     expect(matches(unit(), '', 'Gold')).toBe(false);
     expect(formatRange('2026-05-04', '2026-05-05')).toBe('04 – 05 May 2026');

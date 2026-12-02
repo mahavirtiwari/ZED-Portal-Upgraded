@@ -49,6 +49,12 @@ describe('Assessment Detail (AssessmentOptionsActivity)', () => {
     expect(texts(r)).toContain('Please log the attendance today to proceed');
   });
 
+  it('before the allocation the progress and the assessment type show the case totals (07 design)', async () => {
+    const app = await appWith(loginAnswer({ allottedParameters: null, inputParameters: [{ parameterId: '1', parameterCode: 'A1', parameterName: 'One', isExcemptedFromSa: false }], caseParameters: 14, caseRequirements: 56 }));
+    const r = render(app, 'AssessmentOptions');
+    expect(texts(r)).toEqual(expect.arrayContaining(['0 of 56 requirements assessed · 14 parameters', 'ZED Silver · 14 parameters · 56 requirements']));
+  });
+
   it('renders nothing once the assessment is removed from the phone (end of the assessment)', async () => {
     const app = await appWith();
     const r = render(app, 'AssessmentOptions');

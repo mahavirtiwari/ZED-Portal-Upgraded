@@ -265,6 +265,9 @@ public sealed class AssessmentDetails : ServiceResponse
     public string? certificationType { get; set; }
     public bool isSurveillance { get; set; }
     public int minimumParameters { get; set; }
+    /// <summary>2026-12-02: the case's parameters (not exempted) and their requirements, for the progress before allocation.</summary>
+    public int? caseParameters { get; set; }
+    public int? caseRequirements { get; set; }
     /// <summary>
     /// New in V4 (redesigned SA app): the unit's site tour sections in order, with their photo limits and the photos the team
     /// has uploaded. Older apps ignore it.

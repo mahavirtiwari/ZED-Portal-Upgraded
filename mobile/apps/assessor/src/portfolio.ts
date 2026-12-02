@@ -174,13 +174,19 @@ export const memberRole = (m: TeamMember) =>
 export function progressOf(d: AssessmentDetails | null | undefined) {
   let total = 0;
   let done = 0;
-  for (const p of d?.allottedParameters ?? []) {
-    if (!p) continue;
-    const reqs = p.requirements ?? [];
+  const allotted = (d?.allottedParameters ?? []).filter(Boolean);
+  for (const p of allotted) {
+    const reqs = p!.requirements ?? [];
     total += reqs.length;
-    done += p.status === COMPLETED || p.status === SUBMITTED ? reqs.length : reqs.filter(r => r && !!r.conformance).length;
+    done += p!.status === COMPLETED || p!.status === SUBMITTED ? reqs.length : reqs.filter(r => r && !!r.conformance).length;
   }
-  return { total, done, parameters: (d?.allottedParameters ?? []).filter(Boolean).length, ratio: total ? done / total : 0 };
+  // 2026-12-02: before the allocation (or with none allotted to this assessor) the case's own totals for its level and sector
+  // questionnaire: the server's counts, else the parameters listed for the allocation (not exempted).
+  if (allotted.length === 0 && d) {
+    const parameters = d.caseParameters ?? (d.inputParameters ?? []).filter(p => p && !p.isExcemptedFromSa).length;
+    return { total: d.caseRequirements ?? 0, done: 0, parameters, ratio: 0 };
+  }
+  return { total, done, parameters: allotted.length, ratio: total ? done / total : 0 };
 }
 
 /**

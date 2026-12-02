@@ -264,6 +264,9 @@ export type AssessmentDetails = BaseServiceResponse & {
   /** V4 surveillance deployment only (SA login answers it for Silver/Gold surveillance). */
   isSurveillance?: boolean;
   minimumParameters?: number;
+  /** 2026-12-02: the case's parameters (not exempted) and their requirements, for the progress before allocation. */
+  caseParameters?: number | null;
+  caseRequirements?: number | null;
   /** V4 (redesign): the unit's site tour sections, their photo limits and the team's photos uploaded (siteTour.ts). */
   siteTourSections?: SiteTourSectionInfo[] | null;
   /**

@@ -128,6 +128,29 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task The_details_carry_the_case_totals_of_its_questionnaire()
+    {
+        // 2026-12-02: the app's "Assessment progress" before allocation ("0 of 56 requirements · 14 parameters").
+        _status = 8;
+        _t.Fake.Queries[Zed.Main.MobileApi.Controllers.SAController.CaseTotalsSql] = args =>
+            FakeSql.Arg(args, "ZedId") == "ZEDMSME000001" && FakeSql.Arg(args, "Level") == "Silver" ? [new { Parameters = 14, Requirements = 56 }] : [];
+        var e = await Login(Password);
+        Assert.Equal(14, e.GetProperty("caseParameters").GetInt32());
+        Assert.Equal(56, e.GetProperty("caseRequirements").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_case_totals_read_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database (e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        var row = Assert.Single(await db.QuerySqlAsync<Zed.Main.MobileApi.Controllers.SAController.CaseTotalsRow>(
+            Zed.Main.MobileApi.Controllers.SAController.CaseTotalsSql, new { ZedId = "NOBODY", Level = "Silver" }));
+        Assert.Equal(0, row.Parameters);
+    }
+
+    [Fact]
     public async Task Before_allotment_the_lead_gets_input_parameters()
     {
         _status = 8;
