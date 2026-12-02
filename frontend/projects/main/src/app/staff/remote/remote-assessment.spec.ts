@@ -175,27 +175,6 @@ describe('RemoteAssessmentPage', () => {
   });
 
   // 2026-12-01 (the owner: "After giving conformance, still showing Not checked").
-  it('shows a desktop document not validated on its own as assessed by its checkpoint answer or the conformance', async () => {
-    const data = details();
-    data.sections = [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', IsAssessmentExcempted: 'No', OfiComments: null }];
-    data.requirements = [{ Id: 51, SectionCode: '1', RequirementCode: '1', Conformance: 'No', SaConformance: null, RemotePhotos: [] }];
-    data.evidences = [
-      { Id: 91, SectionCode: '1', RequirementCode: '1', EvidenceName: 'Policy', IsVerified: null, FileUrl: BASE + '/files/e.pdf' },
-      { Id: 92, SectionCode: '1', RequirementCode: '1', EvidenceName: 'Register', IsVerified: null, FileUrl: BASE + '/files/f.pdf' },
-    ];
-    data.checkpoints = [{
-      id: 701, requirementId: 51, optionCode: '1', text: 'Policy on display', actions: [],
-      evidences: [{ id: 91, name: 'Policy', mandatory: true, uploaded: true, verified: null }],
-      desktop: { value: 'Yes', actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null,
-    }];
-    await create(data);
-    await openTab('Parameters');
-    const chips = [...el.querySelectorAll('.zp-main .zp-ev-verified .zp-chip')];
-    expect(chips.map((c) => c.getAttribute('data-v'))).toEqual(['Yes', 'No']);
-    expect(chips[0].getAttribute('title')).toBe('Assessed by the desktop answer');
-    expect(el.querySelector('.zp-main .zp-ev-table')!.textContent).not.toContain('Not checked');
-  });
-
   it('lists the parameters with their status and shows the selected one as requirement cards', async () => {
     const data = details();
     data.sections = [
@@ -206,7 +185,7 @@ describe('RemoteAssessmentPage', () => {
     data.requirements = [
       { Id: 51, SectionCode: '1', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Desk ok', SaConformance: 'Yes', SaAssessorRemarks: 'Seen', RemotePhotos: [] },
       { Id: 52, SectionCode: '2', RequirementCode: '1', Conformance: 'No', SaConformance: null, RemotePhotos: [] },
-      { Id: 53, SectionCode: '2', RequirementCode: '2', Conformance: 'Yes', SaConformance: 'No', RemotePhotos: [] },
+      { Id: 53, SectionCode: '2', RequirementCode: '2', Conformance: 'Yes', SaConformance: 'No', SaAssessorRemarks: 'Drill not held', RemotePhotos: [] },
       { Id: 54, SectionCode: '3', RequirementCode: '1', Conformance: 'Yes', SaConformance: null, RemotePhotos: [] },
     ];
     data.evidences = [{ Id: 91, SectionCode: '1', RequirementCode: '1', EvidenceName: 'Policy', IsVerified: 'Yes', FileUrl: BASE + '/files/e.pdf' }];
@@ -217,8 +196,10 @@ describe('RemoteAssessmentPage', () => {
     expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['1 of 1 requirements', '1 of 2 requirements', 'Exempted']);
     expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 2 of 3 complete');
     const card = el.querySelector('.zp-main .zp-req')!;
-    expect(card.querySelector('.zp-ev-table a.evidence-file')!.textContent).toContain('Policy');
-    expect(card.querySelector('.zp-ev-verified .zp-chip')!.textContent!.trim()).toBe('Yes');
+    // 2026-12-02: the documents as PDF chips, no Verified column.
+    expect(card.querySelector('.zp-doc-list a.evidence-file')!.textContent).toContain('Policy');
+    expect(card.querySelector('.zp-ev-verified, .zp-ev-table')).toBeNull();
+    expect([...card.querySelectorAll('.zp-remarks [data-remark-points] li')].map((li) => li.textContent!.trim())).toEqual(['Desk ok', 'Seen']);
     expect(card.querySelector('.zp-foot .zp-conf.zp-da .zp-chip')!.textContent!.trim()).toBe('Yes');
     expect(card.querySelector('.zp-foot .zp-conf.zp-sa .validate-requirement')!.textContent!.trim()).toBe('Edit');
     expect(el.querySelector('.zp-ofi .edit-ofi')!.textContent!.trim()).toBe('Edit');
@@ -258,30 +239,43 @@ describe('RemoteAssessmentPage', () => {
     expect(el.querySelector('.modal')).toBeNull();
   });
 
-  it('answers the checkpoints of a requirement that has them, beside the desktop answers', async () => {
+  // 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform").
+  it('answers each checkpoint on its row beside the desktop answer; the site conformance and its remarks follow', async () => {
     const checkpoint = {
       id: 701, requirementId: 51, optionCode: '1', text: 'Policy on display', actions: ['Display the policy'], evidences: [],
       desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null,
     };
     await create({ ...details(), checkpoints: [checkpoint] });
     await openTab('Parameters');
-    expect(el.querySelector('.cp-chip')!.textContent!.trim()).toBe('DA: Yes');
-    (el.querySelector('.validate-requirement') as HTMLButtonElement).click();
+    const card = () => el.querySelector('.zp-main .zp-req')!;
+    expect(card().querySelector('.cp-chip')!.textContent!.trim()).toBe('DA: Yes');
+    expect(card().querySelector('.validate-requirement')).toBeNull();
+    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Pending');
+    card().querySelector<HTMLButtonElement>('[data-answer="Partial"]')!.click();
     await settle(fixture);
-    expect(el.querySelector('#choiceRemarks')).toBeNull();
-    expect(el.querySelector('zed-checkpoint-dialog')!.textContent).toContain('Site assessment');
-    el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[value=Partial]')!.click();
+    card().querySelector<HTMLInputElement>('[data-actions-box] input[type=checkbox]')!.click();
     await settle(fixture);
-    el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[type=checkbox]')!.click();
+    const req = http.expectOne(BASE + '/requirements/51/checkpoints/701');
+    expect(req.request.body).toEqual({ answer: 'Partial', actions: ['Display the policy'], remarks: null });
+    req.flush({ message: 'Data Updated', conformance: 'No' });
+    const decided = { ...details(), checkpoints: [{ ...checkpoint, site: { value: 'Partial' as const, actions: ['Display the policy'], remarks: null } }] };
+    decided.requirements = decided.requirements.map((r) => (r['Id'] === 51 ? { ...r, SaConformance: 'No', SaAssessorRemarks: null } : r));
+    await reload(decided);
+    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Does not conform');
+    expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Does not conform');
+    expect(card().querySelector('.zp-sa [data-remarks-required]')).not.toBeNull();
+    card().querySelector<HTMLButtonElement>('.zp-sa [data-edit-remarks]')!.click();
     await settle(fixture);
-    el.querySelector<HTMLInputElement>('zed-checkpoint-dialog input[value=Submit]')!.click();
+    const area = card().querySelector('.zp-sa .brm-edit textarea') as HTMLTextAreaElement;
+    area.value = '• Policy not on display';
+    area.dispatchEvent(new Event('input'));
     await settle(fixture);
-    const req = http.expectOne(BASE + '/requirements/51/checkpoints');
-    expect(req.request.body).toEqual({ answers: [{ id: 701, answer: 'Partial', actions: ['Display the policy'], remarks: null }], remarks: null });
-    req.flush({ message: 'Data Updated' });
-    await reload({ ...details(), checkpoints: [{ ...checkpoint, site: { value: 'Partial', actions: ['Display the policy'], remarks: null } }] });
-    expect(el.querySelector('zed-checkpoint-dialog')).toBeNull();
-    expect(Array.from(el.querySelectorAll('.cp-chip')).map((c) => c.textContent!.trim())).toEqual(['DA: Yes', 'SA: Partial']);
+    card().querySelector<HTMLButtonElement>('.zp-sa [data-save-remarks]')!.click();
+    await settle(fixture);
+    const remarks = http.expectOne(BASE + '/requirements/51/assessor-remarks');
+    expect(remarks.request.body).toEqual({ remarks: 'Policy not on display' });
+    remarks.flush({ message: 'Data Updated' });
+    await reload(decided);
   });
 
   it('takes only a JPEG upload and saves it under the name given', async () => {

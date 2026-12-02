@@ -329,10 +329,10 @@ public static partial class ContentCatalogue
         // staff/assessment (all builds)
         // 2026-12-02 (the user approved "Before you accept"): the line under "Validate the photos" in the Assessment overview; the
         // two notes of the Basic information tab (site photos, product photos) became this one row (the product photos key retired).
+        // The Parameters tab's documents note ("Click on the uploaded documents (PDFs) to validate") retired with the
+        // per-document validate (2026-12-02).
         Web("staff.assessment.desktop.validateNote.sitePhotos", "Desktop assessment: validate the photos (Before you accept)", StaffAssessment, All,
             "Site exterior photos and product photos, in Basic information."),
-        Web("staff.assessment.desktop.validateNote.documents", "Desktop assessment: documents note", StaffAssessment, All,
-            "<strong>Note: </strong>Click on the uploaded documents (PDFs) to validate"),
         Web("staff.assessment.desktop.fairConfirm.checkbox", "Desktop assessment: final submit check box", StaffAssessment, All, FairConfirm),
         Web("staff.desktopVerification.accept.confirm", "Desktop verification: accept confirmation", StaffAssessment, All,
             "<strong>Are you sure you want to accept Unit for Desktop Verification?</strong>"),

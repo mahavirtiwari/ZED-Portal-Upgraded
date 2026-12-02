@@ -320,7 +320,7 @@ public sealed class DesktopAssessmentTests : IDisposable
     {
         _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Zed
             ? [new { RequirementRowId = 11L, Id = 501L, OptionCode = "1", OptionName = "Has a quality policy", ActionsNeeded = "Write the policy\nDisplay it", DaAnswer = (string?)null },
-               new { RequirementRowId = 11L, Id = 502L, OptionCode = "2", OptionName = "Staff know it", ActionsNeeded = "Train the staff", DaAnswer = "Partial" }]
+               new { RequirementRowId = 11L, Id = 502L, OptionCode = "2", OptionName = "Staff know it", ActionsNeeded = "Train the staff", DaAnswer = "Partial", DaActions = "Train the staff" }]
             : [];
         _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
             [new { RequirementRowId = 11L, Id = 31L, OptionCode = "1", EvidenceName = "Policy", Mandatory = true, Uploaded = true, IsVerified = "Yes" }];
@@ -449,6 +449,78 @@ public sealed class DesktopAssessmentTests : IDisposable
         var r = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("missed assessment of one or more products", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
+    }
+
+    /// <summary>
+    /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
+    /// at a time; the requirement stays Pending until the last one, which sets the conformance with the dialog's procedure.
+    /// </summary>
+    [Fact]
+    public async Task Assessor_answers_checkpoint_by_checkpoint_and_the_last_one_sets_the_conformance()
+    {
+        Checkpoints();
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: false)] = _ => ["Policy seen"];
+        var client = await As("ASSESSOR1");
+
+        // Partial without its actions: the dialog's rule.
+        var bad = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/502", new { answer = "Partial" });
+        Assert.Contains("please tick the actions needed", await bad.ProblemTitle());
+        var notMine = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/999", new { answer = "Yes" });
+        Assert.Equal("Invalid request.", await notMine.ProblemTitle());
+
+        // Checkpoint 1 answered first; checkpoint 2 (stored Partial) makes the requirement complete only with a new answer for 1:
+        // here 2 already has an answer, so answering 1 completes it.
+        var r = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("No", body.GetProperty("conformance").GetString());
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+        Assert.Equal(["501:Yes", "502:Partial"], new[] { 0, 1 }.Select(i => FakeSql.Arg(save.Args, "Id" + i) + ":" + FakeSql.Arg(save.Args, "Answer" + i)));
+        Assert.Equal("Train the staff", FakeSql.Arg(save.Args, "Actions1"));
+        // The assessor's own remarks are kept (no summary written over them).
+        Assert.Equal(("11", "No", "Policy seen"), (FakeSql.Arg(save.Args, "cId"), FakeSql.Arg(save.Args, "cConformance"), FakeSql.Arg(save.Args, "cAssessorRemark")));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("AGENCY1")).PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync(Base + "/requirements/99/checkpoints/501", new { answer = "Yes" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_checkpoint_answered_before_the_others_is_saved_alone_and_the_requirement_stays_pending()
+    {
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 11L, Id = 501L, OptionCode = "1", OptionName = "Has a quality policy", ActionsNeeded = "Write the policy", DaAnswer = (string?)null },
+               new { RequirementRowId = 11L, Id = 502L, OptionCode = "2", OptionName = "Staff know it", ActionsNeeded = "Train the staff", DaAnswer = (string?)null }]
+            : [];
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ => [];
+        var client = await As("ASSESSOR1");
+        var r = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/502", new { answer = "No", actions = new[] { "Train the staff" } });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conformance").ValueKind);
+        var one = Assert.Single(_host.Sql.Calls, c => c.Name == CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Desktop, 0));
+        Assert.Equal(("502", "No", "Train the staff"), (FakeSql.Arg(one.Args, "Id0"), FakeSql.Arg(one.Args, "Answer0"), FakeSql.Arg(one.Args, "Actions0")));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+    }
+
+    /// <summary>2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets").</summary>
+    [Fact]
+    public async Task Assessor_remarks_are_points_and_the_final_submit_needs_them_on_every_decided_requirement()
+    {
+        var client = await As("ASSESSOR1");
+        Assert.Equal("Please enter at least one remark.", await (await client.PostAsJsonAsync(Base + "/requirements/11/assessor-remarks", new { remarks = " \n • \n" })).ProblemTitle());
+        var r = await client.PostAsJsonAsync(Base + "/requirements/11/assessor-remarks", new { remarks = "• Policy displayed\n\n- Staff aware \n" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == RequirementRemarks.UpdateSql(site: false));
+        Assert.Equal(("11", "Policy displayed\nStaff aware"), (FakeSql.Arg(update.Args, "Id"), FakeSql.Arg(update.Args, "Remarks")));
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("AGENCY1")).PostAsJsonAsync(Base + "/requirements/11/assessor-remarks", new { remarks = "x" })).StatusCode);
+
+        _host.Sql.Queries[RequirementRemarks.MissingSql(site: false)] = _ => ["1.2", "3.1"];
+        var check = await (await client.PostAsJsonAsync(Base + "/final-submit/check", new { })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal("Assessor remarks are needed for 2 requirements: 1.2, 3.1. Please add them before the final submit.", check.GetProperty("message").GetString());
+        var submit = await client.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, remarks = "Done" });
+        Assert.Equal(HttpStatusCode.BadRequest, submit.StatusCode);
+        Assert.Contains("Assessor remarks are needed", await submit.ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_FINAL_SUBMIT");
     }
 

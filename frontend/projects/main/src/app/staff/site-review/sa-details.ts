@@ -23,6 +23,7 @@ import { QoTarget } from '../quality/quality.api';
 import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
+import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
 import { NgTemplateOutlet } from '@angular/common';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
@@ -57,7 +58,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -236,6 +237,10 @@ export class SaDetailsPage {
       this.basicInfo.set(null);
       this.basicInfoFailed.set(true);
     }
+  }
+  /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
+  protected points(text: string): string[] {
+    return remarkPoints(text);
   }
   private readonly newTab = inject(NewTab);
   protected goBack(): void {

@@ -310,6 +310,14 @@ export class AssessmentApi {
   checkpoints(zedId: string, certification: string, id: unknown, body: CheckpointSaveRequest): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/requirements/${encodeURIComponent(String(id))}/checkpoints`, body);
   }
+  /** 2026-12-02: one checkpoint answered on its own row; the conformance once every checkpoint is answered (else null). */
+  checkpoint(zedId: string, certification: string, id: unknown, optionId: unknown, body: { answer: string; actions: string[]; remarks: string | null }): Observable<{ message: string; conformance: string | null }> {
+    return this.http.post<{ message: string; conformance: string | null }>(`${this.da(zedId, certification)}/requirements/${encodeURIComponent(String(id))}/checkpoints/${encodeURIComponent(String(optionId))}`, body);
+  }
+  /** 2026-12-02: the assessor's remarks on a requirement, one point per line. */
+  assessorRemarks(zedId: string, certification: string, id: unknown, remarks: string): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/requirements/${encodeURIComponent(String(id))}/assessor-remarks`, { remarks });
+  }
   validateProduct(zedId: string, certification: string, id: unknown, isVerified: string, remarks: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/products/${encodeURIComponent(String(id))}/validate`, { isVerified, remarks });
   }

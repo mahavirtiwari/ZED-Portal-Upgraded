@@ -12,6 +12,25 @@ export interface GateItem {
   go?: () => void;
 }
 
+/** A refused final submit as the page keeps it: the server's message and the items the page saw then. */
+export interface RefusedSubmit {
+  message: string;
+  items: GateItem[];
+}
+
+const gateKey = (items: GateItem[]) => items.map((i) => [i.key, i.lead, ...(i.links ?? []).map((l) => l.label), i.more ?? ''].join('|')).join('/');
+
+/**
+ * What the block shows after a refusal, as the page's data changes: the items as they are now; the server's message while
+ * they are as they were (a changed list shows the general title instead); nothing once every listed item is done. A refusal
+ * the page listed nothing for (a server-only reason) stays until the next final submit.
+ */
+export function liveGate(refused: RefusedSubmit | null, now: GateItem[]): { message: string | null; items: GateItem[] } | null {
+  if (!refused) return null;
+  if (refused.items.length && !now.length) return null;
+  return { message: gateKey(now) === gateKey(refused.items) ? refused.message : null, items: now };
+}
+
 /**
  * 2026-12-02 (the user: "I am clicking on Final submit but not getting any message"): a refused final submit said so only in
  * the banner at the top of the page, far above the button. This block stands right above the Final Submit button with the
@@ -31,11 +50,12 @@ export interface GateItem {
               @if (i.go && !i.links?.length) {
                 <button type="button" class="zc-gate-link" (click)="i.go()">{{ i.lead }}</button>
               } @else {
-                <span>{{ i.lead }}</span>&ngsp;
+                <!-- The spaces sit inside the spans: a bare space between blocks is dropped by the template compiler. -->
+                <span>{{ i.lead }} </span>
                 @for (l of i.links ?? []; track $index; let last = $last) {
-                  <button type="button" class="zc-gate-link" (click)="l.go()">{{ l.label }}</button>@if (!last) {<span>,</span>}&ngsp;
+                  <button type="button" class="zc-gate-link" (click)="l.go()">{{ l.label }}</button>@if (!last) {<span>, </span>}
                 }
-                @if (i.more) { <span>{{ i.more }}</span> }
+                @if (i.more) { <span> {{ i.more }}</span> }
               }
             </li>
           }

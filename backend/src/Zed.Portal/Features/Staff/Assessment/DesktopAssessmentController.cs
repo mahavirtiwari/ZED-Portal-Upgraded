@@ -376,6 +376,77 @@ public sealed partial class DesktopAssessmentController(
         return new MessageResponse("Data Updated");
     }
 
+    /// <summary>One checkpoint's answer from its own row on the web page (2026-12-02).</summary>
+    public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks);
+
+    /// <param name="Conformance">The requirement's conformance once every checkpoint is answered (Yes / No), else null (Pending).</param>
+    public sealed record CheckpointOneResponse(string Message, string? Conformance);
+
+    /// <summary>The assessor's remarks on a requirement, one point per line (2026-12-02).</summary>
+    public sealed record AssessorRemarksRequest(string? Remarks);
+
+    /// <summary>
+    /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
+    /// answered on its own row. The same rules as the whole-requirement save (<see cref="CheckpointAnswers.Check"/>); once every
+    /// checkpoint is answered the requirement's conformance is set by the same procedure and transaction as <see cref="Checkpoints"/>
+    /// (Yes only when every checkpoint is Yes), keeping the assessor's own remarks.
+    /// </summary>
+    [HttpPost("requirements/{id:long}/checkpoints/{optionId:long}")]
+    [StaffRoles(UserRole.DesktopAssessor)]
+    [SubRole(SubRoles.DesktopVerification)]
+    public async Task<ActionResult<CheckpointOneResponse>> Checkpoint(string zedId, string certification, long id, long optionId, CheckpointOneRequest req, CancellationToken ct)
+    {
+        var (level, record, error) = await ForAssessor(zedId, certification, ct);
+        if (error is not null) return error;
+        if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: false, ct);
+        var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, new(optionId, req.Answer, req.Actions, req.Remarks), CheckpointAnswers.Stage.Desktop, remarks);
+        if (problem is not null) return this.Problem400(problem);
+        if (decision is null)
+        {
+            await CheckpointAnswers.SaveOneAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, one!.Value.Checkpoint, one.Value.Answer, UserId, ct);
+            return new CheckpointOneResponse("Data Updated", null);
+        }
+        await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, decision, UserId, ct,
+            new("SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["Conformance"] = decision.Conformance, ["AssessorRemark"] = decision.Remarks,
+            }));
+        log.LogInformation("Desktop assessor {UserId} answered the last checkpoint of requirement {Id} of {ZedId} {Level}: {Conformance}",
+            UserId, id, zedId, level, decision.Conformance);
+        return new CheckpointOneResponse("Data Updated", decision.Conformance);
+    }
+
+    /// <summary>
+    /// 2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets"): the assessor's remarks on a requirement,
+    /// edited on its card (points, one per line); the conformance is left as the checkpoints set it.
+    /// </summary>
+    [HttpPost("requirements/{id:long}/assessor-remarks")]
+    [StaffRoles(UserRole.DesktopAssessor)]
+    [SubRole(SubRoles.DesktopVerification)]
+    public async Task<ActionResult<MessageResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
+    {
+        var (level, record, error) = await ForAssessor(zedId, certification, ct);
+        if (error is not null) return error;
+        var (value, problem) = RequirementRemarks.Normalise(req.Remarks);
+        if (value is null) return this.Problem400(problem!);
+        if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
+        await db.ExecuteSqlAsync(RequirementRemarks.UpdateSql(site: false), new { Id = id, ZedId = zedId, Certification = level, Remarks = value }, ct);
+        return new MessageResponse("Data Updated");
+    }
+
+    /// <summary>
+    /// 2026-12-02: the final submit needs the assessor's remarks on every decided requirement of the first round (the NC rounds
+    /// keep their own review), checked here as well as on the page.
+    /// </summary>
+    private async Task<FinalSubmitCheck> WithRemarks(FinalSubmitCheck check, string zedId, string level, CertificationRecord record, CancellationToken ct)
+    {
+        if (!check.Allowed || record.Nc > 0) return check;
+        var missing = await RequirementRemarks.MissingAsync(db, zedId, level, record.Nc, site: false, ct);
+        return RequirementRemarks.MissingMessage(missing) is { } message ? check with { Allowed = false, Message = message } : check;
+    }
+
     /// <summary>
     /// Yes / Partial / No for each checkpoint of a requirement (migration 0039); the requirement's conformance follows (Yes only
     /// when every checkpoint is Yes) through the same procedure as <see cref="Conformance"/>.
@@ -605,7 +676,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!record!.CanFinalSubmit(CurrentUser)) return Forbidden("This assessment cannot be submitted now.");
-        var check = await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct);
+        var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
         return check with { Checklist = asked.Select(i => new Quality.SubmissionChecklistController.AskedItem(i.Id, i.Text)).ToList() };
@@ -646,7 +717,7 @@ public sealed partial class DesktopAssessmentController(
         {
             if (await StillSubmittable(zedId, certification, record, ct) is { } submitted) return submitted;
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
-            check = await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct);
+            check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);

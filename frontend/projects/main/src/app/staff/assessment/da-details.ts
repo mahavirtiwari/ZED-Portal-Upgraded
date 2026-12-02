@@ -22,7 +22,10 @@ import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink 
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
-import { GateItem, SubmitGate } from '../case-overview/submit-gate';
+import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
+import { CheckpointAnswerRow, CheckpointAnswerSave } from './cp-answer';
+import { BulletRemarks, remarkPoints } from './bullet-remarks';
+import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from './auto-conformance';
 import { ToastService } from '../toast';
 import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
@@ -87,7 +90,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, DashIcon, DaAllotmentBanner, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -171,6 +174,10 @@ export class DaDetailsPage {
   protected readonly result = computed(() => unitResult(this.msme()));
   protected readonly stage = computed(() => desktopStage(this.msme()));
   protected readonly ncList = computed(() => ncLines(this.msme()));
+  /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
+  protected points(text: string): string[] {
+    return remarkPoints(text);
+  }
   private readonly newTab = inject(NewTab);
   protected goBack(): void {
     this.newTab.back();
@@ -515,7 +522,9 @@ export class DaDetailsPage {
 
   private readonly toast = inject(ToastService);
   /** A refused final submit: the server's message and what is incomplete, shown right above the Final Submit button. */
-  protected readonly submitGate = signal<{ message: string; items: GateItem[] } | null>(null);
+  protected readonly submitGate = signal<RefusedSubmit | null>(null);
+  /** The block as the page's data changes (it goes once everything it listed is done). */
+  protected readonly gateView = computed(() => liveGate(this.submitGate(), this.gateItems()));
   /** Parameters not complete yet (exempted ones count as complete). */
   protected readonly incompleteSections = computed(() => (this.data()?.sections ?? []).filter((s) => !parameterComplete(this.sectionProgress(s), this.exempted(s))));
 
@@ -532,6 +541,19 @@ export class DaDetailsPage {
         lead: open.length === 1 ? t('staff.daDetails.gate.parameterOne', '1 parameter is not complete:') : t('staff.daDetails.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
         links: shown.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => { this.tab.set(3); this.selectSection(s); } })),
         more: open.length > shown.length ? t('staff.daDetails.gate.more', 'and {count} more', { count: open.length - shown.length }) : undefined,
+      });
+    }
+    const noRemarks = (d.requirements ?? []).filter((r) => num(r, 'NcCount') === 0 && this.remarksRequired(r));
+    if (noRemarks.length) {
+      const shown = noRemarks.slice(0, 5);
+      items.push({
+        key: 'remarks',
+        lead: noRemarks.length === 1 ? t('staff.daDetails.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.daDetails.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
+        links: shown.map((r) => ({
+          label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`,
+          go: () => { const s = d.sections.find((x) => text(x, 'SectionCode') === text(r, 'SectionCode')); this.tab.set(3); if (s) this.selectSection(s); },
+        })),
+        more: noRemarks.length > shown.length ? t('staff.daDetails.gate.more', 'and {count} more', { count: noRemarks.length - shown.length }) : undefined,
       });
     }
     const se = this.siteExterior();
@@ -612,7 +634,7 @@ export class DaDetailsPage {
    * (or one is answered Partial); "Pending" when nothing is answered yet.
    */
   protected requirementStatus(r: Row): ParameterStatus {
-    return requirementStatus(text(r, 'Conformance'), checkpointsOf(this.data()?.checkpoints, r['Id']).some((c) => c.desktop?.value));
+    return requirementStatus(this.decided(r), checkpointsOf(this.data()?.checkpoints, r['Id']).some((c) => c.desktop?.value));
   }
 
   /** Status of a parameter from its requirements: all Yes, any No, some answered (Partial) or nothing answered (Pending). */
@@ -626,7 +648,54 @@ export class DaDetailsPage {
 
   /** Requirements of a parameter with a conformance given (done) out of all its requirements. */
   protected sectionProgress(s: Row): ParameterProgress {
-    return parameterProgress(this.requirementsOf(s, this.data()?.requirements).map((r) => r['Conformance']));
+    return parameterProgress(this.requirementsOf(s, this.data()?.requirements).map((r) => this.decided(r) || null));
+  }
+
+  // ------------------------------------------------------------------ 2026-12-02: checkpoint-wise answers, remarks required
+
+  /** While the desktop assessment is open (first round), a decided requirement needs the assessor's remarks to be complete. */
+  protected readonly remarksRule = computed(() => this.currentRound() === 0 && this.status() <= 3 && !this.previewMode());
+  protected remarksRequired(r: Row): boolean {
+    return this.remarksRule() && !!text(r, 'Conformance') && !remarkPoints(text(r, 'AssessorRemarks')).length;
+  }
+  /** The conformance that counts for completeness (none while the required remarks are missing). */
+  private decided(r: Row): string {
+    const c = text(r, 'Conformance');
+    return c && !this.remarksRequired(r) ? c : '';
+  }
+  /** The requirement's automatic conformance from its checkpoint answers (the server's rule). */
+  protected autoOf(r: Row): AutoConformance {
+    return autoConformance(checkpointsOf(this.data()?.checkpoints, r['Id']).map((c) => c.desktop?.value));
+  }
+  protected autoText(s: AutoStatus): string {
+    return autoLabel(s);
+  }
+  protected autoCount(c: AutoConformance): string {
+    return autoCountLine(c);
+  }
+  /** The assessor may answer this requirement's checkpoints (the old Validate rule: its documents opened, or already answered). */
+  protected canAnswer(r: Row): boolean {
+    return this.canChange(0) && (this.f(r, 'OpenedFlag') || !!text(r, 'Conformance') || this.autoOf(r).open < checkpointsOf(this.data()?.checkpoints, r['Id']).length);
+  }
+  protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
+    const d = this.data();
+    if (d) void this.inline(this.api.checkpoint(d.zedId, d.certification, r['Id'], cp.id, a));
+  }
+  protected saveRequirementRemarks(r: Row, remarks: string): void {
+    const d = this.data();
+    if (d) void this.inline(this.api.assessorRemarks(d.zedId, d.certification, r['Id'], remarks));
+  }
+  /** A save from a row of the page: no pop-up; a refusal shows as a toast (the notice), then the page reloads. */
+  private async inline(call: Observable<unknown>): Promise<void> {
+    this.busy.set(true);
+    try {
+      await firstValueFrom(call);
+      await this.reload();
+    } catch (err) {
+      this.notice.set({ ok: false, text: apiErrorMessage(err) });
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   /** Chip of a parameter in the list: "Exempt" for an exempted parameter, else its status. */

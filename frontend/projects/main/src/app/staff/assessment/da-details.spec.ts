@@ -142,7 +142,8 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.modal')).toBeNull();
   });
 
-  it('answers a requirement checkpoint by checkpoint when it has checkpoints', async () => {
+  // 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform").
+  it('answers each checkpoint on its row; Partial / No ask the actions; the conformance follows automatically', async () => {
     const checkpoints = [
       { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: ['Write the policy', 'Display it'],
         evidences: [{ id: 31, name: 'Policy', mandatory: true, uploaded: true, verified: 'Yes' }],
@@ -150,45 +151,88 @@ describe('DaDetailsPage', () => {
       { id: 502, requirementId: 11, optionCode: '2', text: 'Staff know the policy', actions: ['Train the staff'], evidences: [],
         desktop: { value: 'Partial' as const, actions: ['Train the staff'], remarks: null }, site: null, baseline: null, review1: null, review2: null },
     ];
-    await open(details({ checkpoints }));
+    await open(details({ checkpoints, options: [...details().options, { SectionCode: '1', RequirementCode: '2', OptionCode: '2', OptionName: 'Staff know the policy' }] }));
     tab('Parameters');
     await settle();
-    el.querySelector<HTMLInputElement>('[data-requirement="11"] .zp-conf input[type=button]')!.click();
-    await settle();
-    // The checkpoint pop-up, not the old Yes / No one.
-    expect(el.querySelector('#daConfRemarks')).toBeNull();
-    expect(el.querySelectorAll('zed-checkpoint-dialog section.cp').length).toBe(2);
+    const card = () => el.querySelector('[data-requirement="11"]')!;
+    expect(card().querySelector('.zp-cp-label')!.textContent!.trim()).toBe('Checkpoints · answer each one');
+    // No requirement-level Validate any more: the conformance is automatic, Pending while a checkpoint is not answered.
+    expect(card().querySelector('.zp-conf input[type=button]')).toBeNull();
+    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Pending');
+    expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Pending');
+    expect(card().querySelector('.zp-auto-count')!.textContent!.trim()).toBe('1 Partial · 1 not answered');
+    const row1 = () => card().querySelector('[data-checkpoint="501"]')!;
+    expect(row1().querySelector('[data-not-answered]')).not.toBeNull();
+    expect([...row1().querySelectorAll('.cpa-opt')].map((b) => b.textContent!.trim())).toEqual(['Yes', 'Partial', 'No']);
 
-    el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[value=No]')!.click();
+    // No: the Admin's actions open under the checkpoint; nothing is saved until one is ticked.
+    row1().querySelector<HTMLButtonElement>('[data-answer="No"]')!.click();
     await settle();
-    button('Submit')!.click();
+    expect(row1().querySelector('[data-answer="No"]')!.classList).toContain('on');
+    expect(row1().querySelector('[data-actions-box] .cpa-box-title')!.textContent!.trim()).toBe('Actions needed · tick at least one');
+    http.expectNone((r) => r.url.includes('/checkpoints/501'));
+    row1().querySelector<HTMLInputElement>('[data-actions-box] input[type=checkbox]')!.click();
     await settle();
-    expect(el.querySelector('zed-checkpoint-dialog .alert-danger')!.textContent).toContain('Checkpoint 1: please tick the actions needed.');
-    http.expectNone(BASE + '/requirements/11/checkpoints');
+    const req = http.expectOne(BASE + '/requirements/11/checkpoints/501');
+    expect(req.request.body).toEqual({ answer: 'No', actions: ['Write the policy'], remarks: null });
+    req.flush({ message: 'Data Updated', conformance: 'No' });
+    await settle();
+    http.expectOne(BASE).flush(details({
+      options: [...details().options, { SectionCode: '1', RequirementCode: '2', OptionCode: '2', OptionName: 'Staff know the policy' }],
+      requirements: [{ ...details().requirements[0], Conformance: 'No' }],
+      checkpoints: [{ ...checkpoints[0], desktop: { value: 'No', actions: ['Write the policy'], remarks: null } }, checkpoints[1]],
+    }));
+    await settle();
+    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Does not conform');
+    expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Does not conform');
+    expect(card().querySelector('.zp-auto-count')!.textContent!.trim()).toBe('1 Partial · 1 No');
+    // Decided, so the assessor's remarks are now required.
+    expect(card().querySelector('[data-remarks-required]')!.textContent!.trim()).toBe('Remarks required');
 
-    el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[type=checkbox]')!.click();
+    // Yes is saved at once.
+    card().querySelector<HTMLButtonElement>('[data-checkpoint="502"] [data-answer="Yes"]')!.click();
     await settle();
-    expect(el.querySelector('.cp-result')!.textContent).toContain('Not conforming');
-    button('Submit')!.click();
+    const yes = http.expectOne(BASE + '/requirements/11/checkpoints/502');
+    expect(yes.request.body).toEqual({ answer: 'Yes', actions: [], remarks: null });
+    yes.flush({ message: 'Data Updated', conformance: 'No' });
     await settle();
-    const req = http.expectOne(BASE + '/requirements/11/checkpoints');
-    expect(req.request.body).toEqual({
-      answers: [
-        { id: 501, answer: 'No', actions: ['Write the policy'], remarks: null },
-        { id: 502, answer: 'Partial', actions: ['Train the staff'], remarks: null },
-      ],
-      remarks: null,
-    });
-    req.flush({ message: 'Data Updated' });
+    http.expectOne(BASE).flush(details());
     await settle();
-    http.expectOne(BASE).flush(details({ checkpoints: [{ ...checkpoints[0], desktop: { value: 'No', actions: ['Write the policy'], remarks: null } }, checkpoints[1]] }));
-    await settle();
-    expect(el.querySelector('zed-checkpoint-dialog')).toBeNull();
-    // The page lists option 1 only: its answer is shown beside it.
-    expect(Array.from(el.querySelectorAll('.cp-chip')).map((c) => c.textContent!.trim())).toEqual(['No']);
   });
 
-  it('shows a checkpoint with its own evidences under it and its Validate button beside the answer', async () => {
+  it('refuses an answer the server refuses with a toast, and conforms when every checkpoint is Yes', async () => {
+    const checkpoints = [
+      { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: [], evidences: [],
+        desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null },
+      { id: 502, requirementId: 11, optionCode: '2', text: 'Staff know it', actions: [], evidences: [],
+        desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null },
+    ];
+    await open(details({ checkpoints, options: [...details().options, { SectionCode: '1', RequirementCode: '2', OptionCode: '2', OptionName: 'Staff know the policy' }], requirements: [{ ...details().requirements[0], Conformance: 'Yes', AssessorRemarks: 'Policy displayed\nStaff aware' }] }));
+    tab('Parameters');
+    await settle();
+    const card = el.querySelector('[data-requirement="11"]')!;
+    expect(card.querySelector('[data-auto]')!.textContent!.trim()).toBe('Conforms');
+    expect(card.querySelector('.zp-auto-count')!.textContent!.trim()).toBe('2 Yes');
+    expect([...card.querySelectorAll('[data-remark-points] li')].map((li) => li.textContent!.trim())).toEqual(['Policy displayed', 'Staff aware']);
+    expect(card.querySelector('[data-remarks-required]')).toBeNull();
+    // No without Admin actions asks what is needed (a remark), then saves it.
+    card.querySelector<HTMLButtonElement>('[data-checkpoint="502"] [data-answer="No"]')!.click();
+    await settle();
+    const box = card.querySelector('[data-checkpoint="502"] [data-remark-box] textarea') as HTMLTextAreaElement;
+    box.value = 'Train the staff';
+    box.dispatchEvent(new Event('input'));
+    await settle();
+    card.querySelector<HTMLButtonElement>('[data-checkpoint="502"] [data-save-remark]')!.click();
+    await settle();
+    const req = http.expectOne(BASE + '/requirements/11/checkpoints/502');
+    expect(req.request.body).toEqual({ answer: 'No', actions: [], remarks: 'Train the staff' });
+    req.flush({ title: 'Checkpoint 2: Yes needs every mandatory evidence.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(TestBed.inject(ToastService).toasts().at(-1)!.title).toContain('Checkpoint 2');
+  });
+
+  // 2026-12-02 (the user: "conformance section is already there. This is not needed."): documents as PDF chips, no table.
+  it('lists a checkpoint\'s documents under it as PDF chips, with no Verified / Source / Screenshots columns or document Validate', async () => {
     const checkpoints = [
       { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: [],
         evidences: [{ id: 31, name: 'Policy', mandatory: true, uploaded: true, verified: null }],
@@ -198,59 +242,12 @@ describe('DaDetailsPage', () => {
     tab('Parameters');
     await settle();
     const cp = el.querySelector('[data-requirement="11"] .zp-cp-item')!;
-    // The evidence is listed under its checkpoint, without its own button; the button sits beside the answer.
-    expect(cp.querySelector('.zp-cp-ev a[href$="Evidences/5551.pdf"]')).not.toBeNull();
-    expect(cp.querySelector('.zp-ev-act')).toBeNull();
-    expect(cp.querySelector('.zp-cp-answer .cp-chip')!.textContent!.trim()).toBe('Yes');
-    expect(cp.querySelector<HTMLInputElement>('.zp-cp-answer input[type=button]')!.value).toBe('Validate');
+    expect(cp.querySelector('.zp-cp-docs .zp-doc a[href$="Evidences/5551.pdf"] .pdf-tag')!.textContent).toBe('PDF');
+    expect(cp.querySelector('[data-answer="Yes"]')!.classList).toContain('on');
+    expect(el.querySelector('.zp-ev-table, .zp-ev-verified, .zp-ev-source, .zp-ev-shots, .zp-ev-act')).toBeNull();
+    expect(button('Validate')).toBeUndefined();
     // No evidence is left for the whole requirement.
-    expect(el.querySelector('[data-requirement="11"] .zp-evidences .zp-ev-row')).toBeNull();
-  });
-
-  it('uploads evidence screenshots as a form', async () => {
-    await open(details());
-    tab('Parameters');
-    await settle();
-    Array.from(el.querySelectorAll<HTMLInputElement>('.zp-ev-row input[type=button]')).find((b) => b.value === 'Validate')!.click();
-    await settle();
-    el.querySelector<HTMLInputElement>('input[name=evVerified][value=Yes]')!.click();
-    await settle();
-    const source = el.querySelector<HTMLInputElement>('#daEvSource')!;
-    source.value = 'GST portal';
-    source.dispatchEvent(new Event('input'));
-
-    const input = el.querySelector<HTMLInputElement>('#daEvFiles')!;
-    const file = new File(['%PDF-1.4'], 'proof.pdf', { type: 'application/pdf' });
-    Object.defineProperty(input, 'files', { value: [file] });
-    input.dispatchEvent(new Event('change'));
-    await settle();
-    el.querySelector<HTMLInputElement>('.modal input[type=submit]')!.click();
-    await settle();
-
-    const req = http.expectOne(BASE + '/evidences/31/validate');
-    const body = req.request.body as FormData;
-    expect(body.get('IsVerified')).toBe('Yes');
-    expect(body.get('SourceOfValidation')).toBe('GST portal');
-    expect((body.get('Files') as File).name).toBe('proof.pdf');
-    req.flush({ message: 'Data Updated' });
-    await settle();
-    http.expectOne(BASE).flush(details());
-    await settle();
-  });
-
-  it('refuses files that are not PDF or images in the browser too', async () => {
-    await open(details());
-    tab('Parameters');
-    await settle();
-    Array.from(el.querySelectorAll<HTMLInputElement>('.zp-ev-row input[type=button]')).find((b) => b.value === 'Validate')!.click();
-    await settle();
-    el.querySelector<HTMLInputElement>('input[name=evVerified][value=Yes]')!.click();
-    await settle();
-    const input = el.querySelector<HTMLInputElement>('#daEvFiles')!;
-    Object.defineProperty(input, 'files', { value: [new File(['MZ'], 'tool.exe', { type: 'application/x-msdownload' })] });
-    input.dispatchEvent(new Event('change'));
-    await settle();
-    expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Please upload valid document');
+    expect(el.querySelector('[data-requirement="11"] .zp-req-body > .zp-doc-list')).toBeNull();
   });
 
   it('shows no assessor controls to other roles', async () => {
@@ -584,20 +581,10 @@ describe('DaDetailsPage', () => {
     const fresh = el.querySelector<HTMLAnchorElement>('a[href$="/6662.pdf"]')!;
     expect(fresh.querySelector('.pdf-chip')!.classList).not.toContain('opened');
     expect(fresh.textContent).toContain('View PDF');
-    // The evidences table: document | verified | source | screenshots | action.
-    const [policyRow, freshRow] = Array.from(el.querySelectorAll<HTMLTableRowElement>('.zp-ev-table tbody tr.zp-ev-row'));
-    expect(Array.from(el.querySelectorAll('.zp-ev-table thead th')).map((th) => th.textContent!.trim()).slice(0, 4)).toEqual(['Document', 'Verified', 'Source', 'Screenshots']);
-    expect(freshRow.querySelector('.zp-ev-verified')!.textContent!.trim()).toBe('Not checked');
-    expect(freshRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('—');
-    expect(freshRow.querySelector('.zp-ev-shots')!.textContent!.trim()).toBe('—');
-    expect(policyRow.querySelector<HTMLInputElement>('.zp-ev-act input[type=button]')!.value).toBe('Validate');
-    expect(freshRow.querySelector('.zp-ev-act input')).toBeNull();
-    const gstRow = el.querySelectorAll<HTMLTableRowElement>('.zp-ev-table tbody tr.zp-ev-row')[2];
-    expect(gstRow.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('No');
-    expect(gstRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('GST portal');
-    expect(gstRow.querySelector('.zp-ev-doc .zp-ev-remarks')!.textContent).toContain('Expired');
-    expect(Array.from(gstRow.querySelectorAll('.zp-ev-shots a')).map((x) => x.textContent!.replace('PDF', '').trim())).toEqual(['1', '2']);
-    expect(gstRow.querySelector<HTMLInputElement>('.zp-ev-act input')!.value).toBe('Edit');
+    // 2026-12-02: a list of chips, the assessor's remark under a chip; the stored verification is not shown (data kept).
+    expect(el.querySelectorAll('.zp-doc-list .zp-doc').length).toBe(3);
+    expect(el.querySelector('[data-evidence="33"] .zp-ev-remarks')!.textContent).toContain('Expired');
+    expect(el.textContent).not.toContain('GST portal');
     expect(el.querySelector('img[src*="pdf-icon"]')).toBeNull();
 
     // Opening an evidence still records it (the old SaveTimestamp) and reloads.
@@ -612,45 +599,6 @@ describe('DaDetailsPage', () => {
     await settle();
   });
 
-  // 2026-12-01 (the owner: "After giving conformance, still showing Not checked"): a document not validated on its own is
-  // assessed by its checkpoint's answer, or by the requirement's conformance.
-  it('shows a document not validated on its own as assessed by its checkpoint answer or the conformance', async () => {
-    const checkpoints = [
-      { id: 501, requirementId: 11, optionCode: '1', text: 'Has a quality policy', actions: [],
-        evidences: [{ id: 31, name: 'Policy', mandatory: true, uploaded: true, verified: null }],
-        desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null },
-    ];
-    await open(details({
-      requirements: [{ ...details().requirements[0], Conformance: 'No' }],
-      evidences: [
-        { ...details().evidences[0], ValidationRequired: false },
-        { Id: 34, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Register', ValidationRequired: false, Opened: true, FileUrl: BASE + '/files/x/8.pdf', Screenshots: [] },
-      ],
-      checkpoints,
-    }));
-    tab('Parameters');
-    await settle();
-    const cpRow = el.querySelector<HTMLTableRowElement>('.zp-cp-ev .zp-ev-row')!;
-    expect(cpRow.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('Yes');
-    expect(cpRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('Checkpoint answer');
-    const looseRow = el.querySelector<HTMLTableRowElement>('.zp-evidences .zp-ev-row')!;
-    expect(looseRow.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('No');
-    expect(looseRow.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('Requirement conformance');
-    expect(el.textContent).not.toContain('Not checked');
-  });
-
-  it('keeps a document\'s own validation over the conformance', async () => {
-    await open(details({
-      requirements: [{ ...details().requirements[0], Conformance: 'Yes' }],
-      evidences: [{ ...details().evidences[0], IsVerified: 'No', SourceOfValidation: null, AssessorRemarks: 'Expired' }],
-    }));
-    tab('Parameters');
-    await settle();
-    const row = el.querySelector<HTMLTableRowElement>('.zp-ev-row')!;
-    expect(row.querySelector('.zp-ev-verified .zp-chip')!.getAttribute('data-v')).toBe('No');
-    expect(row.querySelector('.zp-ev-source')!.textContent!.trim()).toBe('—');
-  });
-
   it('lists the parameters with their status and shows the selected one', async () => {
     await open(details({
       sections: [
@@ -661,11 +609,11 @@ describe('DaDetailsPage', () => {
       ],
       requirements: [
         { Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: true },
-        { Id: 12, SectionCode: '2', RequirementCode: '1', Conformance: 'Yes' },
-        { Id: 13, SectionCode: '2', RequirementCode: '2', Conformance: 'Yes' },
-        { Id: 14, SectionCode: '3', RequirementCode: '1', Conformance: 'Yes' },
-        { Id: 15, SectionCode: '3', RequirementCode: '2', Conformance: 'No' },
-        { Id: 16, SectionCode: '4', RequirementCode: '1', Conformance: 'Yes' },
+        { Id: 12, SectionCode: '2', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Seen' },
+        { Id: 13, SectionCode: '2', RequirementCode: '2', Conformance: 'Yes', AssessorRemarks: 'Seen' },
+        { Id: 14, SectionCode: '3', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Extinguishers placed\nServiced in May' },
+        { Id: 15, SectionCode: '3', RequirementCode: '2', Conformance: 'No', AssessorRemarks: 'No drill held' },
+        { Id: 16, SectionCode: '4', RequirementCode: '1', Conformance: 'Yes', AssessorRemarks: 'Seen' },
         { Id: 17, SectionCode: '4', RequirementCode: '2', Conformance: null },
       ],
       options: [
@@ -702,7 +650,34 @@ describe('DaDetailsPage', () => {
     // Each card: status chip in the title row, conformance and assessor remarks in its footer.
     expect(Array.from(main.querySelectorAll('.zp-req .zp-req-title .zp-req-status')).map((c) => c.textContent!.trim())).toEqual(['Yes', 'No']);
     expect(Array.from(main.querySelectorAll('.zp-req .zp-foot .zp-conf .zp-chip')).map((c) => c.textContent!.trim())).toEqual(['Yes', 'No']);
-    expect(Array.from(main.querySelectorAll('.zp-req .zp-foot .zp-remarks .zp-row')).map((c) => c.textContent!.trim())).toEqual(['—', '—']);
+    expect(Array.from(main.querySelectorAll('.zp-req .zp-foot .zp-remarks [data-remark-points]')).map((c) => [...c.querySelectorAll('li')].map((li) => li.textContent!.trim()))).toEqual([['Extinguishers placed', 'Serviced in May'], ['No drill held']]);
+  });
+
+  // 2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets").
+  it('counts a decided requirement without remarks as not complete and edits the remarks as points', async () => {
+    await open(details({ requirements: [{ ...details().requirements[0], Conformance: 'Yes', AssessorRemarks: null }] }));
+    tab('Parameters');
+    await settle();
+    expect(el.querySelector('.zp-nav .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters 0 of 1 complete');
+    const card = el.querySelector('[data-requirement="11"]')!;
+    expect(card.querySelector('[data-remarks-required]')!.textContent!.trim()).toBe('Remarks required');
+    card.querySelector<HTMLButtonElement>('[data-edit-remarks]')!.click();
+    await settle();
+    const area = card.querySelector('.brm-edit textarea') as HTMLTextAreaElement;
+    expect(area.value).toBe('• ');
+    area.value = '• Policy signed\nDisplayed at the gate\n\n';
+    area.dispatchEvent(new Event('input'));
+    await settle();
+    expect(area.value).toBe('• Policy signed\n• Displayed at the gate\n• \n• ');
+    card.querySelector<HTMLButtonElement>('[data-save-remarks]')!.click();
+    await settle();
+    const req = http.expectOne(BASE + '/requirements/11/assessor-remarks');
+    expect(req.request.body).toEqual({ remarks: 'Policy signed\nDisplayed at the gate' });
+    req.flush({ message: 'Data Updated' });
+    await settle();
+    http.expectOne(BASE).flush(details({ requirements: [{ ...details().requirements[0], Conformance: 'Yes', AssessorRemarks: 'Policy signed\nDisplayed at the gate' }] }));
+    await settle();
+    expect(el.querySelector('.zp-nav .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters 1 of 1 complete');
   });
 
   it('shows an NC round as its parameter list and requirement cards', async () => {
@@ -814,9 +789,9 @@ describe('DaDetailsPage', () => {
     await settle();
     expect(el.querySelector('.zp-nav-item .zp-chip')!.textContent!.trim()).toBe('Partial');
     const row = el.querySelector('.zp-checkpoints .zp-cp')!;
-    expect(row.querySelector('.zp-cp-answer .cp-chip')!.textContent!.trim()).toBe('Partial');
-    expect(row.textContent).toContain('Write the policy');
-    expect(row.textContent).toContain('Draft only');
+    expect(row.querySelector('[data-answer="Partial"]')!.classList).toContain('on');
+    // No Admin actions for this checkpoint: its remark is shown under it.
+    expect((row.querySelector('[data-remark-box] textarea') as HTMLTextAreaElement).value).toBe('Draft only');
   });
 
   it('explains a record that is not visible to the user', async () => {

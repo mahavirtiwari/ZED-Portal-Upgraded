@@ -1,0 +1,70 @@
+using Zed.Core.Data;
+
+namespace Zed.Core.Assessment;
+
+/// <summary>
+/// 2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets"): the assessor's remarks on a requirement
+/// (MsmeRequirements.AssessorRemarks for the desktop stage, SaAssessorRemarks for the site stage) are points, one per line, at
+/// least one; a requirement whose conformance is decided is not complete without them, so the final submit refuses it.
+/// Old remarks written as one paragraph are one point.
+/// </summary>
+public static class RequirementRemarks
+{
+    /// <summary>The longest point; the whole is at most <see cref="CheckpointAnswers.MaxRequirementRemarks"/> (the column holds 5000).</summary>
+    public const int MaxPoint = 500;
+
+    /// <summary>The points of the remarks: each line trimmed (a typed "•" or "-" in front dropped), empty lines left out.</summary>
+    public static IReadOnlyList<string> Points(string? raw) =>
+        (raw ?? "").Replace("\r\n", "\n").Replace('\r', '\n').Split('\n')
+            .Select(l => l.Trim().TrimStart('•', '-', '*').Trim())
+            .Where(l => l.Length > 0).ToList();
+
+    /// <summary>The remarks as stored (points joined by new lines), or the problem.</summary>
+    public static (string? Value, string? Problem) Normalise(string? raw)
+    {
+        var points = Points(raw);
+        if (points.Count == 0) return (null, "Please enter at least one remark.");
+        if (points.FirstOrDefault(p => p.Length > MaxPoint) is { } longPoint)
+            return (null, $"A remark can be up to {MaxPoint} characters (\"{longPoint[..Math.Min(40, longPoint.Length)]}…\").");
+        if (points.Any(p => p.Any(ch => char.IsControl(ch)))) return (null, "The remarks contain invalid characters.");
+        var value = string.Join("\n", points);
+        return value.Length > CheckpointAnswers.MaxRequirementRemarks
+            ? (null, $"The remarks can be up to {CheckpointAnswers.MaxRequirementRemarks} characters.")
+            : (value, null);
+    }
+
+    private static string Column(bool site) => site ? "SaAssessorRemarks" : "AssessorRemarks";
+    private static string ConformanceColumn(bool site) => site ? "SaConformance" : "Conformance";
+
+    /// <summary>The requirement row's remarks of the stage.</summary>
+    public static string ReadSql(bool site) =>
+        $"SELECT {Column(site)} FROM dbo.MsmeRequirements WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification;";
+
+    /// <summary>Only the remarks (the conformance is the checkpoints').</summary>
+    public static string UpdateSql(bool site) =>
+        $"UPDATE dbo.MsmeRequirements SET {Column(site)} = @Remarks WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification;";
+
+    /// <summary>"1.2" of the round's requirements whose conformance is decided but which have no remarks.</summary>
+    public static string MissingSql(bool site) => $"""
+        SELECT LTRIM(RTRIM(SectionCode)) + '.' + LTRIM(RTRIM(RequirementCode)) AS Code
+        FROM dbo.MsmeRequirements
+        WHERE ZedId = @ZedId AND SectionType = @Certification AND ISNULL(NcCount, 0) = @NcCount
+          AND NULLIF(LTRIM(RTRIM({ConformanceColumn(site)})), '') IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(ISNULL({Column(site)}, ''))), '') IS NULL
+        ORDER BY TRY_CAST(SectionCode AS int), TRY_CAST(RequirementCode AS int), SectionCode, RequirementCode;
+        """;
+
+    public static async Task<string?> ReadAsync(ISqlExecutor db, long id, string zedId, string level, bool site, CancellationToken ct) =>
+        (await db.QuerySqlAsync<string?>(ReadSql(site), new { Id = id, ZedId = zedId, Certification = level }, ct)).FirstOrDefault();
+
+    public static async Task<IReadOnlyList<string>> MissingAsync(ISqlExecutor db, string zedId, string level, int ncCount, bool site, CancellationToken ct) =>
+        (await db.QuerySqlAsync<string>(MissingSql(site), new { ZedId = zedId, Certification = level, NcCount = ncCount }, ct)).ToList();
+
+    /// <summary>The final submit's refusal: "Assessor remarks are needed for 3 requirements: 1.1, 2.3, 4.1."</summary>
+    public static string? MissingMessage(IReadOnlyList<string> codes) => codes.Count switch
+    {
+        0 => null,
+        1 => $"Assessor remarks are needed for requirement {codes[0]}. Please add them before the final submit.",
+        _ => $"Assessor remarks are needed for {codes.Count} requirements: {string.Join(", ", codes.Take(10))}{(codes.Count > 10 ? ", …" : "")}. Please add them before the final submit.",
+    };
+}

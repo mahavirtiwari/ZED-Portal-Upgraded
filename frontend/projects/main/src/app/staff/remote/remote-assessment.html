@@ -523,24 +523,40 @@
                         <span class="zp-code">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.remote.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" />
-                        <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                        @if (siteCheckpoints(r).length) {
+                          @let hc = autoOf(r);
+                          <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>
+                        } @else {
+                          <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                        }
                       </div>
 
+                      <!-- 2026-12-02 (the user: "keep it check point wise"): the lead assessor answers each checkpoint on its row; the
+                           site conformance is automatic and the site remarks are required, as points; documents as PDF chips. -->
                       <div class="zp-req-body">
+                        @if (optionsOf(r).length) {
+                          <div class="zp-cp-label">{{ canAssess() && siteCheckpoints(r).length ? ('Checkpoints · answer each one' | t: 'staff.remote.params.answerEach.label') : ('Checkpoints' | t: 'staff.remote.params.checkpoints.heading') }}</div>
+                        }
                         <div class="zp-block zp-checkpoints">
-                          <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.remote.params.checkpoints.heading' }}</div>
                           @for (o of optionsOf(r); track $index) {
                             @let a = answersOf(r, o);
-                            <div class="zp-cp">
-                              <div class="zp-cp-text">
-                                {{ t(o, 'OptionName') }}
-                                @if (subOptionsOf(o).length) {
-                                  <ul>@for (so of subOptionsOf(o); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
+                            @let cp = siteCheckpointOf(r, o);
+                            <div class="zp-cp zp-cp-item" [attr.data-checkpoint]="cp?.id">
+                              <div class="zp-cp-line">
+                                <span class="zp-cp-no">{{ $index + 1 }}</span>
+                                <div class="zp-cp-text">
+                                  {{ t(o, 'OptionName') }}
+                                  @if (subOptionsOf(o).length) {
+                                    <ul>@for (so of subOptionsOf(o); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
+                                  }
+                                  @if (a.desktop) { <div class="zp-cp-docs"><span class="cp-chip" [attr.data-v]="a.desktop" [title]="'Desktop assessment' | t: 'staff.remote.checkpoint.desktop.tooltip'">{{ 'DA: {value}' | t: 'staff.remote.checkpoint.desktop.label' : { value: a.desktop } }}</span></div> }
+                                </div>
+                                @if (cp) {
+                                  <zed-cp-answer [value]="cp.site?.value ?? null" [actions]="cp.actions" [stored]="cp.site?.actions ?? []" [remarks]="cp.site?.remarks ?? null"
+                                    [editable]="canAssess()" [busy]="busy()" (save)="answerCheckpoint(r, cp, $event)" />
+                                } @else if (a.site) {
+                                  <span class="cp-chip" [attr.data-v]="a.site">{{ 'SA: {value}' | t: 'staff.remote.checkpoint.site.label' : { value: a.site } }}</span>
                                 }
-                              </div>
-                              <div class="zp-cp-answer">
-                                @if (a.desktop) { <span class="cp-chip" [attr.data-v]="a.desktop" [title]="'Desktop assessment' | t: 'staff.remote.checkpoint.desktop.tooltip'">{{ 'DA: {value}' | t: 'staff.remote.checkpoint.desktop.label' : { value: a.desktop } }}</span> }
-                                @if (a.site) { <span class="cp-chip" [attr.data-v]="a.site" [title]="'Site assessment' | t: 'staff.remote.checkpoint.site.tooltip'">{{ 'SA: {value}' | t: 'staff.remote.checkpoint.site.label' : { value: a.site } }}</span> }
                               </div>
                             </div>
                           } @empty {
@@ -551,29 +567,19 @@
                         <div class="zp-block zp-evidences">
                           <div class="zp-block-head">{{ 'Evidences (desktop assessment)' | t: 'staff.remote.params.evidences.heading' }}</div>
                           @if (evidencesOf(r).length) {
-                            <table class="zp-ev-table">
-                              <thead><tr><th>{{ 'Document' | t: 'staff.remote.params.evidences.column.document' }}</th><th>{{ 'Verified' | t: 'staff.remote.params.evidences.column.verified' }}</th></tr></thead>
-                              <tbody>
-                                @for (e of evidencesOf(r); track t(e, 'Id')) {
-                                  <tr class="zp-ev-row">
-                                    <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'staff.remote.params.evidences.column.document'">
-                                      @if (t(e, 'FileUrl')) {
-                                        <a class="pdf-link evidence-file" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener" (click)="markOpened('Evidence', e)"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.remote.viewPdfLink') }}</span></a>
-                                      } @else {
-                                        {{ t(e, 'EvidenceName') }}
-                                      }
-                                      @if (t(e, 'AssessorRemarks')) { <div class="zp-ev-remarks">{{ 'Remarks: {value}' | t: 'staff.remote.params.evidences.remarks.label' : { value: t(e, 'AssessorRemarks') } }}</div> }
-                                    </td>
-                                    <td class="zp-ev-verified" [attr.data-label]="'Verified' | t: 'staff.remote.params.evidences.column.verified'">
-                                      @let assessed = evidenceAssessed(r, e);
-                                      @if (t(e, 'IsVerified')) { <span class="zp-chip" [attr.data-v]="t(e, 'IsVerified')">{{ t(e, 'IsVerified') }}</span> }
-                                      @else if (assessed) { <span class="zp-chip zp-ev-assessed" [attr.data-v]="assessed" [title]="'Assessed by the desktop answer' | t: 'staff.remote.params.evidences.assessed.tooltip'">{{ chipText(assessed) }}</span> }
-                                      @else { <span class="zp-chip">{{ 'Not checked' | t: 'staff.remote.params.evidences.notChecked.chip' }}</span> }
-                                    </td>
-                                  </tr>
-                                }
-                              </tbody>
-                            </table>
+                            <!-- 2026-12-02: the documents as a list of PDF chips (no Verified column). -->
+                            <div class="zp-block-body zp-doc-list">
+                              @for (e of evidencesOf(r); track t(e, 'Id')) {
+                                <div class="zp-doc" [attr.data-evidence]="t(e, 'Id')">
+                                  @if (t(e, 'FileUrl')) {
+                                    <a class="pdf-link evidence-file" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener" (click)="markOpened('Evidence', e)"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.remote.viewPdfLink') }}</span></a>
+                                  } @else {
+                                    <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
+                                  }
+                                  @if (t(e, 'AssessorRemarks')) { <div class="zp-ev-remarks">{{ 'Remarks: {value}' | t: 'staff.remote.params.evidences.remarks.label' : { value: t(e, 'AssessorRemarks') } }}</div> }
+                                </div>
+                              }
+                            </div>
                           } @else {
                             <div class="zp-block-empty">{{ 'No Document Uploaded' | t: 'staff.remote.params.evidences.empty' }}</div>
                           }
@@ -620,19 +626,26 @@
                         </div>
                         <div class="zp-remarks zp-da">
                           <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.remote.params.desktopRemarks.label' }}</div>
-                          <div class="zp-row"><span>{{ t(r, 'AssessorRemarks') || '—' }}</span></div>
+                          <zed-bullet-remarks [value]="t(r, 'AssessorRemarks')" />
                         </div>
                         @if (!pn.exempted(s)) {
-                          <div class="zp-conf zp-sa">
-                            <div class="zp-label">{{ 'Remote conformance' | t: 'staff.remote.params.remoteConformance.label' }}</div>
-                            <div class="zp-row">
-                              @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.remote.params.notGiven.chip' }}</span> }
-                              @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }
-                            </div>
+                          <div class="zp-conf zp-sa" data-conformance>
+                            @if (siteCheckpoints(r).length) {
+                              @let ac = autoOf(r);
+                              <div class="zp-label">{{ 'Remote conformance · automatic' | t: 'staff.remote.params.autoConformance.label' }}</div>
+                              <span class="zp-chip" [attr.data-v]="ac.status" data-auto>{{ autoText(ac.status) }}</span>
+                              @if (autoCount(ac)) { <div class="zp-auto-count">{{ autoCount(ac) }}</div> }
+                            } @else {
+                              <div class="zp-label">{{ 'Remote conformance' | t: 'staff.remote.params.remoteConformance.label' }}</div>
+                              <div class="zp-row">
+                                @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.remote.params.notGiven.chip' }}</span> }
+                                @if (canAssess()) { <button type="button" class="btn btn-outline-primary btn-sm zp-btn validate-requirement" (click)="openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button> }
+                              </div>
+                            }
                           </div>
-                          <div class="zp-remarks zp-sa">
+                          <div class="zp-remarks zp-sa" data-remarks>
                             <div class="zp-label">{{ 'Remote assessor remarks' | t: 'staff.remote.params.remoteRemarks.label' }}</div>
-                            <div class="zp-row"><span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span></div>
+                            <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="busy()" (save)="saveRequirementRemarks(r, $event)" />
                           </div>
                         }
                       </div>
@@ -651,7 +664,7 @@
             @if (t(msme(), 'SaAssessorRemarks')) { <div><strong>{{ 'SA Remarks:' | t: 'staff.remote.params.saRemarks.label' }}</strong> {{ t(msme(), 'SaAssessorRemarks') }}</div> }
           </div>
           @if (canAssess()) {
-            @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
+            @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
             <div class="submit-bar">
               <button type="button" class="btn btn-primary btn-md final-submit" [disabled]="busy()" (click)="openFinalSubmit()">{{ 'Final Submit' | t: 'staff.remote.finalSubmitButton' }}</button>
             </div>
@@ -790,7 +803,7 @@
                                   <div class="zp-msg-body">
                                     <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.remote.nc.conversation.applicant.label') : ('Assessor' | t: 'staff.remote.nc.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
                                     <div class="zp-bubble">
-                                      @if (m.text) { <div class="zp-msg-text">{{ m.text }}</div> }
+                                      @if (m.text) { @let pts = points(m.text); @if (pts.length > 1) { <ul class="brm-list zp-msg-text">@for (pt of pts; track $index) { <li>{{ pt }}</li> }</ul> } @else { <div class="zp-msg-text">{{ m.text }}</div> } }
                                       @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'staff.remote.thread.conformance.label' : { value: m.conformance } }}</span></div> }
                                       @if (m.pictures.length) {
                                         <div class="zp-pics">
@@ -840,7 +853,7 @@
             </div>
 
             @if (canAssessNc()) {
-              @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
+              @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
               <div class="submit-bar">
                 <button type="button" class="btn btn-primary btn-md final-submit nc-final-submit" [disabled]="busy()" (click)="openFinalSubmit()">{{ 'Final Submit' | t: 'staff.remote.finalSubmitButton' }}</button>
               </div>

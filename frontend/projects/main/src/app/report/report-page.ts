@@ -274,6 +274,11 @@ export class ReportPageView implements OnInit, OnDestroy {
     }
   }
 
+  /** The points of an assessor's remark (one per line; a typed "•" or "-" in front is dropped). */
+  protected points(text: string | null | undefined): string[] {
+    return (text ?? '').replace(/\r\n?/g, '\n').split('\n').map((l) => l.trim().replace(/^[•\-*]\s*/, '').trim()).filter(Boolean);
+  }
+
   /** A requirement's remarks by step (an older server: its one remark, of the closing step). */
   protected remarksOf(r: ReportPage, q: ReportRequirement): { step: string; text: string }[] {
     if (q.desktopRemarks === undefined && q.visitRemarks === undefined) return q.remarks ? [{ step: this.closingStep(r), text: q.remarks }] : [];

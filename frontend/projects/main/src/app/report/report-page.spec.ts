@@ -202,6 +202,19 @@ describe('Report page', () => {
     expect(el.textContent).not.toContain('Onsite');
   });
 
+  // 2026-12-02 (the user: assessor remarks "in bullets"): remarks stored one point per line print as a list; one point stays text.
+  it('prints an assessor remark of several points as a list', async () => {
+    const { http, el, fixture } = await open({ kind: 'assessment', level: 'Bronze' });
+    const req = { ...base.findings[0].requirements[0], desktopRemarks: 'Roles chart displayed\n• Owner signature missing', visitRemarks: null };
+    http.expectOne('/api/msme/certification-documents/Bronze/report/page').flush({
+      ...base, level: 'Bronze', levelName: 'Bronze', flow: { code: 'Desktop', label: 'Desktop assessment only', steps: ['Desktop'] },
+      findings: [{ ...base.findings[0], requirements: [req] }], ncRounds: [], ncClosed: false,
+    });
+    await settle(fixture);
+    const box = el.querySelector('.rv-rq .rv-rbox')!;
+    expect([...box.querySelectorAll('.rv-pts li')].map((li) => li.textContent!.trim())).toEqual(['Roles chart displayed', 'Owner signature missing']);
+  });
+
   it('prints, and downloads the PDF through the print dialog under the report file name', async () => {
     const { fixture, http, el } = await open({ kind: 'assessment', level: 'Silver' });
     http.expectOne('/api/msme/certification-documents/Silver/report/page').flush(base);

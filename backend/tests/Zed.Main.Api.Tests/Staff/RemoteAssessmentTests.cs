@@ -368,6 +368,35 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
     }
 
+    /// <summary>2026-12-02: the lead assessor answers a checkpoint on its row; the last one sets the site conformance, own remarks kept.</summary>
+    [Fact]
+    public async Task The_lead_assessor_answers_checkpoint_by_checkpoint_and_the_site_remarks_are_required()
+    {
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 51L, Id = 701L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display the policy", DaAnswer = "Yes" }]
+            : [];
+        _host.Sql.Queries[RequirementRemarks.ReadSql(site: true)] = _ => ["Seen at the gate"];
+        var lead = await As("ASSESSOR1");
+        var r = await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Yes", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("conformance").GetString());
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal));
+        Assert.Contains(CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Site, 0), save.Name);
+        Assert.Equal(("51", "Yes", "Seen at the gate"), (FakeSql.Arg(save.Args, "cId"), FakeSql.Arg(save.Args, "cConformance"), FakeSql.Arg(save.Args, "cAssessorRemark")));
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("ASSESSOR2")).PostAsJsonAsync(Base + "/requirements/51/checkpoints/701", new { answer = "Yes" })).StatusCode);
+
+        var remarks = await lead.PostAsJsonAsync(Base + "/requirements/51/assessor-remarks", new { remarks = "• Policy on display\n• Staff aware" });
+        Assert.Equal(HttpStatusCode.OK, remarks.StatusCode);
+        Assert.Equal("Policy on display\nStaff aware", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == RequirementRemarks.UpdateSql(site: true)).Args, "Remarks"));
+
+        _host.Sql.Queries[RequirementRemarks.MissingSql(site: true)] = _ => ["2.1"];
+        var check = await (await lead.PostAsync(Base + "/final-submit/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        Assert.Equal("Assessor remarks are needed for requirement 2.1. Please add them before the final submit.", check.GetProperty("message").GetString());
+        Assert.Contains("Assessor remarks are needed", await (await lead.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "Done" })).ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+    }
+
     [Fact]
     public async Task Conformance_product_and_site_exterior_are_checked()
     {

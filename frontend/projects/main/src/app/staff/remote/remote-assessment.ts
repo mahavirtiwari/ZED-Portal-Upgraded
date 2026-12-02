@@ -28,7 +28,10 @@ import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
-import { GateItem, SubmitGate } from '../case-overview/submit-gate';
+import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
+import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
+import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
+import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
 import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
 
@@ -117,7 +120,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, SubmitGate],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, SubmitGate, CheckpointAnswerRow, BulletRemarks],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -291,7 +294,8 @@ export class RemoteAssessmentPage {
     sections: () => this.data()?.sections ?? [],
     id: (s) => text(s, 'Id'),
     requirements: (s) => this.requirementsOf(s),
-    conformance: (r) => r['SaConformance'],
+    // 2026-12-02: a decided requirement without the required site remarks is not complete yet.
+    conformance: (r) => (this.remarksRequired(r) ? null : r['SaConformance']),
     exempted: (s) => this.exempted(s),
     answered: (r) => checkpointsOf(this.data()?.checkpoints, r['Id']).some((c) => c.site?.value),
   });
@@ -336,6 +340,10 @@ export class RemoteAssessmentPage {
     confirmLabel: t('staff.remote.removePhoto.confirmButton', 'Remove'),
     danger: true,
   }));
+  /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
+  protected points(text: string): string[] {
+    return remarkPoints(text);
+  }
   private readonly newTab = inject(NewTab);
   protected goBack(): void {
     this.newTab.back();
@@ -391,12 +399,28 @@ export class RemoteAssessmentPage {
 
   private readonly toast = inject(ToastService);
   /** A refused final submit: the server's message and the parameters not complete, right above the Final Submit button. */
-  protected readonly submitGate = signal<{ message: string; items: GateItem[] } | null>(null);
+  protected readonly submitGate = signal<RefusedSubmit | null>(null);
+  /** The block as the page's data changes (it goes once everything it listed is done). */
+  protected readonly gateView = computed(() => liveGate(this.submitGate(), this.gateItems()));
   protected readonly gateItems = computed<GateItem[]>(() => {
+    const items: GateItem[] = [];
+    const noRemarks = (this.data()?.requirements ?? []).filter((r) => this.remarksRequired(r));
+    if (noRemarks.length) {
+      const shownR = noRemarks.slice(0, 5);
+      items.push({
+        key: 'remarks',
+        lead: noRemarks.length === 1 ? t('staff.remote.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.remote.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
+        links: shownR.map((r) => ({
+          label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`,
+          go: () => { const s = (this.data()?.sections ?? []).find((x) => text(x, 'SectionCode') === text(r, 'SectionCode')); this.tab.set('parameters'); if (s) this.pn.select(s); },
+        })),
+        more: noRemarks.length > shownR.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - shownR.length }) : undefined,
+      });
+    }
     const open = this.pn.incomplete();
-    if (!open.length) return [];
+    if (!open.length) return items;
     const shown = open.slice(0, 5);
-    return [{
+    return [...items, {
       key: 'parameters',
       lead: open.length === 1 ? t('staff.remote.gate.parameterOne', '1 parameter is not complete:') : t('staff.remote.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
       links: shown.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => { this.tab.set('parameters'); this.pn.select(s); } })),
@@ -683,6 +707,35 @@ export class RemoteAssessmentPage {
   }
 
   /** The answers of a checkpoint (an option row of a requirement row): the desktop assessor's and the site assessor's. */
+  // ------------------------------------------------------------------ 2026-12-02: checkpoint-wise answers, remarks required
+
+  protected siteCheckpoints(r: Row): Checkpoint[] {
+    return checkpointsOf(this.data()?.checkpoints, r['Id']);
+  }
+  protected siteCheckpointOf(r: Row, o: Row): Checkpoint | undefined {
+    return this.siteCheckpoints(r).find((x) => x.optionCode === text(o, 'OptionCode').trim());
+  }
+  /** The site conformance from the checkpoint answers (the server's rule), on the card's header chip and its box alike. */
+  protected autoOf(r: Row): AutoConformance {
+    return autoConformance(this.siteCheckpoints(r).map((c) => c.site?.value));
+  }
+  protected autoText(s: AutoStatus): string {
+    return autoLabel(s);
+  }
+  protected autoCount(c: AutoConformance): string {
+    return autoCountLine(c);
+  }
+  /** While the assessment (not an NC round) is open, a decided requirement needs the site remarks to be complete. */
+  protected remarksRequired(r: Row): boolean {
+    return this.canAssess() && !!text(r, 'SaConformance') && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+  }
+  protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
+    void this.run(this.api.checkpoint(this.zedId, this.certification, this.id(r), cp.id, a), () => undefined, false);
+  }
+  protected saveRequirementRemarks(r: Row, remarks: string): void {
+    void this.run(this.api.assessorRemarks(this.zedId, this.certification, this.id(r), remarks), () => undefined, false);
+  }
+
   protected answersOf(r: Row, o: Row): { desktop: CheckpointValue | null; site: CheckpointValue | null } {
     const c = checkpointsOf(this.data()?.checkpoints, r['Id']).find((x) => x.optionCode === text(o, 'OptionCode').trim());
     return { desktop: c?.desktop?.value ?? null, site: c?.site?.value ?? null };

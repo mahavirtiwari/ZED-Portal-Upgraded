@@ -161,3 +161,137 @@ body .btn.zp-btn:hover, body .btn.zp-btn:focus-visible { background: var(--zt-so
 @media (max-width: 575px) {
   .zp-msg { max-width: 100%; }
 }
+
+// ======================================================================================================================
+// 2026-12-02 (the user approved the combined Parameters layout: "Put the separators and remove the left round tilt", "It is
+// too wider. Put the color in background of the card", "conformance section is already there"): one look on every page.
+// ======================================================================================================================
+$zp2-tint: #e1f5ee;
+$zp2-tint-line: #9fe1cb;
+$zp2-ink: #0f4f45;
+$zp2-teal: #1d7a68;
+$zp2-sep: #e3ecee;
+
+.zp-layout { grid-template-columns: 250px minmax(0, 1fr); gap: 16px; }
+// Left list: the header with its green count and thin progress bar; a line between the items; the selected one flat.
+.zp-nav { border: 1px solid #dde7e8; border-radius: 12px; box-shadow: none; }
+.zp-nav-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 14px 16px 6px; background: #fff; color: #17373b; font-size: 14px; font-weight: 700; }
+.zp-nav-done { font-size: 12px; font-weight: 600; color: #2a8a4d; white-space: nowrap; }
+.zp-nav-sum { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; border-bottom: 1px solid $zp2-sep; }
+.zp-nav-sum .zp-bar { width: 100%; height: 4px; margin: 0 0 2px; }
+.zp-nav-sum .zp-bar span { background: #2a8a4d; }
+.zp-x::before { content: '\2715'; }
+.zp-nav-list { padding: 0; }
+.zp-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 14px; border-radius: 0; border: 0; border-bottom: 1px solid $zp2-sep; box-shadow: none; outline: 0; background: #fff; }
+.zp-nav-item:last-child { border-bottom: 0; }
+.zp-nav-item:hover { background: #f5faf9; }
+.zp-nav-item.active { background: $zp2-tint; box-shadow: inset 3px 0 0 $zp2-teal; outline: 0; border-radius: 0; }
+.zp-nav-item .zp-num { display: inline-grid; place-items: center; flex: none; min-width: 22px; width: 22px; height: 22px; padding: 0; border-radius: 6px; background: #edf1f1; color: #3d5559; font-size: 11px; font-weight: 700; border: 0; }
+.zp-nav-item.active .zp-num { background: $zp2-teal; color: #fff; }
+.zp-nav-item[data-v='No'] .zp-num { background: #fdecea; color: #a3261b; }
+.zp-nav-item .zp-bar { display: none; }
+.zp-nav-name { font-size: 13px; font-weight: 500; color: #17373b; overflow-wrap: break-word; }
+.zp-nav-meta { font-size: 11.5px; color: $zp-muted; }
+.zp-nav-item > .zp-chip { align-self: center; margin-left: auto; }
+// Tablet and phone: one column again, the list as a row of cards that scrolls sideways (the rules above come after the
+// first section's media queries, so the small-screen layout is restated here).
+@media (max-width: 991px) {
+  .zp-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .zp-nav { position: static; max-height: none; overflow: visible; }
+  .zp-nav-list { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 12px; }
+  .zp-nav-item, .zp-nav-item:last-child { flex: 0 0 auto; width: 220px; border: 1px solid $zp2-sep; border-radius: 10px; }
+  .zp-nav-item.active { border-color: $zp2-tint-line; border-radius: 10px; }
+}
+
+// The selected parameter's header: one compact row on the light teal tint.
+.zp-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid $zp2-tint-line;
+  border-radius: 12px; background: $zp2-tint; color: $zp2-ink; box-shadow: none; }
+.zp-head-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; flex: 1; min-width: 0; }
+.zp-head .zp-num { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; border-radius: 8px; background: $zp2-teal; color: #fff; font-size: 13px; font-weight: 700; }
+.zp-head-title h5 { margin: 0; min-width: 0; font-size: 15px; font-weight: 700; color: $zp2-ink; overflow-wrap: break-word; }
+.zp-head-sub { flex-basis: 100%; margin: -4px 0 0 38px; font-size: 12px; color: #3f6b62; }
+.zp-head .zp-info-i { width: 18px; height: 18px; background: #fff; color: $zp2-teal; border: 1px solid $zp2-tint-line; font-size: 11px; }
+.zp-head .zp-tag { border-color: $zp2-tint-line; color: $zp2-ink; }
+.zp-steps { display: flex; gap: 6px; margin-left: auto; flex: none; }
+.zp-step { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid $zp2-tint-line; border-radius: 8px; background: #fff; }
+.zp-step svg { width: 16px; fill: none; stroke: $zp2-ink; stroke-width: 2; stroke-linecap: round; }
+.zp-step:disabled { opacity: 0.45; }
+.zp-head-status { display: flex; flex: none; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid $zp2-tint-line; border-radius: 14px; background: #fff; flex-direction: row; }
+.zp-head-status .zp-label { margin: 0; color: #3d5559; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+@media (max-width: 767px) {
+  .zp-head { flex-wrap: wrap; }
+  .zp-head-title { flex-basis: 100%; }
+  .zp-steps { margin-left: 40px; }
+}
+
+// The requirement card: header row, the checkpoints (each with its documents as a list of PDF chips), the bottom two columns.
+.zp-req { border: 1px solid #dde7e8; border-radius: 12px; box-shadow: none; }
+.zp-req:not(.zp-closed) { border-color: #b9d5d3; }
+.zp-req-title { align-items: center; padding: 10px 12px; }
+.zp-req .zp-code { min-width: 40px; height: 24px; display: inline-grid; place-items: center; border-radius: 6px; background: $zp2-ink; color: #fff; padding: 0 6px; }
+.zp-req-text { font-weight: 500; }
+.zp-fold { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: #eef3f3; }
+.zp-fold svg { width: 16px; fill: none; stroke: #17373b; stroke-width: 2; stroke-linecap: round; }
+.zp-closed .zp-req-body, .zp-closed .zp-foot { display: none; }
+.zp-closed .zp-fold svg { transform: rotate(180deg); }
+.zp-fold-sum { flex-basis: 100%; text-align: right; font-size: 12px; color: $zp-muted; }
+.zp-req-body { padding: 0 12px 10px; gap: 8px; }
+.zp-cp-label { margin: 2px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: $zp-muted; }
+.zp-req .zp-checkpoints { border: 0; border-radius: 0; }
+.zp-req .zp-checkpoints > .zp-cp { padding: 10px 0; border-bottom: 1px solid $zp2-sep; }
+.zp-req .zp-checkpoints > .zp-cp:last-child { border-bottom: 0; }
+.zp-cp-line { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; }
+.zp-cp-docs { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 6px; }
+.zp-cp-docs .zp-ev-remarks { margin: 0 0 2px 4px; }
+.zp-doc-list { display: flex; flex-direction: column; align-items: flex-start; }
+.zp-doc { padding: 5px 0; }
+.zp-doc + .zp-doc { border-top: 1px solid $zp2-sep; }
+.zp-doc-name { font-size: 13px; color: $zp-text; }
+.pdf-chip .pdf-tag { background: #b8392f; }
+// The bottom: CONFORMANCE | ASSESSOR REMARKS with a line between.
+.zp-req .zp-foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0; padding: 0; background: #fbfdfd; border-top: 1px solid $zp2-sep; }
+.zp-req .zp-foot > * { padding: 10px 12px; min-width: 0; }
+.zp-req .zp-foot > * + * { border-left: 1px solid $zp2-sep; }
+.zp-auto-count { margin-top: 4px; font-size: 12px; color: $zp-muted; }
+@media (max-width: 767px) {
+  .zp-req .zp-foot { grid-template-columns: minmax(0, 1fr); }
+  .zp-req .zp-foot > * + * { border-left: 0; border-top: 1px solid $zp2-sep; }
+}
+
+// Checkpoint answers on their own row (staff/assessment/cp-answer.ts; host display: contents puts the control and the actions
+// box into the row's grid: the control on the right, the box under the text).
+zed-cp-answer { display: contents; }
+.cpa-ctl { grid-column: 3; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.cpa-none { font-size: 11px; font-weight: 700; line-height: 1.5; border-radius: 10px; padding: 1px 9px; background: #eef1f1; color: $zp-muted; white-space: nowrap; }
+.cpa-seg { display: inline-flex; border: 1px solid #cfdcdc; border-radius: 8px; overflow: hidden; background: #fff; }
+.cpa-opt { border: 0; background: #fff; padding: 4px 12px; font-size: 12.5px; font-weight: 600; color: #3d5559; line-height: 18px; white-space: nowrap; cursor: pointer; }
+.cpa-opt + .cpa-opt { border-left: 1px solid #cfdcdc; }
+.cpa-opt:disabled { cursor: default; opacity: 0.6; }
+.cpa-opt.on.cpa-yes { background: #3b6d11; color: #fff; }
+.cpa-opt.on.cpa-partial { background: #854f0b; color: #fff; }
+.cpa-opt.on.cpa-no { background: #a32d2d; color: #fff; }
+.cpa-box { grid-column: 2 / -1; padding: 8px 12px; border-left: 2px solid #a32d2d; background: #fbf6f5; border-radius: 0 6px 6px 0; font-size: 12.5px; }
+.cpa-box-title { display: block; margin-bottom: 4px; font-weight: 700; color: #6e211b; }
+.cpa-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.cpa-acts label { display: inline-flex; align-items: flex-start; gap: 6px; cursor: pointer; }
+.cpa-acts input { margin-top: 3px; }
+.cpa-box textarea { width: 100%; min-height: 60px; font-size: 13px; }
+.cpa-err { display: block; margin-top: 4px; color: #a32d2d; font-weight: 600; }
+.cpa-chip { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1.5; border-radius: 10px; padding: 1px 9px; white-space: nowrap; }
+.cpa-chip.cpa-yes { background: #e5f4ea; color: #1e6b3a; }
+.cpa-chip.cpa-partial { background: #fff3dc; color: #8a5200; }
+.cpa-chip.cpa-no { background: #fdecea; color: #a3261b; }
+@media (max-width: 575px) {
+  .zp-cp-line { grid-template-columns: 24px minmax(0, 1fr); }
+  .cpa-ctl { grid-column: 2; grid-row: auto; justify-content: flex-start; }
+}
+
+// The assessor's remarks as points (staff/assessment/bullet-remarks.ts).
+.brm-list { margin: 0; padding-left: 18px; }
+.brm-list li { margin: 1px 0; overflow-wrap: break-word; }
+.brm-need { display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #a32d2d; }
+.brm-edit textarea { width: 100%; min-height: 84px; font-size: 13px; line-height: 1.5; }
+.brm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.brm-hint { font-size: 11.5px; color: $zp-muted; }
+.brm-err { display: block; margin-top: 4px; color: #a32d2d; font-weight: 600; font-size: 12px; }
+.zp-head-status .zp-label::after { content: ':'; }

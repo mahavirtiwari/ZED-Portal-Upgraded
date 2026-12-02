@@ -372,7 +372,7 @@ describe('SaDetailsPage', () => {
     const card = el.querySelector('.zp-main .zp-req')!;
     expect(card.querySelector('.zp-code')!.textContent!.trim()).toBe('1.2');
     expect(card.querySelector('.zp-checkpoints')!.textContent).toContain('Has a quality policy');
-    expect(card.querySelector<HTMLAnchorElement>('.zp-ev-table a')!.getAttribute('href')).toBe(FILES + 'e/1.pdf');
+    expect(card.querySelector<HTMLAnchorElement>('.zp-doc-list a')!.getAttribute('href')).toBe(FILES + 'e/1.pdf');
     expect(card.querySelector('.zp-site-photos img')!.getAttribute('src')).toBe(FILES + 'r/1.jpg');
     expect(card.querySelector('.zp-foot .zp-conf.zp-da .zp-chip')!.textContent!.trim()).toBe('Yes');
     expect(card.querySelector('.zp-foot .zp-conf.zp-sa .zp-chip')!.textContent!.trim()).toBe('Yes');
@@ -381,7 +381,7 @@ describe('SaDetailsPage', () => {
     const da = card.querySelector('.zp-stage-da')!, sa = card.querySelector('.zp-stage-sa')!;
     expect(da.querySelector('.zp-stage-title')!.textContent!.trim()).toBe('Desktop assessment');
     expect(sa.querySelector('.zp-stage-title')!.textContent!.trim()).toBe('Site assessment');
-    expect(da.querySelector('.zp-ev-table a')).not.toBeNull();
+    expect(da.querySelector('.zp-doc-list a')).not.toBeNull();
     expect(da.querySelector('.zp-site-photos')).toBeNull();
     expect(sa.querySelector('.zp-site-photos img')).not.toBeNull();
     expect(sa.querySelector('.zp-conf.zp-sa')).not.toBeNull();

@@ -95,4 +95,38 @@ public sealed class CheckpointAnswersTests
         Assert.Contains("e.SectionType = X.SectionType AND LTRIM(RTRIM(e.SectionCode)) = X.Sc", EvidenceSql("dbo"));
         Assert.Contains("ZEDCS_V2_LIVE.dbo.Evidences", EvidenceSql("ZEDCS_V2_LIVE.dbo"));
     }
+
+    // 2026-12-02: checkpoint by checkpoint (the web), the same rules and the same conformance as the whole-requirement save.
+    [Fact]
+    public void One_checkpoint_is_checked_alone_and_the_last_one_decides_the_requirement()
+    {
+        var stored = Point(2, "2") with { Desktop = new Answer(Yes, [], null) };
+        var list = new[] { Point(1, "1"), stored, Point(3, "3") };
+        var (decision, one, problem) = DecideOne(list, new AnswerRequest(1, "Yes", null, null), Stage.Desktop, null);
+        Assert.Null(problem);
+        Assert.Null(decision);
+        Assert.Equal((1L, Yes), (one!.Value.Checkpoint.Id, one.Value.Answer.Value));
+        Assert.Contains("please tick the actions needed", DecideOne(list, new AnswerRequest(1, "No", null, null), Stage.Desktop, null).Problem);
+        Assert.Equal("Invalid request.", DecideOne(list, new AnswerRequest(9, "Yes", null, null), Stage.Desktop, null).Problem);
+
+        var two = new[] { Point(1, "1") with { Desktop = new Answer(Yes, [], null) }, stored };
+        var all = DecideOne(two, new AnswerRequest(2, "Yes", null, null), Stage.Desktop, "Seen on file");
+        Assert.Equal((Yes, "Seen on file"), (all.Decision!.Conformance, all.Decision.Remarks));
+        var partial = DecideOne(two, new AnswerRequest(2, "Partial", ["Write it"], null), Stage.Desktop, null);
+        // Not conforming, and no summary in place of the assessor's own remarks.
+        Assert.Equal((No, (string?)null), (partial.Decision!.Conformance, partial.Decision.Remarks));
+        // The whole-requirement save (apps, dialog) still writes the summary.
+        Assert.NotNull(Decide(two, Answers(new AnswerRequest(1, "Yes", null, null), new AnswerRequest(2, "Partial", ["Write it"], null)), Stage.Desktop).Decision!.Remarks);
+    }
+
+    [Fact]
+    public void Requirement_remarks_are_points_one_per_line()
+    {
+        Assert.Equal(("A\nB", (string?)null), RequirementRemarks.Normalise("• A\r\n\n - B "));
+        Assert.Equal("Please enter at least one remark.", RequirementRemarks.Normalise("  \n•").Problem);
+        Assert.Contains("up to 500 characters", RequirementRemarks.Normalise(new string('x', 501)).Problem);
+        Assert.Equal(["One paragraph, old style."], RequirementRemarks.Points("One paragraph, old style."));
+        Assert.Null(RequirementRemarks.MissingMessage([]));
+        Assert.Equal("Assessor remarks are needed for requirement 2.1. Please add them before the final submit.", RequirementRemarks.MissingMessage(["2.1"]));
+    }
 }

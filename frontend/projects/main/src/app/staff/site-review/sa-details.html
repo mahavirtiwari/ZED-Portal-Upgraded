@@ -393,23 +393,19 @@
                             <div class="zp-block zp-evidences">
                               <div class="zp-block-head">{{ 'Evidences' | t: 'staff.saDetails.params.stage.desktop.evidences' }}</div>
                               @if (evidencesOf(r, d.evidences).length) {
-                                <table class="zp-ev-table">
-                                  <thead><tr><th>{{ 'Document' | t: 'staff.saDetails.params.evidences.column.document' }}</th><th>{{ 'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn' }}</th></tr></thead>
-                                  <tbody>
-                                    @for (e of evidencesOf(r, d.evidences); track t(e, 'Id')) {
-                                      <tr class="zp-ev-row">
-                                        <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'staff.saDetails.params.evidences.column.document'">
-                                          @if (t(e, 'FileUrl')) {
-                                            <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.saDetails.viewPdfLink') }}</span></a>
-                                          } @else {
-                                            {{ t(e, 'EvidenceName') }}
-                                          }
-                                        </td>
-                                        <td [attr.data-label]="'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn'">{{ t(e, 'SyncedDate') || '—' }}</td>
-                                      </tr>
-                                    }
-                                  </tbody>
-                                </table>
+                                <!-- 2026-12-02: the documents as a list of PDF chips with their upload time. -->
+                                <div class="zp-block-body zp-doc-list">
+                                  @for (e of evidencesOf(r, d.evidences); track t(e, 'Id')) {
+                                    <div class="zp-doc" [attr.data-evidence]="t(e, 'Id')">
+                                      @if (t(e, 'FileUrl')) {
+                                        <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.saDetails.viewPdfLink') }}</span></a>
+                                      } @else {
+                                        <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
+                                      }
+                                      @if (t(e, 'SyncedDate')) { <div class="zp-ev-remarks">{{ 'Uploaded at' | t: 'staff.saDetails.params.stage.desktop.uploadedColumn' }} {{ t(e, 'SyncedDate') }}</div> }
+                                    </div>
+                                  }
+                                </div>
                               } @else {
                                 <div class="zp-block-empty">{{ 'No Documents Uploaded' | t: 'staff.saDetails.params.noDocuments.empty' }}</div>
                               }
@@ -423,7 +419,7 @@
                               </div>
                               <div class="zp-remarks zp-da">
                                 <div class="zp-label">{{ 'Desktop assessor remarks' | t: 'staff.saDetails.params.desktopRemarks.label' }} @if (t(r, 'UpdatedDate')) { <span class="zp-muted">· {{ t(r, 'UpdatedDate') }}</span> }</div>
-                                <div class="zp-row"><span>{{ t(r, 'AssessorRemarks') || '—' }}</span></div>
+                                <zed-bullet-remarks [value]="t(r, 'AssessorRemarks')" />
                               </div>
                             </div>
                           </section>
@@ -461,7 +457,7 @@
                                 <div class="zp-remarks zp-sa">
                                   <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
                                   <div class="zp-row">
-                                    <span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span>
+                                    <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" />
                                     @if (review().editRemarks) {
                                       <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
                                     }
@@ -671,7 +667,7 @@
                                   <div class="zp-msg-body">
                                     <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.saDetails.ncRound.conversation.applicant.label') : ('Assessor' | t: 'staff.saDetails.ncRound.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
                                     <div class="zp-bubble">
-                                      @if (m.text) { <div class="zp-msg-text">{{ m.text }}</div> }
+                                      @if (m.text) { @let pts = points(m.text); @if (pts.length > 1) { <ul class="brm-list zp-msg-text">@for (pt of pts; track $index) { <li>{{ pt }}</li> }</ul> } @else { <div class="zp-msg-text">{{ m.text }}</div> } }
                                       @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'staff.saDetails.thread.conformance.label' : { value: m.conformance } }}</span></div> }
                                       @if (m.pictures.length) {
                                         <div class="zp-pics">
@@ -707,7 +703,7 @@
                           <div class="zp-remarks">
                             <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.saDetails.ncRound.remarks.label' }}</div>
                             <div class="zp-row">
-                              <span>{{ t(r, 'SaAssessorRemarks') || '—' }}</span>
+                              <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" />
                               @if (review().editRemarks) {
                                 <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
                               }

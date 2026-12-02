@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10020,
+  "count": 10034,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -37977,6 +37977,98 @@
       ]
     },
     {
+      "key": "staff.autoConformance.conforms",
+      "standard": "Conforms",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.doesNot",
+      "standard": "Does not conform",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.no",
+      "standard": "{count} No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.open",
+      "standard": "{count} not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.partial",
+      "standard": "{count} Partial",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.pending",
+      "standard": "Pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
+      "key": "staff.autoConformance.yes",
+      "standard": "{count} Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "autoConformance",
+      "pageName": "Auto conformance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/auto-conformance.ts"
+      ]
+    },
+    {
       "key": "staff.basicCompare.column.desktop",
       "standard": "Desktop (DA) · ZED MSME app",
       "kind": "label",
@@ -38330,6 +38422,114 @@
       "placeholders": [],
       "files": [
         "staff/settings/branding.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.addButton",
+      "standard": "Add remarks",
+      "kind": "button",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.aria",
+      "standard": "Assessor remarks, one point per line",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.editButton",
+      "standard": "Edit remarks",
+      "kind": "button",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.emptyError",
+      "standard": "Please enter at least one remark.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.hint",
+      "standard": "One point per line; press Enter for the next point.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.longError",
+      "standard": "A remark can be up to 500 characters.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.required",
+      "standard": "Remarks required",
+      "kind": "text",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
+      ]
+    },
+    {
+      "key": "staff.bulletRemarks.saveButton",
+      "standard": "Save remarks",
+      "kind": "button",
+      "portal": "staff",
+      "page": "bulletRemarks",
+      "pageName": "Bullet remarks",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/bullet-remarks.ts"
       ]
     },
     {
@@ -40078,6 +40278,114 @@
       ]
     },
     {
+      "key": "staff.cpAnswer.actionsNeeded",
+      "standard": "Tick at least one action to save this answer.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.actionsTitle",
+      "standard": "Actions needed · tick at least one",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.aria",
+      "standard": "Answer",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.no",
+      "standard": "No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.notAnswered",
+      "standard": "Not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.partial",
+      "standard": "Partial",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.remarkTitle",
+      "standard": "What is needed",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.yes",
+      "standard": "Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
       "key": "staff.daAllotment.actions.acceptTitle",
       "standard": "Accept assessment",
       "kind": "heading",
@@ -41518,20 +41826,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.evidence.editAria",
-      "standard": "Edit {name}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "name"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.evidence.fileSize.note",
       "standard": "(File size: < 2MB)",
       "kind": "note",
@@ -41640,20 +41934,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.evidence.validateAria",
-      "standard": "Validate {name}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "name"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.evidence.verified.label",
       "standard": "Verified",
       "kind": "label",
@@ -41678,66 +41958,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.evidenceTable.column.action",
-      "standard": "Action",
-      "kind": "button",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.column.document",
-      "standard": "Document",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.column.screenshots",
-      "standard": "Screenshots",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.column.source",
-      "standard": "Source",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.column.verified",
-      "standard": "Verified",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.evidenceTable.remarksText",
       "standard": "Remarks: {remarks}",
       "kind": "text",
@@ -41747,44 +41967,6 @@
       "placeholders": [
         "remarks"
       ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.screenshotAria",
-      "standard": "Screenshot {number}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "number"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.source.checkpoint",
-      "standard": "Checkpoint answer",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.evidenceTable.source.requirement",
-      "standard": "Requirement conformance",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -42041,6 +42223,32 @@
     {
       "key": "staff.daDetails.gate.parameterOne",
       "standard": "1 parameter is not complete:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.remarksMany",
+      "standard": "{count} requirements need the assessor remarks:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.gate.remarksOne",
+      "standard": "1 requirement needs the assessor remarks:",
       "kind": "text",
       "portal": "staff",
       "page": "daDetails",
@@ -42571,34 +42779,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.params.cp.actionsText",
-      "standard": "Actions needed: {actions}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "actions"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.params.cp.remarksText",
-      "standard": "Remarks: {remarks}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [
-        "remarks"
-      ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.params.empty",
       "standard": "No parameters.",
       "kind": "note",
@@ -42902,6 +43082,30 @@
       ]
     },
     {
+      "key": "staff.daDetails.params.req.answerEach.label",
+      "standard": "Checkpoints · answer each one",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.params.req.autoConformance.label",
+      "standard": "Conformance · automatic",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.params.req.checkpoints.empty",
       "standard": "No checkpoints.",
       "kind": "note",
@@ -42952,18 +43156,6 @@
       ]
     },
     {
-      "key": "staff.daDetails.params.req.evidences.empty",
-      "standard": "No evidences.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
       "key": "staff.daDetails.params.req.evidences.heading",
       "standard": "Evidences",
       "kind": "heading",
@@ -42998,18 +43190,6 @@
         "checkpoints",
         "documents"
       ],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.params.req.notAnswered.chip",
-      "standard": "Not answered",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
       ]
@@ -96600,6 +96780,32 @@
       ]
     },
     {
+      "key": "staff.remote.gate.remarksMany",
+      "standard": "{count} requirements need the assessor remarks:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.gate.remarksOne",
+      "standard": "1 requirement needs the assessor remarks:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.head.surveillanceTitle",
       "standard": "{unit} · {level} surveillance",
       "kind": "heading",
@@ -97451,6 +97657,30 @@
       ]
     },
     {
+      "key": "staff.remote.params.answerEach.label",
+      "standard": "Checkpoints · answer each one",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.params.autoConformance.label",
+      "standard": "Remote conformance · automatic",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.params.checkpoints.empty",
       "standard": "No checkpoints.",
       "kind": "note",
@@ -97523,42 +97753,6 @@
       ]
     },
     {
-      "key": "staff.remote.params.evidences.assessed.tooltip",
-      "standard": "Assessed by the desktop answer",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.params.evidences.column.document",
-      "standard": "Document",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.params.evidences.column.verified",
-      "standard": "Verified",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.params.evidences.empty",
       "standard": "No Document Uploaded",
       "kind": "note",
@@ -97574,18 +97768,6 @@
       "key": "staff.remote.params.evidences.heading",
       "standard": "Evidences (desktop assessment)",
       "kind": "heading",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.params.evidences.notChecked.chip",
-      "standard": "Not checked",
-      "kind": "label",
       "portal": "staff",
       "page": "remote",
       "pageName": "Remote",
@@ -103430,18 +103612,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.evidences.column.document",
-      "standard": "Document",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.params.exempt.label",
       "standard": "Exempted from Remote/Site Assessment",
       "kind": "label",
@@ -103714,7 +103884,7 @@
     {
       "key": "staff.saDetails.params.stage.desktop.uploadedColumn",
       "standard": "Uploaded at",
-      "kind": "label",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

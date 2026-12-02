@@ -282,9 +282,7 @@
       <!-- ================================================= parameters -->
       @if (tab() === 3) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-3">
-          @if (isAssessorRole()) {
-            <zed-text key="staff.assessment.desktop.validateNote.documents" box="zc-note" />
-          }
+          <!-- 2026-12-02: the "Click on the uploaded documents (PDFs) to validate" note went with the per-document validate. -->
           @let cur = activeSection();
           <div class="zp-layout">
             <nav class="zp-nav" aria-labelledby="daParamNavTitle">
@@ -326,7 +324,6 @@
                     <div class="zp-head-title">
                       <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
                       <h5>{{ t(s, 'SectionName') }}</h5>
-                      <small class="zp-head-sub">{{ requirementsOf(s, d.requirements).length === 1 ? ('Parameter {number} of {total} · {count} requirement' | t: 'staff.daDetails.params.head.subOne' : { number: sectionIndex(), total: d.sections.length, count: 1 }) : ('Parameter {number} of {total} · {count} requirements' | t: 'staff.daDetails.params.head.sub' : { number: sectionIndex(), total: d.sections.length, count: requirementsOf(s, d.requirements).length }) }}</small>
                       @if (t(s, 'iButton')) {
                         <span class="zp-info" tabindex="0">
                           <span class="zp-info-i" role="img" [attr.aria-label]="'Information' | t: 'staff.daDetails.params.infoAria'">i</span>
@@ -334,6 +331,7 @@
                         </span>
                       }
                       @if (exempted(s)) { <span class="zp-tag">{{ 'Exempted' | t: 'staff.daDetails.params.head.exempted.chip' }}</span> }
+                      <small class="zp-head-sub">{{ requirementsOf(s, d.requirements).length === 1 ? ('Parameter {number} of {total} · {count} requirement' | t: 'staff.daDetails.params.head.subOne' : { number: sectionIndex(), total: d.sections.length, count: 1 }) : ('Parameter {number} of {total} · {count} requirements' | t: 'staff.daDetails.params.head.sub' : { number: sectionIndex(), total: d.sections.length, count: requirementsOf(s, d.requirements).length }) }}</small>
                     </div>
                     <div class="zp-steps">
                       <button type="button" class="zp-step" [attr.aria-label]="'Previous parameter' | t: 'staff.daDetails.params.head.previousAria'" [disabled]="sectionIndex() <= 1" (click)="stepSection(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg></button>
@@ -381,7 +379,12 @@
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.daDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" />
                         @if (!previewMode()) {
-                          <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                          @if (withCheckpoints) {
+                            @let hc = autoOf(r);
+                            <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>
+                          } @else {
+                            <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                          }
                           @if (qoMaster()) { <button type="button" class="btn btn-outline-primary btn-sm qo-add" (click)="observe(r)">{{ '+ Observation' | t: 'staff.daDetails.params.req.observationButton' }}</button> }
                         }
                         <button type="button" class="zp-fold" [attr.aria-expanded]="!closed" [attr.aria-label]="closed ? ('Open {code}' | t: 'staff.daDetails.params.req.openAria' : { code: t(s, 'SectionCode') + '.' + t(r, 'RequirementCode') }) : ('Close {code}' | t: 'staff.daDetails.params.req.closeAria' : { code: t(s, 'SectionCode') + '.' + t(r, 'RequirementCode') })" (click)="toggleReq(t(r, 'Id'))">
@@ -390,15 +393,19 @@
                         @if (closed) { <small class="zp-fold-sum">{{ '{checkpoints} checkpoints · {documents} documents' | t: 'staff.daDetails.params.req.foldNote' : { checkpoints: optionsOf(r, d.options).length, documents: evidencesOf(r, d.evidences).length } }}</small> }
                       </div>
 
-                      <!-- 2026-11-14 (approved): each checkpoint with its answer and its own evidences under it; evidences not tied
-                           to a checkpoint (added before checkpoints) in a last block; the conformance and remarks at the foot. -->
+                      <!-- 2026-12-02 (the user approved the combined Parameters layout and "keep it check point wise"): each checkpoint
+                           answered on its own row (Yes | Partial | No, the actions needed for Partial / No under it), its documents as
+                           a list of PDF chips (no Verified / Source / Screenshots columns, no per-document Validate); the conformance
+                           is automatic (every checkpoint Yes: conforms) and the assessor's remarks are required, as points. -->
                       <div class="zp-req-body">
+                        @if (optionsOf(r, d.options).length) {
+                          <div class="zp-cp-label">{{ withCheckpoints && canAnswer(r) ? ('Checkpoints · answer each one' | t: 'staff.daDetails.params.req.answerEach.label') : ('Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading') }}</div>
+                        }
                         <div class="zp-block zp-checkpoints">
-                          <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading' }}</div>
                           @for (o of optionsOf(r, d.options); track $index) {
                             @let cp = checkpointOf(r, o);
                             @let cpEv = checkpointEvidences(r, o, d.evidences);
-                            <div class="zp-cp zp-cp-item">
+                            <div class="zp-cp zp-cp-item" [attr.data-checkpoint]="cp?.id">
                               <div class="zp-cp-line">
                                 <span class="zp-cp-no">{{ $index + 1 }}</span>
                                 <div class="zp-cp-text">
@@ -408,34 +415,15 @@
                                       @for (so of subOptionsOf(o, d.subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }
                                     </ul>
                                   }
-                                </div>
-                                @if (!previewMode()) {
-                                <div class="zp-cp-answer">
-                                  @if (answerOf(r, o); as a) {
-                                    <span class="cp-chip" [attr.data-v]="a">{{ chipText(a) }}</span>
-                                  } @else if (withCheckpoints) {
-                                    <span class="zp-chip zp-none">{{ 'Not answered' | t: 'staff.daDetails.params.req.notAnswered.chip' }}</span>
-                                  }
-                                  <!-- 2026-11-14: the checkpoint's evidence is validated from here, next to its answer. -->
-                                  @if (evidenceToValidate(cpEv); as ve) {
-                                    <input type="button" [value]="t(ve, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm zp-btn" [class.btn-primary]="!t(ve, 'IsVerified')"
-                                           [class.btn-outline-primary]="!!t(ve, 'IsVerified')" [attr.aria-label]="t(ve, 'IsVerified') ? ('Edit {name}' | t: 'staff.daDetails.evidence.editAria' : { name: t(ve, 'EvidenceName') }) : ('Validate {name}' | t: 'staff.daDetails.evidence.validateAria' : { name: t(ve, 'EvidenceName') })" (click)="editEvidence(ve)" />
+                                  @if (cpEv.length) {
+                                    <div class="zp-cp-docs"><ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: cpEv }" /></div>
                                   }
                                 </div>
+                                @if (!previewMode() && cp) {
+                                  <zed-cp-answer [value]="cp.desktop?.value ?? null" [actions]="cp.actions" [stored]="cp.desktop?.actions ?? []" [remarks]="cp.desktop?.remarks ?? null"
+                                    [editable]="canAnswer(r)" [busy]="busy()" (save)="answerCheckpoint(r, cp, $event)" />
                                 }
                               </div>
-                              @if (cpEv.length) {
-                                <div class="zp-cp-ev">
-                                  <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: cpEv, act: false, assessed: answerOf(r, o), by: 'checkpoint' }" />
-                                </div>
-                              }
-                              @if (!previewMode() && (cp?.desktop?.actions?.length || cp?.desktop?.remarks)) {
-                                <div class="zp-cp-note">
-                                  @if (cp?.desktop?.actions?.length) { <span>{{ 'Actions needed: {actions}' | t: 'staff.daDetails.params.cp.actionsText' : { actions: cp?.desktop?.actions?.join(', ') } }}</span> }
-                                  @if (cp?.desktop?.actions?.length && cp?.desktop?.remarks) { <span> · </span> }
-                                  @if (cp?.desktop?.remarks) { <span>{{ 'Remarks: {remarks}' | t: 'staff.daDetails.params.cp.remarksText' : { remarks: cp?.desktop?.remarks } }}</span> }
-                                </div>
-                              }
                             </div>
                           } @empty {
                             <div class="zp-cp"><span class="zp-muted">{{ 'No checkpoints.' | t: 'staff.daDetails.params.req.checkpoints.empty' }}</span></div>
@@ -443,39 +431,40 @@
                         </div>
 
                         @let loose = looseEvidences(r, d.evidences);
-                        <div class="zp-block zp-evidences">
-                          <div class="zp-block-head">{{ loose.length < evidencesOf(r, d.evidences).length ? ('Evidences of the whole requirement' | t: 'staff.daDetails.params.req.wholeEvidences.heading') : ('Evidences' | t: 'staff.daDetails.params.req.evidences.heading') }}</div>
-                          @if (loose.length) {
-                            <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: loose, act: true, assessed: t(r, 'Conformance'), by: 'requirement' }" />
-                          } @else {
-                            <div class="zp-block-empty zp-muted">{{ 'No evidences.' | t: 'staff.daDetails.params.req.evidences.empty' }}</div>
-                          }
-                        </div>
+                        @if (loose.length) {
+                          <div class="zp-cp-label">{{ loose.length < evidencesOf(r, d.evidences).length ? ('Evidences of the whole requirement' | t: 'staff.daDetails.params.req.wholeEvidences.heading') : ('Evidences' | t: 'staff.daDetails.params.req.evidences.heading') }}</div>
+                          <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: loose }" />
+                        }
                       </div>
 
                       @if (!previewMode()) {
                       <div class="zp-foot">
-                        <div class="zp-conf">
-                          <div class="zp-label">{{ 'Conformance' | t: 'staff.daDetails.params.req.conformance.label' }}</div>
-                          <div class="zp-row">
-                            @if (t(r, 'Conformance')) {
-                              <span class="zp-chip" [attr.data-v]="t(r, 'Conformance')">{{ t(r, 'Conformance') }}</span>
-                            } @else {
-                              <span class="zp-chip">{{ 'Not given' | t: 'staff.daDetails.params.req.notGiven.chip' }}</span>
-                            }
-                            @if (canChange(0) && (t(r, 'Conformance') || f(r, 'OpenedFlag'))) {
-                              <input type="button" [value]="t(r, 'Conformance') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm zp-btn" [class.btn-primary]="!t(r, 'Conformance')" [class.btn-outline-primary]="!!t(r, 'Conformance')" (click)="editConformance(r)" />
-                            }
-                          </div>
+                        <div class="zp-conf" data-conformance>
+                          @if (withCheckpoints) {
+                            @let ac = autoOf(r);
+                            <div class="zp-label">{{ 'Conformance · automatic' | t: 'staff.daDetails.params.req.autoConformance.label' }}</div>
+                            <span class="zp-chip" [attr.data-v]="ac.status" data-auto>{{ autoText(ac.status) }}</span>
+                            @if (autoCount(ac)) { <div class="zp-auto-count">{{ autoCount(ac) }}</div> }
+                          } @else {
+                            <div class="zp-label">{{ 'Conformance' | t: 'staff.daDetails.params.req.conformance.label' }}</div>
+                            <div class="zp-row">
+                              @if (t(r, 'Conformance')) {
+                                <span class="zp-chip" [attr.data-v]="t(r, 'Conformance')">{{ t(r, 'Conformance') }}</span>
+                              } @else {
+                                <span class="zp-chip">{{ 'Not given' | t: 'staff.daDetails.params.req.notGiven.chip' }}</span>
+                              }
+                              @if (canChange(0) && (t(r, 'Conformance') || f(r, 'OpenedFlag'))) {
+                                <input type="button" [value]="t(r, 'Conformance') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm zp-btn" [class.btn-primary]="!t(r, 'Conformance')" [class.btn-outline-primary]="!!t(r, 'Conformance')" (click)="editConformance(r)" />
+                              }
+                            </div>
+                          }
                         </div>
-                        <div class="zp-remarks">
+                        <div class="zp-remarks" data-remarks>
                           <div class="zp-label">{{ 'Assessor remarks' | t: 'staff.daDetails.params.req.remarks.label' }}</div>
-                          <div class="zp-row">
-                            <span>{{ t(r, 'AssessorRemarks') || '—' }}</span>
-                            @if (review().editRemarks) {
-                              <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r)" />
-                            }
-                          </div>
+                          <zed-bullet-remarks [value]="t(r, 'AssessorRemarks')" [editable]="canChange(0)" [required]="remarksRequired(r)" [busy]="busy()" (save)="saveRequirementRemarks(r, $event)" />
+                          @if (review().editRemarks && !canChange(0)) {
+                            <input type="button" [value]="'Edit Remarks' | t: 'staff.daDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r)" />
+                          }
                         </div>
                       </div>
                       }
@@ -494,7 +483,7 @@
           @if (t(msme(), 'AssessorRemarks')) {
             <div class="final-remarks"><strong>{{ 'Assessor Final Remarks:' | t: 'staff.daDetails.params.finalRemarks.label' }}</strong> {{ t(msme(), 'AssessorRemarks') }}</div>
           }
-          @if (submitGate(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
+          @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
           <div class="submit-bar">
             @if (perms().canFinalSubmit && currentRound() === 0) {
               <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
@@ -829,7 +818,7 @@
                                   <div class="zp-msg-body">
                                     <div class="zp-msg-meta">{{ m.from === 'msme' ? ('Applicant' | t: 'staff.daDetails.round.conversation.applicant.label') : ('Assessor' | t: 'staff.daDetails.round.conversation.assessor.label') }} · {{ m.round }}@if (m.date) { · {{ m.date }} }</div>
                                     <div class="zp-bubble">
-                                      @if (m.text) { <div class="zp-msg-text">{{ m.text }}</div> }
+                                      @if (m.text) { @let pts = points(m.text); @if (pts.length > 1) { <ul class="brm-list zp-msg-text">@for (pt of pts; track $index) { <li>{{ pt }}</li> }</ul> } @else { <div class="zp-msg-text">{{ m.text }}</div> } }
                                       @if (m.conformance) { <div><span class="zp-chip" [attr.data-v]="m.conformance">{{ 'Conformance: {value}' | t: 'staff.daDetails.thread.conformance.label' : { value: m.conformance } }}</span></div> }
                                       @if (m.pictures.length) {
                                         <div class="zp-pics">
@@ -892,7 +881,7 @@
             @if (nc === 5 && n(msme(), 'SendBackStatus') === 1 && t(msme(), 'SendBackRemarks')) {
               <div class="alert alert-success"><strong>{{ 'Agency Send Back Comments:' | t: 'staff.daDetails.round.sendBackComments.label' }}</strong> {{ t(msme(), 'SendBackRemarks') }}</div>
             }
-            @if (submitGate(); as g) { @if (currentRound() === nc) { <zed-submit-gate [message]="g.message" [items]="g.items" /> } }
+            @if (gateView(); as g) { @if (currentRound() === nc) { <zed-submit-gate [message]="g.message" [items]="g.items" /> } }
             <div class="submit-bar">
               @if (perms().canFinalSubmit && currentRound() === nc) {
                 <input type="button" [value]="'Final Submit' | t: 'staff.daDetails.finalSubmitButton'" class="btn btn-primary btn-md" [disabled]="busy()" (click)="openFinalSubmit()" />
@@ -1164,60 +1153,22 @@
      still showing Not checked"): a document not validated on its own (most need no validation, and none is asked before the
      final submit) is assessed by the answer above it: its checkpoint's answer or the requirement's conformance ("assessed"),
      shown in Verified with that as its source; "Not checked" only while neither is given. -->
-<ng-template #evidenceTable let-list let-act="act" let-assessed="assessed" let-by="by">
-<table class="zp-ev-table">
-    <thead><tr><th>{{ 'Document' | t: 'staff.daDetails.evidenceTable.column.document' }}</th>@if (!previewMode()) { <th>{{ 'Verified' | t: 'staff.daDetails.evidenceTable.column.verified' }}</th><th>{{ 'Source' | t: 'staff.daDetails.evidenceTable.column.source' }}</th><th>{{ 'Screenshots' | t: 'staff.daDetails.evidenceTable.column.screenshots' }}</th>@if (act) { <th><span class="visually-hidden">{{ 'Action' | t: 'staff.daDetails.evidenceTable.column.action' }}</span></th> } }</tr></thead>
-    <tbody>
-      @for (e of list; track t(e, 'Id')) {
-        <tr class="zp-ev-row">
-          <td class="zp-ev-doc" [attr.data-label]="'Document' | t: 'staff.daDetails.evidenceTable.column.document'">
-            @if (t(e, 'FileUrl')) {
-              <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener" (click)="markOpened('Evidence', e)">
-                <span class="pdf-chip" [class.opened]="f(e, 'Opened')"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.daDetails.basic.viewPdfLink') }}</span>
-              </a>
-            } @else {
-              <span class="zp-ev-name">{{ t(e, 'EvidenceName') }}</span>
-            }
-            @if (t(e, 'AssessorRemarks') && !previewMode()) { <div class="zp-ev-remarks">{{ 'Remarks: {remarks}' | t: 'staff.daDetails.evidenceTable.remarksText' : { remarks: t(e, 'AssessorRemarks') } }}</div> }
-          </td>
-          @if (!previewMode()) {
-          <td class="zp-ev-verified" [attr.data-label]="'Verified' | t: 'staff.daDetails.evidenceTable.column.verified'">
-            @if (t(e, 'IsVerified')) {
-              <span class="zp-chip" [attr.data-v]="t(e, 'IsVerified')">{{ t(e, 'IsVerified') }}</span>
-            } @else if (assessed) {
-              <span class="zp-chip zp-ev-assessed" [attr.data-v]="assessed">{{ chipText(assessed) }}</span>
-            } @else {
-              <span class="zp-chip">{{ 'Not checked' | t: 'staff.daDetails.basic.notChecked.chip' }}</span>
-            }
-          </td>
-          <td class="zp-ev-source" [attr.data-label]="'Source' | t: 'staff.daDetails.evidenceTable.column.source'">
-            @if (t(e, 'IsVerified') || !assessed) {
-              {{ t(e, 'SourceOfValidation') || '—' }}
-            } @else if (by === 'checkpoint') {
-              {{ 'Checkpoint answer' | t: 'staff.daDetails.evidenceTable.source.checkpoint' }}
-            } @else {
-              {{ 'Requirement conformance' | t: 'staff.daDetails.evidenceTable.source.requirement' }}
-            }
-          </td>
-          <td class="zp-ev-shots" [attr.data-label]="'Screenshots' | t: 'staff.daDetails.evidenceTable.column.screenshots'">
-            @if (t(e, 'IsVerified') && screenshots(e).length) {
-              @for (sc of screenshots(e); track sc) {
-                <a class="pdf-link" [href]="sc" target="_blank" rel="noopener" [attr.aria-label]="'Screenshot {number}' | t: 'staff.daDetails.evidenceTable.screenshotAria' : { number: $index + 1 }"><span class="pdf-chip"><span class="pdf-tag">PDF</span>{{ $index + 1 }}</span></a>
-              }
-            } @else {
-              —
-            }
-          </td>
-          @if (act) {
-            <td class="zp-ev-act">
-              @if (canValidate(e)) {
-                <input type="button" [value]="t(e, 'IsVerified') ? ('Edit' | t: 'staff.daDetails.editButton') : ('Validate' | t: 'staff.daDetails.validateButton')" class="btn btn-sm zp-btn" [class.btn-primary]="!t(e, 'IsVerified')" [class.btn-outline-primary]="!!t(e, 'IsVerified')" (click)="editEvidence(e)" />
-              }
-            </td>
-          }
-          }
-        </tr>
-      }
-    </tbody>
-  </table>
+<!-- 2026-12-02 (the user: "conformance section is already there. This is not needed."): a checkpoint's documents as a list of
+     PDF chips (opens the file and marks it opened), the assessor's remark under a chip; no Verified / Source / Screenshots columns
+     and no per-document Validate (the checkpoint answer is the check). -->
+<ng-template #evidenceTable let-list>
+  <div class="zp-doc-list">
+    @for (e of list; track t(e, 'Id')) {
+      <div class="zp-doc" [attr.data-evidence]="t(e, 'Id')">
+        @if (t(e, 'FileUrl')) {
+          <a class="pdf-link" [href]="t(e, 'FileUrl')" target="_blank" rel="noopener" (click)="markOpened('Evidence', e)">
+            <span class="pdf-chip" [class.opened]="f(e, 'Opened')"><span class="pdf-tag">PDF</span>{{ t(e, 'EvidenceName') || ('View PDF' | t: 'staff.daDetails.basic.viewPdfLink') }}</span>
+          </a>
+        } @else {
+          <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
+        }
+        @if (t(e, 'AssessorRemarks') && !previewMode()) { <div class="zp-ev-remarks">{{ 'Remarks: {remarks}' | t: 'staff.daDetails.evidenceTable.remarksText' : { remarks: t(e, 'AssessorRemarks') } }}</div> }
+      </div>
+    }
+  </div>
 </ng-template>

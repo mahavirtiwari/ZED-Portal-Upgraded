@@ -40,6 +40,7 @@
   .rv-rems { display: grid; gap: 2mm; margin-top: 2mm; }
   .rv-rbox { background: #f3f7f8; border-left: 2.2pt solid #45a5ad; border-radius: 0 1.5mm 1.5mm 0; padding: 1.8mm 3mm; font-size: 8.8pt; break-inside: avoid; white-space: pre-line;
     small { display: block; font-size: 6.8pt; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--rv-teal-m); margin-bottom: .4mm; white-space: normal; } }
+  .rv-pts { margin: .6mm 0 0; padding-left: 4.5mm; white-space: normal; li + li { margin-top: .5mm; } }
   .rv-rbox.rv-none { color: #8a979d; border-left-color: var(--rv-line); background: #f8fafb; }
   .rv-rbox.rv-warn { background: #fdf2f2; border-left-color: #c8414b; small { color: #b8323c; } }
   .rv-rbox.rv-ok { background: #eef8f2; border-left-color: #2e8b57; small { color: #23774a; } }

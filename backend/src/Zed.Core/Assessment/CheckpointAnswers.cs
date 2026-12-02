@@ -184,51 +184,94 @@ public static class CheckpointAnswers
     // ------------------------------------------------------------------ rules
 
     /// <param name="hasPhoto">Handholding: the requirement has an evidence photo (handholding has no per-evidence uploads).</param>
-    public static (Decision? Decision, string? Problem) Decide(IReadOnlyList<Checkpoint> checkpoints, SaveRequest req, Stage stage, bool hasPhoto = false)
+    /// <param name="summarise">Write the summary of the answers as the remarks of a non-conforming requirement without remarks
+    /// (the apps and the dialog); the web's checkpoint-wise answering asks the assessor's own remarks instead (2026-12-02).</param>
+    public static (Decision? Decision, string? Problem) Decide(IReadOnlyList<Checkpoint> checkpoints, SaveRequest req, Stage stage, bool hasPhoto = false,
+        bool summarise = true)
     {
         if (checkpoints.Count == 0) return (null, "This requirement has no checkpoints.");
         var given = req.Answers ?? [];
         if (given.Any(a => checkpoints.All(c => c.Id != a.Id)) || given.GroupBy(a => a.Id).Any(g => g.Count() > 1)) return (null, "Invalid request.");
-        var review = stage is Stage.Review1 or Stage.Review2;
         var result = new List<(Checkpoint, Answer)>();
         foreach (var c in checkpoints)
         {
-            var a = given.FirstOrDefault(x => x.Id == c.Id);
-            var name = $"Checkpoint {c.OptionCode}";
-            if (Normalise(a?.Answer) is not { } value) return (null, $"{name}: please choose Yes, Partial or No.");
-            var remarks = string.IsNullOrWhiteSpace(a!.Remarks) ? null : a.Remarks.Trim();
-            if (remarks?.Length > MaxRemarks) return (null, $"{name}: the remark can be up to {MaxRemarks} characters.");
-            if (remarks is not null && remarks.Any(ch => char.IsControl(ch) && ch is not '\n' and not '\r')) return (null, $"{name}: the remark contains invalid characters.");
-
-            var ticked = (a.Actions ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(x => c.Actions.FirstOrDefault(y => string.Equals(y, x, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (ticked.Any(x => x is null)) return (null, $"{name}: please choose the actions from the list.");
-            List<string> actions = value == Yes || review ? [] : ticked.Select(x => x!).ToList();
-
-            if (value == Yes)
-            {
-                var mandatory = c.Evidences.Where(e => e.Mandatory).ToList();
-                if (stage is Stage.Desktop or Stage.Site)
-                {
-                    if (mandatory.FirstOrDefault(e => !e.Uploaded) is { } missing)
-                        return (null, $"{name}: Yes needs every mandatory evidence; \"{missing.Name}\" is not uploaded.");
-                    if (mandatory.FirstOrDefault(e => e.Verified == No) is { } refused)
-                        return (null, $"{name}: Yes needs every mandatory evidence; \"{refused.Name}\" was not verified.");
-                }
-                else if (mandatory.Count > 0 && !hasPhoto)
-                    return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
-            }
-            else if (!review && c.Actions.Count > 0 && actions.Count == 0)
-                return (null, $"{name}: please tick the actions needed.");
-            else if (!review && c.Actions.Count == 0 && remarks is null)
-                return (null, $"{name}: please write what is needed.");
-            result.Add((c, new Answer(value, actions, remarks)));
+            var (answer, problem) = Check(c, given.FirstOrDefault(x => x.Id == c.Id), stage, hasPhoto);
+            if (answer is null) return (null, problem);
+            result.Add((c, answer));
         }
 
         var conformance = result.All(x => x.Item2.Value == Yes) ? Yes : No;
         var own = string.IsNullOrWhiteSpace(req.Remarks) ? null : req.Remarks.Trim();
         if (own?.Length > MaxRequirementRemarks) return (null, $"The remarks can be up to {MaxRequirementRemarks} characters.");
-        return (new Decision(result, conformance, own ?? (conformance == No ? Summary(result) : null)), null);
+        return (new Decision(result, conformance, own ?? (conformance == No && summarise ? Summary(result) : null)), null);
+    }
+
+    /// <summary>
+    /// One checkpoint's answer, checked with the rules of <see cref="Decide"/> (a Yes needs every mandatory evidence; a Partial or
+    /// No needs the actions, or a remark when the Admin gave none). Decide checks every checkpoint with it.
+    /// </summary>
+    public static (Answer? Answer, string? Problem) Check(Checkpoint c, AnswerRequest? a, Stage stage, bool hasPhoto = false)
+    {
+        var review = stage is Stage.Review1 or Stage.Review2;
+        var name = $"Checkpoint {c.OptionCode}";
+        if (Normalise(a?.Answer) is not { } value) return (null, $"{name}: please choose Yes, Partial or No.");
+        var remarks = string.IsNullOrWhiteSpace(a!.Remarks) ? null : a.Remarks.Trim();
+        if (remarks?.Length > MaxRemarks) return (null, $"{name}: the remark can be up to {MaxRemarks} characters.");
+        if (remarks is not null && remarks.Any(ch => char.IsControl(ch) && ch is not '\n' and not '\r')) return (null, $"{name}: the remark contains invalid characters.");
+
+        var ticked = (a.Actions ?? []).Select(x => x?.Trim() ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(x => c.Actions.FirstOrDefault(y => string.Equals(y, x, StringComparison.OrdinalIgnoreCase))).ToList();
+        if (ticked.Any(x => x is null)) return (null, $"{name}: please choose the actions from the list.");
+        List<string> actions = value == Yes || review ? [] : ticked.Select(x => x!).ToList();
+
+        if (value == Yes)
+        {
+            var mandatory = c.Evidences.Where(e => e.Mandatory).ToList();
+            if (stage is Stage.Desktop or Stage.Site)
+            {
+                if (mandatory.FirstOrDefault(e => !e.Uploaded) is { } missing)
+                    return (null, $"{name}: Yes needs every mandatory evidence; \"{missing.Name}\" is not uploaded.");
+                if (mandatory.FirstOrDefault(e => e.Verified == No) is { } refused)
+                    return (null, $"{name}: Yes needs every mandatory evidence; \"{refused.Name}\" was not verified.");
+            }
+            else if (mandatory.Count > 0 && !hasPhoto)
+                return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
+        }
+        else if (!review && c.Actions.Count > 0 && actions.Count == 0)
+            return (null, $"{name}: please tick the actions needed.");
+        else if (!review && c.Actions.Count == 0 && remarks is null)
+            return (null, $"{name}: please write what is needed.");
+        return (new Answer(value, actions, remarks), null);
+    }
+
+    /// <summary>
+    /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
+    /// answered on the web page on its own row. The answer is checked as <see cref="Check"/>; with the stored answers of the other
+    /// checkpoints of the same stage, a requirement whose every checkpoint is now answered gets the full <see cref="Decide"/>
+    /// (the same conformance and remarks as the dialog's save, and as the apps' whole-requirement save). Until then only this
+    /// checkpoint's answer is written (<see cref="SaveOneAsync"/>) and the requirement stays Pending.
+    /// </summary>
+    /// <returns>The full decision once every checkpoint is answered (else null), this checkpoint's answer, or the problem.</returns>
+    public static (Decision? Decision, (Checkpoint Checkpoint, Answer Answer)? One, string? Problem) DecideOne(
+        IReadOnlyList<Checkpoint> checkpoints, AnswerRequest req, Stage stage, string? requirementRemarks, bool hasPhoto = false)
+    {
+        if (checkpoints.FirstOrDefault(c => c.Id == req.Id) is not { } checkpoint) return (null, null, "Invalid request.");
+        var (answer, problem) = Check(checkpoint, req, stage, hasPhoto);
+        if (answer is null) return (null, null, problem);
+
+        Answer? Stored(Checkpoint c) => stage switch
+        {
+            Stage.Desktop => c.Desktop, Stage.Site => c.Site, Stage.Baseline => c.Baseline,
+            Stage.Review1 => c.Review1 is { } r1 ? new Answer(r1, [], null) : null,
+            _ => c.Review2 is { } r2 ? new Answer(r2, [], null) : null,
+        };
+        var answers = checkpoints.Select(c => c.Id == checkpoint.Id
+            ? new AnswerRequest(c.Id, answer.Value, [.. answer.Actions], answer.Remarks)
+            : Stored(c) is { } s ? new AnswerRequest(c.Id, s.Value, [.. s.Actions], s.Remarks) : null).ToList();
+        if (answers.Any(x => x is null)) return (null, (checkpoint, answer), null);
+
+        var (decision, fullProblem) = Decide(checkpoints, new SaveRequest(answers!, requirementRemarks), stage, hasPhoto, summarise: false);
+        return decision is null ? (null, null, fullProblem) : (decision, (checkpoint, answer), null);
     }
 
     /// <summary>"2. Partial: Set measurable quality objectives. 3. No: Train all employees; Display the policy." for the unit's NC page.</summary>
@@ -295,6 +338,20 @@ public static class CheckpointAnswers
         }
         sql.Append("COMMIT;");
         await db.ExecuteSqlAsync(sql.ToString(), p, ct);
+    }
+
+    /// <summary>Stores one checkpoint's answer (the requirement is not complete yet: its conformance is left as it is).</summary>
+    public static Task SaveOneAsync(ISqlExecutor db, string zedId, string level, Stage stage, Checkpoint checkpoint, Answer answer, string userId, CancellationToken ct)
+    {
+        var p = new Dapper.DynamicParameters();
+        p.Add("ZedId", Ansi(zedId));
+        p.Add("Certification", Ansi(level));
+        p.Add("AnsweredBy", Ansi(userId.Length <= 50 ? userId : userId[..50]));
+        p.Add("Id0", checkpoint.Id);
+        p.Add("Answer0", Ansi(answer.Value, 10));
+        p.Add("Actions0", answer.Actions.Count == 0 ? null : string.Join("\n", answer.Actions));
+        p.Add("Remarks0", answer.Remarks);
+        return db.ExecuteSqlAsync(UpdateSql(stage, 0), p, ct);
     }
 
     private static readonly HashSet<string> ConformanceProcedures = ["SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", "SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"];

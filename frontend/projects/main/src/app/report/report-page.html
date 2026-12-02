@@ -287,7 +287,7 @@
                     }
                     <div class="rv-rems">
                       @for (rm of remarksOf(r, q); track rm.step) {
-                        <div class="rv-rbox"><small>{{ '{step} assessor’s remark' | t: 'common.report.v3.stepRemark' : { step: stepLabel(rm.step) } }}</small>{{ rm.text }}</div>
+                        <div class="rv-rbox"><small>{{ '{step} assessor’s remark' | t: 'common.report.v3.stepRemark' : { step: stepLabel(rm.step) } }}</small><ng-container *ngTemplateOutlet="remarkText; context: { $implicit: rm.text }" /></div>
                       } @empty {
                         <div class="rv-rbox rv-none"><small>{{ 'Assessor’s remark' | t: 'common.report.v3.remark' }}</small>{{ 'No remark' | t: 'common.report.v3.noRemark' }}</div>
                       }
@@ -323,7 +323,7 @@
                   <div class="rv-nci">
                     <div class="rv-rq-h"><span class="rv-rq-c">{{ i.code }}</span><b>{{ i.requirement }}</b><span [class]="'rv-pill t-' + i.tone">{{ i.status }}</span></div>
                     <div class="rv-nci-g">
-                      @if (ncFinding(r, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small>{{ finding }}</div> }
+                      @if (ncFinding(r, i.code); as finding) { <div class="rv-rbox rv-warn"><small>{{ 'Non-conformance raised' | t: 'common.report.v3.ncRaised' }}</small><ng-container *ngTemplateOutlet="remarkText; context: { $implicit: finding }" /></div> }
                       @if (i.unitResponse) { <div class="rv-rbox"><small>{{ 'Unit’s corrective action' | t: 'common.report.v3.ncUnit' }}</small>{{ i.unitResponse }}</div> }
                       @if (i.remarks) { <div class="rv-rbox rv-ok"><small>{{ 'Assessor’s review' | t: 'common.report.v3.ncReview' }}</small>{{ i.remarks }}</div> }
                     </div>
@@ -647,4 +647,12 @@
       @if (p.remarks) { <div class="rv-rbox"><small>{{ 'Assessor' | t: 'common.report.v3.assessor' }}</small>{{ p.remarks }}</div> }
     </div>
   </div>
+</ng-template>
+
+<!-- 2026-12-02: the assessor's remarks are points, one per line: two or more show as a list (one stays as text). -->
+<ng-template #remarkText let-text>
+  @let pts = points(text);
+  @if (pts.length > 1) {
+    <ul class="rv-pts">@for (p of pts; track $index) { <li>{{ p }}</li> }</ul>
+  } @else { {{ text }} }
 </ng-template>
