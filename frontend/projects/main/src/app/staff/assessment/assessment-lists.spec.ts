@@ -149,6 +149,25 @@ describe('assessment list pages', () => {
     expect(rows[0].querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
   });
 
+  it('Allot: a case whose desktop assessment is done waits at its agency for the site assessor, to re-allot (zedv3 ZEDM000005)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    const waiting = { ZedId: 'ZEDM000005', Certification: 'Silver', PUnitName: 'Pump Engineers', CertificationBodyUserId: 'ZEDAA0080', AgencyName: 'Mahavir Agency',
+      DesktopAssessorId: 'DA1', CertificationStatus: 6, SitePending: 'Onsite' };
+    const remote = { ...waiting, ZedId: 'ZEDM000006', SitePending: 'Remote' };
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [waiting, remote] });
+    await settle(fixture);
+    expect(chip(el, 'To re-allot').textContent!.replace(/\s+/g, ' ').trim()).toBe('To re-allot 2');
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const row = (id: string) => rows.find((r) => r.textContent!.includes(id))!;
+    expect(row('ZEDM000005').textContent).toContain('Desktop done · Agency to allot the site assessor');
+    expect(row('ZEDM000005').textContent).not.toContain('Agency Accepted');
+    expect(row('ZEDM000006').textContent).toContain('Desktop done · Agency to allot the remote assessor');
+    expect(row('ZEDM000005').querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
+  });
+
   it('Allot: bulk allotment of the ticked units to one agency, with the refused ones and their reason', async () => {
     const fixture = await create(AllotPage);
     const el: HTMLElement = fixture.nativeElement;

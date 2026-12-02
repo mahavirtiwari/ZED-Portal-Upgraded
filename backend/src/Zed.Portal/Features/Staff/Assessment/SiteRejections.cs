@@ -17,9 +17,21 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// assessor to be allotted"); re-allotting keeps it at 6 with the new agency. A Bronze unit rejected at the site allotment
 /// (a Bronze level with a visit) is listed as the others; a desktop-certified Bronze (its certificate number) never.
 /// </para>
+/// <para>
+/// 2026-12-02 (the user, zedv3 ZEDM000005, Silver: "the Quality check at DA level done by assessment agency. The case is now under
+/// SA allotment section in agency login. But the same is not visible in Master admin and operation admin login"): a case whose
+/// desktop assessment is done and whose agency approved it (status 6, its desktop assessor kept, no desktop certificate: its flow
+/// has a visit) waits at its agency for the site assessor too. Main's procedure lists 2/3 only and Monitoring has no tab for 6, so
+/// it is listed here as well, until the agency allots the site assessor ("Desktop done · Agency to allot the site assessor",
+/// <see cref="SitePendingField"/>), and may be re-allotted like the others: SP_ASSESSMENT_ALLOT_TO_AGENCY (0116) keeps a
+/// re-allotment after the desktop stage at 6 with its desktop assessor.
+/// </para>
 /// </summary>
 internal static class SiteRejections
 {
+    /// <summary>The field a row gets when its desktop assessment is done and it waits for the site (or remote) assessor: "Onsite" or "Remote".</summary>
+    public const string SitePendingField = "SitePending";
+
     /// <summary>The columns of the Allot list's rows (AllotmentLists.ListFields and the place / size of the unit).</summary>
     internal const string Sql = """
         SELECT P.ZedId, P.Certification, M.PUnitName, CONCAT(M.PAddress, ', ', M.PDistrictName, ', ', M.PStateName, ', ', M.PPin) AS UnitAddress,
@@ -28,7 +40,9 @@ internal static class SiteRejections
                CAST(P.DesktopAccepted AS bit) AS DesktopAccepted, P.CertificationStatus, P.NcStatus, P.ModeOfAssessment,
                M.PDistrictName, M.PStateName, M.EnterpriseTypee,
                CASE WHEN P.CertificationStatus = 6 AND NULLIF(P.DesktopAssessorId, '') IS NULL AND P.DaCertificateNo IS NULL
-                    THEN CASE WHEN ST.AssessmentFlow = 'Remote' THEN 'Remote' ELSE 'Onsite' END END AS DesktopSkipped
+                    THEN CASE WHEN ST.AssessmentFlow = 'Remote' THEN 'Remote' ELSE 'Onsite' END END AS DesktopSkipped,
+               CASE WHEN P.CertificationStatus = 6 AND NULLIF(P.DesktopAssessorId, '') IS NOT NULL AND P.DaCertificateNo IS NULL AND ISNULL(P.ReasonForRejection, '') = ''
+                    THEN CASE WHEN dbo.FN_V4_FLOW_OF(P.AssessmentFlow, P.Certification) = 'DesktopRemote' THEN 'Remote' ELSE 'Onsite' END END AS SitePending
         FROM dbo.MsmeCertifications P
         JOIN dbo.Msme M ON M.ZedId = P.ZedId
         LEFT JOIN dbo.MsmeBasicInformation B ON B.ZedId = P.ZedId
@@ -38,9 +52,12 @@ internal static class SiteRejections
           AND (
                 -- Rejected by its agency at the site allotment (a Bronze one only when it has a visit, not desktop-certified).
                 (P.CertificationStatus IN (6, 8) AND ISNULL(P.ReasonForRejection, '') <> '' AND (P.Certification <> 'Bronze' OR P.DaCertificateNo IS NULL))
-                -- No desktop step (Remote only / Onsite only), with its agency, the site assessor not yet allotted.
-             OR (P.CertificationStatus = 6 AND ISNULL(P.ReasonForRejection, '') = '' AND NULLIF(P.DesktopAssessorId, '') IS NULL
-                 AND P.DaCertificateNo IS NULL AND ISNULL(P.NcCount, 0) = 0 AND ISNULL(P.CertificationPhase, 'PENDING') IN ('PENDING', 'REJECTED'))
+                -- With its agency, the site assessor not yet allotted, not certified: no desktop step (Remote only / Onsite only), or
+                -- (2026-12-02) the desktop assessment done and approved by the agency, the case's flow having a visit.
+             OR (P.CertificationStatus = 6 AND ISNULL(P.ReasonForRejection, '') = '' AND P.DaCertificateNo IS NULL
+                 AND ISNULL(P.CertificationPhase, 'PENDING') IN ('PENDING', 'REJECTED')
+                 AND ((NULLIF(P.DesktopAssessorId, '') IS NULL AND ISNULL(P.NcCount, 0) = 0)
+                   OR (NULLIF(P.DesktopAssessorId, '') IS NOT NULL AND dbo.FN_V4_FLOW_DESKTOP(P.AssessmentFlow, P.Certification) = 0)))
               )
           AND (@ZedId IS NULL OR P.ZedId = @ZedId) AND (@Certification IS NULL OR P.Certification = @Certification)
           AND (@State IS NULL OR M.StateId = @State) AND (@MsmeSize IS NULL OR M.EnterpriseTypee = @MsmeSize) AND (@Gender IS NULL OR B.Gender = @Gender)
@@ -69,6 +86,7 @@ internal static class SiteRejections
         public string? PStateName { get; init; }
         public string? EnterpriseTypee { get; init; }
         public string? DesktopSkipped { get; init; }
+        public string? SitePending { get; init; }
     }
 
     /// <summary>The rejected units for the Allot list's filters (none for "ALLOT": they all have an agency), as procedure-like rows.</summary>
@@ -94,13 +112,13 @@ internal static class SiteRejections
                 ["DesktopReasonForRejection"] = r.DesktopReasonForRejection, ["DesktopAssessorId"] = r.DesktopAssessorId, ["DesktopAccepted"] = r.DesktopAccepted,
                 ["CertificationStatus"] = r.CertificationStatus, ["NcStatus"] = r.NcStatus, ["ModeOfAssessment"] = r.ModeOfAssessment,
                 ["PDistrictName"] = r.PDistrictName, ["PStateName"] = r.PStateName, ["EnterpriseTypee"] = r.EnterpriseTypee,
-                [DesktopSkip.Field] = r.DesktopSkipped,
+                [DesktopSkip.Field] = r.DesktopSkipped, [SitePendingField] = r.SitePending,
                 ["TimeDuration"] = null, ["UdyamStatus"] = null, ["RowNumber"] = null,
             }).ToList();
         }
         catch (System.Data.Common.DbException ex)
         {
-            log.LogWarning(ex, "Units rejected at the site allotment (or waiting there without a desktop step) could not be read for the Allot list");
+            log.LogWarning(ex, "Units rejected at the site allotment (or waiting there for the site assessor) could not be read for the Allot list");
             return [];
         }
     }

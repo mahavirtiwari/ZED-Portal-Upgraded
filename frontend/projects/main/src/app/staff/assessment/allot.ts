@@ -693,6 +693,11 @@ export class AllotPage {
   protected status(s: Row): { label: string; cls: string } {
     if (!text(s, 'CertificationBodyUserId')) return { label: t('staff.allot.status.pendingLabel', 'Allotment Pending'), cls: 'is-pending' };
     const party = this.party();
+    // 2026-12-02 (zedv3 ZEDM000005): the desktop assessment is done and approved; the agency has not yet allotted the visit's assessor.
+    if (text(s, 'SitePending') === 'Remote')
+      return { label: t('staff.allot.status.desktopDoneRemoteLabel', 'Desktop done · {party} to allot the remote assessor', { party }), cls: 'is-info' };
+    if (text(s, 'SitePending'))
+      return { label: t('staff.allot.status.desktopDoneSiteLabel', 'Desktop done · {party} to allot the site assessor', { party }), cls: 'is-info' };
     if (text(s, 'DesktopAssessorId')) return { label: t('staff.allot.status.acceptedLabel', '{party} Accepted', { party }), cls: 'is-success' };
     if (text(s, 'ReasonForRejection')) return { label: t('staff.allot.status.rejectedLabel', '{party} Rejected', { party }), cls: 'is-rejected' };
     // 2026-11-26 (the user): an Onsite / Remote only unit is with its agency, which has not yet allotted the visit's assessor.

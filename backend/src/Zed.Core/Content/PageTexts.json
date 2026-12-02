@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 9939,
+  "count": 9941,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -29510,6 +29510,34 @@
       "page": "allot",
       "pageName": "Allot",
       "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.status.desktopDoneRemoteLabel",
+      "standard": "Desktop done · {party} to allot the remote assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "party"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.status.desktopDoneSiteLabel",
+      "standard": "Desktop done · {party} to allot the site assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "party"
+      ],
       "files": [
         "staff/assessment/allot.ts"
       ]

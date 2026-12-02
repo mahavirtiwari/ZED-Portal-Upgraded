@@ -190,6 +190,40 @@ public sealed class SiteRejectionsAllotListTests : IDisposable
     }
 
     [Fact]
+    public async Task A_unit_whose_desktop_assessment_is_done_waits_at_its_agency_and_is_re_allotted()
+    {
+        // 2026-12-02 (the user, zedv3 ZEDM000005, Silver): the agency approved the desktop assessment (status 6); the case was on the
+        // agency's SA allotment and on no Master Admin or Operation Admin page. Until the agency allots the site assessor it is a re-allotment.
+        _host.Sql.Queries[SiteRejections.Sql] = args => FakeSql.Arg(args, "ZedId") is null or "ZEDM000005"
+            ? [new { ZedId = "ZEDM000005", Certification = "Silver", PUnitName = "Pump Engineers", CertificationBodyUserId = "ZEDAA0080", AgencyName = "Mahavir Agency",
+                     DesktopAssessorId = "ZEDDA0001", DesktopAccepted = true, CertificationStatus = 6, SitePending = "Onsite" }]
+            : [];
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+
+        var reallot = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot?allotmentType=REALLOT")).GetProperty("rows");
+        var row = reallot.EnumerateArray().Single(r => r.GetProperty("ZedId").GetString() == "ZEDM000005");
+        Assert.Equal("Onsite", row.GetProperty(SiteRejections.SitePendingField).GetString());
+        Assert.Equal("ZEDDA0001", row.GetProperty("DesktopAssessorId").GetString());
+        Assert.Equal(6, row.GetProperty("CertificationStatus").GetInt32());
+        var allot = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot?allotmentType=ALLOT")).GetProperty("rows");
+        Assert.DoesNotContain(allot.EnumerateArray(), r => r.GetProperty("ZedId").GetString() == "ZEDM000005");
+
+        var r = await client.PostAsJsonAsync("/api/staff/assessment/allot", new { zedId = "ZEDM000005", certification = "Silver", agencyUserId = "AGENCY2" });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("AGENCY2", FakeSql.Arg(DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_ALLOT_TO_AGENCY").Single().Args, "CertificationBodyUserId"));
+    }
+
+    [Fact]
+    public void The_site_rows_take_a_desktop_done_case_with_a_visit_and_its_mode()
+    {
+        // The SQL itself (replayed on the migrated local database: allot → DA → DA final submit → agency QC → listed; re-allotted;
+        // site assessor allotted → gone).
+        Assert.Contains("NULLIF(P.DesktopAssessorId, '') IS NOT NULL AND dbo.FN_V4_FLOW_DESKTOP(P.AssessmentFlow, P.Certification) = 0", SiteRejections.Sql);
+        Assert.Contains("dbo.FN_V4_FLOW_OF(P.AssessmentFlow, P.Certification) = 'DesktopRemote' THEN 'Remote' ELSE 'Onsite' END END AS SitePending", SiteRejections.Sql);
+        Assert.Contains("ISNULL(P.SiteAssessorId, '') = ''", SiteRejections.Sql);
+    }
+
+    [Fact]
     public async Task A_unit_in_neither_list_still_cannot_be_allotted()
     {
         var client = await DaTestUsers.SignInAsync(_host, "MADMIN");

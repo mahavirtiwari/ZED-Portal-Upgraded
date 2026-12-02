@@ -39,6 +39,15 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>2026-12-02: the Allot list's site-stage rows (rejected, or waiting at the agency for the site assessor; ZEDM000005).</summary>
+    [Fact]
+    public async Task The_allot_list_site_rows_map()
+    {
+        if (Db() is not { } db) return;
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.SiteRejections.Row>(Zed.Portal.Features.Staff.Assessment.SiteRejections.Sql,
+            new { ZedId = (string?)null, Certification = (string?)null, State = (string?)null, MsmeSize = (string?)null, Gender = (string?)null });
+    }
+
     [Fact]
     public async Task The_assessors_states_and_sectors_map()
     {
