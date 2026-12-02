@@ -1,40 +1,43 @@
 import { BackHandler, Linking } from 'react-native';
 import { isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { textsOf, type T } from '../content/texts';
 import { openAssessment, UPDATE_APP } from '../flows/login';
 import type { AssessmentSummary } from '../portfolio';
 import { syncNow } from '../sync/queue';
 
 type Nav = { push: (name: string, params?: Record<string, unknown>) => void };
 
+/** Typed to confirm removing everything while some of it is not synced (compared, so not an Admin text). */
+export const TYPE_TO_CONFIRM = 'CLEAR';
+
 /**
  * 2026-11-18: "Clear data" section by section (ClearDataSheet; it replaces the one-step "Clean data", which was refused while
- * anything was unsent): the sheet's texts. The same for an Onsite certification and a surveillance visit.
+ * anything was unsent): the sheet's texts, from the Admin texts (actions.clear.*) since 2026-12-02. The same for an Onsite
+ * certification and a surveillance visit.
  */
-export const CLEAR_DATA_SUBTITLE = 'Select the captured data to remove from this device. Synced data stays on the server.';
-export const UNSYNCED_WARNING = 'Unsynced data cannot be recovered. Sync before clearing.';
-export const CLEAR_CONFIRM_TEXT =
-  'They are removed from this phone only. What the server has stays and comes back when you open the assessment online; the other steps stay as they are.';
-export const UNDERSTAND_LOSS = 'I understand the unsynced work in these sections will be lost.';
-export const EVERYTHING_TITLE = 'Remove everything for this assessment?';
-export const EVERYTHING_TEXT =
-  'Every step of this assessment is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The assessment is downloaded again when you open it online.';
-/** Typed to confirm removing everything while some of it is not synced. */
-export const TYPE_TO_CONFIRM = 'CLEAR';
-export const NOTHING_KEPT = 'Nothing of this assessment is kept on the phone.';
-export const DATA_CLEANED = 'Assessment data removed from the phone';
-export const CLEAR_FAILED = 'Could not clear the data, please try again';
-export const sectionsCleared = (n: number) => (n === 1 ? '1 section removed from the phone' : `${n} sections removed from the phone`);
+export const clearDataTexts = (t: T) => ({
+  subtitle: t('actions.clear.subtitle'),
+  unsyncedWarning: t('actions.clear.unsyncedWarning'),
+  confirmText: t('actions.clear.confirmText'),
+  understandLoss: t('actions.clear.understandLoss'),
+  everythingTitle: t('actions.clear.everythingTitle'),
+  everythingText: t('actions.clear.everythingText'),
+  nothingKept: t('actions.clear.nothingKept'),
+  cleaned: t('actions.clear.cleaned'),
+  failed: t('actions.clear.failed'),
+  sectionsCleared: (n: number) => (n === 1 ? t('actions.clear.sectionsCleared.one') : t('actions.clear.sectionsCleared.other', { Count: n })),
+});
 
 /** The legacy "update the app" question (SA/Login status 2). */
-export function showUpdateAlert(ui: Ui) {
+export function showUpdateAlert(ui: Ui, t: T) {
   ui.alert(
     null,
     UPDATE_APP,
     [
-      { text: 'Exit', onPress: () => BackHandler.exitApp(), style: 'cancel' },
+      { text: t('actions.update.exit'), onPress: () => BackHandler.exitApp(), style: 'cancel' },
       {
-        text: 'Go to Play Store',
+        text: t('actions.update.playStore'),
         onPress: () => {
           Linking.openURL('market://details?id=' + zedDevice().getAppInfo().packageName).catch(() => undefined);
           BackHandler.exitApp();
@@ -47,8 +50,9 @@ export function showUpdateAlert(ui: Ui) {
 
 /** "View": downloads (or reads offline) the unit and opens its workspace (the legacy company profile + steps). */
 export async function viewAssessment(app: SaApp, ui: Ui, nav: Nav, a: AssessmentSummary) {
+  const t = textsOf(app.texts);
   const online = await isNetworkAvailable();
-  if (online) ui.showLoading('Please Wait...');
+  if (online) ui.showLoading(t('actions.pleaseWait'));
   let out;
   try {
     out = await openAssessment(app, a, online);
@@ -61,7 +65,7 @@ export async function viewAssessment(app: SaApp, ui: Ui, nav: Nav, a: Assessment
       syncNow(app).catch(() => undefined);
       break;
     case 'update':
-      showUpdateAlert(ui);
+      showUpdateAlert(ui, t);
       break;
     case 'alert':
       ui.showAlert(out.message);

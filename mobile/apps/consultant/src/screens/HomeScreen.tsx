@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { htmlToPlain, isNetworkAvailable, useAppText, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
+import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT, type T } from '../content/texts';
 import { milestoneProgress } from '../milestone';
 import { isSecondMilestone, type AssessmentDetails } from '../models';
 import {
@@ -67,9 +68,9 @@ export function stageOf(a: AssessmentSummary, d: AssessmentDetails | undefined):
   return stage === 'scheduled' && copy && milestoneProgress(copy).worked > 0 ? 'inProgress' : stage;
 }
 
-export const statusLabel = (a: AssessmentSummary, d: AssessmentDetails | undefined) => {
+export const statusLabel = (a: AssessmentSummary, d: AssessmentDetails | undefined, t?: T) => {
   const stage = stageOf(a, d);
-  return stage === (a.stage ?? 'scheduled') ? labelOf(a) : labelOf({ stage });
+  return stage === (a.stage ?? 'scheduled') ? labelOf(a, t) : labelOf({ stage }, t);
 };
 
 /** New (redesign): Home, Cases, Reports and Profile behind the bottom tabs. */
@@ -78,7 +79,7 @@ export function HomeScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const { params } = useRoute<{ tab?: TabKey; saDateDue?: boolean }>();
-  const windowNote = useAppText('app.consultant.login.windowNote');
+  const t = useT();
   const [tab, setTab] = useState<TabKey>(params.tab ?? 'home');
   const [refreshing, setRefreshing] = useState(false);
   const [cleared, setCleared] = useState(0);
@@ -88,7 +89,7 @@ export function HomeScreen() {
 
   useBackHandler(() => {
     if (tab !== 'home') setTab('home');
-    else showExitAlert(ui);
+    else showExitAlert(ui, t);
     return true;
   });
 
@@ -103,7 +104,8 @@ export function HomeScreen() {
 
   // A case opened more than 2 days before its visit date comes back here with the window note (was the login).
   useEffect(() => {
-    if (params.saDateDue && windowNote) ui.alert(null, htmlToPlain(windowNote.html), [{ text: 'OK' }], false);
+    const windowNote = t('login.windowNote');
+    if (params.saDateDue && windowNote) ui.alert(null, windowNote, [{ text: t('common.ok') }], false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.saDateDue]);
 
@@ -142,14 +144,12 @@ type ListProps = {
   refreshControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
 };
 
-/** The phone keeps the milestone's work until it is synced: another phone does not have it. */
-const SAME_PHONE = 'Use the same phone for the whole milestone — work not yet synced stays on this phone.';
-
 // ------------------------------------------------------------------ 04 Dashboard
 
 function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps & { onTab: (t: TabKey) => void }) {
   const app = useSa();
   const nav = useNavigation();
+  const t = useT();
   const [team, setTeam] = useState<AssessmentSummary | null>(null);
   const me = app.assessor;
   const list = app.assessments;
@@ -166,13 +166,13 @@ function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps
         <GradientFill />
         <View style={z.rowBetween}>
           <View style={{ flex: 1 }}>
-            <Text style={st.welcome}>Welcome back,</Text>
+            <Text style={st.welcome}>{t('dashboard.welcome')}</Text>
             <Text style={st.dashName} numberOfLines={1} testID="header-title">
               {me?.name || me?.assessorId || ''}
             </Text>
-            <Text style={st.heroMeta}>{[list.length ? roleOf(lead ? 1 : 2) : '', me?.assessorId].filter(Boolean).join(' · ')}</Text>
+            <Text style={st.heroMeta}>{[list.length ? roleOf(lead ? 1 : 2, t) : '', me?.assessorId].filter(Boolean).join(' · ')}</Text>
           </View>
-          <Pressable style={st.bell} onPress={() => nav.push('Notifications')} testID="header-bell" accessibilityLabel="Notifications">
+          <Pressable style={st.bell} onPress={() => nav.push('Notifications')} testID="header-bell" accessibilityLabel={t('dashboard.bell')}>
             <ZIcon name="bell" size={26} color={C.tInverse} />
             {app.unreadCount > 0 ? (
               <View style={st.bellDot}>
@@ -184,13 +184,13 @@ function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps
         <View style={st.stats}>
           {(
             [
-              ['TOTAL', n.total],
-              ['UPCOMING', n.upcoming],
-              ['ONGOING', n.ongoing],
-              ['SUBMITTED', n.submitted],
+              ['total', t('dashboard.stats.total'), n.total],
+              ['upcoming', t('dashboard.stats.upcoming'), n.upcoming],
+              ['ongoing', t('dashboard.stats.ongoing'), n.ongoing],
+              ['submitted', t('dashboard.stats.submitted'), n.submitted],
             ] as const
-          ).map(([label, value]) => (
-            <View key={label} style={st.stat} testID={`stat-${label.toLowerCase()}`}>
+          ).map(([id, label, value]) => (
+            <View key={id} style={st.stat} testID={`stat-${id}`}>
               <Text style={st.statValue}>{value}</Text>
               <Text style={st.statLabel}>{label}</Text>
             </View>
@@ -199,25 +199,25 @@ function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps
       </View>
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl}>
         {list.length === 0 ? (
-          <EmptyState icon="clipboard" headline="No cases yet" lines={['Handholding cases allotted to you appear here.', 'Pull down to refresh.']} testID="dashboard-empty" />
+          <EmptyState icon="clipboard" headline={t('dashboard.emptyHeadline')} lines={[t('dashboard.emptyText'), t('dashboard.emptyRefresh')]} testID="dashboard-empty" />
         ) : null}
         {next ? (
           <>
-            <SectionLabel label="Next milestone visit" right={<Text style={st.link} onPress={() => onTab('assessments')} testID="see-all">See all</Text>} />
+            <SectionLabel label={t('dashboard.next.heading')} right={<Text style={st.link} onPress={() => onTab('assessments')} testID="see-all">{t('dashboard.next.seeAll')}</Text>} />
             <CaseCard a={next} d={stored[next.zedId]} onView={onView} onClear={onClear} onTeam={setTeam} />
           </>
         ) : null}
-        {ongoing.length ? <SectionLabel label="Ongoing cases" /> : null}
+        {ongoing.length ? <SectionLabel label={t('dashboard.ongoingHeading')} /> : null}
         {ongoing.map(a => (
           <CaseCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClear={onClear} onTeam={setTeam} />
         ))}
-        {list.length ? <Strip tone="danger" icon="info" text={SAME_PHONE} /> : null}
-        <SectionLabel label="Quick actions" />
+        {list.length ? <Strip tone="danger" icon="info" text={t('home.samePhone')} /> : null}
+        <SectionLabel label={t('dashboard.quick.heading')} />
         <View style={st.quick}>
-          <QuickAction icon="clipboard" label="Cases" onPress={() => onTab('assessments')} testID="quick-assessments" />
-          <QuickAction icon="document" label="Reports" onPress={() => onTab('reports')} testID="quick-reports" />
-          <QuickAction icon="bell" label="Alerts" onPress={() => nav.push('Notifications')} testID="quick-notifications" />
-          <QuickAction icon="help" label="Help" onPress={() => nav.push('Help')} testID="quick-help" />
+          <QuickAction icon="clipboard" label={t('dashboard.quick.cases')} onPress={() => onTab('assessments')} testID="quick-assessments" />
+          <QuickAction icon="document" label={t('dashboard.quick.reports')} onPress={() => onTab('reports')} testID="quick-reports" />
+          <QuickAction icon="bell" label={t('dashboard.quick.alerts')} onPress={() => nav.push('Notifications')} testID="quick-notifications" />
+          <QuickAction icon="help" label={t('dashboard.quick.help')} onPress={() => nav.push('Help')} testID="quick-help" />
         </View>
       </ZScroll>
       {team ? <TeamPopup a={team} onClose={() => setTeam(null)} /> : null}
@@ -237,7 +237,8 @@ function QuickAction({ icon, label, onPress, testID }: { icon: IconName; label: 
 }
 
 export function MilestoneBadge({ no }: { no: number | null | undefined }) {
-  return <Badge label={milestoneLabel(no)} tone="primary" small />;
+  const t = useT();
+  return <Badge label={milestoneLabel(no, t)} tone="primary" small />;
 }
 
 function CaseCard({
@@ -256,12 +257,13 @@ function CaseCard({
   /** The case list's line: sections done and the role. */
   detail?: boolean;
 }) {
-  const status = statusLabel(a, d);
+  const t = useT();
+  const status = statusLabel(a, d, t);
   const copy = currentCopy(a, d);
   const progress = caseProgress(copy);
   const teamSize = a.team?.length ?? 0;
   const id = a.zedId;
-  const role = a.userType === 1 || a.role === 'Lead' ? 'Lead' : 'Co-consultant';
+  const role = a.userType === 1 || a.role === 'Lead' ? t('card.role.lead') : t('card.role.co');
   return (
     <Card style={st.caseCard} testID={`assessment-${id}`}>
       <View style={z.rowBetween}>
@@ -287,7 +289,7 @@ function CaseCard({
         {teamSize > 1 && onTeam ? (
           <Pressable style={st.teamChip} onPress={() => onTeam(a)} testID={`team-${id}`}>
             <ZIcon name="users" size={13} color={C.primaryDark} />
-            <Text style={st.teamText}>{`${teamSize} member team`}</Text>
+            <Text style={st.teamText}>{t('card.team', { Count: teamSize })}</Text>
             <ZIcon name="chevron-right" size={12} color={C.primaryDark} />
           </Pressable>
         ) : null}
@@ -296,15 +298,15 @@ function CaseCard({
         <View style={{ marginTop: 10 }}>
           <ProgressBar value={progress.ratio} />
           <Text style={[z.sub, { marginTop: 6 }]}>
-            {detail ? `${progress.done} of ${progress.total} sections · ${role}` : `${Math.round(progress.ratio * 100)}% complete`}
+            {detail ? t('card.sectionsDone', { Done: progress.done, Total: progress.total, Role: role }) : t('card.percentComplete', { Percent: Math.round(progress.ratio * 100) })}
           </Text>
         </View>
       ) : detail ? (
-        <Text style={[z.sub, { marginTop: 8 }]}>{`Not started · ${role}`}</Text>
+        <Text style={[z.sub, { marginTop: 8 }]}>{t('card.notStarted', { Role: role })}</Text>
       ) : null}
       <View style={st.cardActions}>
-        <ZButton title="View" icon="arrow-right" small onPress={() => onView(a)} style={{ minWidth: 110 }} testID={`view-${id}`} />
-        {d ? <ZButton title="Clear data" icon="close" variant="dangerOutline" small onPress={() => onClear(a)} style={{ minWidth: 136 }} testID={`clean-${id}`} /> : null}
+        <ZButton title={t('card.view')} icon="arrow-right" small onPress={() => onView(a)} style={{ minWidth: 110 }} testID={`view-${id}`} />
+        {d ? <ZButton title={t('card.clearData')} icon="close" variant="dangerOutline" small onPress={() => onClear(a)} style={{ minWidth: 136 }} testID={`clean-${id}`} /> : null}
       </View>
     </Card>
   );
@@ -313,13 +315,14 @@ function CaseCard({
 // ------------------------------------------------------------------ 04b Team popup
 
 function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }) {
+  const t = useT();
   const team = a.team ?? [];
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose} visible>
       <Sheet onClose={onClose} testID="team-popup">
-        <Text style={st.overline}>CONSULTANT TEAM</Text>
+        <Text style={st.overline}>{t('team.heading')}</Text>
         <Text style={z.h2}>{nameOf(a)}</Text>
-        <Text style={[z.sub, { marginBottom: 8 }]}>{`${team.length} member${team.length === 1 ? '' : 's'}`}</Text>
+        <Text style={[z.sub, { marginBottom: 8 }]}>{t(team.length === 1 ? 'team.members.one' : 'team.members.other', { Count: team.length })}</Text>
         <TeamList team={team} />
       </Sheet>
     </Modal>
@@ -328,6 +331,7 @@ function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }
 
 /** The team of a case (popup, case detail and report cards): name, role, e-mail and phone. */
 export function TeamList({ team }: { team: TeamMember[] }) {
+  const t = useT();
   return (
     <>
       {team.map((m, i) => (
@@ -335,9 +339,9 @@ export function TeamList({ team }: { team: TeamMember[] }) {
           <Avatar name={m.name ?? m.assessorId ?? '?'} size={44} />
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={z.title}>{m.name ?? m.assessorId}</Text>
-            {memberRole(m) ? (
+            {memberRole(m, t) ? (
               <View style={{ flexDirection: 'row', marginVertical: 3 }}>
-                <Badge label={memberRole(m)} tone="primary" small />
+                <Badge label={memberRole(m, t)} tone="primary" small />
               </View>
             ) : null}
             {m.email ? (
@@ -365,6 +369,7 @@ const FILTERS = ['Active', 'Completed', 'All'] as const;
 
 function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
   const app = useSa();
+  const t = useT();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('Active');
   const list = app.assessments;
@@ -379,16 +384,17 @@ function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
       }),
     [list, stored, query, filter],
   );
+  const filterLabel: Record<(typeof FILTERS)[number], string> = { Active: t('cases.filter.active'), Completed: t('cases.filter.completed'), All: t('cases.filter.all') };
   return (
     <View style={{ flex: 1 }}>
-      <PlainHeader title="My cases" subtitle={`${active.length} active · ${list.length - active.length} completed`} testID="list-header" />
+      <PlainHeader title={t('cases.title')} subtitle={t('cases.subtitle', { Active: active.length, Completed: list.length - active.length })} testID="list-header" />
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
         <View style={st.search}>
           <ZIcon name="search" size={18} color={C.tMuted} />
           <ZedTextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search unit name or ZED ID"
+            placeholder={t('cases.search')}
             placeholderTextColor={C.tMuted}
             style={st.searchInput}
             autoCapitalize="none"
@@ -397,18 +403,18 @@ function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
         </View>
         <View style={st.filters}>
           {FILTERS.map(f => (
-            <Chip key={f} label={f} active={filter === f} onPress={() => setFilter(f)} testID={`filter-${f.toLowerCase()}`} />
+            <Chip key={f} label={filterLabel[f]} active={filter === f} onPress={() => setFilter(f)} testID={`filter-${f.toLowerCase()}`} />
           ))}
         </View>
         {shown.map(a => (
           <CaseCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClear={onClear} detail />
         ))}
         {list.length === 0 ? (
-          <EmptyState icon="clipboard" headline="No cases assigned" lines={['When a handholding case is allotted to you, it appears here.']} testID="list-empty" />
+          <EmptyState icon="clipboard" headline={t('cases.emptyHeadline')} lines={[t('cases.emptyText')]} testID="list-empty" />
         ) : shown.length === 0 ? (
-          <EmptyState icon="search" headline="No matching cases" lines={['Try another name or ZED ID, or another filter.']} testID="list-no-match" />
+          <EmptyState icon="search" headline={t('cases.noMatchHeadline')} lines={[t('cases.noMatchText')]} testID="list-no-match" />
         ) : null}
-        {active.length ? <Strip tone="danger" icon="info" text={SAME_PHONE} /> : null}
+        {active.length ? <Strip tone="danger" icon="info" text={t('home.samePhone')} /> : null}
       </ZScroll>
     </View>
   );
@@ -421,9 +427,9 @@ const errorText = (e: unknown) => (typeof e === 'object' && e !== null && 'messa
 function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl'] }) {
   const app = useSa();
   const ui = useUi();
+  const t = useT();
   // 2026-12-01: a report the portal refused the sign-in for says so (Admin text); it used to sign the user out.
-  const signInAgainText = useAppText('app.consultant.reports.signInAgain');
-  const signInAgain = signInAgainText ? htmlToPlain(signInAgainText.html).trim() : '';
+  const signInAgain = t('reports.signInAgain');
   const [query, setQuery] = useState('');
   const all = app.reports;
   const q = query.trim().toLowerCase();
@@ -435,7 +441,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
    * ("stored"), and an older server without the link, download the PDF as before.
    */
   const view = async (r: ReportSummary) => {
-    if (!(await isNetworkAvailable())) return ui.toast('Network Unavailable', { long: true });
+    if (!(await isNetworkAvailable())) return ui.toast(t('reports.networkUnavailable'), { long: true });
     if (!r.reportLinkPath) return download(r);
     ui.showLoading();
     let stored = false;
@@ -443,10 +449,10 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
       const link = await app.reportLink(r.zedId, r.certificationType, r.reportLinkPath);
       if (String(link.status) === '1' && link.stored) stored = true;
       else if (String(link.status) === '1' && link.url) await Linking.openURL(link.url);
-      else ui.toast(link.errorMessage?.trim() || 'The report is available once the milestone is completed.', { long: true });
+      else ui.toast(link.errorMessage?.trim() || t('reports.availableWhenCompleted'), { long: true });
     } catch (e) {
       if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
-      else ui.toast('The report could not be opened right now. Please try again.', { long: true });
+      else ui.toast(t('reports.openFailed'), { long: true });
     } finally {
       ui.hideLoading();
     }
@@ -461,7 +467,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
       zedDevice().openPdf(local, fileName);
     } catch (e) {
       if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
-      else ui.toast('Unknown error occurred while downloading file', { long: true });
+      else ui.toast(t('reports.downloadFailed'), { long: true });
     } finally {
       ui.hideLoading();
     }
@@ -469,15 +475,15 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
 
   return (
     <View style={{ flex: 1 }}>
-      <PlainHeader title="Reports" testID="reports-header" />
+      <PlainHeader title={t('reports.title')} testID="reports-header" />
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
-        <Text style={[z.muted, { marginBottom: 10 }]}>Milestone reports of your cases</Text>
+        <Text style={[z.muted, { marginBottom: 10 }]}>{t('reports.subtitle')}</Text>
         <View style={[st.search, { marginBottom: 14 }]}>
           <ZIcon name="search" size={18} color={C.tMuted} />
           <ZedTextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search by unit or ZED ID"
+            placeholder={t('reports.search')}
             placeholderTextColor={C.tMuted}
             style={st.searchInput}
             autoCapitalize="none"
@@ -488,7 +494,7 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
           <Card key={keyOf(r) + (r.reportPath ?? '')} testID={`report-${r.zedId}`}>
             <View style={z.rowBetween}>
               <Text style={z.idText}>{r.baseZedId || r.zedId}</Text>
-              <Badge label={labelOf(r)} tone={toneOf(r.stage)} small />
+              <Badge label={labelOf(r, t)} tone={toneOf(r.stage)} small />
             </View>
             <Text style={[z.h2, { marginTop: 6 }]}>{r.enterpriseName || r.baseZedId || r.zedId}</Text>
             {r.milestoneLabel ? <Text style={[z.sub, { marginTop: 2 }]}>{r.milestoneLabel}</Text> : null}
@@ -499,23 +505,23 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
             {r.assessmentDate ? (
               <View style={[z.rowCenter, st.meta]}>
                 <ZIcon name="calendar" size={14} color={C.tSecondary} />
-                <Text style={st.metaText}>{`Visit ${formatDate(r.assessmentDate)}`}</Text>
+                <Text style={st.metaText}>{t('reports.visit', { Date: formatDate(r.assessmentDate) })}</Text>
               </View>
             ) : null}
             {r.team?.length ? (
               <View style={[st.memberDivider, { marginTop: 12, paddingTop: 10 }]}>
-                <Text style={st.overline}>CONSULTANT TEAM</Text>
+                <Text style={st.overline}>{t('reports.teamHeading')}</Text>
                 <TeamList team={r.team} />
               </View>
             ) : null}
             {r.reportAvailable ? (
-              <ZButton title="View report" icon="document" variant="outline" small onPress={() => view(r)} style={{ marginTop: 12 }} testID={`report-open-${r.zedId}`} />
+              <ZButton title={t('reports.viewReport')} icon="document" variant="outline" small onPress={() => view(r)} style={{ marginTop: 12 }} testID={`report-open-${r.zedId}`} />
             ) : (
-              <Text style={[z.muted, { marginTop: 10 }]}>The report is available once the milestone is reviewed.</Text>
+              <Text style={[z.muted, { marginTop: 10 }]}>{t('reports.availableWhenReviewed')}</Text>
             )}
           </Card>
         ))}
-        {all.length === 0 ? <EmptyState icon="document" headline="No reports yet" lines={['Reports of the milestones you complete appear here.']} testID="reports-empty" /> : null}
+        {all.length === 0 ? <EmptyState icon="document" headline={t('reports.emptyHeadline')} lines={[t('reports.emptyText')]} testID="reports-empty" /> : null}
       </ZScroll>
     </View>
   );
@@ -527,14 +533,15 @@ function ProfileHome() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const me = app.assessor;
   const lead = app.assessments.some(a => a.userType === 1);
 
   const signOut = () =>
-    ui.alert(null, 'Do you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
+    ui.alert(null, t('menu.signOutConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Sign out',
+        text: t('menu.signOutConfirmButton'),
         style: 'destructive',
         onPress: () => {
           app.signOut();
@@ -549,20 +556,20 @@ function ProfileHome() {
         <View style={{ alignItems: 'center' }}>
           <Avatar name={me?.name || me?.assessorId || '?'} size={72} color={C.heroOverlay} />
           <Text style={st.profileName}>{me?.name || me?.assessorId}</Text>
-          <Text style={st.heroMeta}>{roleOf(lead ? 1 : 2)}</Text>
+          <Text style={st.heroMeta}>{roleOf(lead ? 1 : 2, t)}</Text>
           <View style={st.idPill}>
             <Text style={st.idPillText}>{me?.assessorId}</Text>
           </View>
         </View>
       </HeroHeader>
       <View style={z.screenPad}>
-        <SectionLabel label="Account" />
+        <SectionLabel label={t('menu.accountHeading')} />
         <Card style={{ paddingVertical: 4 }}>
-          <ListRow icon="user" title="View profile" onPress={() => nav.push('ViewProfile')} testID="profile-view" />
-          <ListRow icon="help" title="Help & support" onPress={() => nav.push('Help')} testID="profile-help" />
-          <ListRow icon="shield" title="About the app" onPress={() => nav.push('About')} last testID="profile-about" />
+          <ListRow icon="user" title={t('menu.viewProfile')} onPress={() => nav.push('ViewProfile')} testID="profile-view" />
+          <ListRow icon="help" title={t('menu.help')} onPress={() => nav.push('Help')} testID="profile-help" />
+          <ListRow icon="shield" title={t('menu.about')} onPress={() => nav.push('About')} last testID="profile-about" />
         </Card>
-        <ZButton title="Sign out" icon="logout" variant="dangerOutline" onPress={signOut} style={{ marginTop: 8 }} testID="sign-out" />
+        <ZButton title={t('menu.signOut')} icon="logout" variant="dangerOutline" onPress={signOut} style={{ marginTop: 8 }} testID="sign-out" />
       </View>
     </ZScroll>
   );

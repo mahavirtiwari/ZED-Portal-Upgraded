@@ -1,6 +1,7 @@
 import { isNetworkError, isSuccess, type HandlerResult, type SyncJob } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
-import { FAILED_TO_SUBMIT, isTrainingValid } from '../models';
+import { appText } from '../content/texts';
+import { isTrainingValid } from '../models';
 import { submitAttendance, submitTraining, syncOpenMeeting, trainingSubmitted } from '../flows/submissions';
 
 /**
@@ -10,9 +11,9 @@ import { submitAttendance, submitTraining, syncOpenMeeting, trainingSubmitted } 
  * on its own. The milestone sections and the closing meeting stay on their screens' buttons as before: sending them on
  * their own would end steps the consultant may still be working on.
  */
-const refusal = (r: { errorMessage?: string | null } | null): HandlerResult => ({ ok: false, error: r?.errorMessage?.trim() ? r.errorMessage : FAILED_TO_SUBMIT });
-
 export function registerHandlers(app: SaApp) {
+  const failedToSubmit = () => appText(app.texts, 'messages.failedToSubmit');
+  const refusal = (r: { errorMessage?: string | null } | null): HandlerResult => ({ ok: false, error: r?.errorMessage?.trim() ? r.errorMessage : failedToSubmit() });
   const guard = (job: SyncJob) => app.details != null && job.userId === app.userId;
 
   app.queue.register('openMeeting', async job => {
@@ -38,7 +39,7 @@ export function registerHandlers(app: SaApp) {
     if (!info || info.status === 'SUBMITTED' || !isTrainingValid(info)) return { ok: true };
     const { response, error } = await submitTraining(app, info, handholding);
     if (error === 'Network not available') throw Object.assign(new Error(error), { name: 'NetworkError' });
-    if (!response) return { ok: false, error: error ?? FAILED_TO_SUBMIT };
+    if (!response) return { ok: false, error: error ?? failedToSubmit() };
     if (!isSuccess(response)) return refusal(response);
     await trainingSubmitted(app, info);
     return { ok: true };

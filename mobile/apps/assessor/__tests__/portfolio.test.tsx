@@ -180,11 +180,41 @@ describe('screens', () => {
     expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(1);
   });
 
-  it('Help shows the own assessment agency of the assessor to contact', async () => {
+  // 2026-12-02 (the user): Help & support shows no e-mail and no FAQ; Connect ZED Team opens the Admin's link (help.connectLink).
+  it('Help shows the own assessment agency without its e-mail, and Connect ZED Team opens the query page', async () => {
     const { app } = await makeApp(server({ SignIn: signInAnswer({ profile: { assessorId: SA_ID, name: 'RN Lead Assessor', agencyName: 'Acme Agency', agencyEmail: 'help@acme.example', agencyMobile: '9810000000' } }) }));
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
-    const r = render(app, 'Help');
-    expect(texts(r)).toEqual(expect.arrayContaining(['YOUR ASSESSMENT AGENCY', 'Acme Agency', 'help@acme.example', '9810000000']));
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    try {
+      const r = render(app, 'Help');
+      expect(texts(r)).toEqual(expect.arrayContaining(['YOUR ASSESSMENT AGENCY', 'Acme Agency', '9810000000', 'Connect ZED Team', 'Raise a query']));
+      expect(texts(r)).not.toContain('help@acme.example');
+      expect(texts(r)).not.toContain('FREQUENTLY ASKED');
+      expect(byTestId(r, 'help-email')).toHaveLength(0);
+      await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
+      expect(openURL).toHaveBeenCalledWith(app.portalEnvironment.baseUrl.replace(/\/+$/, '') + '/contact');
+
+      // The Admin's own link.
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.assessor.help.connectLink', enabled: true, html: 'https://support.example/query?from=app' }] }));
+      });
+      openURL.mockClear();
+      await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
+      expect(openURL).toHaveBeenCalledWith('https://support.example/query?from=app');
+
+      // Switched off or not a web address: no row.
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.assessor.help.connectLink', enabled: false, html: '' }] }));
+      });
+      expect(byTestId(r, 'help-connect')).toHaveLength(0);
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.assessor.help.connectLink', enabled: true, html: 'not a link' }] }));
+      });
+      expect(byTestId(r, 'help-connect')).toHaveLength(0);
+      expect(texts(r)).toEqual(expect.arrayContaining(['Acme Agency', '9810000000']));
+    } finally {
+      openURL.mockRestore();
+    }
   });
 
   it('Reports opens the report page by its signed link in the browser instead of the PDF (2026-11-15)', async () => {

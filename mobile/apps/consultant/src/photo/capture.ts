@@ -1,10 +1,9 @@
 import { useCallback } from 'react';
 import { ensureCameraPermission, findCurrentLocation, formatDate, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { ENABLE_GPS_MESSAGE } from '../models';
 
-/** R.string.failed_to_get_location of the consultant app. */
-export const FAILED_TO_GET_LOCATION = 'Failed to get your location';
 /**
  * LocationFetcher.getNotAvailable of this app: without a fix the last known location (the native side already falls
  * back to it), else 1.0, 1.0 (String.valueOf(1d)), instead of the failure dialog.
@@ -12,9 +11,6 @@ export const FAILED_TO_GET_LOCATION = 'Failed to get your location';
 export const NO_FIX_COORDINATES = { latitude: '1.0', longitude: '1.0' };
 /** Utils.getBitmapString of this app compressed at 100. */
 const INLINE_JPEG_QUALITY = 100;
-export const ATTEMPTING_LOCATION = 'Attempting to find your location';
-export const LOCATION_OBTAINED = 'Location obtained successfully';
-export const TIME_NOT_AUTOMATIC = 'Your Date and Time settings are not set to Automatic Time zone. Please change and continue.';
 
 /**
  * The newer photo screens (attendance, training, the milestone sections, technology upgradation): PhotoCaptureHelper +
@@ -23,11 +19,12 @@ export const TIME_NOT_AUTOMATIC = 'Your Date and Time settings are not set to Au
  */
 export function useSaPhotoCapture() {
   const app = useSa();
+  const t = useT();
   return usePhotoCapture({
     store: app.photos,
     loginId: app.saId,
     associatedId: app.zedId + app.saId,
-    failedLocationMessage: FAILED_TO_GET_LOCATION,
+    failedLocationMessage: t('photo.locationFailed'),
     noFixCoordinates: NO_FIX_COORDINATES,
   });
 }
@@ -45,15 +42,16 @@ export type InlinePhoto = { base64: string; timeStamp: string; coords: Coordinat
  */
 export function useInlineCapture(options: { onConnectionFailure?: (message: string) => void } = {}) {
   const ui = useUi();
+  const t = useT();
 
   /** getLocation(): resolves the fix, or null after the legacy dialogs. */
   const locate = useCallback(async (): Promise<Coordinates | null> => {
     for (;;) {
       if (!zedDevice().isGpsEnabled()) {
-        await new Promise<void>(resolve => ui.alert(null, ENABLE_GPS_MESSAGE, [{ text: 'OK', onPress: () => resolve() }], false));
+        await new Promise<void>(resolve => ui.alert(null, ENABLE_GPS_MESSAGE, [{ text: t('common.ok'), onPress: () => resolve() }], false));
         return null;
       }
-      ui.showLoading(ATTEMPTING_LOCATION);
+      ui.showLoading(t('photo.locating'));
       let outcome;
       try {
         outcome = await findCurrentLocation();
@@ -61,12 +59,12 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         ui.hideLoading();
       }
       if (outcome.kind === 'ok') {
-        ui.toast(LOCATION_OBTAINED);
+        ui.toast(t('photo.locationObtained'));
         return outcome.coords;
       }
       if (outcome.kind === 'gps-off') continue;
       if (outcome.kind === 'no-permission') {
-        ui.showAlert('Location permission needed to access current location');
+        ui.showAlert(t('photo.locationPermission'));
         return null;
       }
       if (outcome.kind === 'connection-failure') {
@@ -75,15 +73,15 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         return null;
       }
       if (outcome.kind === 'failed') {
-        ui.toast(LOCATION_OBTAINED);
+        ui.toast(t('photo.locationObtained'));
         return NO_FIX_COORDINATES;
       }
       const retry = await new Promise<boolean>(resolve =>
-        ui.alert(null, FAILED_TO_GET_LOCATION, [{ text: 'Try Again', onPress: () => resolve(true), style: 'cancel' }], true, () => resolve(false)),
+        ui.alert(null, t('photo.locationFailed'), [{ text: t('photo.tryAgain'), onPress: () => resolve(true), style: 'cancel' }], true, () => resolve(false)),
       );
       if (!retry) return null;
     }
-  }, [ui, options]);
+  }, [ui, options, t]);
 
   /** startCamera + the result handler. `coords` given: the camera opens at once (site tour reuses the last fix). */
   const capture = useCallback(
@@ -98,7 +96,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
       const shot = opts.front ? await device.capturePhotoFront() : await device.capturePhoto();
       if (!shot) return null;
       // getCurrentTimeStamp shows this (and goes on) when the time is not automatic.
-      if (!device.isAutoTimeEnabled()) ui.alert(null, TIME_NOT_AUTOMATIC, [{ text: 'Ok' }], false);
+      if (!device.isAutoTimeEnabled()) ui.alert(null, t('autoTime.notAutomatic'), [{ text: t('autoTime.ok') }], false);
       ui.showLoading();
       try {
         const img = await device.processImageInlineQuality(shot.uri, coords?.latitude ?? null, coords?.longitude ?? null, INLINE_JPEG_QUALITY);
@@ -110,7 +108,7 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
         ui.hideLoading();
       }
     },
-    [locate, ui],
+    [locate, ui, t],
   );
 
   return { capture, locate };

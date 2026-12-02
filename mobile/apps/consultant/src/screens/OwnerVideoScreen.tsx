@@ -11,6 +11,7 @@ import {
   type NativeVideo,
 } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { useSaPhotoCapture } from '../photo/capture';
 import {
   OWNER_VIDEO_MAX_BYTES,
@@ -34,25 +35,26 @@ import {
 } from '../ui/zed';
 import { Footer } from './MeetingScreens';
 
-/** The design's "THE OWNER SHOULD COVER" points. */
+/** The design's "THE OWNER SHOULD COVER" points (Admin texts). */
+const OWNER_POINT_KEYS = [
+  'ownerVideo.point.unitAndOwner',
+  'ownerVideo.point.experience',
+  'ownerVideo.point.improvements',
+  'ownerVideo.point.benefits',
+] as const;
+
+/** The standard wording of the points and alerts above (the screen shows the Admin texts; kept for the tests). */
 export const OWNER_POINTS = [
   'Name of the unit and of the owner',
   'Experience of the ZED handholding support',
   'Key improvements made across the 3 milestones',
   'Benefits realised — quality, cost, energy, safety',
 ] as const;
-
-export const OWNER_VIDEO_NOTE =
-  'The video is attached to Milestone 3 and uploaded during Sync Data. Wi-Fi is recommended.';
 export const TICK_POINTS_FIRST =
   'Please go through the points the owner should cover with the owner, and tick each, before recording.';
 export const VIDEO_TOO_LONG =
   'The video can be at most 1 minute long. Please record or choose a shorter one.';
 export const VIDEO_NOT_MP4 = 'Please choose an MP4 video.';
-export const VIDEO_TOO_LARGE =
-  'The video is too large to upload. Please record a shorter one.';
-export const OWNER_VIDEO_ATTACHED =
-  'Owner Video Byte attached to Milestone 3. Sync Data uploads it.';
 
 /** A little slack over the minute: the camera stops at the limit, a frame or two may run over. */
 const MAX_MS = OWNER_VIDEO_MAX_SECONDS * 1000 + 999;
@@ -87,13 +89,13 @@ const day = (iso: string | null | undefined) => {
 };
 
 /** What still keeps the Owner Video Byte from being attached, or null. */
-export function ownerVideoMissing(v: OwnerVideo): string | null {
-  if (!v.videoPath) return 'Please record the owner video.';
-  if ((v.covered ?? []).length < OWNER_POINTS.length)
-    return 'Please tick each point the owner covered.';
-  if (!v.photo) return 'Please capture the photograph of the owner.';
-  if (!v.name?.trim()) return "Please enter the owner's name.";
-  if (!v.designation?.trim()) return "Please enter the owner's designation.";
+export function ownerVideoMissing(v: OwnerVideo, t: T): string | null {
+  if (!v.videoPath) return t('ownerVideo.missing.video');
+  if ((v.covered ?? []).length < OWNER_POINT_KEYS.length)
+    return t('ownerVideo.missing.points');
+  if (!v.photo) return t('ownerVideo.missing.photo');
+  if (!v.name?.trim()) return t('ownerVideo.missing.name');
+  if (!v.designation?.trim()) return t('ownerVideo.missing.designation');
   return null;
 }
 
@@ -107,6 +109,7 @@ export function OwnerVideoScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const d = app.details!;
   const capturer = useSaPhotoCapture();
   const [v, setV] = useState<OwnerVideo>(() => ({
@@ -140,9 +143,10 @@ export function OwnerVideoScreen() {
       ui.showAlert(message);
     };
     if (video.mimeType && !/mp4/i.test(video.mimeType))
-      return refuse(VIDEO_NOT_MP4);
-    if (video.durationMs > MAX_MS) return refuse(VIDEO_TOO_LONG);
-    if (video.size > OWNER_VIDEO_MAX_BYTES) return refuse(VIDEO_TOO_LARGE);
+      return refuse(t('ownerVideo.notMp4'));
+    if (video.durationMs > MAX_MS) return refuse(t('ownerVideo.tooLong'));
+    if (video.size > OWNER_VIDEO_MAX_BYTES)
+      return refuse(t('ownerVideo.tooLarge'));
     if (v.videoPath && v.videoPath !== video.path)
       zedDevice().deleteFile(v.videoPath);
     await change({
@@ -156,14 +160,14 @@ export function OwnerVideoScreen() {
   };
 
   const record = async () => {
-    if ((v.covered ?? []).length < OWNER_POINTS.length)
-      return ui.showAlert(TICK_POINTS_FIRST);
+    if ((v.covered ?? []).length < OWNER_POINT_KEYS.length)
+      return ui.showAlert(t('ownerVideo.tickPointsFirst'));
     if (!(await ensureCameraPermission()))
-      return ui.showAlert('Camera permission is needed to record the owner.');
+      return ui.showAlert(t('ownerVideo.cameraPermission'));
     try {
       await takeVideo(await zedDevice().captureVideo(OWNER_VIDEO_MAX_SECONDS));
     } catch {
-      ui.toast('Unable to record the video');
+      ui.toast(t('ownerVideo.recordFailed'));
     }
   };
 
@@ -171,7 +175,7 @@ export function OwnerVideoScreen() {
     try {
       await takeVideo(await zedDevice().pickVideo());
     } catch {
-      ui.toast('Unable to open the video');
+      ui.toast(t('ownerVideo.openFailed'));
     }
   };
 
@@ -207,28 +211,28 @@ export function OwnerVideoScreen() {
   };
 
   const attach = async () => {
-    const missing = ownerVideoMissing(v);
+    const missing = ownerVideoMissing(v, t);
     if (missing) return ui.showAlert(missing);
     await save({ ...v, status: Status.COMPLETED });
-    ui.toast(OWNER_VIDEO_ATTACHED);
+    ui.toast(t('ownerVideo.attached'));
     nav.pop();
   };
 
   const recorded = !!v.videoPath;
-  const ticked = (v.covered ?? []).length >= OWNER_POINTS.length;
+  const ticked = (v.covered ?? []).length >= OWNER_POINT_KEYS.length;
   const durationMs = v.durationMs ?? 0;
 
   return (
     <Page testID="owner-video">
       <HeroHeader
-        title="Owner Video Byte"
-        subtitle={`${unit} · Milestone 3`}
+        title={t('ownerVideo.title')}
+        subtitle={t('ownerVideo.subtitle', { Unit: unit })}
         onBack={() => nav.pop()}
         right={
           <Pressable
             hitSlop={12}
-            onPress={() => ui.showAlert(OWNER_VIDEO_NOTE)}
-            accessibilityLabel="About the owner video"
+            onPress={() => ui.showAlert(t('ownerVideo.note'))}
+            accessibilityLabel={t('ownerVideo.infoButton')}
             testID="owner-video-info"
           >
             <ZIcon name="info" size={24} color={C.tInverse} />
@@ -237,9 +241,9 @@ export function OwnerVideoScreen() {
       />
       <ZScroll contentContainerStyle={z.screenPad}>
         <View style={st.chips}>
-          <SoftChip label="Mandatory" fg={C.dangerText} bg={C.dangerBg} />
-          <SoftChip label="Lead only" fg={C.warningText} bg={C.warningBg} />
-          <SoftChip label="End of handholding" fg={C.infoText} bg={C.infoBg} />
+          <SoftChip label={t('ownerVideo.chip.mandatory')} fg={C.dangerText} bg={C.dangerBg} />
+          <SoftChip label={t('ownerVideo.chip.leadOnly')} fg={C.warningText} bg={C.warningBg} />
+          <SoftChip label={t('ownerVideo.chip.endOfHandholding')} fg={C.infoText} bg={C.infoBg} />
         </View>
 
         {recorded ? (
@@ -254,7 +258,7 @@ export function OwnerVideoScreen() {
             <Pressable
               style={st.play}
               onPress={() => v.videoPath && zedDevice().openVideo(v.videoPath)}
-              accessibilityLabel="Play the owner video"
+              accessibilityLabel={t('ownerVideo.playButton')}
               testID="owner-video-play"
             >
               <ZIcon name="play" size={40} color={C.tInverse} strokeWidth={2} />
@@ -276,20 +280,20 @@ export function OwnerVideoScreen() {
               <Text style={st.time} testID="owner-video-duration">{`${clock(
                 durationMs,
               )} / ${clock(OWNER_VIDEO_MAX_SECONDS * 1000)}`}</Text>
-              <Text style={st.recordedOn}>{`Recorded ${day(
-                v.recordedAt,
-              )}`}</Text>
+              <Text style={st.recordedOn}>
+                {t('ownerVideo.recordedOn', { Date: day(v.recordedAt) })}
+              </Text>
             </View>
           </View>
         ) : (
           <View style={st.player} testID="owner-video-empty">
             <ZIcon name="video" size={30} color="#9AA4B5" />
-            <Text style={st.playerTitle}>Record the unit owner</Text>
-            <Text style={st.playerHint}>Maximum duration 1 minute</Text>
+            <Text style={st.playerTitle}>{t('ownerVideo.empty.title')}</Text>
+            <Text style={st.playerHint}>{t('ownerVideo.empty.hint')}</Text>
             <Pressable
               style={st.recordRing}
               onPress={record}
-              accessibilityLabel="Start recording"
+              accessibilityLabel={t('ownerVideo.empty.recordButton')}
               testID="owner-video-record"
             >
               <View style={st.recordDot} />
@@ -297,8 +301,8 @@ export function OwnerVideoScreen() {
           </View>
         )}
 
-        <SectionLabel label="The owner should cover" />
-        {OWNER_POINTS.map((point, i) => {
+        <SectionLabel label={t('ownerVideo.coverHeading')} />
+        {OWNER_POINT_KEYS.map((point, i) => {
           const on = (v.covered ?? []).includes(i);
           return (
             <Pressable
@@ -321,12 +325,12 @@ export function OwnerVideoScreen() {
               ) : (
                 <View style={st.pointBox} />
               )}
-              <Text style={st.pointText}>{point}</Text>
+              <Text style={st.pointText}>{t(point)}</Text>
             </Pressable>
           );
         })}
 
-        <SectionLabel label="Owner photograph" />
+        <SectionLabel label={t('ownerVideo.photo.heading')} />
         <View style={st.photoCard}>
           <View style={{ alignItems: 'center' }}>
             {v.photo ? (
@@ -347,7 +351,7 @@ export function OwnerVideoScreen() {
                   style={st.photoRemove}
                   onPress={deletePhoto}
                   hitSlop={8}
-                  accessibilityLabel="Remove the photograph"
+                  accessibilityLabel={t('ownerVideo.photo.removeButton')}
                   testID="owner-photo-remove"
                 >
                   <ZIcon
@@ -362,51 +366,53 @@ export function OwnerVideoScreen() {
               <Pressable
                 style={[st.photoTile, st.photoEmpty]}
                 onPress={capturePhoto}
-                accessibilityLabel="Capture the owner's photograph"
+                accessibilityLabel={t('ownerVideo.photo.captureButton')}
                 testID="owner-photo-capture"
               >
                 <ZIcon name="camera" size={26} color={C.primary} />
               </Pressable>
             )}
             <Text style={st.photoCaption}>
-              {v.photo ? 'Owner' : 'Tap to capture'}
+              {v.photo
+                ? t('ownerVideo.photo.captionTaken')
+                : t('ownerVideo.photo.captionEmpty')}
             </Text>
           </View>
           <View style={{ flex: 1, marginLeft: 16 }}>
-            <Text style={st.photoTitle}>One photograph of the owner</Text>
+            <Text style={st.photoTitle}>{t('ownerVideo.photo.title')}</Text>
             <Text style={[z.muted, { marginTop: 4 }]}>
-              Geo-tagged and time stamped
+              {t('ownerVideo.photo.hint')}
             </Text>
             <View style={{ flexDirection: 'row', marginTop: 10 }}>
               {v.photo ? (
                 <SoftChip
-                  label="Captured"
+                  label={t('ownerVideo.photo.captured')}
                   fg={C.successText}
                   bg={C.successBg}
                 />
               ) : (
-                <SoftChip label="Mandatory" fg={C.dangerText} bg={C.dangerBg} />
+                <SoftChip label={t('ownerVideo.photo.mandatory')} fg={C.dangerText} bg={C.dangerBg} />
               )}
             </View>
           </View>
         </View>
 
-        <SectionLabel label="Details" />
-        <Text style={st.fieldTitle}>Name</Text>
+        <SectionLabel label={t('ownerVideo.details.heading')} />
+        <Text style={st.fieldTitle}>{t('ownerVideo.details.name')}</Text>
         <Field
           icon="user"
           value={v.name ?? ''}
           onChangeText={name => change({ name })}
-          placeholder="Enter name"
+          placeholder={t('ownerVideo.details.namePlaceholder')}
           maxLength={200}
           testID="owner-name"
         />
-        <Text style={st.fieldTitle}>Designation</Text>
+        <Text style={st.fieldTitle}>{t('ownerVideo.details.designation')}</Text>
         <Field
           icon="award"
           value={v.designation ?? ''}
           onChangeText={designation => change({ designation })}
-          placeholder="Enter designation"
+          placeholder={t('ownerVideo.details.designationPlaceholder')}
           maxLength={200}
           testID="owner-designation"
         />
@@ -428,7 +434,7 @@ export function OwnerVideoScreen() {
               { color: recorded ? C.infoText : C.warningText },
             ]}
           >
-            {OWNER_VIDEO_NOTE}
+            {t('ownerVideo.note')}
           </Text>
         </View>
       </ZScroll>
@@ -436,14 +442,14 @@ export function OwnerVideoScreen() {
         {recorded ? (
           <>
             <ZButton
-              title="Retake"
+              title={t('ownerVideo.retake')}
               variant="outline"
               onPress={retake}
               style={st.footButton}
               testID="owner-video-retake"
             />
             <ZButton
-              title="Attach to Milestone 3"
+              title={t('ownerVideo.attach')}
               onPress={attach}
               style={[st.footButton, { marginLeft: 12 }]}
               testID="owner-video-attach"
@@ -452,14 +458,14 @@ export function OwnerVideoScreen() {
         ) : (
           <>
             <ZButton
-              title="Choose from gallery"
+              title={t('ownerVideo.gallery')}
               variant="outline"
               onPress={choose}
               style={st.footButton}
               testID="owner-video-gallery"
             />
             <SubmitButton
-              title="Start Recording"
+              title={t('ownerVideo.startRecording')}
               ready={ticked}
               onPress={record}
               style={[st.footButton, { marginLeft: 12 }]}

@@ -114,6 +114,29 @@ Files under `app/src/main/java/com/geostat/assessment/activities/`.
 | `app.consultant.login.windowNote` | Login: two days before the site assessment | `LoginActivity.java:111` (alert) | | Consultancy |
 | `app.consultant.tu.dataCorrect.checkbox` | Technology Upgradation: data is correct (checkbox) | `technologyupgradation/RejectCommentFragment.kt:65` ("Confirm Final Submit" dialog) | | Consultancy |
 
+## ZED SA and ZED Consultant: every screen wording (2026-12-02)
+
+The user: "Hope all these can be configured in admin login". Every wording of the two apps' screens (titles, section
+labels, rows, buttons, placeholders, toasts, alerts, confirmations, empty states, lock notes, the About, Help & support,
+My profile and Notifications pages) is an Admin text: `app.assessor.<page>.<item>` (Main) and `app.consultant.<page>.<item>`
+(Consultancy), listed in Admin → Texts → Mobile app as "Assessor app" / "Consultant app" and named "<Page>: <item>", e.g.
+"About: your role (lead assessor)". Their standard wording is the app's own text (the block "every screen wording" in
+`ContentCatalogue.Apps.cs`); `{{…}}` fields as named there.
+
+- Code: `src/content/texts.ts` of each app: `const t = useT(); t('about.title')` (the key without the app prefix),
+  `textsOf(app.texts)` / `appText(app.texts, key)` outside a component. Plain text (the Admin's HTML is read as text),
+  trimmed; empty when the Admin switched the text off. Parts drawn outside SaAppProvider (ui.custom dialogs) read the
+  started app's texts. New screen wording is added to the catalogue, then `python mobile/tools/gen-app-texts.py app.assessor`
+  (or `app.consultant`) rewrites `src/content/builtInTexts.ts`; never a hard-coded string.
+- `common.*` (OK, Yes, No, Cancel, Retry, Save, Close, Remove, Delete, Submit, Back, Next, Done) are the buttons shared by
+  many screens.
+- Help & support (2026-12-02, the user: no e-mail, "Connect ZED Team", link configurable in admin): the agency/organisation
+  e-mail row and the FAQ are gone; `help.connect` / `help.connectSubtitle` open `help.connectLink` (standard
+  `{{Portal}}/contact`, the portal's Contact ZED query page; `Portal` = the app's portal address). A link switched off or
+  not an http(s) address hides the row. About's "Web login" line (`about.webLogin`, `{{Host}}`) uses the same portal address.
+- Not texts: server data (names, the Admin's form labels, site tour sections), IDs, the typed confirmation word CLEAR
+  (compared), number and date formats, accessibility-only labels.
+
 ## Voice typing (all apps, 2026-11-21)
 
 Every comment box (multi-line, editable) has a mic: a tap listens in English (India), a long press in Hindi, through

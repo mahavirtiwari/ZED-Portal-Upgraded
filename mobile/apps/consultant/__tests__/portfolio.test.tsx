@@ -146,6 +146,43 @@ describe('opening a case', () => {
 });
 
 describe('screens', () => {
+  // 2026-12-02 (the user): Help & support shows no e-mail and no FAQ; Connect ZED Team opens the Admin's link (help.connectLink).
+  it('Help shows the own consultant organisation without its e-mail, and Connect ZED Team opens the query page', async () => {
+    const { app } = await makeApp(server({ SignIn: signInAnswer({ profile: { assessorId: SA_ID, name: 'RN Lead Consultant', agencyName: 'Acme Agency', agencyEmail: 'help@acme.example', agencyMobile: '9810000000' } }) }));
+    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    try {
+      const r = render(app, 'Help');
+      expect(texts(r)).toEqual(expect.arrayContaining(['YOUR CONSULTANT ORGANISATION', 'Acme Agency', '9810000000', 'Connect ZED Team', 'Raise a query']));
+      expect(texts(r)).not.toContain('help@acme.example');
+      expect(texts(r)).not.toContain('FREQUENTLY ASKED');
+      expect(byTestId(r, 'help-email')).toHaveLength(0);
+      await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
+      expect(openURL).toHaveBeenCalledWith(app.environment.baseUrl.replace(/\/+$/, '') + '/contact');
+
+      // The Admin's own link.
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.consultant.help.connectLink', enabled: true, html: 'https://support.example/query?from=app' }] }));
+      });
+      openURL.mockClear();
+      await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
+      expect(openURL).toHaveBeenCalledWith('https://support.example/query?from=app');
+
+      // Switched off or not a web address: no row.
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.consultant.help.connectLink', enabled: false, html: '' }] }));
+      });
+      expect(byTestId(r, 'help-connect')).toHaveLength(0);
+      await act(async () => {
+        await app.texts.refresh(async () => ({ status: '1', texts: [{ key: 'app.consultant.help.connectLink', enabled: true, html: 'not a link' }] }));
+      });
+      expect(byTestId(r, 'help-connect')).toHaveLength(0);
+      expect(texts(r)).toEqual(expect.arrayContaining(['Acme Agency', '9810000000']));
+    } finally {
+      openURL.mockRestore();
+    }
+  });
+
   it('the dashboard counts the cases and offers the next milestone visit', async () => {
     const { app } = await makeApp(server());
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
@@ -255,14 +292,6 @@ describe('screens', () => {
     const m = render(app, 'AssessmentOptions', { userType: 1, allottedParamsAvailable: true });
     await act(async () => undefined);
     expect(byTestId(m, 'option-clear-data')).toHaveLength(0);
-  });
-
-  it('Help shows the consultant organisation to contact', async () => {
-    const profile = { assessorId: SA_ID, name: 'RN Lead Consultant', agencyName: 'Acme Consultants', agencyEmail: 'help@acme.example', agencyMobile: '9810000000' };
-    const { app } = await makeApp(server({ SignIn: signInAnswer({ profile }) }));
-    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
-    const r = render(app, 'Help');
-    expect(texts(r)).toEqual(expect.arrayContaining(['Acme Consultants', 'help@acme.example', '9810000000']));
   });
 
   it('the login page forwards a signed-in consultant to the dashboard (end of a milestone visit)', async () => {

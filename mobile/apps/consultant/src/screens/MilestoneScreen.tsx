@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { isLoggedInToday } from '../attendance';
 import { newAssessmentRequest } from '../flows/submissions';
 import { milestoneSections, shownStatus, type Section, type SectionId } from '../milestone';
@@ -27,9 +28,6 @@ import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, ListRow, Page, Progress
 import { openMap } from './assessmentActions';
 import { checkAutoTime, MILLIS_PER_DAY, saDateOf, stripTimeFromDate } from './common';
 
-/** A meeting, the site photos or the site tour already sent: they do not open again (the legacy list dropped them). */
-const ALREADY_SUBMITTED = 'Already submitted';
-
 const ICONS: Record<SectionId, IconName> = {
   'parameter-allocation': 'edit',
   attendance: 'calendar',
@@ -50,25 +48,26 @@ const ICONS: Record<SectionId, IconName> = {
   'sync-data': 'sync',
 };
 
-const SUBTITLES: Record<SectionId, string> = {
-  'parameter-allocation': 'Assign parameters to the team',
-  attendance: 'Punch-in / punch-out with selfie',
-  'site-photos': 'Lead only · site exterior photos',
-  'open-meeting': 'Lead only · participants and photo',
-  'site-tour': 'Photos by section of the unit',
-  'training-on-zed': 'Lead only · Milestone 1',
-  'diagnostic-study': 'Parameters of the baseline study',
-  'basic-info': 'Lead only · unit details',
-  'handholding-action-plan': 'Optional · action plan per parameter',
-  'technology-intervention': 'Optional · suggested technologies',
-  'training-on-handholding': 'Training on the implementation plan',
-  'progress-review': 'Review of the implementation',
-  'owner-video': 'Lead only · 1 minute · Mandatory',
-  'closing-meeting': 'Lead only · closes the milestone visit',
-  'technology-upgradation': 'Verification of the technology upgradation',
-  'final-submission': 'Co-consultant · submits your work',
-  'sync-data': 'Send the work saved on the phone',
-};
+/** The line under each section (app.consultant.milestone.subtitle.<section>). */
+const subtitles = (t: T): Record<SectionId, string> => ({
+  'parameter-allocation': t('milestone.subtitle.parameterAllocation'),
+  attendance: t('milestone.subtitle.attendance'),
+  'site-photos': t('milestone.subtitle.sitePhotos'),
+  'open-meeting': t('milestone.subtitle.openMeeting'),
+  'site-tour': t('milestone.subtitle.siteTour'),
+  'training-on-zed': t('milestone.subtitle.trainingOnZed'),
+  'diagnostic-study': t('milestone.subtitle.diagnosticStudy'),
+  'basic-info': t('milestone.subtitle.basicInfo'),
+  'handholding-action-plan': t('milestone.subtitle.handholdingActionPlan'),
+  'technology-intervention': t('milestone.subtitle.technologyIntervention'),
+  'training-on-handholding': t('milestone.subtitle.trainingOnHandholding'),
+  'progress-review': t('milestone.subtitle.progressReview'),
+  'owner-video': t('milestone.subtitle.ownerVideo'),
+  'closing-meeting': t('milestone.subtitle.closingMeeting'),
+  'technology-upgradation': t('milestone.subtitle.technologyUpgradation'),
+  'final-submission': t('milestone.subtitle.finalSubmission'),
+  'sync-data': t('milestone.subtitle.syncData'),
+});
 
 /**
  * Milestone home (redesign 01): the unit (CompanyProfileActivity) and the milestone's sections (AssessmentOptionsActivity)
@@ -77,10 +76,36 @@ const SUBTITLES: Record<SectionId, string> = {
  * (except milestone 4) and the opening meeting, and each section's own rule. The attendance opens by itself once per
  * visit when today's punch-in is missing, as the legacy dashboard did.
  */
+/** A milestone section's title as the Admin set it (milestone.section.*; milestone.ts keeps the standard names). */
+const SECTION_KEYS: Record<string, string> = {
+  'parameter-allocation': 'parameterAllocation',
+  attendance: 'attendance',
+  'site-photos': 'sitePhotos',
+  'open-meeting': 'openingMeeting',
+  'site-tour': 'siteTour',
+  'training-on-zed': 'trainingOnZed',
+  'diagnostic-study': 'diagnosticStudy',
+  'basic-info': 'basicInfo',
+  'handholding-action-plan': 'handholdingActionPlan',
+  'technology-intervention': 'technologyIntervention',
+  'training-on-handholding': 'trainingOnHandholding',
+  'owner-video': 'ownerVideo',
+  'closing-meeting': 'closingMeeting',
+  'technology-upgradation': 'technologyUpgradation',
+  'sync-data': 'syncData',
+  'final-submission': 'finalSubmission',
+};
+function sectionLabel(t: T, s: Section): string {
+  if (s.id === 'progress-review') return t(s.label === 'Progress Review 2' ? 'milestone.section.progressReview2' : 'milestone.section.progressReview1');
+  const key = SECTION_KEYS[s.id];
+  return key ? t('milestone.section.' + key) : s.label;
+}
+
 export function MilestoneScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ userType?: number | null; allottedParamsAvailable?: boolean }>();
   const d = app.details!;
   const profile = d.companyProfile ?? null;
@@ -112,13 +137,13 @@ export function MilestoneScreen() {
 
   useEffect(() => {
     if (!profile) {
-      ui.toast('MSME Profile Missing');
+      ui.toast(t('milestone.profileMissing'));
       leave();
       return;
     }
     // checkSaTime: only when the parameters are there.
     if (available && profile.saDate != null) {
-      if (!checkAutoTime(ui, () => leave())) return;
+      if (!checkAutoTime(ui, t, () => leave())) return;
       const date = saDateOf(profile.saDate);
       if (date && date.getTime() - Date.now() > 0 && Math.abs(date.getTime() - Date.now()) > 2 * MILLIS_PER_DAY) leave({ saDateDue: true });
     }
@@ -160,11 +185,11 @@ export function MilestoneScreen() {
 
   /** checkSaTimeForStartAssessement */
   const checkSaTimeForStart = (): boolean => {
-    if (!checkAutoTime(ui, () => leave())) return false;
+    if (!checkAutoTime(ui, t, () => leave())) return false;
     const date = saDateOf(profile.saDate);
     if (!date) return false;
     if (Date.now() - date.getTime() < 0) {
-      ui.showAlert('You can only start the Assessment on allotted SA Date');
+      ui.showAlert(t('milestone.startOnSaDate'));
       return false;
     }
     return true;
@@ -175,7 +200,7 @@ export function MilestoneScreen() {
     if (!m4) {
       if (userType === 1 && !available) {
         if (d.inputParameters?.length) nav.push('Allocation');
-        else ui.showAlert('No parameters to allocate');
+        else ui.showAlert(t('milestone.noParameters'));
         return false;
       }
       if (!available) {
@@ -202,7 +227,7 @@ export function MilestoneScreen() {
 
   /** The allocation itself (lead): opens it while pending, else says it is done. */
   const allocation = () => {
-    if (allocationReady()) ui.toast('Parameters are allocated. Continue with the sections below.');
+    if (allocationReady()) ui.toast(t('milestone.allocated'));
   };
 
   const actions: Record<SectionId, () => void> = {
@@ -210,7 +235,7 @@ export function MilestoneScreen() {
     attendance: afterAllocation(() => nav.push('Attendance')),
     'site-photos': step(() => nav.push('SiteImages'), false),
     'open-meeting': step(async () => {
-      if (!hasSitePhotos(await app.store.meeting(app.userId, true))) return ui.toast('Please capture site photos to proceed');
+      if (!hasSitePhotos(await app.store.meeting(app.userId, true))) return ui.toast(t('milestone.captureSitePhotos'));
       nav.push('Meeting');
     }, false),
     // 2026-12-01: the lead's only (the section is not listed for a co-consultant).
@@ -227,45 +252,46 @@ export function MilestoneScreen() {
     'progress-review': module('progressReview'),
     'owner-video': step(() => nav.push('OwnerVideo')),
     'closing-meeting': afterAllocation(async () => {
-      if (!allowCloseMeetingCapturing(d)) return ui.showAlert('Please complete all the sections in order to close the meeting');
+      if (!allowCloseMeetingCapturing(d)) return ui.showAlert(t('milestone.completeAllSections'));
       // V4: in a site tour milestone (1, and 3 since 2026-12-01) every site tour section needs its minimum (Admin → Site
       // Tour Sections); the server checks it again with the team's photos as stored for that milestone.
       if (isSiteTourMilestone(d)) {
         const sections = sectionsOf(d);
-        const short = tourShortfall(sections, tourCounts(sections, await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR), d.isSiteTourSubmitted));
+        const short = tourShortfall(t, sections, tourCounts(sections, await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR), d.isSiteTourSubmitted));
         if (short) return ui.showAlert(short);
       }
       nav.push('Meeting', { isCloseMeeting: true });
     }),
     'technology-upgradation': step(() => {
-      if (d.technologyUpgradationStatus === Status.SUBMITTED) return ui.snackbar('Information already submitted');
+      if (d.technologyUpgradationStatus === Status.SUBMITTED) return ui.snackbar(t('milestone.tuAlreadySubmitted'));
       nav.push('TechnologyUpgradation');
     }),
     'final-submission': afterAllocation(() => {
-      if (!allowCloseMeetingCapturing(d)) return ui.showAlert('Please complete all the sections in order to close the meeting');
+      if (!allowCloseMeetingCapturing(d)) return ui.showAlert(t('milestone.completeAllSections'));
       nav.push('FinalComments', { finalSubmission: true, closeMeetingData: newAssessmentRequest(app) });
     }),
     'sync-data': afterAllocation(() => nav.push('SubmitParameters')),
   };
 
+  const SUBTITLES = subtitles(t);
   const sections = milestoneSections(d, sitePhotosDone, { unsynced });
   const done = sections.filter(s => shownStatus(s.status) === COMPLETED_TEXT).length;
   const ratio = sections.length ? done / sections.length : 0;
-  const allocationLock = !m4 && !available ? (userType === 1 ? 'Locked · finish Parameter Allocation' : "Waiting for the Lead Consultant's allocation") : null;
+  const allocationLock = !m4 && !available ? (userType === 1 ? t('milestone.lock.allocation') : t('milestone.lock.waitingForLead')) : null;
   const lockOf = (s: Section): string | null => {
     if (s.submitted || s.id === 'parameter-allocation') return null;
     if (allocationLock) return allocationLock;
     if (s.id === 'attendance' || s.id === 'closing-meeting' || s.id === 'final-submission' || s.id === 'sync-data') return null;
-    if (!attendanceTaken()) return 'Locked · punch in first';
+    if (!attendanceTaken()) return t('milestone.lock.punchIn');
     const needsMeeting = !['site-photos', 'open-meeting', 'site-tour'].includes(s.id);
-    if (needsMeeting && !d.isOpenMeetingSubmitted) return 'Locked · finish Opening Meeting';
+    if (needsMeeting && !d.isOpenMeetingSubmitted) return t('milestone.lock.openingMeeting');
     return null;
   };
   const badgeOf = (s: Section) => {
     const status = shownStatus(s.status);
-    if (status === COMPLETED_TEXT) return <Badge label="Completed" tone="success" small />;
-    if (status === IN_PROGRESS_TEXT) return <Badge label="In progress" tone="warning" small />;
-    return <Badge label="Pending" tone="neutral" small />;
+    if (status === COMPLETED_TEXT) return <Badge label={t('milestone.status.completed')} tone="success" small />;
+    if (status === IN_PROGRESS_TEXT) return <Badge label={t('milestone.status.inProgress')} tone="warning" small />;
+    return <Badge label={t('milestone.status.pending')} tone="neutral" small />;
   };
 
   const address = profile.unitAddress ?? summary?.address ?? '';
@@ -292,7 +318,7 @@ export function MilestoneScreen() {
             <Text style={z.idText} testID="profile-zed-id">
               {profile.zedId ?? app.zedId}
             </Text>
-            <Badge label={milestoneLabel(d.milestone)} tone="warning" small />
+            <Badge label={milestoneLabel(d.milestone, t)} tone="warning" small />
           </View>
           <Text style={[z.h2, { marginTop: 8 }]} testID="profile-msme-name">
             {profile.msmeName}
@@ -300,28 +326,28 @@ export function MilestoneScreen() {
           {headerAddress ? <Text style={[z.muted, { marginTop: 2 }]} testID="profile-header-address">{headerAddress}</Text> : null}
           <View style={st.divider} />
           <View style={z.rowBetween}>
-            <Text style={st.overline}>MILESTONE PROGRESS</Text>
+            <Text style={st.overline}>{t('milestone.progressHeading')}</Text>
             <Text style={z.title}>{`${Math.round(ratio * 100)}%`}</Text>
           </View>
           <View style={{ marginVertical: 8 }}>
             <ProgressBar value={ratio} />
           </View>
-          <Text style={z.muted} testID="milestone-progress">{`${done} of ${sections.length} sections completed`}</Text>
+          <Text style={z.muted} testID="milestone-progress">{t('milestone.progress', { Done: done, Total: sections.length })}</Text>
         </Card>
 
-        <SectionLabel label="Schedule" />
+        <SectionLabel label={t('milestone.schedule.heading')} />
         <Card style={{ paddingVertical: 4 }}>
-          <InfoRow icon="calendar" label="Scheduled" value={formatDate(profile.saDate) || stripTimeFromDate(profile.saDate ?? '')} testID="profile-sa-date" />
-          {bds ? <InfoRow icon="calendar" label="BDS (From & To)" value={bds} testID="profile-bds-date" /> : null}
-          {hap ? <InfoRow icon="calendar" label="HAP (From & To)" value={hap} testID="profile-hap-date" /> : null}
+          <InfoRow icon="calendar" label={t('milestone.schedule.date')} value={formatDate(profile.saDate) || stripTimeFromDate(profile.saDate ?? '')} testID="profile-sa-date" />
+          {bds ? <InfoRow icon="calendar" label={t('milestone.schedule.bds')} value={bds} testID="profile-bds-date" /> : null}
+          {hap ? <InfoRow icon="calendar" label={t('milestone.schedule.hap')} value={hap} testID="profile-hap-date" /> : null}
           {address ? (
             <InfoRow
               icon="map-pin"
-              label="Address · tap to view on map"
+              label={t('milestone.schedule.address')}
               value={plant || address}
               link
               last
-              onPress={() => openMap(ui, address, summary?.latitude, summary?.longitude)}
+              onPress={() => openMap(ui, t, address, summary?.latitude, summary?.longitude)}
               testID="profile-unit-address"
             />
           ) : null}
@@ -329,7 +355,7 @@ export function MilestoneScreen() {
 
         {spoc?.name || email || phone ? (
           <>
-            <SectionLabel label="Unit SPOC" />
+            <SectionLabel label={t('milestone.spoc.heading')} />
             <Card>
               {spoc?.name ? (
                 <View style={[z.rowCenter, { marginBottom: 12 }]}>
@@ -352,33 +378,33 @@ export function MilestoneScreen() {
           </>
         ) : null}
 
-        <SectionLabel label="Unit details" />
+        <SectionLabel label={t('milestone.unit.heading')} />
         <Card style={{ paddingVertical: 4 }}>
-          {sector ? <InfoRow icon="clipboard" label="Sector (NIC 2 digit)" value={sector} testID="profile-sector" /> : null}
+          {sector ? <InfoRow icon="clipboard" label={t('milestone.unit.sector')} value={sector} testID="profile-sector" /> : null}
           <View style={[st.info, st.infoDivider]}>
             <ZIcon name="shield" size={18} color={C.primary} />
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={z.muted}>Certification level</Text>
+              <Text style={z.muted}>{t('milestone.unit.level')}</Text>
               <View style={{ flexDirection: 'row', marginTop: 4 }}>
                 <LevelBadge certification={d.certificationType} small />
               </View>
             </View>
           </View>
           {profile.osaScore || profile.daScore ? (
-            <InfoRow icon="document" label="OSA / DA score" value={[profile.osaScore ?? '–', profile.daScore ?? '–'].join(' / ')} testID="profile-scores" />
+            <InfoRow icon="document" label={t('milestone.unit.scores')} value={[profile.osaScore ?? '–', profile.daScore ?? '–'].join(' / ')} testID="profile-scores" />
           ) : null}
-          {place ? <InfoRow icon="map-pin" label="District, State/UT, PIN" value={place} last testID="profile-place" /> : null}
+          {place ? <InfoRow icon="map-pin" label={t('milestone.unit.place')} value={place} last testID="profile-place" /> : null}
         </Card>
 
-        <SectionLabel label="Milestone sections" />
+        <SectionLabel label={t('milestone.sections.heading')} />
         <Card style={{ paddingVertical: 4 }}>
           {/* Milestones 2 and 3 have Parameter Allocation and Sync Data among their sections (2026-12-01). */}
           {m4 || listed ? null : (
             <ListRow
               icon="edit"
-              title="Parameter Allocation"
-              subtitle={lead ? 'Assign parameters to the team' : 'Parameters allotted to you'}
-              badge={available ? <Badge label="Completed" tone="success" small /> : null}
+              title={t('milestone.sections.parameterAllocation')}
+              subtitle={lead ? SUBTITLES['parameter-allocation'] : t('milestone.subtitle.parameterAllocationCo')}
+              badge={available ? <Badge label={t('milestone.status.completed')} tone="success" small /> : null}
               onPress={allocation}
               testID="start-alloc-button"
             />
@@ -387,17 +413,17 @@ export function MilestoneScreen() {
             <ListRow
               key={s.id}
               icon={ICONS[s.id]}
-              title={s.label}
+              title={sectionLabel(t, s)}
               subtitle={SUBTITLES[s.id]}
               badge={s.submitted || (s.id !== 'closing-meeting' && s.id !== 'final-submission') ? badgeOf(s) : null}
               locked={lockOf(s)}
-              onPress={s.submitted ? () => ui.snackbar(ALREADY_SUBMITTED) : actions[s.id]}
+              onPress={s.submitted ? () => ui.snackbar(t('milestone.alreadySubmitted')) : actions[s.id]}
               last={listed && i === sections.length - 1}
               testID={`option-${s.id}`}
             />
           ))}
           {/* Clear Data is on the case's card (dashboard and case list). */}
-          {listed ? null : <ListRow icon="sync" title="Sync Data" subtitle={SUBTITLES['sync-data']} onPress={actions['sync-data']} last testID="option-sync-data" />}
+          {listed ? null : <ListRow icon="sync" title={t('milestone.sections.syncData')} subtitle={SUBTITLES['sync-data']} onPress={actions['sync-data']} last testID="option-sync-data" />}
         </Card>
       </ZScroll>
     </Page>
@@ -445,8 +471,9 @@ function Contact({ icon, text, testID }: { icon: IconName; text: string; testID?
 }
 
 function IconButton({ icon, onPress, testID }: { icon: IconName; onPress: () => void; testID: string }) {
+  const t = useT();
   return (
-    <Pressable style={st.iconButton} onPress={onPress} testID={testID} accessibilityLabel={icon === 'mail' ? 'Email' : 'Call'}>
+    <Pressable style={st.iconButton} onPress={onPress} testID={testID} accessibilityLabel={icon === 'mail' ? t('milestone.spoc.mail') : t('milestone.spoc.call')}>
       <ZIcon name={icon} size={18} color={C.primary} />
     </Pressable>
   );

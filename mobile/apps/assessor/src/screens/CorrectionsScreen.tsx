@@ -3,6 +3,7 @@ import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, useNavigation, useUi, type FormField } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { FormCorrection } from '../api';
+import { useT } from '../content/texts';
 import { Badge, C, Card, EmptyState, HeroHeader, Page, z, ZButton, ZScroll } from '../ui/zed';
 import { FormFieldControl } from './BasicInfoScreens';
 
@@ -23,6 +24,7 @@ export function CorrectionsScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const [items, setItems] = useState<FormCorrection[] | null>(null);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
@@ -31,7 +33,7 @@ export function CorrectionsScreen() {
 
   const load = useCallback(async () => {
     if (!(await isNetworkAvailable())) {
-      ui.toast('Please check your internet connection');
+      ui.toast(t('corrections.noInternet'));
       setItems(prev => prev ?? []);
       return;
     }
@@ -40,7 +42,7 @@ export function CorrectionsScreen() {
     } catch {
       setItems(prev => prev ?? []);
     }
-  }, [app, ui]);
+  }, [app, ui, t]);
 
   useEffect(() => {
     load();
@@ -50,7 +52,7 @@ export function CorrectionsScreen() {
     const k = keyOf(c);
     const value = answers[k];
     if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) {
-      setErrors(e => ({ ...e, [k]: 'Please enter the corrected answer.' }));
+      setErrors(e => ({ ...e, [k]: t('corrections.enterAnswer') }));
       return;
     }
     setBusy(k);
@@ -60,10 +62,10 @@ export function CorrectionsScreen() {
         setErrors(e => ({ ...e, [k]: refused }));
         return;
       }
-      ui.toast('Sent. The agency checks the corrected answer again.');
+      ui.toast(t('corrections.sent'));
       await load();
     } catch {
-      setErrors(e => ({ ...e, [k]: 'The answer could not be sent. Please try again.' }));
+      setErrors(e => ({ ...e, [k]: t('corrections.sendFailed') }));
     } finally {
       setBusy(null);
     }
@@ -80,10 +82,10 @@ export function CorrectionsScreen() {
 
   return (
     <Page testID="corrections">
-      <HeroHeader title="Corrections from the agency" subtitle="Basic Information" onBack={() => nav.pop()} />
+      <HeroHeader title={t('corrections.title')} subtitle={t('corrections.subtitle')} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />}>
         {items && items.length === 0 ? (
-          <EmptyState icon="check" headline="Nothing to correct" lines={['The agency has not sent back any answer.', 'Pull down to refresh.']} testID="corrections-empty" />
+          <EmptyState icon="check" headline={t('corrections.emptyHeadline')} lines={[t('corrections.emptyText'), t('corrections.emptyRefresh')]} testID="corrections-empty" />
         ) : null}
         {(items ?? []).map(c => {
           const k = keyOf(c);
@@ -91,15 +93,15 @@ export function CorrectionsScreen() {
             <Card key={k} style={st.card} testID={`correction-${c.key}`}>
               <View style={z.rowBetween}>
                 <Text style={z.muted}>{`${c.zedId} · ${c.certificationType}`}</Text>
-                <Badge label="Not valid" tone="danger" small />
+                <Badge label={t('corrections.notValid')} tone="danger" small />
               </View>
               <Text style={[z.title, { marginTop: 6 }]}>{c.label}</Text>
-              {c.remarks ? <Text style={st.remark} testID={`correction-${c.key}-remark`}>{`Agency: ${c.remarks}`}</Text> : null}
-              {c.value ? <Text style={z.muted}>{`Answer sent: ${c.value}`}</Text> : null}
+              {c.remarks ? <Text style={st.remark} testID={`correction-${c.key}-remark`}>{t('corrections.agencyRemark', { Remarks: c.remarks })}</Text> : null}
+              {c.value ? <Text style={z.muted}>{t('corrections.answerSent', { Answer: c.value })}</Text> : null}
               <View style={{ marginTop: 10 }}>
                 <FormFieldControl
                   field={fieldOf(c)}
-                  label="Corrected answer"
+                  label={t('corrections.correctedAnswer')}
                   value={answers[k]}
                   error={errors[k]}
                   onChange={v => {
@@ -108,7 +110,7 @@ export function CorrectionsScreen() {
                   }}
                 />
               </View>
-              <ZButton title="SEND CORRECTION" onPress={() => send(c)} disabled={busy === k} testID={`correction-${c.key}-send`} />
+              <ZButton title={t('corrections.send')} onPress={() => send(c)} disabled={busy === k} testID={`correction-${c.key}-send`} />
             </Card>
           );
         })}

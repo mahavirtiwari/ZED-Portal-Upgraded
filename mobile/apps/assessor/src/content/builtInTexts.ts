@@ -301,6 +301,896 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.clear.confirmText": "They are removed from this phone only. What the server has stays.",
   // Scheme visits: Clear data: remove everything (text) (Main)
   "app.assessor.schemes.clear.everythingText": "The photos, checks and remarks of this visit and the sends waiting to sync are removed from the phone. What the server has stays.",
+  // Common: OK button (Main)
+  "app.assessor.common.ok": "OK",
+  // Common: Yes button (Main)
+  "app.assessor.common.yes": "Yes",
+  // Common: No button (Main)
+  "app.assessor.common.no": "No",
+  // Common: Cancel button (Main)
+  "app.assessor.common.cancel": "Cancel",
+  // Common: Retry button (Main)
+  "app.assessor.common.retry": "Retry",
+  // Common: Save button (Main)
+  "app.assessor.common.save": "Save",
+  // Common: Close button (Main)
+  "app.assessor.common.close": "Close",
+  // Common: Remove button (Main)
+  "app.assessor.common.remove": "Remove",
+  // Common: Delete button (Main)
+  "app.assessor.common.delete": "Delete",
+  // Common: Submit button (Main)
+  "app.assessor.common.submit": "Submit",
+  // Common: Back button (Main)
+  "app.assessor.common.back": "Back",
+  // Common: Next button (Main)
+  "app.assessor.common.next": "Next",
+  // Common: Done button (Main)
+  "app.assessor.common.done": "Done",
+  // Notifications: title (Main)
+  "app.assessor.notifications.title": "Notifications",
+  // Notifications: mark read button (Main)
+  "app.assessor.notifications.markRead": "Mark read",
+  // Notifications: nothing yet (headline) (Main)
+  "app.assessor.notifications.emptyHeadline": "No notifications yet",
+  // Notifications: nothing yet (Main)
+  "app.assessor.notifications.emptyText": "New allotments, reminders and report updates appear here.",
+  // My profile: title (Main)
+  "app.assessor.profile.title": "My profile",
+  // My profile: assessor ID (Main)
+  "app.assessor.profile.assessorId": "Assessor ID",
+  // My profile: name (Main)
+  "app.assessor.profile.name": "Name",
+  // My profile: e-mail (Main)
+  "app.assessor.profile.email": "Email",
+  // My profile: mobile (Main)
+  "app.assessor.profile.mobile": "Mobile",
+  // My profile: assessor type (Main)
+  "app.assessor.profile.assessorType": "Assessor type",
+  // My profile: certificate number (Main)
+  "app.assessor.profile.certificateNo": "Certificate no.",
+  // My profile: sector (Main)
+  "app.assessor.profile.sector": "Sector",
+  // My profile: agency (Main)
+  "app.assessor.profile.agency": "Agency",
+  // My profile: certification levels (Main)
+  "app.assessor.profile.levels": "Certification levels",
+  // My profile: kept by the agency (with its e-mail) (Main)
+  "app.assessor.profile.keptByAgencyWrite": "Your profile is kept by your assessment agency. To change it, write to {{Email}}.",
+  // My profile: kept by the agency (no e-mail) (Main)
+  "app.assessor.profile.keptByAgency": "Your profile is kept by your assessment agency.",
+  // Help & support: title (Main)
+  "app.assessor.help.title": "Help &amp; support",
+  // Help & support: agency section label (Main)
+  "app.assessor.help.agencyHeading": "Your assessment agency",
+  // Help & support: agency not known (Main)
+  "app.assessor.help.notAvailable": "Not available",
+  // Help & support: agency row (Main)
+  "app.assessor.help.agency": "Agency",
+  // Help & support: mobile row (Main)
+  "app.assessor.help.mobile": "Mobile",
+  // Help & support: Connect ZED Team row (Main)
+  "app.assessor.help.connect": "Connect ZED Team",
+  // Help & support: Connect ZED Team row (subtitle) (Main)
+  "app.assessor.help.connectSubtitle": "Raise a query",
+  // Help & support: link opened by Connect ZED Team (Main)
+  "app.assessor.help.connectLink": "{{Portal}}/contact",
+  // About: title (Main)
+  "app.assessor.about.title": "About",
+  // About: app version line (Main)
+  "app.assessor.about.version": "ZED Site Assessment - v{{Version}} (build {{Build}})",
+  // About: what is ZED (section label) (Main)
+  "app.assessor.about.whatIsZed.heading": "What is ZED?",
+  // About: what is ZED (Main)
+  "app.assessor.about.whatIsZed": "MSME ZED (Zero Defect Zero Effect) is a Ministry of MSME certification, administered by QCI, that rates Indian MSMEs on quality and environmental performance across Bronze, Silver and Gold.",
+  // About: your role (section label) (Main)
+  "app.assessor.about.role.heading": "Your role",
+  // About: your role (lead assessor) (Main)
+  "app.assessor.about.role.lead": "As Lead Assessor you allocate parameters, hold the opening and closing meetings, run the on-site assessment, answer each checkpoint with evidence, and sync the case for the agency.",
+  // About: your role (co-assessor) (Main)
+  "app.assessor.about.role.co": "As Assessor you run the on-site assessment of the parameters allotted to you, answer each checkpoint with evidence, and sync your parameters for the agency.",
+  // About: web login line (Main)
+  "app.assessor.about.webLogin": "Web login: {{Host}}",
+  // About: copyright line (Main)
+  "app.assessor.about.copyright": "© {{Year}} Quality Council of India · Ministry of MSME",
+  // Splash: app name line (Main)
+  "app.assessor.splash.title": "Site Assessment • Assessor App",
+  // Splash: subtitle (Main)
+  "app.assessor.splash.subtitle": "On-site Bronze · Silver · Gold assessment",
+  // Splash: getting ready (nothing kept yet) (Main)
+  "app.assessor.splash.settingUp": "Setting things up…",
+  // Splash: assessments kept on the phone (one) (Main)
+  "app.assessor.splash.cached.one": "{{Count}} assessment cached",
+  // Splash: assessments kept on the phone (several) (Main)
+  "app.assessor.splash.cached.other": "{{Count}} assessments cached",
+  // Splash: footer title (Main)
+  "app.assessor.splash.footerTitle": "Quality Council of India",
+  // Splash: footer line (Main)
+  "app.assessor.splash.footerText": "Ministry of MSME, Government of India",
+  // Splash: app version (Main)
+  "app.assessor.splash.version": "v{{Version}}",
+  // Login: low memory alert (RAM) (Main)
+  "app.assessor.login.lowRam": "The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try closing all the background applications to free the memory and try again",
+  // Login: low memory alert (storage) (Main)
+  "app.assessor.login.lowStorage": "The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try uninstalling unnecessary apps or removing unused files to free the memory and try again",
+  // Login: low memory alert: exit button (Main)
+  "app.assessor.login.exit": "Exit",
+  // Login: permission request: location (Main)
+  "app.assessor.login.permission.location": "Location permission needed to access current location",
+  // Login: permission request: camera (Main)
+  "app.assessor.login.permission.camera": "Camera permission needed to capture images",
+  // Login: permissions needed alert (Main)
+  "app.assessor.login.permissionsNeeded": "The app needs some permissions to function properly. Please grant all the permissions to proceed.",
+  // Login: permissions denied for good alert (Main)
+  "app.assessor.login.permissionsDenied": "You have denied the permissions required for proper functioning of the app. Please go to the settings and provide all the permissions then relaunch the app to proceed.",
+  // Login: permission not granted toast (Main)
+  "app.assessor.login.permissionNotGranted": "Permission not granted",
+  // Login: all permissions granted toast (Main)
+  "app.assessor.login.permissionsGranted": "All the permissions granted, please proceed with login.",
+  // Login: app name (Main)
+  "app.assessor.login.brand": "ZED Assessment",
+  // Login: title (Main)
+  "app.assessor.login.title": "Sign in",
+  // Login: subtitle (Main)
+  "app.assessor.login.subtitle": "Use the credentials emailed to your registered ID.",
+  // Login: assessor ID field label (Main)
+  "app.assessor.login.assessorId": "Assessor ID",
+  // Login: password field label (Main)
+  "app.assessor.login.password": "Password",
+  // Login: show password (Main)
+  "app.assessor.login.show": "Show",
+  // Login: hide password (Main)
+  "app.assessor.login.hide": "Hide",
+  // Login: forgot password link (Main)
+  "app.assessor.login.forgot": "Forgot password?",
+  // Login: sign in button (Main)
+  "app.assessor.login.signIn": "Sign in",
+  // Login: first-time sign-in note (title) (Main)
+  "app.assessor.login.firstTime.title": "First-time sign-in?",
+  // Login: first-time sign-in note (Main)
+  "app.assessor.login.firstTime.text": "Your Assessor ID and password are shared on your registered email by the assessment agency.",
+  // Login: ID or password missing toast (Main)
+  "app.assessor.login.enterIdAndPassword": "Please enter your Assessor ID and password.",
+  // Login: signing in (loading) (Main)
+  "app.assessor.login.pleaseWait": "Please Wait...",
+  // Forgot password: title (Main)
+  "app.assessor.forgot.title": "Forgot password",
+  // Forgot password: heading (Main)
+  "app.assessor.forgot.heading": "Reset your password",
+  // Forgot password: introduction (Main)
+  "app.assessor.forgot.intro": "Enter your Assessor ID or the email address registered with QCI. We'll send a secure link to set a new password.",
+  // Forgot password: ID or e-mail field label (Main)
+  "app.assessor.forgot.field": "Assessor ID or registered email",
+  // Forgot password: send button (Main)
+  "app.assessor.forgot.send": "Send reset link",
+  // Forgot password: ID or e-mail missing or not valid toast (Main)
+  "app.assessor.forgot.enterIdOrEmail": "Please enter your Assessor ID or registered e-mail address.",
+  // Forgot password: no network toast (Main)
+  "app.assessor.forgot.networkUnavailable": "Network Unavailable",
+  // Forgot password: sending (loading) (Main)
+  "app.assessor.forgot.pleaseWait": "Please Wait...",
+  // Forgot password: link sent note (Main)
+  "app.assessor.forgot.linkSent": "If the Assessor ID or e-mail address belongs to an active assessor account, a link to set a new password has been sent to its registered e-mail address.",
+  // Forgot password: link not sent toast (Main)
+  "app.assessor.forgot.failed": "Unable to send the reset link, please try again.",
+  // Forgot password: no e-mail note (title) (Main)
+  "app.assessor.forgot.noMail.title": "Didn't receive the email?",
+  // Forgot password: no e-mail note (Main)
+  "app.assessor.forgot.noMail.text": "Check your spam folder or write to {{Email}} for help.",
+  // Dashboard: greeting (Main)
+  "app.assessor.dashboard.welcome": "Welcome back,",
+  // Dashboard: your role (lead assessor) (Main)
+  "app.assessor.dashboard.roleLead": "Lead Assessor",
+  // Dashboard: your role (assessor) (Main)
+  "app.assessor.dashboard.roleAssessor": "Assessor",
+  // Dashboard: count of all assessments (Main)
+  "app.assessor.dashboard.stat.total": "TOTAL",
+  // Dashboard: count of upcoming assessments (Main)
+  "app.assessor.dashboard.stat.upcoming": "UPCOMING",
+  // Dashboard: count of ongoing assessments (Main)
+  "app.assessor.dashboard.stat.ongoing": "ONGOING",
+  // Dashboard: count of submitted assessments (Main)
+  "app.assessor.dashboard.stat.submitted": "SUBMITTED",
+  // Dashboard: no assessments (headline) (Main)
+  "app.assessor.dashboard.emptyHeadline": "No assessments yet",
+  // Dashboard: no assessments (Main)
+  "app.assessor.dashboard.emptyText": "You'll see your allocated cases here 2 days before the site-assessment date.",
+  // Dashboard: next assessment (section label) (Main)
+  "app.assessor.dashboard.next": "Next assessment",
+  // Dashboard: next assessment: see all link (Main)
+  "app.assessor.dashboard.seeAll": "See all",
+  // Dashboard: ongoing assessments (section label) (Main)
+  "app.assessor.dashboard.ongoing": "Ongoing assessments",
+  // Dashboard: corrections card: title (Main)
+  "app.assessor.dashboard.corrections.title": "Corrections from the agency",
+  // Dashboard: corrections card: one answer sent back (Main)
+  "app.assessor.dashboard.corrections.one": "1 Basic Information answer was sent back. Tap to correct it.",
+  // Dashboard: corrections card: several answers sent back (Main)
+  "app.assessor.dashboard.corrections.other": "{{Count}} Basic Information answers were sent back. Tap to correct them.",
+  // Assessment card: view button (Main)
+  "app.assessor.card.view": "View",
+  // Assessment card: last update (when it cannot be opened) (Main)
+  "app.assessor.card.updated": "Updated {{Date}}",
+  // Assessment card: clean data button (Dashboard) (Main)
+  "app.assessor.card.cleanData": "Clean data",
+  // Assessment card: clear data button (My assessments) (Main)
+  "app.assessor.card.clearData": "Clear data",
+  // Assessment card: team button (Main)
+  "app.assessor.card.teamSize": "{{Count}} member team",
+  // Assessment card: progress (Main)
+  "app.assessor.card.complete": "{{Percent}}% complete",
+  // Assessment team: heading (Main)
+  "app.assessor.team.heading": "ASSESSMENT TEAM",
+  // Assessment team: members assigned (one) (Main)
+  "app.assessor.team.assigned.one": "{{Count}} member assigned by QCI",
+  // Assessment team: members assigned (several) (Main)
+  "app.assessor.team.assigned.other": "{{Count}} members assigned by QCI",
+  // My assessments: title (Main)
+  "app.assessor.cases.title": "My assessments",
+  // My assessments: count line (Main)
+  "app.assessor.cases.count": "{{Total}} total · {{Shown}} shown",
+  // My assessments: search placeholder (Main)
+  "app.assessor.cases.search": "Search by org, ZED ID or level",
+  // My assessments: none assigned (headline) (Main)
+  "app.assessor.cases.emptyHeadline": "No assessments assigned",
+  // My assessments: none assigned (Main)
+  "app.assessor.cases.emptyText": "When QCI allots an assessment to you, it appears here.",
+  // My assessments: no match for the search (headline) (Main)
+  "app.assessor.cases.noMatchHeadline": "No matching assessments",
+  // My assessments: no match for the search (Main)
+  "app.assessor.cases.noMatchText": "Try another name, ZED ID or level.",
+  // Reports: title (Main)
+  "app.assessor.reports.title": "Reports",
+  // Reports: subtitle (Main)
+  "app.assessor.reports.subtitle": "Submitted and approved assessment reports",
+  // Reports: search placeholder (Main)
+  "app.assessor.reports.search": "Search by org or ZED ID",
+  // Reports: report card: assessment date (Main)
+  "app.assessor.reports.conducted": "Assessment conducted {{Date}}",
+  // Reports: report card: team heading (Main)
+  "app.assessor.reports.teamHeading": "ASSESSMENT TEAM",
+  // Reports: report card: view report button (Main)
+  "app.assessor.reports.view": "View report",
+  // Reports: report not available yet (note and toast) (Main)
+  "app.assessor.reports.notReviewed": "The report is available once the assessment is reviewed.",
+  // Reports: no network toast (Main)
+  "app.assessor.reports.networkUnavailable": "Network Unavailable",
+  // Reports: report could not be opened toast (Main)
+  "app.assessor.reports.openFailed": "The report could not be opened right now. Please try again.",
+  // Reports: report could not be downloaded toast (Main)
+  "app.assessor.reports.downloadFailed": "Unknown error occurred while downloading file",
+  // Reports: no reports (headline) (Main)
+  "app.assessor.reports.emptyHeadline": "No reports yet",
+  // Reports: no reports (Main)
+  "app.assessor.reports.emptyText": "Reports of the assessments you submit appear here.",
+  // Profile: account section label (Main)
+  "app.assessor.menu.account": "Account",
+  // Profile: view profile row (Main)
+  "app.assessor.menu.viewProfile": "View profile",
+  // Profile: help and support row (Main)
+  "app.assessor.menu.help": "Help &amp; support",
+  // Profile: about row (Main)
+  "app.assessor.menu.about": "About ZED",
+  // Profile: certification levels section label (Main)
+  "app.assessor.menu.levels": "Certification levels you're qualified for",
+  // Profile: certification level row (Main)
+  "app.assessor.menu.levelRow": "ZED {{Level}} Certification",
+  // Profile: no certification levels (Main)
+  "app.assessor.menu.noLevels": "No qualification levels yet",
+  // Profile: sign out button (page and confirmation) (Main)
+  "app.assessor.menu.signOut": "Sign out",
+  // Profile: sign out confirmation (Main)
+  "app.assessor.menu.signOutConfirm": "Do you want to sign out?",
+  // Exit: confirmation (Back on the Dashboard) (Main)
+  "app.assessor.exit.confirm": "Are you sure you want to exit?",
+  // Opening an assessment: loading (Main)
+  "app.assessor.actions.pleaseWait": "Please Wait...",
+  // App update alert: exit button (Main)
+  "app.assessor.actions.update.exit": "Exit",
+  // App update alert: Play Store button (Main)
+  "app.assessor.actions.update.playStore": "Go to Play Store",
+  // Clear data: subtitle (Main)
+  "app.assessor.actions.clear.subtitle": "Select the captured data to remove from this device. Synced data stays on the server.",
+  // Clear data: unsynced data warning (Main)
+  "app.assessor.actions.clear.unsyncedWarning": "Unsynced data cannot be recovered. Sync before clearing.",
+  // Clear data: confirmation text (Main)
+  "app.assessor.actions.clear.confirmText": "They are removed from this phone only. What the server has stays and comes back when you open the assessment online; the other steps stay as they are.",
+  // Clear data: I understand tick (Main)
+  "app.assessor.actions.clear.understandLoss": "I understand the unsynced work in these sections will be lost.",
+  // Clear data: remove everything confirmation title (Main)
+  "app.assessor.actions.clear.everythingTitle": "Remove everything for this assessment?",
+  // Clear data: remove everything confirmation text (Main)
+  "app.assessor.actions.clear.everythingText": "Every step of this assessment is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The assessment is downloaded again when you open it online.",
+  // Clear data: nothing kept on the phone (Main)
+  "app.assessor.actions.clear.nothingKept": "Nothing of this assessment is kept on the phone.",
+  // Clear data: everything removed toast (Main)
+  "app.assessor.actions.clear.cleaned": "Assessment data removed from the phone",
+  // Clear data: could not clear toast (Main)
+  "app.assessor.actions.clear.failed": "Could not clear the data, please try again",
+  // Clear data: sections removed toast (one) (Main)
+  "app.assessor.actions.clear.sectionsCleared.one": "1 section removed from the phone",
+  // Clear data: sections removed toast (several) (Main)
+  "app.assessor.actions.clear.sectionsCleared.other": "{{Count}} sections removed from the phone",
+  // Photos: finding the location (loading) (Main)
+  "app.assessor.photo.attemptingLocation": "Attempting to find your location",
+  // Photos: location found toast (Main)
+  "app.assessor.photo.locationObtained": "Location obtained successfully",
+  // Photos: location permission missing alert (Main)
+  "app.assessor.photo.locationPermission": "Location permission needed to access current location",
+  // Photos: location not found alert (Main)
+  "app.assessor.photo.failedLocation": "Failed to get your location",
+  // Photos: location not found: try again button (Main)
+  "app.assessor.photo.tryAgain": "Try Again",
+  // Photos: date and time not automatic alert (Main)
+  "app.assessor.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
+  // Photos: date and time not automatic: OK button (Main)
+  "app.assessor.autoTime.ok": "Ok",
+  // Corrections: title (Main)
+  "app.assessor.corrections.title": "Corrections from the agency",
+  // Corrections: subtitle (Main)
+  "app.assessor.corrections.subtitle": "Basic Information",
+  // Corrections: no internet toast (Main)
+  "app.assessor.corrections.noInternet": "Please check your internet connection",
+  // Corrections: nothing to correct (headline) (Main)
+  "app.assessor.corrections.emptyHeadline": "Nothing to correct",
+  // Corrections: nothing to correct (Main)
+  "app.assessor.corrections.emptyText": "The agency has not sent back any answer.",
+  // Corrections: nothing to correct: pull to refresh (Main)
+  "app.assessor.corrections.emptyRefresh": "Pull down to refresh.",
+  // Corrections: not valid badge (Main)
+  "app.assessor.corrections.notValid": "Not valid",
+  // Corrections: agency remark (Main)
+  "app.assessor.corrections.agencyRemark": "Agency: {{Remarks}}",
+  // Corrections: answer sent (Main)
+  "app.assessor.corrections.answerSent": "Answer sent: {{Answer}}",
+  // Corrections: corrected answer field label (Main)
+  "app.assessor.corrections.correctedAnswer": "Corrected answer",
+  // Corrections: send button (Main)
+  "app.assessor.corrections.send": "SEND CORRECTION",
+  // Corrections: answer missing error (Main)
+  "app.assessor.corrections.enterAnswer": "Please enter the corrected answer.",
+  // Corrections: sent toast (Main)
+  "app.assessor.corrections.sent": "Sent. The agency checks the corrected answer again.",
+  // Corrections: not sent error (Main)
+  "app.assessor.corrections.sendFailed": "The answer could not be sent. Please try again.",
+  // Closing meeting: title (Main)
+  "app.assessor.finalComments.titleClosing": "Closing Meeting",
+  // Closing meeting: title (final submission) (Main)
+  "app.assessor.finalComments.titleFinal": "Final Submission",
+  // Closing meeting: participants section label (Main)
+  "app.assessor.finalComments.participants": "Participants",
+  // Closing meeting: photo captured (Main)
+  "app.assessor.finalComments.photoCaptured": "Closing-meeting photo captured",
+  // Closing meeting: photo location (Main)
+  "app.assessor.finalComments.geoTagged": "Geo-tagged · {{Location}}",
+  // Closing meeting: photo location (none) (Main)
+  "app.assessor.finalComments.geoTaggedAuto": "Geo-tagged automatically",
+  // Closing meeting: summary label (lead assessor) (Main)
+  "app.assessor.finalComments.summaryLabel": "Assessment Summary",
+  // Closing meeting: comments label (assessor) (Main)
+  "app.assessor.finalComments.commentsLabel": "Comments",
+  // Closing meeting: summary placeholder (lead assessor) (Main)
+  "app.assessor.finalComments.summaryPlaceholder": "Add the assessment summary",
+  // Closing meeting: comments placeholder (assessor) (Main)
+  "app.assessor.finalComments.commentsPlaceholder": "Add your comments",
+  // Closing meeting: submit checklist section label (Main)
+  "app.assessor.finalComments.checklist": "Before you submit",
+  // Closing meeting: submit checklist count (Main)
+  "app.assessor.finalComments.checklistCount": "{{Ticked}} of {{Total}}",
+  // Closing meeting: checklist not ticked toast (Main)
+  "app.assessor.finalComments.tickAll": "Please tick every item of the checklist before you submit.",
+  // Closing meeting: data missing toast (Main)
+  "app.assessor.finalComments.dataMissing": "Data Missing",
+  // Closing meeting: no network and not saved toast (Main)
+  "app.assessor.finalComments.networkUnavailable": "Network is not available",
+  // Closing meeting: punch out first alert (Main)
+  "app.assessor.finalComments.punchOutFirst": "Please perform punch out to continue with final submit",
+  // Closing meeting: submitting (loading) (Main)
+  "app.assessor.finalComments.submitting": "This might take a while, Please Wait...",
+  // Closing meeting: saved on the phone alert (Main)
+  "app.assessor.finalComments.savedLocally": "Meeting Data saved locally, you can submit later from Sync Parameters option",
+  // Closing meeting: not submitted toast (Main)
+  "app.assessor.finalComments.submitError": "Error while submitting data",
+  // Closing meeting: parameters yet to submit alert (Main)
+  "app.assessor.finalComments.parametersPending": "As there are Parameters yet to submit, Close meeting data is saved locally. You can submit later while syncing parameters",
+  // Closing meeting: assessment completed alert (Main)
+  "app.assessor.finalComments.completed": "Assessment completed successfully and all the details are submitted\n\n Thank You!",
+  // Closing meeting: local data not removed toast (Main)
+  "app.assessor.finalComments.removeFailed": "Error occurred while removing local data",
+  // Bronze surveillance: opening a case (loading) (Main)
+  "app.assessor.bronze.open.pleaseWait": "Please Wait...",
+  // Assessment checklist: title (Main)
+  "app.assessor.parameters.title": "Assessment checklist",
+  // Assessment checklist: progress (no NC) (Main)
+  "app.assessor.parameters.progress": "{{Assessed}} of {{Total}} requirements assessed",
+  // Assessment checklist: progress (with NCs) (Main)
+  "app.assessor.parameters.progressWithNc": "{{Assessed}} of {{Total}} requirements assessed · {{Ncs}} NC raised",
+  // Assessment checklist: parameter: assessed count (Main)
+  "app.assessor.parameters.groupCount": "{{Assessed}}/{{Total}} assessed",
+  // Assessment checklist: parameter: assessed count (submitted) (Main)
+  "app.assessor.parameters.groupCountSubmitted": "{{Assessed}}/{{Total}} assessed · Submitted",
+  // Assessment checklist: requirement without a title (Main)
+  "app.assessor.parameters.requirementFallback": "Requirement {{Number}}",
+  // Assessment checklist: requirement badge: yes (Main)
+  "app.assessor.parameters.status.yes": "Yes",
+  // Assessment checklist: requirement badge: no (NC) (Main)
+  "app.assessor.parameters.status.no": "No · NC",
+  // Assessment checklist: requirement badge: review (Main)
+  "app.assessor.parameters.status.review": "Review",
+  // Assessment checklist: requirement badge: pending (Main)
+  "app.assessor.parameters.status.pending": "Pending",
+  // Assessment checklist: legend: yes (Main)
+  "app.assessor.parameters.legendYes": "Yes = conformant",
+  // Assessment checklist: legend: partial / no (Main)
+  "app.assessor.parameters.legendNc": "Partial / No = non-conformance (NC)",
+  // Assessment checklist: submit not ready note (Main)
+  "app.assessor.parameters.submitHint": "Assess every requirement before submitting.",
+  // Assessment checklist: no parameters (headline) (Main)
+  "app.assessor.parameters.emptyHeadline": "No parameters",
+  // Assessment checklist: no parameters (Main)
+  "app.assessor.parameters.emptyText": "No parameters are allotted to you for this assessment.",
+  // Assessment checklist: submitted parameter: confirmation title (Main)
+  "app.assessor.parameters.submittedAlert.title": "Alert",
+  // Assessment checklist: submitted parameter: confirmation (Main)
+  "app.assessor.parameters.submittedAlert.text": "This parameter is already submitted, are you sure you want to make changes?",
+  // Assessment checklist: submit: attendance not logged (message) (Main)
+  "app.assessor.parameters.attendanceNeeded": "Please log the attendance today to proceed",
+  // Assessment checklist: submit: already punched out (message) (Main)
+  "app.assessor.parameters.punchedOut": "You've already punched out for the day",
+  // Requirement: parameter badge (Main)
+  "app.assessor.questions.parameterBadge": "Parameter {{Code}}",
+  // Requirement: position (Main)
+  "app.assessor.questions.count": "{{Number}} of {{Total}} requirement(s)",
+  // Requirement: review needed badge (Main)
+  "app.assessor.questions.reviewNeeded": "(Review Needed)",
+  // Requirement: more info link (Main)
+  "app.assessor.questions.moreInfo": "More info",
+  // Requirement: earlier answers: selected option (Main)
+  "app.assessor.questions.earlier.selectedOption": "Selected Option",
+  // Requirement: earlier answers: no option selected (Main)
+  "app.assessor.questions.earlier.noOption": "No option selected",
+  // Requirement: earlier answers: MSME option (Main)
+  "app.assessor.questions.earlier.msmeOption": "MSME Option",
+  // Requirement: earlier answers: MSME comment (Main)
+  "app.assessor.questions.earlier.msmeComment": "MSME Comment",
+  // Requirement: earlier answers: DA option (Main)
+  "app.assessor.questions.earlier.daOption": "DA Option",
+  // Requirement: earlier answers: DA status (Main)
+  "app.assessor.questions.earlier.daStatus": "DA Status",
+  // Requirement: earlier answers: DA comment (Main)
+  "app.assessor.questions.earlier.daComment": "DA Comment",
+  // Requirement: conformance section label (Main)
+  "app.assessor.questions.conformance": "Conformance",
+  // Requirement: conformance required badge (Main)
+  "app.assessor.questions.required": "Required",
+  // Requirement: no raises an NC (note) (Main)
+  "app.assessor.questions.ncNote": "Marking “No” raises a non-conformance (NC).",
+  // Requirement: comments section label (Main)
+  "app.assessor.questions.comments": "Comments",
+  // Requirement: comments: first observation placeholder (Main)
+  "app.assessor.questions.observation.placeholder": "Add an observation",
+  // Requirement: comments: next observation placeholder (Main)
+  "app.assessor.questions.observation.placeholderMore": "Add another observation",
+  // Requirement: comments: add button (Main)
+  "app.assessor.questions.observation.add": "Add",
+  // Requirement: comments too long (toast) (Main)
+  "app.assessor.questions.commentsTooLong": "Comments can be up to {{Max}} characters",
+  // Requirement: add evidence section label (Main)
+  "app.assessor.questions.evidence.label": "Add evidence · {{Count}} of {{Max}}",
+  // Requirement: add evidence: geo-tagged chip (Main)
+  "app.assessor.questions.evidence.geoTagged": "Geo-tagged",
+  // Requirement: add evidence: capture new button (Main)
+  "app.assessor.questions.evidence.captureNew": "Capture new",
+  // Requirement: add evidence: from site tour button (Main)
+  "app.assessor.questions.evidence.fromSiteTour": "From Site Tour",
+  // Requirement: add evidence: yes needs a photo (note) (Main)
+  "app.assessor.questions.evidence.note": "A “Yes” needs at least one photograph as evidence.",
+  // Requirement: add evidence choice: title (Main)
+  "app.assessor.questions.addEvidence.title": "Add Evidence Options",
+  // Requirement: add evidence choice: add new (Main)
+  "app.assessor.questions.addEvidence.addNew": "Add New",
+  // Requirement: add evidence choice: pick from site tour (Main)
+  "app.assessor.questions.addEvidence.pick": "Pick from site tour",
+  // Requirement: evidence not added (alert) (Main)
+  "app.assessor.questions.addEvidenceFailed": "Failed to add Evidence",
+  // Requirement: delete evidence photo: confirmation (Main)
+  "app.assessor.questions.deleteEvidenceConfirm": "Are you sure, You want to delete the evidence?",
+  // Requirement: evidence deleted (toast) (Main)
+  "app.assessor.questions.evidenceDeleted": "Evidence deleted successfully",
+  // Requirement: previous button (Main)
+  "app.assessor.questions.previous": "Previous",
+  // Requirement: review button (Main)
+  "app.assessor.questions.review": "Review",
+  // Requirement: save and next button (Main)
+  "app.assessor.questions.saveNext": "Save ›",
+  // Requirement: review button note (Main)
+  "app.assessor.questions.reviewNote": "“Review” flags the requirement for a second look before submit.",
+  // Requirement: open the uploaded evidences first (alert) (Main)
+  "app.assessor.questions.openEvidencesFirst": "Please open all the Uploaded Evidences to select a option",
+  // Requirement: conformance not chosen (message) (Main)
+  "app.assessor.questions.needDetails": "Please enter required details",
+  // Requirement: yes without evidence (message) (Main)
+  "app.assessor.questions.needEvidence": "Please add at least one Evidence",
+  // Requirement: no without comments (message) (Main)
+  "app.assessor.questions.commentsMandatory": "Comments are mandatory when conformance is 'No'",
+  // Requirement: answer not saved (toast) (Main)
+  "app.assessor.questions.saveFailed": "Failed to save Question Details",
+  // Requirement: checkpoints section label (Main)
+  "app.assessor.checkpoint.sectionLabel": "Checkpoints",
+  // Requirement: checkpoint: required badge (Main)
+  "app.assessor.checkpoint.required": "Required",
+  // Requirement: checkpoint: desktop answer and evidence (Main)
+  "app.assessor.checkpoint.metaWithDa": "DA: {{Answer}} · {{Evidence}}",
+  // Requirement: checkpoint: no mandatory evidence (Main)
+  "app.assessor.checkpoint.evidenceNone": "Evidence: none mandatory",
+  // Requirement: checkpoint: mandatory evidence list (Main)
+  "app.assessor.checkpoint.evidenceList": "Evidence: {{Evidences}} (mandatory)",
+  // Requirement: checkpoint: evidence uploaded (in the list) (Main)
+  "app.assessor.checkpoint.evidence.verified": "{{Name}} ✓",
+  // Requirement: checkpoint: evidence refused (in the list) (Main)
+  "app.assessor.checkpoint.evidence.refused": "{{Name}} (refused)",
+  // Requirement: checkpoint: evidence not uploaded (in the list) (Main)
+  "app.assessor.checkpoint.evidence.notUploaded": "{{Name}} (not uploaded)",
+  // Requirement: checkpoint: answer yes (Main)
+  "app.assessor.checkpoint.answer.yes": "Yes",
+  // Requirement: checkpoint: answer partial (Main)
+  "app.assessor.checkpoint.answer.partial": "Partial",
+  // Requirement: checkpoint: answer no (Main)
+  "app.assessor.checkpoint.answer.no": "No",
+  // Requirement: checkpoint: actions needed label (Main)
+  "app.assessor.checkpoint.actionsNeeded": "ACTIONS NEEDED",
+  // Requirement: checkpoint: what is needed label (Main)
+  "app.assessor.checkpoint.whatIsNeeded": "WHAT IS NEEDED",
+  // Requirement: checkpoints: yes needs the evidence (note) (Main)
+  "app.assessor.checkpoint.rule": "Yes on a checkpoint needs its mandatory evidence uploaded and not refused by the desktop assessor.",
+  // Requirement: checkpoints: conformance computed note (Main)
+  "app.assessor.checkpoint.computedFrom": "computed from the checkpoints",
+  // Requirement: checkpoints: conformance yes badge (Main)
+  "app.assessor.checkpoint.computed.yes": "Yes",
+  // Requirement: checkpoints: conformance no badge (Main)
+  "app.assessor.checkpoint.computed.no": "No · raises an NC",
+  // Requirement: checkpoints: conformance pending badge (Main)
+  "app.assessor.checkpoint.computed.pending": "Pending",
+  // Requirement: checkpoints: yes only when all yes (note) (Main)
+  "app.assessor.checkpoint.computedRule": "Yes only when every checkpoint is Yes.",
+  // Requirement: checkpoints: partial or no raises an NC (note) (Main)
+  "app.assessor.checkpoint.ncNote": "A “Partial” or “No” checkpoint raises a non-conformance (NC).",
+  // Requirement: checkpoint problem: checkpoint name (Main)
+  "app.assessor.checkpoint.problem.name": "Checkpoint {{Code}}",
+  // Requirement: checkpoint problem: not answered (message) (Main)
+  "app.assessor.checkpoint.problem.choose": "{{Checkpoint}}: please choose Yes, Partial or No.",
+  // Requirement: checkpoint problem: yes, evidence not uploaded (message) (Main)
+  "app.assessor.checkpoint.problem.notUploaded": "{{Checkpoint}}: Yes needs every mandatory evidence; \"{{Evidence}}\" is not uploaded.",
+  // Requirement: checkpoint problem: yes, evidence not verified (message) (Main)
+  "app.assessor.checkpoint.problem.notVerified": "{{Checkpoint}}: Yes needs every mandatory evidence; \"{{Evidence}}\" was not verified.",
+  // Requirement: checkpoint problem: actions not ticked (message) (Main)
+  "app.assessor.checkpoint.problem.actions": "{{Checkpoint}}: please tick the actions needed.",
+  // Requirement: checkpoint problem: what is needed not written (message) (Main)
+  "app.assessor.checkpoint.problem.remarks": "{{Checkpoint}}: please write what is needed.",
+  // Requirement: required evidence section label (Main)
+  "app.assessor.listedEvidence.label": "Required evidence · {{Done}} of {{Total}} done",
+  // Requirement: required evidence: listed by Admin note (Main)
+  "app.assessor.listedEvidence.listedBy": "listed by Admin",
+  // Requirement: required evidence: mandatory badge (Main)
+  "app.assessor.listedEvidence.mandatory": "Mandatory",
+  // Requirement: required evidence: checkpoint and desktop status (Main)
+  "app.assessor.listedEvidence.meta": "Checkpoint {{Checkpoint}} · {{Desktop}}",
+  // Requirement: required evidence: desktop verified (Main)
+  "app.assessor.listedEvidence.desktop.verified": "Desktop: verified {{Verified}}",
+  // Requirement: required evidence: desktop uploaded (Main)
+  "app.assessor.listedEvidence.desktop.uploaded": "Desktop: uploaded",
+  // Requirement: required evidence: desktop not uploaded (Main)
+  "app.assessor.listedEvidence.desktop.notUploaded": "Desktop: not uploaded",
+  // Requirement: required evidence: available question (Main)
+  "app.assessor.listedEvidence.availableAsk": "Available at the site?",
+  // Requirement: required evidence: photo count (Main)
+  "app.assessor.listedEvidence.photoCount": "{{Count}} of {{Max}} · capture or pick from the site tour",
+  // Requirement: required evidence: yes without a photo (note) (Main)
+  "app.assessor.listedEvidence.needPhoto": "Capture a photo of it, or pick one from the site tour.",
+  // Requirement: required evidence: not available (with checkpoint) (Main)
+  "app.assessor.listedEvidence.notAvailableCheckpoint": "Not available: checkpoint {{Checkpoint}} can't be Yes.",
+  // Requirement: required evidence: not available (no checkpoint) (Main)
+  "app.assessor.listedEvidence.notAvailable": "Not available: the conformance can't be Yes.",
+  // Requirement: required evidence: photo limit (toast) (Main)
+  "app.assessor.listedEvidence.maxPhotos": "Up to {{Max}} photos of each evidence",
+  // Requirement: required evidence: photo choice: capture new (Main)
+  "app.assessor.listedEvidence.addPhoto.capture": "Capture new",
+  // Requirement: required evidence: photo choice: pick from site tour (Main)
+  "app.assessor.listedEvidence.addPhoto.pick": "Pick from site tour",
+  // Requirement: required evidence problem: not answered (message) (Main)
+  "app.assessor.listedEvidence.problem.answer": "Please answer whether \"{{Evidence}}\" is available at the site.",
+  // Requirement: required evidence problem: no photo (message) (Main)
+  "app.assessor.listedEvidence.problem.photo": "Please capture a photo of \"{{Evidence}}\".",
+  // Requirement: required evidence problem: too many photos (message) (Main)
+  "app.assessor.listedEvidence.problem.tooMany": "\"{{Evidence}}\" takes at most {{Max}} photos.",
+  // Requirement: required evidence problem: checkpoint yes, evidence not available (message) (Main)
+  "app.assessor.listedEvidence.problem.checkpoint": "Checkpoint {{Checkpoint}} cannot be Yes: \"{{Evidence}}\" is not available at the site.",
+  // Requirement: required evidence problem: conformance yes, evidence not available (message) (Main)
+  "app.assessor.listedEvidence.problem.conformance": "The conformance cannot be Yes: \"{{Evidence}}\" is not available at the site.",
+  // Add evidence: title (Main)
+  "app.assessor.evidence.title": "Add evidence",
+  // Add evidence: geo-tag chip on the camera (also Add tour photo) (Main)
+  "app.assessor.evidence.geoTagOn": "Geo-tag on",
+  // Add evidence: name label (Main)
+  "app.assessor.evidence.nameLabel": "EVIDENCE NAME",
+  // Add evidence: name placeholder (Main)
+  "app.assessor.evidence.namePlaceholder": "Name this evidence",
+  // Add evidence: name required (Main)
+  "app.assessor.evidence.required": "Required",
+  // Add evidence: geo-coordinates note (Main)
+  "app.assessor.evidence.geoNote": "Geo-coordinates and timestamp are added automatically.",
+  // Add evidence: save button (Main)
+  "app.assessor.evidence.save": "Save evidence",
+  // Add evidence: characters typed (toast) (Main)
+  "app.assessor.evidence.charsEntered": "{{Count}}/{{Max}} characters entered",
+  // Add evidence: no photo (toast) (Main)
+  "app.assessor.evidence.needPhoto": "Please capture Evidence photo",
+  // Add evidence: no name (toast) (Main)
+  "app.assessor.evidence.needName": "Please provide evidence name",
+  // Add evidence: not added (message) (Main)
+  "app.assessor.evidence.addFailed": "Failed to add Evidence",
+  // Add evidence: no site tour photos to pick (toast) (Main)
+  "app.assessor.evidence.noSiteTourPhotos": "No Site Tour images available to pick from",
+  // Add evidence: pick cancelled (toast) (Main)
+  "app.assessor.evidence.cancelled": "Request Cancelled",
+  // Site tour: title (Main)
+  "app.assessor.siteTour.title": "Site Tour",
+  // Site tour: photos captured (Main)
+  "app.assessor.siteTour.summary": "{{Total}} of {{Max}} photos captured",
+  // Site tour: sections complete (Main)
+  "app.assessor.siteTour.summarySub": "{{Done}} of {{Sections}} sections complete · min {{Min}} photos",
+  // Site tour: pick a photo note (Main)
+  "app.assessor.siteTour.pickStrip": "Tap a photo to use it as evidence.",
+  // Site tour: no photos yet note (Main)
+  "app.assessor.siteTour.emptyStrip": "Walk the unit in flow order and capture each section.",
+  // Site tour: sections label (Main)
+  "app.assessor.siteTour.flowLabel": "Material flow · inward to outward",
+  // Site tour: photos without a section: title (Main)
+  "app.assessor.siteTour.other.title": "Other",
+  // Site tour: photos without a section: hint (Main)
+  "app.assessor.siteTour.other.hint": "Photos taken without a section",
+  // Site tour: section badge: one photo (Main)
+  "app.assessor.siteTour.badge.photos.one": "{{Count}} photo",
+  // Site tour: section badge: photos (Main)
+  "app.assessor.siteTour.badge.photos.other": "{{Count}} photos",
+  // Site tour: section badge: below the minimum (Main)
+  "app.assessor.siteTour.badge.partial": "{{Count}} of {{Min}}",
+  // Site tour: section badge: no photo yet (Main)
+  "app.assessor.siteTour.badge.min": "Min {{Min}}",
+  // Site tour: geo-tag note (Main)
+  "app.assessor.siteTour.footer": "Every photo is geo-tagged and time-stamped automatically.",
+  // Add tour photo: title (Main)
+  "app.assessor.sitePhoto.title": "Add tour photo",
+  // Add tour photo: title (editing a photo) (Main)
+  "app.assessor.sitePhoto.titleEdit": "Edit tour photo",
+  // Add tour photo: section label (Main)
+  "app.assessor.sitePhoto.sectionLabel": "Section",
+  // Add tour photo: section choice title (Main)
+  "app.assessor.sitePhoto.sectionPickerTitle": "Section",
+  // Add tour photo: no section chosen (Main)
+  "app.assessor.sitePhoto.selectSection": "Select section",
+  // Add tour photo: no section chosen (hint) (Main)
+  "app.assessor.sitePhoto.selectSectionHint": "Select the section of this photo",
+  // Add tour photo: section photos (Main)
+  "app.assessor.sitePhoto.sectionCount": "{{Captured}} captured · min {{Min}}, max {{Max}}",
+  // Add tour photo: photo number on the camera (Main)
+  "app.assessor.sitePhoto.counter": "Photo {{Number}} / {{Max}}",
+  // Add tour photo: remark label (Main)
+  "app.assessor.sitePhoto.remarkLabel": "REMARK",
+  // Add tour photo: remark placeholder (Main)
+  "app.assessor.sitePhoto.remarkPlaceholder": "Add a remark for this photo",
+  // Add tour photo: remark required (Main)
+  "app.assessor.sitePhoto.required": "Required",
+  // Add tour photo: geo-coordinates note (Main)
+  "app.assessor.sitePhoto.geoNote": "Geo-coordinates and timestamp are added automatically.",
+  // Add tour photo: save button (Main)
+  "app.assessor.sitePhoto.save": "Save photo",
+  // Add tour photo: save button (editing a photo) (Main)
+  "app.assessor.sitePhoto.update": "Update photo",
+  // Add tour photo: no photo (alert) (Main)
+  "app.assessor.sitePhoto.needPhoto": "Please capture Evidence photo",
+  // Add tour photo: no remark (alert) (Main)
+  "app.assessor.sitePhoto.needRemark": "Please enter comment",
+  // Add tour photo: no section (alert) (Main)
+  "app.assessor.sitePhoto.needSection": "Please select the section of this photo",
+  // Add tour photo: section full, at most one photo (alert) (Main)
+  "app.assessor.sitePhoto.sectionFull.one": "Site Tour: \"{{Section}}\" takes at most {{Max}} photo.",
+  // Add tour photo: section full (alert) (Main)
+  "app.assessor.sitePhoto.sectionFull.other": "Site Tour: \"{{Section}}\" takes at most {{Max}} photos.",
+  // Add tour photo: not saved (toast) (Main)
+  "app.assessor.sitePhoto.saveFailed": "Failed to add Evidence",
+  // Add tour photo: added (toast) (Main)
+  "app.assessor.sitePhoto.added": "Photo added successfully",
+  // Sync Assessment: title (Main)
+  "app.assessor.sync.title": "Sync Assessment",
+  // Sync Assessment: section label (Main)
+  "app.assessor.sync.sectionLabel": "Sync Assessment",
+  // Sync Assessment: all synced note (Main)
+  "app.assessor.sync.allSynced": "All synced · nothing left on this phone",
+  // Sync Assessment: nothing captured note (Main)
+  "app.assessor.sync.nothingYet": "Nothing captured yet · nothing to sync",
+  // Sync Assessment: ready to sync note (Main)
+  "app.assessor.sync.ready": "Saved on this phone · Ready to sync",
+  // Sync Assessment: row: opening meeting (Main)
+  "app.assessor.sync.row.openingMeeting": "Opening Meeting",
+  // Sync Assessment: row: selfie on site (Main)
+  "app.assessor.sync.row.selfie": "Selfie on Site",
+  // Sync Assessment: row: site tour (Main)
+  "app.assessor.sync.row.siteTour": "Site Tour",
+  // Sync Assessment: row: parameters (nothing captured) (Main)
+  "app.assessor.sync.row.parameters": "Parameters",
+  // Sync Assessment: row: closing meeting (Main)
+  "app.assessor.sync.row.closingMeeting": "Closing Meeting",
+  // Sync Assessment: row: final comments (co-assessor) (Main)
+  "app.assessor.sync.row.finalComments": "Final Comments",
+  // Sync Assessment: sync chip (Main)
+  "app.assessor.sync.chip.sync": "SYNC",
+  // Sync Assessment: synced chip (Main)
+  "app.assessor.sync.chip.synced": "SYNCED",
+  // Sync Assessment: no data chip (Main)
+  "app.assessor.sync.chip.noData": "NO DATA",
+  // Sync Assessment: parameters section label (Main)
+  "app.assessor.sync.parametersLabel": "Parameters",
+  // Sync Assessment: parameter: requirements completed (Main)
+  "app.assessor.sync.paramCompleted": "{{Count}} requirement(s) · Completed",
+  // Sync Assessment: parameter: no requirements (Main)
+  "app.assessor.sync.paramNoRequirements": "0 requirement(s)",
+  // Sync Assessment: sync selected button (Main)
+  "app.assessor.sync.syncSelected": "SYNC SELECTED",
+  // Sync Assessment: sync all button (Main)
+  "app.assessor.sync.syncAll": "SYNC ALL",
+  // Sync Assessment: no parameter selected (toast) (Main)
+  "app.assessor.sync.selectParameters": "Please select the Parameters you want to submit",
+  // Sync Assessment: no network, row sync (toast) (Main)
+  "app.assessor.sync.noNetwork": "Network is not available",
+  // Sync Assessment: no network, parameter sync (toast) (Main)
+  "app.assessor.sync.noNetworkParameter": "Network not available",
+  // Sync Assessment: syncing (loading) (Main)
+  "app.assessor.sync.pleaseWait": "Please Wait...",
+  // Sync Assessment: syncing the closing meeting (loading) (Main)
+  "app.assessor.sync.closingWait": "This might take a while, Please Wait...",
+  // Sync Assessment: row synced (toast) (Main)
+  "app.assessor.sync.submitted": "Submitted successfully",
+  // Sync Assessment: sync failed (toast) (Main)
+  "app.assessor.sync.failedToSubmit": "Failed to submit data, Please try again",
+  // Sync Assessment: basic information not sent (toast) (Main)
+  "app.assessor.sync.unknownError": "Unknown Error Occurred",
+  // Sync Assessment: selfie before the opening meeting (toast) (Main)
+  "app.assessor.sync.selfieNeedsMeeting": "Please sync Opening Meeting data to sync Selfie",
+  // Sync Assessment: site tour before the opening meeting (toast) (Main)
+  "app.assessor.sync.tourNeedsMeeting": "Please sync Opening Meeting data to sync Site Tour photos",
+  // Sync Assessment: many site tour photos: confirmation (Main)
+  "app.assessor.sync.slowNetwork.text": "This might take a while, please make sure you have a strong network connection (Wi-Fi recommended)",
+  // Sync Assessment: many site tour photos: sync button (Main)
+  "app.assessor.sync.slowNetwork.sync": "Sync",
+  // Sync Assessment: many site tour photos: dismiss button (Main)
+  "app.assessor.sync.slowNetwork.dismiss": "Dismiss",
+  // Sync Assessment: parameter with missing data (alert) (Main)
+  "app.assessor.sync.missingData": "There is seems to be missing data in the {{Parameter}} parameter. Please recheck and submit.",
+  // Sync Assessment: local evidence not deleted (toast) (Main)
+  "app.assessor.sync.deleteLocalFailed": "Failed to delete local evidence",
+  // Sync Assessment: parameter synced (alert) (Main)
+  "app.assessor.sync.parameterSubmitted": "Parameter submitted successfully",
+  // Basic Info: title (Main)
+  "app.assessor.basicInfo.title": "Basic Info",
+  // Basic Info: save button (Main)
+  "app.assessor.basicInfo.save": "Save Basic Info",
+  // Basic Info: submit button (Main)
+  "app.assessor.basicInfo.submit": "Submit Basic Info",
+  // Basic Info: submitted (toast) (Main)
+  "app.assessor.basicInfo.submitted": "Data submitted successfully",
+  // Basic Info: no network alert title (Main)
+  "app.assessor.basicInfo.offline.title": "Alert",
+  // Basic Info: no network alert, saved on the phone (Main)
+  "app.assessor.basicInfo.offline.message": "Network not available, your data will be saved locally.",
+  // Basic Info: drop-down placeholder (Main)
+  "app.assessor.basicInfo.selectPlaceholder": "Select",
+  // Basic Info: choose from the list (dialog title) (Main)
+  "app.assessor.basicInfo.pickTitle": "Pick",
+  // Basic Info: multi-select list, nothing chosen (Main)
+  "app.assessor.basicInfo.noneSelected": "None selected",
+  // Basic Info: multi-select list, add button (nothing chosen) (Main)
+  "app.assessor.basicInfo.add": "+ Add",
+  // Basic Info: multi-select list, add more button (Main)
+  "app.assessor.basicInfo.addMore": "+ Add more",
+  // Basic Info: date placeholder (Main)
+  "app.assessor.basicInfo.selectDate": "Select date",
+  // Basic Info: delete an entry confirmation title (Main)
+  "app.assessor.basicInfo.deleteRow.title": "Delete!",
+  // Basic Info: delete an entry confirmation (Main)
+  "app.assessor.basicInfo.deleteRow.message": "Are you sure?",
+  // Basic Info: products, add button (Main)
+  "app.assessor.basicInfo.addProduct": "Add product",
+  // Basic Info: raw materials, add button (Main)
+  "app.assessor.basicInfo.addMaterial": "Add material",
+  // Basic Info: products, entry without a name (Main)
+  "app.assessor.basicInfo.productFallback": "ProductDetails",
+  // Basic Info: raw materials, entry without a name (Main)
+  "app.assessor.basicInfo.rawFallback": "RawMaterialDetails",
+  // Basic Info: product entry: section title (Main)
+  "app.assessor.basicInfo.row.productTitle": "Products / articles details",
+  // Basic Info: raw material entry: section title (Main)
+  "app.assessor.basicInfo.row.rawTitle": "Raw material / bought-out part",
+  // Basic Info: product entry: photo not taken yet (Main)
+  "app.assessor.basicInfo.row.photoTap": "Tap Add to capture",
+  // Basic Info: product entry: photo taken (Main)
+  "app.assessor.basicInfo.row.photoCaptured": "Geo-tagged automatically",
+  // Basic Info: product or raw material entry: fields missing (Main)
+  "app.assessor.basicInfo.row.allRequired": "All the fields are required",
+  // Basic Info: product entry: save button (Main)
+  "app.assessor.basicInfo.row.saveProduct": "Save product",
+  // Basic Info: raw material entry: save button (Main)
+  "app.assessor.basicInfo.row.saveMaterial": "Save material",
+  // Clear data: sheet heading (Main)
+  "app.assessor.clearData.overline": "CLEAR DATA",
+  // Clear data: surveillance visit badge (Main)
+  "app.assessor.clearData.surveillanceBadge": "Surveillance visit",
+  // Clear data: remove everything link (assessment) (Main)
+  "app.assessor.clearData.everythingLink": "Remove everything for this assessment",
+  // Clear data: reading the phone (Main)
+  "app.assessor.clearData.reading": "Reading the data kept on the phone…",
+  // Clear data: how many sections are ticked (Main)
+  "app.assessor.clearData.selectedCount": "{{Selected}} of {{Total}} selected",
+  // Clear data: select all link (Main)
+  "app.assessor.clearData.selectAll": "Select all",
+  // Clear data: clear selection link (Main)
+  "app.assessor.clearData.clearSelection": "Clear selection",
+  // Clear data: clear selected button (Main)
+  "app.assessor.clearData.clearSelected": "Clear selected",
+  // Clear data: unsynced badge (Main)
+  "app.assessor.clearData.unsynced": "Unsynced",
+  // Clear data: confirmation title (one section) (Main)
+  "app.assessor.clearData.confirmTitle.one": "Clear 1 section?",
+  // Clear data: confirmation title (several sections) (Main)
+  "app.assessor.clearData.confirmTitle.other": "Clear {{Count}} sections?",
+  // Clear data: confirmation warning (one unsynced section) (Main)
+  "app.assessor.clearData.unsyncedChosen.one": "One of these sections holds work not yet synced. {{Warning}}",
+  // Clear data: confirmation warning (several unsynced sections) (Main)
+  "app.assessor.clearData.unsyncedChosen.other": "{{Count}} of these sections hold work not yet synced. {{Warning}}",
+  // Clear data: confirmation clear button (Main)
+  "app.assessor.clearData.clear": "Clear",
+  // Clear data: remove everything warning (unsynced work) (Main)
+  "app.assessor.clearData.everythingUnsynced": "Some of it is not synced. {{Warning}}",
+  // Clear data: remove everything, type the word to confirm (Main)
+  "app.assessor.clearData.typeToConfirm": "Type {{Word}} to confirm",
+  // Clear data: remove everything button (Main)
+  "app.assessor.clearData.removeEverything": "Remove everything",
+  // Bottom tabs: Home (Main)
+  "app.assessor.tabs.home": "Home",
+  // Bottom tabs: Assessments (Main)
+  "app.assessor.tabs.assessments": "Assessments",
+  // Bottom tabs: Reports (Main)
+  "app.assessor.tabs.reports": "Reports",
+  // Bottom tabs: Profile (Main)
+  "app.assessor.tabs.profile": "Profile",
+  // Requirement video: could not be opened (toast) (Main)
+  "app.assessor.video.openFailed": "The video could not be opened.",
+  // Corrections from the agency: not signed in (Main)
+  "app.assessor.messages.signInAgain": "Please sign in again.",
+  // Corrections from the agency: answer not sent (Main)
+  "app.assessor.messages.answerNotSent": "The answer could not be sent. Please try again.",
+  // Assessment status: Scheduled (Main)
+  "app.assessor.status.scheduled": "Scheduled",
+  // Assessment status: In Progress (Main)
+  "app.assessor.status.inProgress": "In Progress",
+  // Assessment status: Submitted (Main)
+  "app.assessor.status.submitted": "Submitted",
+  // Assessment status: NC Round (Main)
+  "app.assessor.status.ncRound": "NC Round",
+  // Assessment status: Under Review (Main)
+  "app.assessor.status.underReview": "Under Review",
+  // Assessment status: Certified (Main)
+  "app.assessor.status.certified": "Certified",
+  // Assessment status: Rejected (Main)
+  "app.assessor.status.rejected": "Rejected",
+  // Assessment status: Closed (Main)
+  "app.assessor.status.closed": "Closed",
+  // Assessments: role: lead assessor (Main)
+  "app.assessor.portfolio.role.lead": "Lead Assessor",
+  // Assessments: role: co-assessor (Main)
+  "app.assessor.portfolio.role.co": "Co Assessor",
+  // My assessments: level filter: all levels (Main)
+  "app.assessor.portfolio.levelAll": "All",
   // Voice typing: mic button (spoken label) (Main)
   "app.assessor.voice.button": "Speak to type (hold for Hindi)",
   // Voice typing: listening prompt (Main)

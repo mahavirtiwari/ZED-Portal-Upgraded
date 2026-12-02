@@ -19,6 +19,7 @@ import {
 import { SaApi } from '../api';
 import { carryOverLocalWork, caseSections, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
+import { setAppTexts } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { BUILT_IN_BASIC_INFO, CONSULTANT_BASIC_INFO } from '../forms';
 import { normalizeDetails, type AssessmentDetails } from '../models';
@@ -77,6 +78,7 @@ export class SaApp {
     this.queue = new SyncQueue(deps.db);
     this.cache = new KeyValueStore(deps.db);
     this.texts = new AppTexts(this.cache, BUILT_IN_TEXTS);
+    setAppTexts(this.texts);
     this.forms = new AppForms(this.cache, { [CONSULTANT_BASIC_INFO]: BUILT_IN_BASIC_INFO });
     this.branding = new AppBranding(this.cache, 'consultant');
     this.prefs = deps.prefs ?? nativePrefs;

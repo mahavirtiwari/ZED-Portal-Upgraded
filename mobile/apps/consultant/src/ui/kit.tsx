@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@zed/shared';
 import { icons } from '../assets/icons';
 import { images } from '../assets/images';
+import { useT, type T } from '../content/texts';
 
 /** res/values/colors.xml of the legacy app. */
 export const sa = {
@@ -29,16 +30,16 @@ export const sa = {
   reviewStroke: '#D2D0D1',
 };
 
-/** strings.xml mandatory_label / optional_label */
-export const MANDATORY_LABEL = ' (Mandatory)';
-export const OPTIONAL_LABEL = ' (Optional)';
+/** strings.xml mandatory_label / optional_label (Admin texts; the leading space stays here). */
+export const mandatoryLabel = (t: T) => ' ' + t('ui.mandatoryLabel');
+export const optionalLabel = (t: T) => ' ' + t('ui.optionalLabel');
 
 /**
  * default_toolbar: bar in `primary` with the title on the left (white, bold, 18sp; "ZED Consultancy" unless the screen
  * sets one) and the launcher icon on the right; status bar in `primary` with light icons.
  */
 export function SaFrame({
-  title = 'ZED Consultancy',
+  title,
   showToolbar = true,
   children,
   scroll = false,
@@ -53,6 +54,7 @@ export function SaFrame({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const body = scroll ? (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
       {children}
@@ -67,7 +69,7 @@ export function SaFrame({
       {showToolbar ? (
         <View style={styles.toolbar}>
           <Text style={styles.title} numberOfLines={1} testID="toolbar-title">
-            {title}
+            {title ?? t('ui.frame.title')}
           </Text>
           <Image source={images.ic_launcher} style={styles.launcher} />
         </View>
@@ -143,6 +145,7 @@ export function PhotoTile({
   onPress?: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.tileWrap}>
       {title ? <Text style={styles.tileTitle}>{title}</Text> : null}
@@ -150,7 +153,7 @@ export function PhotoTile({
         {base64 ? (
           <Image source={{ uri: `data:image/jpeg;base64,${base64.replace(/\s/g, '')}` }} style={StyleSheet.absoluteFill} resizeMode="stretch" testID={testID ? `${testID}-image` : undefined} />
         ) : (
-          <Text style={styles.tapHere}>Tap Here</Text>
+          <Text style={styles.tapHere}>{t('ui.photoTile.tapHere')}</Text>
         )}
       </Pressable>
     </View>
@@ -185,12 +188,13 @@ export function Loading() {
 
 /** A label ending with " (Mandatory)" shows that part in red at 75 % (prepareMandatoryLabel). */
 export function MandatoryText({ label, style }: { label: string; style?: StyleProp<TextStyle> }) {
-  if (!label.endsWith(MANDATORY_LABEL)) return <Text style={style} numberOfLines={2}>{label}</Text>;
+  const mandatory = mandatoryLabel(useT());
+  if (!label.endsWith(mandatory)) return <Text style={style} numberOfLines={2}>{label}</Text>;
   const base = StyleSheet.flatten(style) ?? {};
   return (
     <Text style={style} numberOfLines={2}>
-      {label.substring(0, label.length - MANDATORY_LABEL.length)}
-      <Text style={{ color: sa.red, fontSize: (base.fontSize ?? 16) * 0.75 }}>{MANDATORY_LABEL}</Text>
+      {label.substring(0, label.length - mandatory.length)}
+      <Text style={{ color: sa.red, fontSize: (base.fontSize ?? 16) * 0.75 }}>{mandatory}</Text>
     </Text>
   );
 }
@@ -239,7 +243,7 @@ export function MenuRow({
 export function NavigationFooter({
   onBack,
   onProceed,
-  proceedTitle = 'Proceed',
+  proceedTitle,
   proceedDisabled,
   middle,
   testID = 'footer',
@@ -251,14 +255,15 @@ export function NavigationFooter({
   middle?: React.ReactNode;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.footer} testID={testID}>
       <Pressable onPress={onBack} style={styles.backButton} testID={`${testID}-back`}>
         <Icon icon={icons.ic_back_arrow} size={16} />
-        <Text style={styles.backText}>BACK</Text>
+        <Text style={styles.backText}>{t('ui.footer.back')}</Text>
       </Pressable>
       {middle}
-      {onProceed ? <SaButton title={proceedTitle} onPress={onProceed} disabled={proceedDisabled} style={styles.footerButton} testID={`${testID}-proceed`} /> : <View />}
+      {onProceed ? <SaButton title={proceedTitle ?? t('ui.footer.proceed')} onPress={onProceed} disabled={proceedDisabled} style={styles.footerButton} testID={`${testID}-proceed`} /> : <View />}
     </View>
   );
 }
@@ -311,6 +316,7 @@ export function ReviewItem({
   onValidate?: () => void;
   testID?: string;
 }) {
+  const t = useT();
   return (
     <View style={styles.review} testID={testID}>
       {imageNode ?? <Image source={image ?? images.placeholder_img} style={styles.reviewImage} resizeMode="contain" />}
@@ -318,7 +324,7 @@ export function ReviewItem({
         {label}
       </Text>
       <View>
-        <SaOutlinedButton title="View" onPress={onView} testID={testID ? `${testID}-view` : undefined} />
+        <SaOutlinedButton title={t('ui.review.view')} onPress={onView} testID={testID ? `${testID}-view` : undefined} />
         {validateTitle ? (
           <SaButton title={validateTitle} onPress={() => onValidate?.()} disabled={!validateEnabled} style={{ margin: 4 }} testID={testID ? `${testID}-validate` : undefined} />
         ) : null}

@@ -22,6 +22,7 @@ import { SaApi, type FormCorrection, type SaSystem } from '../api';
 import type { BronzeCase } from '../bronze/cases';
 import { carryOverLocalWork, caseSections, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
+import { appText, setAppTexts } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO } from '../forms';
 import { EVIDENCE_ADDED, EVIDENCE_SITE_TOUR, normalizeDetails, type AssessmentDetails } from '../models';
@@ -115,6 +116,7 @@ export class SaApp {
     this.queue = new SyncQueue(deps.db);
     this.cache = new KeyValueStore(deps.db);
     this.texts = new AppTexts(this.cache, BUILT_IN_TEXTS);
+    setAppTexts(this.texts);
     this.forms = new AppForms(this.cache, { [ASSESSOR_BASIC_INFO]: BUILT_IN_BASIC_INFO });
     this.branding = new AppBranding(this.cache, 'assessor');
     this.prefs = deps.prefs ?? nativePrefs;
@@ -347,9 +349,9 @@ export class SaApp {
   /** 2026-11-16: the corrected answer to one of them; the server's refusal, or null. */
   async submitFormCorrection(c: FormCorrection, value: unknown): Promise<string | null> {
     const id = this._assessor?.assessorId;
-    if (!id) return 'Please sign in again.';
+    if (!id) return appText(this.texts, 'messages.signInAgain');
     const r = await this.mainApi.submitFormCorrection({ saId: id, zedId: c.zedId, certificationType: c.certificationType, form: c.form, key: c.key, value });
-    return r && String(r.status ?? '') === '1' ? null : (r?.errorMessage || 'The answer could not be sent. Please try again.');
+    return r && String(r.status ?? '') === '1' ? null : (r?.errorMessage || appText(this.texts, 'messages.answerNotSent'));
   }
 
   async refreshAssessments(): Promise<void> {

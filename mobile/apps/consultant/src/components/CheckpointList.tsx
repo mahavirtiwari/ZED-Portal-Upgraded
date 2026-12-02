@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ANSWERS, checkpointOptions, type CheckpointStage } from '../checkpoints';
+import { answerLabel, ANSWERS, checkpointOptions, type CheckpointStage } from '../checkpoints';
+import { useT } from '../content/texts';
 import { NO, PARTIAL, YES, type CheckpointAnswer, type RequirementDetails } from '../models';
 import { Badge, C, Card, Field, SectionLabel, ZIcon } from '../ui/zed';
 
@@ -35,29 +36,30 @@ export function CheckpointList({
   onAction: (id: number, action: string) => void;
   onRemarks: (id: number, value: string) => void;
 }) {
+  const t = useT();
   const review = stage !== 'baseline';
   return (
     <View testID="req-checkpoints">
-      <SectionLabel label="Checkpoints" style={styles.label} />
+      <SectionLabel label={t('checkpoint.title')} style={styles.label} />
       {checkpointOptions(requirement).map(o => {
         const c = o.checkpoint!;
         const a = answers.find(x => x.id === c.id);
         const missing = error && !a?.answer;
         const earlier = [
-          review && c.baselineAnswer ? `Baseline: ${c.baselineAnswer}` : null,
-          stage === 'review2' && c.review1Answer ? `Progress Review 1: ${c.review1Answer}` : null,
+          review && c.baselineAnswer ? t('checkpoint.earlier.baseline', { Answer: answerLabel(t, c.baselineAnswer) }) : null,
+          stage === 'review2' && c.review1Answer ? t('checkpoint.earlier.review1', { Answer: answerLabel(t, c.review1Answer) }) : null,
         ].filter(Boolean);
         return (
           <Card key={c.id} style={[styles.card, missing && styles.cardError]} testID={`cp-${c.id}`}>
             <View style={styles.head}>
               <Text style={styles.title}>{(o.code ? o.code + '. ' : '') + (o.label ?? '')}</Text>
-              {missing ? <Badge label="Required" tone="danger" small /> : null}
+              {missing ? <Badge label={t('checkpoint.required')} tone="danger" small /> : null}
             </View>
             {c.evidences.length > 0 ? (
               <View style={styles.evidence} testID={`cp-${c.id}-evidence`}>
                 <ZIcon name="paperclip" size={14} color={C.tMuted} />
                 <Text style={styles.evidenceText}>
-                  {'Evidence: ' + c.evidences.map(e => (e.name ?? '') + (e.mandatory ? ' (required for Yes)' : '')).join(', ')}
+                  {t('checkpoint.evidence', { Evidences: c.evidences.map(e => (e.name ?? '') + (e.mandatory ? ' ' + t('checkpoint.evidenceRequiredForYes') : '')).join(', ') })}
                 </Text>
               </View>
             ) : null}
@@ -76,7 +78,7 @@ export function CheckpointList({
                     accessibilityState={{ selected: on, disabled: !!readOnly }}
                     testID={`cp-${c.id}-${v.toLowerCase()}`}
                   >
-                    <Text style={[styles.answerText, on && { color: tone.fg, fontWeight: '700' }]}>{v}</Text>
+                    <Text style={[styles.answerText, on && { color: tone.fg, fontWeight: '700' }]}>{answerLabel(t, v)}</Text>
                   </Pressable>
                 );
               })}
@@ -84,7 +86,7 @@ export function CheckpointList({
             {!review && a?.answer && a.answer !== YES ? (
               c.actions.length > 0 ? (
                 <View style={styles.more}>
-                  <Text style={styles.moreLabel}>ACTIONS NEEDED · TICKED ONES JOIN THE ACTION PLAN</Text>
+                  <Text style={styles.moreLabel}>{t('checkpoint.actionsNeeded')}</Text>
                   {c.actions.map((action, i) => {
                     const ticked = a.actions.includes(action);
                     return (
@@ -105,8 +107,8 @@ export function CheckpointList({
                 </View>
               ) : (
                 <View style={styles.more}>
-                  <Text style={styles.moreLabel}>WHAT IS NEEDED</Text>
-                  <Field value={a.remarks ?? ''} onChangeText={t => onRemarks(c.id, t)} multiline maxLength={1000} editable={!readOnly} testID={`cp-${c.id}-remarks`} />
+                  <Text style={styles.moreLabel}>{t('checkpoint.whatIsNeeded')}</Text>
+                  <Field value={a.remarks ?? ''} onChangeText={v => onRemarks(c.id, v)} multiline maxLength={1000} editable={!readOnly} testID={`cp-${c.id}-remarks`} />
                 </View>
               )
             ) : null}

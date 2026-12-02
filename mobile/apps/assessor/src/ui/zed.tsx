@@ -8,6 +8,7 @@ import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, ty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BrandLogo, useBrandTheme, VoiceInputButton, ZedTextInput, type BrandTheme } from '@zed/shared';
+import { useT } from '../content/texts';
 
 export const C = {
   primary: '#F9A63A',
@@ -342,16 +343,18 @@ export function ZedMark({ size = 34 }: { size?: number }) {
 }
 
 export type TabKey = 'home' | 'assessments' | 'reports' | 'profile';
-const TABS: { key: TabKey; icon: IconName; label: string }[] = [
-  { key: 'home', icon: 'home', label: 'Home' },
-  { key: 'assessments', icon: 'clipboard', label: 'Assessments' },
-  { key: 'reports', icon: 'document', label: 'Reports' },
-  { key: 'profile', icon: 'user', label: 'Profile' },
+/** The bottom tabs; labels app.assessor.tabs.<key>. */
+const TABS: { key: TabKey; icon: IconName }[] = [
+  { key: 'home', icon: 'home' },
+  { key: 'assessments', icon: 'clipboard' },
+  { key: 'reports', icon: 'document' },
+  { key: 'profile', icon: 'user' },
 ];
 
 export function BottomTabs({ active, onChange }: { active: TabKey; onChange: (t: TabKey) => void }) {
   const insets = useSafeAreaInsets();
   const theme = useBrandTheme();
+  const tx = useT();
   return (
     <View style={[s.tabs, { paddingBottom: Math.max(insets.bottom, 8) }]}>
       {TABS.map(t => {
@@ -360,7 +363,7 @@ export function BottomTabs({ active, onChange }: { active: TabKey; onChange: (t:
         return (
           <Pressable key={t.key} style={s.tab} onPress={() => onChange(t.key)} testID={`tab-${t.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <ZIcon name={t.icon} size={22} color={color} />
-            <Text style={[s.tabLabel, { color }]}>{t.label}</Text>
+            <Text style={[s.tabLabel, { color }]}>{tx(`tabs.${t.key}`)}</Text>
           </Pressable>
         );
       })}
@@ -676,6 +679,7 @@ export function ConformanceChoice({
   disabled?: boolean;
   testIDPrefix?: string;
 }) {
+  const t = useT();
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {options.map(o => {
@@ -691,7 +695,7 @@ export function ConformanceChoice({
             testID={`${testIDPrefix}-${o.toLowerCase()}`}
           >
             <View style={[s.radio, { borderColor: on ? tone.fg : C.border }]}>{on ? <View style={[s.radioDot, { backgroundColor: tone.fg }]} /> : null}</View>
-            <Text style={[s.choiceText, { color: on ? tone.fg : C.tPrimary, fontWeight: on ? '700' : '500' }]}>{o}</Text>
+            <Text style={[s.choiceText, { color: on ? tone.fg : C.tPrimary, fontWeight: on ? '700' : '500' }]}>{o === 'Yes' ? t('common.yes') : o === 'No' ? t('common.no') : o}</Text>
           </Pressable>
         );
       })}

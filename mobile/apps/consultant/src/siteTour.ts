@@ -1,6 +1,7 @@
 import { fillPlaceholders, htmlToPlain, type AppTexts } from '@zed/shared';
 import { BUILT_IN_TEXTS } from './content/builtInTexts';
 import type { AssessmentDetails, PhotoInformation } from './models';
+import type { T } from './content/texts';
 
 /**
  * A section as the server answers it with the unit (`AssessmentDetails.siteTourSections`, V4): read here with its own
@@ -113,14 +114,13 @@ export function tourCounts(sections: readonly TourSection[], local: readonly Pho
 }
 
 /** The server's refusal of a photo beyond the section's maximum (SA/SubmitSiteTour), shown before it is taken. */
-export const sectionFull = (s: TourSection) => `Site Tour: "${s.title}" takes at most ${s.max} photo${s.max === 1 ? '' : 's'}.`;
+export const sectionFull = (t: T, s: TourSection) => t(s.max === 1 ? 'siteTour.sectionFull.one' : 'siteTour.sectionFull.other', { Section: s.title, Max: s.max });
 
 /** The first section short of its minimum, as the server's closing-meeting refusal; null when every section has its photos. */
-export function tourShortfall(sections: readonly TourSection[], counts: Record<string, number>): string | null {
+export function tourShortfall(t: T, sections: readonly TourSection[], counts: Record<string, number>): string | null {
   for (const s of sections) {
     const n = counts[s.key] ?? 0;
-    if (n < s.min)
-      return `Site Tour: "${s.title}" needs at least ${s.min} photo${s.min === 1 ? '' : 's'} (${n} captured). Please capture and sync them before the closing meeting.`;
+    if (n < s.min) return t(s.min === 1 ? 'siteTour.shortfall.one' : 'siteTour.shortfall.other', { Section: s.title, Min: s.min, Captured: n });
   }
   return null;
 }

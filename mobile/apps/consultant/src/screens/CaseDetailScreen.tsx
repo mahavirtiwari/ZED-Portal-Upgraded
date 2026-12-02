@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useCallback } from 'react';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { formatRange, keyOf, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type MilestoneInfo } from '../portfolio';
 import { Badge, C, Card, EmptyState, HeroHeader, LevelBadge, Page, ProgressBar, SectionLabel, Strip, SubmitButton, z, ZIcon, ZScroll } from '../ui/zed';
 import { openMap, openMilestone } from './assessmentActions';
@@ -16,6 +17,7 @@ export function CaseDetailScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ key: string }>();
   const [revision, setRevision] = useState(0);
   const a = app.assessments.find(x => keyOf(x) === params.key) ?? null;
@@ -37,8 +39,8 @@ export function CaseDetailScreen() {
   if (!a) {
     return (
       <Page testID="case-detail">
-        <HeroHeader title="Case" onBack={() => nav.pop()} />
-        <EmptyState icon="clipboard" headline="Case not found" lines={['Pull down on the case list to refresh it.']} />
+        <HeroHeader title={t('caseDetail.notFound.title')} onBack={() => nav.pop()} />
+        <EmptyState icon="clipboard" headline={t('caseDetail.notFound.headline')} lines={[t('caseDetail.notFound.text')]} />
       </Page>
     );
   }
@@ -53,13 +55,13 @@ export function CaseDetailScreen() {
 
   const card = (m: MilestoneInfo) => {
     const isCurrent = m.no === current;
-    const status = m.status === 'done' ? 'Completed' : isCurrent ? statusLabel(a, d) : m.status === 'locked' ? 'Locked' : (m.status ?? '');
+    const status = m.status === 'done' ? t('caseDetail.milestone.completed') : isCurrent ? statusLabel(a, d, t) : m.status === 'locked' ? t('caseDetail.milestone.locked') : (m.status ?? '');
     const tone = m.status === 'done' ? 'success' : isCurrent ? toneOf(stageOf(a, d)) : 'neutral';
     const ratio = m.status === 'done' ? 1 : isCurrent ? progress.ratio : 0;
     return (
       <Card key={m.no} style={isCurrent ? st.current : undefined} testID={`milestone-${m.no}`}>
         <View style={z.rowBetween}>
-          <Badge label={milestoneLabel(m.no)} tone="primary" small />
+          <Badge label={milestoneLabel(m.no, t)} tone="primary" small />
           {status ? <Badge label={status} tone={tone} small /> : null}
         </View>
         {m.label ? <Text style={[z.sub, { marginTop: 6 }]}>{m.label}</Text> : null}
@@ -67,17 +69,17 @@ export function CaseDetailScreen() {
           <View style={{ flex: 1 }}>
             <ProgressBar value={ratio} color={m.status === 'locked' ? C.tMuted : undefined} />
           </View>
-          <Text style={st.count}>{isCurrent && progress.total ? `${progress.done}/${progress.total}` : m.status === 'done' ? 'Done' : ''}</Text>
+          <Text style={st.count}>{isCurrent && progress.total ? `${progress.done}/${progress.total}` : m.status === 'done' ? t('caseDetail.milestone.done') : ''}</Text>
         </View>
       </Card>
     );
   };
 
   const rows: Array<[string, string | null | undefined]> = [
-    ['ZED ID', a.zedId],
-    ['Certification level', a.levelName || a.certificationType],
-    ['Your role', roleOf(a.userType === 1 || a.role === 'Lead' ? 1 : 2)],
-    ['Visit', formatRange(a.assessmentDate, a.assessmentEndDate)],
+    [t('caseDetail.zedId'), a.zedId],
+    [t('caseDetail.level'), a.levelName || a.certificationType],
+    [t('caseDetail.role'), roleOf(a.userType === 1 || a.role === 'Lead' ? 1 : 2, t)],
+    [t('caseDetail.visit'), formatRange(a.assessmentDate, a.assessmentEndDate)],
   ];
 
   return (
@@ -85,7 +87,7 @@ export function CaseDetailScreen() {
       <HeroHeader title={nameOf(a)} subtitle={a.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <Card>
-          <Text style={st.overline}>UNIT DETAILS</Text>
+          <Text style={st.overline}>{t('caseDetail.unitDetails')}</Text>
           {rows
             .filter(([, v]) => !!v)
             .map(([label, value]) => (
@@ -98,7 +100,7 @@ export function CaseDetailScreen() {
             <LevelBadge certification={a.certificationType} small />
           </View>
           {address ? (
-            <Pressable style={[z.rowCenter, st.address]} onPress={() => openMap(ui, address, a.latitude, a.longitude)} testID="case-address">
+            <Pressable style={[z.rowCenter, st.address]} onPress={() => openMap(ui, t, address, a.latitude, a.longitude)} testID="case-address">
               <ZIcon name="map-pin" size={16} color={C.primary} />
               <Text style={st.addressText}>{address}</Text>
               <ZIcon name="chevron-right" size={16} color={C.primary} />
@@ -106,12 +108,12 @@ export function CaseDetailScreen() {
           ) : null}
         </Card>
 
-        <SectionLabel label="Milestone progress" />
-        {milestones.length ? milestones.map(card) : <Text style={z.muted}>{labelOf(a)}</Text>}
+        <SectionLabel label={t('caseDetail.milestoneProgress')} />
+        {milestones.length ? milestones.map(card) : <Text style={z.muted}>{labelOf(a, t)}</Text>}
 
         {a.team?.length ? (
           <>
-            <SectionLabel label="Consultant team" />
+            <SectionLabel label={t('caseDetail.team')} />
             <Card>
               <TeamList team={a.team} />
             </Card>
@@ -119,14 +121,14 @@ export function CaseDetailScreen() {
         ) : null}
 
         {d && d !== copy ? (
-          <Strip tone="warning" icon="info" text="The phone has the work of an earlier milestone. Sync it, then use Clear data on the case card (Remove everything for this case) to start this milestone." />
+          <Strip tone="warning" icon="info" text={t('caseDetail.earlierMilestone')} />
         ) : null}
 
         {current ? (
           <SubmitButton
-            title={`Open ${milestoneLabel(current)}`}
+            title={t('caseDetail.open', { Milestone: milestoneLabel(current, t) })}
             ready={canOpen}
-            onPress={() => (canOpen ? openMilestone(app, ui, nav, a) : ui.showAlert('This case cannot be opened now.'))}
+            onPress={() => (canOpen ? openMilestone(app, ui, nav, a) : ui.showAlert(t('caseDetail.cannotOpen')))}
             style={{ marginTop: 16 }}
             testID="open-milestone"
           />

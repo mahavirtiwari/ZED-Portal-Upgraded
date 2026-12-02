@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, useUi } from '@zed/shared';
+import { useT } from '../content/texts';
 
 /** The Admin's requirement video, when set and a web address (http/https); else null (no button). */
 export function requirementVideoUrl(url: string | null | undefined): string | null {
@@ -14,20 +15,21 @@ export function requirementVideoUrl(url: string | null | undefined): string | nu
  */
 export function RequirementVideoButton({ url, code, style }: { url?: string | null; code?: string | null; style?: StyleProp<ViewStyle> }) {
   const ui = useUi();
+  const t = useT();
   const video = requirementVideoUrl(url);
   if (!video) return null;
   const open = async () => {
     try {
       await Linking.openURL(video);
     } catch {
-      ui.toast('The video could not be opened.');
+      ui.toast(t('video.openFailed'));
     }
   };
   return (
     <Pressable
       onPress={open}
       accessibilityRole="button"
-      accessibilityLabel="Watch video"
+      accessibilityLabel={t('video.watchButton')}
       hitSlop={8}
       style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}
       testID={`req-video-${code ?? ''}`}

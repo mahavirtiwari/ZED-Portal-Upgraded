@@ -16,6 +16,7 @@ import {
   type PhotoStore,
 } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { queueTraining, submitTraining, trainingSubmitted } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
 import { DATA_ERROR, DATA_SUBMITTED, isTrainingValid, NETWORK_SAVED_LOCALLY, Status, type ConsultantPhoto, type ZedTrainingInfo } from '../models';
@@ -31,6 +32,7 @@ export function TrainingScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ handholding?: boolean }>();
   const handholding = params.handholding === true;
   const d = app.details!;
@@ -55,7 +57,7 @@ export function TrainingScreen() {
     if (presentSheets) setSheets(presentSheets);
   }, [presentSheets]);
   // The design's shorter title for the handholding training (the section keeps its full name elsewhere).
-  const title = handholding ? 'Training on Implementation Plan' : 'Training on ZED';
+  const title = handholding ? t('training.title.handholding') : t('training.title.zed');
 
   const proceed = async () => {
     const remarksText = remarks.final();
@@ -75,7 +77,7 @@ export function TrainingScreen() {
     if (!(await isNetworkAvailable())) {
       // New: sent by the sync queue when the connection returns (the legacy waited for the next Proceed online).
       await queueTraining(app, handholding);
-      ui.alert('Alert', NETWORK_SAVED_LOCALLY, [{ text: 'OK', onPress: () => nav.pop() }], false);
+      ui.alert(t('training.savedLocallyTitle'), NETWORK_SAVED_LOCALLY, [{ text: t('common.ok'), onPress: () => nav.pop() }], false);
       return;
     }
     ui.showLoading();
@@ -113,9 +115,9 @@ export function TrainingScreen() {
       <HeroHeader title={title} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
         <Field
-          label="Training topic"
+          label={t('training.topic')}
           icon="document"
-          placeholder="Enter the training topic"
+          placeholder={t('training.topicPlaceholder')}
           value={topic}
           onChangeText={setTopic}
           multiline
@@ -123,13 +125,13 @@ export function TrainingScreen() {
           style={styles.topic}
           testID="training-topic"
         />
-        <PickerField label="Training date" icon="calendar" value={date} placeholder="Select training date" onPress={pickDate} error={err('date')} testID="training-date" />
-        <PickerField label="Training time" clock value={time} placeholder="Select training time" onPress={pickTime} error={err('time')} testID="training-time" />
+        <PickerField label={t('training.date')} icon="calendar" value={date} placeholder={t('training.datePlaceholder')} onPress={pickDate} error={err('date')} testID="training-date" />
+        <PickerField label={t('training.time')} clock value={time} placeholder={t('training.timePlaceholder')} onPress={pickTime} error={err('time')} testID="training-time" />
 
-        <SectionLabel label="Attendance record" right={sheets ? <Text style={z.muted}>{`${sheets.length}/${MAX_PHOTOS}`}</Text> : null} />
+        <SectionLabel label={t('training.attendanceRecord')} right={sheets ? <Text style={z.muted}>{`${sheets.length}/${MAX_PHOTOS}`}</Text> : null} />
         {sheets ? (
           <PhotoTiles
-            caption="Attendance sheet"
+            caption={t('training.attendanceSheet')}
             photos={sheets}
             onChange={l => (setSheets(l), (info.attendanceSheet = l as ConsultantPhoto[]))}
             capturer={capturer}
@@ -138,10 +140,10 @@ export function TrainingScreen() {
           />
         ) : null}
 
-        <SectionLabel label="Training photograph" right={photos ? <Text style={z.muted}>{`${photos.length}/${MAX_PHOTOS}`}</Text> : null} />
+        <SectionLabel label={t('training.photographs')} right={photos ? <Text style={z.muted}>{`${photos.length}/${MAX_PHOTOS}`}</Text> : null} />
         {photos ? (
           <PhotoTiles
-            caption="Training session"
+            caption={t('training.session')}
             photos={photos}
             onChange={l => (setPhotos(l), (info.trainingPhoto = l as ConsultantPhoto[]))}
             capturer={capturer}
@@ -150,13 +152,13 @@ export function TrainingScreen() {
           />
         ) : null}
 
-        <SectionLabel label="Remarks" />
-        <BulletComments b={remarks} placeholder="Add a remark about the session" error={err('remarks')} testID="training-remarks" />
+        <SectionLabel label={t('training.remarks')} />
+        <BulletComments b={remarks} placeholder={t('training.remarksPlaceholder')} error={err('remarks')} testID="training-remarks" />
       </ZScroll>
       <Footer testID="training-footer">
         <View style={z.rowCenter}>
-          <ZButton title="Back" variant="ghost" onPress={() => nav.pop()} style={styles.back} testID="training-footer-back" />
-          <SubmitButton title="Submit" ready={ready} onPress={proceed} style={{ flex: 1, marginLeft: 12 }} testID="training-footer-proceed" />
+          <ZButton title={t('common.back')} variant="ghost" onPress={() => nav.pop()} style={styles.back} testID="training-footer-back" />
+          <SubmitButton title={t('common.submit')} ready={ready} onPress={proceed} style={{ flex: 1, marginLeft: 12 }} testID="training-footer-proceed" />
         </View>
       </Footer>
     </Page>
@@ -215,6 +217,7 @@ function PhotoTiles({
   store: PhotoStore;
   testID: string;
 }) {
+  const t = useT();
   const add = async () => {
     const photo = await capturer.capture('camera');
     if (!photo) return;
@@ -243,7 +246,7 @@ function PhotoTiles({
                   await removePhoto(store, photo);
                 }}
                 hitSlop={8}
-                accessibilityLabel="Delete photo"
+                accessibilityLabel={t('training.deletePhoto')}
                 testID={`${testID}-delete`}
               >
                 <ZIcon name="close" size={14} color={C.tInverse} />
@@ -255,7 +258,7 @@ function PhotoTiles({
       ))}
       {canAdd ? (
         <CaptureTile
-          title={photos.length ? 'Capture another photograph' : 'Capture photograph'}
+          title={photos.length ? t('training.captureAnother') : t('training.capture')}
           onPress={add}
           style={photos.length ? styles.addMore : styles.shot}
           testID={`${testID}-add`}

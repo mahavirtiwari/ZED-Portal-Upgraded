@@ -25,3 +25,8 @@ export function useSa(): SaApp {
   );
   return app;
 }
+
+/** The app state without subscribing to it, or null outside SaAppProvider (shared parts rendered alone, e.g. in tests). */
+export function useSaOptional(): SaApp | null {
+  return useContext(AppContext);
+}

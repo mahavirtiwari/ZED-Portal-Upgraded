@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, FAILED_TO_SUBMIT, isLead, SAVED_LOCALLY, UNKNOWN_ERROR, type SubmitAssessmentRequest } from '../models';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
@@ -10,21 +11,17 @@ import { base64Uri, BulletComments, Footer, geoText, ParticipantRow, SubmitButto
 /** The closing meeting's comments: 1000 characters as before. */
 const COMMENT_MAX = 1000;
 
-/** FinalCommentsActivity's success text. */
-export const CONSULTANCY_COMPLETED = 'Consultancy completed successfully and all the details are submitted\n\n Thank You!';
-/** SubmitParametersActivity kept the site assessor app's text. */
-export const ASSESSMENT_COMPLETED = 'Assessment completed successfully and all the details are submitted\n\n Thank You!';
-
 /** The end of FinalCommentsActivity and SubmitParametersActivity after SubmitEndAssessment answered "1". */
 export function useSubmissionSuccess(message: string) {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   return async () => {
     if (await app.deleteAssessorData()) {
-      ui.alert(null, message, [{ text: 'OK', onPress: () => nav.reset([{ name: 'Login' }]) }], false);
+      ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'Login' }]) }], false);
     } else {
-      ui.toast('Error occurred while removing local data', { long: true });
+      ui.toast(t('finalComments.removeLocalFailed'), { long: true });
     }
   };
 }
@@ -34,16 +31,17 @@ export function FinalCommentsScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ closeMeetingData?: SubmitAssessmentRequest; finalSubmission?: boolean }>();
   const request = params.closeMeetingData;
   // Comments as "• point" lines, 1000 characters in all as before.
   const comments = useBulletComment(COMMENT_MAX);
-  const onSuccess = useSubmissionSuccess(CONSULTANCY_COMPLETED);
+  const onSuccess = useSubmissionSuccess(t('finalComments.completed'));
   const d = app.details!;
 
   useEffect(() => {
     if (!request) {
-      ui.toast('Data Missing');
+      ui.toast(t('finalComments.dataMissing'));
       nav.pop();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,15 +49,15 @@ export function FinalCommentsScreen() {
   if (!request) return null;
 
   // This screen's showAlert goes back to the dashboard.
-  const leave = (message: string) => ui.alert(null, message, [{ text: 'OK', onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
+  const leave = (message: string) => ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
 
   const submitData = async (): Promise<void> => {
     if (!d.isSiteTourSubmitted && (await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR)).length > 0) {
-      return leave('Please sync Site Tour in order to final submit');
+      return leave(t('finalComments.syncSiteTourFirst'));
     }
     const offline = async () => {
       if (await saveCloseMeeting(app, request)) leave(SAVED_LOCALLY);
-      else ui.toast('Network is not available');
+      else ui.toast(t('finalComments.networkUnavailable'));
     };
     if (!(await isNetworkAvailable())) return offline();
     if (needsBasicInfoFirst(app) && d.saBasicInformation) {
@@ -70,7 +68,7 @@ export function FinalCommentsScreen() {
       await basicInfoSubmitted(app);
       return submitData();
     }
-    ui.showLoading('This might take a while, Please Wait...');
+    ui.showLoading(t('finalComments.pleaseWait'));
     let response = null;
     try {
       response = await submitEndAssessment(app, request, message => ui.toast(message, { long: true }));
@@ -84,9 +82,9 @@ export function FinalCommentsScreen() {
       await onSuccess();
     } else if (status === '4') {
       if (await saveCloseMeeting(app, request)) {
-        leave((response?.errorMessage ? response.errorMessage + '\n\n' : '') + 'Meeting Data saved locally, you can submit later from Sync Parameters option');
+        leave((response?.errorMessage ? response.errorMessage + '\n\n' : '') + t('finalComments.savedLocallyStatus4'));
       } else {
-        ui.toast('Error while submitting data');
+        ui.toast(t('finalComments.submitError'));
       }
     } else if (response) {
       ui.toast(response.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
@@ -104,7 +102,7 @@ export function FinalCommentsScreen() {
       return;
     }
     await saveCloseMeeting(app, request);
-    leave('As there is data yet to submit, Close meeting data is saved locally. You can submit later while syncing parameters');
+    leave(t('finalComments.savedLocallyPending'));
   };
 
   // What the closing meeting captured (none on the co-consultant's final submission).
@@ -114,11 +112,11 @@ export function FinalCommentsScreen() {
 
   return (
     <Page testID="final-comments">
-      <HeroHeader title={params.finalSubmission ? 'Final Submission' : 'Closing Meeting'} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={params.finalSubmission ? t('finalComments.title.final') : t('finalComments.title.closing')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
         {participants.length > 0 ? (
           <View>
-            <SectionLabel label="Participants" right={<Text style={z.muted}>{String(participants.length)}</Text>} style={{ marginTop: 0 }} />
+            <SectionLabel label={t('finalComments.participants')} right={<Text style={z.muted}>{String(participants.length)}</Text>} style={{ marginTop: 0 }} />
             {participants.map((p, i) => (
               <ParticipantRow key={`${p.name}-${i}`} p={p} index={i} />
             ))}
@@ -128,11 +126,11 @@ export function FinalCommentsScreen() {
           <View style={styles.photoDone}>
             <ZIcon name="check" size={22} color={C.success} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={styles.photoDoneTitle}>Closing meeting photo captured</Text>
+              <Text style={styles.photoDoneTitle}>{t('finalComments.photoCaptured')}</Text>
               <View style={[z.rowCenter, { marginTop: 3 }]}>
                 <ZIcon name="map-pin" size={12} color={C.tMuted} />
                 <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={1}>
-                  {geo ? `Geo-tagged · ${geo}` : 'Geo-tagged automatically'}
+                  {geo ? t('finalComments.geoTagged', { Location: geo }) : t('finalComments.geoTaggedAuto')}
                 </Text>
               </View>
             </View>
@@ -141,14 +139,14 @@ export function FinalCommentsScreen() {
         ) : null}
         <View style={styles.labelRow}>
           <Text style={styles.label} testID="final-comments-label">
-            {isLead(d) ? 'Consultancy Summary' : 'Comments'}
+            {isLead(d) ? t('finalComments.label.summary') : t('finalComments.label.comments')}
           </Text>
           <CharCounter used={comments.used} limit={COMMENT_MAX} />
         </View>
-        <BulletComments b={comments} placeholder={isLead(d) ? 'Add a point of the consultancy summary' : 'Add a comment'} testID="final-comment" />
+        <BulletComments b={comments} placeholder={isLead(d) ? t('finalComments.placeholder.summary') : t('finalComments.placeholder.comments')} testID="final-comment" />
       </ZScroll>
       <Footer>
-        <SubmitButton title="Submit" ready onPress={onSubmit} testID="final-submit" />
+        <SubmitButton title={t('common.submit')} ready onPress={onSubmit} testID="final-submit" />
       </Footer>
     </Page>
   );

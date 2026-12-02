@@ -7,8 +7,18 @@
  * photos per requirement).
  */
 import { NO, PARTIAL, SUBMITTED, YES, type BaselineDiagnosticStudyData, type CheckpointAnswer, type Option, type RequirementDetails } from './models';
+import { fillPlaceholders, htmlToPlain } from '@zed/shared';
+import { BUILT_IN_TEXTS } from './content/builtInTexts';
+import type { T } from './content/texts';
 
 export const ANSWERS = [YES, PARTIAL, NO] as const;
+
+/** Yes / Partial / No as shown (Admin → Texts); the stored value stays the same. Anything else is shown as it is. */
+export const answerLabel = (t: T, v: string | null | undefined): string =>
+  v === YES ? t('checkpoint.answer.yes') : v === PARTIAL ? t('checkpoint.answer.partial') : v === NO ? t('checkpoint.answer.no') : (v ?? '');
+
+/** The standard wording, for a caller without the Admin texts. */
+const standardT: T = (key, fields) => htmlToPlain(fillPlaceholders(BUILT_IN_TEXTS['app.consultant.' + key] ?? '', fields)).trim();
 
 /** Which answer the consultant gives: the baseline in milestone 1, progress review 1 / 2 in milestones 2 / 3. */
 export type CheckpointStage = 'baseline' | 'review1' | 'review2';
@@ -41,18 +51,18 @@ export function conformanceOf(answers: CheckpointAnswer[]): string | null {
   return answers.every(a => a.answer === NO) ? NO : PARTIAL;
 }
 
-/** The first problem with the answers (the server's wording), or null. */
-export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[], stage: CheckpointStage, hasPhoto: boolean): string | null {
+/** The first problem with the answers (the server's wording, Admin → Texts `checkpoint.problem.*`), or null. */
+export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[], stage: CheckpointStage, hasPhoto: boolean, t: T = standardT): string | null {
   for (const o of checkpointOptions(q)) {
     const c = o.checkpoint!;
-    const name = `Checkpoint ${o.code ?? ''}`.trim();
+    const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
     const a = answers.find(x => x.id === c.id);
-    if (!a?.answer) return `${name}: please choose Yes, Partial or No.`;
+    if (!a?.answer) return t('checkpoint.problem.choose', { Checkpoint: name });
     if (a.answer === YES) {
-      if (c.evidences.some(e => e.mandatory) && !hasPhoto) return `${name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.`;
+      if (c.evidences.some(e => e.mandatory) && !hasPhoto) return t('checkpoint.problem.evidence', { Checkpoint: name });
     } else if (stage === 'baseline') {
-      if (c.actions.length > 0 && a.actions.length === 0) return `${name}: please tick the actions needed.`;
-      if (c.actions.length === 0 && !(a.remarks ?? '').trim()) return `${name}: please write what is needed.`;
+      if (c.actions.length > 0 && a.actions.length === 0) return t('checkpoint.problem.actions', { Checkpoint: name });
+      if (c.actions.length === 0 && !(a.remarks ?? '').trim()) return t('checkpoint.problem.remarks', { Checkpoint: name });
     }
   }
   return null;

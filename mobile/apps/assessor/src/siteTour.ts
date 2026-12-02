@@ -1,5 +1,6 @@
 import { fillPlaceholders, htmlToPlain, type AppTexts } from '@zed/shared';
 import { BUILT_IN_TEXTS } from './content/builtInTexts';
+import type { T } from './content/texts';
 import type { AssessmentDetails, PhotoInformation } from './models';
 
 /**
@@ -75,8 +76,8 @@ export function tourCounts(sections: readonly TourSection[], local: readonly Pho
   return counts;
 }
 
-/** The server's refusal of a photo beyond the section's maximum (SA/SubmitSiteTour), shown before it is taken. */
-export const sectionFull = (s: TourSection) => `Site Tour: "${s.title}" takes at most ${s.max} photo${s.max === 1 ? '' : 's'}.`;
+/** The server's refusal of a photo beyond the section's maximum (SA/SubmitSiteTour), shown before it is taken (Admin → Texts). */
+export const sectionFull = (t: T, s: TourSection) => t(s.max === 1 ? 'sitePhoto.sectionFull.one' : 'sitePhoto.sectionFull.other', { Section: s.title, Max: s.max });
 
 /** The first section short of its minimum, as the server's closing-meeting refusal; null when every section has its photos. */
 export function tourShortfall(sections: readonly TourSection[], counts: Record<string, number>): string | null {

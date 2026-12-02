@@ -8,6 +8,7 @@ import { Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, Text, View, ty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { BrandLogo, useBrandTheme, VoiceInputButton, ZedTextInput, type BrandTheme } from '@zed/shared';
+import { useT } from '../content/texts';
 
 export const C = {
   primary: '#45A5AD',
@@ -51,12 +52,12 @@ export const C = {
   heroSubText: '#FFFFFF',
 } as const;
 
-/** ZED certification levels: metal-tinted chips. ZED-X uses Gold's tint. */
-export const LEVELS: Record<string, { label: string; fg: string; bg: string }> = {
-  bronze: { label: 'ZED Bronze', fg: '#8A5A2B', bg: '#F6E7D6' },
-  silver: { label: 'ZED Silver', fg: '#5B6472', bg: '#ECEFF3' },
-  gold: { label: 'ZED Gold', fg: '#9A6B10', bg: '#FBEFCE' },
-  zedx: { label: 'ZED-X', fg: '#9A6B10', bg: '#FBEFCE' },
+/** ZED certification levels: metal-tinted chips (the label an Admin text). ZED-X uses Gold's tint. */
+export const LEVELS: Record<string, { labelKey: string; fg: string; bg: string }> = {
+  bronze: { labelKey: 'ui.level.bronze', fg: '#8A5A2B', bg: '#F6E7D6' },
+  silver: { labelKey: 'ui.level.silver', fg: '#5B6472', bg: '#ECEFF3' },
+  gold: { labelKey: 'ui.level.gold', fg: '#9A6B10', bg: '#FBEFCE' },
+  zedx: { labelKey: 'ui.level.zedx', fg: '#9A6B10', bg: '#FBEFCE' },
 };
 
 export const levelOf = (certification: string | null | undefined) => LEVELS[(certification ?? '').trim().toLowerCase()] ?? null;
@@ -274,12 +275,13 @@ export function HeroHeader({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
   return (
     <View style={[s.hero, { paddingTop: insets.top + 14 }]} testID={testID}>
       <GradientFill />
       <View style={s.heroRow}>
         {onBack ? (
-          <Pressable onPress={onBack} hitSlop={12} style={{ marginRight: 10 }} testID="header-back" accessibilityLabel="Back">
+          <Pressable onPress={onBack} hitSlop={12} style={{ marginRight: 10 }} testID="header-back" accessibilityLabel={t('common.back')}>
             <ZIcon name="back" size={26} color={C.tInverse} />
           </Pressable>
         ) : null}
@@ -295,7 +297,7 @@ export function HeroHeader({
         </View>
         {right ??
           (bell !== undefined ? (
-            <Pressable style={s.bell} onPress={onBell} testID="header-bell" accessibilityLabel="Notifications">
+            <Pressable style={s.bell} onPress={onBell} testID="header-bell" accessibilityLabel={t('ui.header.notifications')}>
               <ZIcon name="bell" size={26} color={C.tInverse} />
               {bell > 0 ? (
                 <View style={s.bellDot}>
@@ -339,25 +341,26 @@ export function ZedMark({ size = 34 }: { size?: number }) {
 }
 
 export type TabKey = 'home' | 'assessments' | 'reports' | 'profile';
-const TABS: { key: TabKey; icon: IconName; label: string }[] = [
-  { key: 'home', icon: 'home', label: 'Home' },
-  { key: 'assessments', icon: 'clipboard', label: 'Cases' },
-  { key: 'reports', icon: 'document', label: 'Reports' },
-  { key: 'profile', icon: 'user', label: 'Profile' },
+const TABS: { key: TabKey; icon: IconName; labelKey: string }[] = [
+  { key: 'home', icon: 'home', labelKey: 'tabs.home' },
+  { key: 'assessments', icon: 'clipboard', labelKey: 'tabs.cases' },
+  { key: 'reports', icon: 'document', labelKey: 'tabs.reports' },
+  { key: 'profile', icon: 'user', labelKey: 'tabs.profile' },
 ];
 
 export function BottomTabs({ active, onChange }: { active: TabKey; onChange: (t: TabKey) => void }) {
   const insets = useSafeAreaInsets();
   const theme = useBrandTheme();
+  const t = useT();
   return (
     <View style={[s.tabs, { paddingBottom: Math.max(insets.bottom, 8) }]}>
-      {TABS.map(t => {
-        const on = t.key === active;
+      {TABS.map(tab => {
+        const on = tab.key === active;
         const color = on ? (theme?.mid ?? C.primary) : C.tMuted;
         return (
-          <Pressable key={t.key} style={s.tab} onPress={() => onChange(t.key)} testID={`tab-${t.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-            <ZIcon name={t.icon} size={22} color={color} />
-            <Text style={[s.tabLabel, { color }]}>{t.label}</Text>
+          <Pressable key={tab.key} style={s.tab} onPress={() => onChange(tab.key)} testID={`tab-${tab.key}`} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+            <ZIcon name={tab.icon} size={22} color={color} />
+            <Text style={[s.tabLabel, { color }]}>{t(tab.labelKey)}</Text>
           </Pressable>
         );
       })}
@@ -512,11 +515,12 @@ export function Badge({ label, tone = 'neutral', small, testID }: { label: strin
 }
 
 export function LevelBadge({ certification, small }: { certification: string | null | undefined; small?: boolean }) {
+  const t = useT();
   const lv = levelOf(certification);
   if (!lv) return null;
   return (
     <View style={[s.badge, small && s.badgeSmall, { backgroundColor: lv.bg }]} testID="level-badge">
-      <Text style={[s.badgeText, small && { fontSize: 11 }, { color: lv.fg }]}>{lv.label}</Text>
+      <Text style={[s.badgeText, small && { fontSize: 11 }, { color: lv.fg }]}>{t(lv.labelKey)}</Text>
     </View>
   );
 }
@@ -683,6 +687,9 @@ export function ConformanceChoice({
   disabled?: boolean;
   testIDPrefix?: string;
 }) {
+  const t = useT();
+  // The options are the stored values; Yes, No and Partial show as Admin texts.
+  const shown = (o: string) => (o === 'Yes' ? t('common.yes') : o === 'No' ? t('common.no') : o === 'Partial' ? t('ui.conformance.partial') : o);
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {options.map(o => {
@@ -698,7 +705,7 @@ export function ConformanceChoice({
             testID={`${testIDPrefix}-${o.toLowerCase()}`}
           >
             <View style={[s.radio, { borderColor: on ? tone.fg : C.border }]}>{on ? <View style={[s.radioDot, { backgroundColor: tone.fg }]} /> : null}</View>
-            <Text style={[s.choiceText, { color: on ? tone.fg : C.tPrimary, fontWeight: on ? '700' : '500' }]}>{o}</Text>
+            <Text style={[s.choiceText, { color: on ? tone.fg : C.tPrimary, fontWeight: on ? '700' : '500' }]}>{shown(o)}</Text>
           </Pressable>
         );
       })}
@@ -719,6 +726,7 @@ export function DashedTile({ label, icon = 'camera', onPress, size = 96, testID 
 /** A centred modal sheet over a dim backdrop (team popup, punch-out, add evidence). */
 export function Sheet({ children, onClose, title, testID }: { children: React.ReactNode; onClose?: () => void; title?: string; testID?: string }) {
   const keyboard = useKeyboardHeight();
+  const t = useT();
   return (
     <View style={[s.backdrop, keyboard ? { paddingBottom: keyboard } : null]} testID={testID}>
       <View style={s.sheet}>
@@ -726,7 +734,7 @@ export function Sheet({ children, onClose, title, testID }: { children: React.Re
           <View style={s.sheetHead}>
             <Text style={s.sheetTitle}>{title ?? ''}</Text>
             {onClose ? (
-              <Pressable onPress={onClose} hitSlop={10} testID={testID ? `${testID}-close` : undefined} accessibilityLabel="Close">
+              <Pressable onPress={onClose} hitSlop={10} testID={testID ? `${testID}-close` : undefined} accessibilityLabel={t('common.close')}>
                 <ZIcon name="close" size={20} color={C.tSecondary} />
               </Pressable>
             ) : null}

@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { htmlToPlain, isSuccess, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useAppText, useBackHandler, useNavigation, useUi, zedDevice, type PhotoData } from '@zed/shared';
+import { isSuccess, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useNavigation, useUi, zedDevice, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT, type T } from '../content/texts';
 import { failureMessage, finalSubmitTechnologyUpgradation, refusalMessage, technologyUpgradationSubmitted } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
 import {
-  DATA_SUBMITTED,
   hasVerificationData,
   isAccepted,
   NO,
-  PLEASE_ENTER_DETAILS,
   shouldAskForAttachments,
   tu,
   twoDecimals,
@@ -24,24 +23,22 @@ import {
 } from '../models';
 import { Badge, C, Card, Field, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
-const DOCUMENTS_VALIDATION_ERROR = 'Please validate all the documents';
-const TITLE = 'Technology Upgradation';
-
 /** TechnologyDetails' getters: label and value when the value is there. */
-function technologyRows(t: TechnologyDetails): Array<[string, string]> {
+function technologyRows(x: TechnologyDetails, t: T): Array<[string, string]> {
   const rows: Array<[string, string | null | undefined]> = [
-    ['Name of Manufacturer', t.NameOfTheManufaturer],
-    ['Make/Model Name', t.MakeOrModelName],
-    ['Date of Purchase', t.DateOfPurchase],
-    ['Name of Agency/Supplier', t.AgencyOrSupplier],
-    ['Invoice/Bill No.', t.InvoiceNo],
-    ['Invoice/Bill Date', t.InvoiceBillDate],
+    [t('tu.details.manufacturer'), x.NameOfTheManufaturer],
+    [t('tu.details.model'), x.MakeOrModelName],
+    [t('tu.details.purchaseDate'), x.DateOfPurchase],
+    [t('tu.details.supplier'), x.AgencyOrSupplier],
+    [t('tu.details.invoiceNo'), x.InvoiceNo],
+    [t('tu.details.invoiceDate'), x.InvoiceBillDate],
   ];
   return rows.filter((r): r is [string, string] => r[1] != null);
 }
 
 /** A read-only detail: label above the value, an edit icon when it can be changed. */
 function ReadOnlyField({ label, value, onEdit, last, testID }: { label: string; value: string; onEdit?: () => void; last?: boolean; testID?: string }) {
+  const t = useT();
   return (
     <View style={[styles.detail, !last && styles.detailDivider]} testID={testID}>
       <View style={styles.flex}>
@@ -51,7 +48,7 @@ function ReadOnlyField({ label, value, onEdit, last, testID }: { label: string; 
         </Text>
       </View>
       {onEdit ? (
-        <Pressable onPress={onEdit} hitSlop={8} style={styles.editIcon} accessibilityLabel="Edit" testID={testID ? `${testID}-edit` : undefined}>
+        <Pressable onPress={onEdit} hitSlop={8} style={styles.editIcon} accessibilityLabel={t('tu.details.editButton')} testID={testID ? `${testID}-edit` : undefined}>
           <ZIcon name="edit" size={20} color={C.primaryDark} />
         </Pressable>
       ) : null}
@@ -68,6 +65,7 @@ export function TechnologyUpgradationScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const d = app.details!;
   const cert = d.certificationType ?? '';
   const [data, setData] = useState<FinancialAssistanceDetailsResponse | null>(null);
@@ -82,7 +80,7 @@ export function TechnologyUpgradationScreen() {
         setData(await app.api.financialAssistanceDetails(app.zedId));
       } catch (e) {
         ui.showAlert(failureMessage(e));
-        ui.snackbar('Error occurred while getting data');
+        ui.snackbar(t('tu.loadFailed'));
       } finally {
         ui.hideLoading();
       }
@@ -94,9 +92,9 @@ export function TechnologyUpgradationScreen() {
     if (selected) {
       setSelected(null);
     } else {
-      ui.alert('Alert', 'Any changes you made will not be saved, would you like to proceed?', [
-        { text: 'Yes', onPress: () => nav.pop() },
-        { text: 'No', style: 'cancel' },
+      ui.alert(t('tu.leave.title'), t('tu.leave.text'), [
+        { text: t('common.yes'), onPress: () => nav.pop() },
+        { text: t('common.no'), style: 'cancel' },
       ]);
     }
   };
@@ -105,12 +103,12 @@ export function TechnologyUpgradationScreen() {
     return true;
   });
 
-  const header = <HeroHeader title={selected ? 'Technology Details' : TITLE} subtitle={app.zedId} onBack={goBack} />;
+  const header = <HeroHeader title={selected ? t('tu.details.title') : t('tu.title')} subtitle={app.zedId} onBack={goBack} />;
   if (!data) return <Page testID="technology-upgradation">{header}</Page>;
 
   const finalSubmit = async (details: CertificationDetails) => {
     if (await app.store.meeting(app.userId, true)) {
-      ui.alert('Alert', 'There is pending open meeting data to be submitted, please sync that first.', [{ text: 'OK', onPress: () => nav.push('SubmitParameters') }], false);
+      ui.alert(t('tu.pendingMeeting.title'), t('tu.pendingMeeting.text'), [{ text: t('common.ok'), onPress: () => nav.push('SubmitParameters') }], false);
       return;
     }
     ui.showLoading();
@@ -119,7 +117,7 @@ export function TechnologyUpgradationScreen() {
       ui.hideLoading();
       if (isSuccess(r)) {
         await technologyUpgradationSubmitted(app);
-        ui.alert('Alert', DATA_SUBMITTED, [{ text: 'OK', onPress: () => nav.replace('Attendance') }], false);
+        ui.alert(t('tu.submitted.title'), t('tu.submitted.text'), [{ text: t('common.ok'), onPress: () => nav.replace('Attendance') }], false);
       }
     } catch (e) {
       ui.hideLoading();
@@ -133,6 +131,7 @@ export function TechnologyUpgradationScreen() {
     ui.custom(
       close => (
         <RejectCommentDialog
+          t={t}
           existing={[isAccepted(details), details.Comments ?? null]}
           onClose={close}
           onSubmit={(accepted, comment) => {
@@ -175,24 +174,25 @@ function TechnologiesList({
   onFinalSubmission: () => void;
   onValidated: () => void;
 }) {
+  const t = useT();
   const items = tu.technologies(data, cert) ?? [];
   const certificate = tu.copyOfCertificate(data, cert);
   const cheque = tu.copyOfCancelledCheque(data, cert);
-  const anyIncomplete = items.some(t => !t.isCompleted);
+  const anyIncomplete = items.some(x => !x.isCompleted);
   const enabled = !anyIncomplete && (certificate == null || !!certificate.isValidateClicked) && (cheque == null || !!cheque.isValidateClicked);
-  const done = items.filter(t => t.isCompleted).length;
+  const done = items.filter(x => x.isCompleted).length;
   return (
     <ZScroll contentContainerStyle={z.screenPad}>
-      <SectionLabel label="Technologies" right={<Text style={z.muted}>{`${done} of ${items.length} completed`}</Text>} />
-      {items.map((t, i) => (
-        <Card key={`${t.Id}-${i}`} onPress={() => onSelect(t)} style={styles.techRow} testID={`tu-tech-${i}`}>
-          <View style={[styles.well, !t.isCompleted && { backgroundColor: C.muted }]}>
-            <ZIcon name="settings" size={20} color={t.isCompleted ? C.primary : C.tMuted} />
+      <SectionLabel label={t('tu.list.technologies')} right={<Text style={z.muted}>{t('tu.list.completedCount', { Done: done, Total: items.length })}</Text>} />
+      {items.map((x, i) => (
+        <Card key={`${x.Id}-${i}`} onPress={() => onSelect(x)} style={styles.techRow} testID={`tu-tech-${i}`}>
+          <View style={[styles.well, !x.isCompleted && { backgroundColor: C.muted }]}>
+            <ZIcon name="settings" size={20} color={x.isCompleted ? C.primary : C.tMuted} />
           </View>
           <View style={styles.flex}>
-            <Text style={styles.techName}>{t.TechnologyName ?? ''}</Text>
+            <Text style={styles.techName}>{x.TechnologyName ?? ''}</Text>
             <View style={styles.techMeta}>
-              <Badge label={t.isCompleted ? 'Completed' : 'Not Completed'} tone={t.isCompleted ? 'success' : 'neutral'} small testID={`tu-tech-${i}-status`} />
+              <Badge label={x.isCompleted ? t('tu.list.completed') : t('tu.list.notCompleted')} tone={x.isCompleted ? 'success' : 'neutral'} small testID={`tu-tech-${i}-status`} />
             </View>
           </View>
           <ZIcon name="chevron-right" size={18} color={C.tMuted} />
@@ -200,44 +200,45 @@ function TechnologiesList({
       ))}
       {certificate ? (
         <>
-          <SectionLabel label="Certificate" style={styles.section} />
+          <SectionLabel label={t('tu.list.certificate')} style={styles.section} />
           <DocumentRow app={app} document={certificate} technologyCode="" onValidated={onValidated} testID="tu-certificate" />
         </>
       ) : null}
-      <SectionLabel label="Financial Details" style={styles.section} />
+      <SectionLabel label={t('tu.list.financialDetails')} style={styles.section} />
       {cheque ? <DocumentRow app={app} document={cheque} technologyCode="" onValidated={onValidated} testID="tu-cheque" /> : null}
       <Summary data={data} cert={cert} items={items} />
-      <ZButton title="Final Submission" disabled={!enabled} onPress={onFinalSubmission} style={styles.bigButton} testID="tu-final-submission" />
-      {!enabled ? <Text style={styles.hint}>Complete every technology and validate the documents first.</Text> : null}
+      <ZButton title={t('tu.list.finalSubmission')} disabled={!enabled} onPress={onFinalSubmission} style={styles.bigButton} testID="tu-final-submission" />
+      {!enabled ? <Text style={styles.hint}>{t('tu.list.finalSubmissionHint')}</Text> : null}
     </ZScroll>
   );
 }
 
 /** TechnologiesListFragment.showSummary: the technologies whose documents were accepted, the total and the eligible amount. */
 function Summary({ data, cert, items }: { data: FinancialAssistanceDetailsResponse; cert: string; items: TechnologyDetails[] }) {
+  const t = useT();
   const details = tu.certificationDetails(data, cert);
   const percentage = details?.EligibleSubsidyPer;
   const maxSubsidy = details?.MaxEligibleSubsidy;
   if (percentage == null || maxSubsidy == null) return null;
-  const accepted = items.filter(t => t.TechnologyCode != null && !tu.isAnyDocumentRejected(data, cert, t.TechnologyCode));
+  const accepted = items.filter(x => x.TechnologyCode != null && !tu.isAnyDocumentRejected(data, cert, x.TechnologyCode));
   if (accepted.length === 0) return null;
   let total = 0;
-  for (const t of accepted) {
-    const amount = Number(t.AmountPaid);
-    if (t.AmountPaid != null && Number.isFinite(amount)) total += amount;
+  for (const x of accepted) {
+    const amount = Number(x.AmountPaid);
+    if (x.AmountPaid != null && Number.isFinite(amount)) total += amount;
   }
   const eligible = (total * percentage) / 100;
   return (
     <View>
-      <SectionLabel label="Summary" style={styles.section} />
+      <SectionLabel label={t('tu.summary.heading')} style={styles.section} />
       <Card style={styles.summary} testID="tu-summary">
-        <SummaryRow label="Name of Technology" value="Amount (Rs.)" head />
-        {accepted.map((t, i) => (
-          <SummaryRow key={`${t.Id}-${i}`} label={t.TechnologyName ?? ''} value={twoDecimals(t.AmountPaid) ?? ''} />
+        <SummaryRow label={t('tu.summary.technologyHead')} value={t('tu.summary.amountHead')} head />
+        {accepted.map((x, i) => (
+          <SummaryRow key={`${x.Id}-${i}`} label={x.TechnologyName ?? ''} value={twoDecimals(x.AmountPaid) ?? ''} />
         ))}
-        <SummaryRow label="Total Amount" value={twoDecimals(total) ?? ''} bold />
+        <SummaryRow label={t('tu.summary.total')} value={twoDecimals(total) ?? ''} bold />
         {/* The legacy showed a fixed 300000.00 above the maximum, whatever the maximum was. */}
-        <SummaryRow label="Technology Support Eligible Amount" value={eligible <= maxSubsidy ? (twoDecimals(eligible) ?? '') : '300000.00'} bold accent />
+        <SummaryRow label={t('tu.summary.eligible')} value={eligible <= maxSubsidy ? (twoDecimals(eligible) ?? '') : '300000.00'} bold accent />
       </Card>
     </View>
   );
@@ -257,7 +258,7 @@ function TechnologyDetailsView({
   app,
   data,
   cert,
-  technology: t,
+  technology: tech,
   onDone,
   onValidated,
 }: {
@@ -269,8 +270,9 @@ function TechnologyDetailsView({
   onValidated: () => void;
 }) {
   const ui = useUi();
-  const code = t.TechnologyCode ?? '';
-  const [amount, setAmount] = useState(t.AmountPaid ?? '');
+  const t = useT();
+  const code = tech.TechnologyCode ?? '';
+  const [amount, setAmount] = useState(tech.AmountPaid ?? '');
   const purchased = tu.purchasedTechnology(data, cert, code);
   const invoice = tu.copyOfInvoice(data, cert, code);
   const validated = !!invoice?.isValidateClicked && !!purchased?.isValidateClicked;
@@ -279,6 +281,7 @@ function TechnologyDetailsView({
     ui.custom(
       close => (
         <AmountDialog
+          t={t}
           initial={amount}
           onDone={v => {
             close();
@@ -290,34 +293,34 @@ function TechnologyDetailsView({
     );
 
   const proceed = async () => {
-    if ((t.AmountPaid ?? '') !== amount) {
-      if (!t.Id || amount === '') return;
+    if ((tech.AmountPaid ?? '') !== amount) {
+      if (!tech.Id || amount === '') return;
       ui.showLoading();
       try {
-        const r = await app.api.updateTechnology(app.zedId, t.Id, amount);
+        const r = await app.api.updateTechnology(app.zedId, tech.Id, amount);
         ui.hideLoading();
         if (!isSuccess(r)) return r?.errorMessage ? ui.showAlert(r.errorMessage) : undefined;
-        t.AmountPaid = amount;
+        tech.AmountPaid = amount;
       } catch (e) {
         ui.hideLoading();
         return ui.showAlert(failureMessage(e));
       }
     }
-    if (!invoice?.isValidateClicked || !purchased?.isValidateClicked) return ui.snackbar(DOCUMENTS_VALIDATION_ERROR);
-    t.isCompleted = true;
+    if (!invoice?.isValidateClicked || !purchased?.isValidateClicked) return ui.snackbar(t('tu.details.documentsNotValidated'));
+    tech.isCompleted = true;
     onDone();
   };
 
-  const rows: Array<{ label: string; value: string; onEdit?: () => void; testID?: string }> = technologyRows(t).map(([label, value]) => ({ label, value }));
-  if (t.AmountPaid != null) rows.push({ label: 'Amount Paid before GST (Rs.)', value: amount, onEdit: editAmount, testID: 'tu-amount' });
-  if (t.ModeOfPayment != null) rows.push({ label: 'Mode of Payment', value: t.ModeOfPayment });
+  const rows: Array<{ label: string; value: string; onEdit?: () => void; testID?: string }> = technologyRows(tech, t).map(([label, value]) => ({ label, value }));
+  if (tech.AmountPaid != null) rows.push({ label: t('tu.details.amountPaid'), value: amount, onEdit: editAmount, testID: 'tu-amount' });
+  if (tech.ModeOfPayment != null) rows.push({ label: t('tu.details.paymentMode'), value: tech.ModeOfPayment });
 
   return (
     <ZScroll contentContainerStyle={z.screenPad}>
       <Card>
-        <Text style={styles.cardLabel}>Technology Details</Text>
+        <Text style={styles.cardLabel}>{t('tu.details.cardLabel')}</Text>
         <Text style={styles.techTitle} testID="tu-tech-title">
-          {t.TechnologyName ?? ''}
+          {tech.TechnologyName ?? ''}
         </Text>
       </Card>
       {rows.length > 0 ? (
@@ -327,23 +330,23 @@ function TechnologyDetailsView({
           ))}
         </Card>
       ) : null}
-      {purchased || invoice ? <SectionLabel label="Documents" style={styles.section} /> : null}
+      {purchased || invoice ? <SectionLabel label={t('tu.details.documents')} style={styles.section} /> : null}
       {purchased ? <DocumentRow app={app} document={purchased} technologyCode={code} onValidated={onValidated} testID="tu-purchased" /> : null}
       {invoice ? <DocumentRow app={app} document={invoice} technologyCode={code} onValidated={onValidated} testID="tu-invoice" /> : null}
-      <ZButton title="Proceed" disabled={!validated} onPress={proceed} style={styles.bigButton} testID="tu-proceed" />
-      {!validated ? <Text style={styles.hint}>Validate both documents to proceed.</Text> : null}
+      <ZButton title={t('tu.details.proceed')} disabled={!validated} onPress={proceed} style={styles.bigButton} testID="tu-proceed" />
+      {!validated ? <Text style={styles.hint}>{t('tu.details.proceedHint')}</Text> : null}
     </ZScroll>
   );
 }
 
-/** A dialog in the redesign's look: white card, bold title and the close icon. */
-function ZDialog({ title, onClose, children, testID }: { title?: string | null; onClose?: () => void; children: React.ReactNode; testID?: string }) {
+/** A dialog in the redesign's look: white card, bold title and the close icon (`t` of the page: the dialogs are drawn outside it). */
+function ZDialog({ t, title, onClose, children, testID }: { t: T; title?: string | null; onClose?: () => void; children: React.ReactNode; testID?: string }) {
   return (
     <View style={styles.dialog} testID={testID}>
       <View style={styles.dialogHead}>
         <Text style={styles.dialogTitle}>{title ?? ''}</Text>
         {onClose ? (
-          <Pressable onPress={onClose} hitSlop={10} testID="dialog-close" accessibilityLabel="Close">
+          <Pressable onPress={onClose} hitSlop={10} testID="dialog-close" accessibilityLabel={t('common.close')}>
             <ZIcon name="close" size={20} color={C.tSecondary} />
           </Pressable>
         ) : null}
@@ -354,14 +357,14 @@ function ZDialog({ title, onClose, children, testID }: { title?: string | null; 
 }
 
 /** TextInputHelper.showInputAlert: "Enter Value" (numeric), OK / Cancel. */
-function AmountDialog({ initial, onDone }: { initial: string; onDone: (v: string | null) => void }) {
+function AmountDialog({ t, initial, onDone }: { t: T; initial: string; onDone: (v: string | null) => void }) {
   const [value, setValue] = useState(initial);
   return (
-    <ZDialog title="Enter Value" testID="amount-dialog">
-      <Field value={value} onChangeText={t => setValue(numericFilter(t))} keyboardType="number-pad" maxLength={NUMERIC_MAX_LENGTH} testID="amount-input" />
+    <ZDialog t={t} title={t('tu.amount.title')} testID="amount-dialog">
+      <Field value={value} onChangeText={v => setValue(numericFilter(v))} keyboardType="number-pad" maxLength={NUMERIC_MAX_LENGTH} testID="amount-input" />
       <View style={styles.dialogButtons}>
-        <ZButton title="Cancel" variant="ghost" small onPress={() => onDone(null)} style={styles.flex} testID="amount-cancel" />
-        <ZButton title="OK" small onPress={() => onDone(value)} style={styles.flex} testID="amount-ok" />
+        <ZButton title={t('common.cancel')} variant="ghost" small onPress={() => onDone(null)} style={styles.flex} testID="amount-cancel" />
+        <ZButton title={t('common.ok')} small onPress={() => onDone(value)} style={styles.flex} testID="amount-ok" />
       </View>
     </ZDialog>
   );
@@ -370,6 +373,7 @@ function AmountDialog({ initial, onDone }: { initial: string; onDone: (v: string
 /** layout_review_item for a document: its image (or the PDF icon), name and date, VIEW, VALIDATE / EDIT. */
 function DocumentRow({ app, document, technologyCode, onValidated, testID }: { app: SaApp; document: FinancialAssistanceDocument; technologyCode: string; onValidated: () => void; testID: string }) {
   const ui = useUi();
+  const t = useT();
   const [viewed, setViewed] = useState(false);
   const photoId = document.PhotoId ?? '';
   const isPdf = photoId.toLowerCase().endsWith('.pdf');
@@ -395,6 +399,7 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
     ui.custom(
       close => (
         <VerifyEvidenceDialog
+          t={t}
           document={document}
           technologyCode={technologyCode}
           onClose={close}
@@ -428,7 +433,7 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
       () => undefined,
     );
 
-  const validateTitle = hasData || document.isValidateClicked ? 'Edit' : 'Validate';
+  const validateTitle = hasData || document.isValidateClicked ? t('tu.document.edit') : t('tu.document.validate');
   const validateEnabled = hasData || viewed || !!document.isValidateClicked;
   return (
     <Card style={styles.doc} testID={testID}>
@@ -445,23 +450,23 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
         <Text style={styles.docName} numberOfLines={2}>
           {document.Name ?? ''}
         </Text>
-        <Text style={styles.docDate} numberOfLines={1}>{`captured at ${document.CreatedDate ?? ''}`}</Text>
+        <Text style={styles.docDate} numberOfLines={1}>{t('tu.document.capturedAt', { Date: document.CreatedDate ?? '' })}</Text>
         {document.isValidateClicked ? (
           <View style={styles.docBadge}>
-            <Badge label="Validated" tone="success" small />
+            <Badge label={t('tu.document.validated')} tone="success" small />
           </View>
         ) : null}
       </View>
       <View style={styles.docButtons}>
-        <ZButton title="View" small variant="outline" onPress={view} style={styles.docButton} testID={`${testID}-view`} />
+        <ZButton title={t('tu.document.view')} small variant="outline" onPress={view} style={styles.docButton} testID={`${testID}-view`} />
         <ZButton title={validateTitle} small onPress={validate} disabled={!validateEnabled} style={styles.docButton} testID={`${testID}-validate`} />
       </View>
     </Card>
   );
 }
 
-/** Two radio cards (the legacy YesNo): the first green, the second red when chosen; testIDs `${prefix}-${option}`. */
-function TwoChoice({ label, options, value, onChange, testID }: { label: string; options: [string, string]; value: string | null; onChange: (v: string) => void; testID: string }) {
+/** Two radio cards (the legacy YesNo): the first green, the second red when chosen; testIDs `${prefix}-${option}`; `labels` shown for the options. */
+function TwoChoice({ label, options, labels, value, onChange, testID }: { label: string; options: [string, string]; labels: [string, string]; value: string | null; onChange: (v: string) => void; testID: string }) {
   return (
     <View style={styles.choiceBox} testID={testID}>
       <Text style={styles.choiceLabel}>{label}</Text>
@@ -478,7 +483,7 @@ function TwoChoice({ label, options, value, onChange, testID }: { label: string;
               accessibilityState={{ selected: on }}
               testID={`${testID}-${o}`}>
               <View style={[styles.radio, { borderColor: on ? tone.fg : C.border }]}>{on ? <View style={[styles.radioDot, { backgroundColor: tone.fg }]} /> : null}</View>
-              <Text style={[styles.choiceText, on && { color: tone.fg }, on && styles.choiceTextOn]}>{o}</Text>
+              <Text style={[styles.choiceText, on && { color: tone.fg }, on && styles.choiceTextOn]}>{labels[i]}</Text>
             </Pressable>
           );
         })}
@@ -498,7 +503,7 @@ function TickBox({ label, checked, onChange, testID }: { label: string; checked:
 }
 
 /** TechUpgradationCertificateValidationFragment: "Verify Evidence". */
-function VerifyEvidenceDialog({ document, technologyCode, onClose, onSubmit }: { document: FinancialAssistanceDocument; technologyCode: string; onClose: () => void; onSubmit: () => void }) {
+function VerifyEvidenceDialog({ t, document, technologyCode, onClose, onSubmit }: { t: T; document: FinancialAssistanceDocument; technologyCode: string; onClose: () => void; onSubmit: () => void }) {
   const app = useSa();
   const ui = useUi();
   const capturer = useSaPhotoCapture();
@@ -507,20 +512,20 @@ function VerifyEvidenceDialog({ document, technologyCode, onClose, onSubmit }: {
   const [attachments, setAttachments] = useState<PhotoData[]>(document.uploadedAttachments ?? []);
   const askAttachments = shouldAskForAttachments(document, technologyCode);
   return (
-    <ZDialog title="Verify Evidence" onClose={onClose}>
+    <ZDialog t={t} title={t('tu.verify.title')} onClose={onClose}>
       <View testID="verify-dialog">
-        <TwoChoice label="VERIFIED" options={[YES, NO]} value={verified} onChange={setVerified} testID="verify-verified" />
+        <TwoChoice label={t('tu.verify.verified')} options={[YES, NO]} labels={[t('common.yes'), t('common.no')]} value={verified} onChange={setVerified} testID="verify-verified" />
         {askAttachments && verified === YES ? (
-          <PhotosField label="Capture Evidences" photos={attachments} onChange={setAttachments} capturer={capturer} store={app.photos} maxPhotos={5} testID="verify-attachments" />
+          <PhotosField label={t('tu.verify.captureEvidences')} photos={attachments} onChange={setAttachments} capturer={capturer} store={app.photos} maxPhotos={5} testID="verify-attachments" />
         ) : null}
-        <Field label="Remarks" value={remarks} onChangeText={setRemarks} multiline maxLength={500} testID="verify-remarks" />
+        <Field label={t('tu.verify.remarks')} value={remarks} onChangeText={setRemarks} multiline maxLength={500} testID="verify-remarks" />
         <ZButton
-          title="Submit"
+          title={t('common.submit')}
           onPress={() => {
             document.IsVerified = verified;
             document.AssessorRemarks = remarks.trim() === '' ? null : remarks;
             document.uploadedAttachments = attachments as ConsultantPhoto[];
-            if (!validateVerificationData(document, technologyCode)) return ui.snackbar(PLEASE_ENTER_DETAILS);
+            if (!validateVerificationData(document, technologyCode)) return ui.snackbar(t('tu.verify.enterDetails'));
             onSubmit();
           }}
           testID="verify-submit"
@@ -531,31 +536,31 @@ function VerifyEvidenceDialog({ document, technologyCode, onClose, onSubmit }: {
 }
 
 /** RejectCommentFragment: "Confirm Final Submit". */
-function RejectCommentDialog({ existing, onClose, onSubmit }: { existing: [boolean | null, string | null]; onClose: () => void; onSubmit: (accepted: boolean, comment: string) => void }) {
+function RejectCommentDialog({ t, existing, onClose, onSubmit }: { t: T; existing: [boolean | null, string | null]; onClose: () => void; onSubmit: (accepted: boolean, comment: string) => void }) {
   const ui = useUi();
-  const confirmText = useAppText('app.consultant.tu.dataCorrect.checkbox');
   const [response, setResponse] = useState<string | null>(existing[0] == null ? null : existing[0] ? YES : NO);
   const [comment, setComment] = useState(existing[1] ?? '');
   const [commentError, setCommentError] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   return (
-    <ZDialog title="Confirm Final Submit" onClose={onClose}>
+    <ZDialog t={t} title={t('tu.finalSubmit.title')} onClose={onClose}>
       <View testID="final-submit-dialog">
         <TwoChoice
-          label="PLEASE SELECT"
+          label={t('tu.finalSubmit.select')}
           options={['Accept', 'Reject']}
+          labels={[t('tu.finalSubmit.accept'), t('tu.finalSubmit.reject')]}
           value={response === YES ? 'Accept' : response === NO ? 'Reject' : null}
           onChange={v => setResponse(v === 'Accept' ? YES : NO)}
           testID="tu-decision"
         />
-        <Field label="Comments" value={comment} onChangeText={t => (setComment(t), setCommentError(null))} error={commentError} multiline maxLength={500} testID="tu-comments" />
-        <TickBox label={confirmText ? htmlToPlain(confirmText.html) : ''} checked={confirmed} onChange={setConfirmed} testID="tu-confirm" />
+        <Field label={t('tu.finalSubmit.comments')} value={comment} onChangeText={v => (setComment(v), setCommentError(null))} error={commentError} multiline maxLength={500} testID="tu-comments" />
+        <TickBox label={t('tu.dataCorrect.checkbox')} checked={confirmed} onChange={setConfirmed} testID="tu-confirm" />
         <ZButton
-          title="Submit"
+          title={t('common.submit')}
           onPress={() => {
             if (response == null) return;
-            if (comment.trim() === '') return setCommentError('Required');
-            if (!confirmed) return ui.snackbar('Please confirm');
+            if (comment.trim() === '') return setCommentError(t('tu.finalSubmit.required'));
+            if (!confirmed) return ui.snackbar(t('tu.finalSubmit.pleaseConfirm'));
             onSubmit(response === YES, comment);
           }}
           style={styles.dialogSubmit}

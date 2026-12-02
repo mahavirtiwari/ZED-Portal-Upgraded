@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT, type T } from '../content/texts';
 import { caseSections, CLOSE_MEETING, formatBytes, loadCaseData, OPEN_MEETING, OWNER_VIDEO, SELFIE, SITE_TOUR, type ClearSection } from '../clearData';
 import { PREFS } from '../db/stores';
 import { baseRequest, ownerVideoSeconds, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitOwnerVideo, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
@@ -10,7 +11,6 @@ import {
   allowCloseMeetingSubmission,
   COMPLETED,
   EVIDENCE_SITE_TOUR,
-  FAILED_TO_SUBMIT,
   isLead,
   isOwnerVideoSubmitted,
   isSiteTourMilestone,
@@ -22,16 +22,16 @@ import {
 import { milestoneLabel } from '../portfolio';
 import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
-import { ASSESSMENT_COMPLETED, useSubmissionSuccess } from './FinalCommentsScreen';
+import { useSubmissionSuccess } from './FinalCommentsScreen';
 
 type RowKind = 'openMeeting' | 'selfie' | 'siteTour' | 'ownerVideo' | 'closeMeeting';
-type PendingRow = { kind: RowKind; title: string };
+/** `finalComments`: the saved closing meeting is a co-consultant's final comments. */
+type PendingRow = { kind: RowKind; finalComments?: boolean };
 
-const failure = (r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : FAILED_TO_SUBMIT);
+/** The row's title as shown (Admin → Texts `sync.row.*`). */
+const rowTitle = (t: T, row: PendingRow) => t(row.kind === 'closeMeeting' && row.finalComments ? 'sync.row.finalComments' : `sync.row.${row.kind}`);
 
-const WIFI_NOTE = 'This might take a while, please make sure you have a strong network connection (Wi-Fi recommended)';
-const OFFLINE_NOTE = 'Data capture works fully offline. Only this screen needs internet — submit the milestone after a complete sync.';
-const PHONE_WARNING = 'Do not change the phone mid-milestone — unsynced data may be lost.';
+const failure = (t: T, r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : t('sync.failed'));
 
 /** checkQuestionsData: every requirement has a conformance. */
 function checkQuestionsData(p: AllottedParameters | null | undefined): boolean {
@@ -73,7 +73,8 @@ export function SubmitParametersScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
-  const onSuccess = useSubmissionSuccess(ASSESSMENT_COMPLETED);
+  const t = useT();
+  const onSuccess = useSubmissionSuccess(t('sync.completed'));
   const d = app.details!;
   const [pending, setPending] = useState<PendingRow[] | null>(null);
   const [completed, setCompleted] = useState<AllottedParameters[]>(() => (d.allottedParameters ?? []).filter(p => p && p.status === COMPLETED));
@@ -84,13 +85,13 @@ export function SubmitParametersScreen() {
   /** showPendingDataSubmissionOptions + showCloseMeetingOption */
   const load = useCallback(async () => {
     const rows: PendingRow[] = [];
-    if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting', title: 'Opening Meeting' });
-    if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: 'Selfie on Site' });
+    if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting' });
+    if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie' });
     const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
-    if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: 'Site Tour photographs' });
+    if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour' });
     setTourPhotos(tour.length);
     // 2026-12-01: milestone 3's Owner Video Byte once attached.
-    if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) rows.push({ kind: 'ownerVideo', title: 'Owner Video Byte' });
+    if (d.ownerVideo?.status === Status.COMPLETED && !d.isOwnerVideoSubmitted) rows.push({ kind: 'ownerVideo' });
     // The Clear data sections of this case (their photo count and size), as the open case holds them.
     setSections(await loadCaseData(app, app.saId, app.zedId, app.details).then(caseSections, () => []));
     setPending(rows);
@@ -104,7 +105,7 @@ export function SubmitParametersScreen() {
   useEffect(() => {
     // Once nothing else is pending and no completed parameter is left, the saved closing meeting is offered.
     if (pending == null || pending.length > 0 || completed.length > 0) return setCloseRow(null);
-    app.store.meeting(app.userId, false).then(m => setCloseRow(m ? { kind: 'closeMeeting', title: m.userType === 1 ? 'Closing Meeting' : 'Final Comments' } : null));
+    app.store.meeting(app.userId, false).then(m => setCloseRow(m ? { kind: 'closeMeeting', finalComments: m.userType !== 1 } : null));
   }, [pending, completed, app, d]);
 
   const markSynced = () => {
@@ -118,38 +119,38 @@ export function SubmitParametersScreen() {
   };
   /** Each send ends with a toast when sent alone; Sync Now says it once at the end. */
   const done = (alone: boolean) => {
-    if (alone) ui.toast('Submitted successfully');
+    if (alone) ui.toast(t('sync.submitted'));
     return true;
   };
   /** A send refused or failed: says why; Sync Now stops there. */
   const refuse = (message: string | null | undefined, long = true) => {
-    ui.toast(message ?? FAILED_TO_SUBMIT, { long });
+    ui.toast(message ?? t('sync.failed'), { long });
     return false;
   };
 
   /** Sends one queue item with its rules; false when it was not sent (Sync Now stops there). */
   const syncRow = async (row: PendingRow, alone = true): Promise<boolean> => {
-    if (!(await isNetworkAvailable())) return refuse('Network is not available', false);
+    if (!(await isNetworkAvailable())) return refuse(t('sync.offline'), false);
     if (row.kind === 'openMeeting') {
-      ui.showLoading('Please Wait...');
+      ui.showLoading(t('sync.pleaseWait'));
       const r = await syncOpenMeeting(app).catch(() => null);
       ui.hideLoading();
-      if (!isSuccess(r)) return refuse(failure(r));
+      if (!isSuccess(r)) return refuse(failure(t, r));
       removeRow('openMeeting');
       return done(alone);
     }
     if (row.kind === 'selfie') {
-      if (!(await selfieSyncAllowed(app))) return refuse('Please sync Opening Meeting data to sync Selfie');
-      ui.showLoading('Please Wait...');
+      if (!(await selfieSyncAllowed(app))) return refuse(t('sync.selfieNeedsMeeting'));
+      ui.showLoading(t('sync.pleaseWait'));
       const r = await syncSelfie(app).catch(() => null);
       ui.hideLoading();
-      if (!isSuccess(r)) return refuse(failure(r));
+      if (!isSuccess(r)) return refuse(failure(t, r));
       removeRow('selfie');
       return done(alone);
     }
     if (row.kind === 'siteTour') {
       const allowed = !isLead(d) || ((await app.store.meeting(app.userId, true)) == null && d.isOpenMeetingSubmitted);
-      if (!allowed) return refuse('Please sync Opening Meeting data to sync Site Tour photos');
+      if (!allowed) return refuse(t('sync.siteTourNeedsMeeting'));
       const photos = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
       // 2026-11-28: the lead's site tour (milestones 1 and 3 since 2026-12-01) goes only once every section has its photos
       // (the team's uploaded ones of the milestone counted); the server refuses it otherwise. The co-consultant's photos join
@@ -163,10 +164,10 @@ export function SubmitParametersScreen() {
         }
       }
       const send = async () => {
-        ui.showLoading('Please Wait...');
+        ui.showLoading(t('sync.pleaseWait'));
         const r = await submitSiteTour(app, photos).catch(() => null);
         ui.hideLoading();
-        if (!isSuccess(r)) return refuse(failure(r));
+        if (!isSuccess(r)) return refuse(failure(t, r));
         await siteTourSubmitted(app, photos);
         removeRow('siteTour');
         return done(alone);
@@ -178,13 +179,13 @@ export function SubmitParametersScreen() {
     if (row.kind === 'ownerVideo') {
       // The server takes it once the opening meeting is there (as the site tour).
       if ((await app.store.meeting(app.userId, true)) != null || !d.isOpenMeetingSubmitted) {
-        return refuse('Please sync Opening Meeting data to sync the Owner Video Byte');
+        return refuse(t('sync.videoNeedsMeeting'));
       }
       const send = async () => {
-        ui.showLoading('Uploading the video. This might take a while, Please Wait...');
+        ui.showLoading(t('sync.uploadingVideo'));
         const r = await submitOwnerVideo(app).catch(() => null);
         ui.hideLoading();
-        if (!isSuccess(r)) return refuse(failure(r));
+        if (!isSuccess(r)) return refuse(failure(t, r));
         removeRow('ownerVideo');
         return done(alone);
       };
@@ -192,12 +193,12 @@ export function SubmitParametersScreen() {
     }
     // Closing meeting / final comments: only once every section is submitted.
     if (!allowCloseMeetingSubmission(d)) {
-      ui.alert(null, 'Please submit all the sections in order to close the meeting', [{ text: 'OK', onPress: () => nav.pop() }], false);
+      ui.alert(null, t('sync.closeNeedsSections'), [{ text: t('common.ok'), onPress: () => nav.pop() }], false);
       return false;
     }
     const request = await app.store.meeting(app.userId, false);
     if (!request) return false;
-    ui.showLoading('This might take a while, Please Wait...');
+    ui.showLoading(t('sync.closingWait'));
     let r: ServiceResponse | null = null;
     try {
       r = await submitEndAssessment(app, request, message => ui.toast(message, { long: true }));
@@ -205,7 +206,7 @@ export function SubmitParametersScreen() {
       r = null;
     }
     ui.hideLoading();
-    if (!isSuccess(r)) return refuse(failure(r));
+    if (!isSuccess(r)) return refuse(failure(t, r));
     markSynced();
     await app.store.clearMeeting(app.userId, false);
     setCloseRow(null);
@@ -218,16 +219,16 @@ export function SubmitParametersScreen() {
     new Promise<boolean>(resolve =>
       ui.alert(
         null,
-        WIFI_NOTE,
+        t('sync.wifiNote'),
         [
           {
-            text: 'Sync',
+            text: t('sync.wifiSync'),
             style: 'cancel',
             onPress: () => {
               send().then(resolve);
             },
           },
-          { text: 'Dismiss', onPress: () => resolve(false) },
+          { text: t('sync.wifiDismiss'), onPress: () => resolve(false) },
         ],
         false,
       ),
@@ -236,11 +237,11 @@ export function SubmitParametersScreen() {
   /** submitParameter: one completed parameter; false when it was not sent. */
   const submitParam = async (p: AllottedParameters, alone: boolean): Promise<boolean> => {
     if (!checkQuestionsData(p)) {
-      ui.showAlert(`There is seems to be missing data in the ${p.parameterName} parameter. Please recheck and submit.`);
+      ui.showAlert(t('sync.paramMissingData', { Parameter: p.parameterName }));
       return false;
     }
-    if (!(await isNetworkAvailable())) return refuse('Network not available');
-    ui.showLoading('Please Wait...');
+    if (!(await isNetworkAvailable())) return refuse(t('sync.paramOffline'));
+    ui.showLoading(t('sync.pleaseWait'));
     let r: ServiceResponse | null = null;
     try {
       r = await app.api.submitParameter({ ...baseRequest(app), allottedParameterObj: p });
@@ -249,7 +250,7 @@ export function SubmitParametersScreen() {
     }
     if (!isSuccess(r)) {
       ui.hideLoading();
-      ui.toast(failure(r), { long: true });
+      ui.toast(failure(t, r), { long: true });
       return false;
     }
     const target = (d.allottedParameters ?? []).find(x => x?.parameterId?.toLowerCase() === p.parameterId?.toLowerCase());
@@ -263,21 +264,21 @@ export function SubmitParametersScreen() {
     setCompleted(rest);
     markSynced();
     ui.hideLoading();
-    if (alone) ui.showAlert('Parameter submitted successfully');
+    if (alone) ui.showAlert(t('sync.paramSubmitted'));
     return true;
   };
 
-  const header = <HeroHeader title="Sync Data" subtitle={`${d.companyProfile?.msmeName ?? app.zedId} · ${milestoneLabel(d.milestone)}`} onBack={() => nav.pop()} />;
+  const header = <HeroHeader title={t('sync.title')} subtitle={`${d.companyProfile?.msmeName ?? app.zedId} · ${milestoneLabel(d.milestone, t)}`} onBack={() => nav.pop()} />;
   if (pending == null) return <Page>{header}</Page>;
 
   const rows = closeRow ? [...pending, closeRow] : pending;
   // Already on the server: shown as Synced, nothing to do.
   const synced = ([
-    isLead(d) && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? { kind: 'openMeeting', title: 'Opening Meeting' } : null,
-    d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? { kind: 'selfie', title: 'Selfie on Site' } : null,
-    d.isSiteTourSubmitted ? { kind: 'siteTour', title: 'Site Tour photographs' } : null,
-    isOwnerVideoSubmitted(d) ? { kind: 'ownerVideo', title: 'Owner Video Byte' } : null,
-  ] as Array<PendingRow | null>).filter((t): t is PendingRow => t != null);
+    isLead(d) && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? { kind: 'openMeeting' } : null,
+    d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? { kind: 'selfie' } : null,
+    d.isSiteTourSubmitted ? { kind: 'siteTour' } : null,
+    isOwnerVideoSubmitted(d) ? { kind: 'ownerVideo' } : null,
+  ] as Array<PendingRow | null>).filter((r): r is PendingRow => r != null);
   const queued = rows.length + completed.length;
   const nothing = queued === 0;
   const allSynced = nothing && synced.length > 0;
@@ -286,28 +287,28 @@ export function SubmitParametersScreen() {
   const bytesOf = (kind: RowKind) => (section(kind)?.bytes ?? 0) + (kind === 'ownerVideo' ? d.ownerVideo?.size ?? 0 : 0);
   const detailOf = (kind: RowKind, sent: boolean): string => {
     // The design (14 Sync Data): "1 video · 58 sec · 42.3 MB".
-    if (kind === 'ownerVideo' && d.ownerVideo?.videoPath) return `1 video · ${ownerVideoSeconds(d.ownerVideo)} sec · ${formatBytes(d.ownerVideo.size ?? 0)}`;
+    if (kind === 'ownerVideo' && d.ownerVideo?.videoPath) return t('sync.detail.video', { Seconds: ownerVideoSeconds(d.ownerVideo), Size: formatBytes(d.ownerVideo.size ?? 0) });
     const known = section(kind)?.detail;
     if (known) return known;
-    if (sent) return 'On the server';
-    return kind === 'siteTour' ? `${tourPhotos} photo${tourPhotos === 1 ? '' : 's'}` : '1 record';
+    if (sent) return t('sync.detail.onServer');
+    return kind === 'siteTour' ? t(tourPhotos === 1 ? 'sync.detail.photos.one' : 'sync.detail.photos.other', { Count: tourPhotos }) : t('sync.detail.record');
   };
   const queuedBytes = rows.reduce((n, r) => n + bytesOf(r.kind), 0);
   const syncedBytes = synced.reduce((n, r) => n + bytesOf(r.kind), 0);
-  const items = (n: number) => `${n} item${n === 1 ? '' : 's'}`;
-  const lastLine = lastSynced ? `Last synced ${syncedAt(lastSynced)}` : 'Not synced from this phone yet';
+  const items = (n: number) => t(n === 1 ? 'sync.items.one' : 'sync.items.other', { Count: n });
+  const lastLine = lastSynced ? t('sync.lastSynced', { When: syncedAt(lastSynced) }) : t('sync.neverSynced');
 
   /** Sync Now: every queued item in order, the Wi-Fi note once first when a large upload is in the queue. */
   const syncNow = async () => {
-    if (!(await isNetworkAvailable())) return ui.toast('Network is not available');
+    if (!(await isNetworkAvailable())) return ui.toast(t('sync.offline'));
     const heavy = rows.some(r => r.kind === 'ownerVideo') || (rows.some(r => r.kind === 'siteTour') && tourPhotos > 5);
     const run = async (): Promise<boolean> => {
       for (const row of pending) if (!(await syncRow(row, false))) return false;
       for (const p of [...completed]) if (!(await submitParam(p, false))) return false;
       // The saved closing meeting goes last, once the rest is on the server (it ends the milestone on this phone).
       const close = await app.store.meeting(app.userId, false);
-      if (close) return syncRow({ kind: 'closeMeeting', title: close.userType === 1 ? 'Closing Meeting' : 'Final Comments' }, false);
-      ui.toast('All data synced');
+      if (close) return syncRow({ kind: 'closeMeeting', finalComments: close.userType !== 1 }, false);
+      ui.toast(t('sync.allSyncedToast'));
       return true;
     };
     if (heavy) await confirmWifi(run);
@@ -322,30 +323,30 @@ export function SubmitParametersScreen() {
           <View testID="no-data">
             <View style={[styles.banner, styles.bannerSlim, { backgroundColor: C.warningBg }]}>
               <ZIcon name="alert" size={20} color={C.warning} />
-              <Text style={[styles.bannerText, { color: C.warningText }]}>No data available to sync at this time.</Text>
+              <Text style={[styles.bannerText, { color: C.warningText }]}>{t('sync.noData.banner')}</Text>
             </View>
             <View style={styles.empty}>
               <View style={styles.emptyWell}>
                 <ZIcon name="sync" size={40} color={C.tMuted} />
               </View>
               <Text style={styles.emptyTitle} testID="no-data-title">
-                Nothing to sync
+                {t('sync.noData.title')}
               </Text>
-              <Text style={styles.emptyText}>All captured data is already up to date. There are no pending items to send to the server right now.</Text>
+              <Text style={styles.emptyText}>{t('sync.noData.text')}</Text>
               {lastSynced ? (
                 <View style={styles.lastRow}>
                   <View style={styles.lastWell}>
                     <ZIcon name="info" size={16} color={C.tMuted} />
                   </View>
                   <View>
-                    <Text style={styles.lastTitle}>Last synced successfully</Text>
+                    <Text style={styles.lastTitle}>{t('sync.noData.lastSynced')}</Text>
                     <Text style={styles.lastText}>{syncedAt(lastSynced).replace(/^today/, 'Today')}</Text>
                   </View>
                 </View>
               ) : null}
               <Pressable style={({ pressed }) => [styles.again, pressed && { opacity: 0.85 }]} onPress={() => load()} accessibilityRole="button" testID="check-again">
                 <ZIcon name="sync" size={16} color={C.tPrimary} />
-                <Text style={styles.againText}>Check again</Text>
+                <Text style={styles.againText}>{t('sync.noData.checkAgain')}</Text>
               </Pressable>
             </View>
           </View>
@@ -354,17 +355,17 @@ export function SubmitParametersScreen() {
             <View style={[styles.banner, { backgroundColor: allSynced ? C.successBg : C.warningBg }]} testID={allSynced ? 'no-data' : 'sync-banner'}>
               <ZIcon name={allSynced ? 'check' : 'upload'} size={22} color={allSynced ? C.success : C.warning} />
               <View style={styles.bannerBody}>
-                <Text style={styles.bannerTitle}>{allSynced ? 'All data synced' : `${queuedBytes > 0 ? formatBytes(queuedBytes) : items(queued)} waiting to upload`}</Text>
+                <Text style={styles.bannerTitle}>{allSynced ? t('sync.allSynced') : t('sync.waiting', { Amount: queuedBytes > 0 ? formatBytes(queuedBytes) : items(queued) })}</Text>
                 <Text style={styles.bannerSub}>{lastLine}</Text>
               </View>
             </View>
 
-            <SectionLabel label={allSynced ? 'Synced items' : 'Sync queue'} />
+            <SectionLabel label={allSynced ? t('sync.syncedItems') : t('sync.queue')} />
             {rows.map(row => (
               <SyncRow
                 key={row.kind}
                 icon={ICONS[row.kind]}
-                title={row.title}
+                title={rowTitle(t, row)}
                 subtitle={detailOf(row.kind, false)}
                 status="queued"
                 onPress={() => syncRow(row)}
@@ -376,35 +377,35 @@ export function SubmitParametersScreen() {
                 key={`${p.parameterId}-${i}`}
                 icon="clipboard"
                 title={p.parameterName ?? ''}
-                subtitle={p.requirements ? `${p.requirements.length} question${p.requirements.length === 1 ? '' : 's'} · Completed` : '0 questions'}
+                subtitle={p.requirements ? t(p.requirements.length === 1 ? 'sync.param.questions.one' : 'sync.param.questions.other', { Count: p.requirements.length }) : t('sync.param.noQuestions')}
                 status="queued"
-                onPress={() => (pending.length > 0 ? ui.toast('Please sync the items above first', { long: true }) : submitParam(p, true))}
+                onPress={() => (pending.length > 0 ? ui.toast(t('sync.itemsAboveFirst'), { long: true }) : submitParam(p, true))}
                 testID={`submit-param-${i}`}
               />
             ))}
             {synced.map(row => (
-              <SyncRow key={`synced-${row.kind}`} icon={ICONS[row.kind]} title={row.title} subtitle={detailOf(row.kind, true)} status="synced" testID={`synced-${row.kind}`} />
+              <SyncRow key={`synced-${row.kind}`} icon={ICONS[row.kind]} title={rowTitle(t, row)} subtitle={detailOf(row.kind, true)} status="synced" testID={`synced-${row.kind}`} />
             ))}
 
             <View style={styles.total}>
               <View style={z.rowBetween}>
-                <Text style={styles.totalLabel}>{allSynced ? 'Total uploaded' : 'Total to upload'}</Text>
+                <Text style={styles.totalLabel}>{allSynced ? t('sync.totalUploaded') : t('sync.totalToUpload')}</Text>
                 <Text style={[styles.totalValue, allSynced && { color: C.success }]} testID="sync-total">
                   {allSynced ? (syncedBytes > 0 ? formatBytes(syncedBytes) : items(synced.length)) : queuedBytes > 0 ? formatBytes(queuedBytes) : items(queued)}
                 </Text>
               </View>
-              <Text style={styles.totalNote}>Wi-Fi recommended for photo and video uploads</Text>
+              <Text style={styles.totalNote}>{t('sync.wifiRecommended')}</Text>
             </View>
 
             {allSynced ? null : (
               <>
                 <View style={[styles.note, { backgroundColor: C.infoBg }]}>
                   <ZIcon name="wifi-off" size={18} color={C.info} />
-                  <Text style={[styles.noteText, { color: C.infoText }]}>{OFFLINE_NOTE}</Text>
+                  <Text style={[styles.noteText, { color: C.infoText }]}>{t('sync.offlineNote')}</Text>
                 </View>
                 <View style={[styles.note, { backgroundColor: C.dangerBg }]} testID="phone-warning">
                   <ZIcon name="alert" size={18} color={C.danger} />
-                  <Text style={[styles.noteText, { color: C.dangerText }]}>{PHONE_WARNING}</Text>
+                  <Text style={[styles.noteText, { color: C.dangerText }]}>{t('sync.phoneWarning')}</Text>
                 </View>
               </>
             )}
@@ -412,7 +413,7 @@ export function SubmitParametersScreen() {
         )}
       </ZScroll>
       <View style={styles.bar}>
-        <ZButton title={allSynced ? 'Everything is up to date' : 'Sync Now'} icon="sync" disabled={nothing} style={styles.barButton} testID="sync-now" onPress={syncNow} />
+        <ZButton title={allSynced ? t('sync.upToDate') : t('sync.syncNow')} icon="sync" disabled={nothing} style={styles.barButton} testID="sync-now" onPress={syncNow} />
       </View>
     </Page>
   );
@@ -434,6 +435,7 @@ function SyncRow({
   onPress?: () => void;
   testID: string;
 }) {
+  const t = useT();
   const queued = status === 'queued';
   return (
     <Pressable
@@ -450,7 +452,7 @@ function SyncRow({
         <Text style={styles.rowSub}>{subtitle}</Text>
       </View>
       <View style={[styles.chip, { backgroundColor: queued ? C.warningBg : C.successBg }]}>
-        <Text style={[styles.chipText, { color: queued ? C.warningText : C.successText }]}>{queued ? 'Queued' : 'Synced'}</Text>
+        <Text style={[styles.chipText, { color: queued ? C.warningText : C.successText }]}>{queued ? t('sync.queued') : t('sync.synced')}</Text>
       </View>
     </Pressable>
   );

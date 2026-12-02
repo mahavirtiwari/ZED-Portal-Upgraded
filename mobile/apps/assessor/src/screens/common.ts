@@ -1,17 +1,18 @@
 import { BackHandler } from 'react-native';
 import { parseLegacyDate, useUi, zedDevice } from '@zed/shared';
+import type { T } from '../content/texts';
 import { TIME_NOT_AUTOMATIC } from '../photo/capture';
 
 type Ui = ReturnType<typeof useUi>;
 
 /** BaseActivity.showExitAlert: Yes goes to the home screen. */
-export function showExitAlert(ui: Ui) {
+export function showExitAlert(ui: Ui, t: T) {
   ui.alert(
     null,
-    'Are you sure you want to exit?',
+    t('exit.confirm'),
     [
-      { text: 'No', style: 'cancel' },
-      { text: 'Yes', onPress: () => BackHandler.exitApp() },
+      { text: t('common.no'), style: 'cancel' },
+      { text: t('common.yes'), onPress: () => BackHandler.exitApp() },
     ],
     false,
   );

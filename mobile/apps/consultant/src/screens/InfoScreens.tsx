@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, useNavigation, zedDevice } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { formatDateTime } from '../portfolio';
 import { C, Card, EmptyState, HeroHeader, images, ListRow, Page, SectionLabel, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 
@@ -18,6 +19,7 @@ const ICONS: Record<string, IconName> = { allotment: 'clipboard', reminder: 'bel
 export function NotificationsScreen() {
   const app = useSa();
   const nav = useNavigation();
+  const t = useT();
   const list = app.notifications;
 
   useEffect(() => {
@@ -28,13 +30,13 @@ export function NotificationsScreen() {
 
   const markRead = (
     <Pressable onPress={() => app.markAllRead()} hitSlop={8} testID="notifications-mark-read" disabled={app.unreadCount === 0}>
-      <Text style={[st.markRead, app.unreadCount === 0 && { opacity: 0.6 }]}>Mark read</Text>
+      <Text style={[st.markRead, app.unreadCount === 0 && { opacity: 0.6 }]}>{t('notifications.markRead')}</Text>
     </Pressable>
   );
 
   return (
     <Page testID="notifications">
-      <HeroHeader title="Notifications" onBack={() => nav.pop()} right={markRead} />
+      <HeroHeader title={t('notifications.title')} onBack={() => nav.pop()} right={markRead} />
       <ZScroll contentContainerStyle={z.screenPad}>
         {list.map(n => {
           const unread = !app.isRead(n.id);
@@ -55,7 +57,7 @@ export function NotificationsScreen() {
           );
         })}
         {list.length === 0 ? (
-          <EmptyState icon="bell" headline="No notifications yet" lines={['New allotments, reminders and report updates appear here.']} testID="notifications-empty" />
+          <EmptyState icon="bell" headline={t('notifications.emptyHeadline')} lines={[t('notifications.emptyText')]} testID="notifications-empty" />
         ) : null}
       </ZScroll>
     </Page>
@@ -68,18 +70,19 @@ export function NotificationsScreen() {
 export function ViewProfileScreen() {
   const app = useSa();
   const nav = useNavigation();
+  const t = useT();
   const me = app.assessor;
   const rows: Array<[string, string | null | undefined]> = [
-    ['Consultant/Expert ID', me?.assessorId],
-    ['Name', me?.name],
-    ['Email', me?.email],
-    ['Mobile', me?.mobile],
-    ['Sector', me?.sectorActivity],
-    ['Organisation', me?.agencyName || me?.agencyId],
+    [t('profile.consultantId'), me?.assessorId],
+    [t('profile.name'), me?.name],
+    [t('profile.email'), me?.email],
+    [t('profile.mobile'), me?.mobile],
+    [t('profile.sector'), me?.sectorActivity],
+    [t('profile.organisation'), me?.agencyName || me?.agencyId],
   ];
   return (
     <Page testID="view-profile">
-      <HeroHeader title="My profile" subtitle={me?.assessorId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('profile.title')} subtitle={me?.assessorId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <Card>
           {rows
@@ -92,7 +95,7 @@ export function ViewProfileScreen() {
             ))}
         </Card>
         <Text style={[z.muted, { textAlign: 'center' }]}>
-          {me?.agencyEmail ? `Your profile is kept by your consultant organisation. To change it, write to ${me.agencyEmail}.` : 'Your profile is kept by your consultant organisation.'}
+          {me?.agencyEmail ? t('profile.keptByOrganisationWrite', { Email: me.agencyEmail }) : t('profile.keptByOrganisation')}
         </Text>
       </ZScroll>
     </Page>
@@ -101,53 +104,41 @@ export function ViewProfileScreen() {
 
 // ------------------------------------------------------------------ 19 Help & support
 
-const FAQS: Array<[string, string]> = [
-  [
-    'How do I work offline during a milestone visit?',
-    'Open the milestone once with the network on: it is kept on the phone. Your work is saved on the phone; attendance and meetings are sent when you reconnect, parameters and site tour photos from Sync Data.',
-  ],
-  [
-    'Why can I not start the sections yet?',
-    "The sections open on the allotted date, after today's punch-in. The lead consultant first allocates the parameters and holds the opening meeting.",
-  ],
-  ['When can I open a milestone?', 'From 2 days before the allotted visit date.'],
-  [
-    'What does "Clear data" do?',
-    'It frees space section by section. Clear data on a case card lists each section the phone keeps (parameter allocation, attendance, opening meeting and site photos, site tour, trainings, the milestone deliverables, basic information, closing meeting) with its photos and size; tick the ones to remove. A section marked Unsynced holds work the server does not have yet: sync first, or tick "I understand" to lose it. The other sections stay; what the server has comes back when you open the case online. "Remove everything for this case" removes the whole case from the phone (type CLEAR when anything is unsynced).',
-  ],
-];
+/**
+ * 2026-12-02 (the user: "do not show email id … keep Connect ZED Team … page link configurable in admin"): the link opened
+ * by Connect ZED Team is the Admin text help.connectLink (standard: the portal's Contact ZED query page); the row is hidden
+ * when it is empty or not an http(s) address.
+ */
+export function connectLink(t: T, baseUrl: string): string | null {
+  const url = t('help.connectLink', { Portal: baseUrl.replace(/\/+$/, '') });
+  return /^https?:\/\/\S+$/i.test(url) ? url : null;
+}
 
 export function HelpScreen() {
   const app = useSa();
   const nav = useNavigation();
-  const [open, setOpen] = useState(0);
+  const t = useT();
   const me = app.assessor;
+  const link = connectLink(t, app.environment.baseUrl);
   return (
     <Page testID="help">
-      <HeroHeader title="Help & support" onBack={() => nav.pop()} />
+      <HeroHeader title={t('help.title')} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
-        <SectionLabel label="Your consultant organisation" />
+        <SectionLabel label={t('help.organisationHeading')} />
         <Card style={{ paddingVertical: 4 }} testID="help-agency">
-          <ListRow icon="users" title={me?.agencyName || me?.agencyId || 'Not available'} subtitle="Organisation" testID="help-agency-name" />
-          {me?.agencyEmail ? (
-            <ListRow icon="mail" title={me.agencyEmail} subtitle="Email" onPress={() => Linking.openURL('mailto:' + me.agencyEmail).catch(() => undefined)} testID="help-email" />
-          ) : null}
+          <ListRow
+            icon="users"
+            title={me?.agencyName || me?.agencyId || t('help.notAvailable')}
+            subtitle={t('help.organisation')}
+            last={!me?.agencyMobile && !link}
+            testID="help-agency-name"
+          />
           {me?.agencyMobile ? (
-            <ListRow icon="phone" title={me.agencyMobile} subtitle="Mobile" onPress={() => Linking.openURL('tel:' + me.agencyMobile).catch(() => undefined)} testID="help-mobile" />
+            <ListRow icon="phone" title={me.agencyMobile} subtitle={t('help.mobile')} onPress={() => Linking.openURL('tel:' + me.agencyMobile).catch(() => undefined)} last={!link} testID="help-mobile" />
           ) : null}
-          <ListRow icon="document" title={webLogin(app.environment)} subtitle="ZED portal (web)" onPress={() => Linking.openURL(app.environment.baseUrl).catch(() => undefined)} last testID="help-web" />
-        </Card>
-        <SectionLabel label="Frequently asked" />
-        <Card style={{ paddingVertical: 4 }}>
-          {FAQS.map(([q, a], i) => (
-            <Pressable key={q} style={[st.faq, i > 0 && st.divider]} onPress={() => setOpen(open === i ? -1 : i)} testID={`faq-${i}`}>
-              <View style={z.rowBetween}>
-                <Text style={[z.body, { flex: 1 }]}>{q}</Text>
-                <ZIcon name={open === i ? 'chevron-down' : 'chevron-right'} size={16} color={C.tMuted} />
-              </View>
-              {open === i ? <Text style={[z.sub, { marginTop: 6 }]}>{a}</Text> : null}
-            </Pressable>
-          ))}
+          {link ? (
+            <ListRow icon="mail" title={t('help.connect')} subtitle={t('help.connectSubtitle')} onPress={() => Linking.openURL(link).catch(() => undefined)} last testID="help-connect" />
+          ) : null}
         </Card>
       </ZScroll>
     </Page>
@@ -160,30 +151,24 @@ export function AboutScreen() {
   const app = useSa();
   const nav = useNavigation();
   const info = zedDevice().getAppInfo();
+  const t = useT();
   const lead = app.assessments.some(a => a.userType === 1);
   return (
     <Page testID="about">
-      <HeroHeader title="About" onBack={() => nav.pop()} />
+      <HeroHeader title={t('about.title')} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <Image source={images.zedLogo} style={st.logo} resizeMode="contain" />
-        <Text style={[z.sub, { textAlign: 'center' }]} testID="about-version">{`ZED Consultancy - v${info.versionName} (build ${info.versionCode})`}</Text>
-        <SectionLabel label="What is ZED?" />
+        <Text style={[z.sub, { textAlign: 'center' }]} testID="about-version">{t('about.version', { Version: info.versionName, Build: info.versionCode })}</Text>
+        <SectionLabel label={t('about.whatIsZed.heading')} />
         <Card>
-          <Text style={z.body}>
-            MSME ZED (Zero Defect Zero Effect) is a Ministry of MSME certification, administered by QCI, that rates Indian MSMEs on quality and environmental performance across
-            Bronze, Silver and Gold.
-          </Text>
+          <Text style={z.body}>{t('about.whatIsZed')}</Text>
         </Card>
-        <SectionLabel label="Your role" />
+        <SectionLabel label={t('about.role.heading')} />
         <Card>
-          <Text style={z.body}>
-            {lead
-              ? 'As Lead Consultant you allocate parameters, hold the opening and closing meetings, train the unit, carry out the baseline study, action plan and progress reviews, and sync each milestone.'
-              : 'As Co-consultant you work on the parameters allotted to you in each milestone, sync them, and make the final submission of your work.'}
-          </Text>
+          <Text style={z.body}>{lead ? t('about.role.lead') : t('about.role.co')}</Text>
         </Card>
-        <Text style={st.footer}>{`Web login: ${webLogin(app.environment)}`}</Text>
-        <Text style={st.footer}>{`© ${new Date().getFullYear()} Quality Council of India · Ministry of MSME`}</Text>
+        <Text style={st.footer}>{t('about.webLogin', { Host: webLogin(app.environment) })}</Text>
+        <Text style={st.footer}>{t('about.copyright', { Year: new Date().getFullYear() })}</Text>
       </ZScroll>
     </Page>
   );
@@ -197,7 +182,6 @@ const st = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent, marginLeft: 8 },
   kv: { paddingVertical: 10 },
   divider: { borderTopColor: C.divider, borderTopWidth: 1 },
-  faq: { paddingVertical: 12 },
   logo: { width: 190, height: 190, alignSelf: 'center', marginBottom: 8 },
   footer: { textAlign: 'center', fontSize: 11, color: C.tMuted, marginTop: 8 },
 });

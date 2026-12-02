@@ -20,16 +20,13 @@ import {
 } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT, type T } from '../content/texts';
 import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions';
 import { CONSULTANT_BASIC_INFO, STANDARD_KEYS } from '../forms';
 import {
-  DATA_ERROR,
-  DATA_SUBMITTED,
-  NETWORK_SAVED_LOCALLY,
   newBasicInformation,
   normalizeBasicInformation,
   Status,
-  stringStatus,
   updatedBasicInfoStatus,
   type BasicInfoParameter,
   type BasicInformation,
@@ -85,7 +82,12 @@ const SECTION_ICONS: Record<string, IconName> = {
   financialPerformance: 'document',
 };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** A text with a one / other wording by the count (`<key>.one`, `<key>.other`). */
+const counted = (t: T, key: string, n: number, fields: Record<string, string | number>) => t(`${key}.${n === 1 ? 'one' : 'other'}`, fields);
+
+/** The section's status chip (as stringStatus: Completed, Submitted, else Not completed). */
+const statusLabel = (t: T, status: Status) =>
+  status === Status.COMPLETED ? t('basicInfo.status.completed') : status === Status.SUBMITTED ? t('basicInfo.status.submitted') : t('basicInfo.status.notCompleted');
 
 /** The summary band at the top of both pages: icon, title, line, progress. */
 function Summary({ icon, title, line, value, testID }: { icon: IconName; title: string; line: string; value: number; testID?: string }) {
@@ -110,9 +112,10 @@ function Footer({ title, onBack, onProceed, disabled, testID }: { title: string;
   const insets = useSafeAreaInsets();
   // Above the keyboard there is no navigation bar to clear.
   const keyboard = useKeyboardHeight();
+  const t = useT();
   return (
     <View style={[styles.footer, { paddingBottom: 12 + (keyboard ? 0 : insets.bottom) }]} testID={testID}>
-      <ZButton title="Back" variant="ghost" onPress={onBack} style={styles.footerBack} testID={`${testID}-back`} />
+      <ZButton title={t('common.back')} variant="ghost" onPress={onBack} style={styles.footerBack} testID={`${testID}-back`} />
       <ZButton title={title} onPress={onProceed} disabled={disabled} style={styles.footerProceed} testID={`${testID}-proceed`} />
     </View>
   );
@@ -129,6 +132,7 @@ export function BasicInformationScreen() {
   const nav = useNavigation();
   const def = useForm(app);
   const info = useBasicInformation(app);
+  const t = useT();
   const [, rerender] = useState(0);
 
   useEffect(() => {
@@ -151,7 +155,7 @@ export function BasicInformationScreen() {
   const requirements = progress.reduce((n, p) => n + p.total, 0);
 
   const onProceed = async () => {
-    if (validateBasicInformation(def, info).size > 0) return ui.toast(DATA_ERROR);
+    if (validateBasicInformation(def, info).size > 0) return ui.toast(t('basicInfo.dataError'));
     stampFormAnswers(def, info, STANDARD_KEYS);
     await app.update();
     info.status = Status.COMPLETED;
@@ -161,7 +165,7 @@ export function BasicInformationScreen() {
       ui.hideLoading();
       if (isSuccess(r)) {
         await basicInfoSubmitted(app);
-        ui.toast(DATA_SUBMITTED);
+        ui.toast(t('basicInfo.submitted'));
         nav.pop();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage);
@@ -169,11 +173,11 @@ export function BasicInformationScreen() {
       }
     } else {
       ui.alert(
-        'Alert',
-        NETWORK_SAVED_LOCALLY,
+        t('basicInfo.savedLocally.title'),
+        t('basicInfo.savedLocally.text'),
         [
           {
-            text: 'OK',
+            text: t('common.ok'),
             onPress: async () => {
               info.status = Status.COMPLETED;
               await app.update();
@@ -188,17 +192,17 @@ export function BasicInformationScreen() {
 
   return (
     <Page testID="basic-information">
-      <HeroHeader title="Basic Information" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
         <Summary
           icon="clipboard"
-          title={`${completed} of ${sections.length} sections captured`}
-          line={`${plural(requirements, 'requirement')} in all — every section is mandatory.`}
+          title={t('basicInfo.summary', { Completed: completed, Count: sections.length })}
+          line={counted(t, 'basicInfo.summaryLine', requirements, { Count: requirements })}
           value={sections.length ? completed / sections.length : 0}
           testID="basic-summary"
         />
-        {sections.length > 0 && allCompleted ? <Strip text={`All ${sections.length} sections captured with their requirements.`} tone="success" icon="check" /> : null}
-        <SectionLabel label="Sections" />
+        {sections.length > 0 && allCompleted ? <Strip text={t('basicInfo.allCaptured', { Count: sections.length })} tone="success" icon="check" /> : null}
+        <SectionLabel label={t('basicInfo.sections')} />
         {sections.map((s, i) => {
           const group = groupOf(info, s.key);
           const status = group?.status.status ?? Status.TO_START;
@@ -222,8 +226,8 @@ export function BasicInformationScreen() {
                   {s.label}
                 </Text>
                 <View style={styles.rowMeta}>
-                  <Text style={styles.rowSub}>{plural(total, 'requirement')}</Text>
-                  <Badge label={stringStatus(group?.status ?? { status }) ?? ''} tone={STATUS_TONES[status]} small testID={`basic-status-${s.key}`} />
+                  <Text style={styles.rowSub}>{counted(t, 'basicInfo.requirementCount', total, { Count: total })}</Text>
+                  <Badge label={statusLabel(t, status)} tone={STATUS_TONES[status]} small testID={`basic-status-${s.key}`} />
                 </View>
               </View>
               <View style={[styles.pill, done && styles.pillDone]} testID={`basic-count-${s.key}`}>
@@ -234,7 +238,7 @@ export function BasicInformationScreen() {
           );
         })}
       </ZScroll>
-      <Footer title="Submit" onBack={() => nav.pop()} onProceed={onProceed} disabled={!allCompleted} testID="basic-footer" />
+      <Footer title={t('common.submit')} onBack={() => nav.pop()} onProceed={onProceed} disabled={!allCompleted} testID="basic-footer" />
     </Page>
   );
 }
@@ -260,6 +264,7 @@ export function BasicInfoSectionScreen() {
   const { params } = useRoute<{ section: string }>();
   const def = useForm(app);
   const info = useBasicInformation(app);
+  const t = useT();
   const section = def.sections.find(s => s.key === params.section);
   const fields = def.fields.filter(f => f.section === params.section);
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
@@ -302,21 +307,21 @@ export function BasicInfoSectionScreen() {
 
   return (
     <Page testID="basic-info-section">
-      <HeroHeader title="Basic Information" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
         <Summary
           icon={SECTION_ICONS[params.section] ?? 'clipboard'}
           title={section?.label ?? ''}
-          line={`${filled} of ${plural(total, 'requirement')} captured`}
+          line={counted(t, 'basicInfo.section.progress', total, { Filled: filled, Count: total })}
           value={total ? filled / total : 0}
           testID="section-summary"
         />
         {total > 0 && filled === 0 ? (
-          <Strip title="Nothing captured yet" text="Capture every requirement listed below. Values are validated before this section is completed." tone="warning" icon="info" />
+          <Strip title={t('basicInfo.section.emptyTitle')} text={t('basicInfo.section.emptyText')} tone="warning" icon="info" />
         ) : total > 0 && filled === total ? (
-          <Strip text="All requirements captured for this section." tone="success" icon="check" />
+          <Strip text={t('basicInfo.section.allCaptured')} tone="success" icon="check" />
         ) : null}
-        <SectionLabel label="Requirements" />
+        <SectionLabel label={t('basicInfo.section.requirements')} />
         {fields.map(f => {
           if (!isBasicInfoFieldShown(def, info, f)) return null;
           return (
@@ -327,7 +332,7 @@ export function BasicInfoSectionScreen() {
           );
         })}
       </ZScroll>
-      <Footer title="Proceed" onBack={() => nav.pop()} onProceed={proceed} testID="section-footer" />
+      <Footer title={t('basicInfo.section.proceed')} onBack={() => nav.pop()} onProceed={proceed} testID="section-footer" />
     </Page>
   );
 }

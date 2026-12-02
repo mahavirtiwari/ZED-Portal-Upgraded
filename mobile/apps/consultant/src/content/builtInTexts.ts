@@ -13,6 +13,1318 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.reports.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Technology Upgradation: data is correct (checkbox) (Consultancy)
   "app.consultant.tu.dataCorrect.checkbox": "I am confirming that the above data is correct",
+  // Common: OK button (Consultancy)
+  "app.consultant.common.ok": "OK",
+  // Common: Yes button (Consultancy)
+  "app.consultant.common.yes": "Yes",
+  // Common: No button (Consultancy)
+  "app.consultant.common.no": "No",
+  // Common: Cancel button (Consultancy)
+  "app.consultant.common.cancel": "Cancel",
+  // Common: Retry button (Consultancy)
+  "app.consultant.common.retry": "Retry",
+  // Common: Save button (Consultancy)
+  "app.consultant.common.save": "Save",
+  // Common: Close button (Consultancy)
+  "app.consultant.common.close": "Close",
+  // Common: Remove button (Consultancy)
+  "app.consultant.common.remove": "Remove",
+  // Common: Delete button (Consultancy)
+  "app.consultant.common.delete": "Delete",
+  // Common: Submit button (Consultancy)
+  "app.consultant.common.submit": "Submit",
+  // Common: Back button (Consultancy)
+  "app.consultant.common.back": "Back",
+  // Common: Next button (Consultancy)
+  "app.consultant.common.next": "Next",
+  // Common: Done button (Consultancy)
+  "app.consultant.common.done": "Done",
+  // Notifications: title (Consultancy)
+  "app.consultant.notifications.title": "Notifications",
+  // Notifications: mark read button (Consultancy)
+  "app.consultant.notifications.markRead": "Mark read",
+  // Notifications: nothing yet (headline) (Consultancy)
+  "app.consultant.notifications.emptyHeadline": "No notifications yet",
+  // Notifications: nothing yet (Consultancy)
+  "app.consultant.notifications.emptyText": "New allotments, reminders and report updates appear here.",
+  // My profile: title (Consultancy)
+  "app.consultant.profile.title": "My profile",
+  // My profile: consultant ID (Consultancy)
+  "app.consultant.profile.consultantId": "Consultant/Expert ID",
+  // My profile: name (Consultancy)
+  "app.consultant.profile.name": "Name",
+  // My profile: e-mail (Consultancy)
+  "app.consultant.profile.email": "Email",
+  // My profile: mobile (Consultancy)
+  "app.consultant.profile.mobile": "Mobile",
+  // My profile: sector (Consultancy)
+  "app.consultant.profile.sector": "Sector",
+  // My profile: organisation (Consultancy)
+  "app.consultant.profile.organisation": "Organisation",
+  // My profile: kept by the organisation (with its e-mail) (Consultancy)
+  "app.consultant.profile.keptByOrganisationWrite": "Your profile is kept by your consultant organisation. To change it, write to {{Email}}.",
+  // My profile: kept by the organisation (no e-mail) (Consultancy)
+  "app.consultant.profile.keptByOrganisation": "Your profile is kept by your consultant organisation.",
+  // Help & support: title (Consultancy)
+  "app.consultant.help.title": "Help &amp; support",
+  // Help & support: organisation section label (Consultancy)
+  "app.consultant.help.organisationHeading": "Your consultant organisation",
+  // Help & support: organisation not known (Consultancy)
+  "app.consultant.help.notAvailable": "Not available",
+  // Help & support: organisation row (Consultancy)
+  "app.consultant.help.organisation": "Organisation",
+  // Help & support: mobile row (Consultancy)
+  "app.consultant.help.mobile": "Mobile",
+  // Help & support: Connect ZED Team row (Consultancy)
+  "app.consultant.help.connect": "Connect ZED Team",
+  // Help & support: Connect ZED Team row (subtitle) (Consultancy)
+  "app.consultant.help.connectSubtitle": "Raise a query",
+  // Help & support: link opened by Connect ZED Team (Consultancy)
+  "app.consultant.help.connectLink": "{{Portal}}/contact",
+  // About: title (Consultancy)
+  "app.consultant.about.title": "About",
+  // About: app version line (Consultancy)
+  "app.consultant.about.version": "ZED Consultancy - v{{Version}} (build {{Build}})",
+  // About: what is ZED (section label) (Consultancy)
+  "app.consultant.about.whatIsZed.heading": "What is ZED?",
+  // About: what is ZED (Consultancy)
+  "app.consultant.about.whatIsZed": "MSME ZED (Zero Defect Zero Effect) is a Ministry of MSME certification, administered by QCI, that rates Indian MSMEs on quality and environmental performance across Bronze, Silver and Gold.",
+  // About: your role (section label) (Consultancy)
+  "app.consultant.about.role.heading": "Your role",
+  // About: your role (lead consultant) (Consultancy)
+  "app.consultant.about.role.lead": "As Lead Consultant you allocate parameters, hold the opening and closing meetings, train the unit, carry out the baseline study, action plan and progress reviews, and sync each milestone.",
+  // About: your role (co-consultant) (Consultancy)
+  "app.consultant.about.role.co": "As Co-consultant you work on the parameters allotted to you in each milestone, sync them, and make the final submission of your work.",
+  // About: web login line (Consultancy)
+  "app.consultant.about.webLogin": "Web login: {{Host}}",
+  // About: copyright line (Consultancy)
+  "app.consultant.about.copyright": "© {{Year}} Quality Council of India · Ministry of MSME",
+  // Exit the app: confirmation (Consultancy)
+  "app.consultant.exit.confirm": "Are you sure you want to exit?",
+  // Automatic time: alert (Consultancy)
+  "app.consultant.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
+  // Automatic time: Ok button (Consultancy)
+  "app.consultant.autoTime.ok": "Ok",
+  // Photo capture: location not found (Consultancy)
+  "app.consultant.photo.locationFailed": "Failed to get your location",
+  // Photo capture: location not found, try again button (Consultancy)
+  "app.consultant.photo.tryAgain": "Try Again",
+  // Photo capture: finding the location (loading) (Consultancy)
+  "app.consultant.photo.locating": "Attempting to find your location",
+  // Photo capture: location found (toast) (Consultancy)
+  "app.consultant.photo.locationObtained": "Location obtained successfully",
+  // Photo capture: location permission missing (alert) (Consultancy)
+  "app.consultant.photo.locationPermission": "Location permission needed to access current location",
+  // Update the app: Exit button (Consultancy)
+  "app.consultant.actions.update.exit": "Exit",
+  // Update the app: Play Store button (Consultancy)
+  "app.consultant.actions.update.playStore": "Go to Play Store",
+  // Open milestone: loading (Consultancy)
+  "app.consultant.actions.pleaseWait": "Please Wait...",
+  // Unit on the map: no address (toast) (Consultancy)
+  "app.consultant.actions.map.invalidAddress": "Invalid Address",
+  // Unit on the map: map could not open (alert) (Consultancy)
+  "app.consultant.actions.map.failed": "Failed to load given Address",
+  // Splash: app name (Consultancy)
+  "app.consultant.splash.title": "ZED Consultancy • Consultant App",
+  // Splash: tagline (Consultancy)
+  "app.consultant.splash.subtitle": "Handholding of MSMEs towards ZED certification",
+  // Splash: starting up (Consultancy)
+  "app.consultant.splash.settingUp": "Setting things up…",
+  // Splash: cases kept on the phone (one) (Consultancy)
+  "app.consultant.splash.cached.one": "{{Count}} case cached",
+  // Splash: cases kept on the phone (several) (Consultancy)
+  "app.consultant.splash.cached.other": "{{Count}} cases cached",
+  // Splash: footer title (Consultancy)
+  "app.consultant.splash.footerTitle": "Quality Council of India",
+  // Splash: footer line (Consultancy)
+  "app.consultant.splash.footerText": "Ministry of MSME, Government of India",
+  // Splash: app version (Consultancy)
+  "app.consultant.splash.version": "v{{Version}}",
+  // Login: low memory (alert) (Consultancy)
+  "app.consultant.login.lowRam": "The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try closing all the background applications to free the memory and try again",
+  // Login: low storage (alert) (Consultancy)
+  "app.consultant.login.lowStorage": "The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try uninstalling unnecessary apps or removing unused files to free the memory and try again",
+  // Login: low memory, Exit button (Consultancy)
+  "app.consultant.login.exit": "Exit",
+  // Login: location permission (reason) (Consultancy)
+  "app.consultant.login.permission.location": "Location permission needed to access current location",
+  // Login: camera permission (reason) (Consultancy)
+  "app.consultant.login.permission.camera": "Camera permission needed to capture images",
+  // Login: permissions needed (alert) (Consultancy)
+  "app.consultant.login.permissionsNeeded": "The app needs some permissions to function properly. Please grant all the permissions to proceed.",
+  // Login: permissions denied for good (alert) (Consultancy)
+  "app.consultant.login.permissionsDenied": "You have denied the permissions required for proper functioning of the app. Please go to the settings and provide all the permissions then relaunch the app to proceed.",
+  // Login: a permission not granted (toast) (Consultancy)
+  "app.consultant.login.permissionNotGranted": "Permission not granted",
+  // Login: all permissions granted (toast) (Consultancy)
+  "app.consultant.login.permissionsGranted": "All the permissions granted, please proceed with login.",
+  // Login: ID or password missing (toast) (Consultancy)
+  "app.consultant.login.enterIdAndPassword": "Please enter your Consultant/Expert ID and password.",
+  // Login: signing in (loading) (Consultancy)
+  "app.consultant.login.pleaseWait": "Please Wait...",
+  // Login: app name (Consultancy)
+  "app.consultant.login.brand": "ZED Consultancy",
+  // Login: title (Consultancy)
+  "app.consultant.login.title": "Sign in",
+  // Login: subtitle (Consultancy)
+  "app.consultant.login.subtitle": "Use the credentials emailed to your registered ID.",
+  // Login: consultant ID field (Consultancy)
+  "app.consultant.login.id": "Consultant/Expert ID",
+  // Login: password field (Consultancy)
+  "app.consultant.login.password": "Password",
+  // Login: show password (Consultancy)
+  "app.consultant.login.showPassword": "Show",
+  // Login: hide password (Consultancy)
+  "app.consultant.login.hidePassword": "Hide",
+  // Login: forgot password link (Consultancy)
+  "app.consultant.login.forgot": "Forgot password?",
+  // Login: sign in button (Consultancy)
+  "app.consultant.login.signIn": "Sign in",
+  // Login: first-time sign-in note (title) (Consultancy)
+  "app.consultant.login.firstTime.title": "First-time sign-in?",
+  // Login: first-time sign-in note (Consultancy)
+  "app.consultant.login.firstTime.text": "Your Consultant/Expert ID and password are shared on your registered email by your consultant organisation.",
+  // Forgot password: title (Consultancy)
+  "app.consultant.forgot.title": "Forgot password",
+  // Forgot password: heading (Consultancy)
+  "app.consultant.forgot.heading": "Reset your password",
+  // Forgot password: explanation (Consultancy)
+  "app.consultant.forgot.intro": "Enter your Consultant/Expert ID or the email address registered with QCI. We'll send a secure link to set a new password.",
+  // Forgot password: ID or e-mail field (Consultancy)
+  "app.consultant.forgot.idOrEmail": "Consultant ID or registered email",
+  // Forgot password: send button (Consultancy)
+  "app.consultant.forgot.send": "Send reset link",
+  // Forgot password: ID or e-mail missing (toast) (Consultancy)
+  "app.consultant.forgot.enterIdOrEmail": "Please enter your Consultant/Expert ID or registered e-mail address.",
+  // Forgot password: no network (toast) (Consultancy)
+  "app.consultant.forgot.networkUnavailable": "Network Unavailable",
+  // Forgot password: sending (loading) (Consultancy)
+  "app.consultant.forgot.pleaseWait": "Please Wait...",
+  // Forgot password: link sent (Consultancy)
+  "app.consultant.forgot.resetLinkSent": "If the Consultant/Expert ID or e-mail address belongs to an active consultant account, a link to set a new password has been sent to its registered e-mail address.",
+  // Forgot password: link not sent (toast) (Consultancy)
+  "app.consultant.forgot.sendFailed": "Unable to send the reset link, please try again.",
+  // Forgot password: no e-mail received (title) (Consultancy)
+  "app.consultant.forgot.help.title": "Didn't receive the email?",
+  // Forgot password: no e-mail received (Consultancy)
+  "app.consultant.forgot.help.text": "Check your spam folder or write to support@qcin.org for help.",
+  // Closing meeting comments: title (Consultancy)
+  "app.consultant.finalComments.title.closing": "Closing Meeting",
+  // Final submission: title (Consultancy)
+  "app.consultant.finalComments.title.final": "Final Submission",
+  // Closing meeting comments: participants section label (Consultancy)
+  "app.consultant.finalComments.participants": "Participants",
+  // Closing meeting comments: meeting photo captured (Consultancy)
+  "app.consultant.finalComments.photoCaptured": "Closing meeting photo captured",
+  // Closing meeting comments: photo geo-tag (with the place) (Consultancy)
+  "app.consultant.finalComments.geoTagged": "Geo-tagged · {{Location}}",
+  // Closing meeting comments: photo geo-tag (no place) (Consultancy)
+  "app.consultant.finalComments.geoTaggedAuto": "Geo-tagged automatically",
+  // Closing meeting comments: summary label (lead) (Consultancy)
+  "app.consultant.finalComments.label.summary": "Consultancy Summary",
+  // Final submission: comments label (co-consultant) (Consultancy)
+  "app.consultant.finalComments.label.comments": "Comments",
+  // Closing meeting comments: summary placeholder (lead) (Consultancy)
+  "app.consultant.finalComments.placeholder.summary": "Add a point of the consultancy summary",
+  // Final submission: comments placeholder (co-consultant) (Consultancy)
+  "app.consultant.finalComments.placeholder.comments": "Add a comment",
+  // Closing meeting comments: meeting data missing (toast) (Consultancy)
+  "app.consultant.finalComments.dataMissing": "Data Missing",
+  // Closing meeting comments: sync the site tour first (alert) (Consultancy)
+  "app.consultant.finalComments.syncSiteTourFirst": "Please sync Site Tour in order to final submit",
+  // Closing meeting comments: no network, not saved (toast) (Consultancy)
+  "app.consultant.finalComments.networkUnavailable": "Network is not available",
+  // Closing meeting comments: submitting (loading) (Consultancy)
+  "app.consultant.finalComments.pleaseWait": "This might take a while, Please Wait...",
+  // Closing meeting comments: saved on the phone after the server's answer (alert) (Consultancy)
+  "app.consultant.finalComments.savedLocallyStatus4": "Meeting Data saved locally, you can submit later from Sync Parameters option",
+  // Closing meeting comments: not saved (toast) (Consultancy)
+  "app.consultant.finalComments.submitError": "Error while submitting data",
+  // Closing meeting comments: saved on the phone, data yet to submit (alert) (Consultancy)
+  "app.consultant.finalComments.savedLocallyPending": "As there is data yet to submit, Close meeting data is saved locally. You can submit later while syncing parameters",
+  // Closing meeting comments: consultancy completed (alert) (Consultancy)
+  "app.consultant.finalComments.completed": "Consultancy completed successfully and all the details are submitted\n\n Thank You!",
+  // Final submission: phone data not removed after the submission (toast, also after Sync Data) (Consultancy)
+  "app.consultant.finalComments.removeLocalFailed": "Error occurred while removing local data",
+  // Case: not found, title (Consultancy)
+  "app.consultant.caseDetail.notFound.title": "Case",
+  // Case: not found (headline) (Consultancy)
+  "app.consultant.caseDetail.notFound.headline": "Case not found",
+  // Case: not found (Consultancy)
+  "app.consultant.caseDetail.notFound.text": "Pull down on the case list to refresh it.",
+  // Case: unit details (card label) (Consultancy)
+  "app.consultant.caseDetail.unitDetails": "UNIT DETAILS",
+  // Case: ZED ID (Consultancy)
+  "app.consultant.caseDetail.zedId": "ZED ID",
+  // Case: certification level (Consultancy)
+  "app.consultant.caseDetail.level": "Certification level",
+  // Case: your role (Consultancy)
+  "app.consultant.caseDetail.role": "Your role",
+  // Case: visit dates (Consultancy)
+  "app.consultant.caseDetail.visit": "Visit",
+  // Case: milestone progress section label (Consultancy)
+  "app.consultant.caseDetail.milestoneProgress": "Milestone progress",
+  // Case: milestone card: completed (badge) (Consultancy)
+  "app.consultant.caseDetail.milestone.completed": "Completed",
+  // Case: milestone card: locked (badge) (Consultancy)
+  "app.consultant.caseDetail.milestone.locked": "Locked",
+  // Case: milestone card: done (Consultancy)
+  "app.consultant.caseDetail.milestone.done": "Done",
+  // Case: consultant team section label (Consultancy)
+  "app.consultant.caseDetail.team": "Consultant team",
+  // Case: the phone has an earlier milestone's work (Consultancy)
+  "app.consultant.caseDetail.earlierMilestone": "The phone has the work of an earlier milestone. Sync it, then use Clear data on the case card (Remove everything for this case) to start this milestone.",
+  // Case: open milestone button (Consultancy)
+  "app.consultant.caseDetail.open": "Open {{Milestone}}",
+  // Case: case cannot be opened (alert) (Consultancy)
+  "app.consultant.caseDetail.cannotOpen": "This case cannot be opened now.",
+  // Milestone: progress (card label) (Consultancy)
+  "app.consultant.milestone.progressHeading": "MILESTONE PROGRESS",
+  // Milestone: sections completed (Consultancy)
+  "app.consultant.milestone.progress": "{{Done}} of {{Total}} sections completed",
+  // Milestone: schedule section label (Consultancy)
+  "app.consultant.milestone.schedule.heading": "Schedule",
+  // Milestone: schedule: visit date (Consultancy)
+  "app.consultant.milestone.schedule.date": "Scheduled",
+  // Milestone: schedule: BDS dates (Consultancy)
+  "app.consultant.milestone.schedule.bds": "BDS (From &amp; To)",
+  // Milestone: schedule: HAP dates (Consultancy)
+  "app.consultant.milestone.schedule.hap": "HAP (From &amp; To)",
+  // Milestone: schedule: address (opens the map) (Consultancy)
+  "app.consultant.milestone.schedule.address": "Address · tap to view on map",
+  // Milestone: unit SPOC section label (Consultancy)
+  "app.consultant.milestone.spoc.heading": "Unit SPOC",
+  // Milestone: unit SPOC: e-mail button (spoken label) (Consultancy)
+  "app.consultant.milestone.spoc.mail": "Email",
+  // Milestone: unit SPOC: call button (spoken label) (Consultancy)
+  "app.consultant.milestone.spoc.call": "Call",
+  // Milestone: unit details section label (Consultancy)
+  "app.consultant.milestone.unit.heading": "Unit details",
+  // Milestone: unit details: sector (Consultancy)
+  "app.consultant.milestone.unit.sector": "Sector (NIC 2 digit)",
+  // Milestone: unit details: certification level (Consultancy)
+  "app.consultant.milestone.unit.level": "Certification level",
+  // Milestone: unit details: OSA / DA score (Consultancy)
+  "app.consultant.milestone.unit.scores": "OSA / DA score",
+  // Milestone: unit details: district, state, PIN (Consultancy)
+  "app.consultant.milestone.unit.place": "District, State/UT, PIN",
+  // Milestone: sections section label (Consultancy)
+  "app.consultant.milestone.sections.heading": "Milestone sections",
+  // Milestone: Parameter Allocation row (milestones 1 and 4) (Consultancy)
+  "app.consultant.milestone.sections.parameterAllocation": "Parameter Allocation",
+  // Milestone: Sync Data row (milestones 1 and 4) (Consultancy)
+  "app.consultant.milestone.sections.syncData": "Sync Data",
+  // Milestone: Parameter Allocation line (lead) (Consultancy)
+  "app.consultant.milestone.subtitle.parameterAllocation": "Assign parameters to the team",
+  // Milestone: Parameter Allocation line (co-consultant) (Consultancy)
+  "app.consultant.milestone.subtitle.parameterAllocationCo": "Parameters allotted to you",
+  // Milestone: Attendance line (Consultancy)
+  "app.consultant.milestone.subtitle.attendance": "Punch-in / punch-out with selfie",
+  // Milestone: Site Photos line (Consultancy)
+  "app.consultant.milestone.subtitle.sitePhotos": "Lead only · site exterior photos",
+  // Milestone: Opening Meeting line (Consultancy)
+  "app.consultant.milestone.subtitle.openMeeting": "Lead only · participants and photo",
+  // Milestone: Site Tour line (Consultancy)
+  "app.consultant.milestone.subtitle.siteTour": "Photos by section of the unit",
+  // Milestone: Training on ZED line (Consultancy)
+  "app.consultant.milestone.subtitle.trainingOnZed": "Lead only · Milestone 1",
+  // Milestone: Baseline Diagnostic Study line (Consultancy)
+  "app.consultant.milestone.subtitle.diagnosticStudy": "Parameters of the baseline study",
+  // Milestone: Basic Information line (Consultancy)
+  "app.consultant.milestone.subtitle.basicInfo": "Lead only · unit details",
+  // Milestone: Handholding Action Plan line (Consultancy)
+  "app.consultant.milestone.subtitle.handholdingActionPlan": "Optional · action plan per parameter",
+  // Milestone: Technology Intervention line (Consultancy)
+  "app.consultant.milestone.subtitle.technologyIntervention": "Optional · suggested technologies",
+  // Milestone: Training on Handholding line (Consultancy)
+  "app.consultant.milestone.subtitle.trainingOnHandholding": "Training on the implementation plan",
+  // Milestone: Progress Review line (Consultancy)
+  "app.consultant.milestone.subtitle.progressReview": "Review of the implementation",
+  // Milestone: Owner Video Byte line (Consultancy)
+  "app.consultant.milestone.subtitle.ownerVideo": "Lead only · 1 minute · Mandatory",
+  // Milestone: Closing Meeting line (Consultancy)
+  "app.consultant.milestone.subtitle.closingMeeting": "Lead only · closes the milestone visit",
+  // Milestone: Technology Upgradation line (Consultancy)
+  "app.consultant.milestone.subtitle.technologyUpgradation": "Verification of the technology upgradation",
+  // Milestone: Final Submission line (Consultancy)
+  "app.consultant.milestone.subtitle.finalSubmission": "Co-consultant · submits your work",
+  // Milestone: Sync Data line (Consultancy)
+  "app.consultant.milestone.subtitle.syncData": "Send the work saved on the phone",
+  // Milestone: section completed (badge) (Consultancy)
+  "app.consultant.milestone.status.completed": "Completed",
+  // Milestone: section in progress (badge) (Consultancy)
+  "app.consultant.milestone.status.inProgress": "In progress",
+  // Milestone: section pending (badge) (Consultancy)
+  "app.consultant.milestone.status.pending": "Pending",
+  // Milestone: section lock note, allocation not done (lead) (Consultancy)
+  "app.consultant.milestone.lock.allocation": "Locked · finish Parameter Allocation",
+  // Milestone: section lock note, allocation not done (co-consultant) (Consultancy)
+  "app.consultant.milestone.lock.waitingForLead": "Waiting for the Lead Consultant's allocation",
+  // Milestone: section lock note, no punch-in today (Consultancy)
+  "app.consultant.milestone.lock.punchIn": "Locked · punch in first",
+  // Milestone: section lock note, opening meeting not done (Consultancy)
+  "app.consultant.milestone.lock.openingMeeting": "Locked · finish Opening Meeting",
+  // Milestone: section already submitted (snackbar) (Consultancy)
+  "app.consultant.milestone.alreadySubmitted": "Already submitted",
+  // Milestone: unit profile missing (toast) (Consultancy)
+  "app.consultant.milestone.profileMissing": "MSME Profile Missing",
+  // Milestone: before the visit date (alert) (Consultancy)
+  "app.consultant.milestone.startOnSaDate": "You can only start the Assessment on allotted SA Date",
+  // Milestone: no parameters to allocate (alert) (Consultancy)
+  "app.consultant.milestone.noParameters": "No parameters to allocate",
+  // Milestone: parameters already allocated (toast) (Consultancy)
+  "app.consultant.milestone.allocated": "Parameters are allocated. Continue with the sections below.",
+  // Milestone: opening meeting before the site photos (toast) (Consultancy)
+  "app.consultant.milestone.captureSitePhotos": "Please capture site photos to proceed",
+  // Milestone: closing meeting or final submission before every section (alert) (Consultancy)
+  "app.consultant.milestone.completeAllSections": "Please complete all the sections in order to close the meeting",
+  // Milestone: technology upgradation already submitted (snackbar) (Consultancy)
+  "app.consultant.milestone.tuAlreadySubmitted": "Information already submitted",
+  // Training: title (Training on ZED) (Consultancy)
+  "app.consultant.training.title.zed": "Training on ZED",
+  // Training: title (training on the handholding implementation plan) (Consultancy)
+  "app.consultant.training.title.handholding": "Training on Implementation Plan",
+  // Training: topic field (Consultancy)
+  "app.consultant.training.topic": "Training topic",
+  // Training: topic placeholder (Consultancy)
+  "app.consultant.training.topicPlaceholder": "Enter the training topic",
+  // Training: date field (Consultancy)
+  "app.consultant.training.date": "Training date",
+  // Training: date placeholder (Consultancy)
+  "app.consultant.training.datePlaceholder": "Select training date",
+  // Training: time field (Consultancy)
+  "app.consultant.training.time": "Training time",
+  // Training: time placeholder (Consultancy)
+  "app.consultant.training.timePlaceholder": "Select training time",
+  // Training: attendance record section label (Consultancy)
+  "app.consultant.training.attendanceRecord": "Attendance record",
+  // Training: attendance sheet photo caption (Consultancy)
+  "app.consultant.training.attendanceSheet": "Attendance sheet",
+  // Training: training photograph section label (Consultancy)
+  "app.consultant.training.photographs": "Training photograph",
+  // Training: training photo caption (Consultancy)
+  "app.consultant.training.session": "Training session",
+  // Training: capture photograph tile (Consultancy)
+  "app.consultant.training.capture": "Capture photograph",
+  // Training: capture another photograph tile (Consultancy)
+  "app.consultant.training.captureAnother": "Capture another photograph",
+  // Training: delete photo button (spoken label) (Consultancy)
+  "app.consultant.training.deletePhoto": "Delete photo",
+  // Training: remarks section label (Consultancy)
+  "app.consultant.training.remarks": "Remarks",
+  // Training: remarks placeholder (Consultancy)
+  "app.consultant.training.remarksPlaceholder": "Add a remark about the session",
+  // Training: saved on the phone (alert title) (Consultancy)
+  "app.consultant.training.savedLocallyTitle": "Alert",
+  // Home: use the same phone note (dashboard and case list) (Consultancy)
+  "app.consultant.home.samePhone": "Use the same phone for the whole milestone — work not yet synced stays on this phone.",
+  // Dashboard: greeting (Consultancy)
+  "app.consultant.dashboard.welcome": "Welcome back,",
+  // Dashboard: notifications bell (spoken label) (Consultancy)
+  "app.consultant.dashboard.bell": "Notifications",
+  // Dashboard: count of all cases (Consultancy)
+  "app.consultant.dashboard.stats.total": "TOTAL",
+  // Dashboard: count of upcoming cases (Consultancy)
+  "app.consultant.dashboard.stats.upcoming": "UPCOMING",
+  // Dashboard: count of ongoing cases (Consultancy)
+  "app.consultant.dashboard.stats.ongoing": "ONGOING",
+  // Dashboard: count of submitted cases (Consultancy)
+  "app.consultant.dashboard.stats.submitted": "SUBMITTED",
+  // Dashboard: no cases (headline) (Consultancy)
+  "app.consultant.dashboard.emptyHeadline": "No cases yet",
+  // Dashboard: no cases (Consultancy)
+  "app.consultant.dashboard.emptyText": "Handholding cases allotted to you appear here.",
+  // Dashboard: no cases, pull to refresh (Consultancy)
+  "app.consultant.dashboard.emptyRefresh": "Pull down to refresh.",
+  // Dashboard: next milestone visit section label (Consultancy)
+  "app.consultant.dashboard.next.heading": "Next milestone visit",
+  // Dashboard: next milestone visit: see all link (Consultancy)
+  "app.consultant.dashboard.next.seeAll": "See all",
+  // Dashboard: ongoing cases section label (Consultancy)
+  "app.consultant.dashboard.ongoingHeading": "Ongoing cases",
+  // Dashboard: quick actions section label (Consultancy)
+  "app.consultant.dashboard.quick.heading": "Quick actions",
+  // Dashboard: quick actions: cases (Consultancy)
+  "app.consultant.dashboard.quick.cases": "Cases",
+  // Dashboard: quick actions: reports (Consultancy)
+  "app.consultant.dashboard.quick.reports": "Reports",
+  // Dashboard: quick actions: notifications (Consultancy)
+  "app.consultant.dashboard.quick.alerts": "Alerts",
+  // Dashboard: quick actions: help (Consultancy)
+  "app.consultant.dashboard.quick.help": "Help",
+  // Case card: team button (Consultancy)
+  "app.consultant.card.team": "{{Count}} member team",
+  // Case card: progress (dashboard) (Consultancy)
+  "app.consultant.card.percentComplete": "{{Percent}}% complete",
+  // Case card: sections done and role (case list) (Consultancy)
+  "app.consultant.card.sectionsDone": "{{Done}} of {{Total}} sections · {{Role}}",
+  // Case card: not started and role (case list) (Consultancy)
+  "app.consultant.card.notStarted": "Not started · {{Role}}",
+  // Case card: role (lead) (Consultancy)
+  "app.consultant.card.role.lead": "Lead",
+  // Case card: role (co-consultant) (Consultancy)
+  "app.consultant.card.role.co": "Co-consultant",
+  // Case card: view button (Consultancy)
+  "app.consultant.card.view": "View",
+  // Case card: clear data button (Consultancy)
+  "app.consultant.card.clearData": "Clear data",
+  // Team popup: label (Consultancy)
+  "app.consultant.team.heading": "CONSULTANT TEAM",
+  // Team popup: member count (one) (Consultancy)
+  "app.consultant.team.members.one": "{{Count}} member",
+  // Team popup: member count (several) (Consultancy)
+  "app.consultant.team.members.other": "{{Count}} members",
+  // Case list: title (Consultancy)
+  "app.consultant.cases.title": "My cases",
+  // Case list: active and completed counts (Consultancy)
+  "app.consultant.cases.subtitle": "{{Active}} active · {{Completed}} completed",
+  // Case list: search placeholder (Consultancy)
+  "app.consultant.cases.search": "Search unit name or ZED ID",
+  // Case list: active filter (Consultancy)
+  "app.consultant.cases.filter.active": "Active",
+  // Case list: completed filter (Consultancy)
+  "app.consultant.cases.filter.completed": "Completed",
+  // Case list: all filter (Consultancy)
+  "app.consultant.cases.filter.all": "All",
+  // Case list: no cases (headline) (Consultancy)
+  "app.consultant.cases.emptyHeadline": "No cases assigned",
+  // Case list: no cases (Consultancy)
+  "app.consultant.cases.emptyText": "When a handholding case is allotted to you, it appears here.",
+  // Case list: no matching case (headline) (Consultancy)
+  "app.consultant.cases.noMatchHeadline": "No matching cases",
+  // Case list: no matching case (Consultancy)
+  "app.consultant.cases.noMatchText": "Try another name or ZED ID, or another filter.",
+  // Reports: title (Consultancy)
+  "app.consultant.reports.title": "Reports",
+  // Reports: subtitle (Consultancy)
+  "app.consultant.reports.subtitle": "Milestone reports of your cases",
+  // Reports: search placeholder (Consultancy)
+  "app.consultant.reports.search": "Search by unit or ZED ID",
+  // Reports: report card: visit date (Consultancy)
+  "app.consultant.reports.visit": "Visit {{Date}}",
+  // Reports: report card: team label (Consultancy)
+  "app.consultant.reports.teamHeading": "CONSULTANT TEAM",
+  // Reports: report card: view report button (Consultancy)
+  "app.consultant.reports.viewReport": "View report",
+  // Reports: report card: not available yet (Consultancy)
+  "app.consultant.reports.availableWhenReviewed": "The report is available once the milestone is reviewed.",
+  // Reports: no reports (headline) (Consultancy)
+  "app.consultant.reports.emptyHeadline": "No reports yet",
+  // Reports: no reports (Consultancy)
+  "app.consultant.reports.emptyText": "Reports of the milestones you complete appear here.",
+  // Reports: no network (toast) (Consultancy)
+  "app.consultant.reports.networkUnavailable": "Network Unavailable",
+  // Reports: report not ready (toast) (Consultancy)
+  "app.consultant.reports.availableWhenCompleted": "The report is available once the milestone is completed.",
+  // Reports: report could not open (toast) (Consultancy)
+  "app.consultant.reports.openFailed": "The report could not be opened right now. Please try again.",
+  // Reports: report PDF not downloaded (toast) (Consultancy)
+  "app.consultant.reports.downloadFailed": "Unknown error occurred while downloading file",
+  // Profile tab: account section label (Consultancy)
+  "app.consultant.menu.accountHeading": "Account",
+  // Profile tab: view profile row (Consultancy)
+  "app.consultant.menu.viewProfile": "View profile",
+  // Profile tab: help row (Consultancy)
+  "app.consultant.menu.help": "Help &amp; support",
+  // Profile tab: about row (Consultancy)
+  "app.consultant.menu.about": "About the app",
+  // Profile tab: sign out button (Consultancy)
+  "app.consultant.menu.signOut": "Sign out",
+  // Profile tab: sign out confirmation (Consultancy)
+  "app.consultant.menu.signOutConfirm": "Do you want to sign out?",
+  // Profile tab: sign out confirmation: sign out button (Consultancy)
+  "app.consultant.menu.signOutConfirmButton": "Sign out",
+  // Milestone section: title (Baseline Diagnostic Study) (Consultancy)
+  "app.consultant.module.title.baselineDiagnostic": "Baseline Diagnostic Study",
+  // Milestone section: title (Handholding Action Plan) (Consultancy)
+  "app.consultant.module.title.handholdingActionPlan": "Handholding Action Plan",
+  // Milestone section: title (Suggestion for Technology Intervention) (Consultancy)
+  "app.consultant.module.title.technologyIntervention": "Suggestion for Technology Intervention",
+  // Milestone section: title (Progress Review) (Consultancy)
+  "app.consultant.module.title.progressReview": "Progress Review",
+  // Milestone section: parameters section label (Consultancy)
+  "app.consultant.module.parameters": "Parameters",
+  // Milestone section: parameters completed (Consultancy)
+  "app.consultant.module.progress": "{{Done}} of {{Total}} completed",
+  // Milestone section: parameter status chip (to start) (Consultancy)
+  "app.consultant.module.status.toStart": "To Start",
+  // Milestone section: parameter status chip (in progress) (Consultancy)
+  "app.consultant.module.status.inProgress": "In Progress",
+  // Milestone section: parameter status chip (completed) (Consultancy)
+  "app.consultant.module.status.completed": "Completed",
+  // Milestone section: parameter status chip (submitted) (Consultancy)
+  "app.consultant.module.status.submitted": "Submitted",
+  // Milestone section: parameter review needed chip (Consultancy)
+  "app.consultant.module.reviewNeeded": "Review Needed",
+  // Milestone section: parameter question count (Consultancy)
+  "app.consultant.module.questionCount": "{{Count}} Question(s)",
+  // Progress review selfie: instruction (Consultancy)
+  "app.consultant.progressSelfie.strip": "Take a selfie at the unit before the progress review.",
+  // Progress review selfie: photo label (Consultancy)
+  "app.consultant.progressSelfie.photoLabel": "Consultant Selfie on Site",
+  // Progress review selfie: proceed button (Consultancy)
+  "app.consultant.progressSelfie.proceed": "Proceed",
+  // Progress review selfie: no selfie yet (snackbar) (Consultancy)
+  "app.consultant.progressSelfie.required": "Please capture selfie to proceed",
+  // Requirement: requirement number (Consultancy)
+  "app.consultant.requirement.number": "Requirement {{No}}",
+  // Requirement: position in the parameter (Consultancy)
+  "app.consultant.requirement.position": "{{No}} of {{Count}}",
+  // Requirement: review needed chip (Consultancy)
+  "app.consultant.requirement.reviewNeeded": "Review Needed",
+  // Requirement: required field mark (Consultancy)
+  "app.consultant.requirement.required": "Required",
+  // Requirement: conformance section label (Consultancy)
+  "app.consultant.requirement.conformance": "Conformance",
+  // Requirement: conformance from the checkpoints (section label) (Consultancy)
+  "app.consultant.requirement.conformanceFromCheckpoints": "Conformance (from the checkpoints)",
+  // Requirement: conformance not known yet (Consultancy)
+  "app.consultant.requirement.answerEveryCheckpoint": "Answer every checkpoint",
+  // Requirement: evidence section label (Consultancy)
+  "app.consultant.requirement.evidence.label": "Evidence ({{Count}} of 5)",
+  // Requirement: add evidence (photo label) (Consultancy)
+  "app.consultant.requirement.evidence.add": "Add Evidence",
+  // Requirement: evidence note (Consultancy)
+  "app.consultant.requirement.evidence.note": "At least 1 photograph is needed for “Yes” and “Partial”; maximum 5 allowed.",
+  // Requirement: gaps identified (section label) (Consultancy)
+  "app.consultant.requirement.gaps.label": "Gaps Identified",
+  // Requirement: add gap button (Consultancy)
+  "app.consultant.requirement.gaps.add": "Add gap",
+  // Requirement: add another gap button (Consultancy)
+  "app.consultant.requirement.gaps.addAnother": "Add another gap",
+  // Requirement: planned activities (section label) (Consultancy)
+  "app.consultant.requirement.planned.label": "Planned Activity(ies)",
+  // Requirement: add activity button (Consultancy)
+  "app.consultant.requirement.planned.add": "Add activity",
+  // Requirement: add another activity button (Consultancy)
+  "app.consultant.requirement.planned.addAnother": "Add another activity",
+  // Requirement: estimated time (section label) (Consultancy)
+  "app.consultant.requirement.estimated.label": "Estimated Time (in days)",
+  // Requirement: estimated time unit (Consultancy)
+  "app.consultant.requirement.estimated.days": "Days",
+  // Requirement: suggested technology intervention (section label) (Consultancy)
+  "app.consultant.requirement.suggested.label": "Suggested Technology Intervention",
+  // Requirement: add intervention button (Consultancy)
+  "app.consultant.requirement.suggested.add": "Add intervention",
+  // Requirement: add another intervention button (Consultancy)
+  "app.consultant.requirement.suggested.addAnother": "Add another intervention",
+  // Requirement: rationale for technology intervention (section label) (Consultancy)
+  "app.consultant.requirement.rationale.label": "Rationale for Technology Intervention",
+  // Requirement: is proposed activity completed (section label) (Consultancy)
+  "app.consultant.requirement.proposed.label": "Is proposed activity completed?",
+  // Requirement: edit point (spoken label) (Consultancy)
+  "app.consultant.requirement.points.edit": "Edit",
+  // Requirement: list left empty (read only) (Consultancy)
+  "app.consultant.requirement.none": "None",
+  // Requirement: remarks section label (Consultancy)
+  "app.consultant.requirement.remarks.label": "Remarks, if any",
+  // Requirement: remark box placeholder (first) (Consultancy)
+  "app.consultant.requirement.remarks.add": "Add a remark",
+  // Requirement: remark box placeholder (another) (Consultancy)
+  "app.consultant.requirement.remarks.addAnother": "Add another remark",
+  // Requirement: add remark button (Consultancy)
+  "app.consultant.requirement.remarks.addButton": "Add",
+  // Requirement: remarks too long (toast) (Consultancy)
+  "app.consultant.requirement.remarks.tooLong": "Remarks can be up to {{Limit}} characters",
+  // Requirement: data missing or invalid (snackbar) (Consultancy)
+  "app.consultant.requirement.dataError": "Missing/Invalid Data",
+  // Requirement: action added to the action plan (toast, one) (Consultancy)
+  "app.consultant.requirement.actionsAdded.one": "{{Count}} action added to the Handholding Action Plan",
+  // Requirement: actions added to the action plan (toast, several) (Consultancy)
+  "app.consultant.requirement.actionsAdded.other": "{{Count}} actions added to the Handholding Action Plan",
+  // Requirement: previous button (Consultancy)
+  "app.consultant.requirement.previous": "Previous",
+  // Requirement: review button (Consultancy)
+  "app.consultant.requirement.review": "Review",
+  // Requirement: save and next button (Consultancy)
+  "app.consultant.requirement.saveNext": "Save &amp; Next",
+  // Requirement: earlier sections label (progress review) (Consultancy)
+  "app.consultant.review.earlierSections": "Earlier sections",
+  // Requirement: earlier section view button (progress review) (Consultancy)
+  "app.consultant.review.view": "View",
+  // Checkpoints: section label (Consultancy)
+  "app.consultant.checkpoint.title": "Checkpoints",
+  // Checkpoints: answer Yes (Consultancy)
+  "app.consultant.checkpoint.answer.yes": "Yes",
+  // Checkpoints: answer Partial (Consultancy)
+  "app.consultant.checkpoint.answer.partial": "Partial",
+  // Checkpoints: answer No (Consultancy)
+  "app.consultant.checkpoint.answer.no": "No",
+  // Checkpoints: not answered chip (Consultancy)
+  "app.consultant.checkpoint.required": "Required",
+  // Checkpoints: evidence line (Consultancy)
+  "app.consultant.checkpoint.evidence": "Evidence: {{Evidences}}",
+  // Checkpoints: evidence needed for Yes (after its name) (Consultancy)
+  "app.consultant.checkpoint.evidenceRequiredForYes": "(required for Yes)",
+  // Checkpoints: baseline answer (Consultancy)
+  "app.consultant.checkpoint.earlier.baseline": "Baseline: {{Answer}}",
+  // Checkpoints: progress review 1 answer (Consultancy)
+  "app.consultant.checkpoint.earlier.review1": "Progress Review 1: {{Answer}}",
+  // Checkpoints: actions needed label (Consultancy)
+  "app.consultant.checkpoint.actionsNeeded": "ACTIONS NEEDED · TICKED ONES JOIN THE ACTION PLAN",
+  // Checkpoints: what is needed label (Consultancy)
+  "app.consultant.checkpoint.whatIsNeeded": "WHAT IS NEEDED",
+  // Checkpoints: checkpoint name in the messages below (Consultancy)
+  "app.consultant.checkpoint.problem.name": "Checkpoint {{Code}}",
+  // Checkpoints: not answered (snackbar) (Consultancy)
+  "app.consultant.checkpoint.problem.choose": "{{Checkpoint}}: please choose Yes, Partial or No.",
+  // Checkpoints: Yes without the mandatory evidence photo (snackbar) (Consultancy)
+  "app.consultant.checkpoint.problem.evidence": "{{Checkpoint}}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.",
+  // Checkpoints: no action ticked (snackbar) (Consultancy)
+  "app.consultant.checkpoint.problem.actions": "{{Checkpoint}}: please tick the actions needed.",
+  // Checkpoints: what is needed left empty (snackbar) (Consultancy)
+  "app.consultant.checkpoint.problem.remarks": "{{Checkpoint}}: please write what is needed.",
+  // Site tour: title (Consultancy)
+  "app.consultant.siteTour.title": "Site Tour",
+  // Site tour: sections covered (Consultancy)
+  "app.consultant.siteTour.covered": "{{Covered}} of {{Count}} sections covered",
+  // Site tour: photos captured (Consultancy)
+  "app.consultant.siteTour.captured": "{{Total}} of {{Max}} photos captured",
+  // Site tour: nothing captured yet (Consultancy)
+  "app.consultant.siteTour.emptyStrip": "Walk the unit in flow order and capture each section. Every photo is geo-tagged on capture.",
+  // Site tour: all sections covered (Consultancy)
+  "app.consultant.siteTour.allCovered": "All {{Count}} sections covered with their minimum photographs.",
+  // Site tour: sections label (Consultancy)
+  "app.consultant.siteTour.sectionsLabel": "Defined sections",
+  // Site tour: section row count (maximum one photo) (Consultancy)
+  "app.consultant.siteTour.row.one": "{{Count}} of {{Max}} photo captured · min {{Min}}",
+  // Site tour: section row count (maximum several photos) (Consultancy)
+  "app.consultant.siteTour.row.other": "{{Count}} of {{Max}} photos captured · min {{Min}}",
+  // Site tour: Other (photos without a section) (Consultancy)
+  "app.consultant.siteTour.other.title": "Other",
+  // Site tour: Other, hint (Consultancy)
+  "app.consultant.siteTour.other.hint": "Photos taken without a section",
+  // Site tour: Other row count (one photo) (Consultancy)
+  "app.consultant.siteTour.other.row.one": "{{Count}} photo to file under a section",
+  // Site tour: Other row count (several photos) (Consultancy)
+  "app.consultant.siteTour.other.row.other": "{{Count}} photos to file under a section",
+  // Site tour: geo-tag note at the foot (Consultancy)
+  "app.consultant.siteTour.footer": "Every photo is geo-tagged and time-stamped automatically.",
+  // Site tour: section full (alert, maximum one photo) (Consultancy)
+  "app.consultant.siteTour.sectionFull.one": "Site Tour: \"{{Section}}\" takes at most {{Max}} photo.",
+  // Site tour: section full (alert, maximum several photos) (Consultancy)
+  "app.consultant.siteTour.sectionFull.other": "Site Tour: \"{{Section}}\" takes at most {{Max}} photos.",
+  // Site tour section: photos captured (maximum one) (Consultancy)
+  "app.consultant.siteTour.section.count.one": "{{Count}} of {{Max}} photograph",
+  // Site tour section: photos captured (maximum several) (Consultancy)
+  "app.consultant.siteTour.section.count.other": "{{Count}} of {{Max}} photographs",
+  // Site tour section: minimum and maximum (minimum one) (Consultancy)
+  "app.consultant.siteTour.section.limits.one": "Minimum {{Min}} photograph, maximum {{Max}} for this section.",
+  // Site tour section: minimum and maximum (minimum several) (Consultancy)
+  "app.consultant.siteTour.section.limits.other": "Minimum {{Min}} photographs, maximum {{Max}} for this section.",
+  // Site tour section: photos uploaded by the team (Consultancy)
+  "app.consultant.siteTour.section.team": "{{Count}} uploaded by the team.",
+  // Site tour section: nothing captured yet (title) (Consultancy)
+  "app.consultant.siteTour.section.emptyTitle": "Nothing captured yet",
+  // Site tour section: nothing captured yet (minimum one) (Consultancy)
+  "app.consultant.siteTour.section.emptyText.one": "Capture at least {{Min}} photograph of this area. Each photo is geo-tagged and time stamped.",
+  // Site tour section: nothing captured yet (minimum several) (Consultancy)
+  "app.consultant.siteTour.section.emptyText.other": "Capture at least {{Min}} photographs of this area. Each photo is geo-tagged and time stamped.",
+  // Site tour section: maximum reached (one) (Consultancy)
+  "app.consultant.siteTour.section.full.one": "Maximum of {{Max}} photograph reached for this section.",
+  // Site tour section: maximum reached (several) (Consultancy)
+  "app.consultant.siteTour.section.full.other": "Maximum of {{Max}} photographs reached for this section.",
+  // Site tour section: minimum met (maximum one) (Consultancy)
+  "app.consultant.siteTour.section.minMet.one": "Minimum met. You may add up to {{Max}} photograph for this section.",
+  // Site tour section: minimum met (maximum several) (Consultancy)
+  "app.consultant.siteTour.section.minMet.other": "Minimum met. You may add up to {{Max}} photographs for this section.",
+  // Site tour section: more needed (one) (Consultancy)
+  "app.consultant.siteTour.section.needMore.one": "{{Count}} more photograph needed for this section.",
+  // Site tour section: more needed (several) (Consultancy)
+  "app.consultant.siteTour.section.needMore.other": "{{Count}} more photographs needed for this section.",
+  // Site tour section: Other, instruction (Consultancy)
+  "app.consultant.siteTour.other.strip": "Tap a photo to file it under a section.",
+  // Site tour section: Other, photo count (one) (Consultancy)
+  "app.consultant.siteTour.other.count.one": "{{Count}} photograph",
+  // Site tour section: Other, photo count (several) (Consultancy)
+  "app.consultant.siteTour.other.count.other": "{{Count}} photographs",
+  // Site tour section: photographs label (Consultancy)
+  "app.consultant.siteTour.section.photographs": "Photographs",
+  // Site tour section: photo number (Consultancy)
+  "app.consultant.siteTour.section.photoNo": "Photo {{No}}",
+  // Site tour section: capture tile (first photo) (Consultancy)
+  "app.consultant.siteTour.section.takePhoto": "Take Photo",
+  // Site tour section: capture tile (more photos) (Consultancy)
+  "app.consultant.siteTour.section.tapToCapture": "Tap to capture",
+  // Site tour section: capture details label (Consultancy)
+  "app.consultant.siteTour.section.captureDetails": "Capture details",
+  // Site tour section: note at the foot (Consultancy)
+  "app.consultant.siteTour.section.footer": "Section {{No}} of {{Count}} · every photo is geo-tagged and time-stamped.",
+  // Site tour photo: title (new) (Consultancy)
+  "app.consultant.sitePhoto.titleAdd": "Add tour photo",
+  // Site tour photo: title (edit) (Consultancy)
+  "app.consultant.sitePhoto.titleEdit": "Edit tour photo",
+  // Site tour photo: section label (Consultancy)
+  "app.consultant.sitePhoto.section": "Section",
+  // Site tour photo: section list title (Consultancy)
+  "app.consultant.sitePhoto.sectionPicker": "Section",
+  // Site tour photo: no section chosen (Consultancy)
+  "app.consultant.sitePhoto.selectSection": "Select section",
+  // Site tour photo: no section chosen (line below) (Consultancy)
+  "app.consultant.sitePhoto.selectSectionHint": "Select the section of this photo",
+  // Site tour photo: section counts (Consultancy)
+  "app.consultant.sitePhoto.sectionCounts": "{{Count}} captured · min {{Min}}, max {{Max}}",
+  // Site tour photo: geo-tag chip (Consultancy)
+  "app.consultant.sitePhoto.geoTag": "Geo-tag on",
+  // Site tour photo: photo counter (Consultancy)
+  "app.consultant.sitePhoto.counter": "Photo {{No}} / {{Max}}",
+  // Site tour photo: remark label (Consultancy)
+  "app.consultant.sitePhoto.remark": "Remark",
+  // Site tour photo: remark placeholder (Consultancy)
+  "app.consultant.sitePhoto.remarkPlaceholder": "Add a remark for this photo",
+  // Site tour photo: remark required mark (Consultancy)
+  "app.consultant.sitePhoto.required": "Required",
+  // Site tour photo: geo-coordinates note (Consultancy)
+  "app.consultant.sitePhoto.autoTagHint": "Geo-coordinates and timestamp are added automatically.",
+  // Site tour photo: save button (new) (Consultancy)
+  "app.consultant.sitePhoto.save": "Save photo",
+  // Site tour photo: save button (edit) (Consultancy)
+  "app.consultant.sitePhoto.update": "Update photo",
+  // Site tour photo: no photo (alert) (Consultancy)
+  "app.consultant.sitePhoto.photoRequired": "Please capture Evidence photo",
+  // Site tour photo: no remark (alert) (Consultancy)
+  "app.consultant.sitePhoto.remarkRequired": "Please enter comment",
+  // Site tour photo: no section (alert) (Consultancy)
+  "app.consultant.sitePhoto.sectionRequired": "Please select the section of this photo",
+  // Site tour photo: could not be saved (toast) (Consultancy)
+  "app.consultant.sitePhoto.saveFailed": "Failed to add Evidence",
+  // Site tour photo: saved (toast) (Consultancy)
+  "app.consultant.sitePhoto.added": "Photo added successfully",
+  // Sync data: title (Consultancy)
+  "app.consultant.sync.title": "Sync Data",
+  // Sync data: opening meeting row (Consultancy)
+  "app.consultant.sync.row.openMeeting": "Opening Meeting",
+  // Sync data: selfie row (Consultancy)
+  "app.consultant.sync.row.selfie": "Selfie on Site",
+  // Sync data: site tour row (Consultancy)
+  "app.consultant.sync.row.siteTour": "Site Tour photographs",
+  // Sync data: owner video byte row (Consultancy)
+  "app.consultant.sync.row.ownerVideo": "Owner Video Byte",
+  // Sync data: closing meeting row (Consultancy)
+  "app.consultant.sync.row.closeMeeting": "Closing Meeting",
+  // Sync data: final comments row (co-consultant) (Consultancy)
+  "app.consultant.sync.row.finalComments": "Final Comments",
+  // Sync data: owner video details (Consultancy)
+  "app.consultant.sync.detail.video": "1 video · {{Seconds}} sec · {{Size}}",
+  // Sync data: item already on the server (Consultancy)
+  "app.consultant.sync.detail.onServer": "On the server",
+  // Sync data: photo count (one) (Consultancy)
+  "app.consultant.sync.detail.photos.one": "{{Count}} photo",
+  // Sync data: photo count (several) (Consultancy)
+  "app.consultant.sync.detail.photos.other": "{{Count}} photos",
+  // Sync data: one record (Consultancy)
+  "app.consultant.sync.detail.record": "1 record",
+  // Sync data: completed parameter, one question (Consultancy)
+  "app.consultant.sync.param.questions.one": "{{Count}} question · Completed",
+  // Sync data: completed parameter, several questions (Consultancy)
+  "app.consultant.sync.param.questions.other": "{{Count}} questions · Completed",
+  // Sync data: completed parameter without questions (Consultancy)
+  "app.consultant.sync.param.noQuestions": "0 questions",
+  // Sync data: item count (one) (Consultancy)
+  "app.consultant.sync.items.one": "{{Count}} item",
+  // Sync data: item count (several) (Consultancy)
+  "app.consultant.sync.items.other": "{{Count}} items",
+  // Sync data: banner, waiting to upload (Consultancy)
+  "app.consultant.sync.waiting": "{{Amount}} waiting to upload",
+  // Sync data: banner, all synced (Consultancy)
+  "app.consultant.sync.allSynced": "All data synced",
+  // Sync data: last synced (Consultancy)
+  "app.consultant.sync.lastSynced": "Last synced {{When}}",
+  // Sync data: never synced from this phone (Consultancy)
+  "app.consultant.sync.neverSynced": "Not synced from this phone yet",
+  // Sync data: sync queue label (Consultancy)
+  "app.consultant.sync.queue": "Sync queue",
+  // Sync data: synced items label (Consultancy)
+  "app.consultant.sync.syncedItems": "Synced items",
+  // Sync data: queued chip (Consultancy)
+  "app.consultant.sync.queued": "Queued",
+  // Sync data: synced chip (Consultancy)
+  "app.consultant.sync.synced": "Synced",
+  // Sync data: total to upload (Consultancy)
+  "app.consultant.sync.totalToUpload": "Total to upload",
+  // Sync data: total uploaded (Consultancy)
+  "app.consultant.sync.totalUploaded": "Total uploaded",
+  // Sync data: Wi-Fi recommended note (Consultancy)
+  "app.consultant.sync.wifiRecommended": "Wi-Fi recommended for photo and video uploads",
+  // Sync data: offline note (Consultancy)
+  "app.consultant.sync.offlineNote": "Data capture works fully offline. Only this screen needs internet — submit the milestone after a complete sync.",
+  // Sync data: do not change the phone warning (Consultancy)
+  "app.consultant.sync.phoneWarning": "Do not change the phone mid-milestone — unsynced data may be lost.",
+  // Sync data: sync now button (Consultancy)
+  "app.consultant.sync.syncNow": "Sync Now",
+  // Sync data: sync button when all synced (Consultancy)
+  "app.consultant.sync.upToDate": "Everything is up to date",
+  // Sync data: nothing to sync (banner) (Consultancy)
+  "app.consultant.sync.noData.banner": "No data available to sync at this time.",
+  // Sync data: nothing to sync (headline) (Consultancy)
+  "app.consultant.sync.noData.title": "Nothing to sync",
+  // Sync data: nothing to sync (Consultancy)
+  "app.consultant.sync.noData.text": "All captured data is already up to date. There are no pending items to send to the server right now.",
+  // Sync data: nothing to sync, last synced label (Consultancy)
+  "app.consultant.sync.noData.lastSynced": "Last synced successfully",
+  // Sync data: nothing to sync, check again button (Consultancy)
+  "app.consultant.sync.noData.checkAgain": "Check again",
+  // Sync data: sending (loading) (Consultancy)
+  "app.consultant.sync.pleaseWait": "Please Wait...",
+  // Sync data: uploading the video (loading) (Consultancy)
+  "app.consultant.sync.uploadingVideo": "Uploading the video. This might take a while, Please Wait...",
+  // Sync data: sending the closing meeting (loading) (Consultancy)
+  "app.consultant.sync.closingWait": "This might take a while, Please Wait...",
+  // Sync data: large upload confirmation (Consultancy)
+  "app.consultant.sync.wifiNote": "This might take a while, please make sure you have a strong network connection (Wi-Fi recommended)",
+  // Sync data: large upload confirmation, sync button (Consultancy)
+  "app.consultant.sync.wifiSync": "Sync",
+  // Sync data: large upload confirmation, dismiss button (Consultancy)
+  "app.consultant.sync.wifiDismiss": "Dismiss",
+  // Sync data: item sent (toast) (Consultancy)
+  "app.consultant.sync.submitted": "Submitted successfully",
+  // Sync data: everything sent (toast) (Consultancy)
+  "app.consultant.sync.allSyncedToast": "All data synced",
+  // Sync data: could not be sent (toast) (Consultancy)
+  "app.consultant.sync.failed": "Failed to submit data, Please try again",
+  // Sync data: no network (toast) (Consultancy)
+  "app.consultant.sync.offline": "Network is not available",
+  // Sync data: selfie before the opening meeting (toast) (Consultancy)
+  "app.consultant.sync.selfieNeedsMeeting": "Please sync Opening Meeting data to sync Selfie",
+  // Sync data: site tour before the opening meeting (toast) (Consultancy)
+  "app.consultant.sync.siteTourNeedsMeeting": "Please sync Opening Meeting data to sync Site Tour photos",
+  // Sync data: owner video before the opening meeting (toast) (Consultancy)
+  "app.consultant.sync.videoNeedsMeeting": "Please sync Opening Meeting data to sync the Owner Video Byte",
+  // Sync data: closing meeting before all sections (alert) (Consultancy)
+  "app.consultant.sync.closeNeedsSections": "Please submit all the sections in order to close the meeting",
+  // Sync data: parameter before the items above (toast) (Consultancy)
+  "app.consultant.sync.itemsAboveFirst": "Please sync the items above first",
+  // Sync data: parameter with missing data (alert) (Consultancy)
+  "app.consultant.sync.paramMissingData": "There is seems to be missing data in the {{Parameter}} parameter. Please recheck and submit.",
+  // Sync data: parameter, no network (toast) (Consultancy)
+  "app.consultant.sync.paramOffline": "Network not available",
+  // Sync data: parameter sent (alert) (Consultancy)
+  "app.consultant.sync.paramSubmitted": "Parameter submitted successfully",
+  // Basic information: title (Consultancy)
+  "app.consultant.basicInfo.title": "Basic Information",
+  // Basic information: sections captured (Consultancy)
+  "app.consultant.basicInfo.summary": "{{Completed}} of {{Count}} sections captured",
+  // Basic information: requirements in all (one) (Consultancy)
+  "app.consultant.basicInfo.summaryLine.one": "{{Count}} requirement in all — every section is mandatory.",
+  // Basic information: requirements in all (several) (Consultancy)
+  "app.consultant.basicInfo.summaryLine.other": "{{Count}} requirements in all — every section is mandatory.",
+  // Basic information: all sections captured (Consultancy)
+  "app.consultant.basicInfo.allCaptured": "All {{Count}} sections captured with their requirements.",
+  // Basic information: sections label (Consultancy)
+  "app.consultant.basicInfo.sections": "Sections",
+  // Basic information: section requirement count (one) (Consultancy)
+  "app.consultant.basicInfo.requirementCount.one": "{{Count}} requirement",
+  // Basic information: section requirement count (several) (Consultancy)
+  "app.consultant.basicInfo.requirementCount.other": "{{Count}} requirements",
+  // Basic information: section status chip (not completed) (Consultancy)
+  "app.consultant.basicInfo.status.notCompleted": "Not completed",
+  // Basic information: section status chip (completed) (Consultancy)
+  "app.consultant.basicInfo.status.completed": "Completed",
+  // Basic information: section status chip (submitted) (Consultancy)
+  "app.consultant.basicInfo.status.submitted": "Submitted",
+  // Basic information: data missing or invalid (toast) (Consultancy)
+  "app.consultant.basicInfo.dataError": "Missing/Invalid Data",
+  // Basic information: submitted (toast) (Consultancy)
+  "app.consultant.basicInfo.submitted": "Data submitted successfully",
+  // Basic information: no network, saved on the phone (alert title) (Consultancy)
+  "app.consultant.basicInfo.savedLocally.title": "Alert",
+  // Basic information: no network, saved on the phone (alert) (Consultancy)
+  "app.consultant.basicInfo.savedLocally.text": "Network not available, your data will be saved locally.",
+  // Basic information section: requirements captured (one requirement) (Consultancy)
+  "app.consultant.basicInfo.section.progress.one": "{{Filled}} of {{Count}} requirement captured",
+  // Basic information section: requirements captured (several requirements) (Consultancy)
+  "app.consultant.basicInfo.section.progress.other": "{{Filled}} of {{Count}} requirements captured",
+  // Basic information section: nothing captured yet (title) (Consultancy)
+  "app.consultant.basicInfo.section.emptyTitle": "Nothing captured yet",
+  // Basic information section: nothing captured yet (Consultancy)
+  "app.consultant.basicInfo.section.emptyText": "Capture every requirement listed below. Values are validated before this section is completed.",
+  // Basic information section: all requirements captured (Consultancy)
+  "app.consultant.basicInfo.section.allCaptured": "All requirements captured for this section.",
+  // Basic information section: requirements label (Consultancy)
+  "app.consultant.basicInfo.section.requirements": "Requirements",
+  // Basic information section: proceed button (Consultancy)
+  "app.consultant.basicInfo.section.proceed": "Proceed",
+  // Owner Video Byte: title (Consultancy)
+  "app.consultant.ownerVideo.title": "Owner Video Byte",
+  // Owner Video Byte: subtitle (unit, milestone) (Consultancy)
+  "app.consultant.ownerVideo.subtitle": "{{Unit}} · Milestone 3",
+  // Owner Video Byte: info button (spoken label) (Consultancy)
+  "app.consultant.ownerVideo.infoButton": "About the owner video",
+  // Owner Video Byte: upload note (info alert and note at the foot) (Consultancy)
+  "app.consultant.ownerVideo.note": "The video is attached to Milestone 3 and uploaded during Sync Data. Wi-Fi is recommended.",
+  // Owner Video Byte: Mandatory chip (Consultancy)
+  "app.consultant.ownerVideo.chip.mandatory": "Mandatory",
+  // Owner Video Byte: Lead only chip (Consultancy)
+  "app.consultant.ownerVideo.chip.leadOnly": "Lead only",
+  // Owner Video Byte: End of handholding chip (Consultancy)
+  "app.consultant.ownerVideo.chip.endOfHandholding": "End of handholding",
+  // Owner Video Byte: no video yet (title) (Consultancy)
+  "app.consultant.ownerVideo.empty.title": "Record the unit owner",
+  // Owner Video Byte: no video yet (maximum duration) (Consultancy)
+  "app.consultant.ownerVideo.empty.hint": "Maximum duration 1 minute",
+  // Owner Video Byte: record button (spoken label) (Consultancy)
+  "app.consultant.ownerVideo.empty.recordButton": "Start recording",
+  // Owner Video Byte: play button (spoken label) (Consultancy)
+  "app.consultant.ownerVideo.playButton": "Play the owner video",
+  // Owner Video Byte: recorded on (date) (Consultancy)
+  "app.consultant.ownerVideo.recordedOn": "Recorded {{Date}}",
+  // Owner Video Byte: points section label (Consultancy)
+  "app.consultant.ownerVideo.coverHeading": "The owner should cover",
+  // Owner Video Byte: point 1 (Consultancy)
+  "app.consultant.ownerVideo.point.unitAndOwner": "Name of the unit and of the owner",
+  // Owner Video Byte: point 2 (Consultancy)
+  "app.consultant.ownerVideo.point.experience": "Experience of the ZED handholding support",
+  // Owner Video Byte: point 3 (Consultancy)
+  "app.consultant.ownerVideo.point.improvements": "Key improvements made across the 3 milestones",
+  // Owner Video Byte: point 4 (Consultancy)
+  "app.consultant.ownerVideo.point.benefits": "Benefits realised — quality, cost, energy, safety",
+  // Owner Video Byte: photograph section label (Consultancy)
+  "app.consultant.ownerVideo.photo.heading": "Owner photograph",
+  // Owner Video Byte: photograph title (Consultancy)
+  "app.consultant.ownerVideo.photo.title": "One photograph of the owner",
+  // Owner Video Byte: photograph hint (Consultancy)
+  "app.consultant.ownerVideo.photo.hint": "Geo-tagged and time stamped",
+  // Owner Video Byte: photograph caption (taken) (Consultancy)
+  "app.consultant.ownerVideo.photo.captionTaken": "Owner",
+  // Owner Video Byte: photograph caption (not taken) (Consultancy)
+  "app.consultant.ownerVideo.photo.captionEmpty": "Tap to capture",
+  // Owner Video Byte: photograph Captured chip (Consultancy)
+  "app.consultant.ownerVideo.photo.captured": "Captured",
+  // Owner Video Byte: photograph Mandatory chip (Consultancy)
+  "app.consultant.ownerVideo.photo.mandatory": "Mandatory",
+  // Owner Video Byte: capture photograph (spoken label) (Consultancy)
+  "app.consultant.ownerVideo.photo.captureButton": "Capture the owner's photograph",
+  // Owner Video Byte: remove photograph (spoken label) (Consultancy)
+  "app.consultant.ownerVideo.photo.removeButton": "Remove the photograph",
+  // Owner Video Byte: details section label (Consultancy)
+  "app.consultant.ownerVideo.details.heading": "Details",
+  // Owner Video Byte: name label (Consultancy)
+  "app.consultant.ownerVideo.details.name": "Name",
+  // Owner Video Byte: name placeholder (Consultancy)
+  "app.consultant.ownerVideo.details.namePlaceholder": "Enter name",
+  // Owner Video Byte: designation label (Consultancy)
+  "app.consultant.ownerVideo.details.designation": "Designation",
+  // Owner Video Byte: designation placeholder (Consultancy)
+  "app.consultant.ownerVideo.details.designationPlaceholder": "Enter designation",
+  // Owner Video Byte: Retake button (Consultancy)
+  "app.consultant.ownerVideo.retake": "Retake",
+  // Owner Video Byte: attach button (Consultancy)
+  "app.consultant.ownerVideo.attach": "Attach to Milestone 3",
+  // Owner Video Byte: gallery button (Consultancy)
+  "app.consultant.ownerVideo.gallery": "Choose from gallery",
+  // Owner Video Byte: Start Recording button (Consultancy)
+  "app.consultant.ownerVideo.startRecording": "Start Recording",
+  // Owner Video Byte: tick the points first (alert) (Consultancy)
+  "app.consultant.ownerVideo.tickPointsFirst": "Please go through the points the owner should cover with the owner, and tick each, before recording.",
+  // Owner Video Byte: camera permission needed (alert) (Consultancy)
+  "app.consultant.ownerVideo.cameraPermission": "Camera permission is needed to record the owner.",
+  // Owner Video Byte: could not record (toast) (Consultancy)
+  "app.consultant.ownerVideo.recordFailed": "Unable to record the video",
+  // Owner Video Byte: could not open the gallery video (toast) (Consultancy)
+  "app.consultant.ownerVideo.openFailed": "Unable to open the video",
+  // Owner Video Byte: not an MP4 video (alert) (Consultancy)
+  "app.consultant.ownerVideo.notMp4": "Please choose an MP4 video.",
+  // Owner Video Byte: video longer than a minute (alert) (Consultancy)
+  "app.consultant.ownerVideo.tooLong": "The video can be at most 1 minute long. Please record or choose a shorter one.",
+  // Owner Video Byte: video too large (alert) (Consultancy)
+  "app.consultant.ownerVideo.tooLarge": "The video is too large to upload. Please record a shorter one.",
+  // Owner Video Byte: attach: video missing (alert) (Consultancy)
+  "app.consultant.ownerVideo.missing.video": "Please record the owner video.",
+  // Owner Video Byte: attach: points not ticked (alert) (Consultancy)
+  "app.consultant.ownerVideo.missing.points": "Please tick each point the owner covered.",
+  // Owner Video Byte: attach: photograph missing (alert) (Consultancy)
+  "app.consultant.ownerVideo.missing.photo": "Please capture the photograph of the owner.",
+  // Owner Video Byte: attach: name missing (alert) (Consultancy)
+  "app.consultant.ownerVideo.missing.name": "Please enter the owner's name.",
+  // Owner Video Byte: attach: designation missing (alert) (Consultancy)
+  "app.consultant.ownerVideo.missing.designation": "Please enter the owner's designation.",
+  // Owner Video Byte: attached (toast) (Consultancy)
+  "app.consultant.ownerVideo.attached": "Owner Video Byte attached to Milestone 3. Sync Data uploads it.",
+  // Technology Upgradation: title (Consultancy)
+  "app.consultant.tu.title": "Technology Upgradation",
+  // Technology Upgradation: could not get the data (snackbar) (Consultancy)
+  "app.consultant.tu.loadFailed": "Error occurred while getting data",
+  // Technology Upgradation: leave confirmation title (Consultancy)
+  "app.consultant.tu.leave.title": "Alert",
+  // Technology Upgradation: leave confirmation (Consultancy)
+  "app.consultant.tu.leave.text": "Any changes you made will not be saved, would you like to proceed?",
+  // Technology Upgradation: open meeting not synced (alert title) (Consultancy)
+  "app.consultant.tu.pendingMeeting.title": "Alert",
+  // Technology Upgradation: open meeting not synced (alert) (Consultancy)
+  "app.consultant.tu.pendingMeeting.text": "There is pending open meeting data to be submitted, please sync that first.",
+  // Technology Upgradation: submitted (alert title) (Consultancy)
+  "app.consultant.tu.submitted.title": "Alert",
+  // Technology Upgradation: submitted (alert) (Consultancy)
+  "app.consultant.tu.submitted.text": "Data submitted successfully",
+  // Technology Upgradation: technologies section label (Consultancy)
+  "app.consultant.tu.list.technologies": "Technologies",
+  // Technology Upgradation: technologies completed (count) (Consultancy)
+  "app.consultant.tu.list.completedCount": "{{Done}} of {{Total}} completed",
+  // Technology Upgradation: technology Completed badge (Consultancy)
+  "app.consultant.tu.list.completed": "Completed",
+  // Technology Upgradation: technology Not Completed badge (Consultancy)
+  "app.consultant.tu.list.notCompleted": "Not Completed",
+  // Technology Upgradation: certificate section label (Consultancy)
+  "app.consultant.tu.list.certificate": "Certificate",
+  // Technology Upgradation: financial details section label (Consultancy)
+  "app.consultant.tu.list.financialDetails": "Financial Details",
+  // Technology Upgradation: Final Submission button (Consultancy)
+  "app.consultant.tu.list.finalSubmission": "Final Submission",
+  // Technology Upgradation: final submission not yet open (hint) (Consultancy)
+  "app.consultant.tu.list.finalSubmissionHint": "Complete every technology and validate the documents first.",
+  // Technology Upgradation: summary section label (Consultancy)
+  "app.consultant.tu.summary.heading": "Summary",
+  // Technology Upgradation: summary: technology column (Consultancy)
+  "app.consultant.tu.summary.technologyHead": "Name of Technology",
+  // Technology Upgradation: summary: amount column (Consultancy)
+  "app.consultant.tu.summary.amountHead": "Amount (Rs.)",
+  // Technology Upgradation: summary: total amount (Consultancy)
+  "app.consultant.tu.summary.total": "Total Amount",
+  // Technology Upgradation: summary: eligible amount (Consultancy)
+  "app.consultant.tu.summary.eligible": "Technology Support Eligible Amount",
+  // Technology Upgradation: technology details: title (Consultancy)
+  "app.consultant.tu.details.title": "Technology Details",
+  // Technology Upgradation: technology details: card label (Consultancy)
+  "app.consultant.tu.details.cardLabel": "Technology Details",
+  // Technology Upgradation: technology details: manufacturer (Consultancy)
+  "app.consultant.tu.details.manufacturer": "Name of Manufacturer",
+  // Technology Upgradation: technology details: make or model (Consultancy)
+  "app.consultant.tu.details.model": "Make/Model Name",
+  // Technology Upgradation: technology details: date of purchase (Consultancy)
+  "app.consultant.tu.details.purchaseDate": "Date of Purchase",
+  // Technology Upgradation: technology details: agency or supplier (Consultancy)
+  "app.consultant.tu.details.supplier": "Name of Agency/Supplier",
+  // Technology Upgradation: technology details: invoice number (Consultancy)
+  "app.consultant.tu.details.invoiceNo": "Invoice/Bill No.",
+  // Technology Upgradation: technology details: invoice date (Consultancy)
+  "app.consultant.tu.details.invoiceDate": "Invoice/Bill Date",
+  // Technology Upgradation: technology details: amount paid (Consultancy)
+  "app.consultant.tu.details.amountPaid": "Amount Paid before GST (Rs.)",
+  // Technology Upgradation: technology details: mode of payment (Consultancy)
+  "app.consultant.tu.details.paymentMode": "Mode of Payment",
+  // Technology Upgradation: technology details: edit amount (spoken label) (Consultancy)
+  "app.consultant.tu.details.editButton": "Edit",
+  // Technology Upgradation: technology details: documents section label (Consultancy)
+  "app.consultant.tu.details.documents": "Documents",
+  // Technology Upgradation: technology details: Proceed button (Consultancy)
+  "app.consultant.tu.details.proceed": "Proceed",
+  // Technology Upgradation: technology details: validate first (hint) (Consultancy)
+  "app.consultant.tu.details.proceedHint": "Validate both documents to proceed.",
+  // Technology Upgradation: technology details: documents not validated (snackbar) (Consultancy)
+  "app.consultant.tu.details.documentsNotValidated": "Please validate all the documents",
+  // Technology Upgradation: amount dialog title (Consultancy)
+  "app.consultant.tu.amount.title": "Enter Value",
+  // Technology Upgradation: document: captured at (date) (Consultancy)
+  "app.consultant.tu.document.capturedAt": "captured at {{Date}}",
+  // Technology Upgradation: document: Validated badge (Consultancy)
+  "app.consultant.tu.document.validated": "Validated",
+  // Technology Upgradation: document: View button (Consultancy)
+  "app.consultant.tu.document.view": "View",
+  // Technology Upgradation: document: Validate button (Consultancy)
+  "app.consultant.tu.document.validate": "Validate",
+  // Technology Upgradation: document: Edit button (validated) (Consultancy)
+  "app.consultant.tu.document.edit": "Edit",
+  // Technology Upgradation: verify evidence dialog: title (Consultancy)
+  "app.consultant.tu.verify.title": "Verify Evidence",
+  // Technology Upgradation: verify evidence dialog: verified label (Consultancy)
+  "app.consultant.tu.verify.verified": "VERIFIED",
+  // Technology Upgradation: verify evidence dialog: photos label (Consultancy)
+  "app.consultant.tu.verify.captureEvidences": "Capture Evidences",
+  // Technology Upgradation: verify evidence dialog: remarks label (Consultancy)
+  "app.consultant.tu.verify.remarks": "Remarks",
+  // Technology Upgradation: verify evidence dialog: details missing (snackbar) (Consultancy)
+  "app.consultant.tu.verify.enterDetails": "Please enter required details",
+  // Technology Upgradation: final submit dialog: title (Consultancy)
+  "app.consultant.tu.finalSubmit.title": "Confirm Final Submit",
+  // Technology Upgradation: final submit dialog: decision label (Consultancy)
+  "app.consultant.tu.finalSubmit.select": "PLEASE SELECT",
+  // Technology Upgradation: final submit dialog: Accept option (Consultancy)
+  "app.consultant.tu.finalSubmit.accept": "Accept",
+  // Technology Upgradation: final submit dialog: Reject option (Consultancy)
+  "app.consultant.tu.finalSubmit.reject": "Reject",
+  // Technology Upgradation: final submit dialog: comments label (Consultancy)
+  "app.consultant.tu.finalSubmit.comments": "Comments",
+  // Technology Upgradation: final submit dialog: comments required (error) (Consultancy)
+  "app.consultant.tu.finalSubmit.required": "Required",
+  // Technology Upgradation: final submit dialog: confirm not ticked (snackbar) (Consultancy)
+  "app.consultant.tu.finalSubmit.pleaseConfirm": "Please confirm",
+  // Clear data: overline (Consultancy)
+  "app.consultant.clearData.overline": "CLEAR DATA",
+  // Clear data: what it does (Consultancy)
+  "app.consultant.clearData.subtitle": "Select the captured data to remove from this device. Synced data stays on the server.",
+  // Clear data: reading the phone's data (Consultancy)
+  "app.consultant.clearData.reading": "Reading the data kept on the phone…",
+  // Clear data: nothing kept (empty state) (Consultancy)
+  "app.consultant.clearData.nothingKept": "Nothing of this case is kept on the phone.",
+  // Clear data: sections selected (count) (Consultancy)
+  "app.consultant.clearData.selectedCount": "{{Selected}} of {{Total}} selected",
+  // Clear data: Select all link (Consultancy)
+  "app.consultant.clearData.selectAll": "Select all",
+  // Clear data: Clear selection link (Consultancy)
+  "app.consultant.clearData.clearSelection": "Clear selection",
+  // Clear data: Unsynced badge (Consultancy)
+  "app.consultant.clearData.unsyncedBadge": "Unsynced",
+  // Clear data: section row: unsynced (spoken, after the section) (Consultancy)
+  "app.consultant.clearData.row.unsyncedSpoken": "unsynced",
+  // Clear data: unsynced data warning (Consultancy)
+  "app.consultant.clearData.unsyncedWarning": "Unsynced data cannot be recovered. Sync before clearing.",
+  // Clear data: Clear selected button (Consultancy)
+  "app.consultant.clearData.clearSelected": "Clear selected",
+  // Clear data: remove everything link (Consultancy)
+  "app.consultant.clearData.everythingLink": "Remove everything for this case",
+  // Clear data: confirmation title (one section) (Consultancy)
+  "app.consultant.clearData.confirm.title.one": "Clear 1 section?",
+  // Clear data: confirmation title (several sections) (Consultancy)
+  "app.consultant.clearData.confirm.title.other": "Clear {{Count}} sections?",
+  // Clear data: confirmation: what stays (Consultancy)
+  "app.consultant.clearData.confirm.text": "They are removed from this phone only. What the server has stays and comes back when you open the case online; the other sections stay as they are.",
+  // Clear data: confirmation: one section not synced (before the warning) (Consultancy)
+  "app.consultant.clearData.confirm.unsynced.one": "One of these sections holds work not yet synced.",
+  // Clear data: confirmation: several sections not synced (before the warning) (Consultancy)
+  "app.consultant.clearData.confirm.unsynced.other": "{{Count}} of these sections hold work not yet synced.",
+  // Clear data: confirmation: I understand (tick) (Consultancy)
+  "app.consultant.clearData.confirm.understandLoss": "I understand the unsynced work in these sections will be lost.",
+  // Clear data: confirmation: Clear button (Consultancy)
+  "app.consultant.clearData.confirm.clear": "Clear",
+  // Clear data: remove everything: title (Consultancy)
+  "app.consultant.clearData.everything.title": "Remove everything for this case?",
+  // Clear data: remove everything: what goes (Consultancy)
+  "app.consultant.clearData.everything.text": "Every section of this case is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The case is downloaded again when you open it online.",
+  // Clear data: remove everything: not synced (before the warning) (Consultancy)
+  "app.consultant.clearData.everything.notSynced": "Some of it is not synced.",
+  // Clear data: remove everything: type the word to confirm (Consultancy)
+  "app.consultant.clearData.everything.typeToConfirm": "Type {{Word}} to confirm",
+  // Clear data: remove everything: Remove everything button (Consultancy)
+  "app.consultant.clearData.everything.remove": "Remove everything",
+  // Clear data: one section removed (toast) (Consultancy)
+  "app.consultant.clearData.sectionsCleared.one": "1 section removed from the phone",
+  // Clear data: sections removed (toast) (Consultancy)
+  "app.consultant.clearData.sectionsCleared.other": "{{Count}} sections removed from the phone",
+  // Clear data: case data removed (toast) (Consultancy)
+  "app.consultant.clearData.everythingCleared": "Case data removed from the phone",
+  // Clear data: could not clear (toast) (Consultancy)
+  "app.consultant.clearData.failed": "Could not clear the data, please try again",
+  // Bottom tabs: Home (Consultancy)
+  "app.consultant.tabs.home": "Home",
+  // Bottom tabs: Cases (Consultancy)
+  "app.consultant.tabs.cases": "Cases",
+  // Bottom tabs: Reports (Consultancy)
+  "app.consultant.tabs.reports": "Reports",
+  // Bottom tabs: Profile (Consultancy)
+  "app.consultant.tabs.profile": "Profile",
+  // Header: notifications bell (spoken label) (Consultancy)
+  "app.consultant.ui.header.notifications": "Notifications",
+  // Level badge: Bronze (Consultancy)
+  "app.consultant.ui.level.bronze": "ZED Bronze",
+  // Level badge: Silver (Consultancy)
+  "app.consultant.ui.level.silver": "ZED Silver",
+  // Level badge: Gold (Consultancy)
+  "app.consultant.ui.level.gold": "ZED Gold",
+  // Level badge: ZED-X (Consultancy)
+  "app.consultant.ui.level.zedx": "ZED-X",
+  // Conformance choice: Partial option (Consultancy)
+  "app.consultant.ui.conformance.partial": "Partial",
+  // Field labels: mandatory mark (after the label) (Consultancy)
+  "app.consultant.ui.mandatoryLabel": "(Mandatory)",
+  // Field labels: optional mark (after the label) (Consultancy)
+  "app.consultant.ui.optionalLabel": "(Optional)",
+  // Toolbar: default title (Consultancy)
+  "app.consultant.ui.frame.title": "ZED Consultancy",
+  // Photo box: empty (tap here) (Consultancy)
+  "app.consultant.ui.photoTile.tapHere": "Tap Here",
+  // Page footer: BACK button (Consultancy)
+  "app.consultant.ui.footer.back": "BACK",
+  // Page footer: Proceed button (Consultancy)
+  "app.consultant.ui.footer.proceed": "Proceed",
+  // Document row: View button (Consultancy)
+  "app.consultant.ui.review.view": "View",
+  // Dropdown: placeholder (Consultancy)
+  "app.consultant.input.dropdown.placeholder": "Select one",
+  // Dropdown: list title (Consultancy)
+  "app.consultant.input.dropdown.title": "Select",
+  // Comment dialog: comment label (Consultancy)
+  "app.consultant.input.comment.label": "Enter Here",
+  // Comment dialog: Add button (Consultancy)
+  "app.consultant.input.comment.add": "Add",
+  // Comment dialog: comment required (error) (Consultancy)
+  "app.consultant.input.required": "Required",
+  // Points list: Add Comment button (Consultancy)
+  "app.consultant.input.points.addComment": "Add Comment",
+  // Photos: missing photos removed (snackbar) (Consultancy)
+  "app.consultant.input.photosRemoved": "Missing/corrupt images were removed, please capture again",
+  // Requirement video: play button (spoken label) (Consultancy)
+  "app.consultant.video.watchButton": "Watch video",
+  // Requirement video: could not open (toast) (Consultancy)
+  "app.consultant.video.openFailed": "The video could not be opened.",
+  // Background sync: send failed without a server message (Consultancy)
+  "app.consultant.messages.failedToSubmit": "Failed to submit data, Please try again",
+  // Case status: Scheduled (Consultancy)
+  "app.consultant.portfolio.stage.scheduled": "Scheduled",
+  // Case status: In Progress (Consultancy)
+  "app.consultant.portfolio.stage.inProgress": "In Progress",
+  // Case status: Submitted (Consultancy)
+  "app.consultant.portfolio.stage.submitted": "Submitted",
+  // Case status: Sent Back (Consultancy)
+  "app.consultant.portfolio.stage.sentBack": "Sent Back",
+  // Case status: Under Review (Consultancy)
+  "app.consultant.portfolio.stage.underReview": "Under Review",
+  // Case status: Completed (Consultancy)
+  "app.consultant.portfolio.stage.completed": "Completed",
+  // Case status: Rejected (Consultancy)
+  "app.consultant.portfolio.stage.rejected": "Rejected",
+  // Case status: Closed (Consultancy)
+  "app.consultant.portfolio.stage.closed": "Closed",
+  // Role: lead consultant (Consultancy)
+  "app.consultant.portfolio.role.lead": "Lead Consultant",
+  // Role: co-consultant (Consultancy)
+  "app.consultant.portfolio.role.co": "Co-consultant",
+  // Milestone label: milestone 1 to 3 (Consultancy)
+  "app.consultant.portfolio.milestone.numbered": "Milestone {{No}}",
+  // Milestone label: fourth milestone (Consultancy)
+  "app.consultant.portfolio.milestone.technologyUpgradation": "Technology Upgradation",
+  // Milestone: section title: Parameter Allocation (Consultancy)
+  "app.consultant.milestone.section.parameterAllocation": "Parameter Allocation",
+  // Milestone: section title: Attendance (Consultancy)
+  "app.consultant.milestone.section.attendance": "Attendance",
+  // Milestone: section title: Site Photos (Consultancy)
+  "app.consultant.milestone.section.sitePhotos": "Site Photos",
+  // Milestone: section title: Opening Meeting (Consultancy)
+  "app.consultant.milestone.section.openingMeeting": "Opening Meeting",
+  // Milestone: section title: Site Tour (Consultancy)
+  "app.consultant.milestone.section.siteTour": "Site Tour",
+  // Milestone: section title: Training on ZED (Consultancy)
+  "app.consultant.milestone.section.trainingOnZed": "Training on ZED",
+  // Milestone: section title: Baseline Diagnostic Study (Consultancy)
+  "app.consultant.milestone.section.diagnosticStudy": "Baseline Diagnostic Study",
+  // Milestone: section title: Basic Information (Consultancy)
+  "app.consultant.milestone.section.basicInfo": "Basic Information",
+  // Milestone: section title: Handholding Action Plan (Consultancy)
+  "app.consultant.milestone.section.handholdingActionPlan": "Handholding Action Plan",
+  // Milestone: section title: Suggestion for Technology Intervention (Consultancy)
+  "app.consultant.milestone.section.technologyIntervention": "Suggestion for Technology Intervention",
+  // Milestone: section title: Training on Handholding Implementation Plan (Consultancy)
+  "app.consultant.milestone.section.trainingOnHandholding": "Training on Handholding Implementation Plan",
+  // Milestone: section title: Progress Review 1 (milestone 2) (Consultancy)
+  "app.consultant.milestone.section.progressReview1": "Progress Review 1",
+  // Milestone: section title: Progress Review 2 (milestone 3) (Consultancy)
+  "app.consultant.milestone.section.progressReview2": "Progress Review 2",
+  // Milestone: section title: Owner Video Byte (Consultancy)
+  "app.consultant.milestone.section.ownerVideo": "Owner Video Byte",
+  // Milestone: section title: Closing Meeting (Consultancy)
+  "app.consultant.milestone.section.closingMeeting": "Closing Meeting",
+  // Milestone: section title: Technology Upgradation (Consultancy)
+  "app.consultant.milestone.section.technologyUpgradation": "Technology Upgradation",
+  // Milestone: section title: Sync Data (Consultancy)
+  "app.consultant.milestone.section.syncData": "Sync Data",
+  // Milestone: section title: Final Submission (Consultancy)
+  "app.consultant.milestone.section.finalSubmission": "Final Submission",
+  // Site tour: closing meeting stopped, a section short of its photo (minimum 1) (Consultancy)
+  "app.consultant.siteTour.shortfall.one": "Site Tour: \"{{Section}}\" needs at least {{Min}} photo ({{Captured}} captured). Please capture and sync them before the closing meeting.",
+  // Site tour: closing meeting stopped, a section short of its photos (Consultancy)
+  "app.consultant.siteTour.shortfall.other": "Site Tour: \"{{Section}}\" needs at least {{Min}} photos ({{Captured}} captured). Please capture and sync them before the closing meeting.",
+  // Sync data: consultancy submitted (alert) (Consultancy)
+  "app.consultant.sync.completed": "Assessment completed successfully and all the details are submitted\n\n Thank You!",
   // Voice typing: mic button (spoken label) (Consultancy)
   "app.consultant.voice.button": "Speak to type (hold for Hindi)",
   // Voice typing: listening prompt (Consultancy)

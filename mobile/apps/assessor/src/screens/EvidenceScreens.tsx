@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { htmlToPlain, useAppText, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
 import { useInlineCapture } from '../photo/capture';
 import { EVIDENCE_ADDED, EVIDENCE_SITE_TOUR, newPhotoInformation, type PhotoInformation } from '../models';
@@ -19,6 +20,7 @@ const dataUri = (base64: string) => `data:image/jpeg;base64,${base64.replace(/\s
 
 /** The dark geo-tagged viewfinder of the add sheets: the photo once captured, the shutter to (re)take it. */
 function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | null; onShutter?: () => void; counter?: string | null; testID: string }) {
+  const t = useT();
   return (
     <Pressable style={styles.finder} onPress={onShutter} disabled={!onShutter} testID={testID}>
       {photo ? <Image source={{ uri: dataUri(photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" testID={`${testID}-image`} /> : null}
@@ -28,7 +30,7 @@ function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | nu
       <View style={[styles.bracket, styles.bracketBR]} />
       <View style={[styles.finderChip, styles.chipLeft]}>
         <ZIcon name="map-pin" size={12} color={C.primaryDark} />
-        <Text style={styles.finderChipText}>Geo-tag on</Text>
+        <Text style={styles.finderChipText}>{t('evidence.geoTagOn')}</Text>
       </View>
       {counter ? (
         <View style={[styles.finderChip, styles.chipRight]}>
@@ -71,9 +73,10 @@ function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: s
 
 /** Cancel + the primary action at the foot of the add sheets. */
 function SheetActions({ title, onSave, onCancel, saveID, cancelID }: { title: string; onSave: () => void; onCancel: () => void; saveID: string; cancelID: string }) {
+  const t = useT();
   return (
     <View style={styles.actions}>
-      <ZButton title="Cancel" variant="ghost" onPress={onCancel} style={styles.cancel} testID={cancelID} />
+      <ZButton title={t('common.cancel')} variant="ghost" onPress={onCancel} style={styles.cancel} testID={cancelID} />
       <ZButton title={title} onPress={onSave} style={styles.save} testID={saveID} />
     </View>
   );
@@ -85,6 +88,7 @@ export function NewEvidenceScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
+  const t = useT();
   /** `name`: V4, an evidence the Admin lists for the requirement (its name filled in). */
   const { params } = useRoute<{ pickEvidence?: boolean; name?: string; onResult?: (evidenceId: string | null) => void }>();
   const pickMode = params.pickEvidence === true;
@@ -104,7 +108,7 @@ export function NewEvidenceScreen() {
     (async () => {
       const photos = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
       if (photos.length === 0) {
-        ui.toast('No Site Tour images available to pick from', { long: true });
+        ui.toast(t('evidence.noSiteTourPhotos'), { long: true });
         nav.pop();
         return;
       }
@@ -112,13 +116,13 @@ export function NewEvidenceScreen() {
         pickEvidence: true,
         onResult: async (id: string | null) => {
           if (id == null) {
-            ui.toast('Request Cancelled', { long: true });
+            ui.toast(t('evidence.cancelled'), { long: true });
             nav.pop();
             return;
           }
           const picked = await app.store.evidence(app.userId, id);
           if (picked) setEvidence(picked);
-          else ui.showAlert('Failed to add Evidence');
+          else ui.showAlert(t('evidence.addFailed'));
         },
       });
     })();
@@ -132,23 +136,23 @@ export function NewEvidenceScreen() {
   };
 
   /** edittextCharacterCounter: "n/500 characters entered" for 3 s while typing. */
-  const onName = (t: string) => {
-    setName(t);
+  const onName = (v: string) => {
+    setName(v);
     setNameError(false);
     if (counterTimer.current) clearTimeout(counterTimer.current);
-    counterTimer.current = setTimeout(() => ui.toast(`${t.length}/500 characters entered`), 150);
+    counterTimer.current = setTimeout(() => ui.toast(t('evidence.charsEntered', { Count: v.length, Max: 500 })), 150);
   };
 
   const add = async () => {
-    if (!evidence.photo?.trim()) return ui.toast('Please capture Evidence photo');
+    if (!evidence.photo?.trim()) return ui.toast(t('evidence.needPhoto'));
     // The hidden name spinner had no items (position -1 == size - 1): the typed name is required.
     if (name.trim() === '') {
       setNameError(true);
-      return ui.toast('Please provide evidence name');
+      return ui.toast(t('evidence.needName'));
     }
     const info: PhotoInformation = { ...evidence };
     if (!info.name) info.name = name.trim();
-    if (!info.name?.trim()) return ui.toast('Please provide evidence name');
+    if (!info.name?.trim()) return ui.toast(t('evidence.needName'));
     if (info.evidenceId == null) info.evidenceId = app.saId + Date.now();
     if (pickMode) {
       await app.store.saveEvidence(app.userId, info);
@@ -156,21 +160,21 @@ export function NewEvidenceScreen() {
     } else {
       info.type = EVIDENCE_ADDED;
       if (await app.store.saveEvidence(app.userId, info)) finishWith(info.evidenceId);
-      else ui.toast('Failed to add Evidence');
+      else ui.toast(t('evidence.addFailed'));
     }
   };
 
   return (
     <Page testID="new-evidence">
-      <HeroHeader title="Add evidence" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('evidence.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Card>
           <Viewfinder photo={evidence.photo} onShutter={pickMode ? undefined : take} testID="evidence-photo" />
-          <Text style={styles.noteLabel}>EVIDENCE NAME</Text>
-          <NoteBox value={name} onChangeText={onName} placeholder="Name this evidence" error={nameError} testID="evidence-name" />
-          {nameError ? <Text style={styles.error}>Required</Text> : null}
-          <Text style={styles.hint}>Geo-coordinates and timestamp are added automatically.</Text>
-          <SheetActions title="Save evidence" onSave={add} onCancel={() => nav.pop()} saveID="evidence-add" cancelID="evidence-cancel" />
+          <Text style={styles.noteLabel}>{t('evidence.nameLabel')}</Text>
+          <NoteBox value={name} onChangeText={onName} placeholder={t('evidence.namePlaceholder')} error={nameError} testID="evidence-name" />
+          {nameError ? <Text style={styles.error}>{t('evidence.required')}</Text> : null}
+          <Text style={styles.hint}>{t('evidence.geoNote')}</Text>
+          <SheetActions title={t('evidence.save')} onSave={add} onCancel={() => nav.pop()} saveID="evidence-add" cancelID="evidence-cancel" />
         </Card>
       </ZScroll>
     </Page>
@@ -180,9 +184,9 @@ export function NewEvidenceScreen() {
 type TourGroup = { key: string; title: string; hint: string; min: number | null; max: number | null; items: Array<{ photo: PhotoInformation; index: number }> };
 
 /** The list's groups: the unit's sections in flow order, then "Other" for photos without a (known) section. */
-function groupTour(sections: readonly TourSection[], photos: PhotoInformation[]): TourGroup[] {
+function groupTour(t: T, sections: readonly TourSection[], photos: PhotoInformation[]): TourGroup[] {
   const groups: TourGroup[] = sections.map(s => ({ key: s.key, title: s.title, hint: s.hint, min: s.min, max: s.max, items: [] }));
-  const other: TourGroup = { key: OTHER, title: 'Other', hint: 'Photos taken without a section', min: null, max: null, items: [] };
+  const other: TourGroup = { key: OTHER, title: t('siteTour.other.title'), hint: t('siteTour.other.hint'), min: null, max: null, items: [] };
   photos.forEach((photo, index) => {
     const { section } = decodeTourComment(sections, photo.comment);
     (groups.find(g => g.key === section) ?? other).items.push({ photo, index });
@@ -191,12 +195,12 @@ function groupTour(sections: readonly TourSection[], photos: PhotoInformation[])
 }
 
 /** A section's status badge: grey "Min n" untouched, amber "n of min" partial, green "n photos" at the minimum. */
-function sectionStatus(count: number, min: number | null): { label: string; tone: Tone; chip: string; chipText: string } {
-  const photos = `${count} photo${count === 1 ? '' : 's'}`;
+function sectionStatus(t: T, count: number, min: number | null): { label: string; tone: Tone; chip: string; chipText: string } {
+  const photos = t(count === 1 ? 'siteTour.badge.photos.one' : 'siteTour.badge.photos.other', { Count: count });
   if (min == null) return { label: photos, tone: 'neutral', chip: C.muted, chipText: C.tSecondary };
   if (count >= min) return { label: photos, tone: 'success', chip: C.success, chipText: C.tInverse };
-  if (count > 0) return { label: `${count} of ${min}`, tone: 'warning', chip: C.primary, chipText: C.tInverse };
-  return { label: `Min ${min}`, tone: 'neutral', chip: C.muted, chipText: C.tSecondary };
+  if (count > 0) return { label: t('siteTour.badge.partial', { Count: count, Min: min }), tone: 'warning', chip: C.primary, chipText: C.tInverse };
+  return { label: t('siteTour.badge.min', { Min: min }), tone: 'neutral', chip: C.muted, chipText: C.tSecondary };
 }
 
 const THUMBS_SHOWN = 4;
@@ -210,6 +214,7 @@ export function SiteTourScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { params } = useRoute<{ pickEvidence?: boolean; onResult?: (id: string | null) => void }>();
   const pickMode = params.pickEvidence === true;
   const pickText = useAppText('app.assessor.siteTour.pickInstruction');
@@ -226,7 +231,7 @@ export function SiteTourScreen() {
     // Instructions shown once (getPreferences of SiteTourActivity).
     const once = (key: string, text: { html: string } | null) => {
       if (app.prefs.get(PREFS.siteTour, key) != null || !text) return;
-      ui.alert(null, htmlToPlain(text.html), [{ text: 'OK', onPress: () => app.prefs.setBoolean(PREFS.siteTour, key, true) }], true);
+      ui.alert(null, htmlToPlain(text.html), [{ text: t('common.ok'), onPress: () => app.prefs.setBoolean(PREFS.siteTour, key, true) }], true);
     };
     if (pickMode) once(PREFS.pickInstruction, pickText);
     once(PREFS.tourInstruction, tourText);
@@ -261,33 +266,33 @@ export function SiteTourScreen() {
   const maxTotal = sections.reduce((n, s) => n + s.max, 0);
   const total = sections.reduce((n, s) => n + (counts[s.key] ?? 0), 0);
   const canAdd = !pickMode && photos != null;
-  const groups = groupTour(sections, list);
+  const groups = groupTour(t, sections, list);
   const done = sections.filter(s => (counts[s.key] ?? 0) >= s.min).length;
   const minTotal = sections.reduce((n, s) => n + s.min, 0);
 
   return (
     <Page testID="site-tour">
-      <HeroHeader title="Site Tour" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('siteTour.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + insets.bottom }]}>
         <View style={styles.summary}>
           <View style={z.rowCenter}>
             <ZIcon name="image" size={22} color={C.primaryDark} />
             <View style={styles.summaryText}>
-              <Text style={styles.summaryTitle} testID="site-tour-count">{`${total} of ${maxTotal} photos captured`}</Text>
-              <Text style={styles.summarySub}>{`${done} of ${sections.length} sections complete · min ${minTotal} photos`}</Text>
+              <Text style={styles.summaryTitle} testID="site-tour-count">{t('siteTour.summary', { Total: total, Max: maxTotal })}</Text>
+              <Text style={styles.summarySub}>{t('siteTour.summarySub', { Done: done, Sections: sections.length, Min: minTotal })}</Text>
             </View>
           </View>
           <View style={styles.summaryBar}>
             <ProgressBar value={maxTotal ? total / maxTotal : 0} />
           </View>
         </View>
-        {pickMode ? <Strip text="Tap a photo to use it as evidence." tone="info" /> : null}
-        {!pickMode && photos != null && list.length === 0 ? <Strip text="Walk the unit in flow order and capture each section." tone="warning" /> : null}
-        <SectionLabel label="Material flow · inward to outward" brand />
+        {pickMode ? <Strip text={t('siteTour.pickStrip')} tone="info" /> : null}
+        {!pickMode && photos != null && list.length === 0 ? <Strip text={t('siteTour.emptyStrip')} tone="warning" /> : null}
+        <SectionLabel label={t('siteTour.flowLabel')} brand />
         {groups.map((g, gi) => {
           // The section's photos: the team's uploaded ones and this phone's (the list shows this phone's).
           const count = g.key === OTHER ? g.items.length : (counts[g.key] ?? 0);
-          const st = sectionStatus(count, g.min);
+          const st = sectionStatus(t, count, g.min);
           const section = g.key === OTHER ? null : g.key;
           const addHere = canAdd && section != null && g.max != null && count < g.max;
           // "+n" opens the rest of the section's photos, so each stays reachable (edit or pick).
@@ -350,8 +355,8 @@ export function SiteTourScreen() {
         })}
         {!pickMode ? (
           <>
-            <ZButton title="Done" onPress={() => nav.pop()} style={styles.done} testID="site-tour-done" />
-            <Text style={styles.footer}>Every photo is geo-tagged and time-stamped automatically.</Text>
+            <ZButton title={t('common.done')} onPress={() => nav.pop()} style={styles.done} testID="site-tour-done" />
+            <Text style={styles.footer}>{t('siteTour.footer')}</Text>
           </>
         ) : null}
       </ZScroll>
@@ -365,6 +370,7 @@ export function NewSitePhotoScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { params } = useRoute<{
     evidenceId?: string | null;
     coords?: Coordinates | null;
@@ -411,31 +417,31 @@ export function NewSitePhotoScreen() {
   }, []);
 
   const pickSection = async () => {
-    const i = await ui.pickItem('Section', sections.map((s, n) => `${n + 1}. ${s.title}`));
+    const i = await ui.pickItem(t('sitePhoto.sectionPickerTitle'), sections.map((s, n) => `${n + 1}. ${s.title}`));
     if (i == null) return;
     setSection(sections[i]?.key ?? null);
   };
 
-  const onComment = (t: string) => {
-    setComment(t);
+  const onComment = (v: string) => {
+    setComment(v);
     setCommentError(false);
   };
 
   const add = async () => {
-    if (!evidence?.photo?.trim()) return ui.showAlert('Please capture Evidence photo');
+    if (!evidence?.photo?.trim()) return ui.showAlert(t('sitePhoto.needPhoto'));
     if (comment.trim() === '') {
       setCommentError(true);
-      return ui.showAlert('Please enter comment');
+      return ui.showAlert(t('sitePhoto.needRemark'));
     }
     // A new photo (or one moved to another section) needs a section with room (its maximum, the team's photos included).
     const target = sections.find(s => s.key === section);
-    if (!target) return ui.showAlert('Please select the section of this photo');
+    if (!target) return ui.showAlert(t('sitePhoto.needSection'));
     const before = editMode ? decodeTourComment(sections, tour.find(p => p.evidenceId === evidence.evidenceId)?.comment).section : null;
-    if (before !== target.key && inSection >= target.max) return ui.showAlert(sectionFull(target));
+    if (before !== target.key && inSection >= target.max) return ui.showAlert(sectionFull(t, target));
     const info: PhotoInformation = { ...evidence, comment: encodeTourComment(sections, section, comment.trim()), type: EVIDENCE_SITE_TOUR };
     if (info.evidenceId == null) info.evidenceId = app.saId + Date.now();
-    if (!(await app.store.saveEvidence(app.userId, info))) return ui.toast('Failed to add Evidence');
-    if (!editMode) ui.toast('Photo added successfully');
+    if (!(await app.store.saveEvidence(app.userId, info))) return ui.toast(t('sitePhoto.saveFailed'));
+    if (!editMode) ui.toast(t('sitePhoto.added'));
     nav.pop();
     params.onResult?.({ evidenceId: info.evidenceId, coords: editMode ? undefined : coords.current });
   };
@@ -449,31 +455,31 @@ export function NewSitePhotoScreen() {
 
   return (
     <Page testID="new-site-photo">
-      <HeroHeader title={editMode ? 'Edit tour photo' : 'Add tour photo'} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={editMode ? t('sitePhoto.titleEdit') : t('sitePhoto.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Card>
-          <SectionLabel label="Section" brand style={styles.flush} />
+          <SectionLabel label={t('sitePhoto.sectionLabel')} brand style={styles.flush} />
           <Pressable style={styles.picker} onPress={pickSection} testID="site-photo-section">
             <View style={[styles.flowChip, { backgroundColor: current ? C.primary : C.muted }]}>
               <Text style={[styles.flowChipText, { color: current ? C.tInverse : C.tSecondary }]}>{current ? index + 1 : '·'}</Text>
             </View>
             <View style={styles.pickerText}>
               <Text style={styles.pickerTitle} numberOfLines={1}>
-                {current?.title ?? 'Select section'}
+                {current?.title ?? t('sitePhoto.selectSection')}
               </Text>
-              <Text style={styles.pickerSub}>{current ? `${inSection} captured · min ${current.min}, max ${current.max}` : 'Select the section of this photo'}</Text>
+              <Text style={styles.pickerSub}>{current ? t('sitePhoto.sectionCount', { Captured: inSection, Min: current.min, Max: current.max }) : t('sitePhoto.selectSectionHint')}</Text>
             </View>
             <ZIcon name="chevron-down" size={20} color={C.primaryDark} />
           </Pressable>
-          <Viewfinder photo={evidence?.photo} onShutter={take} counter={editMode ? null : `Photo ${tour.length + 1} / ${maxTotal}`} testID="site-photo" />
+          <Viewfinder photo={evidence?.photo} onShutter={take} counter={editMode ? null : t('sitePhoto.counter', { Number: tour.length + 1, Max: maxTotal })} testID="site-photo" />
           <View style={[z.rowBetween, styles.remarkHead]}>
-            <Text style={[styles.noteLabel, styles.flush]}>REMARK</Text>
+            <Text style={[styles.noteLabel, styles.flush]}>{t('sitePhoto.remarkLabel')}</Text>
             <CharCounter used={comment.length} limit={COMMENT_LIMIT} />
           </View>
-          <NoteBox value={comment} onChangeText={onComment} placeholder="Add a remark for this photo" error={commentError} testID="site-photo-comment" />
-          {commentError ? <Text style={styles.error}>Required</Text> : null}
-          <Text style={styles.hint}>Geo-coordinates and timestamp are added automatically.</Text>
-          <SheetActions title={editMode ? 'Update photo' : 'Save photo'} onSave={add} onCancel={() => nav.pop()} saveID="site-photo-submit" cancelID="site-photo-cancel" />
+          <NoteBox value={comment} onChangeText={onComment} placeholder={t('sitePhoto.remarkPlaceholder')} error={commentError} testID="site-photo-comment" />
+          {commentError ? <Text style={styles.error}>{t('sitePhoto.required')}</Text> : null}
+          <Text style={styles.hint}>{t('sitePhoto.geoNote')}</Text>
+          <SheetActions title={editMode ? t('sitePhoto.update') : t('sitePhoto.save')} onSave={add} onCancel={() => nav.pop()} saveID="site-photo-submit" cancelID="site-photo-cancel" />
         </Card>
       </ZScroll>
     </Page>

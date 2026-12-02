@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { FieldBox, FieldLabel, Icon, OutlinedInput, TextField, useUi, zedDevice, type PhotoData, type PhotoStore } from '@zed/shared';
 import { icons } from '../assets/icons';
+import { useT, type T as TextsT } from '../content/texts';
 import { DialogFrame, SaButton, sa } from './kit';
 
+/** The standard "Required" (ModuleScreens, TrainingScreen; this file shows the Admin text `input.required`). */
 export const REQUIRED = 'Required';
 
 /** DropdownInputHelper: read-only field ("Select one"), a "Select" list dialog; disabled when `disabled`. */
@@ -25,12 +27,13 @@ export function DropdownInput({
   testID?: string;
 }) {
   const ui = useUi();
+  const t = useT();
   return (
     <FieldBox testID={testID ? `${testID}-box` : undefined}>
       <FieldLabel label={label} />
       <OutlinedInput
         value={value ?? ''}
-        placeholder="Select one"
+        placeholder={t('input.dropdown.placeholder')}
         error={error}
         editable={!disabled}
         testID={testID}
@@ -39,7 +42,7 @@ export function DropdownInput({
           disabled
             ? undefined
             : async () => {
-                const i = await ui.pickItem('Select', options);
+                const i = await ui.pickItem(t('input.dropdown.title'), options);
                 if (i != null && i >= 0) onChange(options[i]!);
               }
         }
@@ -48,17 +51,20 @@ export function DropdownInput({
   );
 }
 
-/** CommentInputFragment: "Enter Here" (multiline, required), ADD, and the close icon. */
-function CommentDialog({ initial, onDone }: { initial: string | null; onDone: (text: string | null) => void }) {
+/**
+ * CommentInputFragment: "Enter Here" (multiline, required), ADD, and the close icon. Drawn outside the app's screens
+ * (ui.custom): the texts come with the caller's `t`; without it, the standard wording.
+ */
+function CommentDialog({ t, initial, onDone }: { t?: TextsT; initial: string | null; onDone: (text: string | null) => void }) {
   const [text, setText] = useState(initial ?? '');
   const [error, setError] = useState<string | null>(null);
   return (
     <DialogFrame onClose={() => onDone(null)}>
       <View testID="comment-dialog">
-        <TextField label="Enter Here" value={text} onChange={t => (setText(t), setError(null))} error={error} multiline testID="comment-input" />
+        <TextField label={t ? t('input.comment.label') : 'Enter Here'} value={text} onChange={v => (setText(v), setError(null))} error={error} multiline testID="comment-input" />
         <SaButton
-          title="Add"
-          onPress={() => (text.trim() === '' ? setError(REQUIRED) : onDone(text))}
+          title={t ? t('input.comment.add') : 'Add'}
+          onPress={() => (text.trim() === '' ? setError(t ? t('input.required') : REQUIRED) : onDone(text))}
           style={{ alignSelf: 'flex-end' }}
           testID="comment-add"
         />
@@ -67,9 +73,10 @@ function CommentDialog({ initial, onDone }: { initial: string | null; onDone: (t
   );
 }
 
-export function promptComment(ui: ReturnType<typeof useUi>, initial: string | null): Promise<string | null> {
+/** `t` of the calling screen gives the dialog the Admin texts. */
+export function promptComment(ui: ReturnType<typeof useUi>, initial: string | null, t?: TextsT): Promise<string | null> {
   return new Promise(resolve => {
-    ui.custom(close => <CommentDialog initial={initial} onDone={t => (close(), resolve(t))} />, () => resolve(null));
+    ui.custom(close => <CommentDialog t={t} initial={initial} onDone={text => (close(), resolve(text))} />, () => resolve(null));
   });
 }
 
@@ -93,6 +100,7 @@ export function MultiplePointsInput({
   testID?: string;
 }) {
   const ui = useUi();
+  const t = useT();
   return (
     <View style={styles.points} testID={testID}>
       <FieldLabel label={label} error={error} />
@@ -109,8 +117,8 @@ export function MultiplePointsInput({
               <Pressable
                 style={styles.iconButton}
                 onPress={async () => {
-                  const t = await promptComment(ui, point);
-                  if (t != null) onChange(value.map((p, j) => (j === i ? t : p)));
+                  const text = await promptComment(ui, point, t);
+                  if (text != null) onChange(value.map((p, j) => (j === i ? text : p)));
                 }}
                 testID={testID ? `${testID}-${i}-edit` : undefined}>
                 <Icon icon={icons.ic_baseline_edit_24} size={24} />
@@ -124,11 +132,11 @@ export function MultiplePointsInput({
       ))}
       {!readOnly ? (
         <SaButton
-          title="Add Comment"
+          title={t('input.points.addComment')}
           style={{ alignSelf: 'flex-end' }}
           onPress={async () => {
-            const t = await promptComment(ui, null);
-            if (t != null) onChange([...value, t]);
+            const text = await promptComment(ui, null, t);
+            if (text != null) onChange([...value, text]);
           }}
           testID={testID ? `${testID}-add` : undefined}
         />
@@ -183,6 +191,7 @@ export function TimeInput({ label, value, onChange, error, testID }: { label: st
  */
 export function usePresentPhotos<T extends PhotoData>(photos: T[] | null | undefined, store: PhotoStore, onRemoved: (kept: T[]) => void): T[] | null {
   const ui = useUi();
+  const t = useT();
   const [shown, setShown] = useState<T[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -193,7 +202,7 @@ export function usePresentPhotos<T extends PhotoData>(photos: T[] | null | undef
       if (!alive) return;
       if (kept.length !== list.length) {
         onRemoved(kept);
-        ui.snackbar('Missing/corrupt images were removed, please capture again');
+        ui.snackbar(t('input.photosRemoved'));
       }
       setShown(kept);
     })();

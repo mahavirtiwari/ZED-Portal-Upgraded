@@ -10,6 +10,7 @@ import { htmlToPlain, isNetworkAvailable, useNavigation, useUi, type ScreenMap }
 import { BRONZE_SCREENS, BRONZE_START, BronzeHostProvider, MsmeAppProvider, routeName, syncNow, type BronzeHost } from '@zed/bronze-surveillance';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT } from '../content/texts';
 import { formatDate } from '../portfolio';
 import { Badge, C, Card, levelBadgeOf, SectionLabel, z, ZButton, ZIcon } from '../ui/zed';
 import { bronzeName, bronzePlace, openBronzeCase, type BronzeCase } from './cases';
@@ -74,7 +75,7 @@ type Ui = ReturnType<typeof useUi>;
 /** "Open": the unit's session from the surveillance host (or the phone, offline), then the Bronze steps. */
 export async function viewBronzeCase(app: SaApp, ui: Ui, nav: Nav, c: BronzeCase, t: (key: string) => string) {
   const online = await isNetworkAvailable();
-  if (online) ui.showLoading('Please Wait...');
+  if (online) ui.showLoading(t('open.pleaseWait'));
   let out;
   try {
     out = await openBronzeCase(app, c, online);
@@ -148,6 +149,7 @@ export function BronzeExpiryGate() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const message = useSyncExternalStore(
     l => app.bronze.session.subscribe(l),
     () => app.bronze.session.expiredMessage,
@@ -156,7 +158,7 @@ export function BronzeExpiryGate() {
   useEffect(() => {
     if (message == null || !top?.name.startsWith(BRONZE_HOST.prefix)) return;
     nav.reset([{ name: 'Home' }]);
-    ui.alert(null, message, [{ text: 'OK' }], false);
+    ui.alert(null, message, [{ text: t('common.ok') }], false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [message, top?.key]);
   return null;

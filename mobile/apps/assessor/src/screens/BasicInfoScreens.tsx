@@ -32,6 +32,7 @@ import {
 import countries from '../assets/countries.json';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { useT } from '../content/texts';
 import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO, CAPACITY_UNITS, ENERGY_SOURCES, STANDARD_KEYS } from '../forms';
 import { useSaPhotoCapture } from '../photo/capture';
@@ -134,6 +135,7 @@ function TextBox({
 
 /** YesNo: two radio cards, the chosen one tinted. */
 function RadioPair({ value, onChange, ...base }: Base & { value: string | null; onChange: (v: string) => void }) {
+  const t = useT();
   return (
     <Labelled {...base}>
       <View style={styles.pair}>
@@ -149,7 +151,7 @@ function RadioPair({ value, onChange, ...base }: Base & { value: string | null; 
               testID={base.testID ? `${base.testID}-${o}` : undefined}
             >
               <View style={[styles.radio, on && styles.radioOn]}>{on ? <View style={styles.radioDot} /> : null}</View>
-              <Text style={[styles.radioText, on && styles.bold]}>{o}</Text>
+              <Text style={[styles.radioText, on && styles.bold]}>{o === 'Yes' ? t('common.yes') : t('common.no')}</Text>
             </Pressable>
           );
         })}
@@ -178,15 +180,16 @@ function DropBox({ text, placeholder, onPress, error, calendar, testID }: { text
 /** SelectionPicker: "Pick" dialog with the items and OK/Cancel. */
 function Select({ items, value, onChange, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void }) {
   const ui = useUi();
+  const t = useT();
   return (
     <Labelled {...base} testID={base.testID ? `${base.testID}-box` : undefined}>
       <DropBox
         text={value}
-        placeholder="Select"
+        placeholder={t('basicInfo.selectPlaceholder')}
         error={base.error}
         testID={base.testID}
         onPress={async () => {
-          const i = await ui.pickOne('Pick', items);
+          const i = await ui.pickOne(t('basicInfo.pickTitle'), items);
           if (i == null) return;
           // prepareFieldValue: OK without a choice keeps the field as it was only if nothing was chosen before.
           if (i >= 0) onChange(items[i]!);
@@ -200,6 +203,7 @@ function Select({ items, value, onChange, ...base }: Base & { items: string[]; v
 /** MultiSelectionPicker: the chosen values as chips (joined with ", " in the order they were ticked). */
 function MultiSelect({ items, value, onChange, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void }) {
   const ui = useUi();
+  const t = useT();
   const [selected, setSelected] = useState<number[]>(() => {
     const values = value ? value.split(', ') : [];
     return items.map((it, i) => (values.includes(it) ? i : -1)).filter(i => i >= 0);
@@ -216,15 +220,15 @@ function MultiSelect({ items, value, onChange, ...base }: Base & { items: string
           ))}
         </View>
       ) : (
-        <Text style={styles.none}>None selected</Text>
+        <Text style={styles.none}>{t('basicInfo.noneSelected')}</Text>
       )}
       <DropBox
         text=""
-        placeholder={chosen.length ? '+ Add more' : '+ Add'}
+        placeholder={chosen.length ? t('basicInfo.addMore') : t('basicInfo.add')}
         error={base.error}
         testID={base.testID}
         onPress={async () => {
-          const res = await ui.pickMany('Pick', items, selected);
+          const res = await ui.pickMany(t('basicInfo.pickTitle'), items, selected);
           if (res == null) return;
           setSelected(res);
           onChange(
@@ -276,6 +280,7 @@ function RowList<T extends { id: string }>({
   ...base
 }: Base & { rows: T[]; rowText: (row: T) => string; addLabel: string; onAdd: () => void; onEdit: (row: T) => void; onDelete: (row: T) => void }) {
   const ui = useUi();
+  const t = useT();
   return (
     <Labelled {...base}>
       {rows.map((row, index) => (
@@ -296,7 +301,7 @@ function RowList<T extends { id: string }>({
             testID={base.testID ? `${base.testID}-delete-${index}` : undefined}
             onPress={() =>
               // Positive "No" and negative "Yes", as the legacy dialog.
-              ui.alert('Delete!', 'Are you sure?', [{ text: 'Yes', onPress: () => onDelete(row) }, { text: 'No' }])
+              ui.alert(t('basicInfo.deleteRow.title'), t('basicInfo.deleteRow.message'), [{ text: t('common.yes'), onPress: () => onDelete(row) }, { text: t('common.no') }])
             }
           >
             <ZIcon name="close" size={18} color={C.danger} />
@@ -333,6 +338,7 @@ export function FormFieldControl({
   sourceOptions?: (source: string) => string[];
   label?: string;
 }) {
+  const t = useT();
   const options = field.options?.length ? field.options : field.optionsSource && sourceOptions ? sourceOptions(field.optionsSource) : [];
   const base: Base = { label: label ?? field.label, required: field.required, error, help: field.help, heading: field.heading, testID: `field-${field.key}` };
   switch (field.type) {
@@ -352,7 +358,7 @@ export function FormFieldControl({
         <Labelled {...base} testID={`${base.testID}-box`}>
           <DropBox
             text={asText(value)}
-            placeholder="Select date"
+            placeholder={t('basicInfo.selectDate')}
             calendar
             error={error}
             testID={base.testID}
@@ -380,6 +386,7 @@ export function BasicInformationScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const def = useForm(app);
   const d = app.details!;
   const info = useMemo(() => {
@@ -441,7 +448,7 @@ export function BasicInformationScreen() {
       ui.hideLoading();
       if (isSuccess(r)) {
         await basicInfoSubmitted(app);
-        ui.toast('Data submitted successfully');
+        ui.toast(t('basicInfo.submitted'));
         nav.pop();
       } else if (r.errorMessage) {
         ui.toast(r.errorMessage);
@@ -449,11 +456,11 @@ export function BasicInformationScreen() {
       }
     } else {
       ui.alert(
-        'Alert',
-        'Network not available, your data will be saved locally.',
+        t('basicInfo.offline.title'),
+        t('basicInfo.offline.message'),
         [
           {
-            text: 'OK',
+            text: t('common.ok'),
             onPress: async () => {
               info.status = Status.COMPLETED;
               await app.update();
@@ -532,8 +539,8 @@ export function BasicInformationScreen() {
           <RowList
             {...base}
             rows={info.productDetailsList}
-            rowText={p => p.productName ?? 'ProductDetails'}
-            addLabel="Add product"
+            rowText={p => p.productName ?? t('basicInfo.productFallback')}
+            addLabel={t('basicInfo.addProduct')}
             onAdd={() => openRow('product', null)}
             onEdit={row => openRow('product', row.id)}
             onDelete={row => change(b => (b.productDetailsList = b.productDetailsList.filter(p => p.id !== row.id)), f.key, true)}
@@ -545,8 +552,8 @@ export function BasicInformationScreen() {
           <RowList
             {...base}
             rows={info.rawMaterialsList}
-            rowText={m => m.rawMaterialName ?? 'RawMaterialDetails'}
-            addLabel="Add material"
+            rowText={m => m.rawMaterialName ?? t('basicInfo.rawFallback')}
+            addLabel={t('basicInfo.addMaterial')}
             onAdd={() => openRow('raw', null)}
             onEdit={row => openRow('raw', row.id)}
             onDelete={row => change(b => (b.rawMaterialsList = b.rawMaterialsList.filter(m => m.id !== row.id)), f.key, true)}
@@ -612,12 +619,12 @@ export function BasicInformationScreen() {
 
   return (
     <Page testID="basic-information">
-      <HeroHeader title="Basic Info" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}>
         {body}
         <View style={[styles.pad, styles.buttons]}>
-          <ZButton title="Save Basic Info" onPress={() => onProceed(true)} testID="basic-save" />
-          <ZButton title="Submit Basic Info" variant="outline" onPress={() => onProceed(false)} testID="basic-submit" />
+          <ZButton title={t('basicInfo.save')} onPress={() => onProceed(true)} testID="basic-save" />
+          <ZButton title={t('basicInfo.submit')} variant="outline" onPress={() => onProceed(false)} testID="basic-submit" />
         </View>
       </ZScroll>
     </Page>
@@ -632,6 +639,7 @@ export function BasicInfoRowScreen() {
   const insets = useSafeAreaInsets();
   const { params } = useRoute<{ type: 'product' | 'raw'; rowId: string | null; columns: FormField[]; onSubmit: (row: ProductDetails | RawMaterialDetails) => void }>();
   const capturer = useSaPhotoCapture();
+  const t = useT();
   const info = app.details?.saBasicInformation;
   const columns = params.columns;
   const col = (key: string) => columns.find(c => c.key === key);
@@ -645,7 +653,7 @@ export function BasicInfoRowScreen() {
     const row = params.type === 'product' ? { ...product, productName: valueOrNull(product.productName ?? '') } : material;
     const e = rowErrors(columns, row as Record<string, unknown>);
     setErrors(e);
-    if (e.size > 0) return ui.snackbar('All the fields are required');
+    if (e.size > 0) return ui.snackbar(t('basicInfo.row.allRequired'));
     params.onSubmit(row);
     nav.pop();
   };
@@ -667,7 +675,7 @@ export function BasicInfoRowScreen() {
             {c.label}
             {base.required ? <Text style={styles.star}> *</Text> : null}
           </Text>
-          <Text style={styles.photoSub}>{captured ? 'Geo-tagged automatically' : 'Tap Add to capture'}</Text>
+          <Text style={styles.photoSub}>{captured ? t('basicInfo.row.photoCaptured') : t('basicInfo.row.photoTap')}</Text>
         </View>
       </View>
       {photos}
@@ -676,9 +684,9 @@ export function BasicInfoRowScreen() {
 
   return (
     <Page testID="basic-info-row">
-      <HeroHeader title="Basic Info" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}>
-        <SectionBand title={isProduct ? 'Products / articles details' : 'Raw material / bought-out part'} />
+        <SectionBand title={isProduct ? t('basicInfo.row.productTitle') : t('basicInfo.row.rawTitle')} />
         <View style={styles.pad}>
           {isProduct ? (
             <>
@@ -737,7 +745,7 @@ export function BasicInfoRowScreen() {
               ))}
             </>
           )}
-          <ZButton title={isProduct ? 'Save product' : 'Save material'} onPress={submit} style={styles.rowSubmit} testID="row-submit" />
+          <ZButton title={isProduct ? t('basicInfo.row.saveProduct') : t('basicInfo.row.saveMaterial')} onPress={submit} style={styles.rowSubmit} testID="row-submit" />
         </View>
       </ZScroll>
     </Page>

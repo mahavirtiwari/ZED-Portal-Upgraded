@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
 import {
   basicInfoSubmitted,
@@ -16,7 +17,7 @@ import {
   syncOpenMeeting,
   syncSelfie,
 } from '../flows/submissions';
-import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, FAILED_TO_SUBMIT, SUBMITTED, UNKNOWN_ERROR, type AllottedParameters, type ServiceResponse } from '../models';
+import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, SUBMITTED, type AllottedParameters, type ServiceResponse } from '../models';
 import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
@@ -24,7 +25,7 @@ import { TickBox } from './ParametersScreens';
 
 type PendingRow = { kind: 'openMeeting' | 'selfie' | 'siteTour' | 'closeMeeting'; title: string };
 
-const failure = (r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : FAILED_TO_SUBMIT);
+const failure = (t: T, r: { errorMessage?: string | null } | null) => (r?.errorMessage?.trim() ? r.errorMessage : t('sync.failedToSubmit'));
 
 /** SubmitParametersActivity ("Sync Assessment"): what is saved on the phone, then the completed parameters. */
 export function SubmitParametersScreen() {
@@ -32,6 +33,7 @@ export function SubmitParametersScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const onSuccess = useSubmissionSuccess();
+  const t = useT();
   const d = app.details!;
   const [pending, setPending] = useState<PendingRow[] | null>(null);
   const [completed, setCompleted] = useState<AllottedParameters[]>(() => (d.allottedParameters ?? []).filter(p => p && p.status === COMPLETED));
@@ -40,12 +42,12 @@ export function SubmitParametersScreen() {
   /** showPendingDataSubmissionOptions + showCloseMeetingOption */
   const load = useCallback(async () => {
     const rows: PendingRow[] = [];
-    if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting', title: 'Opening Meeting' });
-    if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: 'Selfie on Site' });
+    if (await app.store.meeting(app.userId, true)) rows.push({ kind: 'openMeeting', title: t('sync.row.openingMeeting') });
+    if (await app.store.selfie(app.userId)) rows.push({ kind: 'selfie', title: t('sync.row.selfie') });
     const tour = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
-    if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: 'Site Tour' });
+    if (tour.length > 0 && !d.isSiteTourSubmitted) rows.push({ kind: 'siteTour', title: t('sync.row.siteTour') });
     setPending(rows);
-  }, [app, d]);
+  }, [app, d, t]);
 
   useEffect(() => {
     load();
@@ -56,33 +58,33 @@ export function SubmitParametersScreen() {
     // Once nothing else is pending and no completed parameter is left, the saved closing meeting is offered.
     if (pending == null || pending.length > 0 || completed.length > 0) return setCloseRow(null);
     if (areAllParametersSubmitted(d)) app.prefs.setBoolean(PREFS.siteTourStatus, 'Params', true);
-    app.store.meeting(app.userId, false).then(m => setCloseRow(m ? { kind: 'closeMeeting', title: m.userType === 1 ? 'Closing Meeting' : 'Final Comments' } : null));
-  }, [pending, completed, app, d]);
+    app.store.meeting(app.userId, false).then(m => setCloseRow(m ? { kind: 'closeMeeting', title: m.userType === 1 ? t('sync.row.closingMeeting') : t('sync.row.finalComments') } : null));
+  }, [pending, completed, app, d, t]);
 
   const removeRow = (kind: PendingRow['kind']) => setPending(rows => (rows ?? []).filter(r => r.kind !== kind));
 
   const syncRow = async (row: PendingRow) => {
-    if (!(await isNetworkAvailable())) return ui.toast('Network is not available');
+    if (!(await isNetworkAvailable())) return ui.toast(t('sync.noNetwork'));
     if (row.kind === 'openMeeting') {
-      ui.showLoading('Please Wait...');
+      ui.showLoading(t('sync.pleaseWait'));
       const r = await syncOpenMeeting(app).catch(() => null);
       ui.hideLoading();
       if (isSuccess(r)) {
         removeRow('openMeeting');
-        ui.toast('Submitted successfully');
-      } else ui.toast(failure(r), { long: true });
+        ui.toast(t('sync.submitted'));
+      } else ui.toast(failure(t, r), { long: true });
     } else if (row.kind === 'selfie') {
-      if (!(await selfieSyncAllowed(app))) return ui.toast('Please sync Opening Meeting data to sync Selfie', { long: true });
-      ui.showLoading('Please Wait...');
+      if (!(await selfieSyncAllowed(app))) return ui.toast(t('sync.selfieNeedsMeeting'), { long: true });
+      ui.showLoading(t('sync.pleaseWait'));
       const r = await syncSelfie(app).catch(() => null);
       ui.hideLoading();
       if (isSuccess(r)) {
         removeRow('selfie');
-        ui.toast('Submitted successfully');
-      } else ui.toast(failure(r), { long: true });
+        ui.toast(t('sync.submitted'));
+      } else ui.toast(failure(t, r), { long: true });
     } else if (row.kind === 'siteTour') {
       const allowed = d.userType === 2 || ((await app.store.meeting(app.userId, true)) == null && d.isOpenMeetingSubmitted);
-      if (!allowed) return ui.toast('Please sync Opening Meeting data to sync Site Tour photos', { long: true });
+      if (!allowed) return ui.toast(t('sync.tourNeedsMeeting'), { long: true });
       const photos = await app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR);
       // 2026-11-28: the lead's site tour goes only once every section has its photos (the team's uploaded ones counted);
       // the server refuses it otherwise. The co-assessor's photos join the team's tour.
@@ -92,22 +94,22 @@ export function SubmitParametersScreen() {
         if (missing) return ui.showAlert(missing);
       }
       const send = async () => {
-        ui.showLoading('Please Wait...');
+        ui.showLoading(t('sync.pleaseWait'));
         const r = await submitSiteTour(app, photos).catch(() => null);
         ui.hideLoading();
         if (isSuccess(r)) {
           await siteTourSubmitted(app);
           removeRow('siteTour');
-          ui.toast('Submitted successfully');
-        } else ui.toast(failure(r), { long: true });
+          ui.toast(t('sync.submitted'));
+        } else ui.toast(failure(t, r), { long: true });
       };
       if (photos.length > 5) {
         ui.alert(
           null,
-          'This might take a while, please make sure you have a strong network connection (Wi-Fi recommended)',
+          t('sync.slowNetwork.text'),
           [
-            { text: 'Sync', style: 'cancel', onPress: send },
-            { text: 'Dismiss' },
+            { text: t('sync.slowNetwork.sync'), style: 'cancel', onPress: send },
+            { text: t('sync.slowNetwork.dismiss') },
           ],
           false,
         );
@@ -120,10 +122,10 @@ export function SubmitParametersScreen() {
         ui.showLoading();
         const b = await submitBasicInformation(app, d.saBasicInformation);
         ui.hideLoading();
-        if (!isSuccess(b)) return ui.toast(b.errorMessage ?? UNKNOWN_ERROR);
+        if (!isSuccess(b)) return ui.toast(b.errorMessage ?? t('sync.unknownError'));
         await basicInfoSubmitted(app);
       }
-      ui.showLoading('This might take a while, Please Wait...');
+      ui.showLoading(t('sync.closingWait'));
       let r: ServiceResponse | null = null;
       try {
         r = await submitEndAssessment(app, request);
@@ -135,27 +137,27 @@ export function SubmitParametersScreen() {
         await app.store.clearMeeting(app.userId, false);
         setCloseRow(null);
         await onSuccess();
-      } else ui.toast(failure(r), { long: true });
+      } else ui.toast(failure(t, r), { long: true });
     }
   };
 
   /** submitParameter: one parameter; Sync All / Sync Selected go on with the next. */
   const submitOne = async (p: AllottedParameters, mode: 'one' | 'all' | 'selected'): Promise<void> => {
     if (!checkQuestionsData(p)) {
-      ui.showAlert(`There is seems to be missing data in the ${p.parameterName} parameter. Please recheck and submit.`);
+      ui.showAlert(t('sync.missingData', { Parameter: p.parameterName }));
       return;
     }
-    if (!(await isNetworkAvailable())) return ui.toast('Network not available', { long: true });
-    ui.showLoading('Please Wait...');
+    if (!(await isNetworkAvailable())) return ui.toast(t('sync.noNetworkParameter'), { long: true });
+    ui.showLoading(t('sync.pleaseWait'));
     let r: ServiceResponse | null = null;
     try {
-      r = await submitParameter(app, p, () => ui.toast('Failed to delete local evidence'));
+      r = await submitParameter(app, p, () => ui.toast(t('sync.deleteLocalFailed')));
     } catch {
       r = null;
     }
     if (!isSuccess(r)) {
       ui.hideLoading();
-      ui.toast(failure(r), { long: true });
+      ui.toast(failure(t, r), { long: true });
       return;
     }
     const target = (d.allottedParameters ?? []).find(x => x?.parameterId?.toLowerCase() === p.parameterId?.toLowerCase());
@@ -171,13 +173,13 @@ export function SubmitParametersScreen() {
     const done = mode === 'one' || (mode === 'all' && rest.length === 0) || (mode === 'selected' && !nextSelected);
     if (done) {
       ui.hideLoading();
-      ui.showAlert('Parameter submitted successfully');
+      ui.showAlert(t('sync.parameterSubmitted'));
     }
     if (mode === 'all' && rest.length > 0) return submitOne(rest[0]!, 'all');
     if (mode === 'selected' && nextSelected) return submitOne(nextSelected, 'selected');
   };
 
-  const header = <HeroHeader title="Sync Assessment" subtitle={app.zedId} onBack={() => nav.pop()} />;
+  const header = <HeroHeader title={t('sync.title')} subtitle={app.zedId} onBack={() => nav.pop()} />;
   if (pending == null) return <Page>{header}</Page>;
 
   const rows = closeRow ? [...pending, closeRow] : pending;
@@ -185,10 +187,10 @@ export function SubmitParametersScreen() {
   const canSyncParams = showParams && completed.length > 0;
   // Already on the server: shown as SYNCED, nothing to do.
   const synced = [
-    d.userType === 1 && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? 'Opening Meeting' : null,
-    d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? 'Selfie on Site' : null,
-    d.isSiteTourSubmitted ? 'Site Tour' : null,
-  ].filter((t): t is string => t != null);
+    d.userType === 1 && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? t('sync.row.openingMeeting') : null,
+    d.isSelfieSubmitted && !pending.some(r => r.kind === 'selfie') ? t('sync.row.selfie') : null,
+    d.isSiteTourSubmitted ? t('sync.row.siteTour') : null,
+  ].filter((x): x is string => x != null);
   const submittedParams = (d.allottedParameters ?? []).filter(p => p && p.status === SUBMITTED);
   const nothing = rows.length === 0 && !canSyncParams;
   const allSynced = synced.length > 0 || submittedParams.length > 0;
@@ -197,34 +199,34 @@ export function SubmitParametersScreen() {
     <Page testID="submit-parameters">
       {header}
       <ZScroll contentContainerStyle={z.screenPad}>
-        <SectionLabel label="Sync Assessment" />
+        <SectionLabel label={t('sync.sectionLabel')} />
         {nothing ? (
           <View testID="no-data">
             {allSynced ? (
-              <Strip text="All synced · nothing left on this phone" tone="success" icon="check" />
+              <Strip text={t('sync.allSynced')} tone="success" icon="check" />
             ) : (
-              <Strip text="Nothing captured yet · nothing to sync" tone="warning" />
+              <Strip text={t('sync.nothingYet')} tone="warning" />
             )}
           </View>
         ) : (
-          <Strip text="Saved on this phone · Ready to sync" tone="success" icon="check" />
+          <Strip text={t('sync.ready')} tone="success" icon="check" />
         )}
 
         {rows.map(row => (
           <SyncRow key={row.kind} title={row.title} chip={<SyncChip onPress={() => syncRow(row)} testID={`sync-${row.kind}`} />} />
         ))}
-        {synced.map(t => (
-          <SyncRow key={t} title={t} chip={<SyncedChip />} />
+        {synced.map(title => (
+          <SyncRow key={title} title={title} chip={<SyncedChip />} />
         ))}
 
         {showParams && (completed.length > 0 || submittedParams.length > 0) ? (
           <>
-            <SectionLabel label="Parameters" style={styles.paramsLabel} />
+            <SectionLabel label={t('sync.parametersLabel')} style={styles.paramsLabel} />
             {completed.map((p, i) => (
               <SyncRow
                 key={`${p.parameterId}-${i}`}
                 title={p.parameterName ?? ''}
-                subtitle={p.requirements ? `${p.requirements.length} requirement(s) · Completed` : '0 requirement(s)'}
+                subtitle={p.requirements ? t('sync.paramCompleted', { Count: p.requirements.length }) : t('sync.paramNoRequirements')}
                 tick={
                   <TickBox
                     checked={p.isSelectedToSubmit}
@@ -247,7 +249,7 @@ export function SubmitParametersScreen() {
 
         <View style={styles.bulk}>
           <ZButton
-            title="SYNC SELECTED"
+            title={t('sync.syncSelected')}
             variant="secondary"
             disabled={!canSyncParams}
             style={[styles.bulkButton, canSyncParams && { backgroundColor: C.success, borderColor: C.success }]}
@@ -255,10 +257,10 @@ export function SubmitParametersScreen() {
             onPress={() => {
               const first = completed.find(x => x.isSelectedToSubmit);
               if (first) submitOne(first, 'selected');
-              else ui.toast('Please select the Parameters you want to submit');
+              else ui.toast(t('sync.selectParameters'));
             }}
           />
-          <ZButton title="SYNC ALL" disabled={!canSyncParams} style={styles.bulkButton} testID="sync-all" onPress={() => submitOne(completed[0]!, 'all')} />
+          <ZButton title={t('sync.syncAll')} disabled={!canSyncParams} style={styles.bulkButton} testID="sync-all" onPress={() => submitOne(completed[0]!, 'all')} />
         </View>
       </ZScroll>
     </Page>
@@ -279,31 +281,38 @@ function SyncRow({ title, subtitle, tick, chip, muted }: { title: string; subtit
   );
 }
 
-const SyncChip = ({ onPress, testID }: { onPress: () => void; testID: string }) => (
-  <Pressable style={({ pressed }) => [styles.chip, styles.chipSync, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID={testID}>
-    <Text style={[styles.chipText, { color: C.tInverse }]}>SYNC</Text>
-  </Pressable>
-);
+function SyncChip({ onPress, testID }: { onPress: () => void; testID: string }) {
+  const t = useT();
+  return (
+    <Pressable style={({ pressed }) => [styles.chip, styles.chipSync, pressed && { opacity: 0.85 }]} onPress={onPress} accessibilityRole="button" testID={testID}>
+      <Text style={[styles.chipText, { color: C.tInverse }]}>{t('sync.chip.sync')}</Text>
+    </Pressable>
+  );
+}
 
-const SyncedChip = () => (
-  <View style={[styles.chip, { backgroundColor: C.successBg }]}>
-    <ZIcon name="check" size={14} color={C.success} />
-    <Text style={[styles.chipText, styles.chipSynced]}>SYNCED</Text>
-  </View>
-);
+function SyncedChip() {
+  const t = useT();
+  return (
+    <View style={[styles.chip, { backgroundColor: C.successBg }]}>
+      <ZIcon name="check" size={14} color={C.success} />
+      <Text style={[styles.chipText, styles.chipSynced]}>{t('sync.chip.synced')}</Text>
+    </View>
+  );
+}
 
 /** Nothing on the phone and nothing synced yet: the sections, each "NO DATA". */
 function NoDataRows() {
+  const t = useT();
   return (
     <>
-      {['Opening Meeting', 'Selfie on Site', 'Site Tour', 'Parameters', 'Closing Meeting'].map(t => (
+      {[t('sync.row.openingMeeting'), t('sync.row.selfie'), t('sync.row.siteTour'), t('sync.row.parameters'), t('sync.row.closingMeeting')].map(title => (
         <SyncRow
-          key={t}
-          title={t}
+          key={title}
+          title={title}
           muted
           chip={
             <View style={[styles.chip, { backgroundColor: C.muted }]}>
-              <Text style={[styles.chipText, { color: C.tMuted }]}>NO DATA</Text>
+              <Text style={[styles.chipText, { color: C.tMuted }]}>{t('sync.chip.noData')}</Text>
             </View>
           }
         />

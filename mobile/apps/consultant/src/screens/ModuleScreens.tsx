@@ -7,7 +7,6 @@ import { submitModuleParameter, submitProgressReviewSelfie } from '../flows/subm
 import { useSaPhotoCapture } from '../photo/capture';
 import {
   COMPLETED,
-  DATA_ERROR,
   IN_PROGRESS,
   isBaselineDiagnosticInfoValid,
   isFourthMilestone,
@@ -31,6 +30,7 @@ import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { CheckpointList } from '../components/CheckpointList';
 import {
   addActionsToPlan,
+  answerLabel,
   checkpointProblem,
   conformanceOf,
   hasCheckpoints,
@@ -42,16 +42,12 @@ import {
   toggleAction,
   type CheckpointStage,
 } from '../checkpoints';
-import { promptComment, REQUIRED, usePresentPhotos } from '../ui/inputs';
+import { useT, type T } from '../content/texts';
+import { promptComment, usePresentPhotos } from '../ui/inputs';
 import { Badge, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
 
-/** The screens' titles (headers). */
-export const MODULE_TITLES: Record<ParametersModule, string> = {
-  baselineDiagnostic: 'Baseline Diagnostic Study',
-  handholdingActionPlan: 'Handholding Action Plan',
-  technologyIntervention: 'Suggestion for Technology Intervention',
-  progressReview: 'Progress Review',
-};
+/** The screens' titles (headers): Admin → Texts `module.title.<module>`. */
+export const moduleTitle = (t: T, module: ParametersModule) => t(`module.title.${module}`);
 
 const DATA_KEYS = {
   baselineDiagnostic: 'baselineDiagnosticStudyData',
@@ -74,15 +70,16 @@ export function moduleData(app: SaApp, module: ParametersModule, create = false)
 /** The answers in the design's order (the legacy dropdown listed Yes, No, Partial). */
 const CONFORMANCE_OPTIONS = [YES, PARTIAL, NO];
 
-const STATUS_BADGES: Record<number, { label: string; tone: Tone }> = {
-  [TO_START]: { label: 'To Start', tone: 'neutral' },
-  [IN_PROGRESS]: { label: 'In Progress', tone: 'warning' },
-  [COMPLETED]: { label: 'Completed', tone: 'success' },
-  [SUBMITTED]: { label: 'Submitted', tone: 'primary' },
+const STATUS_BADGES: Record<number, { key: string; tone: Tone }> = {
+  [TO_START]: { key: 'module.status.toStart', tone: 'neutral' },
+  [IN_PROGRESS]: { key: 'module.status.inProgress', tone: 'warning' },
+  [COMPLETED]: { key: 'module.status.completed', tone: 'success' },
+  [SUBMITTED]: { key: 'module.status.submitted', tone: 'primary' },
 };
 
 /** ParametersListAdapter in the design's parameter card: icon well, name, status chip, "n Question(s)", "Review Needed" while in progress. */
 function ParameterRow({ p, onPress, testID }: { p: AllottedParameters; onPress: () => void; testID: string }) {
+  const t = useT();
   const n = p.requirements?.length;
   const badge = p.requirements != null ? STATUS_BADGES[p.status] : undefined;
   const review = p.requirements != null && p.status === IN_PROGRESS && p.requirements.some(r => r.reviewNeeded);
@@ -95,9 +92,9 @@ function ParameterRow({ p, onPress, testID }: { p: AllottedParameters; onPress: 
       <View style={styles.flex}>
         <Text style={styles.paramName}>{p.parameterName ?? ''}</Text>
         <View style={styles.paramMeta}>
-          {badge ? <Badge label={badge.label} tone={badge.tone} small testID={`${testID}-status`} /> : null}
-          {review ? <Badge label="Review Needed" tone="danger" small testID={`${testID}-review`} /> : null}
-          <Text style={styles.paramCount}>{`${p.requirements != null ? n : 0} Question(s)`}</Text>
+          {badge ? <Badge label={t(badge.key)} tone={badge.tone} small testID={`${testID}-status`} /> : null}
+          {review ? <Badge label={t('module.reviewNeeded')} tone="danger" small testID={`${testID}-review`} /> : null}
+          <Text style={styles.paramCount}>{t('module.questionCount', { Count: p.requirements != null ? n : 0 })}</Text>
         </View>
       </View>
       <ZIcon name="chevron-right" size={18} color={C.tMuted} />
@@ -115,6 +112,7 @@ export function ModuleScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ module: ParametersModule }>();
   const module = params.module;
   const data = useMemo(() => moduleData(app, module, true), [app, module]);
@@ -179,16 +177,16 @@ export function ModuleScreen() {
 
   return (
     <Page testID="module">
-      <HeroHeader title={MODULE_TITLES[module]} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={moduleTitle(t, module)} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad}>
-        <SectionLabel label="Parameters" right={<Text style={z.muted} testID="module-progress">{`${done} of ${data.parameters.length} completed`}</Text>} />
+        <SectionLabel label={t('module.parameters')} right={<Text style={z.muted} testID="module-progress">{t('module.progress', { Done: done, Total: data.parameters.length })}</Text>} />
         {data.parameters.map((p, i) => (
           <ParameterRow key={`${p.parameterId}-${i}`} p={p} onPress={() => nav.push('Requirements', { module, parameterIndex: i })} testID={`module-param-${i}`} />
         ))}
       </ZScroll>
       <Footer>
-        <ZButton title="Back" variant="outline" onPress={() => nav.pop()} style={styles.footerButton} testID="module-footer-back" />
-        <ZButton title="Submit" onPress={sync} variant={ready ? 'primary' : 'ghost'} style={[styles.footerButton, !ready && styles.grey]} testID="module-footer-proceed" />
+        <ZButton title={t('common.back')} variant="outline" onPress={() => nav.pop()} style={styles.footerButton} testID="module-footer-back" />
+        <ZButton title={t('common.submit')} onPress={sync} variant={ready ? 'primary' : 'ghost'} style={[styles.footerButton, !ready && styles.grey]} testID="module-footer-proceed" />
       </Footer>
     </Page>
   );
@@ -205,6 +203,7 @@ export function ProgressReviewSelfieScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const capturer = useSaPhotoCapture();
+  const t = useT();
   const data = moduleData(app, 'progressReview');
   const [selfie, setSelfie] = useState<PhotoData | null>(data?.selfie ?? null);
 
@@ -219,7 +218,7 @@ export function ProgressReviewSelfieScreen() {
   });
 
   const proceed = async () => {
-    if (!selfie) return ui.snackbar('Please capture selfie to proceed');
+    if (!selfie) return ui.snackbar(t('progressSelfie.required'));
     if (data) data.selfie = selfie as ConsultantPhoto;
     await app.update();
     nav.pop();
@@ -227,16 +226,16 @@ export function ProgressReviewSelfieScreen() {
 
   return (
     <Page testID="pr-selfie">
-      <HeroHeader title={MODULE_TITLES.progressReview} subtitle={app.zedId} onBack={back} />
+      <HeroHeader title={moduleTitle(t, 'progressReview')} subtitle={app.zedId} onBack={back} />
       <ZScroll contentContainerStyle={z.screenPad}>
-        <Strip text="Take a selfie at the unit before the progress review." icon="camera" />
+        <Strip text={t('progressSelfie.strip')} icon="camera" />
         <Card>
-          <PhotosField label="Consultant Selfie on Site" photos={selfie ? [selfie] : []} onChange={l => setSelfie(l[0] ?? null)} capturer={capturer} store={app.photos} testID="pr-selfie-photo" />
+          <PhotosField label={t('progressSelfie.photoLabel')} photos={selfie ? [selfie] : []} onChange={l => setSelfie(l[0] ?? null)} capturer={capturer} store={app.photos} testID="pr-selfie-photo" />
         </Card>
       </ZScroll>
       <Footer>
-        <ZButton title="Back" variant="outline" onPress={back} style={styles.footerButton} testID="pr-selfie-footer-back" />
-        <ZButton title="Proceed" onPress={proceed} variant={selfie ? 'primary' : 'ghost'} style={[styles.footerButton, !selfie && styles.grey]} testID="pr-selfie-footer-proceed" />
+        <ZButton title={t('common.back')} variant="outline" onPress={back} style={styles.footerButton} testID="pr-selfie-footer-back" />
+        <ZButton title={t('progressSelfie.proceed')} onPress={proceed} variant={selfie ? 'primary' : 'ghost'} style={[styles.footerButton, !selfie && styles.grey]} testID="pr-selfie-footer-proceed" />
       </Footer>
     </Page>
   );
@@ -251,6 +250,7 @@ export function RequirementsScreen() {
   const nav = useNavigation();
   const { params } = useRoute<{ module: ParametersModule; parameterIndex: number }>();
   const { width } = useWindowDimensions();
+  const t = useT();
   const data = moduleData(app, params.module);
   const parameter = data?.parameters[params.parameterIndex] ?? null;
   const list = useRef<FlatList<RequirementDetails>>(null);
@@ -285,7 +285,7 @@ export function RequirementsScreen() {
 
   return (
     <Page testID="requirements">
-      <HeroHeader title={parameter.parameterName || MODULE_TITLES[params.module]} subtitle={`${MODULE_TITLES[params.module]} · ${app.zedId}`} onBack={() => nav.pop()} />
+      <HeroHeader title={parameter.parameterName || moduleTitle(t, params.module)} subtitle={`${moduleTitle(t, params.module)} · ${app.zedId}`} onBack={() => nav.pop()} />
       <FlatList
         ref={list}
         data={parameter.requirements ?? []}
@@ -319,12 +319,13 @@ export function RequirementReviewScreen() {
   const app = useSa();
   const nav = useNavigation();
   const { params } = useRoute<{ module: ParametersModule; parameterIndex: number; requirementIndex: number; review: ParametersModule }>();
+  const t = useT();
   const parameter = moduleData(app, params.module)?.parameters[params.parameterIndex];
   const requirement = parameter?.requirements?.[params.requirementIndex];
   if (!requirement) return null;
   return (
     <Page testID="requirement-review">
-      <HeroHeader title={MODULE_TITLES[params.review]} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={moduleTitle(t, params.review)} subtitle={app.zedId} onBack={() => nav.pop()} />
       <RequirementPage
         module={params.review}
         requirement={requirement}
@@ -347,6 +348,7 @@ const ANSWER_TONES: Record<string, { fg: string; bg: string }> = {
 
 /** Yes / Partial / No: the design's radio cards, three in a row (green / amber / red when chosen). */
 function AnswerChoice({ value, onChange, disabled, error, testIDPrefix }: { value: string | null; onChange: (v: string) => void; disabled?: boolean; error?: boolean; testIDPrefix: string }) {
+  const t = useT();
   return (
     <View style={[styles.answers, error && styles.answersError]} testID={`${testIDPrefix}-box`}>
       {CONFORMANCE_OPTIONS.map(v => {
@@ -362,7 +364,7 @@ function AnswerChoice({ value, onChange, disabled, error, testIDPrefix }: { valu
             testID={`${testIDPrefix}-${v.toLowerCase()}`}
           >
             <View style={[styles.radio, { borderColor: on ? tone.fg : C.border }]}>{on ? <View style={[styles.radioDot, { backgroundColor: tone.fg }]} /> : null}</View>
-            <Text style={[styles.answerText, on && { color: tone.fg }, on && styles.answerTextOn]}>{v}</Text>
+            <Text style={[styles.answerText, on && { color: tone.fg }, on && styles.answerTextOn]}>{answerLabel(t, v)}</Text>
           </Pressable>
         );
       })}
@@ -377,6 +379,7 @@ function AnswerChoice({ value, onChange, disabled, error, testIDPrefix }: { valu
 function PointsList({
   label,
   addLabel,
+  addAnotherLabel,
   value,
   onChange,
   readOnly,
@@ -385,6 +388,7 @@ function PointsList({
 }: {
   label: string;
   addLabel: string;
+  addAnotherLabel: string;
   value: string[];
   onChange: (v: string[]) => void;
   readOnly?: boolean;
@@ -392,6 +396,7 @@ function PointsList({
   testID: string;
 }) {
   const ui = useUi();
+  const t = useT();
   return (
     <View testID={testID}>
       <SectionLabel label={label} style={styles.label} right={error ? <Badge label={error} tone="danger" small /> : undefined} />
@@ -407,32 +412,32 @@ function PointsList({
                 style={styles.pointIcon}
                 hitSlop={6}
                 onPress={async () => {
-                  const t = await promptComment(ui, point);
-                  if (t != null) onChange(value.map((p, j) => (j === i ? t : p)));
+                  const edited = await promptComment(ui, point, t);
+                  if (edited != null) onChange(value.map((p, j) => (j === i ? edited : p)));
                 }}
-                accessibilityLabel="Edit"
+                accessibilityLabel={t('requirement.points.edit')}
                 testID={`${testID}-${i}-edit`}>
                 <ZIcon name="edit" size={18} color={C.primaryDark} />
               </Pressable>
-              <Pressable style={styles.pointIcon} hitSlop={6} onPress={() => onChange(value.filter((_, j) => j !== i))} accessibilityLabel="Delete" testID={`${testID}-${i}-delete`}>
+              <Pressable style={styles.pointIcon} hitSlop={6} onPress={() => onChange(value.filter((_, j) => j !== i))} accessibilityLabel={t('common.delete')} testID={`${testID}-${i}-delete`}>
                 <ZIcon name="close" size={18} color={C.danger} />
               </Pressable>
             </>
           ) : null}
         </View>
       ))}
-      {readOnly && value.length === 0 ? <Text style={styles.none}>None</Text> : null}
+      {readOnly && value.length === 0 ? <Text style={styles.none}>{t('requirement.none')}</Text> : null}
       {!readOnly ? (
         <Pressable
           style={({ pressed }) => [styles.addPoint, error ? styles.addPointError : null, pressed && { opacity: 0.85 }]}
           onPress={async () => {
-            const t = await promptComment(ui, null);
-            if (t != null) onChange([...value, t]);
+            const added = await promptComment(ui, null, t);
+            if (added != null) onChange([...value, added]);
           }}
           accessibilityRole="button"
           testID={`${testID}-add`}>
           <ZIcon name="plus" size={16} color={C.primaryDark} />
-          <Text style={styles.addPointText}>{value.length ? `Add another ${addLabel}` : `Add ${addLabel}`}</Text>
+          <Text style={styles.addPointText}>{value.length ? addAnotherLabel : addLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -451,37 +456,38 @@ const bulletText = (points: readonly string[]) => points.map(p => BULLET + p.tri
 /** "Remarks, if any" as bullet points ("• point" lines; 500 characters in all, as the comment box allowed). */
 function RemarksBullets({ value, onChange, readOnly }: { value: string; onChange: (v: string) => void; readOnly?: boolean }) {
   const ui = useUi();
+  const t = useT();
   const [point, setPoint] = useState('');
   const points = bulletsOf(value);
   const add = () => {
-    const t = point.trim();
-    if (!t) return;
-    const next = bulletText([...points, t]);
-    if (next.length > COMMENT_LENGTH) return ui.toast(`Remarks can be up to ${COMMENT_LENGTH} characters`);
+    const text = point.trim();
+    if (!text) return;
+    const next = bulletText([...points, text]);
+    if (next.length > COMMENT_LENGTH) return ui.toast(t('requirement.remarks.tooLong', { Limit: COMMENT_LENGTH }));
     onChange(next);
     setPoint('');
   };
   return (
     <View testID="req-remarks-box">
-      <SectionLabel label="Remarks, if any" style={styles.label} right={!readOnly ? <CharCounter used={value.length} limit={COMMENT_LENGTH} /> : undefined} />
-      {points.map((t, i) => (
-        <View key={`${i}-${t}`} style={styles.point} testID={`req-remarks-${i}`}>
+      <SectionLabel label={t('requirement.remarks.label')} style={styles.label} right={!readOnly ? <CharCounter used={value.length} limit={COMMENT_LENGTH} /> : undefined} />
+      {points.map((p, i) => (
+        <View key={`${i}-${p}`} style={styles.point} testID={`req-remarks-${i}`}>
           <View style={styles.bulletDot} />
-          <Text style={styles.pointText}>{t}</Text>
+          <Text style={styles.pointText}>{p}</Text>
           {!readOnly ? (
-            <Pressable style={styles.pointIcon} hitSlop={6} onPress={() => onChange(bulletText(points.filter((_, j) => j !== i)))} accessibilityLabel="Remove" testID={`req-remarks-${i}-remove`}>
+            <Pressable style={styles.pointIcon} hitSlop={6} onPress={() => onChange(bulletText(points.filter((_, j) => j !== i)))} accessibilityLabel={t('common.remove')} testID={`req-remarks-${i}-remove`}>
               <ZIcon name="close" size={18} color={C.danger} />
             </Pressable>
           ) : null}
         </View>
       ))}
-      {readOnly && points.length === 0 ? <Text style={styles.none}>None</Text> : null}
+      {readOnly && points.length === 0 ? <Text style={styles.none}>{t('requirement.none')}</Text> : null}
       {!readOnly ? (
         <View style={styles.remarkAdd}>
           <ZedTextInput
             value={point}
             onChangeText={setPoint}
-            placeholder={points.length ? 'Add another remark' : 'Add a remark'}
+            placeholder={points.length ? t('requirement.remarks.addAnother') : t('requirement.remarks.add')}
             placeholderTextColor={C.tMuted}
             style={styles.remarkInput}
             maxLength={COMMENT_LENGTH}
@@ -491,7 +497,7 @@ function RemarksBullets({ value, onChange, readOnly }: { value: string; onChange
             returnKeyType="done"
             testID="req-remarks"
           />
-          <ZButton title="Add" small variant="outline" onPress={add} testID="req-remarks-add" />
+          <ZButton title={t('requirement.remarks.addButton')} small variant="outline" onPress={add} testID="req-remarks-add" />
         </View>
       ) : null}
     </View>
@@ -520,6 +526,7 @@ function RequirementPage({
 }) {
   const app = useSa();
   const ui = useUi();
+  const t = useT();
   const capturer = useSaPhotoCapture();
   const m4 = isFourthMilestone(app.details!);
   const [conformance, setConformance] = useState<string | null>(r.conformance ?? null);
@@ -588,16 +595,16 @@ function RequirementPage({
     if (module === 'progressReview' && m4) return onUpdated();
     collect();
     if (useCheckpoints) {
-      const problem = checkpointProblem(r, answers, cpStage!, (photos?.length ?? 0) > 0);
+      const problem = checkpointProblem(r, answers, cpStage!, (photos?.length ?? 0) > 0, t);
       if (problem) return ui.snackbar(problem);
     }
     if (module === 'baselineDiagnostic') {
-      if (!isBaselineDiagnosticInfoValid(r)) return ui.snackbar(DATA_ERROR);
+      if (!isBaselineDiagnosticInfoValid(r)) return ui.snackbar(t('requirement.dataError'));
       r.reviewNeeded = false;
       // The ticked actions of a Partial / No join the requirement's action plan (deletable there, more can be added).
       if (useCheckpoints) {
         const added = addActionsToPlan(moduleData(app, 'handholdingActionPlan', true), r, plannedFrom(answers));
-        if (added > 0) ui.toast(`${added} action${added === 1 ? '' : 's'} added to the Handholding Action Plan`);
+        if (added > 0) ui.toast(t(added === 1 ? 'requirement.actionsAdded.one' : 'requirement.actionsAdded.other', { Count: added }));
       }
       return onUpdated();
     }
@@ -612,18 +619,18 @@ function RequirementPage({
     onUpdated();
   };
 
-  const err = (k: string) => (errors.has(k) ? REQUIRED : null);
+  const err = (k: string) => (errors.has(k) ? t('requirement.required') : null);
   const showEvidence = !readOnly && (module === 'baselineDiagnostic' || (module === 'progressReview' && !m4));
   const reviewRows: ParametersModule[] = module === 'progressReview' ? (m4 ? ['technologyIntervention'] : ['baselineDiagnostic', 'handholdingActionPlan', 'technologyIntervention']) : [];
   const viewOnly = module === 'progressReview' && m4;
   const last = index === count - 1;
   const evidence = showEvidence && photos ? (
     <>
-      <SectionLabel label={`Evidence (${photos.length} of 5)`} style={styles.label} />
+      <SectionLabel label={t('requirement.evidence.label', { Count: photos.length })} style={styles.label} />
       <Card style={styles.evidence}>
-        <PhotosField label="Add Evidence" photos={photos} onChange={setEvidence} capturer={capturer} store={app.photos} maxPhotos={5} testID="req-evidence" />
+        <PhotosField label={t('requirement.evidence.add')} photos={photos} onChange={setEvidence} capturer={capturer} store={app.photos} maxPhotos={5} testID="req-evidence" />
       </Card>
-      <Text style={styles.note}>{'At least 1 photograph is needed for “Yes” and “Partial”; maximum 5 allowed.'}</Text>
+      <Text style={styles.note}>{t('requirement.evidence.note')}</Text>
     </>
   ) : null;
 
@@ -633,11 +640,11 @@ function RequirementPage({
         <Card testID="req-card">
           <View style={z.rowBetween}>
             <View style={styles.reqHead}>
-              <Text style={[styles.reqLabel, styles.reqLabelText]}>{`Requirement ${index + 1}`}</Text>
+              <Text style={[styles.reqLabel, styles.reqLabelText]}>{t('requirement.number', { No: index + 1 })}</Text>
               {/* 2026-11-08: the Admin's video for the requirement. */}
               <RequirementVideoButton url={r.videoUrl} code={r.code ?? String(index + 1)} />
             </View>
-            {count > 0 ? <Text style={z.muted} testID="req-count">{`${index + 1} of ${count}`}</Text> : null}
+            {count > 0 ? <Text style={z.muted} testID="req-count">{t('requirement.position', { No: index + 1, Count: count })}</Text> : null}
           </View>
           {(r.options ?? []).map((o, i) =>
             o && o.label?.trim() ? (
@@ -659,13 +666,13 @@ function RequirementPage({
           )}
           {r.reviewNeeded ? (
             <View style={styles.reviewFlag}>
-              <Badge label="Review Needed" tone="warning" small />
+              <Badge label={t('requirement.reviewNeeded')} tone="warning" small />
             </View>
           ) : null}
         </Card>
-        {reviewRows.length > 0 ? <SectionLabel label="Earlier sections" style={styles.label} /> : null}
+        {reviewRows.length > 0 ? <SectionLabel label={t('review.earlierSections')} style={styles.label} /> : null}
         {reviewRows.map(m => (
-          <ReviewRow key={m} label={MODULE_TITLES[m]} icon={m === 'baselineDiagnostic' ? 'search' : m === 'handholdingActionPlan' ? 'clipboard' : 'settings'} onView={() => onReview(m)} testID={`review-${m}`} />
+          <ReviewRow key={m} label={moduleTitle(t, m)} icon={m === 'baselineDiagnostic' ? 'search' : m === 'handholdingActionPlan' ? 'clipboard' : 'settings'} onView={() => onReview(m)} testID={`review-${m}`} />
         ))}
         {module === 'baselineDiagnostic' ? (
           <>
@@ -681,37 +688,37 @@ function RequirementPage({
                   onAction={(id, a) => setAnswers(list => toggleAction(list, id, a))}
                   onRemarks={(id, v) => setAnswers(list => setCheckpointRemarks(list, id, v))}
                 />
-                <SectionLabel label="Conformance (from the checkpoints)" style={styles.label} />
+                <SectionLabel label={t('requirement.conformanceFromCheckpoints')} style={styles.label} />
                 <View style={styles.conformanceRow} testID="req-conformance-result">
                   {shownConformance ? (
-                    <Badge label={shownConformance} tone={shownConformance === YES ? 'success' : shownConformance === NO ? 'danger' : 'warning'} small />
+                    <Badge label={answerLabel(t, shownConformance)} tone={shownConformance === YES ? 'success' : shownConformance === NO ? 'danger' : 'warning'} small />
                   ) : (
-                    <Text style={styles.none}>Answer every checkpoint</Text>
+                    <Text style={styles.none}>{t('requirement.answerEveryCheckpoint')}</Text>
                   )}
                 </View>
               </>
             ) : (
               <>
-                <SectionLabel label="Conformance" style={styles.label} right={err('conformance') ? <Badge label={REQUIRED} tone="danger" small /> : undefined} />
+                <SectionLabel label={t('requirement.conformance')} style={styles.label} right={err('conformance') ? <Badge label={t('requirement.required')} tone="danger" small /> : undefined} />
                 <AnswerChoice value={conformance} onChange={setConformance} error={!!err('conformance')} disabled={readOnly} testIDPrefix="req-conformance" />
               </>
             )}
             {evidence}
-            <PointsList label="Gaps Identified" addLabel="gap" value={gaps} onChange={setGaps} readOnly={readOnly} testID="req-gaps" />
+            <PointsList label={t('requirement.gaps.label')} addLabel={t('requirement.gaps.add')} addAnotherLabel={t('requirement.gaps.addAnother')} value={gaps} onChange={setGaps} readOnly={readOnly} testID="req-gaps" />
             <RemarksBullets value={remarks} onChange={setRemarks} readOnly={readOnly} />
           </>
         ) : null}
         {module === 'handholdingActionPlan' ? (
           <>
-            <PointsList label="Planned Activity(ies)" addLabel="activity" value={planned} onChange={setPlanned} readOnly={readOnly} error={err('planned')} testID="req-planned" />
-            <SectionLabel label="Estimated Time (in days)" style={styles.label} />
+            <PointsList label={t('requirement.planned.label')} addLabel={t('requirement.planned.add')} addAnotherLabel={t('requirement.planned.addAnother')} value={planned} onChange={setPlanned} readOnly={readOnly} error={err('planned')} testID="req-planned" />
+            <SectionLabel label={t('requirement.estimated.label')} style={styles.label} />
             <Field
               value={estimated}
-              onChangeText={t => setEstimated(numericFilter(t))}
+              onChangeText={v => setEstimated(numericFilter(v))}
               keyboardType="number-pad"
               maxLength={NUMERIC_MAX_LENGTH}
               icon="calendar"
-              right={<Text style={styles.days}>Days</Text>}
+              right={<Text style={styles.days}>{t('requirement.estimated.days')}</Text>}
               error={err('estimated')}
               editable={!readOnly}
               testID="req-estimated"
@@ -721,8 +728,8 @@ function RequirementPage({
         ) : null}
         {module === 'technologyIntervention' ? (
           <>
-            <PointsList label="Suggested Technology Intervention" addLabel="intervention" value={suggested} onChange={setSuggested} readOnly={readOnly} error={err('suggested')} testID="req-suggested" />
-            <SectionLabel label="Rationale for Technology Intervention" style={styles.label} />
+            <PointsList label={t('requirement.suggested.label')} addLabel={t('requirement.suggested.add')} addAnotherLabel={t('requirement.suggested.addAnother')} value={suggested} onChange={setSuggested} readOnly={readOnly} error={err('suggested')} testID="req-suggested" />
+            <SectionLabel label={t('requirement.rationale.label')} style={styles.label} />
             <Field value={rationale} onChangeText={setRationale} error={err('rationale')} editable={!readOnly} testID="req-rationale" />
             <RemarksBullets value={remarks} onChange={setRemarks} readOnly={readOnly} />
           </>
@@ -740,7 +747,7 @@ function RequirementPage({
                 onRemarks={(id, v) => setAnswers(list => setCheckpointRemarks(list, id, v))}
               />
             ) : null}
-            <SectionLabel label="Is proposed activity completed?" style={styles.label} right={err('proposed') ? <Badge label={REQUIRED} tone="danger" small /> : undefined} />
+            <SectionLabel label={t('requirement.proposed.label')} style={styles.label} right={err('proposed') ? <Badge label={t('requirement.required')} tone="danger" small /> : undefined} />
             <AnswerChoice value={proposed} onChange={setProposed} error={!!err('proposed')} disabled={m4} testIDPrefix="req-proposed" />
             {!m4 ? (
               <>
@@ -753,9 +760,9 @@ function RequirementPage({
       </ZScroll>
       {!readOnly ? (
         <Footer>
-          <ZButton title="Previous" variant="outline" onPress={onBack} disabled={index === 0} style={styles.navButton} testID="req-back" />
-          {!viewOnly ? <ZButton title="Review" variant="ghost" onPress={review} style={styles.navButton} testID="req-review" /> : null}
-          <ZButton title={viewOnly ? 'Next' : last ? 'Save' : 'Save & Next'} onPress={proceed} style={[styles.navButton, styles.saveButton]} testID="req-proceed" />
+          <ZButton title={t('requirement.previous')} variant="outline" onPress={onBack} disabled={index === 0} style={styles.navButton} testID="req-back" />
+          {!viewOnly ? <ZButton title={t('requirement.review')} variant="ghost" onPress={review} style={styles.navButton} testID="req-review" /> : null}
+          <ZButton title={viewOnly ? t('common.next') : last ? t('common.save') : t('requirement.saveNext')} onPress={proceed} style={[styles.navButton, styles.saveButton]} testID="req-proceed" />
         </Footer>
       ) : null}
     </View>
@@ -764,6 +771,7 @@ function RequirementPage({
 
 /** layout_review_item of the progress review: the earlier section and VIEW. */
 function ReviewRow({ label, icon, onView, testID }: { label: string; icon: IconName; onView: () => void; testID: string }) {
+  const t = useT();
   return (
     <Card style={styles.reviewRow} testID={testID}>
       <View style={styles.well}>
@@ -772,7 +780,7 @@ function ReviewRow({ label, icon, onView, testID }: { label: string; icon: IconN
       <Text style={[styles.flex, styles.reviewLabel]} numberOfLines={2}>
         {label}
       </Text>
-      <ZButton title="View" small variant="outline" onPress={onView} testID={`${testID}-view`} />
+      <ZButton title={t('review.view')} small variant="outline" onPress={onView} testID={`${testID}-view`} />
     </Card>
   );
 }

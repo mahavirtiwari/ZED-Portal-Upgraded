@@ -1,39 +1,25 @@
 import { BackHandler, Linking } from 'react-native';
 import { isNetworkAvailable, zedDevice, type Ui } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
+import { textsOf, type T } from '../content/texts';
 import { openAssessment, UPDATE_APP } from '../flows/login';
 import type { AssessmentSummary } from '../portfolio';
 import { syncNow } from '../sync/queue';
 
 type Nav = { push: (name: string, params?: Record<string, unknown>) => void };
 
-/**
- * 2026-11-18: "Clear data" section by section (ClearDataSheet; the legacy one-step question is gone): the sheet's texts.
- */
-export const CLEAR_DATA_SUBTITLE = 'Select the captured data to remove from this device. Synced data stays on the server.';
-export const UNSYNCED_WARNING = 'Unsynced data cannot be recovered. Sync before clearing.';
-export const CLEAR_CONFIRM_TEXT =
-  'They are removed from this phone only. What the server has stays and comes back when you open the case online; the other sections stay as they are.';
-export const UNDERSTAND_LOSS = 'I understand the unsynced work in these sections will be lost.';
-export const EVERYTHING_TITLE = 'Remove everything for this case?';
-export const EVERYTHING_TEXT =
-  'Every section of this case is removed from the phone: answers, photos, meetings, attendance and the sends waiting to sync. The case is downloaded again when you open it online.';
-/** Typed to confirm removing everything while some of it is not synced. */
+/** Typed to confirm removing everything while some of it is not synced (ClearDataSheet compares it, so not an Admin text). */
 export const TYPE_TO_CONFIRM = 'CLEAR';
-export const NOTHING_KEPT = 'Nothing of this case is kept on the phone.';
-export const DATA_CLEARED = 'Case data removed from the phone';
-export const CLEAR_FAILED = 'Could not clear the data, please try again';
-export const sectionsCleared = (n: number) => (n === 1 ? '1 section removed from the phone' : `${n} sections removed from the phone`);
 
 /** The legacy "update the app" question (SA/Login status 2). */
-export function showUpdateAlert(ui: Ui) {
+export function showUpdateAlert(ui: Ui, t: T) {
   ui.alert(
     null,
     UPDATE_APP,
     [
-      { text: 'Exit', onPress: () => BackHandler.exitApp(), style: 'cancel' },
+      { text: t('actions.update.exit'), onPress: () => BackHandler.exitApp(), style: 'cancel' },
       {
-        text: 'Go to Play Store',
+        text: t('actions.update.playStore'),
         onPress: () => {
           Linking.openURL('market://details?id=' + zedDevice().getAppInfo().packageName).catch(() => undefined);
           BackHandler.exitApp();
@@ -46,8 +32,9 @@ export function showUpdateAlert(ui: Ui) {
 
 /** "Open Milestone": downloads (or reads offline) the unit and opens its milestone page (the legacy company profile + dashboard). */
 export async function openMilestone(app: SaApp, ui: Ui, nav: Nav, a: AssessmentSummary) {
+  const t = textsOf(app.texts);
   const online = await isNetworkAvailable();
-  if (online) ui.showLoading('Please Wait...');
+  if (online) ui.showLoading(t('actions.pleaseWait'));
   let out;
   try {
     out = await openAssessment(app, a, online);
@@ -60,7 +47,7 @@ export async function openMilestone(app: SaApp, ui: Ui, nav: Nav, a: AssessmentS
       syncNow(app).catch(() => undefined);
       break;
     case 'update':
-      showUpdateAlert(ui);
+      showUpdateAlert(ui, t);
       break;
     case 'alert':
       ui.showAlert(out.message);
@@ -72,9 +59,9 @@ export async function openMilestone(app: SaApp, ui: Ui, nav: Nav, a: AssessmentS
 }
 
 /** The unit's address in the phone's map app (lat/long when the server has them). */
-export function openMap(ui: Ui, address: string | null | undefined, latitude?: string | null, longitude?: string | null) {
+export function openMap(ui: Ui, t: T, address: string | null | undefined, latitude?: string | null, longitude?: string | null) {
   const q = latitude && longitude ? `${latitude},${longitude}` : (address ?? '').trim();
-  if (!q) return ui.toast('Invalid Address');
+  if (!q) return ui.toast(t('actions.map.invalidAddress'));
   const url = latitude && longitude ? `geo:${q}?q=${q}` : 'geo:0,0?q=' + q.replace(/ /g, '+');
-  Linking.openURL(url).catch(() => ui.showAlert('Failed to load given Address'));
+  Linking.openURL(url).catch(() => ui.showAlert(t('actions.map.failed')));
 }

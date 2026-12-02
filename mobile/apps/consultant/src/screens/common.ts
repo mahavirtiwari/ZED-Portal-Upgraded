@@ -1,26 +1,26 @@
 import { BackHandler } from 'react-native';
 import { parseLegacyDate, useUi, zedDevice } from '@zed/shared';
-import { TIME_NOT_AUTOMATIC } from '../photo/capture';
+import type { T } from '../content/texts';
 
 type Ui = ReturnType<typeof useUi>;
 
 /** BaseActivity.showExitAlert: Yes goes to the home screen. */
-export function showExitAlert(ui: Ui) {
+export function showExitAlert(ui: Ui, t: T) {
   ui.alert(
     null,
-    'Are you sure you want to exit?',
+    t('exit.confirm'),
     [
-      { text: 'No', style: 'cancel' },
-      { text: 'Yes', onPress: () => BackHandler.exitApp() },
+      { text: t('common.no'), style: 'cancel' },
+      { text: t('common.yes'), onPress: () => BackHandler.exitApp() },
     ],
     false,
   );
 }
 
 /** The "Automatic Time" check of CompanyProfileActivity: OK goes back to the login. */
-export function checkAutoTime(ui: Ui, toLogin: () => void): boolean {
+export function checkAutoTime(ui: Ui, t: T, toLogin: () => void): boolean {
   if (zedDevice().isAutoTimeEnabled()) return true;
-  ui.alert(null, TIME_NOT_AUTOMATIC, [{ text: 'Ok', onPress: toLogin }], false);
+  ui.alert(null, t('autoTime.notAutomatic'), [{ text: t('autoTime.ok'), onPress: toLogin }], false);
   return false;
 }
 

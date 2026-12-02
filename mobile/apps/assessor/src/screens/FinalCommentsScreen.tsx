@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { isLatestEntryLogout } from '../attendance';
+import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { areAllParametersSubmitted, FAILED_TO_SUBMIT, SAVED_LOCALLY, UNKNOWN_ERROR, type SubmitAssessmentRequest } from '../models';
 import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
@@ -10,18 +11,17 @@ import { base64Uri, geoText, SubmitButton } from './MeetingScreens';
 
 const COMMENT_MAX = 1000;
 
-export const ASSESSMENT_COMPLETED = 'Assessment completed successfully and all the details are submitted\n\n Thank You!';
-
 /** The end of FinalCommentsActivity and SubmitParametersActivity after SubmitEndAssessment answered "1". */
 export function useSubmissionSuccess() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   return async () => {
     if (await app.deleteAssessorData()) {
-      ui.alert(null, ASSESSMENT_COMPLETED, [{ text: 'OK', onPress: () => nav.reset([{ name: 'Login' }]) }], false);
+      ui.alert(null, t('finalComments.completed'), [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'Login' }]) }], false);
     } else {
-      ui.toast('Error occurred while removing local data', { long: true });
+      ui.toast(t('finalComments.removeFailed'), { long: true });
     }
   };
 }
@@ -36,15 +36,16 @@ export function FinalCommentsScreen() {
   const [comment, setComment] = useState('');
   const [ticked, setTicked] = useState<string[]>([]);
   const onSuccess = useSubmissionSuccess();
+  const t = useT();
   const d = app.details!;
   // V4 (2026-11-17, approved): the Admin's final submit checklist; every item must be ticked before Submit.
   const checklist = d.submitChecklist ?? [];
   const allTicked = checklist.every(i => ticked.includes(i.id));
-  const toggle = (id: string) => setTicked(t => (t.includes(id) ? t.filter(x => x !== id) : [...t, id]));
+  const toggle = (id: string) => setTicked(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
   useEffect(() => {
     if (!request) {
-      ui.toast('Data Missing');
+      ui.toast(t('finalComments.dataMissing'));
       nav.pop();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,12 +53,12 @@ export function FinalCommentsScreen() {
   if (!request) return null;
 
   // This screen's showAlert goes back to the assessment options.
-  const leave = (message: string) => ui.alert(null, message, [{ text: 'OK', onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
+  const leave = (message: string) => ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
 
   const submitData = async (): Promise<void> => {
     const offline = async () => {
       if (await saveCloseMeeting(app, request)) leave(SAVED_LOCALLY);
-      else ui.toast('Network is not available');
+      else ui.toast(t('finalComments.networkUnavailable'));
     };
     if (!(await isNetworkAvailable())) return offline();
     if (needsBasicInfoFirst(app) && d.saBasicInformation) {
@@ -71,10 +72,10 @@ export function FinalCommentsScreen() {
     if (!isLatestEntryLogout(d.attendanceData!)) {
       ui.alert(
         null,
-        'Please perform punch out to continue with final submit',
+        t('finalComments.punchOutFirst'),
         [
           {
-            text: 'OK',
+            text: t('common.ok'),
             onPress: () =>
               nav.push('Attendance', {
                 onResult: (ok: boolean) => ok && isLatestEntryLogout(app.details!.attendanceData!) && submitData(),
@@ -85,7 +86,7 @@ export function FinalCommentsScreen() {
       );
       return;
     }
-    ui.showLoading('This might take a while, Please Wait...');
+    ui.showLoading(t('finalComments.submitting'));
     let response = null;
     try {
       response = await submitEndAssessment(app, request);
@@ -99,9 +100,9 @@ export function FinalCommentsScreen() {
       await onSuccess();
     } else if (status === '4') {
       if (await saveCloseMeeting(app, request)) {
-        leave((response?.errorMessage ? response.errorMessage + '\n\n' : '') + 'Meeting Data saved locally, you can submit later from Sync Parameters option');
+        leave((response?.errorMessage ? response.errorMessage + '\n\n' : '') + t('finalComments.savedLocally'));
       } else {
-        ui.toast('Error while submitting data');
+        ui.toast(t('finalComments.submitError'));
       }
     } else {
       ui.toast(response?.errorMessage ? response.errorMessage : FAILED_TO_SUBMIT, { long: true });
@@ -109,14 +110,14 @@ export function FinalCommentsScreen() {
   };
 
   const onSubmit = async () => {
-    if (!allTicked) return ui.toast('Please tick every item of the checklist before you submit.');
+    if (!allTicked) return ui.toast(t('finalComments.tickAll'));
     request.userType = d.userType;
     request.endComment = comment;
     // Kept with the closing data, so a submission saved on the phone sends the ticks when it syncs.
     if (d.submitChecklist) request.submitChecklist = checklist.map(i => i.id);
     if (!areAllParametersSubmitted(d)) {
       await saveCloseMeeting(app, request);
-      leave('As there are Parameters yet to submit, Close meeting data is saved locally. You can submit later while syncing parameters');
+      leave(t('finalComments.parametersPending'));
       return;
     }
     await submitData();
@@ -126,15 +127,15 @@ export function FinalCommentsScreen() {
   const participants = request.endParticipants ?? [];
   const meetingPhoto = (request.assessmentPhotos ?? []).find(p => !!p.photo && (p.name ?? '').includes('Closing Meeting Photo')) ?? null;
   const geo = geoText(request.latitude, request.longitude);
-  const summaryLabel = d.userType === 1 ? 'Assessment Summary' : 'Comments';
+  const summaryLabel = d.userType === 1 ? t('finalComments.summaryLabel') : t('finalComments.commentsLabel');
 
   return (
     <Page testID="final-comments">
-      <HeroHeader title={params.finalSubmission ? 'Final Submission' : 'Closing Meeting'} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={params.finalSubmission ? t('finalComments.titleFinal') : t('finalComments.titleClosing')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
         {participants.length > 0 ? (
           <View>
-            <SectionLabel label="Participants" right={<Text style={z.muted}>{String(participants.length)}</Text>} />
+            <SectionLabel label={t('finalComments.participants')} right={<Text style={z.muted}>{String(participants.length)}</Text>} />
             <Card style={styles.participantsCard}>
               {participants.map((p, i) => (
                 <View key={`${p.name}-${i}`} style={[styles.participant, i < participants.length - 1 && styles.participantDivider]}>
@@ -152,11 +153,11 @@ export function FinalCommentsScreen() {
           <View style={styles.photoDone}>
             <ZIcon name="check" size={22} color={C.success} />
             <View style={{ flex: 1, marginLeft: 14 }}>
-              <Text style={styles.photoDoneTitle}>Closing-meeting photo captured</Text>
+              <Text style={styles.photoDoneTitle}>{t('finalComments.photoCaptured')}</Text>
               <View style={[z.rowCenter, { marginTop: 3 }]}>
                 <ZIcon name="map-pin" size={12} color={C.tMuted} />
                 <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={1}>
-                  {geo ? `Geo-tagged · ${geo}` : 'Geo-tagged automatically'}
+                  {geo ? t('finalComments.geoTagged', { Location: geo }) : t('finalComments.geoTaggedAuto')}
                 </Text>
               </View>
             </View>
@@ -176,12 +177,12 @@ export function FinalCommentsScreen() {
           multiline
           maxLength={COMMENT_MAX}
           autoCapitalize="sentences"
-          placeholder={d.userType === 1 ? 'Add the assessment summary' : 'Add your comments'}
+          placeholder={d.userType === 1 ? t('finalComments.summaryPlaceholder') : t('finalComments.commentsPlaceholder')}
           testID="final-comment"
         />
         {checklist.length > 0 ? (
           <View testID="submit-checklist">
-            <SectionLabel label="Before you submit" right={<Text style={z.muted}>{`${checklist.filter(i => ticked.includes(i.id)).length} of ${checklist.length}`}</Text>} />
+            <SectionLabel label={t('finalComments.checklist')} right={<Text style={z.muted}>{t('finalComments.checklistCount', { Ticked: checklist.filter(i => ticked.includes(i.id)).length, Total: checklist.length })}</Text>} />
             <Card style={styles.checklistCard}>
               {checklist.map((item, i) => {
                 const on = ticked.includes(item.id);
@@ -202,7 +203,7 @@ export function FinalCommentsScreen() {
             </Card>
           </View>
         ) : null}
-        <SubmitButton title="Submit" ready={allTicked} onPress={onSubmit} style={{ marginTop: 8 }} testID="final-submit" />
+        <SubmitButton title={t('common.submit')} ready={allTicked} onPress={onSubmit} style={{ marginTop: 8 }} testID="final-submit" />
       </ZScroll>
     </Page>
   );

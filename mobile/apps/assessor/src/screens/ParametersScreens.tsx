@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
+import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
 import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
 import {
@@ -40,13 +41,13 @@ const PREVIOUS_BUTTON = 2;
 const BACK_BUTTON = 3;
 const REVIEW_BUTTON = 4;
 
-/** The design's per-requirement outcome: Yes, No (an NC), flagged for review, or not assessed yet. */
+/** The design's per-requirement outcome: Yes, No (an NC), flagged for review, or not assessed yet (label: its text key). */
 type ReqStatus = 'yes' | 'no' | 'review' | 'pending';
 const STATUS: Record<ReqStatus, { label: string; tone: Tone }> = {
-  yes: { label: 'Yes', tone: 'success' },
-  no: { label: 'No · NC', tone: 'danger' },
-  review: { label: 'Review', tone: 'warning' },
-  pending: { label: 'Pending', tone: 'neutral' },
+  yes: { label: 'parameters.status.yes', tone: 'success' },
+  no: { label: 'parameters.status.no', tone: 'danger' },
+  review: { label: 'parameters.status.review', tone: 'warning' },
+  pending: { label: 'parameters.status.pending', tone: 'neutral' },
 };
 
 const statusOf = (q: RequirementDetails): ReqStatus => (q.reviewNeeded ? 'review' : q.conformance === YES ? 'yes' : q.conformance === NO ? 'no' : 'pending');
@@ -57,10 +58,11 @@ const requirementsOf = (p: AllottedParameters | null | undefined) => (p?.require
 export function ParametersPagerScreen() {
   const app = useSa();
   const nav = useNavigation();
+  const t = useT();
   const width = Dimensions.get('window').width;
   return (
     <Page testID="parameters-pager">
-      <HeroHeader title="Assessment checklist" subtitle={app.zedId} onBack={() => nav.pop()} />
+      <HeroHeader title={t('parameters.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
       <ZScroll horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
         {[0, 1].map(page => (
           <View key={page} style={{ width }}>
@@ -75,6 +77,7 @@ export function ParametersPagerScreen() {
 function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: number }) {
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const d = app.details;
   const all = d?.allottedParameters ?? [];
   // After a parameter is edited the legacy fragment kept only the "Mandatory" parameters (TYPE was always 1).
@@ -103,11 +106,11 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
   const onTap = (p: AllottedParameters) => {
     if (p.status === SUBMITTED) {
       ui.alert(
-        'Alert',
-        'This parameter is already submitted, are you sure you want to make changes?',
+        t('parameters.submittedAlert.title'),
+        t('parameters.submittedAlert.text'),
         [
-          { text: 'Yes', style: 'cancel', onPress: () => showQuestions(p) },
-          { text: 'No' },
+          { text: t('common.yes'), style: 'cancel', onPress: () => showQuestions(p) },
+          { text: t('common.no') },
         ],
         true,
       );
@@ -118,8 +121,8 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
 
   /** Submit: on to the sync of the assessment, behind the same attendance check as the assessment's steps. */
   const submit = () => {
-    if (!isAttendanceTakenToday(d?.attendanceData)) return ui.snackbar('Please log the attendance today to proceed');
-    if (isLoggedOutToday(d?.attendanceData)) return ui.snackbar("You've already punched out for the day");
+    if (!isAttendanceTakenToday(d?.attendanceData)) return ui.snackbar(t('parameters.attendanceNeeded'));
+    if (isLoggedOutToday(d?.attendanceData)) return ui.snackbar(t('parameters.punchedOut'));
     nav.push('SubmitParameters');
   };
 
@@ -132,14 +135,16 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
     });
 
   if (params.length === 0) {
-    return <EmptyState icon="clipboard" headline="No parameters" lines={['No parameters are allotted to you for this assessment.']} testID={`no-params-${page}`} />;
+    return <EmptyState icon="clipboard" headline={t('parameters.emptyHeadline')} lines={[t('parameters.emptyText')]} testID={`no-params-${page}`} />;
   }
   return (
     <ZScroll contentContainerStyle={styles.pageContent}>
       <View style={styles.progressPanel}>
         <ProgressBar value={requirements.length ? assessed / requirements.length : 0} />
         <Text style={styles.progressText} testID={`progress-${page}`}>
-          {`${assessed} of ${requirements.length} requirements assessed` + (ncs > 0 ? ` · ${ncs} NC raised` : '')}
+          {ncs > 0
+            ? t('parameters.progressWithNc', { Assessed: assessed, Total: requirements.length, Ncs: ncs })
+            : t('parameters.progress', { Assessed: assessed, Total: requirements.length })}
         </Text>
       </View>
       <View style={styles.list}>
@@ -149,12 +154,12 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
         })}
         <View style={styles.legend}>
           <View style={[styles.legendDot, { backgroundColor: C.success }]} />
-          <Text style={styles.legendText}>Yes = conformant</Text>
+          <Text style={styles.legendText}>{t('parameters.legendYes')}</Text>
           <View style={[styles.legendDot, styles.legendGap, { backgroundColor: C.danger }]} />
-          <Text style={styles.legendText}>Partial / No = non-conformance (NC)</Text>
+          <Text style={styles.legendText}>{t('parameters.legendNc')}</Text>
         </View>
-        <ZButton title="Submit" disabled={!canSubmit} onPress={submit} style={styles.submit} testID={`submit-checklist-${page}`} />
-        {!canSubmit ? <Text style={styles.hint}>Assess every requirement before submitting.</Text> : null}
+        <ZButton title={t('common.submit')} disabled={!canSubmit} onPress={submit} style={styles.submit} testID={`submit-checklist-${page}`} />
+        {!canSubmit ? <Text style={styles.hint}>{t('parameters.submitHint')}</Text> : null}
       </View>
     </ZScroll>
   );
@@ -162,6 +167,7 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
 
 /** A parameter: "n/m assessed" header (green with a tick once completed) and, when open, its requirements. */
 function ParameterGroup({ p, expanded, onToggle, onOpen, testID }: { p: AllottedParameters; expanded: boolean; onToggle: () => void; onOpen: () => void; testID: string }) {
+  const t = useT();
   const reqs = requirementsOf(p);
   const complete = isCompletedOrSubmitted(p);
   return (
@@ -169,7 +175,7 @@ function ParameterGroup({ p, expanded, onToggle, onOpen, testID }: { p: Allotted
       <View style={[styles.group, complete && styles.groupDone]}>
         <Pressable style={styles.flex} onPress={onOpen} testID={testID}>
           <Text style={[styles.groupCount, complete && { color: C.success }]} testID={`${testID}-status`}>
-            {`${reqs.filter(isAssessed).length}/${reqs.length} assessed` + (p.status === SUBMITTED ? ' · Submitted' : '')}
+            {t(p.status === SUBMITTED ? 'parameters.groupCountSubmitted' : 'parameters.groupCount', { Assessed: reqs.filter(isAssessed).length, Total: reqs.length })}
           </Text>
           <Text style={styles.groupTitle} numberOfLines={1}>
             {p.parameterName}
@@ -183,7 +189,7 @@ function ParameterGroup({ p, expanded, onToggle, onOpen, testID }: { p: Allotted
       {expanded
         ? reqs.map((q, j) => {
             const st = STATUS[statusOf(q)];
-            const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || `Requirement ${j + 1}`;
+            const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || t('parameters.requirementFallback', { Number: j + 1 });
             const clause = `${p.parameterCode ? p.parameterCode + '.' : ''}${j + 1}`;
             return (
               <Pressable key={`${q.id}-${j}`} style={styles.reqRow} onPress={onOpen} testID={`${testID}-req-${j}`}>
@@ -195,7 +201,7 @@ function ParameterGroup({ p, expanded, onToggle, onOpen, testID }: { p: Allotted
                 </View>
                 {/* 2026-11-08: the Admin's video for the requirement. */}
                 <RequirementVideoButton url={q.videoUrl} code={clause} style={styles.reqVideo} />
-                <Badge label={st.label} tone={st.tone} small testID={`${testID}-req-${j}-status`} />
+                <Badge label={t(st.label)} tone={st.tone} small testID={`${testID}-req-${j}-status`} />
                 <ZIcon name="chevron-right" size={18} color={C.tMuted} />
               </Pressable>
             );
@@ -212,6 +218,7 @@ export function QuestionsPagerScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const { params } = useRoute<{ parameterId?: string; parameterName?: string; onResult?: () => void }>();
   const parameter = useMemo(() => (app.details?.allottedParameters ?? []).find(p => p?.parameterId != null && p.parameterId === params.parameterId) ?? null, [app.details, params.parameterId]);
   const questions = parameter?.requirements ?? [];
@@ -240,7 +247,7 @@ export function QuestionsPagerScreen() {
   const onClick = (type: number, details: RequirementDetails, completed: boolean) => {
     const i = questions.findIndex(q => q.id.toLowerCase() === details.id.toLowerCase());
     if (i >= 0) questions[i] = details;
-    else ui.toast('Failed to save Question Details');
+    else ui.toast(t('questions.saveFailed'));
     if (completed) {
       const reviewNeeded = parameter.requirements!.some(q => q.reviewNeeded);
       if (type === REVIEW_BUTTON || reviewNeeded) parameter.status = IN_PROGRESS;
@@ -302,6 +309,7 @@ function QuestionView({
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const [conformance, setConformance] = useState<string | null>(draft?.conformance ?? question.conformance ?? null);
   const [comment, setComment] = useState(draft?.comment ?? question.comments ?? '');
   const [added, setAdded] = useState<PhotoInformation[]>(draft?.added ?? []);
@@ -341,7 +349,7 @@ function QuestionView({
 
   const evidencesUnopened = () => {
     const unopened = (question.providedEvidences ?? []).some(e => e && (e.evidenceLocalUri ?? '').trim() !== '' && !e.isOpened);
-    if (unopened) ui.showAlert('Please open all the Uploaded Evidences to select a option');
+    if (unopened) ui.showAlert(t('questions.openEvidencesFirst'));
     return unopened;
   };
 
@@ -369,20 +377,20 @@ function QuestionView({
 
   const prepareData = (): RequirementDetails | null => {
     if (checkpointMode) {
-      const problem = checkpointProblem(question, answers);
+      const problem = checkpointProblem(question, answers, t);
       if (problem) {
         setRadioError(true);
         ui.snackbar(problem);
         return null;
       }
       const decided = conformanceOf(answers)!;
-      const listedIssue = listedMode ? listedProblem(question, checks, added, answers, decided) : null;
+      const listedIssue = listedMode ? listedProblem(question, checks, added, answers, decided, t) : null;
       if (listedIssue) {
         ui.snackbar(listedIssue);
         return null;
       }
       if (decided === YES && added.length === 0) {
-        ui.snackbar('Please add at least one Evidence');
+        ui.snackbar(t('questions.needEvidence'));
         return null;
       }
       // Comments are optional: when not conforming the server writes the checkpoints' answers as the remarks.
@@ -398,21 +406,21 @@ function QuestionView({
     }
     if (conformance == null) {
       setRadioError(true);
-      ui.snackbar('Please enter required details');
+      ui.snackbar(t('questions.needDetails'));
       return null;
     }
     const comments = comment.trim();
-    const listedIssue = listedMode ? listedProblem(question, checks, added, [], conformance) : null;
+    const listedIssue = listedMode ? listedProblem(question, checks, added, [], conformance, t) : null;
     if (listedIssue) {
       ui.snackbar(listedIssue);
       return null;
     }
     if (conformance === YES && added.length === 0) {
-      ui.snackbar('Please add at least one Evidence');
+      ui.snackbar(t('questions.needEvidence'));
       return null;
     }
     if (conformance === NO && comments === '') {
-      ui.snackbar("Comments are mandatory when conformance is 'No'");
+      ui.snackbar(t('questions.commentsMandatory'));
       return null;
     }
     return { ...question, conformance, comments, addedEvidences: references(), evidenceChecks: listedMode ? checksForRequest(checks) : question.evidenceChecks, reviewNeeded: false };
@@ -439,9 +447,9 @@ function QuestionView({
     nav.push('NewEvidence', {
       pickEvidence,
       onResult: async (evidenceId: string | null) => {
-        if (!evidenceId) return ui.showAlert('Failed to add Evidence');
+        if (!evidenceId) return ui.showAlert(t('questions.addEvidenceFailed'));
         const info = await app.store.evidence(app.userId, evidenceId);
-        if (!info) return ui.showAlert('Failed to add Evidence');
+        if (!info) return ui.showAlert(t('questions.addEvidenceFailed'));
         setAdded(list => [...list, info]);
       },
     });
@@ -456,16 +464,16 @@ function QuestionView({
 
   /** A photo of a listed evidence (up to 3): taken with its name filled in, or picked from the site tour. */
   const addListedPhoto = async (e: ListedEvidence) => {
-    if ((checks.find(c => c.id === e.id)?.photoIds.length ?? 0) >= MAX_EVIDENCE_PHOTOS) return ui.toast(`Up to ${MAX_EVIDENCE_PHOTOS} photos of each evidence`);
-    const choice = await ui.pickItem(e.name, ['Capture new', 'Pick from site tour']);
+    if ((checks.find(c => c.id === e.id)?.photoIds.length ?? 0) >= MAX_EVIDENCE_PHOTOS) return ui.toast(t('listedEvidence.maxPhotos', { Max: MAX_EVIDENCE_PHOTOS }));
+    const choice = await ui.pickItem(e.name, [t('listedEvidence.addPhoto.capture'), t('listedEvidence.addPhoto.pick')]);
     if (choice == null) return;
     nav.push('NewEvidence', {
       pickEvidence: choice === 1,
       name: e.name,
       onResult: async (evidenceId: string | null) => {
-        if (!evidenceId) return ui.showAlert('Failed to add Evidence');
+        if (!evidenceId) return ui.showAlert(t('questions.addEvidenceFailed'));
         const info = await app.store.evidence(app.userId, evidenceId);
-        if (!info) return ui.showAlert('Failed to add Evidence');
+        if (!info) return ui.showAlert(t('questions.addEvidenceFailed'));
         setAdded(list => [...list, info]);
         setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, available: 'Yes', photoIds: [...c.photoIds, info.photoId].slice(0, MAX_EVIDENCE_PHOTOS) } : c)));
       },
@@ -473,10 +481,10 @@ function QuestionView({
   };
 
   const removeListedPhoto = (e: ListedEvidence, photoId: string) =>
-    ui.alert(null, 'Are you sure, You want to delete the evidence?', [
-      { text: 'Cancel', style: 'cancel' },
+    ui.alert(null, t('questions.deleteEvidenceConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Yes',
+        text: t('common.yes'),
         onPress: async () => {
           await dropPhoto(photoId);
           setChecks(cs => cs.map(c => (c.id === e.id ? { ...c, photoIds: c.photoIds.filter(id => id !== photoId) } : c)));
@@ -500,10 +508,10 @@ function QuestionView({
   /** Comments as bullets ("• point" lines, 500 characters in all as before). */
   const points = bulletsOf(comment);
   const addPoint = () => {
-    const t = point.trim();
-    if (!t) return;
-    const next = bulletText([...points, t]);
-    if (next.length > 500) return ui.toast('Comments can be up to 500 characters');
+    const typed = point.trim();
+    if (!typed) return;
+    const next = bulletText([...points, typed]);
+    if (next.length > 500) return ui.toast(t('questions.commentsTooLong', { Max: 500 }));
     setComment(next);
     setPoint('');
   };
@@ -511,7 +519,7 @@ function QuestionView({
 
   /** The "+" tile: the legacy choice between the two. */
   const addEvidence = async () => {
-    const choice = await ui.pickItem('Add Evidence Options', ['Add New', 'Pick from site tour']);
+    const choice = await ui.pickItem(t('questions.addEvidence.title'), [t('questions.addEvidence.addNew'), t('questions.addEvidence.pick')]);
     if (choice == null) return;
     openEvidence(choice === 1);
   };
@@ -519,17 +527,17 @@ function QuestionView({
   const deleteEvidence = (index: number) => {
     ui.alert(
       null,
-      'Are you sure, You want to delete the evidence?',
+      t('questions.deleteEvidenceConfirm'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Yes',
+          text: t('common.yes'),
           onPress: async () => {
             const p = added[index]!;
             if (p.type === EVIDENCE_ADDED) {
-              if (await app.store.deleteEvidence(app.userId, p.evidenceId)) ui.toast('Evidence deleted successfully');
+              if (await app.store.deleteEvidence(app.userId, p.evidenceId)) ui.toast(t('questions.evidenceDeleted'));
             } else {
-              ui.toast('Evidence deleted successfully');
+              ui.toast(t('questions.evidenceDeleted'));
             }
             setAdded(list => list.filter((_, i) => i !== index));
           },
@@ -567,8 +575,8 @@ function QuestionView({
       <ZScroll contentContainerStyle={styles.qContent} keyboardShouldPersistTaps="handled" testID={`question-${position}`}>
         <Card>
           <View style={z.rowBetween}>
-            {parameterCode ? <Badge label={`Parameter ${parameterCode}`} tone="primary" /> : <View />}
-            <Text style={styles.qCount} testID="q-count">{`${position + 1} of ${count} requirement(s)`}</Text>
+            {parameterCode ? <Badge label={t('questions.parameterBadge', { Code: parameterCode })} tone="primary" /> : <View />}
+            <Text style={styles.qCount} testID="q-count">{t('questions.count', { Number: position + 1, Total: count })}</Text>
           </View>
           {question.questionDescription?.trim() || requirementVideoUrl(question.videoUrl) ? (
             <View style={styles.qTitleRow}>
@@ -587,10 +595,10 @@ function QuestionView({
             : null}
           {question.reviewNeeded || question.moreInfo?.trim() ? (
             <View style={[z.rowBetween, styles.cardFoot]}>
-              {question.reviewNeeded ? <Badge label="(Review Needed)" tone="warning" small /> : <View />}
+              {question.reviewNeeded ? <Badge label={t('questions.reviewNeeded')} tone="warning" small /> : <View />}
               {question.moreInfo?.trim() ? (
                 <Pressable onPress={() => ui.showAlert(question.moreInfo!)} style={styles.moreInfo} testID="q-more-info">
-                  <Text style={styles.moreInfoText}>More info</Text>
+                  <Text style={styles.moreInfoText}>{t('questions.moreInfo')}</Text>
                   <ZIcon name="info" size={16} color={C.primaryDark} />
                 </Pressable>
               ) : null}
@@ -600,14 +608,14 @@ function QuestionView({
 
         <Card style={styles.earlier}>
           <View style={styles.earlierRow}>
-            <Text style={styles.earlierLabel}>Selected Option</Text>
-            <Text style={styles.earlierValue}>{question.previousSelectedOption ?? 'No option selected'}</Text>
+            <Text style={styles.earlierLabel}>{t('questions.earlier.selectedOption')}</Text>
+            <Text style={styles.earlierValue}>{question.previousSelectedOption ?? t('questions.earlier.noOption')}</Text>
           </View>
-          {text('MSME Option', withId(question.msmeOptionId, question.msmeOption), 'msme-option')}
-          {text('MSME Comment', question.msmeComment, 'msme-comment')}
-          {text('DA Option', withId(question.daOptionId, question.daOption), 'da-option')}
-          {text('DA Status', question.daStatus, 'da-status')}
-          {text('DA Comment', question.daComment, 'da-comment')}
+          {text(t('questions.earlier.msmeOption'), withId(question.msmeOptionId, question.msmeOption), 'msme-option')}
+          {text(t('questions.earlier.msmeComment'), question.msmeComment, 'msme-comment')}
+          {text(t('questions.earlier.daOption'), withId(question.daOptionId, question.daOption), 'da-option')}
+          {text(t('questions.earlier.daStatus'), question.daStatus, 'da-status')}
+          {text(t('questions.earlier.daComment'), question.daComment, 'da-comment')}
         </Card>
 
         {checkpointMode ? (
@@ -620,15 +628,21 @@ function QuestionView({
               onAction={(id, action) => setAnswers(a => toggleAction(a, id, action))}
               onRemarks={(id, value) => setAnswers(a => setRemarks(a, id, value))}
             />
-            <SectionLabel label="Conformance" brand right={<Text style={z.muted}>computed from the checkpoints</Text>} />
+            <SectionLabel label={t('questions.conformance')} brand right={<Text style={z.muted}>{t('checkpoint.computedFrom')}</Text>} />
             <View style={styles.computed} testID="q-computed">
-              {computed === YES ? <Badge label="Yes" tone="success" /> : computed === NO ? <Badge label="No · raises an NC" tone="danger" /> : <Badge label="Pending" />}
-              <Text style={[z.muted, styles.computedNote]}>Yes only when every checkpoint is Yes.</Text>
+              {computed === YES ? (
+                <Badge label={t('checkpoint.computed.yes')} tone="success" />
+              ) : computed === NO ? (
+                <Badge label={t('checkpoint.computed.no')} tone="danger" />
+              ) : (
+                <Badge label={t('checkpoint.computed.pending')} />
+              )}
+              <Text style={[z.muted, styles.computedNote]}>{t('checkpoint.computedRule')}</Text>
             </View>
           </>
         ) : (
           <>
-            <SectionLabel label="Conformance" brand right={conformance == null ? <Badge label="Required" tone="danger" small /> : undefined} />
+            <SectionLabel label={t('questions.conformance')} brand right={conformance == null ? <Badge label={t('questions.required')} tone="danger" small /> : undefined} />
             <View style={radioError && conformance == null ? styles.choiceError : null}>
               <ConformanceChoice value={conformance} onChange={pickConformance} options={[YES, NO]} testIDPrefix="q" />
             </View>
@@ -636,15 +650,15 @@ function QuestionView({
         )}
         <View style={styles.ncStrip}>
           {/* A Partial checkpoint makes the requirement's conformance No as well (CheckpointAnswers: Yes only when every checkpoint is Yes). */}
-          <Strip text={checkpointMode ? 'A “Partial” or “No” checkpoint raises a non-conformance (NC).' : 'Marking “No” raises a non-conformance (NC).'} />
+          <Strip text={checkpointMode ? t('checkpoint.ncNote') : t('questions.ncNote')} />
         </View>
 
-        <SectionLabel label="Comments" right={<CharCounter used={comment.length} limit={500} />} />
+        <SectionLabel label={t('questions.comments')} right={<CharCounter used={comment.length} limit={500} />} />
         <Card style={styles.bullets} testID="q-comments">
-          {points.map((t, i) => (
-            <View key={`${i}-${t}`} style={styles.bulletRow} testID={`q-point-${i}`}>
+          {points.map((pt, i) => (
+            <View key={`${i}-${pt}`} style={styles.bulletRow} testID={`q-point-${i}`}>
               <View style={styles.bulletDot} />
-              <Text style={styles.bulletText}>{t}</Text>
+              <Text style={styles.bulletText}>{pt}</Text>
               <Pressable onPress={() => removePoint(i)} hitSlop={8} testID={`q-point-${i}-remove`} accessibilityLabel="Remove">
                 <ZIcon name="close" size={14} color={C.tMuted} />
               </Pressable>
@@ -654,7 +668,7 @@ function QuestionView({
             <ZedTextInput
               value={point}
               onChangeText={setPoint}
-              placeholder={points.length ? 'Add another observation' : 'Add an observation'}
+              placeholder={points.length ? t('questions.observation.placeholderMore') : t('questions.observation.placeholder')}
               placeholderTextColor={C.tMuted}
               style={styles.bulletInput}
               autoCapitalize="sentences"
@@ -663,7 +677,7 @@ function QuestionView({
               returnKeyType="done"
               testID="q-comment"
             />
-            <ZButton title="Add" small variant="outline" onPress={addPoint} testID="q-comment-add" />
+            <ZButton title={t('questions.observation.add')} small variant="outline" onPress={addPoint} testID="q-comment-add" />
           </View>
         </Card>
 
@@ -679,18 +693,18 @@ function QuestionView({
         ) : (
           <>
           <SectionLabel
-            label={`Add evidence · ${added.length} of 5`}
+            label={t('questions.evidence.label', { Count: added.length, Max: 5 })}
             brand
             right={
               <View style={styles.geo}>
                 <ZIcon name="map-pin" size={12} color={C.primaryDark} />
-                <Text style={styles.geoText}>Geo-tagged</Text>
+                <Text style={styles.geoText}>{t('questions.evidence.geoTagged')}</Text>
               </View>
             }
           />
           <View style={styles.evidenceActions}>
-            <ZButton title="Capture new" icon="camera" small disabled={full} onPress={() => openEvidence(false)} style={styles.flex} testID="q-capture-new" />
-            <ZButton title="From Site Tour" icon="image" variant="outline" small disabled={full} onPress={() => openEvidence(true)} style={styles.flex} testID="q-from-site-tour" />
+            <ZButton title={t('questions.evidence.captureNew')} icon="camera" small disabled={full} onPress={() => openEvidence(false)} style={styles.flex} testID="q-capture-new" />
+            <ZButton title={t('questions.evidence.fromSiteTour')} icon="image" variant="outline" small disabled={full} onPress={() => openEvidence(true)} style={styles.flex} testID="q-from-site-tour" />
           </View>
           <View style={styles.grid}>
             {[0, 1, 2, 3, 4].map(slot => {
@@ -735,16 +749,16 @@ function QuestionView({
               );
             })}
           </View>
-          <Text style={styles.note}>A “Yes” needs at least one photograph as evidence.</Text>
+          <Text style={styles.note}>{t('questions.evidence.note')}</Text>
           </>
         )}
 
         <View style={styles.buttons}>
-          <ZButton title="Previous" variant="ghost" disabled={position === 0} onPress={() => onClick(PREVIOUS_BUTTON, question, false)} testID="q-previous" style={styles.navButton} />
-          <ZButton title="Review" variant="outline" onPress={review} testID="q-review" style={styles.navButton} />
-          <ZButton title={last ? 'Save' : 'Save ›'} onPress={() => save(false)} testID="q-save" style={styles.navButton} />
+          <ZButton title={t('questions.previous')} variant="ghost" disabled={position === 0} onPress={() => onClick(PREVIOUS_BUTTON, question, false)} testID="q-previous" style={styles.navButton} />
+          <ZButton title={t('questions.review')} variant="outline" onPress={review} testID="q-review" style={styles.navButton} />
+          <ZButton title={last ? t('common.save') : t('questions.saveNext')} onPress={() => save(false)} testID="q-save" style={styles.navButton} />
         </View>
-        <Text style={[styles.note, styles.centered]}>“Review” flags the requirement for a second look before submit.</Text>
+        <Text style={[styles.note, styles.centered]}>{t('questions.reviewNote')}</Text>
       </ZScroll>
     </>
   );
@@ -766,25 +780,30 @@ function ListedEvidenceList({
   onAdd: (e: ListedEvidence) => void;
   onRemove: (e: ListedEvidence, photoId: string) => void;
 }) {
+  const t = useT();
   const done = listed.filter(e => {
     const c = checks.find(x => x.id === e.id);
     return c?.available === 'No' || (c?.available === 'Yes' && c.photoIds.length > 0);
   }).length;
   return (
     <>
-      <SectionLabel label={`Required evidence · ${done} of ${listed.length} done`} brand right={<Text style={z.muted}>listed by Admin</Text>} />
+      <SectionLabel label={t('listedEvidence.label', { Done: done, Total: listed.length })} brand right={<Text style={z.muted}>{t('listedEvidence.listedBy')}</Text>} />
       {listed.map(e => {
         const c = checks.find(x => x.id === e.id);
         const mine = (c?.photoIds ?? []).map(id => photos.find(p => p.photoId === id)).filter((p): p is PhotoInformation => !!p);
-        const desk = e.verified ? `Desktop: verified ${e.verified}` : e.uploaded ? 'Desktop: uploaded' : 'Desktop: not uploaded';
+        const desk = e.verified
+          ? t('listedEvidence.desktop.verified', { Verified: e.verified })
+          : e.uploaded
+            ? t('listedEvidence.desktop.uploaded')
+            : t('listedEvidence.desktop.notUploaded');
         return (
           <Card key={e.id} style={styles.listed} testID={`ev-${e.id}`}>
             <View style={z.rowBetween}>
               <Text style={[z.title, styles.flex]}>{e.name}</Text>
-              {e.mandatory ? <Badge label="Mandatory" tone="danger" small /> : null}
+              {e.mandatory ? <Badge label={t('listedEvidence.mandatory')} tone="danger" small /> : null}
             </View>
-            <Text style={[z.muted, { marginTop: 2 }]}>{`${e.checkpoint ? `Checkpoint ${e.checkpoint} · ` : ''}${desk}`}</Text>
-            <Text style={styles.listedAsk}>Available at the site?</Text>
+            <Text style={[z.muted, { marginTop: 2 }]}>{e.checkpoint ? t('listedEvidence.meta', { Checkpoint: e.checkpoint, Desktop: desk }) : desk}</Text>
+            <Text style={styles.listedAsk}>{t('listedEvidence.availableAsk')}</Text>
             <ConformanceChoice value={c?.available ?? null} onChange={v => onAnswer(e, v)} options={[YES, NO]} testIDPrefix={`ev-${e.id}`} />
             {c?.available === 'Yes' ? (
               <View style={styles.listedPhotos}>
@@ -805,12 +824,12 @@ function ListedEvidenceList({
                     <ZIcon name="camera" size={18} color={C.primary} />
                   </Pressable>
                 ) : null}
-                <Text style={[z.muted, styles.flex]}>{`${mine.length} of ${MAX_EVIDENCE_PHOTOS} · capture or pick from the site tour`}</Text>
+                <Text style={[z.muted, styles.flex]}>{t('listedEvidence.photoCount', { Count: mine.length, Max: MAX_EVIDENCE_PHOTOS })}</Text>
               </View>
             ) : null}
-            {c?.available === 'Yes' && mine.length === 0 ? <Text style={styles.listedWarn}>Capture a photo of it, or pick one from the site tour.</Text> : null}
+            {c?.available === 'Yes' && mine.length === 0 ? <Text style={styles.listedWarn}>{t('listedEvidence.needPhoto')}</Text> : null}
             {c?.available === 'No' ? (
-              <Text style={styles.listedNo}>{e.checkpoint ? `Not available: checkpoint ${e.checkpoint} can't be Yes.` : "Not available: the conformance can't be Yes."}</Text>
+              <Text style={styles.listedNo}>{e.checkpoint ? t('listedEvidence.notAvailableCheckpoint', { Checkpoint: e.checkpoint }) : t('listedEvidence.notAvailable')}</Text>
             ) : null}
           </Card>
         );
@@ -835,50 +854,56 @@ function CheckpointList({
   onAction: (id: number, action: string) => void;
   onRemarks: (id: number, value: string) => void;
 }) {
+  const t = useT();
   return (
     <View testID="q-checkpoints">
-      <SectionLabel label="Checkpoints" brand />
+      <SectionLabel label={t('checkpoint.sectionLabel')} brand />
       {checkpointOptions(question).map(o => {
         const c = o.checkpoint!;
         const a = answers.find(x => x.id === o.id);
         const mandatory = c.evidences.filter(e => e.mandatory);
         const evidence =
           mandatory.length === 0
-            ? 'Evidence: none mandatory'
-            : 'Evidence: ' +
-              mandatory.map(e => (e.name ?? '') + (e.uploaded ? (e.verified === NO ? ' (refused)' : ' ✓') : ' (not uploaded)')).join(', ') +
-              ' (mandatory)';
+            ? t('checkpoint.evidenceNone')
+            : t('checkpoint.evidenceList', {
+                Evidences: mandatory
+                  .map(e => t(e.uploaded ? (e.verified === NO ? 'checkpoint.evidence.refused' : 'checkpoint.evidence.verified') : 'checkpoint.evidence.notUploaded', { Name: e.name ?? '' }))
+                  .join(', '),
+              });
         const missing = error && !a?.answer;
         return (
           <Card key={o.id} style={[styles.checkpoint, missing && styles.checkpointError]} testID={'cp-' + o.id}>
             <View style={styles.cpHead}>
               <Text style={styles.cpTitle}>{(o.code ? o.code + '. ' : '') + (o.label ?? '')}</Text>
-              {missing ? <Badge label="Required" tone="danger" small /> : null}
+              {missing ? <Badge label={t('checkpoint.required')} tone="danger" small /> : null}
             </View>
-            <Text style={styles.cpMeta}>{(c.desktopAnswer ? 'DA: ' + c.desktopAnswer + ' · ' : '') + evidence}</Text>
+            <Text style={styles.cpMeta}>{c.desktopAnswer ? t('checkpoint.metaWithDa', { Answer: c.desktopAnswer, Evidence: evidence }) : evidence}</Text>
             <AnswerChoice value={a?.answer ?? null} onChange={v => onAnswer(o.id, v)} testIDPrefix={'cp-' + o.id} />
             {a?.answer && a.answer !== YES ? (
               c.actions.length > 0 ? (
                 <View style={styles.cpMore}>
-                  <Text style={styles.cpLabel}>ACTIONS NEEDED</Text>
+                  <Text style={styles.cpLabel}>{t('checkpoint.actionsNeeded')}</Text>
                   {c.actions.map((action, i) => (
                     <TickBox key={i} label={action} checked={a.actions.includes(action)} onChange={() => onAction(o.id, action)} testID={'cp-' + o.id + '-action-' + i} />
                   ))}
                 </View>
               ) : (
                 <View style={styles.cpMore}>
-                  <Text style={styles.cpLabel}>WHAT IS NEEDED</Text>
-                  <Field value={a.remarks ?? ''} onChangeText={t => onRemarks(o.id, t)} multiline maxLength={1000} style={styles.cpRemarks} testID={'cp-' + o.id + '-remarks'} />
+                  <Text style={styles.cpLabel}>{t('checkpoint.whatIsNeeded')}</Text>
+                  <Field value={a.remarks ?? ''} onChangeText={v => onRemarks(o.id, v)} multiline maxLength={1000} style={styles.cpRemarks} testID={'cp-' + o.id + '-remarks'} />
                 </View>
               )
             ) : null}
           </Card>
         );
       })}
-      <Text style={styles.cpNote}>Yes on a checkpoint needs its mandatory evidence uploaded and not refused by the desktop assessor.</Text>
+      <Text style={styles.cpNote}>{t('checkpoint.rule')}</Text>
     </View>
   );
 }
+
+/** The wording of each answer (the value itself stays Yes / Partial / No). */
+const ANSWER_LABELS: Record<string, string> = { [YES]: 'checkpoint.answer.yes', [PARTIAL]: 'checkpoint.answer.partial', [NO]: 'checkpoint.answer.no' };
 
 const ANSWER_TONES: Record<string, { fg: string; bg: string }> = {
   [YES]: { fg: C.success, bg: C.successBg },
@@ -888,6 +913,7 @@ const ANSWER_TONES: Record<string, { fg: string; bg: string }> = {
 
 /** One checkpoint's Yes / Partial / No: the design's conformance radio cards, three narrower ones in a row. */
 function AnswerChoice({ value, onChange, testIDPrefix }: { value: string | null; onChange: (v: string) => void; testIDPrefix: string }) {
+  const t = useT();
   return (
     <View style={styles.answers}>
       {ANSWERS.map(v => {
@@ -903,7 +929,7 @@ function AnswerChoice({ value, onChange, testIDPrefix }: { value: string | null;
             testID={`${testIDPrefix}-${v.toLowerCase()}`}
           >
             <View style={[styles.radio, { borderColor: on ? tone.fg : C.border }]}>{on ? <View style={[styles.radioDot, { backgroundColor: tone.fg }]} /> : null}</View>
-            <Text style={[styles.answerText, on && { color: tone.fg }, on && styles.answerTextOn]}>{v}</Text>
+            <Text style={[styles.answerText, on && { color: tone.fg }, on && styles.answerTextOn]}>{t(ANSWER_LABELS[v]!)}</Text>
           </Pressable>
         );
       })}

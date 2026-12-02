@@ -5,6 +5,7 @@
  * (docs/MOBILE-API.md), the same as the site assessor app's plus the milestones. Dates are ISO text in server time.
  */
 import type { BaseServiceResponse } from '@zed/shared';
+import type { T } from './content/texts';
 
 export type AssessorProfile = {
   assessorId: string;
@@ -140,8 +141,16 @@ const LABELS: Record<string, string> = {
   closed: 'Closed',
 };
 
-/** The server's label, else one from the stage. */
-export const labelOf = (a: { stage?: string | null; statusLabel?: string | null }) => a.statusLabel || LABELS[a.stage ?? 'scheduled'] || 'Scheduled';
+/** The stage labels as Admin texts (`portfolio.stage.<stage>`). */
+const STAGES = ['scheduled', 'inProgress', 'submitted', 'sentBack', 'underReview', 'completed', 'rejected', 'closed'];
+const stageText = (t: T, stage: string | null | undefined) => {
+  const s = stage ?? 'scheduled';
+  return STAGES.includes(s) ? t('portfolio.stage.' + s) : '';
+};
+
+/** The server's label, else one from the stage (the Admin's wording with `t`; without it, the standard one). */
+export const labelOf = (a: { stage?: string | null; statusLabel?: string | null }, t?: T) =>
+  a.statusLabel || (t ? stageText(t, a.stage) || t('portfolio.stage.scheduled') : LABELS[a.stage ?? 'scheduled'] || 'Scheduled');
 
 const STAGE_TONE: Record<string, 'info' | 'warning' | 'primary' | 'success' | 'neutral' | 'danger'> = {
   scheduled: 'info',
@@ -161,12 +170,13 @@ export const nameOf = (a: { enterpriseName?: string | null; unitName?: string | 
 
 export const keyOf = (a: { zedId: string; certificationType: string }) => `${a.zedId}|${a.certificationType}`;
 
-/** Lead / co-consultant role text (AssessmentDetails.userType: 1 Lead Consultant, 2 Consultant). */
-export const roleOf = (userType: number | null | undefined) => (userType === 1 ? 'Lead Consultant' : 'Co-consultant');
+/** Lead / co-consultant role text (AssessmentDetails.userType: 1 Lead Consultant, 2 Consultant); Admin texts with `t`. */
+export const roleOf = (userType: number | null | undefined, t?: T) =>
+  userType === 1 ? (t ? t('portfolio.role.lead') : 'Lead Consultant') : t ? t('portfolio.role.co') : 'Co-consultant';
 
-/** A team member's role as the design writes it ("Lead" -> "Lead Consultant"). */
-export const memberRole = (m: TeamMember) =>
-  m.userType === 1 || m.role === 'Lead' ? 'Lead Consultant' : m.userType === 2 || m.role === 'Co' ? 'Co-consultant' : (m.role ?? '');
+/** A team member's role as the design writes it ("Lead" -> "Lead Consultant"); Admin texts with `t`. */
+export const memberRole = (m: TeamMember, t?: T) =>
+  m.userType === 1 || m.role === 'Lead' ? roleOf(1, t) : m.userType === 2 || m.role === 'Co' ? roleOf(2, t) : (m.role ?? '');
 
 /** The milestones of a case as the server lists them, else the current one alone (an older server). */
 export function milestonesOf(a: AssessmentSummary): MilestoneInfo[] {
@@ -174,8 +184,9 @@ export function milestonesOf(a: AssessmentSummary): MilestoneInfo[] {
   return a.milestone ? [{ no: a.milestone, status: 'current' }] : [];
 }
 
-/** "Milestone 2", "Technology Upgradation" for the fourth (the server's name of the milestone goes beside it). */
-export const milestoneLabel = (no: number | null | undefined) => (no === 4 ? 'Technology Upgradation' : `Milestone ${no ?? 1}`);
+/** "Milestone 2", "Technology Upgradation" for the fourth (the server's name of the milestone goes beside it); Admin texts with `t`. */
+export const milestoneLabel = (no: number | null | undefined, t?: T) =>
+  no === 4 ? (t ? t('portfolio.milestone.technologyUpgradation') : 'Technology Upgradation') : t ? t('portfolio.milestone.numbered', { No: no ?? 1 }) : `Milestone ${no ?? 1}`;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

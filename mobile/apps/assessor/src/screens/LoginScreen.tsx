@@ -1,65 +1,56 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, Image, Linking, PermissionsAndroid, Pressable, StyleSheet, Text, View } from 'react-native';
-import { BrandLogo, htmlToPlain, isNetworkAvailable, SESSION_EXPIRED_PARAM, useAppText, useBackHandler, useBrandTheme, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
+import { BrandLogo, isNetworkAvailable, SESSION_EXPIRED_PARAM, useBackHandler, useBrandTheme, useNavigation, useRoute, useUi, zedDevice } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import { images as legacyImages } from '../assets/images';
+import { useT, type T } from '../content/texts';
 import { normalizeSignIn, signIn } from '../flows/login';
 import { C, Card, Field, HeroHeader, images, Strip, useKeyboardHeight, z, ZIcon, ZScroll } from '../ui/zed';
 import { showUpdateAlert } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
 
-export const LOW_RAM =
-  'The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try closing all the background applications to free the memory and try again';
-export const LOW_STORAGE =
-  'The memory available on your device seems to be less, this may affect the functionality of this application.\n\nPlease try uninstalling unnecessary apps or removing unused files to free the memory and try again';
-export const PERMISSIONS_NEEDED = 'The app needs some permissions to function properly. Please grant all the permissions to proceed.';
-export const PERMISSIONS_DENIED =
-  'You have denied the permissions required for proper functioning of the app. Please go to the settings and provide all the permissions then relaunch the app to proceed.';
-export const ENTER_ID_AND_PASSWORD = 'Please enter your Assessor ID and password.';
-export const RESET_LINK_SENT = 'If the Assessor ID or e-mail address belongs to an active assessor account, a link to set a new password has been sent to its registered e-mail address.';
-export const ENTER_ID_OR_EMAIL = 'Please enter your Assessor ID or registered e-mail address.';
-
 /** Storage is not asked from Android 13 on (as the legacy isTiramisuOrMore). */
-const PERMISSIONS = [
-  { name: PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, rationale: 'Location permission needed to access current location' },
-  { name: PermissionsAndroid.PERMISSIONS.CAMERA, rationale: 'Camera permission needed to capture images' },
+const permissionsOf = (t: T) => [
+  { name: PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION, rationale: t('login.permission.location') },
+  { name: PermissionsAndroid.PERMISSIONS.CAMERA, rationale: t('login.permission.camera') },
 ];
 
 /** checkAvailableRAM (256 MB) and checkAvailableMemory (128 MB), then the permissions. */
-function startupChecks(ui: ReturnType<typeof useUi>) {
-  const exit = [{ text: 'Exit', onPress: () => BackHandler.exitApp() }];
+function startupChecks(ui: ReturnType<typeof useUi>, t: T) {
+  const exit = [{ text: t('login.exit'), onPress: () => BackHandler.exitApp() }];
   try {
     const mem = zedDevice().getMemoryInfo();
-    if (mem.availableRamMb < 256) return ui.alert(null, LOW_RAM, exit, false);
-    if (mem.availableStorageMb < 128) return ui.alert(null, LOW_STORAGE, exit, false);
+    if (mem.availableRamMb < 256) return ui.alert(null, t('login.lowRam'), exit, false);
+    if (mem.availableStorageMb < 128) return ui.alert(null, t('login.lowStorage'), exit, false);
   } catch {
     // not fatal
   }
-  checkPermissions(ui);
+  checkPermissions(ui, t);
 }
 
-async function checkPermissions(ui: ReturnType<typeof useUi>) {
+async function checkPermissions(ui: ReturnType<typeof useUi>, t: T) {
+  const permissions = permissionsOf(t);
   const missing = [];
-  for (const p of PERMISSIONS) if (!(await PermissionsAndroid.check(p.name))) missing.push(p);
+  for (const p of permissions) if (!(await PermissionsAndroid.check(p.name))) missing.push(p);
   if (missing.length === 0) return;
   const askAll = async () => {
-    for (const p of PERMISSIONS) {
+    for (const p of permissions) {
       if (await PermissionsAndroid.check(p.name)) continue;
-      const r = await PermissionsAndroid.request(p.name, { title: '', message: p.rationale, buttonPositive: 'OK' });
+      const r = await PermissionsAndroid.request(p.name, { title: '', message: p.rationale, buttonPositive: t('common.ok') });
       if (r === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) {
-        ui.alert(null, PERMISSIONS_DENIED, [{ text: 'OK', onPress: () => BackHandler.exitApp() }], false);
+        ui.alert(null, t('login.permissionsDenied'), [{ text: t('common.ok'), onPress: () => BackHandler.exitApp() }], false);
         return;
       }
       if (r !== PermissionsAndroid.RESULTS.GRANTED) {
-        ui.toast('Permission not granted');
-        ui.alert(null, PERMISSIONS_NEEDED, [{ text: 'OK', onPress: askAll }], false);
+        ui.toast(t('login.permissionNotGranted'));
+        ui.alert(null, t('login.permissionsNeeded'), [{ text: t('common.ok'), onPress: askAll }], false);
         return;
       }
     }
-    ui.toast('All the permissions granted, please proceed with login.');
+    ui.toast(t('login.permissionsGranted'));
   };
-  ui.alert(null, PERMISSIONS_NEEDED, [{ text: 'OK', onPress: askAll }], false);
+  ui.alert(null, t('login.permissionsNeeded'), [{ text: t('common.ok'), onPress: askAll }], false);
 }
 
 // ------------------------------------------------------------------ 01 Splash
@@ -71,6 +62,7 @@ export function SplashScreen() {
   const app = useSa();
   const nav = useNavigation();
   const insets = useSafeAreaInsets();
+  const t = useT();
   const [cached, setCached] = useState<number | null>(null);
 
   useEffect(() => {
@@ -79,10 +71,10 @@ export function SplashScreen() {
       .count()
       .then(n => alive && setCached(n))
       .catch(() => alive && setCached(0));
-    const t = setTimeout(() => nav.reset([{ name: 'Login' }]), SPLASH_MS);
+    const timer = setTimeout(() => nav.reset([{ name: 'Login' }]), SPLASH_MS);
     return () => {
       alive = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [app, nav]);
 
@@ -91,18 +83,18 @@ export function SplashScreen() {
       <View style={st.splashMain}>
         {/* 2026-11-15: the Admin's logo (Admin → Settings → Branding) in place of the ZED logo, which stays the fallback. */}
         <BrandLogo fallback={images.zedLogo} style={st.splashLogo} testID="splash-logo" />
-        <Text style={st.splashTitle}>Site Assessment • Assessor App</Text>
-        <Text style={st.splashSub}>On-site Bronze · Silver · Gold assessment</Text>
+        <Text style={st.splashTitle}>{t('splash.title')}</Text>
+        <Text style={st.splashSub}>{t('splash.subtitle')}</Text>
         <View style={st.cachedChip}>
           {cached ? <ZIcon name="check" size={14} color={C.success} /> : null}
           <Text style={[st.cachedText, !cached && { color: C.tSecondary }]} testID="splash-cached">
-            {cached == null ? 'Setting things up…' : cached ? `${cached} assessment${cached === 1 ? '' : 's'} cached` : 'Setting things up…'}
+            {cached == null ? t('splash.settingUp') : cached ? t(cached === 1 ? 'splash.cached.one' : 'splash.cached.other', { Count: cached }) : t('splash.settingUp')}
           </Text>
         </View>
       </View>
-      <Text style={st.footerTitle}>Quality Council of India</Text>
-      <Text style={st.footerText}>Ministry of MSME, Government of India</Text>
-      <Text style={[st.footerText, { marginTop: 8 }]}>{`v${zedDevice().getAppInfo().versionName}`}</Text>
+      <Text style={st.footerTitle}>{t('splash.footerTitle')}</Text>
+      <Text style={st.footerText}>{t('splash.footerText')}</Text>
+      <Text style={[st.footerText, { marginTop: 8 }]}>{t('splash.version', { Version: zedDevice().getAppInfo().versionName })}</Text>
     </View>
   );
 }
@@ -121,7 +113,8 @@ export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   const theme = useBrandTheme();
-  const windowNote = useAppText('app.assessor.login.windowNote');
+  const t = useT();
+  const windowNote = t('login.windowNote');
   const [assessorId, setAssessorId] = useState('ZEDAS');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -133,7 +126,7 @@ export function LoginScreen() {
     const expired = params[SESSION_EXPIRED_PARAM];
     if (expired) {
       app.signOut();
-      ui.alert(null, expired, [{ text: 'OK' }], false);
+      ui.alert(null, expired, [{ text: t('common.ok') }], false);
       return;
     }
     // Redesign: the steps that ended at the login (end of the assessment, allocation submitted) go back to the
@@ -145,23 +138,23 @@ export function LoginScreen() {
     }
     app.session.clear();
     app.surveillanceSession.clear();
-    startupChecks(ui);
+    startupChecks(ui, t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (params.saDateDue && windowNote && !app.assessor) ui.alert(null, htmlToPlain(windowNote.html), [{ text: 'OK' }], false);
+    if (params.saDateDue && windowNote && !app.assessor) ui.alert(null, windowNote, [{ text: t('common.ok') }], false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.saDateDue]);
 
   const onLogin = async () => {
     if (busy.current) return;
     const input = normalizeSignIn(assessorId, password);
-    if (!input) return ui.toast(ENTER_ID_AND_PASSWORD, { long: true });
+    if (!input) return ui.toast(t('login.enterIdAndPassword'), { long: true });
     busy.current = true;
     try {
       const online = await isNetworkAvailable();
-      if (online) ui.showLoading('Please Wait...');
+      if (online) ui.showLoading(t('login.pleaseWait'));
       let out;
       try {
         out = await signIn(app, input, online);
@@ -175,7 +168,7 @@ export function LoginScreen() {
           if (online) app.refreshServerContent().catch(() => undefined);
           break;
         case 'update':
-          showUpdateAlert(ui);
+          showUpdateAlert(ui, t);
           break;
         case 'toast':
           ui.toast(out.message, { long: true });
@@ -192,13 +185,13 @@ export function LoginScreen() {
         {/* The legacy sign-in page's illustration stays at the top of the page. */}
         <Image source={legacyImages.login_image} style={st.loginImage} resizeMode="contain" testID="login-image" />
         <BrandLogo fallback={images.zedMark} style={st.loginMark} testID="login-logo" />
-        <Text style={[st.brand, theme && { color: theme.dark }]}>ZED Assessment</Text>
-        <Text style={[z.h1, { textAlign: 'center', marginTop: 10 }]}>Sign in</Text>
-        <Text style={[z.sub, { textAlign: 'center', marginTop: 6, marginBottom: 20 }]}>Use the credentials emailed to your registered ID.</Text>
+        <Text style={[st.brand, theme && { color: theme.dark }]}>{t('login.brand')}</Text>
+        <Text style={[z.h1, { textAlign: 'center', marginTop: 10 }]}>{t('login.title')}</Text>
+        <Text style={[z.sub, { textAlign: 'center', marginTop: 6, marginBottom: 20 }]}>{t('login.subtitle')}</Text>
         <Card style={{ padding: 16, paddingBottom: 24 }}>
-          <Field label="Assessor ID" icon="shield" value={assessorId} onChangeText={setAssessorId} autoCapitalize="characters" autoCorrect={false} testID="login-assessor-id" />
+          <Field label={t('login.assessorId')} icon="shield" value={assessorId} onChangeText={setAssessorId} autoCapitalize="characters" autoCorrect={false} testID="login-assessor-id" />
           <Field
-            label="Password"
+            label={t('login.password')}
             icon="lock"
             value={password}
             onChangeText={setPassword}
@@ -208,16 +201,16 @@ export function LoginScreen() {
             testID="login-password"
             right={
               <Text onPress={() => setShowPassword(v => !v)} style={[st.show, theme && { color: theme.dark }]} testID="login-password-toggle">
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? t('login.hide') : t('login.show')}
               </Text>
             }
           />
           <Pressable style={{ alignSelf: 'flex-end', marginBottom: 14 }} onPress={() => nav.push('ForgotPassword')} testID="login-forgot">
-            <Text style={[st.link, theme && { color: theme.mid }]}>Forgot password?</Text>
+            <Text style={[st.link, theme && { color: theme.mid }]}>{t('login.forgot')}</Text>
           </Pressable>
-          <SubmitButton title="Sign in" ready={!!assessorId.trim() && !!password.trim()} onPress={onLogin} testID="login-button" />
+          <SubmitButton title={t('login.signIn')} ready={!!assessorId.trim() && !!password.trim()} onPress={onLogin} testID="login-button" />
         </Card>
-        <Strip tone="primary" icon="mail" title="First-time sign-in?" text="Your Assessor ID and password are shared on your registered email by the assessment agency." />
+        <Strip tone="primary" icon="mail" title={t('login.firstTime.title')} text={t('login.firstTime.text')} />
       </ZScroll>
     </View>
   );
@@ -232,6 +225,7 @@ export function ForgotPasswordScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
+  const t = useT();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   const keyboard = useKeyboardHeight();
@@ -245,16 +239,16 @@ export function ForgotPasswordScreen() {
   const send = async () => {
     if (busy.current) return;
     const value = email.trim();
-    if (!value || (value.includes('@') && !EMAIL.test(value))) return ui.toast(ENTER_ID_OR_EMAIL);
-    if (!(await isNetworkAvailable())) return ui.toast('Network Unavailable', { long: true });
+    if (!value || (value.includes('@') && !EMAIL.test(value))) return ui.toast(t('forgot.enterIdOrEmail'));
+    if (!(await isNetworkAvailable())) return ui.toast(t('forgot.networkUnavailable'), { long: true });
     busy.current = true;
-    ui.showLoading('Please Wait...');
+    ui.showLoading(t('forgot.pleaseWait'));
     try {
       const r = await app.forgotPassword(value.includes('@') ? { email: value } : { assessorId: value.toUpperCase() });
-      if (r && String(r.status ?? '') === '1') setSent(r.errorMessage?.trim() ? r.errorMessage : RESET_LINK_SENT);
-      else ui.toast(r?.errorMessage?.trim() ? r.errorMessage : 'Unable to send the reset link, please try again.', { long: true });
+      if (r && String(r.status ?? '') === '1') setSent(r.errorMessage?.trim() ? r.errorMessage : t('forgot.linkSent'));
+      else ui.toast(r?.errorMessage?.trim() ? r.errorMessage : t('forgot.failed'), { long: true });
     } catch {
-      ui.toast('Unable to send the reset link, please try again.', { long: true });
+      ui.toast(t('forgot.failed'), { long: true });
     } finally {
       ui.hideLoading();
       busy.current = false;
@@ -263,16 +257,16 @@ export function ForgotPasswordScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: keyboard }} testID="forgot-password">
-      <HeroHeader title="Forgot password" onBack={() => nav.pop()} />
+      <HeroHeader title={t('forgot.title')} onBack={() => nav.pop()} />
       <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
-        <Text style={z.h2}>Reset your password</Text>
-        <Text style={[z.sub, { marginTop: 6, marginBottom: 20 }]}>Enter your Assessor ID or the email address registered with QCI. We'll send a secure link to set a new password.</Text>
+        <Text style={z.h2}>{t('forgot.heading')}</Text>
+        <Text style={[z.sub, { marginTop: 6, marginBottom: 20 }]}>{t('forgot.intro')}</Text>
         <Field
-          label="Assessor ID or registered email"
+          label={t('forgot.field')}
           icon="mail"
           value={email}
-          onChangeText={t => {
-            setEmail(t);
+          onChangeText={v => {
+            setEmail(v);
             setSent(null);
           }}
           keyboardType="email-address"
@@ -280,11 +274,11 @@ export function ForgotPasswordScreen() {
           autoCorrect={false}
           testID="forgot-email"
         />
-        <SubmitButton title="Send reset link" ready={!!email.trim()} onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
+        <SubmitButton title={t('forgot.send')} ready={!!email.trim()} onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
         {sent ? <Strip tone="success" icon="check" text={sent} /> : null}
         <View style={{ height: 12 }} />
         <Pressable onPress={() => Linking.openURL('mailto:support@qcin.org').catch(() => undefined)}>
-          <Strip tone="neutral" icon="help" title="Didn't receive the email?" text="Check your spam folder or write to support@qcin.org for help." />
+          <Strip tone="neutral" icon="help" title={t('forgot.noMail.title')} text={t('forgot.noMail.text', { Email: 'support@qcin.org' })} />
         </Pressable>
       </ZScroll>
     </View>

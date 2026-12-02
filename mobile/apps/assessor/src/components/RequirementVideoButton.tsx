@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 import { useUi } from '@zed/shared';
+import { useT } from '../content/texts';
 import { C } from '../ui/zed';
 
 /** The Admin's requirement video, when set and a web address (http/https); else null (no button). */
@@ -18,13 +19,14 @@ const ACCENT = C.primaryText;
  */
 export function RequirementVideoButton({ url, code, style }: { url?: string | null; code?: string | null; style?: StyleProp<ViewStyle> }) {
   const ui = useUi();
+  const t = useT();
   const video = requirementVideoUrl(url);
   if (!video) return null;
   const open = async () => {
     try {
       await Linking.openURL(video);
     } catch {
-      ui.toast('The video could not be opened.');
+      ui.toast(t('video.openFailed'));
     }
   };
   return (

@@ -5,6 +5,7 @@
  */
 import type { BaseServiceResponse } from '@zed/shared';
 import type { BronzeCase } from './bronze/cases';
+import type { T } from './content/texts';
 import { COMPLETED, SUBMITTED, type AssessmentDetails } from './models';
 
 export type AssessorProfile = {
@@ -126,6 +127,7 @@ export function counts(list: Array<{ stage?: string | null }>) {
   return { total: list.length, upcoming: by('scheduled'), ongoing: by('inProgress'), submitted: by('submitted', 'ncRound', 'underReview') };
 }
 
+/** The stages' standard labels (app.assessor.status.<stage>); used as they are when no `t` is given. */
 const LABELS: Record<string, string> = {
   scheduled: 'Scheduled',
   inProgress: 'In Progress',
@@ -137,8 +139,13 @@ const LABELS: Record<string, string> = {
   closed: 'Closed',
 };
 
-/** The server's label, else one from the stage. */
-export const labelOf = (a: { stage?: string | null; statusLabel?: string | null }) => a.statusLabel || LABELS[a.stage ?? 'scheduled'] || 'Scheduled';
+/** The server's label, else one from the stage (the Admin's text when `t` is given). */
+export const labelOf = (a: { stage?: string | null; statusLabel?: string | null }, t?: T) => {
+  if (a.statusLabel) return a.statusLabel;
+  const stage = a.stage ?? 'scheduled';
+  const known = Object.prototype.hasOwnProperty.call(LABELS, stage) ? stage : 'scheduled';
+  return t ? t(`status.${known}`) : LABELS[known]!;
+};
 
 const STAGE_TONE: Record<string, 'info' | 'warning' | 'primary' | 'success' | 'neutral' | 'danger'> = {
   scheduled: 'neutral',
@@ -163,12 +170,16 @@ export const nameOf = (a: { enterpriseName?: string | null; unitName?: string | 
 
 export const keyOf = (a: { zedId: string; certificationType: string }) => `${a.zedId}|${a.certificationType}`;
 
+/** "Lead Assessor" / "Co Assessor" (app.assessor.portfolio.role.lead / .co when `t` is given). */
+const leadRole = (t?: T) => (t ? t('portfolio.role.lead') : 'Lead Assessor');
+const coRole = (t?: T) => (t ? t('portfolio.role.co') : 'Co Assessor');
+
 /** Lead / co-assessor role text. */
-export const roleOf = (userType: number | null | undefined) => (userType === 1 ? 'Lead Assessor' : 'Co Assessor');
+export const roleOf = (userType: number | null | undefined, t?: T) => (userType === 1 ? leadRole(t) : coRole(t));
 
 /** A team member's role as the design writes it ("Lead" -> "Lead Assessor"). */
-export const memberRole = (m: TeamMember) =>
-  m.userType === 1 || m.role === 'Lead' ? 'Lead Assessor' : m.userType === 2 || m.role === 'Co' ? 'Co Assessor' : (m.role ?? '');
+export const memberRole = (m: TeamMember, t?: T) =>
+  m.userType === 1 || m.role === 'Lead' ? leadRole(t) : m.userType === 2 || m.role === 'Co' ? coRole(t) : (m.role ?? '');
 
 /** The requirements assessed on the phone: those with a conformance (or in a completed / submitted parameter). */
 export function progressOf(d: AssessmentDetails | null | undefined) {
@@ -257,7 +268,7 @@ export const BUILT_IN_LEVEL_FILTERS = ['Bronze', 'Silver', 'Gold', 'ZEDX'];
  * level code among the assessor's allotted units (a level the Admin added, e.g. PLATINUM), in the order they come. Each is
  * labelled with the server's level name of the allotment when known, else ZED-X / the code.
  */
-export function levelFilters(assessments: AssessmentSummary[]): { code: string; label: string }[] {
+export function levelFilters(assessments: AssessmentSummary[], t?: T): { code: string; label: string }[] {
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const nameOf = (code: string) => assessments.find(a => same(a.certificationType?.trim() ?? '', code) && a.levelName?.trim())?.levelName?.trim();
   const codes = [...BUILT_IN_LEVEL_FILTERS];
@@ -266,7 +277,7 @@ export function levelFilters(assessments: AssessmentSummary[]): { code: string; 
     if (code && !codes.some(c => same(c, code))) codes.push(code);
   }
   return [
-    { code: 'All', label: 'All' },
+    { code: 'All', label: t ? t('portfolio.levelAll') : 'All' },
     ...codes.map(code => ({
       code,
       label: code === 'ZEDX' ? nameOf(code) || 'ZED-X' : BUILT_IN_LEVEL_FILTERS.includes(code) ? code : nameOf(code) || code,

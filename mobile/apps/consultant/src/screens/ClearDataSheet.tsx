@@ -3,21 +3,10 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useUi, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { ClearSection } from '../clearData';
+import { useT, type T } from '../content/texts';
 import { nameOf, type AssessmentSummary } from '../portfolio';
 import { Badge, C, Sheet, z, ZButton, ZIcon } from '../ui/zed';
-import {
-  CLEAR_CONFIRM_TEXT,
-  CLEAR_DATA_SUBTITLE,
-  CLEAR_FAILED,
-  DATA_CLEARED,
-  EVERYTHING_TEXT,
-  EVERYTHING_TITLE,
-  NOTHING_KEPT,
-  sectionsCleared,
-  TYPE_TO_CONFIRM,
-  UNDERSTAND_LOSS,
-  UNSYNCED_WARNING,
-} from './assessmentActions';
+import { TYPE_TO_CONFIRM } from './assessmentActions';
 
 type Step = 'pick' | 'confirm' | 'everything';
 
@@ -30,6 +19,7 @@ type Step = 'pick' | 'confirm' | 'everything';
 export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary; onClose: () => void; onCleared: () => void }) {
   const app = useSa();
   const ui = useUi();
+  const t = useT();
   const [sections, setSections] = useState<ClearSection[] | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [step, setStep] = useState<Step>('pick');
@@ -73,7 +63,7 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
     } finally {
       setBusy(false);
     }
-    ui.toast(ok ? sectionsCleared(chosen.length) : CLEAR_FAILED);
+    ui.toast(ok ? (chosen.length === 1 ? t('clearData.sectionsCleared.one') : t('clearData.sectionsCleared.other', { Count: chosen.length })) : t('clearData.failed'));
     if (ok) onCleared();
     onClose();
   };
@@ -89,7 +79,7 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
     } finally {
       setBusy(false);
     }
-    ui.toast(ok ? DATA_CLEARED : CLEAR_FAILED);
+    ui.toast(ok ? t('clearData.everythingCleared') : t('clearData.failed'));
     if (ok) onCleared();
     onClose();
   };
@@ -99,48 +89,48 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
       <Sheet testID="clear-data">
         <View style={[z.rowBetween, { alignItems: 'flex-start' }]}>
           <View style={{ flex: 1, paddingRight: 12 }}>
-            <Text style={st.overline}>CLEAR DATA</Text>
+            <Text style={st.overline}>{t('clearData.overline')}</Text>
             <Text style={[z.h2, { marginTop: 6 }]} testID="clear-data-name">
               {nameOf(a)}
             </Text>
           </View>
-          <Pressable style={st.close} onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close" testID="clear-data-close">
+          <Pressable style={st.close} onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.close')} testID="clear-data-close">
             <ZIcon name="close" size={16} color={C.tSecondary} />
           </Pressable>
         </View>
 
         {step === 'pick' ? (
           <>
-            <Text style={[z.sub, { marginTop: 6 }]}>{CLEAR_DATA_SUBTITLE}</Text>
+            <Text style={[z.sub, { marginTop: 6 }]}>{t('clearData.subtitle')}</Text>
             {sections == null ? (
-              <Text style={[z.muted, { marginVertical: 18 }]}>Reading the data kept on the phone…</Text>
+              <Text style={[z.muted, { marginVertical: 18 }]}>{t('clearData.reading')}</Text>
             ) : list.length === 0 ? (
               <Text style={[z.sub, { marginVertical: 18 }]} testID="clear-data-empty">
-                {NOTHING_KEPT}
+                {t('clearData.nothingKept')}
               </Text>
             ) : (
               <>
                 <View style={[z.rowBetween, { marginTop: 14, marginBottom: 8 }]}>
-                  <Text style={st.counter} testID="clear-count">{`${chosen.length} of ${list.length} selected`}</Text>
+                  <Text style={st.counter} testID="clear-count">{t('clearData.selectedCount', { Selected: chosen.length, Total: list.length })}</Text>
                   <Pressable onPress={toggleAll} hitSlop={8} accessibilityRole="button" testID="clear-select-all">
-                    <Text style={st.link}>{allSelected ? 'Clear selection' : 'Select all'}</Text>
+                    <Text style={st.link}>{allSelected ? t('clearData.clearSelection') : t('clearData.selectAll')}</Text>
                   </Pressable>
                 </View>
                 <ScrollView style={{ maxHeight: 340 }} nestedScrollEnabled>
                   {list.map(s => (
-                    <SectionRow key={s.id} s={s} on={selected.includes(s.id)} onPress={() => toggle(s.id)} />
+                    <SectionRow key={s.id} t={t} s={s} on={selected.includes(s.id)} onPress={() => toggle(s.id)} />
                   ))}
                 </ScrollView>
               </>
             )}
-            {anyUnsent ? <Warning text={UNSYNCED_WARNING} testID="clear-unsynced-warning" /> : null}
+            {anyUnsent ? <Warning text={t('clearData.unsyncedWarning')} testID="clear-unsynced-warning" /> : null}
             <View style={st.buttons}>
-              <ZButton title="Cancel" variant="ghost" onPress={onClose} style={{ flex: 1 }} testID="clear-cancel" />
-              <ZButton title="Clear selected" variant="danger" disabled={chosen.length === 0} onPress={() => setStep('confirm')} style={{ flex: 1.2 }} testID="clear-selected" />
+              <ZButton title={t('common.cancel')} variant="ghost" onPress={onClose} style={{ flex: 1 }} testID="clear-cancel" />
+              <ZButton title={t('clearData.clearSelected')} variant="danger" disabled={chosen.length === 0} onPress={() => setStep('confirm')} style={{ flex: 1.2 }} testID="clear-selected" />
             </View>
             {list.length > 0 ? (
               <Pressable style={st.everything} onPress={() => setStep('everything')} accessibilityRole="button" testID="clear-everything">
-                <Text style={st.everythingText}>Remove everything for this case</Text>
+                <Text style={st.everythingText}>{t('clearData.everythingLink')}</Text>
               </Pressable>
             ) : null}
           </>
@@ -148,29 +138,29 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
 
         {step === 'confirm' ? (
           <View testID="clear-confirm-step">
-            <Text style={[z.title, { marginTop: 14 }]}>{chosen.length === 1 ? 'Clear 1 section?' : `Clear ${chosen.length} sections?`}</Text>
+            <Text style={[z.title, { marginTop: 14 }]}>{chosen.length === 1 ? t('clearData.confirm.title.one') : t('clearData.confirm.title.other', { Count: chosen.length })}</Text>
             <View style={{ marginTop: 8 }}>
               {chosen.map(s => (
                 <View key={s.id} style={[z.rowBetween, { paddingVertical: 4 }]}>
                   <Text style={[z.body, { flex: 1 }]}>{`• ${s.title}`}</Text>
-                  {s.unsent ? <Badge label="Unsynced" tone="warning" small /> : null}
+                  {s.unsent ? <Badge label={t('clearData.unsyncedBadge')} tone="warning" small /> : null}
                 </View>
               ))}
             </View>
-            <Text style={[z.sub, { marginTop: 8 }]}>{CLEAR_CONFIRM_TEXT}</Text>
+            <Text style={[z.sub, { marginTop: 8 }]}>{t('clearData.confirm.text')}</Text>
             {unsentChosen.length ? (
               <>
                 <Warning
-                  text={`${unsentChosen.length === 1 ? 'One of these sections holds' : `${unsentChosen.length} of these sections hold`} work not yet synced. ${UNSYNCED_WARNING}`}
+                  text={`${unsentChosen.length === 1 ? t('clearData.confirm.unsynced.one') : t('clearData.confirm.unsynced.other', { Count: unsentChosen.length })} ${t('clearData.unsyncedWarning')}`}
                   testID="clear-confirm-warning"
                 />
-                <Tick on={understood} onPress={() => setUnderstood(u => !u)} label={UNDERSTAND_LOSS} testID="clear-understand" />
+                <Tick on={understood} onPress={() => setUnderstood(u => !u)} label={t('clearData.confirm.understandLoss')} testID="clear-understand" />
               </>
             ) : null}
             <View style={st.buttons}>
-              <ZButton title="Back" variant="ghost" onPress={back} style={{ flex: 1 }} testID="clear-back" />
+              <ZButton title={t('common.back')} variant="ghost" onPress={back} style={{ flex: 1 }} testID="clear-back" />
               <ZButton
-                title="Clear"
+                title={t('clearData.confirm.clear')}
                 variant="danger"
                 disabled={busy || (unsentChosen.length > 0 && !understood)}
                 onPress={clearSelected}
@@ -183,12 +173,12 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
 
         {step === 'everything' ? (
           <View testID="clear-everything-step">
-            <Text style={[z.title, { marginTop: 14 }]}>{EVERYTHING_TITLE}</Text>
-            <Text style={[z.sub, { marginTop: 8 }]}>{EVERYTHING_TEXT}</Text>
+            <Text style={[z.title, { marginTop: 14 }]}>{t('clearData.everything.title')}</Text>
+            <Text style={[z.sub, { marginTop: 8 }]}>{t('clearData.everything.text')}</Text>
             {anyUnsent ? (
               <>
-                <Warning text={`Some of it is not synced. ${UNSYNCED_WARNING}`} testID="clear-everything-warning" />
-                <Text style={[z.sub, { marginTop: 10 }]}>{`Type ${TYPE_TO_CONFIRM} to confirm`}</Text>
+                <Warning text={`${t('clearData.everything.notSynced')} ${t('clearData.unsyncedWarning')}`} testID="clear-everything-warning" />
+                <Text style={[z.sub, { marginTop: 10 }]}>{t('clearData.everything.typeToConfirm', { Word: TYPE_TO_CONFIRM })}</Text>
                 <ZedTextInput
                   value={typed}
                   onChangeText={setTyped}
@@ -197,15 +187,15 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
                   placeholder={TYPE_TO_CONFIRM}
                   placeholderTextColor={C.tMuted}
                   style={st.input}
-                  accessibilityLabel={`Type ${TYPE_TO_CONFIRM} to confirm`}
+                  accessibilityLabel={t('clearData.everything.typeToConfirm', { Word: TYPE_TO_CONFIRM })}
                   testID="clear-type"
                 />
               </>
             ) : null}
             <View style={st.buttons}>
-              <ZButton title="Back" variant="ghost" onPress={back} style={{ flex: 1 }} testID="clear-back" />
+              <ZButton title={t('common.back')} variant="ghost" onPress={back} style={{ flex: 1 }} testID="clear-back" />
               <ZButton
-                title="Remove everything"
+                title={t('clearData.everything.remove')}
                 variant="danger"
                 disabled={busy || (anyUnsent && typed.trim().toUpperCase() !== TYPE_TO_CONFIRM)}
                 onPress={clearEverything}
@@ -220,14 +210,14 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
   );
 }
 
-function SectionRow({ s, on, onPress }: { s: ClearSection; on: boolean; onPress: () => void }) {
+function SectionRow({ t, s, on, onPress }: { t: T; s: ClearSection; on: boolean; onPress: () => void }) {
   return (
     <Pressable
       style={[st.row, on && st.rowOn]}
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
-      accessibilityLabel={`${s.title}, ${s.detail}${s.unsent ? ', unsynced' : ''}`}
+      accessibilityLabel={`${s.title}, ${s.detail}${s.unsent ? `, ${t('clearData.row.unsyncedSpoken')}` : ''}`}
       testID={`clear-row-${s.id}`}
     >
       <View style={[st.box, on && st.boxOn]}>{on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.4} /> : null}</View>
@@ -243,7 +233,7 @@ function SectionRow({ s, on, onPress }: { s: ClearSection; on: boolean; onPress:
       </View>
       {s.unsent ? (
         <View style={{ marginLeft: 8 }}>
-          <Badge label="Unsynced" tone="warning" small testID={`clear-unsent-${s.id}`} />
+          <Badge label={t('clearData.unsyncedBadge')} tone="warning" small testID={`clear-unsent-${s.id}`} />
         </View>
       ) : null}
     </Pressable>

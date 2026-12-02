@@ -1,3 +1,5 @@
+import { standardText } from './checkpoints';
+import type { T } from './content/texts';
 import type { CheckpointAnswer, ListedEvidence, Option, PhotoInformation, RequirementDetails } from './models';
 
 /**
@@ -32,26 +34,27 @@ function yesCheckpoints(options: readonly (Option | null)[], answers: readonly C
     .filter(c => c !== '');
 }
 
-/** The first problem, as the server words it, or null. */
+/** The first problem, as the server words it (Admin → Texts), or null. */
 export function listedProblem(
   q: RequirementDetails,
   checks: readonly EvidenceCheck[],
   photos: readonly PhotoInformation[],
   answers: readonly CheckpointAnswer[],
   conformance: string | null,
+  t: T = standardText,
 ): string | null {
   const photoIds = new Set(photos.map(p => p.photoId));
   const yes = yesCheckpoints(q.options ?? [], answers);
   for (const e of listedOf(q)) {
     const c = checks.find(x => x.id === e.id);
-    if (!c?.available) return `Please answer whether "${e.name}" is available at the site.`;
+    if (!c?.available) return t('listedEvidence.problem.answer', { Evidence: e.name });
     if (c.available === 'Yes') {
-      if (c.photoIds.length === 0 || c.photoIds.some(id => !photoIds.has(id))) return `Please capture a photo of "${e.name}".`;
-      if (c.photoIds.length > MAX_EVIDENCE_PHOTOS) return `"${e.name}" takes at most ${MAX_EVIDENCE_PHOTOS} photos.`;
+      if (c.photoIds.length === 0 || c.photoIds.some(id => !photoIds.has(id))) return t('listedEvidence.problem.photo', { Evidence: e.name });
+      if (c.photoIds.length > MAX_EVIDENCE_PHOTOS) return t('listedEvidence.problem.tooMany', { Evidence: e.name, Max: MAX_EVIDENCE_PHOTOS });
       continue;
     }
-    if (e.checkpoint && yes.includes(e.checkpoint.trim())) return `Checkpoint ${e.checkpoint} cannot be Yes: "${e.name}" is not available at the site.`;
-    if (conformance === 'Yes') return `The conformance cannot be Yes: "${e.name}" is not available at the site.`;
+    if (e.checkpoint && yes.includes(e.checkpoint.trim())) return t('listedEvidence.problem.checkpoint', { Checkpoint: e.checkpoint, Evidence: e.name });
+    if (conformance === 'Yes') return t('listedEvidence.problem.conformance', { Evidence: e.name });
   }
   return null;
 }

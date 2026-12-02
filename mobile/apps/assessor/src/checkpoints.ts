@@ -3,10 +3,16 @@
  * checks the same rules again). A requirement whose options carry a checkpoint is answered checkpoint by checkpoint; its
  * conformance follows: Yes only when every checkpoint is Yes (a Partial is not conforming).
  */
+import { fillPlaceholders, htmlToPlain } from '@zed/shared';
+import { BUILT_IN_TEXTS } from './content/builtInTexts';
+import { APP_TEXTS, type T } from './content/texts';
 import { NO, YES, type CheckpointAnswer, type Option, type RequirementDetails } from './models';
 
 export const PARTIAL = 'Partial';
 export const ANSWERS = [YES, PARTIAL, NO] as const;
+
+/** A text's standard wording (Admin → Texts not at hand): for the checks called without the screen's `t`. */
+export const standardText: T = (key, fields) => htmlToPlain(fillPlaceholders(BUILT_IN_TEXTS[APP_TEXTS + key] ?? '', fields)).trim();
 
 /** The options of the requirement that are checkpoints. */
 export function checkpointOptions(q: RequirementDetails): Option[] {
@@ -31,23 +37,23 @@ export function conformanceOf(answers: CheckpointAnswer[]): string | null {
   return answers.every(a => a.answer === YES) ? YES : NO;
 }
 
-/** The first problem with the answers (the server's wording), or null. */
-export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[]): string | null {
+/** The first problem with the answers (the server's wording, Admin → Texts), or null. */
+export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[], t: T = standardText): string | null {
   for (const o of checkpointOptions(q)) {
-    const name = `Checkpoint ${o.code ?? ''}`.trim();
+    const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
     const a = answers.find(x => x.id === o.id);
     const c = o.checkpoint!;
-    if (!a?.answer) return `${name}: please choose Yes, Partial or No.`;
+    if (!a?.answer) return t('checkpoint.problem.choose', { Checkpoint: name });
     if (a.answer === YES) {
       const mandatory = c.evidences.filter(e => e.mandatory);
       const missing = mandatory.find(e => !e.uploaded);
-      if (missing) return `${name}: Yes needs every mandatory evidence; "${missing.name ?? ''}" is not uploaded.`;
+      if (missing) return t('checkpoint.problem.notUploaded', { Checkpoint: name, Evidence: missing.name ?? '' });
       const refused = mandatory.find(e => e.verified === NO);
-      if (refused) return `${name}: Yes needs every mandatory evidence; "${refused.name ?? ''}" was not verified.`;
+      if (refused) return t('checkpoint.problem.notVerified', { Checkpoint: name, Evidence: refused.name ?? '' });
     } else if (c.actions.length > 0 && a.actions.length === 0) {
-      return `${name}: please tick the actions needed.`;
+      return t('checkpoint.problem.actions', { Checkpoint: name });
     } else if (c.actions.length === 0 && !(a.remarks ?? '').trim()) {
-      return `${name}: please write what is needed.`;
+      return t('checkpoint.problem.remarks', { Checkpoint: name });
     }
   }
   return null;
