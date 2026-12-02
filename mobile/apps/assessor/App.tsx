@@ -13,6 +13,7 @@ import { AssessmentDetailScreen } from './src/screens/AssessmentDetailScreen';
 import { AttendanceScreen } from './src/screens/AttendanceScreens';
 import { BasicInfoRowScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
 import { NewEvidenceScreen, NewSitePhotoScreen, SiteTourScreen } from './src/screens/EvidenceScreens';
+import { CheckpointFlowScreen } from './src/screens/CheckpointFlowScreen';
 import { FinalCommentsScreen } from './src/screens/FinalCommentsScreen';
 import { CorrectionsScreen } from './src/screens/CorrectionsScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -65,6 +66,7 @@ export const SCREENS: ScreenMap = {
   SiteImages: withAssessment(SiteImagesScreen),
   Meeting: withAssessment(MeetingScreen),
   ParametersPager: withAssessment(ParametersPagerScreen),
+  CheckpointFlow: withAssessment(CheckpointFlowScreen),
   QuestionsPager: withAssessment(QuestionsPagerScreen),
   NewEvidence: withAssessment(NewEvidenceScreen),
   SiteTour: withAssessment(SiteTourScreen),

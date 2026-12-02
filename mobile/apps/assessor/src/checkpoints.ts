@@ -73,3 +73,63 @@ export function toggleAction(answers: CheckpointAnswer[], id: number, action: st
 export function setRemarks(answers: CheckpointAnswer[], id: number, remarks: string): CheckpointAnswer[] {
   return answers.map(a => (a.id === id ? { ...a, remarks } : a));
 }
+
+// ------------------------------------------------------------------ 2026-12-02: the checklist's derived statuses
+
+/** A requirement's state on the checklist, from its checkpoints (all Yes conforms; all answered with a No or Partial is an NC). */
+export type RequirementState = 'conforms' | 'nc' | 'inProgress' | 'pending';
+
+/** The state of a requirement: its checkpoints' answers (saved, else the server's site answers); without checkpoints its conformance. */
+export function requirementState(q: RequirementDetails): RequirementState {
+  if (!hasCheckpoints(q)) {
+    if (q.reviewNeeded) return 'inProgress';
+    return q.conformance === YES ? 'conforms' : q.conformance === NO ? 'nc' : 'pending';
+  }
+  const answers = initialAnswers(q);
+  const given = answers.filter(a => !!a.answer);
+  if (given.length === 0) return 'pending';
+  if (given.length < answers.length) return 'inProgress';
+  return given.every(a => a.answer === YES) ? 'conforms' : 'nc';
+}
+
+/** Checkpoints answered / in all (a requirement without checkpoints counts as one, answered once it has a conformance). */
+export function checkpointCounts(q: RequirementDetails): { answered: number; total: number } {
+  if (!hasCheckpoints(q)) return { answered: q.conformance ? 1 : 0, total: 1 };
+  const answers = initialAnswers(q);
+  return { answered: answers.filter(a => !!a.answer).length, total: answers.length };
+}
+
+/** A parameter's colour: every requirement conforms, any NC, some work done, or nothing yet. */
+export type ParameterState = 'conforms' | 'nc' | 'inProgress' | 'pending';
+
+export function parameterState(states: readonly RequirementState[]): ParameterState {
+  if (states.length > 0 && states.every(s => s === 'conforms')) return 'conforms';
+  if (states.some(s => s === 'nc')) return 'nc';
+  if (states.some(s => s !== 'pending')) return 'inProgress';
+  return 'pending';
+}
+
+/** The automatic result of a requirement and its reason (the first No, else the first Partial). */
+export function requirementResult(answers: readonly CheckpointAnswer[], t: T = standardText): { state: RequirementState; reason: string } {
+  const missing = answers.filter(a => !a.answer).length;
+  if (answers.length === 0 || missing === answers.length) return { state: 'pending', reason: t('cpflow.reason.pending', { Count: answers.length }) };
+  if (missing > 0) return { state: 'inProgress', reason: t('cpflow.reason.pending', { Count: missing }) };
+  const no = answers.findIndex(a => a.answer === NO);
+  if (no >= 0) return { state: 'nc', reason: t('cpflow.reason.no', { Number: no + 1 }) };
+  const partial = answers.findIndex(a => a.answer === PARTIAL);
+  if (partial >= 0) return { state: 'nc', reason: t('cpflow.reason.partial', { Number: partial + 1 }) };
+  return { state: 'conforms', reason: t('cpflow.reason.allYes') };
+}
+
+/**
+ * The action points when an answer is chosen: No ticks every one (fixed), Partial starts with every one ticked (the assessor may
+ * untick some), Yes keeps none.
+ */
+export function actionsFor(c: { actions: string[] }, answer: string, current: readonly string[] = []): string[] {
+  if (answer === YES) return [];
+  if (answer === NO) return [...c.actions];
+  return current.length > 0 ? current.filter(a => c.actions.includes(a)) : [...c.actions];
+}
+
+/** The code of a requirement on the checklist: "<parameter code>.<n>". */
+export const requirementCode = (parameterCode: string | null | undefined, index: number) => `${parameterCode ? parameterCode + '.' : ''}${index + 1}`;

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
@@ -10,11 +10,9 @@ import {
   COMPLETED,
   EVIDENCE_ADDED,
   IN_PROGRESS,
-  MANDATORY,
   NO,
   SUBMITTED,
   YES,
-  isCompletedOrSubmitted,
   type AllottedParameters,
   type CheckpointAnswer,
   type ListedEvidence,
@@ -22,14 +20,19 @@ import {
   type RequirementDetails,
 } from '../models';
 import { RequirementVideoButton, requirementVideoUrl } from '../components/RequirementVideoButton';
-import { Badge, C, Card, CharCounter, ConformanceChoice, EmptyState, Field, HeroHeader, Page, ProgressBar, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type Tone } from '../ui/zed';
+import { Badge, C, Card, CharCounter, ConformanceChoice, EmptyState, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import {
   ANSWERS,
   PARTIAL,
+  checkpointCounts,
   checkpointOptions,
   checkpointProblem,
   conformanceOf,
   hasCheckpoints,
+  parameterState,
+  requirementCode,
+  requirementState,
+  type RequirementState,
   initialAnswers,
   setAnswer,
   setRemarks,
@@ -41,82 +44,83 @@ const PREVIOUS_BUTTON = 2;
 const BACK_BUTTON = 3;
 const REVIEW_BUTTON = 4;
 
-/** The design's per-requirement outcome: Yes, No (an NC), flagged for review, or not assessed yet (label: its text key). */
-type ReqStatus = 'yes' | 'no' | 'review' | 'pending';
-const STATUS: Record<ReqStatus, { label: string; tone: Tone }> = {
-  yes: { label: 'parameters.status.yes', tone: 'success' },
-  no: { label: 'parameters.status.no', tone: 'danger' },
-  review: { label: 'parameters.status.review', tone: 'warning' },
-  pending: { label: 'parameters.status.pending', tone: 'neutral' },
+const requirementsOf = (p: AllottedParameters | null | undefined) => (p?.requirements ?? []).filter((q): q is RequirementDetails => !!q);
+
+/** 2026-12-02: the checklist's colours and labels of a requirement / parameter state (text keys). */
+const STATE: Record<RequirementState, { band: string; edge: string; fg: string; label: string }> = {
+  conforms: { band: C.successBg, edge: C.success, fg: C.successText, label: 'checklist.conforms' },
+  inProgress: { band: C.primaryBg, edge: C.primary, fg: C.primaryText, label: 'checklist.inProgress' },
+  nc: { band: C.dangerBg, edge: C.danger, fg: C.dangerText, label: 'checklist.nc' },
+  pending: { band: C.muted, edge: C.border, fg: C.tSecondary, label: 'checklist.pending' },
+};
+const CHIP: Record<RequirementState, { bg: string; fg: string }> = {
+  conforms: { bg: C.successBg, fg: C.successText },
+  inProgress: { bg: C.warningBg, fg: C.warningText },
+  nc: { bg: C.dangerBg, fg: C.dangerText },
+  pending: { bg: C.muted, fg: C.tSecondary },
 };
 
-const statusOf = (q: RequirementDetails): ReqStatus => (q.reviewNeeded ? 'review' : q.conformance === YES ? 'yes' : q.conformance === NO ? 'no' : 'pending');
-const isAssessed = (q: RequirementDetails) => statusOf(q) === 'yes' || statusOf(q) === 'no';
-const requirementsOf = (p: AllottedParameters | null | undefined) => (p?.requirements ?? []).filter(Boolean);
-
-/** ParametersPagerActivity: two pages (both of type 1, as the legacy adapter built them) listing the parameters. */
-export function ParametersPagerScreen() {
-  const app = useSa();
-  const nav = useNavigation();
+function StateChip({ state, label, testID }: { state: RequirementState; label?: string; testID?: string }) {
   const t = useT();
-  const width = Dimensions.get('window').width;
+  const c = CHIP[state];
   return (
-    <Page testID="parameters-pager">
-      <HeroHeader title={t('parameters.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-        {[0, 1].map(page => (
-          <View key={page} style={{ width }}>
-            <ParametersPage app={app} page={page} />
-          </View>
-        ))}
-      </ZScroll>
-    </Page>
+    <View style={[styles.chip, { backgroundColor: c.bg }]}>
+      <Text style={[styles.chipText, { color: c.fg }]} testID={testID}>
+        {label ?? t(STATE[state].label)}
+      </Text>
+    </View>
   );
 }
 
-function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: number }) {
+/**
+ * 2026-12-02 (approved redesign): the Assessment checklist. A summary (the share of requirements decided, Conforms / In progress /
+ * NC / Pending, checkpoints answered), then one card per parameter coloured by its state, with its requirements; a requirement
+ * opens its checkpoints one per screen (CheckpointFlow; a requirement without checkpoints keeps its page). Submit as before.
+ */
+export function ParametersPagerScreen() {
+  const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
+  const [, setTick] = useState(0);
   const d = app.details;
-  const all = d?.allottedParameters ?? [];
-  // After a parameter is edited the legacy fragment kept only the "Mandatory" parameters (TYPE was always 1).
-  const [filtered, setFiltered] = useState(false);
-  const params = (filtered ? all.filter(p => p?.parameterType === MANDATORY) : all).filter(Boolean);
-  // Parameters with something assessed start open; with nothing assessed anywhere the first one does.
+  const all = (d?.allottedParameters ?? []).filter((p): p is AllottedParameters => !!p);
+  const stateOfParameter = (p: AllottedParameters) => parameterState(requirementsOf(p).map(requirementState));
+  // The first parameter not finished starts open.
   const [open, setOpen] = useState<Set<number>>(() => {
-    const touched = all.map((p, i) => (requirementsOf(p).some(q => statusOf(q) !== 'pending') ? i : -1)).filter(i => i >= 0);
-    return new Set(touched.length > 0 ? touched : [all.findIndex(Boolean)]);
+    const first = all.findIndex(p => requirementsOf(p).some(q => requirementState(q) === 'pending' || requirementState(q) === 'inProgress'));
+    return new Set([first >= 0 ? first : 0]);
   });
-  const requirements = all.flatMap(p => requirementsOf(p));
-  const assessed = requirements.filter(isAssessed).length;
-  const ncs = requirements.filter(q => statusOf(q) === 'no').length;
+  const requirements = all.flatMap(requirementsOf);
+  const states = requirements.map(requirementState);
+  const counts = { conforms: 0, inProgress: 0, nc: 0, pending: 0 } as Record<RequirementState, number>;
+  states.forEach(s => (counts[s] += 1));
+  const decided = counts.conforms + counts.nc;
+  const cps = requirements.map(checkpointCounts).reduce((a, c) => ({ answered: a.answered + c.answered, total: a.total + c.total }), { answered: 0, total: 0 });
   const canSubmit = !!d && all.length > 0 && areAllParametersCompletedOrSubmitted(d);
+  const share = requirements.length ? decided / requirements.length : 0;
 
-  const showQuestions = (p: AllottedParameters) =>
-    nav.push('QuestionsPager', {
-      parameterId: p.parameterId,
-      parameterName: p.parameterName,
-      onResult: () => {
-        app.update();
-        setFiltered(true);
-      },
-    });
+  const refreshed = () => {
+    app.update();
+    setTick(x => x + 1);
+  };
 
-  const onTap = (p: AllottedParameters) => {
+  const openRequirement = (p: AllottedParameters, q: RequirementDetails, index: number) => {
+    const go = () =>
+      hasCheckpoints(q)
+        ? nav.push('CheckpointFlow', { parameterId: p.parameterId, requirementId: q.id, onResult: refreshed })
+        : nav.push('QuestionsPager', { parameterId: p.parameterId, parameterName: p.parameterName, start: index, onResult: refreshed });
     if (p.status === SUBMITTED) {
       ui.alert(
         t('parameters.submittedAlert.title'),
         t('parameters.submittedAlert.text'),
         [
-          { text: t('common.yes'), style: 'cancel', onPress: () => showQuestions(p) },
+          { text: t('common.yes'), style: 'cancel', onPress: go },
           { text: t('common.no') },
         ],
         true,
       );
-    } else {
-      showQuestions(p);
-    }
+    } else go();
   };
 
   /** Submit: on to the sync of the assessment, behind the same attendance check as the assessment's steps. */
@@ -134,74 +138,130 @@ function ParametersPage({ app, page }: { app: ReturnType<typeof useSa>; page: nu
       return next;
     });
 
-  if (params.length === 0) {
-    return <EmptyState icon="clipboard" headline={t('parameters.emptyHeadline')} lines={[t('parameters.emptyText')]} testID={`no-params-${page}`} />;
-  }
   return (
-    <ZScroll contentContainerStyle={styles.pageContent}>
-      <View style={styles.progressPanel}>
-        <ProgressBar value={requirements.length ? assessed / requirements.length : 0} />
-        <Text style={styles.progressText} testID={`progress-${page}`}>
-          {ncs > 0
-            ? t('parameters.progressWithNc', { Assessed: assessed, Total: requirements.length, Ncs: ncs })
-            : t('parameters.progress', { Assessed: assessed, Total: requirements.length })}
-        </Text>
-      </View>
-      <View style={styles.list}>
-        {params.map((p, index) => {
-          const at = all.indexOf(p);
-          return <ParameterGroup key={`${p.parameterId}-${at}`} p={p} expanded={open.has(at)} onToggle={() => toggle(at)} onOpen={() => onTap(p)} testID={`param-${page}-${index}`} />;
-        })}
-        <View style={styles.legend}>
-          <View style={[styles.legendDot, { backgroundColor: C.success }]} />
-          <Text style={styles.legendText}>{t('parameters.legendYes')}</Text>
-          <View style={[styles.legendDot, styles.legendGap, { backgroundColor: C.danger }]} />
-          <Text style={styles.legendText}>{t('parameters.legendNc')}</Text>
-        </View>
-        <ZButton title={t('common.submit')} disabled={!canSubmit} onPress={submit} style={styles.submit} testID={`submit-checklist-${page}`} />
-        {!canSubmit ? <Text style={styles.hint}>{t('parameters.submitHint')}</Text> : null}
-      </View>
-    </ZScroll>
+    <Page testID="parameters-pager">
+      <HeroHeader title={t('parameters.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
+      {all.length === 0 ? (
+        <EmptyState icon="clipboard" headline={t('parameters.emptyHeadline')} lines={[t('parameters.emptyText')]} testID="no-params-0" />
+      ) : (
+        <ZScroll contentContainerStyle={styles.pageContent}>
+          <Card testID="checklist-summary">
+            <View style={styles.summaryHead}>
+              <Text style={styles.bigPercent} testID="checklist-percent">{`${Math.round(share * 100)}%`}</Text>
+              <Text style={styles.summaryOf} testID="checklist-of">
+                {t('checklist.requirementsOf', { Done: decided, Total: requirements.length })}
+              </Text>
+            </View>
+            <View style={styles.track}>
+              <View style={[styles.trackFill, { width: `${Math.round(share * 100)}%` }]} />
+            </View>
+            <View style={styles.boxes}>
+              {(['conforms', 'inProgress', 'nc', 'pending'] as RequirementState[]).map(s => (
+                <View key={s} style={[styles.box, { backgroundColor: CHIP[s].bg }]} testID={`count-${s}`}>
+                  <Text style={[styles.boxValue, { color: CHIP[s].fg }]} testID={`count-${s}-value`}>
+                    {String(counts[s])}
+                  </Text>
+                  <Text style={[styles.boxLabel, { color: CHIP[s].fg }]}>{t(STATE[s].label)}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.cpLine} testID="checklist-checkpoints">
+              {t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
+            </Text>
+          </Card>
+          <View style={styles.infoNote}>
+            <ZIcon name="info" size={16} color={C.primaryText} />
+            <Text style={styles.noteText}>{t('checklist.note')}</Text>
+          </View>
+          {all.map((p, i) => (
+            <ParameterCard
+              key={`${p.parameterId}-${i}`}
+              p={p}
+              number={i + 1}
+              state={stateOfParameter(p)}
+              expanded={open.has(i)}
+              onToggle={() => toggle(i)}
+              onOpen={(q, j) => openRequirement(p, q, j)}
+              testID={`param-${i}`}
+            />
+          ))}
+          <ZButton title={t('common.submit')} disabled={!canSubmit} onPress={submit} style={styles.submit} testID="checklist-submit" />
+          {!canSubmit ? <Text style={styles.hint}>{t('parameters.submitHint')}</Text> : null}
+        </ZScroll>
+      )}
+    </Page>
   );
 }
 
-/** A parameter: "n/m assessed" header (green with a tick once completed) and, when open, its requirements. */
-function ParameterGroup({ p, expanded, onToggle, onOpen, testID }: { p: AllottedParameters; expanded: boolean; onToggle: () => void; onOpen: () => void; testID: string }) {
+/** A parameter: the band in its state's colour (number or tick, name, progress, chip), and its requirements when open. */
+function ParameterCard({
+  p,
+  number,
+  state,
+  expanded,
+  onToggle,
+  onOpen,
+  testID,
+}: {
+  p: AllottedParameters;
+  number: number;
+  state: RequirementState;
+  expanded: boolean;
+  onToggle: () => void;
+  onOpen: (q: RequirementDetails, index: number) => void;
+  testID: string;
+}) {
   const t = useT();
   const reqs = requirementsOf(p);
-  const complete = isCompletedOrSubmitted(p);
+  const reqStates = reqs.map(requirementState);
+  const done = reqStates.filter(s => s === 'conforms' || s === 'nc').length;
+  const ncs = reqStates.filter(s => s === 'nc').length;
+  const look = STATE[state];
   return (
-    <View>
-      <View style={[styles.group, complete && styles.groupDone]}>
-        <Pressable style={styles.flex} onPress={onOpen} testID={testID}>
-          <Text style={[styles.groupCount, complete && { color: C.success }]} testID={`${testID}-status`}>
-            {t(p.status === SUBMITTED ? 'parameters.groupCountSubmitted' : 'parameters.groupCount', { Assessed: reqs.filter(isAssessed).length, Total: reqs.length })}
-          </Text>
-          <Text style={styles.groupTitle} numberOfLines={1}>
-            {p.parameterName}
-          </Text>
-        </Pressable>
-        {complete ? <ZIcon name="check" size={20} color={C.success} /> : null}
-        <Pressable onPress={onToggle} hitSlop={12} style={styles.chevron} testID={`${testID}-expand`} accessibilityLabel={expanded ? 'Collapse' : 'Expand'}>
-          <ZIcon name={expanded ? 'chevron-down' : 'chevron-right'} size={20} color={C.tMuted} />
-        </Pressable>
-      </View>
+    <View style={[styles.paramCard, { borderColor: look.edge }]} testID={testID}>
+      <Pressable style={[styles.band, { backgroundColor: look.band }]} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} testID={`${testID}-header`}>
+        <View style={[styles.numBox, { backgroundColor: state === 'pending' ? C.surface : look.edge }]}>
+          {state === 'conforms' ? (
+            <ZIcon name="check" size={16} color={C.tInverse} strokeWidth={2.8} />
+          ) : (
+            <Text style={[styles.numText, { color: state === 'pending' ? C.tSecondary : C.tInverse }]}>{String(number)}</Text>
+          )}
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.paramName}>{p.parameterName}</Text>
+          <View style={styles.paramProgressRow}>
+            <View style={styles.paramTrack}>
+              <View style={[styles.paramTrackFill, { width: `${reqs.length ? Math.round((done / reqs.length) * 100) : 0}%`, backgroundColor: look.edge }]} />
+            </View>
+            <Text style={styles.paramDone} testID={`${testID}-done`}>
+              {t('checklist.doneOf', { Done: done, Total: reqs.length })}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.paramChips}>
+          {ncs > 0 ? <StateChip state="nc" label={t('checklist.ncCount', { Count: ncs })} testID={`${testID}-nc`} /> : null}
+          {state !== 'nc' ? <StateChip state={state} testID={`${testID}-state`} /> : null}
+        </View>
+        <ZIcon name={expanded ? 'chevron-down' : 'chevron-right'} size={18} color={C.tMuted} />
+      </Pressable>
       {expanded
         ? reqs.map((q, j) => {
-            const st = STATUS[statusOf(q)];
+            const s = reqStates[j]!;
+            const c = checkpointCounts(q);
             const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || t('parameters.requirementFallback', { Number: j + 1 });
-            const clause = `${p.parameterCode ? p.parameterCode + '.' : ''}${j + 1}`;
+            const code = requirementCode(p.parameterCode, j);
             return (
-              <Pressable key={`${q.id}-${j}`} style={styles.reqRow} onPress={onOpen} testID={`${testID}-req-${j}`}>
+              <Pressable key={`${q.id}-${j}`} style={[styles.reqRow, j === reqs.length - 1 && styles.reqRowLast]} onPress={() => onOpen(q, j)} testID={`${testID}-req-${j}`}>
                 <View style={styles.flex}>
-                  <Text style={styles.clause}>{clause}</Text>
-                  <Text style={styles.reqTitle} numberOfLines={1}>
-                    {title}
+                  <Text style={styles.clause}>{code}</Text>
+                  <Text style={styles.reqTitle}>{title}</Text>
+                  <Text style={styles.reqMeta} testID={`${testID}-req-${j}-checkpoints`}>
+                    {t('checklist.checkpointsOf', { Answered: c.answered, Total: c.total })}
                   </Text>
                 </View>
                 {/* 2026-11-08: the Admin's video for the requirement. */}
-                <RequirementVideoButton url={q.videoUrl} code={clause} style={styles.reqVideo} />
-                <Badge label={t(st.label)} tone={st.tone} small testID={`${testID}-req-${j}-status`} />
+                <RequirementVideoButton url={q.videoUrl} code={code} style={styles.reqVideo} />
+                <StateChip state={s} testID={`${testID}-req-${j}-status`} />
                 <ZIcon name="chevron-right" size={18} color={C.tMuted} />
               </Pressable>
             );
@@ -219,10 +279,10 @@ export function QuestionsPagerScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
-  const { params } = useRoute<{ parameterId?: string; parameterName?: string; onResult?: () => void }>();
+  const { params } = useRoute<{ parameterId?: string; parameterName?: string; start?: number; onResult?: () => void }>();
   const parameter = useMemo(() => (app.details?.allottedParameters ?? []).find(p => p?.parameterId != null && p.parameterId === params.parameterId) ?? null, [app.details, params.parameterId]);
   const questions = parameter?.requirements ?? [];
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(params.start ?? 0);
   const drafts = useRef(new Map<string, Draft>()).current;
 
   useBackHandler(() => {
@@ -951,26 +1011,40 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   centered: { textAlign: 'center', marginTop: 12 },
   // checklist (09)
-  pageContent: { paddingBottom: 32 },
-  progressPanel: { backgroundColor: C.surface, borderBottomColor: C.border, borderBottomWidth: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10 },
-  progressText: { fontSize: 12, color: C.tMuted, marginTop: 10 },
-  list: { paddingHorizontal: 20, paddingTop: 16 },
-  group: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.muted, borderRadius: 10, borderWidth: 1, borderColor: C.muted, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8 },
-  groupDone: { backgroundColor: C.successBg, borderColor: C.success },
-  groupCount: { fontSize: 11, fontWeight: '600', color: C.tMuted },
-  groupTitle: { fontSize: 14, fontWeight: '700', color: C.tPrimary, marginTop: 2 },
-  chevron: { marginLeft: 8 },
-  reqRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingLeft: 12, paddingRight: 8, paddingVertical: 10, marginBottom: 6 },
-  clause: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
-  reqTitle: { fontSize: 13, color: C.tPrimary, marginTop: 3, marginRight: 8 },
+  pageContent: { padding: 16, paddingBottom: 32 },
+  summaryHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
+  bigPercent: { fontSize: 32, fontWeight: '800', color: C.tPrimary },
+  summaryOf: { fontSize: 13, fontWeight: '600', color: C.tSecondary },
+  track: { height: 4, borderRadius: 2, backgroundColor: C.muted, marginTop: 10, overflow: 'hidden' },
+  trackFill: { height: 4, borderRadius: 2, backgroundColor: C.primary },
+  boxes: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  box: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  boxValue: { fontSize: 18, fontWeight: '800' },
+  boxLabel: { fontSize: 11, fontWeight: '700', marginTop: 2, textAlign: 'center' },
+  cpLine: { fontSize: 12, fontWeight: '500', color: C.tSecondary, marginTop: 12 },
+  infoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
+  noteText: { flex: 1, fontSize: 12, fontWeight: '600', color: C.primaryText },
+  paramCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, overflow: 'hidden', marginBottom: 10 },
+  band: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  numBox: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.border },
+  numText: { fontSize: 13, fontWeight: '800' },
+  paramName: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
+  paramProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  paramTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.surface, overflow: 'hidden' },
+  paramTrackFill: { height: 4, borderRadius: 2 },
+  paramDone: { fontSize: 11, fontWeight: '700', color: C.tSecondary },
+  paramChips: { alignItems: 'flex-end', gap: 4 },
+  chip: { borderRadius: 11, paddingHorizontal: 8, paddingVertical: 3 },
+  chipText: { fontSize: 11, fontWeight: '800' },
+  reqRowLast: { borderBottomWidth: 0 },
+  reqMeta: { fontSize: 11, fontWeight: '500', color: C.tMuted, marginTop: 4 },
+  reqRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.divider, paddingLeft: 14, paddingRight: 10, paddingVertical: 12 },
+  clause: { fontSize: 12, fontWeight: '800', color: C.primaryText, letterSpacing: 0.3 },
+  reqTitle: { fontSize: 13, fontWeight: '500', color: C.tPrimary, marginTop: 3, lineHeight: 19 },
   reqVideo: { marginLeft: 0, marginRight: 8 },
   qTitleRow: { flexDirection: 'row', alignItems: 'flex-start' },
   qTitle: { flex: 1, flexShrink: 1 },
   qVideo: { marginTop: 8 },
-  legend: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryBg, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10, marginTop: 10, marginBottom: 12 },
-  legendDot: { width: 10, height: 10, borderRadius: 5, marginRight: 6 },
-  legendGap: { marginLeft: 16 },
-  legendText: { fontSize: 11, color: C.tSecondary },
   submit: { minHeight: 52, borderRadius: 12 },
   hint: { fontSize: 11, color: C.tMuted, textAlign: 'center', marginTop: 8 },
   // checklist item (10)
