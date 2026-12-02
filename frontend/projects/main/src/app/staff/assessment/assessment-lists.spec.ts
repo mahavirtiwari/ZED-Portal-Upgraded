@@ -371,6 +371,24 @@ describe('assessment list pages', () => {
     http.expectOne('/api/staff/assessment/da-verification').flush({ rows: [] });
   });
 
+  // 2026-12-02 (the user: "Assessment is in progress but it is still showing to assess").
+  it('Desktop Verification: a begun assessment shows In progress, still under To assess', async () => {
+    const fixture = await create(DaVerificationPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne('/api/staff/assessment/da-verification').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Silver', DesktopAccepted: true, DesktopStarted: true },
+        { ZedId: 'ZEDMSME000002', Certification: 'Silver', DesktopAccepted: true, DesktopStarted: false },
+      ],
+    });
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')].map((r) => r.textContent ?? '');
+    expect(rows[0]).toContain('In progress');
+    expect(rows[0]).not.toContain('To assess');
+    expect(rows[1]).toContain('To assess');
+    expect(el.textContent).toContain('2');
+  });
+
   it('Non-Conformances: Bronze opens here, Silver/Gold on the current portal; filters reload', async () => {
     const fixture = await create(NonConformancesPage);
     const el: HTMLElement = fixture.nativeElement;

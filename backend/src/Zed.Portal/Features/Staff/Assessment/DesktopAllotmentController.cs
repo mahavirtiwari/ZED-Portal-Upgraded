@@ -163,8 +163,44 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
     [HttpGet("da-verification")]
     [StaffRoles(UserRole.DesktopAssessor)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<ListResponse>> DaVerificationList(CancellationToken ct) =>
-        new ListResponse(Pick((await List(db, UserId, RoleId, null, null, Filter.None, ct))[0], ListFields));
+    public async Task<ActionResult<ListResponse>> DaVerificationList(CancellationToken ct)
+    {
+        var rows = Pick((await List(db, UserId, RoleId, null, null, Filter.None, ct))[0], ListFields);
+        await AddDesktopStartedAsync(rows, ct);
+        return new ListResponse(rows);
+    }
+
+    /// <summary>
+    /// 2026-12-02 (the user: "Assessment is in progress but it is still showing to assess"): DesktopStarted on the rows whose
+    /// desktop assessment has begun: a checkpoint answered at the desktop stage (MsmeOptions.DaAnswer, migration 0039) or a
+    /// requirement's conformance given (MsmeRequirements.Conformance), of the unit and level (SectionType).
+    /// </summary>
+    internal const string DesktopStartedSql =
+        "SELECT ZedId, SectionType AS Certification FROM dbo.MsmeOptions WHERE ZedId IN @ZedIds AND ISNULL(DaAnswer, '') <> '' " +
+        "UNION SELECT ZedId, SectionType AS Certification FROM dbo.MsmeRequirements WHERE ZedId IN @ZedIds AND ISNULL(Conformance, '') <> '';";
+
+    public sealed record StartedRow(string? ZedId, string? Certification);
+
+    private async Task AddDesktopStartedAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        foreach (var r in rows) r["DesktopStarted"] = false;
+        var ids = rows.Select(r => r.Text("ZedId").Trim()).Where(AssessmentInput.IsId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return;
+        var started = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in ids.Chunk(1000))
+                foreach (var s in await db.QuerySqlAsync<StartedRow>(DesktopStartedSql, new { ZedIds = chunk }, ct))
+                    started.Add($"{s.ZedId?.Trim()}|{s.Certification?.Trim()}");
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Desktop verification list: which assessments have begun could not be read (is migration 0039 applied?)");
+            return;
+        }
+        foreach (var r in rows)
+            r["DesktopStarted"] = started.Contains($"{r.Text("ZedId").Trim()}|{r.Text("Certification").Trim()}");
+    }
 
     /// <summary>Non-Conformances screen: the assessor's records with an open NC round (DA status 4, SA status 14).</summary>
     [HttpGet("non-conformances")]

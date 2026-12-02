@@ -123,6 +123,24 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
         Assert.False(rows[2].GetProperty("SiteNcLink").GetBoolean());   // a desktop NC round
     }
 
+    /// <summary>2026-12-02 (the user: "Assessment is in progress but it is still showing to assess"): DesktopStarted on begun ones.</summary>
+    [Fact]
+    public async Task Desktop_verification_list_marks_the_assessments_already_begun()
+    {
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Silver", CertificationStatus = 2, DesktopAccepted = true },
+            new { ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = 2, DesktopAccepted = true },
+        ]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.DesktopAllotmentController.DesktopStartedSql] = _ =>
+            [new { ZedId = "ZEDMSME000001", Certification = "Silver" }, new { ZedId = "ZEDMSME000002", Certification = "Gold" }];
+
+        var client = await DaTestUsers.SignInAsync(_host, "ASSESSOR1");
+        var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/da-verification")).GetProperty("rows");
+
+        Assert.True(rows[0].GetProperty("DesktopStarted").GetBoolean());
+        Assert.False(rows[1].GetProperty("DesktopStarted").GetBoolean());   // another level's answers do not count
+    }
+
     [Theory]
     [InlineData("/api/staff/assessment/allot")]
     [InlineData("/api/staff/assessment/da-allotment")]

@@ -156,6 +156,9 @@ export class DaVerificationPage {
     if (this.surveillance && num(s, 'CertificationStatus') < 2) {
       return { label: t('staff.daVerification.state.pendingAppLabel', 'Pending in the Surveillance app'), tone: 'is-info', stage: 'assess' };
     }
+    // 2026-12-02 (the user: "Assessment is in progress but it is still showing to assess"): begun = a checkpoint answered or a
+    // conformance given at the desktop stage (the server's DesktopStarted); still counted under "To assess".
+    if (flag(s, 'DesktopStarted')) return { label: t('staff.daVerification.state.inProgressLabel', 'In progress'), tone: 'is-info', stage: 'assess' };
     return { label: t('staff.daVerification.state.assessLabel', 'To assess'), tone: 'is-warn', stage: 'assess' };
   }
 
