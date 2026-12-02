@@ -709,9 +709,11 @@ const st = StyleSheet.create({
   memberDivider: { borderTopColor: C.divider, borderTopWidth: 1 },
   memberText: { fontSize: 12, color: C.tSecondary, marginLeft: 6 },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderColor: C.primaryEdge, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
-  caseCard: { borderLeftWidth: 4, borderLeftColor: C.primary },
+  /** 2026-12-02: no orange side line (the user removed it). */
+  caseCard: {},
   searchInput: { flex: 1, marginLeft: 8, fontSize: 14, color: C.tPrimary },
-  filters: { flexDirection: 'row', gap: 8, marginVertical: 14 },
+  /** Level chips wrap onto a second line (Admin-added levels too) instead of running off the screen; the chips keep their own right margin. */
+  filters: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginVertical: 14 },
   profileName: { color: C.tInverse, fontSize: 20, fontWeight: '700', marginTop: 10 },
   idPill: { backgroundColor: C.heroOverlay, borderRadius: 10, paddingHorizontal: 40, paddingVertical: 3, marginTop: 10 },
   idPillText: { color: C.tInverse, fontSize: 11, fontWeight: '700', letterSpacing: 1 },
