@@ -5,7 +5,7 @@ import { useSa } from '../app/context';
 import { isAttendanceTakenToday, isLoggedOutToday, latestEntry } from '../attendance';
 import { clearMeetingDraft, newAssessmentRequest } from '../flows/submissions';
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
-import { formatDate, formatRange, labelOf, progressOf, toneOf } from '../portfolio';
+import { formatDate, formatRange, labelOf, progressOf, softToneOf, toneOf } from '../portfolio';
 import { sectionsOf, tourCounts, tourShortfall } from '../siteTour';
 import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
@@ -161,7 +161,7 @@ export function AssessmentDetailScreen() {
         <Card>
           <View style={z.rowBetween}>
             <LevelBadge certification={d.certificationType} small />
-            <Badge label={shownStatus} tone={toneOf(stage)} small testID="detail-status" />
+            <Badge label={shownStatus} tone={softToneOf(stage) ?? toneOf(stage)} soft={!!softToneOf(stage)} small testID="detail-status" />
           </View>
           <Text style={[z.h2, { marginTop: 8 }]} testID="profile-msme-name">
             {profile.msmeName}
@@ -206,13 +206,17 @@ export function AssessmentDetailScreen() {
             <SectionLabel label="Unit SPOC" />
             <Card>
               {spocName ? (
-                <View style={[z.rowCenter, { marginBottom: 12 }]}>
-                  <Avatar name={spocName} size={48} />
-                  <View style={{ marginLeft: 12, flex: 1 }}>
-                    <Text style={z.title}>{spocName}</Text>
-                    {spoc?.designation ? <Text style={z.sub}>{spoc.designation}</Text> : null}
+                <>
+                  <View style={z.rowCenter}>
+                    <Avatar name={spocName} size={48} />
+                    <View style={{ marginLeft: 12, flex: 1 }}>
+                      <Text style={z.title}>{spocName}</Text>
+                      {spoc?.designation ? <Text style={z.sub}>{spoc.designation}</Text> : null}
+                    </View>
                   </View>
-                </View>
+                  {/* 07: a separator between the SPOC and the contacts. */}
+                  {email || phone ? <View style={st.divider} testID="spoc-divider" /> : null}
+                </>
               ) : null}
               <View style={z.rowBetween}>
                 <View style={{ flex: 1 }}>

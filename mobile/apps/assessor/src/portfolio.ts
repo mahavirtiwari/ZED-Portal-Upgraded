@@ -154,6 +154,10 @@ const STAGE_TONE: Record<string, 'info' | 'warning' | 'primary' | 'success' | 'n
 
 export const toneOf = (stage: string | null | undefined) => STAGE_TONE[stage ?? 'scheduled'] ?? 'neutral';
 
+/** The designs' soft status chips (04, 07): Scheduled blue, In Progress amber; null = the solid badge of toneOf. */
+export const softToneOf = (stage: string | null | undefined): 'info' | 'warning' | null =>
+  (stage ?? 'scheduled') === 'scheduled' ? 'info' : stage === 'inProgress' ? 'warning' : null;
+
 /** The unit's name on cards: the enterprise, else the unit, else the ZED ID. */
 export const nameOf = (a: { enterpriseName?: string | null; unitName?: string | null; zedId: string }) => a.enterpriseName || a.unitName || a.zedId;
 

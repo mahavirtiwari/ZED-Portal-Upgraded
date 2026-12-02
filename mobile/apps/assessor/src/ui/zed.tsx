@@ -18,8 +18,8 @@ export const C = {
   primaryText: '#965507',
   primaryLight: '#FEB244',
   accent: '#5BA53C',
-  /** Page background: a light tint of the app colour (the brighter look). */
-  bg: '#FDF6EC',
+  /** Page background: the designs' light grey (07_AssessmentDetail #F7F8FA; 2026-12-02, was the orange tint #FDF6EC). */
+  bg: '#F7F8FA',
   surface: '#FFFFFF',
   muted: '#F1F3F6',
   border: '#D3D9E1',
@@ -504,8 +504,9 @@ const SOFT_TONES: Record<Tone, { bg: string; fg: string }> = {
   primary: { bg: C.primaryBg, fg: C.primaryText },
 };
 
-export function Badge({ label, tone = 'neutral', small, testID }: { label: string; tone?: Tone; small?: boolean; testID?: string }) {
-  const t = TONES[tone];
+/** soft: the tinted chip of the designs (e.g. 07's blue "Scheduled") instead of the solid badge. */
+export function Badge({ label, tone = 'neutral', small, soft, testID }: { label: string; tone?: Tone; small?: boolean; soft?: boolean; testID?: string }) {
+  const t = soft ? SOFT_TONES[tone] : TONES[tone];
   return (
     <View style={[s.badge, small && s.badgeSmall, { backgroundColor: t.bg }]} testID={testID}>
       <Text style={[s.badgeText, small && { fontSize: 11 }, { color: t.fg }]}>{label}</Text>
@@ -549,7 +550,7 @@ export function ProgressBar({ value, color, height = 8 }: { value: number; color
   const theme = useBrandTheme();
   const fill = Math.round(width * v);
   return (
-    <View style={{ height, borderRadius: height / 2, backgroundColor: C.primaryTrack, overflow: 'hidden' }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    <View style={{ height, borderRadius: height / 2, backgroundColor: C.muted, overflow: 'hidden' }} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
       {color ? (
         <View style={{ width: `${v * 100}%`, height, borderRadius: height / 2, backgroundColor: color }} />
       ) : fill > 0 ? (

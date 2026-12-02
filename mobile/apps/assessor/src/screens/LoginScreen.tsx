@@ -292,7 +292,7 @@ export function ForgotPasswordScreen() {
 }
 
 const st = StyleSheet.create({
-  splash: { flex: 1, backgroundColor: '#FDF6EC', alignItems: 'center' },
+  splash: { flex: 1, backgroundColor: C.bg, alignItems: 'center' },
   splashMain: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   splashLogo: { width: 290, height: 290 },
   splashTitle: { fontSize: 17, fontWeight: '700', color: C.tSecondary, marginTop: 28, letterSpacing: 0.5 },
