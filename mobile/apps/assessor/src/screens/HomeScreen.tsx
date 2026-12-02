@@ -146,6 +146,7 @@ function Dashboard({ stored, onView, onClean, onTab, refreshControl }: ListProps
   const next = list.filter(a => stageOf(a, stored[a.zedId]) === 'scheduled').sort(byDate)[0];
   const ongoing = list.filter(a => stageOf(a, stored[a.zedId]) === 'inProgress');
   const lead = list.some(a => a.userType === 1);
+  const empty = list.length === 0 && app.bronzeCases.length === 0;
   const insets = useSafeAreaInsets();
 
   return (
@@ -187,35 +188,39 @@ function Dashboard({ stored, onView, onClean, onTab, refreshControl }: ListProps
       </View>
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl}>
         <CorrectionsCard />
-        {/* 2026-11-20: the incentive scheme applications allotted to the assessor for onsite verification. */}
-        <SchemeVisitsHomeCard />
-        {/* 2026-11-21: the Bronze surveillance cases (desktop assessor, surveillance host). */}
-        <BronzeCasesSection />
-        {list.length === 0 && app.bronzeCases.length === 0 ? (
+        {empty ? (
           <EmptyState
             icon="clipboard"
             headline="No assessments yet"
-            lines={['Assessments allotted to you by QCI appear here.', 'Pull down to refresh.']}
+            lines={["You'll see your allocated cases here 2 days before the site-assessment date."]}
             testID="dashboard-empty"
           />
         ) : null}
         {next ? (
           <>
-            <SectionLabel label="Next assessment" right={<Text style={st.link} onPress={() => onTab('assessments')} testID="see-all">See all</Text>} />
-            <AssessmentCard a={next} d={stored[next.zedId]} onView={onView} onClean={onClean} onTeam={setTeam} hideId />
+            <DashLabel label="Next assessment" right={<Text style={st.link} onPress={() => onTab('assessments')} testID="see-all">See all</Text>} />
+            <NextCard a={next} d={stored[next.zedId]} onView={onView} onClean={onClean} onTeam={setTeam} />
           </>
         ) : null}
-        {ongoing.length ? <SectionLabel label="Ongoing assessments" /> : null}
+        {ongoing.length ? <DashLabel label="Ongoing assessments" /> : null}
         {ongoing.map(a => (
-          <AssessmentCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} onTeam={setTeam} />
+          <OngoingCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} />
         ))}
-        <SectionLabel label="Quick actions" />
-        <View style={st.quick}>
-          <QuickAction icon="clipboard" label="Assessments" onPress={() => onTab('assessments')} testID="quick-assessments" />
-          <QuickAction icon="document" label="Reports" onPress={() => onTab('reports')} testID="quick-reports" />
-          <QuickAction icon="bell" label="Alerts" onPress={() => nav.push('Notifications')} testID="quick-notifications" />
-          <QuickAction icon="help" label="Help" onPress={() => nav.push('Help')} testID="quick-help" />
-        </View>
+        {/* 2026-11-20: the incentive scheme applications allotted to the assessor for onsite verification (V4, not in 04). */}
+        <SchemeVisitsHomeCard />
+        {/* 2026-11-21: the Bronze surveillance cases (desktop assessor, surveillance host). */}
+        <BronzeCasesSection />
+        {empty ? null : (
+          <>
+            <DashLabel label="Quick actions" />
+            <View style={st.quick}>
+              <QuickAction icon="clipboard" label="My assessments" onPress={() => onTab('assessments')} testID="quick-assessments" />
+              <QuickAction icon="document" label="Reports" onPress={() => onTab('reports')} testID="quick-reports" />
+              <QuickAction icon="bell" label="Alerts" onPress={() => nav.push('Notifications')} testID="quick-notifications" />
+              <QuickAction icon="help" label="Help" onPress={() => nav.push('Help')} testID="quick-help" />
+            </View>
+          </>
+        )}
       </ZScroll>
       {team ? <TeamPopup a={team} onClose={() => setTeam(null)} /> : null}
     </View>
@@ -262,6 +267,99 @@ function QuickAction({ icon, label, onPress, testID }: { icon: IconName; label: 
       </View>
       <Text style={st.quickLabel}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** 04's section heading: small grey capitals, the link on the right. */
+function DashLabel({ label, right }: { label: string; right?: React.ReactNode }) {
+  return (
+    <View style={st.dashLabelRow}>
+      <Text style={st.dashLabel}>{label.toUpperCase()}</Text>
+      {right}
+    </View>
+  );
+}
+
+/** 04's soft status chip: Scheduled blue, In Progress amber, others in their tone. */
+function StatusChip({ a, d }: { a: AssessmentSummary; d?: AssessmentDetails }) {
+  const stage = stageOf(a, d);
+  const t = stage === 'scheduled' ? { bg: C.infoBg, fg: C.infoText } : stage === 'inProgress' ? { bg: C.warningBg, fg: C.warningText } : null;
+  if (!t) return <Badge label={statusLabel(a, d)} tone={toneOf(stage)} small testID={`status-${a.zedId}`} />;
+  return (
+    <View style={[st.softChip, { backgroundColor: t.bg }]}>
+      <Text style={[st.softChipText, { color: t.fg }]} testID={`status-${a.zedId}`}>
+        {statusLabel(a, d)}
+      </Text>
+    </View>
+  );
+}
+
+/** "View ->" and "x Clean data" under a dashboard card (the sheet says when nothing is kept on the phone). */
+function CardButtons({ a, d, onView, onClean }: { a: AssessmentSummary; d?: AssessmentDetails; onView: (a: AssessmentSummary) => void; onClean: (a: AssessmentSummary) => void }) {
+  return (
+    <View style={st.cardActions}>
+      {a.canOpen !== false || d ? (
+        <ZButton title="View" icon="arrow-right" small onPress={() => onView(a)} style={st.viewButton} testID={`view-${a.zedId}`} />
+      ) : (
+        <Text style={[z.muted, st.updated]}>{a.statusDate ? `Updated ${formatDate(a.statusDate)}` : ''}</Text>
+      )}
+      <ZButton title="Clean data" icon="close" variant="dangerOutline" small onPress={() => onClean(a)} style={st.cleanButton} testID={`clean-${a.zedId}`} />
+    </View>
+  );
+}
+
+/** 04 NEXT ASSESSMENT: level and status, the unit, its place, the date range, the team, View / Clean data. */
+function NextCard({ a, d, onView, onClean, onTeam }: { a: AssessmentSummary; d?: AssessmentDetails; onView: (a: AssessmentSummary) => void; onClean: (a: AssessmentSummary) => void; onTeam: (a: AssessmentSummary) => void }) {
+  const teamSize = a.team?.length ?? 0;
+  const range = formatRange(a.assessmentDate, a.assessmentEndDate);
+  return (
+    <Card style={st.dashCard} testID={`assessment-${a.zedId}`}>
+      <View style={z.rowBetween}>
+        <LevelBadge certification={a.certificationType} name={a.levelName} small />
+        <StatusChip a={a} d={d} />
+      </View>
+      <Text style={st.nextName}>{nameOf(a)}</Text>
+      {placeOf(a) ? <Text style={st.place}>{placeOf(a)}</Text> : null}
+      <View style={[z.rowBetween, st.dateRow]}>
+        <View style={[z.rowCenter, { flexShrink: 1 }]}>
+          <ZIcon name="calendar" size={15} color={C.tSecondary} />
+          <Text style={st.metaText} testID={`range-${a.zedId}`}>
+            {range}
+          </Text>
+        </View>
+        {teamSize > 0 ? (
+          <Pressable style={st.teamChip} onPress={() => onTeam(a)} testID={`team-${a.zedId}`} accessibilityLabel="Assessment team">
+            <ZIcon name="users" size={13} color={C.primaryText} />
+            <Text style={st.teamText}>{`${teamSize} member team`}</Text>
+            <ZIcon name="chevron-right" size={12} color={C.primaryText} />
+          </Pressable>
+        ) : null}
+      </View>
+      <CardButtons a={a} d={d} onView={onView} onClean={onClean} />
+    </Card>
+  );
+}
+
+/** 04 ONGOING ASSESSMENTS: the ZED ID, In Progress, the unit with its level, the progress, View / Clean data. */
+function OngoingCard({ a, d, onView, onClean }: { a: AssessmentSummary; d?: AssessmentDetails; onView: (a: AssessmentSummary) => void; onClean: (a: AssessmentSummary) => void }) {
+  const progress = progressOf(d);
+  const pct = Math.round(progress.ratio * 100);
+  return (
+    <Card style={st.dashCard} testID={`assessment-${a.zedId}`}>
+      <View style={z.rowBetween}>
+        <Text style={st.mutedId}>{a.zedId}</Text>
+        <StatusChip a={a} d={d} />
+      </View>
+      <View style={[z.rowCenter, st.ongoingNameRow]}>
+        <Text style={st.ongoingName}>{nameOf(a)}</Text>
+        <LevelBadge certification={a.certificationType} name={a.levelName} small />
+      </View>
+      <View style={st.progressWrap}>
+        <ProgressBar value={progress.ratio} color={C.primary} />
+        <Text style={st.progressText} testID={`progress-${a.zedId}`}>{`${pct}% complete`}</Text>
+      </View>
+      <CardButtons a={a} d={d} onView={onView} onClean={onClean} />
+    </Card>
   );
 }
 
@@ -604,16 +702,32 @@ const st = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center' },
   statValue: { color: C.tInverse, fontSize: 22, fontWeight: '700' },
   statLabel: { color: C.heroSubText, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginTop: 4 },
-  link: { color: C.primaryDark, fontWeight: '700', fontSize: 13 },
+  link: { color: C.primaryText, fontWeight: '700', fontSize: 13 },
   meta: { marginTop: 8 },
   metaText: { fontSize: 13, color: C.tSecondary, marginLeft: 6 },
-  teamChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryBg, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, gap: 4 },
-  teamText: { color: C.primaryDark, fontSize: 11, fontWeight: '700' },
+  teamChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryBg, borderRadius: 11, paddingHorizontal: 10, paddingVertical: 4, gap: 5 },
+  teamText: { color: C.primaryText, fontSize: 11, fontWeight: '700' },
   cardActions: { flexDirection: 'row', justifyContent: 'space-between', borderTopColor: C.divider, borderTopWidth: 1, marginTop: 12, paddingTop: 12 },
   quick: { flexDirection: 'row', justifyContent: 'space-around' },
   quickItem: { alignItems: 'center', width: 76 },
   quickWell: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 11, color: C.tSecondary, marginTop: 6 },
+  quickLabel: { fontSize: 11, fontWeight: '600', color: C.tSecondary, marginTop: 6, textAlign: 'center' },
+  dashLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 10, paddingHorizontal: 8 },
+  dashLabel: { fontSize: 12, fontWeight: '800', color: C.tSecondary, letterSpacing: 0.5 },
+  dashCard: { borderRadius: 16 },
+  softChip: { borderRadius: 11, paddingHorizontal: 10, paddingVertical: 3 },
+  softChipText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
+  nextName: { fontSize: 18, fontWeight: '800', color: C.tPrimary, marginTop: 10 },
+  place: { fontSize: 12, fontWeight: '500', color: C.tMuted, marginTop: 4 },
+  dateRow: { marginTop: 14, gap: 8, flexWrap: 'wrap' },
+  mutedId: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5 },
+  ongoingNameRow: { marginTop: 8, flexWrap: 'wrap', gap: 10 },
+  ongoingName: { fontSize: 16, fontWeight: '700', color: C.tPrimary, flexShrink: 1 },
+  progressWrap: { marginTop: 16 },
+  progressText: { fontSize: 12, fontWeight: '500', color: C.tSecondary, marginTop: 8 },
+  viewButton: { minWidth: 110 },
+  cleanButton: { minWidth: 134 },
+  updated: { alignSelf: 'center' },
   overline: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.8 },
   member: { flexDirection: 'row', paddingVertical: 10 },
   memberDivider: { borderTopColor: C.divider, borderTopWidth: 1 },

@@ -336,7 +336,7 @@ describe('Clear data sheet', () => {
     expect(disabled(r, 'clear-everything-confirm')).toBe(false);
     await press(r, 'clear-everything-confirm');
     expect(await app.storedAssessment(ZED_ID)).toBeNull();
-    expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(0);
+    expect(byTestId(r, 'clear-data')).toHaveLength(0);
   });
 
   it('a surveillance visit offers the same steps, marked as surveillance', async () => {

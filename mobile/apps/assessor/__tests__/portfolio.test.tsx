@@ -176,8 +176,8 @@ describe('screens', () => {
     await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Welcome back,', 'RN Lead Assessor', 'Next assessment'.toUpperCase(), 'RN Test Enterprise', '2 member team']));
     expect(byTestId(r, 'view-' + ZED_ID)).toHaveLength(1);
-    // Nothing of the unit on the phone yet: no "Clear data".
-    expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(0);
+    // 04: "Clean data" stands beside "View" on every card (its sheet says when nothing is kept on the phone).
+    expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(1);
   });
 
   it('Help shows the own assessment agency of the assessor to contact', async () => {
