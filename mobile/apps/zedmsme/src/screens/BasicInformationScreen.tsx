@@ -74,6 +74,7 @@ export function BasicInformationScreen() {
   // Opened from Documents Upload to change it (2026-11-07): back there afterwards; the ESG checklist is already answered.
   const updatedText = useAppText('app.msme.basicInfo.updated');
   const utilizationNote = useAppText('app.msme.basicInfo.utilizationNote');
+  const utilizationAboveCapacity = useAppText('app.msme.basicInfo.utilizationAboveCapacity');
   const next = () =>
     edit
       ? (nav.pop(), ui.toast(updatedText ? htmlToPlain(updatedText.html) : 'Basic Information updated.', { long: true }))
@@ -137,7 +138,8 @@ export function BasicInformationScreen() {
     // The utilization is in the capacity's unit (2026-11-07), also for an answer saved before the rule.
     if (info.monthlyManufacturingCapacityUnits && info.monthlyUtilizationUnits !== info.monthlyManufacturingCapacityUnits)
       info.monthlyUtilizationUnits = info.monthlyManufacturingCapacityUnits;
-    const e = validateBasicInformation(def, info);
+    // 2026-12-03: the utilization cannot be more than the capacity (wording in Admin → Texts).
+    const e = validateBasicInformation(def, info, { utilizationAboveCapacity: utilizationAboveCapacity ? htmlToPlain(utilizationAboveCapacity.html) : undefined });
     setErrors(e);
     if (e.size > 0) {
       // The legacy toast; a rule other than "required" says what is wrong.

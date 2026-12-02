@@ -67,6 +67,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.basicInfo.utilizationNote": "The utilization is in the same unit as the manufacturing capacity.",
   // Basic Information: updated message (MainAndSurveillance)
   "app.msme.basicInfo.updated": "Basic Information updated.",
+  // Basic Information: utilization more than the capacity (MainAndSurveillance)
+  "app.msme.basicInfo.utilizationAboveCapacity": "The monthly utilization cannot be more than the monthly manufacturing capacity.",
   // Handholding payment: Consultant Organisation question (milestone 1) (Main)
   "app.msme.handholding.payment.coQuestion": "Did any Consultant Organisation assist you?",
   // Handholding payment: disclaimer (Main)

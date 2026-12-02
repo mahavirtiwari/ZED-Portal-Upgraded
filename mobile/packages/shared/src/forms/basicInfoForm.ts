@@ -42,9 +42,31 @@ export function isBasicInfoFieldShown(def: FormDefinition, info: BasicInfoDraft,
   return isFieldShown(f, valueOfKey(def, info));
 }
 
-/** BasicInformation.isValid, driven by the definition: errors by field key (empty when valid). */
-export function validateBasicInformation(def: FormDefinition, info: BasicInfoDraft): Map<string, string> {
-  return validateForm(def, f => basicInfoValue(info, f));
+/** The utilization above the capacity (Admin → Texts gives each app its own wording; this is the standard one). */
+export const UTILIZATION_ABOVE_CAPACITY = 'The monthly utilization cannot be more than the monthly manufacturing capacity.';
+
+/** A number typed in a value box ("1,200" counts as 1200); null when empty or not a number. */
+function numberOf(v: unknown): number | null {
+  if (v == null) return null;
+  const text = String(v).replace(/,/g, '').trim();
+  if (text === '') return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * BasicInformation.isValid, driven by the definition: errors by field key (empty when valid).
+ * 2026-12-03 (the user: "8 number cannot be more than 7"): the monthly utilization (question 8) cannot be more than the monthly
+ * manufacturing capacity (question 7); both are in the capacity's unit.
+ */
+export function validateBasicInformation(def: FormDefinition, info: BasicInfoDraft, messages?: { utilizationAboveCapacity?: string }): Map<string, string> {
+  const errors = validateForm(def, f => basicInfoValue(info, f));
+  const value = valueOfKey(def, info);
+  const capacity = numberOf(value('monthlyManufacturingCapacityValue'));
+  const utilization = numberOf(value('monthlyUtilizationValue'));
+  if (!errors.has('monthlyUtilizationValue') && capacity != null && utilization != null && utilization > capacity)
+    errors.set('monthlyUtilizationValue', messages?.utilizationAboveCapacity || UTILIZATION_ABOVE_CAPACITY);
+  return errors;
 }
 
 /** A product or raw-material row against its (shown) columns, as RowInfoFragment checked it. */

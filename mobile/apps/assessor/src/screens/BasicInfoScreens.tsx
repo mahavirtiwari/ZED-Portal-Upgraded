@@ -220,9 +220,9 @@ function RadioPair({ value, onChange, ...base }: Base & { value: string | null; 
 }
 
 /** The drop-down look: value (or the placeholder) with a chevron, or a calendar mark for dates; opens the dialog. */
-function DropBox({ text, placeholder, onPress, error, calendar, testID }: { text: string; placeholder: string; onPress: () => void; error?: string | null; calendar?: boolean; testID?: string }) {
+function DropBox({ text, placeholder, onPress, error, calendar, locked, testID }: { text: string; placeholder: string; onPress: () => void; error?: string | null; calendar?: boolean; locked?: boolean; testID?: string }) {
   return (
-    <Pressable style={[styles.box, error != null && styles.boxError]} onPress={onPress} testID={testID ? `${testID}-press` : undefined}>
+    <Pressable style={[styles.box, locked && styles.boxLocked, error != null && styles.boxError]} onPress={onPress} testID={testID ? `${testID}-press` : undefined}>
       {calendar ? (
         <View style={styles.calendar}>
           <ZIcon name="calendar" size={18} color={C.primary} />
@@ -231,13 +231,13 @@ function DropBox({ text, placeholder, onPress, error, calendar, testID }: { text
       <Text style={[styles.dropText, !text && styles.placeholder]} numberOfLines={2} testID={testID}>
         {text || placeholder}
       </Text>
-      {calendar ? null : <ZIcon name="chevron-down" size={18} color={C.tMuted} />}
+      {calendar ? null : <ZIcon name={locked ? 'lock' : 'chevron-down'} size={locked ? 16 : 18} color={C.tMuted} />}
     </Pressable>
   );
 }
 
 /** SelectionPicker: "Pick" dialog with the items and OK/Cancel. */
-function Select({ items, value, onChange, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void }) {
+function Select({ items, value, onChange, locked, ...base }: Base & { items: string[]; value: string; onChange: (v: string) => void; locked?: string }) {
   const ui = useUi();
   const t = useT();
   return (
@@ -246,8 +246,11 @@ function Select({ items, value, onChange, ...base }: Base & { items: string[]; v
         text={value}
         placeholder={t('basicInfo.selectPlaceholder')}
         error={base.error}
+        locked={locked != null}
         testID={base.testID}
         onPress={async () => {
+          // 2026-12-03: a unit that follows another answer (the utilization's) cannot be chosen; tapping says why.
+          if (locked != null) return ui.toast(locked);
           const i = await ui.pickOne(t('basicInfo.pickTitle'), items);
           if (i == null) return;
           // prepareFieldValue: OK without a choice keeps the field as it was only if nothing was chosen before.
@@ -453,7 +456,11 @@ export function BasicInformationScreen() {
   const d = app.details!;
   const info = useMemo(() => {
     if (d.saBasicInformation == null) d.saBasicInformation = newBasicInformation();
-    return normalizeBasicInformation(d.saBasicInformation);
+    const b = normalizeBasicInformation(d.saBasicInformation);
+    // 2026-12-03 (the user): the utilization is in the capacity's unit, also for an answer saved before the rule.
+    if (b.monthlyManufacturingCapacityUnits && b.monthlyUtilizationUnits !== b.monthlyManufacturingCapacityUnits)
+      b.monthlyUtilizationUnits = b.monthlyManufacturingCapacityUnits;
+    return b;
   }, [d]);
   const [errors, setErrors] = useState<Map<string, string>>(new Map());
   const [, rerender] = useState(0);
@@ -484,13 +491,19 @@ export function BasicInformationScreen() {
     else saveTimer.current = setTimeout(() => app.update().then(saved, () => undefined), 500);
   };
   const setValue = (key: string, v: unknown) => change(b => ((b as unknown as Record<string, unknown>)[key] = v), key);
+  /** 2026-12-03 (the user: "what is selected in first, fix the same for 2nd"): the capacity's unit is the utilization's too. */
+  const setUnit = (key: string, v: string) => {
+    if (key === 'monthlyManufacturingCapacityUnits') info.monthlyUtilizationUnits = v;
+    setValue(key, v);
+  };
   const str = (key: string) => {
     const v = basicInfoValue(info, { key, custom: false });
     return typeof v === 'string' ? v : '';
   };
 
   const onProceed = async (save: boolean) => {
-    const e = validateBasicInformation(def, info);
+    if (info.monthlyManufacturingCapacityUnits) info.monthlyUtilizationUnits = info.monthlyManufacturingCapacityUnits;
+    const e = validateBasicInformation(def, info, { utilizationAboveCapacity: t('basicInfo.utilizationAboveCapacity') });
     setErrors(e);
     if (e.size > 0) {
       const reason = [...e.values()].find(m => m !== REQUIRED);
@@ -633,8 +646,9 @@ export function BasicInformationScreen() {
           <Select
             {...base}
             items={f.options?.length ? f.options : CAPACITY_UNITS}
-            value={str(f.key)}
-            onChange={v => setValue(f.key, v)}
+            value={f.key === 'monthlyUtilizationUnits' ? str('monthlyManufacturingCapacityUnits') || str(f.key) : str(f.key)}
+            onChange={v => setUnit(f.key, v)}
+            locked={f.key === 'monthlyUtilizationUnits' ? t('basicInfo.utilizationNote') : undefined}
             testID={f.key === 'monthlyUtilizationUnits' ? 'util-units' : 'capacity-units'}
           />
         );
@@ -676,7 +690,8 @@ export function BasicInformationScreen() {
     const valueTest = value.key === 'monthlyUtilizationValue' ? 'util-value' : value.key === 'monthlyManufacturingCapacityValue' ? 'capacity-value' : `field-${value.key}`;
     const items = unit.options?.length ? unit.options : CAPACITY_UNITS;
     const valueOf = (k: FormField) => (k.custom ? asText(info.customAnswers?.[k.key]) : str(k.key));
-    const setOf = (k: FormField, v: string) => (k.custom ? change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [k.key]: v }), k.key) : setValue(k.key, v));
+    const setOf = (k: FormField, v: string) => (k.custom ? change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [k.key]: v }), k.key) : setUnit(k.key, v));
+    const utilization = unit.key === 'monthlyUtilizationUnits';
     return (
       <Labelled label={pairTitle(unit, value)} required={unit.required || value.required} help={value.help ?? unit.help} number={number} testID={`pair-${value.key}`}>
         <View style={styles.pairRow}>
@@ -686,7 +701,14 @@ export function BasicInformationScreen() {
           </View>
           <View style={styles.pairCol}>
             <Text style={styles.smallLabel}>{t('basicInfo.unit')}</Text>
-            <Select items={items} value={valueOf(unit)} onChange={v => setOf(unit, v)} error={unitError} testID={unitTest} />
+            <Select
+              items={items}
+              value={utilization ? str('monthlyManufacturingCapacityUnits') || valueOf(unit) : valueOf(unit)}
+              onChange={v => setOf(unit, v)}
+              locked={utilization ? t('basicInfo.utilizationNote') : undefined}
+              error={unitError}
+              testID={unitTest}
+            />
           </View>
         </View>
       </Labelled>
@@ -913,6 +935,7 @@ const styles = StyleSheet.create({
   addButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse },
   bar: { flexDirection: 'row', gap: 10, backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingHorizontal: 16, paddingTop: 12 },
   barButton: { flex: 1 },
+  boxLocked: { backgroundColor: C.bg },
   box: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12 },
   voice: { alignSelf: 'flex-start', marginTop: 2, marginRight: -8 },
   boxFocused: { borderColor: C.primary },

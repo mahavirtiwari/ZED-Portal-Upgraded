@@ -184,6 +184,9 @@ public static partial class ContentCatalogue
         App("app.msme.basicInfo.utilizationNote", "Basic Information: utilization unit note", MsmeApp, MainAndSurveillance,
             "The utilization is in the same unit as the manufacturing capacity."),
         App("app.msme.basicInfo.updated", "Basic Information: updated message", MsmeApp, MainAndSurveillance, "Basic Information updated."),
+        // 2026-12-03: the monthly utilization cannot be more than the monthly manufacturing capacity.
+        App("app.msme.basicInfo.utilizationAboveCapacity", "Basic Information: utilization more than the capacity", MsmeApp, MainAndSurveillance,
+            "The monthly utilization cannot be more than the monthly manufacturing capacity."),
         // 2026-11-21 (the product owner's rule): the handholding milestone 1 payment asks who assisted the unit (Yes = pick the organisation).
         App("app.msme.handholding.payment.coQuestion", "Handholding payment: Consultant Organisation question (milestone 1)", MsmeApp, Main,
             "Did any Consultant Organisation assist you?"),
@@ -1112,6 +1115,11 @@ public static partial class ContentCatalogue
         App("app.assessor.basicInfo.draftSaved", "Basic Info: progress, draft saved at", AssessorApp, Main, "Draft saved {{Time}}", "Time"),
         App("app.assessor.basicInfo.value", "Basic Info: unit and value question, value label", AssessorApp, Main, "Value"),
         App("app.assessor.basicInfo.unit", "Basic Info: unit and value question, unit label", AssessorApp, Main, "Unit"),
+        // 2026-12-03: the utilization is in the capacity's unit and cannot be more than the capacity.
+        App("app.assessor.basicInfo.utilizationNote", "Basic Info: utilization unit note", AssessorApp, Main,
+            "The utilization is in the same unit as the manufacturing capacity."),
+        App("app.assessor.basicInfo.utilizationAboveCapacity", "Basic Info: utilization more than the capacity", AssessorApp, Main,
+            "The monthly utilization cannot be more than the monthly manufacturing capacity."),
         App("app.assessor.basicInfo.saveDraft", "Basic Info: bottom bar, save draft button", AssessorApp, Main, "Save draft"),
         App("app.assessor.basicInfo.submitShort", "Basic Info: bottom bar, submit button", AssessorApp, Main, "Submit"),
 

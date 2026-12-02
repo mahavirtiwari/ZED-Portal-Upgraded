@@ -1277,6 +1277,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.value": "Value",
   // Basic Info: unit and value question, unit label (Main)
   "app.assessor.basicInfo.unit": "Unit",
+  // Basic Info: utilization unit note (Main)
+  "app.assessor.basicInfo.utilizationNote": "The utilization is in the same unit as the manufacturing capacity.",
+  // Basic Info: utilization more than the capacity (Main)
+  "app.assessor.basicInfo.utilizationAboveCapacity": "The monthly utilization cannot be more than the monthly manufacturing capacity.",
   // Basic Info: bottom bar, save draft button (Main)
   "app.assessor.basicInfo.saveDraft": "Save draft",
   // Basic Info: bottom bar, submit button (Main)
