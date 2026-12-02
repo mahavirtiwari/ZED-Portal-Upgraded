@@ -44,7 +44,7 @@ describe('Assessment Detail (AssessmentOptionsActivity)', () => {
     expect(byTestId(r, 'option-open-meeting')).toHaveLength(1);
     expect(byTestId(r, 'option-close-meeting')).toHaveLength(1);
     expect(byTestId(r, 'option-final-submission')).toHaveLength(0);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Basic Info', 'Assessment Checklist', 'Start the assessment · Yes / Partial / No']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Basic Info', 'Assessment Checklist', 'Yes / Partial / No conformance per requirement']));
     await act(async () => handler(r, 'option-site-tour').props.onPress());
     expect(texts(r)).toContain('Please log the attendance today to proceed');
   });
@@ -72,7 +72,7 @@ describe('Assessment Detail (AssessmentOptionsActivity)', () => {
     expect(byTestId(r, 'option-open-meeting')).toHaveLength(0);
     expect(byTestId(r, 'option-basic-info')).toHaveLength(0);
     expect(byTestId(r, 'option-final-submission')).toHaveLength(1);
-    expect(texts(r)).toContain('Continue the assessment · Yes / Partial / No');
+    expect(texts(r)).toContain('Yes / Partial / No conformance per requirement');
   });
 
   it('after a punch out the punch-in check comes first (the "already punched out" branch cannot be reached)', async () => {
@@ -123,7 +123,7 @@ describe('Assessment Detail (CompanyProfileActivity)', () => {
   it('shows the unit and its schedule; the allocation is done once the parameters are allotted', async () => {
     const app = await appWith();
     const r = render(app, 'CompanyProfile', { userType: 1, allottedParamsAvailable: true });
-    expect(texts(r)).toEqual(expect.arrayContaining(['RN Test Enterprise Pvt Ltd', '24 Oct 2026', 'Company Details', 'Parameter Allocation', 'Completed']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['RN Test Enterprise Pvt Ltd', '24 Oct 2026', 'Parameter Allocation', 'Completed']));
     expect(texts(r)).toContain('0 of 3 requirements assessed · 2 parameters');
   });
 
@@ -138,7 +138,7 @@ describe('Assessment Detail (CompanyProfileActivity)', () => {
   it('before the allocation the lead starts it', async () => {
     const app = await appWith(allocationAnswer());
     const r = render(app, 'CompanyProfile', { userType: 1, allottedParamsAvailable: false });
-    expect(texts(r)).toContain('Locked · finish Parameter Allocation');
+    expect(texts(r)).toContain('Locked · allocate parameters first');
     await act(async () => handler(r, 'start-alloc-button').props.onPress());
     expect(byTestId(r, 'allocation')).toHaveLength(1);
     expect(texts(r)).toEqual(expect.arrayContaining(['ALLOCATION DETAILS', 'PARAMETERS', 'Exempted', 'Save allocation']));

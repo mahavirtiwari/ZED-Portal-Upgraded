@@ -1,0 +1,141 @@
+import React from 'react';
+import { ToastAndroid } from 'react-native';
+import ReactTestRenderer, { act } from 'react-test-renderer';
+import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
+import { SCREENS } from '../App';
+import { SaAppProvider } from '../src/app/context';
+import type { SaApp } from '../src/app/SaApp';
+import { newAttendance } from '../src/attendance';
+import { draftSitePhotos, meetingDraft } from '../src/flows/submissions';
+import { FakeServer, makeApp } from './helpers/harness';
+import { allocationAnswer, loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
+
+jest.setTimeout(60000);
+
+type R = ReactTestRenderer.ReactTestRenderer;
+const mounted: R[] = [];
+
+function render(app: SaApp) {
+  let r!: R;
+  act(() => {
+    r = ReactTestRenderer.create(
+      <UiHost>
+        <SaAppProvider app={app}>
+          <StackNavigator screens={SCREENS} initial={{ name: 'CompanyProfile', params: { userType: 1, allottedParamsAvailable: true } }} />
+        </SaAppProvider>
+      </UiHost>,
+    );
+  });
+  mounted.push(r);
+  return r;
+}
+
+const byTestId = (r: R, id: string) => r.root.findAll(n => n.props.testID === id && typeof n.type === 'string');
+const handler = (r: R, id: string, prop = 'onPress') => r.root.findAll(n => n.props.testID === id && typeof n.props[prop] === 'function')[0]!;
+const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.join('') : String(n.props.children ?? '')));
+const rowIds = (r: R) =>
+  r.root
+    .findAll(n => typeof n.props.testID === 'string' && /^(option-|start-alloc)/.test(n.props.testID) && typeof n.props.onPress !== 'undefined')
+    .map(n => n.props.testID as string)
+    .filter((v, i, a) => a.indexOf(v) === i);
+
+async function appWith(server: FakeServer, answer = loginAnswer()) {
+  const { app } = await makeApp(server);
+  jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///shot.jpg' } as never);
+  await app.saveDetails(answer, SA_ID, ZED_ID);
+  app.details!.attendanceData!.attendanceList.push(newAttendance(null, 'LOGIN'));
+  return app;
+}
+
+describe('Case screen WORKSPACE as design 07', () => {
+  beforeEach(() => {
+    jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    act(() => mounted.splice(0).forEach(r => r.unmount()));
+    jest.restoreAllMocks();
+  });
+
+  it('the lead rows in the design order, without Company Details; the Opening Meeting waits for the Site Photos', async () => {
+    const app = await appWith(new FakeServer());
+    const r = render(app);
+    expect(rowIds(r)).toEqual([
+      'start-alloc-button',
+      'option-attendance',
+      'option-site-photos',
+      'option-open-meeting',
+      'option-site-tour',
+      'option-basic-info',
+      'option-start-assessment',
+      'option-close-meeting',
+      'option-sync',
+    ]);
+    expect(texts(r)).not.toContain('Company Details');
+    expect(byTestId(r, 'products-button')).toHaveLength(0);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining([
+        'Assign clauses to team',
+        'Punch-in / out · Selfie',
+        'Up to 2 exterior photos',
+        'Participants · remarks · photo',
+        'Up to 30 walkthrough photos',
+        'Auditee details & scope',
+        'Yes / Partial / No conformance per requirement',
+        'Findings · acknowledgement',
+        'Upload offline data',
+        'Locked · finish Site Photos',
+        'Locked · finish Opening Meeting',
+      ]),
+    );
+  });
+
+  it('before the allocation the rows say "allocate parameters first"', async () => {
+    const app = await appWith(new FakeServer(), allocationAnswer());
+    const r = render(app);
+    expect(texts(r)).toContain('Locked · allocate parameters first');
+  });
+
+  it('Site Photos keeps its 2 photos in the meeting draft and completes; the Opening Meeting then sends them', async () => {
+    const server = new FakeServer();
+    const app = await appWith(server);
+    const r = render(app);
+
+    await act(async () => handler(r, 'option-site-photos').props.onPress());
+    expect(byTestId(r, 'site-images')).toHaveLength(1);
+    expect(texts(r)).toEqual(
+      expect.arrayContaining(['Site Exterior · 2 photos required', 'Capture front view and approach.', 'All photos geo-tagged automatically', '0 of 2 photos captured', 'Ensure the unit name is visible in the frame.', 'Capture', 'Photo 2', 'Submit']),
+    );
+    await act(async () => handler(r, 'site-exterior').props.onPress());
+    await act(async () => handler(r, 'site-exterior-2').props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['2 of 2 photos captured', 'Section ready for submission.']));
+    await act(async () => handler(r, 'site-images-proceed').props.onPress());
+
+    // Back on the case screen: the photos are in this case's draft, Site Photos is done, the meeting is open.
+    expect(byTestId(r, 'site-images')).toHaveLength(0);
+    expect(draftSitePhotos(app).map(p => p.name)).toEqual(['Site Exterior Photo 1', 'Site Exterior Photo 2']);
+    expect(texts(r)).not.toContain('Locked · finish Site Photos');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Completed', 'In progress']));
+
+    // Opened again, the screen shows the photos kept.
+    await act(async () => handler(r, 'option-site-photos').props.onPress());
+    expect(texts(r)).toContain('2 of 2 photos captured');
+    act(() => {
+      handler(r, 'site-images-proceed').props.onPress();
+    });
+
+    await act(async () => handler(r, 'option-open-meeting').props.onPress());
+    expect(byTestId(r, 'meeting')).toHaveLength(1);
+    await act(async () => handler(r, 'meeting-photo').props.onPress());
+    act(() => handler(r, 'meeting-comment', 'onChangeText').props.onChangeText('Scope explained to the unit'));
+    act(() => void handler(r, 'add-participant').props.onPress());
+    act(() => handler(r, 'participant-name', 'onChangeText').props.onChangeText('Unit Head'));
+    act(() => handler(r, 'participant-designation', 'onChangeText').props.onChangeText('Director'));
+    await act(async () => handler(r, 'participant-add').props.onPress());
+    await act(async () => handler(r, 'meeting-submit').props.onPress());
+    const sent = server.last('SubmitStartAssessment')!.json as { assessmentPhotos?: { name: string }[] };
+    // The two site photos go up with the opening meeting's request, with the meeting's own photo (the contract as before).
+    expect(sent.assessmentPhotos!.map(p => p.name)).toEqual(['Site Exterior Photo 1', 'Site Exterior Photo 2', 'Opening Meeting Photo']);
+    // Sent: the draft is gone.
+    expect(meetingDraft(app)).toBeNull();
+  });
+});

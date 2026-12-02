@@ -11,7 +11,7 @@ import { registerHandlers, syncNow } from './src/sync/queue';
 import { AlertScreen, AllocationScreen } from './src/screens/AllocationScreens';
 import { AssessmentDetailScreen } from './src/screens/AssessmentDetailScreen';
 import { AttendanceScreen } from './src/screens/AttendanceScreens';
-import { BasicDetailsDisplayScreen, BasicInfoRowScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
+import { BasicInfoRowScreen, BasicInformationScreen } from './src/screens/BasicInfoScreens';
 import { NewEvidenceScreen, NewSitePhotoScreen, SiteTourScreen } from './src/screens/EvidenceScreens';
 import { FinalCommentsScreen } from './src/screens/FinalCommentsScreen';
 import { CorrectionsScreen } from './src/screens/CorrectionsScreen';
@@ -71,7 +71,6 @@ export const SCREENS: ScreenMap = {
   NewSitePhoto: withAssessment(NewSitePhotoScreen),
   BasicInformation: withAssessment(BasicInformationScreen),
   BasicInfoRow: withAssessment(BasicInfoRowScreen),
-  BasicDetailsDisplay: withAssessment(BasicDetailsDisplayScreen),
   FinalComments: withAssessment(FinalCommentsScreen),
   SubmitParameters: withAssessment(SubmitParametersScreen),
   Attendance: withAssessment(AttendanceScreen),

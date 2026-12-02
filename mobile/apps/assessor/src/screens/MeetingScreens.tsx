@@ -4,6 +4,7 @@ import { htmlToPlain, isNetworkAvailable, isNetworkError, isSuccess, useAppText,
 import { useSa } from '../app/context';
 import { randomUuid } from '../util/uuid';
 import {
+  draftSitePhotos,
   meetingDraft,
   newAssessmentRequest,
   openMeetingSubmitted,
@@ -103,16 +104,29 @@ export function SelfieCard({ uri, geo, onPress, testID }: { uri: string | null; 
 
 // ------------------------------------------------------------------ screens
 
-/** SiteImagesCapturingActivity: the opening meeting's two site exterior photos (redesign; the legacy took an exterior and an interior one). */
+/** "09:14 AM" of a photo's stamp ("Oct 24, 2026 9:14 AM"), else the stamp as it is. */
+const shotTime = (stamp: string | null | undefined) => {
+  const m = /(\d{1,2}):(\d{2})\s*([AP]M)\s*$/i.exec(stamp ?? '');
+  return m ? `${m[1]!.padStart(2, '0')}:${m[2]} ${m[3]!.toUpperCase()}` : stamp ?? '';
+};
+
+/**
+ * 24 Site Photos (SiteImagesCapturingActivity): the two site exterior photos (the legacy took an exterior and an interior one).
+ * 2026-12-02 (07): its own step of the case screen; Submit keeps them in the opening meeting's draft, which the Opening Meeting
+ * opens and sends with its request (the server contract as before). Opened again, it shows the photos kept.
+ */
 export function SiteImagesScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
   const { capture } = useInlineCapture();
-  // Redesign: two photos of the site exterior (was one exterior and one interior).
-  const [exterior, setExterior] = useState<PhotoInformation>(() => newPhotoInformation(randomUuid));
-  const [exterior2, setExterior2] = useState<PhotoInformation>(() => newPhotoInformation(randomUuid));
-  const request = useMemo(() => newAssessmentRequest(app), [app]);
+  const kept = useMemo(() => draftSitePhotos(app), [app]);
+  const [exterior, setExterior] = useState<PhotoInformation>(() => kept[0] ?? newPhotoInformation(randomUuid));
+  const [exterior2, setExterior2] = useState<PhotoInformation>(() => kept[1] ?? newPhotoInformation(randomUuid));
+  const request = useMemo(() => {
+    const d = meetingDraft(app);
+    return d && d.saId === app.saId && d.zedId === app.zedId ? d : newAssessmentRequest(app);
+  }, [app]);
 
   const take = async (which: 'exterior' | 'exterior-2') => {
     const shot = await capture();
@@ -131,12 +145,12 @@ export function SiteImagesScreen() {
     if (!exterior.photo || !exterior2.photo) return ui.toast('Please capture 2 site exterior photos');
     request.assessmentPhotos = [exterior, exterior2];
     setMeetingDraft(app, request);
-    nav.push('Meeting', { fromSiteImages: true });
+    nav.pop();
   };
 
   const shots = [
-    { key: 'exterior' as const, label: 'Site Exterior 1', photo: exterior },
-    { key: 'exterior-2' as const, label: 'Site Exterior 2', photo: exterior2 },
+    { key: 'exterior' as const, label: 'Photo 1', caption: 'Front Façade', photo: exterior },
+    { key: 'exterior-2' as const, label: 'Photo 2', caption: 'Approach road', photo: exterior2 },
   ];
   const done = shots.filter(s => s.photo.photo).length;
   // The first missing photo is the one to take next (the design's orange "Capture" tile).
@@ -150,7 +164,7 @@ export function SiteImagesScreen() {
           <ZIcon name="camera" size={22} color={C.primary} />
           <View style={{ flex: 1, marginLeft: 14 }}>
             <Text style={styles.bannerTitle}>Site Exterior · 2 photos required</Text>
-            <Text style={z.sub}>Capture two photos of the site exterior.</Text>
+            <Text style={z.sub}>Capture front view and approach.</Text>
             <View style={[z.rowCenter, { marginTop: 4 }]}>
               <ZIcon name="map-pin" size={11} color={C.primary} />
               <Text style={styles.bannerGeo}>All photos geo-tagged automatically</Text>
@@ -166,14 +180,13 @@ export function SiteImagesScreen() {
                   <ZIcon name="map-pin" size={14} color={C.tInverse} />
                 </View>
                 <View style={styles.tileBar}>
-                  <Text style={styles.tileBarText} numberOfLines={1}>{`${s.label} · ${s.photo.timeStamp ?? ''}`}</Text>
+                  <Text style={styles.tileBarText}>{`${s.caption} · ${shotTime(s.photo.timeStamp)}`}</Text>
                 </View>
               </Pressable>
             ) : s.key === next ? (
               <Pressable key={s.key} style={[styles.tile, styles.tileNext]} onPress={() => take(s.key)} testID={`site-${s.key}`}>
                 <ZIcon name="camera" size={32} color={C.primary} />
                 <Text style={styles.tileNextText}>Capture</Text>
-                <Text style={z.muted}>{s.label}</Text>
               </Pressable>
             ) : (
               <DashedBox key={s.key} label={s.label} onPress={() => take(s.key)} style={[styles.tile, { backgroundColor: C.surface }]} testID={`site-${s.key}`} />
@@ -186,7 +199,7 @@ export function SiteImagesScreen() {
           title={`${done} of 2 photos captured`}
           text={done === 2 ? 'Section ready for submission.' : 'Ensure the unit name is visible in the frame.'}
         />
-        <SubmitButton title="Proceed" ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
+        <SubmitButton title="Submit" ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
       </ZScroll>
     </Page>
   );

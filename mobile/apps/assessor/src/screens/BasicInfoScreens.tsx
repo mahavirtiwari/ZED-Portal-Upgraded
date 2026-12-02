@@ -36,7 +36,7 @@ import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO, CAPACITY_UNITS, ENERGY_SOURCES, STANDARD_KEYS } from '../forms';
 import { useSaPhotoCapture } from '../photo/capture';
 import { DATA_ERROR, newBasicInformation, normalizeBasicInformation, Status, YES, type BasicInformation, type ProductDetails, type RawMaterialDetails } from '../models';
-import { C, Card, EmptyState, HeroHeader, Page, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { C, HeroHeader, Page, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { randomUuid } from '../util/uuid';
 
 const countryNames = () => (countries as Array<{ name?: string }>).map(c => c.name ?? '').filter(Boolean);
@@ -744,75 +744,6 @@ export function BasicInfoRowScreen() {
   );
 }
 
-/** BasicDetailsDisplayActivity: the basic information the API sent ("Show Company Details"). */
-export function BasicDetailsDisplayScreen() {
-  const app = useSa();
-  const nav = useNavigation();
-  const insets = useSafeAreaInsets();
-  const b = app.details?.basicInformation;
-  const row = (label: string, value: string | null | undefined, id: string) =>
-    value != null && value.trim() !== '' ? (
-      <View key={id} style={styles.dRow} testID={`basic-${id}`}>
-        <Text style={styles.dLabel}>{label.toUpperCase()}</Text>
-        <Text style={styles.dValue}>{value}</Text>
-      </View>
-    ) : null;
-  // The list rows (basic_info_row) show their labels even when a value is empty.
-  const always = (label: string, value: string | null | undefined) => (
-    <View style={styles.dRow}>
-      <Text style={styles.dLabel}>{label.toUpperCase()}</Text>
-      <Text style={styles.dValue}>{value ?? ''}</Text>
-    </View>
-  );
-  const products = b?.productDetailsList ?? [];
-  const materials = b?.rawMaterialsList ?? [];
-  return (
-    <Page testID="basic-details">
-      <HeroHeader title="Basic Info" subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}>
-        {b ? (
-          <>
-            <SectionBand title="Basic information" />
-            <View style={styles.pad}>
-              <Card>
-                {row('Audits Conducted', b.auditsConducted, 'audits')}
-                {row('Domestic Customers', b.domesticCustomers, 'domestic')}
-                {row('International Customers', b.internationalCustomers, 'international')}
-                {row('Raw Material Imported', b.rawMaterialImported, 'raw-imported')}
-                {row('Outsourced Processes', b.outsourcedProcesses, 'outsourced')}
-                {row('Energy Sources', b.energySources?.length ? b.energySources.join(', ') : null, 'energy')}
-              </Card>
-            </View>
-            <SectionBand title="Products" right={`${products.length}`} />
-            <View style={styles.pad}>
-              {products.length ? null : <Text style={styles.none}>None added</Text>}
-              {products.map((p, i) => (
-                <Card key={i}>
-                  {always('Name of Product manufactured', p.productName)}
-                  {always('Exported', p.exported)}
-                </Card>
-              ))}
-            </View>
-            <SectionBand title="Raw Materials" right={`${materials.length}`} />
-            <View style={styles.pad}>
-              {materials.length ? null : <Text style={styles.none}>None added</Text>}
-              {materials.map((m, i) => (
-                <Card key={i}>
-                  {always('Name of Raw Material', m.rawMaterialName)}
-                  {always('% of raw material imported', m.rawMaterialPercentage)}
-                  {always('Name of Country', m.countryName)}
-                </Card>
-              ))}
-            </View>
-          </>
-        ) : (
-          <EmptyState icon="document" headline="No basic information yet" lines={["The unit's basic details have not been received."]} />
-        )}
-      </ZScroll>
-    </Page>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { paddingTop: 8 },
   pad: { paddingHorizontal: 20 },
@@ -869,7 +800,4 @@ const styles = StyleSheet.create({
   photoTexts: { flex: 1 },
   photoTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
   photoSub: { fontSize: 11, color: C.tMuted, marginTop: 2 },
-  dRow: { paddingVertical: 6 },
-  dLabel: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.5 },
-  dValue: { fontSize: 14, color: C.tPrimary, marginTop: 2 },
 });

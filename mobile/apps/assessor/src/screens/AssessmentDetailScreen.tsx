@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useBackHandler, useNavigation, useRoute, useUi } from '@zed/shared';
+import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { isAttendanceTakenToday, isLoggedOutToday, latestEntry } from '../attendance';
-import { clearMeetingDraft, newAssessmentRequest } from '../flows/submissions';
+import { clearMeetingDraft, newAssessmentRequest, sitePhotosDone } from '../flows/submissions';
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
 import { formatDate, formatRange, labelOf, progressOf, softToneOf, toneOf } from '../portfolio';
 import { sectionsOf, tourCounts, tourShortfall } from '../siteTour';
@@ -12,8 +12,9 @@ import { openMap } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
 import { checkAutoTime, MILLIS_PER_DAY, saDateOf } from './common';
 
-const done = <Badge label="Completed" tone="success" small />;
-const inProgress = <Badge label="In progress" tone="warning" small />;
+// 07: soft chips, Completed green and In progress amber.
+const done = <Badge label="Completed" tone="success" soft small />;
+const inProgress = <Badge label="In progress" tone="warning" soft small />;
 
 /**
  * 07 Assessment Detail (redesign): the unit (CompanyProfileActivity) and its steps (AssessmentOptionsActivity) on one
@@ -41,6 +42,12 @@ export function AssessmentDetailScreen() {
   useBackHandler(() => {
     toHome();
     return true;
+  });
+
+  // Back from Site Photos (its draft) or another step: read the steps again.
+  const [, setFocusTick] = useState(0);
+  useFocusEffect(() => {
+    setFocusTick(t => t + 1);
   });
 
   useEffect(() => {
@@ -110,9 +117,12 @@ export function AssessmentDetailScreen() {
     else ui.toast('Please open the meeting to start site tour');
   });
 
+  // 2026-12-02 (07): Site Photos is its own step; the Opening Meeting opens with the photos kept in its draft.
+  const sitePhotos = step(() => nav.push('SiteImages'));
+
   const openMeeting = step(() => {
-    nav.push('SiteImages');
-    clearMeetingDraft(app);
+    if (!sitePhotosDone(app)) return ui.toast('Please capture 2 site exterior photos');
+    nav.push('Meeting', { fromSiteImages: true });
   });
 
   const startAssessment = step(() => {
@@ -152,7 +162,8 @@ export function AssessmentDetailScreen() {
   const phone = spoc?.phone ?? (profile.phone?.trim() ? profile.phone : null);
   const attendanceToday = isAttendanceTakenToday(d.attendanceData);
   const meetingLock = lead && !d.isOpenMeetingSubmitted ? 'Locked · finish Opening Meeting' : null;
-  const allocationLock = !available ? (userType === 1 ? 'Locked · finish Parameter Allocation' : 'Waiting for the Lead Assessor\'s allocation') : null;
+  const allocationLock = !available ? (userType === 1 ? 'Locked · allocate parameters first' : 'Waiting for the Lead Assessor\'s allocation') : null;
+  const photosDone = sitePhotosDone(app);
 
   return (
     <Page testID="assessment-options">
@@ -231,11 +242,12 @@ export function AssessmentDetailScreen() {
         ) : null}
 
         <SectionLabel label="Workspace" />
+        {/* 07: the rows and their order as the design. */}
         <Card style={{ paddingVertical: 4 }}>
           <ListRow
             icon="edit"
             title="Parameter Allocation"
-            subtitle={lead ? 'Assign parameters to the team' : 'Parameters allotted to you'}
+            subtitle={lead ? 'Assign clauses to team' : 'Parameters allotted to you'}
             badge={available ? done : null}
             onPress={allocation}
             testID="start-alloc-button"
@@ -244,18 +256,28 @@ export function AssessmentDetailScreen() {
             icon="calendar"
             title="Attendance"
             subtitle="Punch-in / out · Selfie"
-            badge={attendanceToday ? <Badge label="Punched in today" tone="success" small /> : null}
+            badge={attendanceToday ? <Badge label="Punched in today" tone="success" soft small /> : null}
             onPress={() => nav.push('Attendance')}
             testID="option-attendance"
           />
-          {details(d) ? <ListRow icon="document" title="Company Details" subtitle="Products, customers, capacity" onPress={() => nav.push('BasicDetailsDisplay')} testID="products-button" /> : null}
+          {lead ? (
+            <ListRow
+              icon="camera"
+              title="Site Photos"
+              subtitle="Up to 2 exterior photos"
+              badge={photosDone ? done : null}
+              locked={d.isOpenMeetingSubmitted ? null : allocationLock}
+              onPress={d.isOpenMeetingSubmitted ? undefined : sitePhotos}
+              testID="option-site-photos"
+            />
+          ) : null}
           {lead ? (
             <ListRow
               icon="users"
               title="Opening Meeting"
-              subtitle="Site photos · participants · remarks"
-              badge={d.isOpenMeetingSubmitted ? done : null}
-              locked={allocationLock}
+              subtitle="Participants · remarks · photo"
+              badge={d.isOpenMeetingSubmitted ? done : photosDone ? inProgress : null}
+              locked={d.isOpenMeetingSubmitted ? null : allocationLock ?? (photosDone ? null : 'Locked · finish Site Photos')}
               onPress={d.isOpenMeetingSubmitted ? undefined : openMeeting}
               testID="option-open-meeting"
             />
@@ -263,7 +285,7 @@ export function AssessmentDetailScreen() {
           <ListRow
             icon="image"
             title="Site Tour"
-            subtitle="Walkthrough photos by section"
+            subtitle="Up to 30 walkthrough photos"
             badge={d.isSiteTourSubmitted ? done : null}
             locked={d.isSiteTourSubmitted ? null : allocationLock ?? meetingLock}
             onPress={d.isSiteTourSubmitted ? undefined : siteTour}
@@ -273,7 +295,7 @@ export function AssessmentDetailScreen() {
             <ListRow
               icon="document"
               title="Basic Info"
-              subtitle="Unit details & scope"
+              subtitle="Auditee details & scope"
               badge={isSaBasicInfoSubmitted(d) ? done : isSaBasicInfoCompleted(d) ? inProgress : null}
               locked={allocationLock}
               onPress={step(() => nav.push('BasicInformation'))}
@@ -283,33 +305,30 @@ export function AssessmentDetailScreen() {
           <ListRow
             icon="clipboard"
             title="Assessment Checklist"
-            subtitle={started ? 'Continue the assessment · Yes / Partial / No' : 'Start the assessment · Yes / Partial / No'}
+            subtitle="Yes / Partial / No conformance per requirement"
             badge={allDone ? done : started ? inProgress : null}
             locked={allocationLock ?? meetingLock}
             onPress={startAssessment}
             testID="option-start-assessment"
           />
-          <ListRow icon="sync" title="Sync Assessment" subtitle="Upload offline data" locked={allocationLock} onPress={step(() => nav.push('SubmitParameters'))} testID="option-sync" last={!lead} />
           {lead ? (
             <ListRow
               icon="flag"
               title="Closing Meeting"
-              subtitle="Findings · final submission"
+              subtitle="Findings · acknowledgement"
               badge={d.isCloseMeetingSubmitted ? done : null}
               locked={d.isCloseMeetingSubmitted ? null : allocationLock ?? meetingLock ?? (allDone ? null : 'Locked · complete all parameters')}
               onPress={d.isCloseMeetingSubmitted ? undefined : closeMeeting}
-              last
               testID="option-close-meeting"
             />
           ) : null}
+          <ListRow icon="sync" title="Sync Assessment" subtitle="Upload offline data" locked={allocationLock} onPress={step(() => nav.push('SubmitParameters'))} testID="option-sync" last />
         </Card>
         {!lead && !d.isCloseMeetingSubmitted ? <SubmitButton title="Final Submit" ready={allDone} onPress={finalSubmission} testID="option-final-submission" /> : null}
       </ZScroll>
     </Page>
   );
 }
-
-const details = (d: { basicInformation?: unknown }) => !!d.basicInformation;
 
 function InfoRow({
   icon,

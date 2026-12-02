@@ -54,6 +54,19 @@ export function meetingDraft(app: SaApp): SubmitAssessmentRequest | null {
   }
 }
 
+/**
+ * 2026-12-02 (07: Site Photos is its own step): the two site exterior photos kept in the opening meeting's draft for this case
+ * (they go up with the opening meeting's request, as before), else none.
+ */
+export function draftSitePhotos(app: SaApp) {
+  const d = meetingDraft(app);
+  if (!d || d.saId !== app.saId || d.zedId !== app.zedId) return [];
+  return (d.assessmentPhotos ?? []).filter(p => p && !!p.photo);
+}
+
+/** The Site Photos step is done: both photos are in the draft, or the opening meeting is submitted. */
+export const sitePhotosDone = (app: SaApp) => !!app.details?.isOpenMeetingSubmitted || draftSitePhotos(app).length >= 2;
+
 export function clearMeetingDraft(app: SaApp) {
   app.prefs.remove(PREFS.meetingDraft, PREFS.meetingDraftKey);
 }
