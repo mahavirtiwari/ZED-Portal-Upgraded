@@ -17,6 +17,82 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.meeting.noRemarks": "Please enter the opening meeting remarks",
   // Opening meeting: no participant from the unit (Main)
   "app.assessor.meeting.noUnitParticipant": "Please add at least one participant from the unit (besides the assessors)",
+  // Meeting: Opening Meeting title (Main)
+  "app.assessor.meeting.openTitle": "Opening Meeting",
+  // Meeting: Closing Meeting title (Main)
+  "app.assessor.meeting.closeTitle": "Closing Meeting",
+  // Meeting: time label (Main)
+  "app.assessor.meeting.time": "TIME",
+  // Meeting: opening in progress (Main)
+  "app.assessor.meeting.inProgress": "Meeting in progress",
+  // Meeting: closing in progress (Main)
+  "app.assessor.meeting.closeInProgress": "Closing in progress",
+  // Meeting: participants heading (Main)
+  "app.assessor.meeting.participants": "1. Participants",
+  // Meeting: participants added (Main)
+  "app.assessor.meeting.added": "{{Count}} added",
+  // Meeting: role of a unit participant (Main)
+  "app.assessor.meeting.roleUnit": "{{Role}} · Unit",
+  // Meeting: role of an assessor (QCI team) (Main)
+  "app.assessor.meeting.roleQci": "{{Role}} · QCI",
+  // Meeting: lead assessor's role (Main)
+  "app.assessor.meeting.leadAssessor": "Lead Assessor",
+  // Meeting: assessor's role (Main)
+  "app.assessor.meeting.assessor": "Assessor",
+  // Meeting: no participants yet (Main)
+  "app.assessor.meeting.noParticipants": "No participants added yet",
+  // Meeting: Add participant button (Main)
+  "app.assessor.meeting.addParticipant": "Add participant",
+  // Meeting: group photo heading (Main)
+  "app.assessor.meeting.photo": "2. Group photo",
+  // Meeting: Capture button (Main)
+  "app.assessor.meeting.capture": "Capture",
+  // Meeting: Retake button (Main)
+  "app.assessor.meeting.retake": "Retake",
+  // Meeting: photo captured chip (Main)
+  "app.assessor.meeting.captured": "Captured",
+  // Meeting: geo-tag note (Main)
+  "app.assessor.meeting.geoTagged": "Geo-tagged automatically",
+  // Meeting: remarks heading (Main)
+  "app.assessor.meeting.remarks": "3. Remarks",
+  // Meeting: remarks placeholder (Main)
+  "app.assessor.meeting.remarksPlaceholder": "Add meeting remarks",
+  // Meeting: Submit button (opening) (Main)
+  "app.assessor.meeting.submit": "Submit",
+  // Meeting: Proceed button (closing) (Main)
+  "app.assessor.meeting.proceed": "Proceed",
+  // Meeting: opening photo missing (Main)
+  "app.assessor.meeting.noOpenPhoto": "Please capture opening meeting photo",
+  // Meeting: closing photo missing (Main)
+  "app.assessor.meeting.noClosePhoto": "Please capture closing meeting photo",
+  // Meeting: photo without a geo-tag (Main)
+  "app.assessor.meeting.noGeotag": "Please capture Geotag",
+  // Meeting: no participant (Main)
+  "app.assessor.meeting.noParticipant": "Please enter at least one Participant details",
+  // Meeting: delete a participant? (Main)
+  "app.assessor.meeting.deleteConfirm": "Are you sure, You want to delete the participant?",
+  // Meeting: Yes (Main)
+  "app.assessor.meeting.yes": "Yes",
+  // Meeting: No (Main)
+  "app.assessor.meeting.no": "No",
+  // Meeting: participant deleted (Main)
+  "app.assessor.meeting.deleted": "Participant Deleted Successfully",
+  // Meeting: opening meeting submitted (Main)
+  "app.assessor.meeting.submitted": "Submitted successfully",
+  // Meeting: no network to keep it (Main)
+  "app.assessor.meeting.noNetwork": "Network is not available",
+  // Meeting: add participant dialog title (Main)
+  "app.assessor.meeting.dialogTitle": "Enter Participant Information",
+  // Meeting: participant name (Main)
+  "app.assessor.meeting.name": "Name",
+  // Meeting: participant designation (Main)
+  "app.assessor.meeting.designation": "Designation",
+  // Meeting: participant name missing (Main)
+  "app.assessor.meeting.noName": "Please enter the Participant Name",
+  // Meeting: participant designation missing (Main)
+  "app.assessor.meeting.noDesignation": "Please enter the Participant Designation",
+  // Meeting: Cancel in the dialog (Main)
+  "app.assessor.meeting.cancel": "Cancel",
   // Bronze surveillance: Home and list: section heading (Main)
   "app.assessor.bronze.home.title": "Bronze Surveillance",
   // Bronze surveillance: Home and list: section note (Main)
