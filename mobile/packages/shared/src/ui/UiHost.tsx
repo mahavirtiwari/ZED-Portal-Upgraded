@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   ToastAndroid,
   View,
 } from 'react-native';
@@ -55,6 +56,9 @@ export type SheetOptions = {
  */
 export const PLEASE_WAIT = 'Please Wait';
 
+/** Wording of the multi-choice sheet ({{Count}} in `selected`); English when not given. */
+export type PickManyOptions = { subtitle?: string | null; search?: string; noMatch?: string; selected?: string; clear?: string; done?: string };
+
 export type AlertButton = { text: string; onPress?: () => void; style?: 'default' | 'cancel' | 'destructive' };
 
 export type Ui = {
@@ -79,8 +83,12 @@ export type Ui = {
    * 2026-11-07: a line under the title (the field) and the current choice shown selected.
    */
   pickOne(title: string, items: string[], options?: { subtitle?: string | null; selected?: number }): Promise<number | null>;
-  /** MultiSelectionInputHelper dialog: resolves the checked indexes in click order, or null for Cancel. */
-  pickMany(title: string, items: string[], checked: number[]): Promise<number[] | null>;
+  /**
+   * MultiSelectionInputHelper dialog: resolves the checked indexes in click order, or null for Cancel.
+   * 2026-12-03 (the user: "enhance the design"): a bottom sheet with the field as title, a search box for long lists, tick rows
+   * and Clear all / Done; the app passes its wording (Admin → Texts).
+   */
+  pickMany(title: string, items: string[], checked: number[], options?: PickManyOptions): Promise<number[] | null>;
   /**
    * An AlertDialog with its own view (setView): `render` gets `close`; the back button closes it too and calls
    * `onBack` (the dialog's negative button, usually).
@@ -99,7 +107,7 @@ export function useUi(): Ui {
 type ItemsDialog =
   | { kind: 'items'; title: string | null; items: string[]; sheet?: SheetOptions; resolve: (i: number | null) => void }
   | { kind: 'one'; title: string; items: string[]; subtitle?: string | null; selected?: number; resolve: (i: number | null) => void }
-  | { kind: 'many'; title: string; items: string[]; checked: number[]; resolve: (i: number[] | null) => void };
+  | { kind: 'many'; title: string; items: string[]; checked: number[]; options?: PickManyOptions; resolve: (i: number[] | null) => void };
 
 export function UiHost({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<string | null>(null);
@@ -149,8 +157,8 @@ export function UiHost({ children }: { children: React.ReactNode }) {
       pickOne(title, items, options) {
         return new Promise(resolve => setDialog({ kind: 'one', title, items, subtitle: options?.subtitle, selected: options?.selected, resolve }));
       },
-      pickMany(title, items, checked) {
-        return new Promise(resolve => setDialog({ kind: 'many', title, items, checked: [...checked], resolve }));
+      pickMany(title, items, checked, options) {
+        return new Promise(resolve => setDialog({ kind: 'many', title, items, checked: [...checked], options, resolve }));
       },
       custom(render, onBack) {
         setCustomDialog({ render, onBack });
@@ -205,6 +213,7 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
   const [chosen, setChosen] = useState<number>(initial);
   const chosenRef = useRef(initial);
   const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
 
   const dismiss = useCallback(() => {
     close();
@@ -254,6 +263,84 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
     );
   }
 
+  if (dialog.kind === 'many') {
+    const o = dialog.options ?? {};
+    const q = query.trim().toLowerCase();
+    const shown = dialog.items.map((item, i) => ({ item, i })).filter(x => !q || x.item.toLowerCase().includes(q));
+    const count = checked.length;
+    return (
+      <Modal transparent animationType="slide" visible onRequestClose={dismiss}>
+        <Pressable style={styles.sheetScrim} onPress={dismiss}>
+          <Pressable style={[styles.sheet, styles.manySheet, { paddingBottom: 12 + insets.bottom }]} onPress={() => undefined} testID="pick-many">
+            <View style={styles.grab} />
+            <View style={styles.manyHead}>
+              <View style={styles.fill}>
+                <Text style={styles.sheetTitle}>{dialog.title}</Text>
+                {o.subtitle ? <Text style={styles.sheetSubtitle}>{o.subtitle}</Text> : null}
+              </View>
+              <View style={[styles.countPill, count > 0 && styles.countPillOn]}>
+                <Text style={[styles.countText, count > 0 && styles.countTextOn]} testID="pick-many-count">
+                  {(o.selected ?? '{{Count}} selected').replace('{{Count}}', String(count))}
+                </Text>
+              </View>
+            </View>
+            {dialog.items.length > 8 ? (
+              <View style={styles.search}>
+                <Text style={styles.searchMark}>⌕</Text>
+                <TextInput
+                  style={styles.searchInput}
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={o.search ?? 'Search'}
+                  placeholderTextColor="#888780"
+                  autoCorrect={false}
+                  testID="pick-many-search"
+                />
+                {query ? (
+                  <Pressable onPress={() => setQuery('')} hitSlop={8} testID="pick-many-search-clear">
+                    <Text style={styles.searchClear}>✕</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+            <ScrollView style={styles.manyList} keyboardShouldPersistTaps="handled">
+              {shown.length === 0 ? <Text style={styles.noMatch}>{o.noMatch ?? 'No match'}</Text> : null}
+              {shown.map(({ item, i }) => {
+                const on = checked.includes(i);
+                return (
+                  <Pressable
+                    key={i}
+                    style={[styles.manyRow, on && styles.manyRowOn]}
+                    onPress={() => setChecked(c => (on ? c.filter(x => x !== i) : [...c, i]))}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: on }}
+                    testID={`pick-item-${i}`}>
+                    <View style={[styles.manyBox, on && styles.manyBoxOn]}>{on ? <Text style={styles.manyTick}>✓</Text> : null}</View>
+                    <Text style={[styles.manyText, on && styles.manyTextOn]}>{item}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            <View style={styles.manyButtons}>
+              <Pressable style={[styles.manyButton, styles.manyClear]} onPress={() => setChecked([])} disabled={count === 0} testID="pick-many-clear">
+                <Text style={[styles.manyClearText, count === 0 && styles.manyDisabled]}>{o.clear ?? 'Clear all'}</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.manyButton, styles.manyDone]}
+                onPress={() => {
+                  close();
+                  dialog.resolve(checked);
+                }}
+                testID="pick-many-done">
+                <Text style={styles.manyDoneText}>{o.done ?? 'Done'}</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    );
+  }
+
   const one = dialog.kind === 'one';
   return (
     <Modal transparent animationType="fade" visible onRequestClose={dismiss}>
@@ -263,19 +350,6 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
           {dialog.kind === 'one' && dialog.subtitle ? <Text style={styles.dialogSubtitle}>{dialog.subtitle}</Text> : null}
           <ScrollView style={{ maxHeight: 420 }}>
             {dialog.items.map((item, i) => {
-              if (dialog.kind === 'many') {
-                const on = checked.includes(i);
-                return (
-                  <Pressable
-                    key={i}
-                    style={styles.itemRow}
-                    onPress={() => setChecked(c => (on ? c.filter(x => x !== i) : [...c, i]))}
-                    testID={`pick-item-${i}`}>
-                    <View style={[styles.checkbox, on && styles.checkboxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
-                    <Text style={styles.itemText}>{item}</Text>
-                  </Pressable>
-                );
-              }
               if (one) {
                 // A tap marks the choice and OK confirms it (as before); now a radio row, tinted when chosen.
                 const on = chosen === i;
@@ -320,8 +394,7 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
                 style={[styles.button, one && styles.buttonFilled]}
                 onPress={() => {
                   close();
-                  if (dialog.kind === 'many') dialog.resolve(checked);
-                  else dialog.resolve(chosenRef.current);
+                  dialog.resolve(chosenRef.current);
                 }}>
                 <Text style={[styles.buttonText, one && styles.buttonFilledText]}>OK</Text>
               </Pressable>
@@ -387,18 +460,6 @@ const styles = StyleSheet.create({
   dialogTitle: { fontSize: 20, fontWeight: '500', color: colors.black, paddingHorizontal: 24, paddingVertical: 12 },
   itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 24 },
   itemText: { fontSize: 16, color: colors.black, flexShrink: 1 },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 2,
-    borderColor: '#757575',
-    borderRadius: 2,
-    marginRight: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxOn: { backgroundColor: colors.appColorSecondary, borderColor: colors.appColorSecondary },
-  tick: { color: colors.black, fontSize: 14, lineHeight: 16 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8, paddingTop: 8 },
   button: { paddingHorizontal: 12, paddingVertical: 10, marginLeft: 8 },
   buttonText: { color: colors.appColor, fontWeight: '500', fontSize: 14 },
@@ -434,4 +495,31 @@ const styles = StyleSheet.create({
   sheetHint: { fontSize: 12, color: '#5F5E5A', marginTop: 1 },
   sheetCancel: { marginTop: 14, borderWidth: 1, borderColor: colors.appColor, borderRadius: 22, paddingVertical: 11, alignItems: 'center' },
   sheetCancelText: { color: colors.appColorDark, fontSize: 15, fontWeight: '600' },
+  // The multi-choice sheet (2026-12-03).
+  manySheet: { maxHeight: '85%' },
+  manyHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
+  countPill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#F1EFE8', marginLeft: 8, marginTop: 2 },
+  countPillOn: { backgroundColor: colors.appColor3 },
+  countText: { fontSize: 12, fontWeight: '600', color: '#5F5E5A' },
+  countTextOn: { color: colors.appColorDark },
+  search: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#D3D1C7', borderRadius: 12, paddingHorizontal: 12, marginBottom: 8, backgroundColor: '#FAFAF8' },
+  searchMark: { fontSize: 18, color: '#888780', marginRight: 8 },
+  searchInput: { flex: 1, fontSize: 15, color: '#2C2C2A', paddingVertical: 10 },
+  searchClear: { fontSize: 14, color: '#888780', paddingLeft: 8 },
+  manyList: { flexGrow: 0 },
+  noMatch: { fontSize: 14, color: '#5F5E5A', textAlign: 'center', paddingVertical: 24 },
+  manyRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 10, borderRadius: 10, marginBottom: 2 },
+  manyRowOn: { backgroundColor: colors.appColor3 },
+  manyBox: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#B4B2A9', marginRight: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  manyBoxOn: { backgroundColor: colors.appColor, borderColor: colors.appColor },
+  manyTick: { color: colors.white, fontSize: 14, fontWeight: '700', lineHeight: 16 },
+  manyText: { fontSize: 15, color: '#2C2C2A', flexShrink: 1 },
+  manyTextOn: { color: colors.appColorDark, fontWeight: '600' },
+  manyButtons: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  manyButton: { flex: 1, minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  manyClear: { borderWidth: 1.5, borderColor: colors.appColor, backgroundColor: colors.white },
+  manyClearText: { color: colors.appColorDark, fontSize: 15, fontWeight: '700' },
+  manyDisabled: { opacity: 0.4 },
+  manyDone: { backgroundColor: colors.appColor },
+  manyDoneText: { color: colors.white, fontSize: 15, fontWeight: '700' },
 });

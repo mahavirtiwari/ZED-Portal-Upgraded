@@ -290,7 +290,14 @@ function MultiSelect({ items, value, onChange, ...base }: Base & { items: string
         error={base.error}
         testID={base.testID}
         onPress={async () => {
-          const res = await ui.pickMany(t('basicInfo.pickTitle'), items, selected);
+          // 2026-12-03: the sheet is titled with the question and worded from Admin → Texts.
+          const res = await ui.pickMany(base.label ? plainLabel(base.label) : t('basicInfo.pickTitle'), items, selected, {
+            search: t('basicInfo.pickMany.search'),
+            noMatch: t('basicInfo.pickMany.noMatch'),
+            selected: t('basicInfo.pickMany.selected', { Count: '{{Count}}' }),
+            clear: t('basicInfo.pickMany.clear'),
+            done: t('basicInfo.pickMany.done'),
+          });
           if (res == null) return;
           setSelected(res);
           onChange(

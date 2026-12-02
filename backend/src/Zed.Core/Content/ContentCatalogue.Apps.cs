@@ -1052,6 +1052,12 @@ public static partial class ContentCatalogue
         App("app.assessor.basicInfo.offline.message", "Basic Info: no network alert, saved on the phone", AssessorApp, Main, "Network not available, your data will be saved locally."),
         App("app.assessor.basicInfo.selectPlaceholder", "Basic Info: drop-down placeholder", AssessorApp, Main, "Select"),
         App("app.assessor.basicInfo.pickTitle", "Basic Info: choose from the list (dialog title)", AssessorApp, Main, "Pick"),
+        // 2026-12-03: the multi-choice list (countries) as a bottom sheet.
+        App("app.assessor.basicInfo.pickMany.search", "Basic Info: multi-choice list, search box", AssessorApp, Main, "Search"),
+        App("app.assessor.basicInfo.pickMany.noMatch", "Basic Info: multi-choice list, nothing matches the search", AssessorApp, Main, "No match"),
+        App("app.assessor.basicInfo.pickMany.selected", "Basic Info: multi-choice list, number chosen", AssessorApp, Main, "{{Count}} selected", "Count"),
+        App("app.assessor.basicInfo.pickMany.clear", "Basic Info: multi-choice list, clear button", AssessorApp, Main, "Clear all"),
+        App("app.assessor.basicInfo.pickMany.done", "Basic Info: multi-choice list, done button", AssessorApp, Main, "Done"),
         App("app.assessor.basicInfo.noneSelected", "Basic Info: multi-select list, nothing chosen", AssessorApp, Main, "None selected"),
         App("app.assessor.basicInfo.add", "Basic Info: multi-select list, add button (nothing chosen)", AssessorApp, Main, "+ Add"),
         App("app.assessor.basicInfo.addMore", "Basic Info: multi-select list, add more button", AssessorApp, Main, "+ Add more"),

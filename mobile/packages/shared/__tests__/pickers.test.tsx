@@ -78,4 +78,32 @@ describe('pop-ups (2026-11-07 design)', () => {
     act(() => pressText(r, 'OK'));
     await expect(picked!).resolves.toBe(-1);
   });
+
+  it('the multi-choice list is a sheet: question as title, search, count, Clear all and Done in tick order (2026-12-03)', async () => {
+    const { r, ui } = mount();
+    const countries = ['Afghanistan', 'Albania', 'Algeria', 'Angola', 'Argentina', 'Australia', 'Austria', 'Bangladesh', 'Bhutan', 'India'];
+    let picked: Promise<number[] | null>;
+    act(() => {
+      picked = ui().pickMany('Countries exported to', countries, [3], { selected: '{{Count}} chosen' });
+    });
+    expect(texts(r)).toEqual(expect.arrayContaining(['Countries exported to', '1 chosen', 'Clear all', 'Done']));
+    const search = r.root.findAll(n => n.props.testID === 'pick-many-search' && typeof n.props.onChangeText === 'function')[0]!;
+    act(() => search.props.onChangeText('ban'));
+    expect(texts(r)).toContain('Bangladesh');
+    expect(texts(r)).not.toContain('Afghanistan');
+    act(() => press(r, 'pick-item-7'));
+    expect(texts(r)).toContain('2 chosen');
+    act(() => search.props.onChangeText('zz'));
+    expect(texts(r)).toContain('No match');
+    act(() => press(r, 'pick-many-done'));
+    await expect(picked!).resolves.toEqual([3, 7]);
+
+    act(() => {
+      picked = ui().pickMany('Countries exported to', countries, [0, 1]);
+    });
+    act(() => press(r, 'pick-many-clear'));
+    expect(texts(r)).toContain('0 selected');
+    act(() => press(r, 'pick-many-done'));
+    await expect(picked!).resolves.toEqual([]);
+  });
 });

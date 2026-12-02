@@ -1165,6 +1165,16 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.selectPlaceholder": "Select",
   // Basic Info: choose from the list (dialog title) (Main)
   "app.assessor.basicInfo.pickTitle": "Pick",
+  // Basic Info: multi-choice list, search box (Main)
+  "app.assessor.basicInfo.pickMany.search": "Search",
+  // Basic Info: multi-choice list, nothing matches the search (Main)
+  "app.assessor.basicInfo.pickMany.noMatch": "No match",
+  // Basic Info: multi-choice list, number chosen (Main)
+  "app.assessor.basicInfo.pickMany.selected": "{{Count}} selected",
+  // Basic Info: multi-choice list, clear button (Main)
+  "app.assessor.basicInfo.pickMany.clear": "Clear all",
+  // Basic Info: multi-choice list, done button (Main)
+  "app.assessor.basicInfo.pickMany.done": "Done",
   // Basic Info: multi-select list, nothing chosen (Main)
   "app.assessor.basicInfo.noneSelected": "None selected",
   // Basic Info: multi-select list, add button (nothing chosen) (Main)

@@ -1,4 +1,4 @@
-import { UTILIZATION_ABOVE_CAPACITY, validateBasicInformation } from '../src/forms/basicInfoForm';
+import { UTILIZATION_ABOVE_CAPACITY, validateBasicInformation, type BasicInfoDraft } from '../src/forms/basicInfoForm';
 import type { FormDefinition } from '../src/forms/appForms';
 
 /** 2026-12-03 (the user: "8 number cannot be more than 7"): the monthly utilization is at most the monthly capacity. */
@@ -16,12 +16,12 @@ const def: FormDefinition = {
   ],
 } as unknown as FormDefinition;
 
-const info = (capacity: string, utilization: string) => ({
+const info = (capacity: string, utilization: string): BasicInfoDraft => ({
   monthlyManufacturingCapacityUnits: 'Meter',
   monthlyManufacturingCapacityValue: capacity,
   monthlyUtilizationUnits: 'Meter',
   monthlyUtilizationValue: utilization,
-});
+}) as BasicInfoDraft;
 
 describe('monthly utilization against the capacity', () => {
   it('refuses a utilization above the capacity', () => {
