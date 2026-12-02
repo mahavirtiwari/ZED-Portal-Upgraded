@@ -750,7 +750,7 @@ function AnswerRow({
 }
 
 const st = StyleSheet.create({
-  caseCard: { borderLeftWidth: 4, borderLeftColor: C.primary },
+  caseCard: {},
   meta: { marginTop: 8 },
   metaText: { fontSize: 13, color: C.tSecondary },
   metaStrong: { fontSize: 13, color: C.tPrimary, fontWeight: '700' },
