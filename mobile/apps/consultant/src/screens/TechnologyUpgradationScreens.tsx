@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { isSuccess, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useNavigation, useUi, zedDevice, type PhotoData } from '@zed/shared';
+import { isSuccess, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useNavigation, useUi, zedDevice, type Capturer, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
 import { useT, type T } from '../content/texts';
@@ -374,6 +374,8 @@ function AmountDialog({ t, initial, onDone }: { t: T; initial: string; onDone: (
 function DocumentRow({ app, document, technologyCode, onValidated, testID }: { app: SaApp; document: FinancialAssistanceDocument; technologyCode: string; onValidated: () => void; testID: string }) {
   const ui = useUi();
   const t = useT();
+  // The Verify Evidence dialog draws in UiHost, outside SaAppProvider: it gets the app and the capturer from here.
+  const capturer = useSaPhotoCapture();
   const [viewed, setViewed] = useState(false);
   const photoId = document.PhotoId ?? '';
   const isPdf = photoId.toLowerCase().endsWith('.pdf');
@@ -400,6 +402,8 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
       close => (
         <VerifyEvidenceDialog
           t={t}
+          app={app}
+          capturer={capturer}
           document={document}
           technologyCode={technologyCode}
           onClose={close}
@@ -503,10 +507,25 @@ function TickBox({ label, checked, onChange, testID }: { label: string; checked:
 }
 
 /** TechUpgradationCertificateValidationFragment: "Verify Evidence". */
-function VerifyEvidenceDialog({ t, document, technologyCode, onClose, onSubmit }: { t: T; document: FinancialAssistanceDocument; technologyCode: string; onClose: () => void; onSubmit: () => void }) {
-  const app = useSa();
+function VerifyEvidenceDialog({
+  t,
+  app,
+  capturer,
+  document,
+  technologyCode,
+  onClose,
+  onSubmit,
+}: {
+  t: T;
+  /** Passed in: the dialog renders in UiHost, outside SaAppProvider, so useSa() would throw here. */
+  app: SaApp;
+  capturer: Capturer;
+  document: FinancialAssistanceDocument;
+  technologyCode: string;
+  onClose: () => void;
+  onSubmit: () => void;
+}) {
   const ui = useUi();
-  const capturer = useSaPhotoCapture();
   const [verified, setVerified] = useState<string | null>(document.IsVerified ?? null);
   const [remarks, setRemarks] = useState(document.AssessorRemarks ?? '');
   const [attachments, setAttachments] = useState<PhotoData[]>(document.uploadedAttachments ?? []);
