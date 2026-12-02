@@ -480,7 +480,8 @@ describe('DaDetailsPage', () => {
     for (const r of http.match((req) => req.url.endsWith('/api/staff/app-form-values/ZEDMSME000001/Bronze'))) r.flush([]);
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
-    expect(card.querySelector('.zb-title')!.textContent!.trim()).toBe('Basic Information');
+    expect(card.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
+    expect(card.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
     const rows = [...card.querySelectorAll('.zb-row:not(.zb-heads)')];
     expect(rows.map((r) => r.querySelector('.zb-no')!.textContent!.trim())).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
     // The ZED MSME app's labels; Key International Customers and Raw Materials are not asked (nothing exported or imported).

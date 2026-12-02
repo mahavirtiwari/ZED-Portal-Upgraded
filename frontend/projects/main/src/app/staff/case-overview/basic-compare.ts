@@ -224,7 +224,7 @@ export class BasicCellTemplate {
   host: { class: 'd-block zb' },
   template: `
     <section class="zb-card" [attr.aria-label]="title()">
-      <div class="zb-head"><h3 class="zb-title">{{ title() }}</h3></div>
+      <!-- 2026-12-03 (the user): no title over the table; the tab's own section heading names it (title stays the aria label). -->
       <div class="zb-grid" [class.zb-two]="!showSa()" role="table" [attr.aria-label]="title()">
         <div class="zb-row zb-heads" role="row">
           <div class="zb-q" role="columnheader">{{ 'Question' | t: 'staff.basicCompare.column.question' }}</div>

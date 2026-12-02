@@ -196,7 +196,6 @@ export class SaDetailsPage {
   private readonly basicApi = inject(BasicInfoApi);
   protected readonly basicInfo = signal<BasicInfo | null>(null);
   protected readonly basicInfoFailed = signal(false);
-  protected readonly basicDiffersOnly = signal(false);
   /** The products the unit declared (the site assessor's list adds the ones found at the visit). */
   protected readonly daProducts = computed(() => (this.data()?.products ?? []).filter((p) => p.source === 'da'));
   protected readonly saCaptured = computed(() => {
@@ -216,8 +215,6 @@ export class SaDetailsPage {
       { column: (c) => text(m, c), products: products(d?.products ?? []), raw: raw('SA'), custom: {} },
       this.saCaptured());
   });
-  protected readonly basicDiffersCount = computed(() => this.basicRowsAll().filter((r) => r.differs).length);
-  protected readonly basicRowsShown = computed(() => this.basicRowsAll().filter((r) => !this.basicDiffersOnly() || r.differs));
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.saDetails.basic.fallbackTitle', 'Basic Information'));
   /** "Desktop submitted 13 Nov 2026 · Site 18 Dec 2026". */
   protected readonly basicWhen = computed(() => {

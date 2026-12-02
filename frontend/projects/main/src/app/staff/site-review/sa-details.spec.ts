@@ -180,11 +180,9 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa')!.textContent).toContain('All good');
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-sa input[value="Edit Remarks"]')).not.toBeNull();
     expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 01 Nov 2026 · Site 10 Nov 2026');
-    const differs = el.querySelector<HTMLButtonElement>('[data-filter="differs"]')!;
-    expect(differs.textContent!.replace(/\s+/g, ' ').trim()).toBe('Differences 2');
-    differs.click();
-    await settle();
-    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual(['productDetailsList', 'domesticCustomers']);
+    // 2026-12-03: no All / Differences filter.
+    expect(el.querySelector('[data-filter="differs"]')).toBeNull();
+    expect(el.querySelector('.bi-chips')).toBeNull();
     // The agency's check of the site assessor's "Validation required" answers stays under the questions.
     for (const r of http.match((q) => q.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
   });

@@ -98,7 +98,8 @@ describe('zed-basic-compare', () => {
     const fixture = TestBed.createComponent(CompareHost);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.zb-title')!.textContent!.trim()).toBe('Basic Information');
+    expect(el.querySelector('.zb-title')).toBeNull(); // 2026-12-03: the tab's heading names it
+    expect(el.querySelector('.zb-card')!.getAttribute('aria-label')).toBe('Basic Information');
     expect([...el.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="siteExteriorPhotos"] .zb-da .own-cell')!.textContent).toBe('photos here');
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-da .zb-text')!.textContent!.trim()).toBe('Tata');

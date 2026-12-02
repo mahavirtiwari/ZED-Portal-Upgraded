@@ -162,18 +162,15 @@
            is in the overview ("Before you accept"). -->
       @if (tab() === 4 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
+          <!-- 2026-12-03 (the user): no All / Differences filter; every question is listed, "Differs" marks the differences. -->
           <div class="zb-bar">
-            <div class="bi-chips" role="group" [attr.aria-label]="'Show' | t: 'staff.saDetails.basic.filterAria'">
-              <button type="button" class="bi-chip" [class.on]="!basicDiffersOnly()" [attr.aria-pressed]="!basicDiffersOnly()" (click)="basicDiffersOnly.set(false)">{{ 'All' | t: 'staff.saDetails.basic.chip.all' }} <span>{{ basicRowsAll().length }}</span></button>
-              <button type="button" class="bi-chip" data-filter="differs" [class.on]="basicDiffersOnly()" [attr.aria-pressed]="basicDiffersOnly()" (click)="basicDiffersOnly.set(true)">{{ 'Differences' | t: 'staff.saDetails.basic.chip.differs' }} <span>{{ basicDiffersCount() }}</span></button>
-            </div>
             <span class="zb-when" data-basic-when>{{ basicWhen() }}</span>
           </div>
           @if (basicInfoFailed()) {
             <div class="alert alert-warning" role="alert">{{ 'The App Forms could not be loaded.' | t: 'staff.saDetails.basic.formsFailed' }}
               <button type="button" class="btn btn-link btn-sm" (click)="loadBasicInfo()">{{ 'Try again' | t: 'staff.saDetails.basic.formsRetry' }}</button></div>
           } @else if (basicInfo()) {
-            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsShown()" [saCaptured]="saCaptured()">
+            <zed-basic-compare [title]="basicTitle()" [rows]="basicRowsAll()" [saCaptured]="saCaptured()">
               <ng-template zedBasicCell="siteExteriorPhotos" side="da">
                 <div class="zb-pics">
                   @for (p of d.daSiteExterior; track $index) {
