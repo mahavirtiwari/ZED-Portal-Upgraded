@@ -21,7 +21,7 @@ const dataUri = (base64: string) => `data:image/jpeg;base64,${base64.replace(/\s
 function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | null; onShutter?: () => void; counter?: string | null; testID: string }) {
   return (
     <Pressable style={styles.finder} onPress={onShutter} disabled={!onShutter} testID={testID}>
-      {photo ? <Image source={{ uri: dataUri(photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" testID={`${testID}-image`} /> : <View style={styles.subject} />}
+      {photo ? <Image source={{ uri: dataUri(photo) }} style={StyleSheet.absoluteFill} resizeMode="cover" testID={`${testID}-image`} /> : null}
       <View style={[styles.bracket, styles.bracketTL]} />
       <View style={[styles.bracket, styles.bracketTR]} />
       <View style={[styles.bracket, styles.bracketBL]} />
@@ -36,7 +36,8 @@ function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | nu
         </View>
       ) : null}
       {onShutter ? (
-        <View style={styles.shutter}>
+        // 2026-12-02: the shutter in the centre of the frame (the user asked); at the bottom once a photo is there, to retake it.
+        <View style={[styles.shutter, photo ? styles.shutterRetake : null]} testID={`${testID}-shutter`}>
           <View style={styles.shutterInner}>
             <ZIcon name="camera" size={22} color={C.tInverse} />
           </View>
@@ -481,7 +482,6 @@ export function NewSitePhotoScreen() {
 
 const styles = StyleSheet.create({
   finder: { height: 210, borderRadius: 14, backgroundColor: '#18223A', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 4 },
-  subject: { width: 120, height: 92, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.14)', marginBottom: 30 },
   bracket: { position: 'absolute', width: 14, height: 14, borderColor: 'rgba(255,255,255,0.9)' },
   bracketTL: { top: 16, left: 40, borderTopWidth: 2, borderLeftWidth: 2 },
   bracketTR: { top: 16, right: 40, borderTopWidth: 2, borderRightWidth: 2 },
@@ -491,7 +491,8 @@ const styles = StyleSheet.create({
   chipLeft: { left: 14 },
   chipRight: { right: 14 },
   finderChipText: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
-  shutter: { position: 'absolute', bottom: 14, width: 54, height: 54, borderRadius: 27, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  shutter: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  shutterRetake: { position: 'absolute', bottom: 14, width: 54, height: 54, borderRadius: 27 },
   shutterInner: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
   noteLabel: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.4, marginTop: 14, marginBottom: 6 },
   note: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12, marginTop: 6 },
