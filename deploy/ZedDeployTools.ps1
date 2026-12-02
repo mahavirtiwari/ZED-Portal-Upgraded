@@ -70,8 +70,10 @@ function Invoke-ZedGitHub([string]$Method, [string]$Uri, [string]$Token, $Body, 
     if ($Uri -notmatch '^https://') { $Uri = 'https://api.github.com/' + $Uri.TrimStart('/') }
     $a = @{
         Method = $Method; Uri = $Uri; UseBasicParsing = $true; UserAgent = 'zed-deploy'
-        Headers = @{ Authorization = "Bearer $Token"; Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
+        Headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
     }
+    # No token: an anonymous request, enough to read the releases of a public repository.
+    if ($Token) { $a.Headers.Authorization = "Bearer $Token" }
     if ($null -ne $Body) { $a.Body = ($Body | ConvertTo-Json -Depth 5); $a.ContentType = 'application/json; charset=utf-8' }
     if ($InFile) { $a.InFile = $InFile; $a.ContentType = $ContentType; $a.TimeoutSec = 3600 }
     # Assigned, then written: an array answer (a list) then reaches the caller item by item (Windows PowerShell 5.1 hands it
@@ -97,7 +99,7 @@ function Save-ZedGitHubAsset([string]$AssetApiUrl, [string]$Token, [string]$OutF
     $req.AllowAutoRedirect = $false
     $req.UserAgent = 'zed-deploy'
     $req.Accept = 'application/octet-stream'
-    $req.Headers.Add('Authorization', "Bearer $Token")
+    if ($Token) { $req.Headers.Add('Authorization', "Bearer $Token") }
     $req.Timeout = 60000
     $location = $null
     $resp = $null
@@ -156,7 +158,9 @@ function Get-ZedPrebuiltPackage([string]$RepoUrl, [string]$Commit, [string]$Down
     $repo = Get-ZedGitHubRepo $RepoUrl
     $tag = Get-ZedPackageTag $Commit
     $token = Get-ZedGitHubToken $RepoUrl
-    if (-not $token) { throw "git holds no credential for $RepoUrl here (git credential fill), so GitHub cannot be asked." }
+    # Without a stored credential GitHub is asked anonymously: a public repository's releases need none (a private one
+    # then answers 404, reported below as no release).
+    if (-not $token) { Write-Host '   No GitHub credential stored here: asking GitHub anonymously (public repository).' }
     try {
         $release = Invoke-ZedGitHub GET "repos/$repo/releases/tags/$tag" $token
     }
