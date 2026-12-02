@@ -65,7 +65,9 @@ export function levelCountTiles(list: readonly LevelCount[] | null | undefined):
     :host { display: block; min-width: 0; }
     .lcs { display: flex; flex-wrap: wrap; gap: 4px 6px; }
     .lcs-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: 11px; background: #f1f5f5;
-      border: 1px solid #e1eaea; color: #3d5559; font-size: 11.5px; font-weight: 600; line-height: 15px; white-space: nowrap; cursor: default; }
+      border: 1px solid #e1eaea; color: #3d5559; font-size: 11.5px; font-weight: 600; line-height: 15px; white-space: normal; cursor: default;
+      max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+    /* 2026-12-02 (the user, Assessors list: "over floating is still there"): a chip wraps inside its column, never past it. */
     .lcs-chip b { font-size: 12.5px; font-weight: 800; color: #17373b; }
     .lcs-chip.is-zero { opacity: .6; }
     .lcs-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2f9aa3; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5); }

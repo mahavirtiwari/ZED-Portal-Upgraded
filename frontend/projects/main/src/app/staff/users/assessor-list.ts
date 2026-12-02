@@ -345,7 +345,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-sno { color: #6f8487; }
     .as-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .as-who, div.as-agency, div.as-contact { min-width: 0; display: flex; flex-direction: column; }
-    .as-who > *, div.as-agency > *, div.as-contact > * { white-space: normal; overflow-wrap: break-word; }
+    .as-who > *, div.as-agency > *, div.as-contact > * { white-space: normal; overflow-wrap: anywhere; }
     .as-avatar { flex: 0 0 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #e6f2f3; color: #24666b; font-weight: 800; font-size: 11.5px; }
     tr.is-blocked .as-avatar { background: #fbe9e7; color: #c8473c; }
     .as-name, .as-agency-name { font-size: 13.5px; font-weight: 700; color: #17373b; }
@@ -355,7 +355,11 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-under { margin: 6px 0 0 44px; }
     .lv-names { display: block; font-size: 13px; font-weight: 700; color: #17373b; margin-bottom: 2px; }
     .as-type { font-size: 12.5px; color: #3d5559; }
-    .as-pill { display: inline-block; padding: 4px 11px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; white-space: nowrap; }
+    .as-pill { display: inline-block; max-width: 100%; padding: 4px 11px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.4px; white-space: normal; overflow-wrap: anywhere; }
+    /* 2026-12-02 (the user: "over floating is still there"): chips, e-mails and names wrap inside their own column. */
+    .as-table td { overflow-wrap: anywhere; }
+    .as-table td > * { max-width: 100%; }
     .no-mobile { color: #9a5f06; }
     .as-phone { display: block; margin-top: 6px; }
     .as-block-note { display: block; margin-top: 4px; font-size: 11.5px; color: #6f8487; overflow-wrap: anywhere; }
