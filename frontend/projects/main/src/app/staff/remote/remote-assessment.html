@@ -72,7 +72,7 @@
         }
       </ul>
 
-      <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="d.zedId" [certification]="d.certification" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
+      <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="d.zedId" [certification]="d.certification" [targets]="qoTargets()" [sections]="qoSections()" [abouts]="qoAbouts" [(target)]="qoTarget" />
       <!-- 2026-11-17 (approved): the submission checklists ticked with this assessment's submissions. -->
       <zed-checklist-records [zedId]="d.zedId" [certification]="d.certification" />
       <div class="tab-content">

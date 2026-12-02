@@ -62,9 +62,46 @@ export interface QoReason {
 
 /** Something on the page an observation can be about. */
 export interface QoTarget {
-  type: 'Overall' | 'Requirement' | 'Product' | 'Photo' | 'Meeting' | 'Attendance';
+  type: 'Overall' | 'Requirement' | 'Product' | 'Photo' | 'Meeting' | 'Attendance' | 'Section';
   id: string | null;
   label: string;
+}
+
+/**
+ * 2026-12-03 (the user: "In observations, site tour, opening meeting, basic info, closing meeting etc are missing"): a part of
+ * the case an observation can be about besides its requirements, kept as QoRefType 'Section' with the code below as QoRefId
+ * (QualityObservations.Sections on the server).
+ */
+export type QoSection = 'plan' | 'opening' | 'basic' | 'siteTour' | 'evidence' | 'closing' | 'attendance' | 'esg';
+
+/** The site assessment page's parts (sa-details tabs): the panel's default. */
+export const QO_SITE_SECTIONS: QoSection[] = ['plan', 'opening', 'basic', 'siteTour', 'closing', 'attendance'];
+
+/** A section as shown (read when showing, so the Admin's wording shows); an unknown code shows as it is. */
+export function sectionLabel(code: string | null | undefined): string {
+  switch (code) {
+    case 'plan': return t('staff.quality.section.plan.label', 'Assessment plan');
+    case 'opening': return t('staff.quality.section.opening.label', 'Opening meeting');
+    case 'basic': return t('staff.quality.section.basic.label', 'Basic information');
+    case 'siteTour': return t('staff.quality.section.siteTour.label', 'Site tour');
+    case 'evidence': return t('staff.quality.section.evidence.label', 'Assessment evidence');
+    case 'closing': return t('staff.quality.section.closing.label', 'Closing meeting');
+    case 'attendance': return t('staff.quality.section.attendance.label', 'Attendance');
+    case 'esg': return t('staff.quality.section.esg.label', 'ESG compliance');
+    default: return code ?? '';
+  }
+}
+
+/** What an observation is about, as shown: the whole assessment (milestone), a section (by its code) or the item's label. */
+export function refText(o: Pick<QoObservation, 'refType' | 'refId' | 'refLabel'>, handholding: boolean): string {
+  if (o.refType === 'Section' && o.refId) {
+    const shown = sectionLabel(o.refId);
+    return shown !== o.refId ? shown : o.refLabel || shown;
+  }
+  if (o.refLabel) return o.refLabel;
+  if (o.refType === 'Overall' || !o.refType)
+    return handholding ? t('staff.quality.item.wholeMilestone.label', 'Whole milestone') : t('staff.quality.item.wholeAssessment.label', 'Whole assessment');
+  return o.refType;
 }
 
 export interface QoRaise {

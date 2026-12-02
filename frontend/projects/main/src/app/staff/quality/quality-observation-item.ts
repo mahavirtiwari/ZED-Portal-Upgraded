@@ -3,7 +3,7 @@ import { Component, inject, input, output, signal } from '@angular/core';
 import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
-import { QoObservation, QualityApi, aboutLabels, severityLabel, statusLabel, stepLabel } from './quality.api';
+import { QoObservation, QualityApi, aboutLabels, refText, severityLabel, statusLabel, stepLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -28,8 +28,8 @@ import { TextPipe, t } from '../../content/page-text';
       </div>
       <b class="qo-cat">{{ o.category }}</b>
       @if (showUnit()) { <div class="qo-unit">{{ o.zedId }} · {{ o.certification }}</div> }
-      <div class="qo-ref">{{ o.refLabel || (o.refType === 'Overall' || !o.refType
-        ? (handholding ? ('Whole milestone' | t: 'staff.quality.item.wholeMilestone.label') : ('Whole assessment' | t: 'staff.quality.item.wholeAssessment.label')) : o.refType) }}</div>
+      <!-- 2026-12-03: a section (opening meeting, site tour…) shows by its code in the Admin's wording. -->
+      <div class="qo-ref" data-qo-ref>{{ refText(o, handholding) }}</div>
       <div class="qo-meta">
         {{ o.aboutName ? ('About {who}: {name}' | t: 'staff.quality.item.aboutNamed.label' : { who: aboutLabel(o), name: o.aboutName })
           : ('About {who}' | t: 'staff.quality.item.about.label' : { who: aboutLabel(o) }) }}
@@ -129,6 +129,7 @@ export class QualityObservationItem {
   protected readonly severityLabel = severityLabel;
   protected readonly statusLabel = statusLabel;
   protected readonly stepLabel = stepLabel;
+  protected readonly refText = refText;
 
   readonly item = input.required<QoObservation>();
   readonly canRespond = input(false);

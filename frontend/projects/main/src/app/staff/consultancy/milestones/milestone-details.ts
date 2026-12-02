@@ -26,7 +26,7 @@ import { QualityObservationsPanel } from '../../quality/quality-observations-pan
 import { ChecklistItem, SubmissionChecklistApi } from '../../quality/quality.api';
 import { SubmitChecklist, allTicked } from '../../quality/submit-checklist';
 import { ChecklistRecords } from '../../quality/checklist-records';
-import { QoTarget } from '../../quality/quality.api';
+import { QoSection, QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
 import { MilestoneSiteTour } from './milestone-site-tour';
@@ -235,6 +235,8 @@ export class MilestoneDetailsPage {
 
   // 2026-11-16 (approved): the ZED team's quality observations (panel above the tabs, "+ Observation" on a requirement).
   protected readonly qoAbouts = ['Lead', 'Co', 'Agency'];
+  /** 2026-12-03: no sections here (the panel's default is the site assessment page's): the whole milestone and its parameters. */
+  protected readonly qoSections: QoSection[] = [];
   protected readonly qoTarget = signal<QoTarget | null>(null);
   /** 2026-11-22: the observations side panel is open. */
   protected readonly qoOpen = signal(false);

@@ -22,7 +22,14 @@ public static class QualityObservations
     public static readonly string[] Severities = ["Minor", "Major", "Critical"];
     public static readonly string[] Blocking = ["Major", "Critical"];
     public static readonly string[] Abouts = ["Desktop", "Lead", "Co", "Agency"];
-    public static readonly string[] RefTypes = ["Overall", "Requirement", "Product", "Photo", "Meeting", "Attendance"];
+    public static readonly string[] RefTypes = ["Overall", "Requirement", "Product", "Photo", "Meeting", "Attendance", "Section"];
+
+    /// <summary>
+    /// 2026-12-03 (the user: "site tour, opening meeting, basic info, closing meeting etc are missing"): the parts of a case an
+    /// observation can be about besides its requirements, kept as QoRefType 'Section' with the code as QoRefId (no new column;
+    /// QoRefLabel keeps the wording shown when it was raised). The pages show the code in the Admin's wording.
+    /// </summary>
+    public static readonly string[] Sections = ["plan", "opening", "basic", "siteTour", "evidence", "closing", "attendance", "esg"];
     // 2026-11-17 (approved): the reasons (categories) and the severity each carries are the Admin's (ObservationReasons).
 
     public const int MaxText = 2000;

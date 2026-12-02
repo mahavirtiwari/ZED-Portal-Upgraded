@@ -9,7 +9,7 @@ import { QualityObservationItem } from './quality-observation-item';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
 import { ToastService } from '../toast';
-import { QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, severityLabel } from './quality.api';
+import { QO_SITE_SECTIONS, QoSection, QoSeverity, QoTarget, QoUnitView, QualityApi, aboutLabels, sectionLabel, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Points of each severity in the ranking (QualityObservations.Points on the server). */
@@ -63,8 +63,19 @@ export const QO_POINTS: Record<QoSeverity, number> = { Minor: 1, Major: 3, Criti
       @if (form(); as f) {
 
               <label for="qo-target">{{ 'About' | t: 'staff.quality.raise.target.label' }}</label>
+              <!-- 2026-12-03 (the user): the case's sections (opening meeting, site tour…) as well as its parameters (requirements). -->
               <select id="qo-target" class="form-select" name="target" [ngModel]="f.targetKey" (ngModelChange)="patch('targetKey', $event)">
-                @for (t of allTargets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
+                <option [value]="key(overall())">{{ overall().label }}</option>
+                @if (sectionTargets().length) {
+                  <optgroup [label]="'Sections' | t: 'staff.quality.raise.target.sections.label'" data-qo-sections>
+                    @for (t of sectionTargets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
+                  </optgroup>
+                }
+                @if (targets().length) {
+                  <optgroup [label]="'Parameters' | t: 'staff.quality.raise.target.parameters.label'" data-qo-parameters>
+                    @for (t of targets(); track key(t)) { <option [value]="key(t)">{{ t.label }}</option> }
+                  </optgroup>
+                }
               </select>
 
               <span class="qo-l" id="qo-about-l">{{ 'Whose work' | t: 'staff.quality.raise.about.label' }}</span>
@@ -234,7 +245,7 @@ export class QualityObservationsPanel {
   private readonly system = inject(ASSESSMENT_SYSTEM);
   protected readonly severityLabel = severityLabel;
   /** The whole assessment (the whole milestone in handholding). */
-  private readonly overall = computed((): QoTarget => ({
+  protected readonly overall = computed((): QoTarget => ({
     type: 'Overall', id: null,
     label: this.system === 'consultancy' ? t('staff.quality.raise.wholeMilestone.option', 'Whole milestone') : t('staff.quality.raise.wholeAssessment.option', 'Whole assessment'),
   }));
@@ -261,6 +272,13 @@ export class QualityObservationsPanel {
   readonly open = model(false);
   /** The page's items an observation can be about (requirements, products…); the whole assessment is always offered. */
   readonly targets = input<QoTarget[]>([]);
+  /**
+   * 2026-12-03 (the user: site tour, opening meeting, basic info, closing meeting… were missing): the page's other parts an
+   * observation can be about, offered under "Sections" before the parameters. The default is the site assessment page's tabs
+   * (sa-details passes none); the desktop and remote pages pass their own, the handholding milestone page none.
+   */
+  readonly sections = input<QoSection[]>(QO_SITE_SECTIONS);
+  protected readonly sectionTargets = computed((): QoTarget[] => this.sections().map((code) => ({ type: 'Section', id: code, label: sectionLabel(code) })));
   /** Which assessors the page has (Desktop / Lead / Co); the agency is always offered. */
   readonly abouts = input<string[]>(['Lead', 'Co', 'Desktop', 'Agency']);
   /** Set by the page's "+ Observation" button of an item: opens the pop-up on it. */
@@ -281,7 +299,7 @@ export class QualityObservationsPanel {
   protected readonly form = signal<{ targetKey: string; about: string; category: string; text: string } | null>(null);
   protected readonly busy = signal(false);
   protected readonly formError = signal('');
-  protected readonly allTargets = computed(() => [this.overall(), ...this.targets()]);
+  protected readonly allTargets = computed(() => [this.overall(), ...this.sectionTargets(), ...this.targets()]);
   /** The observations not closed (the page's button shows it). */
   readonly openCount = computed(() => (this.view()?.items ?? []).filter((o) => o.status !== 'Closed').length);
   /** There is a panel: the login may raise observations or has some to see. */

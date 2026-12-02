@@ -36,6 +36,7 @@ public sealed class QualityObservationsTests : IDisposable
                 QoParentId = long.TryParse(FakeSql.Arg(args, "ParentId"), out var p) ? p : null, QoSeverity = FakeSql.Arg(args, "Severity"),
                 QoCategory = FakeSql.Arg(args, "Category"), QoAbout = FakeSql.Arg(args, "About"), QoAboutUserId = FakeSql.Arg(args, "AboutUserId"),
                 QoAgencyId = FakeSql.Arg(args, "AgencyId"), QoBy = FakeSql.Arg(args, "By"), QoRefLabel = FakeSql.Arg(args, "RefLabel"),
+                QoRefType = FakeSql.Arg(args, "RefType"), QoRefId = FakeSql.Arg(args, "RefId"),
             });
             return [id];
         };
@@ -102,6 +103,37 @@ public sealed class QualityObservationsTests : IDisposable
         var view = (await assessor.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
         Assert.Equal(["Late."], view.Items.Select(i => i.Text));
         Assert.False(view.CanRespond || view.CanRaise || view.CanClose);
+    }
+
+    [Fact]
+    public async Task An_observation_can_be_about_a_section_of_the_case()
+    {
+        // 2026-12-03 (the user: site tour, opening meeting, basic info, closing meeting… were missing): a section by its code.
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new
+        {
+            refType = "Section", refId = "SITETOUR", refLabel = "Site tour", category = "Conduct", about = "Lead", text = "Site tour photos are blurred.",
+        })).EnsureSuccessStatusCode();
+        var obs = _rows.OfType<QualityObservations.Row>().Single(x => x.AssessmentType == QualityObservations.ObservationType);
+        Assert.Equal(("Section", "siteTour", "Site tour"), (obs.QoRefType, obs.QoRefId, obs.QoRefLabel));
+        Assert.Contains("Site tour", Assert.Single(_host.Email.Sent).HtmlBody);
+
+        // Without a wording the code is kept as the label; an unknown section is refused (nothing stored).
+        (await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { refType = "Section", refId = "closing", category = "Conduct", about = "Agency", text = "No minutes." }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal("closing", _rows.OfType<QualityObservations.Row>().Last(x => x.AssessmentType == QualityObservations.ObservationType).QoRefLabel);
+        var before = _rows.Count;
+        foreach (var refId in new[] { "kitchen", null })
+        {
+            var r = await master.PostAsJsonAsync($"{Base}/{Zed}/Silver", new { refType = "Section", refId, category = "Conduct", about = "Lead", text = "x" });
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            Assert.Equal("Invalid item.", await r.ProblemTitle());
+        }
+        Assert.Equal(before, _rows.Count);
+
+        // The unit's view gives the section back as stored.
+        var view = (await master.GetFromJsonAsync<QualityObservationsController.UnitView>($"{Base}/{Zed}/Silver"))!;
+        Assert.Contains(view.Items, i => i is { RefType: "Section", RefId: "siteTour", RefLabel: "Site tour" });
     }
 
     [Fact]

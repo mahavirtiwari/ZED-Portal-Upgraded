@@ -88,6 +88,15 @@ public sealed class QualityObservationsController(
         if (Pick(req.About, QualityObservations.Abouts) is not { } about) return this.Problem400("Please choose whom the observation is about.");
         var refType = Pick(req.RefType ?? "Overall", QualityObservations.RefTypes);
         if (refType is null) return this.Problem400("Invalid item.");
+        var refId = Short(req.RefId, 100);
+        var refLabel = Short(req.RefLabel, 300);
+        if (refType == "Section")
+        {
+            // 2026-12-03: a section by its code (as the pages know it); its wording defaults to the code.
+            refId = Pick(req.RefId, QualityObservations.Sections);
+            if (refId is null) return this.Problem400("Invalid item.");
+            refLabel ??= refId;
+        }
         var aboutUser = QualityObservations.AboutUserOf(record!, about);
         var (agencyWord, assessorWord) = Milestones ? ("consultant organisation", "consultant") : ("agency", "assessor");
         if (string.IsNullOrWhiteSpace(aboutUser))
@@ -99,15 +108,15 @@ public sealed class QualityObservationsController(
         {
             ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level!), Text = AssessmentInput.Ansi(text, 5000),
             Type = QualityObservations.ObservationType, Status = QualityObservations.Open, ParentId = (int?)null, Round = record.Nc,
-            Stage = QualityObservations.StageOf(record, Milestones), RefType = refType, RefId = Short(req.RefId, 100),
-            RefLabel = Short(req.RefLabel, 300), Category = category, Severity = severity, About = about, AboutUserId = aboutUser, AgencyId = agencyId,
+            Stage = QualityObservations.StageOf(record, Milestones), RefType = refType, RefId = refId,
+            RefLabel = refLabel, Category = category, Severity = severity, About = about, AboutUserId = aboutUser, AgencyId = agencyId,
             By, ByName = Short(ByName, 150),
         }, ct)).First();
         await StepAsync(id, zedId, level!, QualityObservations.Raised, null, ct);
         await HistoryAsync(zedId, level!, $"Quality observation ({severity}, {category}) raised by {ByName}", ct);
         log.LogInformation("{By} raised quality observation {Id} ({Severity}) on {ZedId} {Level}", By, id, severity, zedId, level);
 
-        var mailed = await MailAgencyAsync(agencyId, zedId, level!, severity, category, req.RefLabel, text, ct);
+        var mailed = await MailAgencyAsync(agencyId, zedId, level!, severity, category, refLabel, text, ct);
         return new MessageResponse(mailed ? $"Observation raised. The {(Milestones ? "consultant organisation" : "agency")} has been mailed." : "Observation raised.");
     }
 

@@ -31,7 +31,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
-import { QoTarget } from '../quality/quality.api';
+import { QoSection, QoTarget } from '../quality/quality.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, desktopStage, ncLines, unitResult } from './da-details.layout';
 import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker } from './da-details.overview';
@@ -117,6 +117,8 @@ export class DaDetailsPage {
 
   // 2026-11-16 (approved): the ZED team's quality observations (panel above the tabs, "+ Observation" on a requirement).
   protected readonly qoAbouts = ['Desktop', 'Agency'];
+  /** 2026-12-03 (the user): the page's sections an observation can be about besides its parameters (its tabs 2 and 9). */
+  protected readonly qoSections: QoSection[] = ['basic', 'esg'];
   protected readonly qoTarget = signal<QoTarget | null>(null);
   /** 2026-11-22: the observations side panel is open. */
   protected readonly qoOpen = signal(false);
@@ -379,7 +381,8 @@ export class DaDetailsPage {
       const keys = new Set(this.tracker().map((i) => i.key));
       return { label: t('staff.daDetails.rail.chip.tab', 'This tab'), keys: req(d.requirements.filter((r) => keys.has(`${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`))) };
     }
-    return { label: t('staff.daDetails.rail.chip.tab', 'This tab'), keys: this.tab() === 1 ? ['Overall|'] : [] };
+    const tabKeys: Record<number, string[]> = { 1: ['Overall|'], 2: ['Section|basic'], 9: ['Section|esg'] };
+    return { label: t('staff.daDetails.rail.chip.tab', 'This tab'), keys: tabKeys[this.tab()] ?? [] };
   });
   /** The non-conformance tracker of the overview and the "By requirement" view (staff-14a, staff-14c). */
   protected readonly tracker = computed(() => ncTracker(this.data()));

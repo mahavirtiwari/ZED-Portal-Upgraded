@@ -17,7 +17,7 @@
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
 </zed-case-header>
-<zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="data()?.zedId ?? zedId()" [certification]="data()?.certification ?? certification()" [targets]="qoTargets()" [abouts]="qoAbouts" [(target)]="qoTarget" />
+<zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="data()?.zedId ?? zedId()" [certification]="data()?.certification ?? certification()" [targets]="qoTargets()" [sections]="qoSections" [abouts]="qoAbouts" [(target)]="qoTarget" />
 <!-- 2026-11-17: the confirmation of a bullet's deletion. -->
 @if (bulletToDelete()) {
   <zed-confirm-dialog [ask]="deleteAsk()"

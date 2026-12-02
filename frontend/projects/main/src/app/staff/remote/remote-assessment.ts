@@ -26,7 +26,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
-import { QoTarget } from '../quality/quality.api';
+import { QoSection, QoTarget } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
@@ -181,6 +181,9 @@ export class RemoteAssessmentPage {
 
   // 2026-11-16 (approved): the ZED team's quality observations (panel above the tabs, "+ Observation" on a requirement).
   protected readonly qoAbouts = ['Lead', 'Co', 'Agency'];
+  /** 2026-12-03 (the user): the page's tabs an observation can be about besides its parameters ("Assessment evidence" with a meeting link). */
+  protected readonly qoSections = computed((): QoSection[] =>
+    ['opening', 'basic', this.meetingMode() ? 'evidence' : 'siteTour', 'closing', 'attendance']);
   protected readonly qoTarget = signal<QoTarget | null>(null);
   /** 2026-11-22: the observations side panel is open. */
   protected readonly qoOpen = signal(false);

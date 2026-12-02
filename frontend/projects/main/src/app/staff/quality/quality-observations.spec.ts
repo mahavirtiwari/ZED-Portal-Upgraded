@@ -9,7 +9,7 @@ import { AttentionService } from '../attention';
 import { QualityObservationsPage } from './quality-observations-page';
 import { QualityObservationsPanel } from './quality-observations-panel';
 import { QoButton } from './qo-button';
-import { QoObservation, QoTarget, QoUnitView } from './quality.api';
+import { QoObservation, QoSection, QoTarget, QoUnitView } from './quality.api';
 
 const API = '/api/staff/quality-observations';
 
@@ -49,6 +49,16 @@ class DrawerHost {
   open = signal(false);
 }
 
+/** 2026-12-03: a page that names its own sections (the desktop assessment: basic information and ESG compliance). */
+@Component({
+  imports: [QualityObservationsPanel],
+  template: `<zed-qo-panel zedId="ZEDMSME000001" certification="Silver" [targets]="targets" [sections]="sections" />`,
+})
+class SectionsHost {
+  targets: QoTarget[] = [{ type: 'Requirement', id: '51', label: '3.2 Process control' }];
+  sections: QoSection[] = ['basic', 'esg'];
+}
+
 describe('Quality observations (2026-11-16)', () => {
   let http: HttpTestingController;
   const role = signal(7);
@@ -65,7 +75,7 @@ describe('Quality observations (2026-11-16)', () => {
     role.set(7);
     attention.refreshed = 0;
     await TestBed.configureTestingModule({
-      imports: [Host, DrawerHost, QualityObservationsPage],
+      imports: [Host, DrawerHost, SectionsHost, QualityObservationsPage],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: { currentUser: () => ({ roleId: role() }) } },
         { provide: AttentionService, useValue: attention }],
     }).compileComponents();
@@ -231,6 +241,60 @@ describe('Quality observations (2026-11-16)', () => {
     await settle(f);
     http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view());
     await settle(f);
+  });
+
+  it("offers the site assessment's sections before the parameters, and raises on one (2026-12-03)", async () => {
+    const f = TestBed.createComponent(Host);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view());
+    await settle(f);
+    el.querySelector<HTMLButtonElement>('.qo-add')!.click();
+    await settle(f);
+    const form = el.querySelector<HTMLFormElement>('[data-qo-form]')!;
+    const select = form.querySelector<HTMLSelectElement>('#qo-target')!;
+    // The whole assessment first, then "Sections" (the sa-details tabs; the page passes none), then "Parameters".
+    expect(select.options[0].textContent!.trim()).toBe('Whole assessment');
+    const groups = [...select.querySelectorAll('optgroup')];
+    expect(groups.map((g) => g.label)).toEqual(['Sections', 'Parameters']);
+    expect([...groups[0].querySelectorAll('option')].map((o) => o.textContent!.trim()))
+      .toEqual(['Assessment plan', 'Opening meeting', 'Basic information', 'Site tour', 'Closing meeting', 'Attendance']);
+    expect([...groups[1].querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['3.2 Process control']);
+    select.value = 'Section|siteTour';
+    select.dispatchEvent(new Event('change'));
+    const cat = form.querySelector<HTMLSelectElement>('#qo-category')!;
+    cat.value = 'other';
+    cat.dispatchEvent(new Event('change'));
+    const text = form.querySelector<HTMLTextAreaElement>('#qo-text')!;
+    text.value = 'Site tour photos are blurred.';
+    text.dispatchEvent(new Event('input'));
+    await settle(f);
+    form.dispatchEvent(new Event('submit'));
+    await settle(f);
+    const post = http.expectOne((r) => r.method === 'POST');
+    expect(post.request.body).toEqual({ refType: 'Section', refId: 'siteTour', refLabel: 'Site tour', category: 'other', about: 'Lead', text: 'Site tour photos are blurred.' });
+    post.flush({ message: 'Observation raised.' });
+    await settle(f);
+    // The list shows what it is about by the section's code (not a blank requirement).
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs({ refType: 'Section', refId: 'siteTour', refLabel: null })] }));
+    await settle(f);
+    expect(el.querySelector('[data-qo="101"] [data-qo-ref]')!.textContent!.trim()).toBe('Site tour');
+  });
+
+  it("offers only the page's own sections when it names them (desktop assessment)", async () => {
+    const f = TestBed.createComponent(SectionsHost);
+    const el: HTMLElement = f.nativeElement;
+    await settle(f);
+    http.expectOne(`${API}/ZEDMSME000001/Silver`).flush(view({ items: [obs({ refType: 'Section', refId: 'unknown', refLabel: 'Old part' }), obs({ id: 102, refType: 'Overall', refLabel: null })] }));
+    await settle(f);
+    // An unknown code shows the wording stored with it; the whole assessment when about no item.
+    expect(el.querySelector('[data-qo="101"] [data-qo-ref]')!.textContent!.trim()).toBe('Old part');
+    expect(el.querySelector('[data-qo="102"] [data-qo-ref]')!.textContent!.trim()).toBe('Whole assessment');
+    el.querySelector<HTMLButtonElement>('.qo-add')!.click();
+    await settle(f);
+    const sections = el.querySelector('#qo-target [data-qo-sections]')!;
+    expect([...sections.querySelectorAll('option')].map((o) => o.getAttribute('value'))).toEqual(['Section|basic', 'Section|esg']);
+    expect([...sections.querySelectorAll('option')].map((o) => o.textContent!.trim())).toEqual(['Basic information', 'ESG compliance']);
   });
 
   it('keeps Reopen disabled until the reason is typed', async () => {
