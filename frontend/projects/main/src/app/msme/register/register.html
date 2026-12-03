@@ -253,7 +253,7 @@
     @case ('pledge') {
       <section class="reg-card" aria-labelledby="reg-pledge-h">
         <!-- 2026-12-03 (the owner: "improve the design"): a teal band with the logo and who pledges, the pledge framed
-             as a quote, a signature strip (enterprise, entrepreneur, date) and a reading bar until the button opens. -->
+             as a quote, a signature strip (enterprise, entrepreneur, date). Owner: no side line, bold text, no reading line. -->
         <div class="reg-pledge-head">
           <img class="reg-pledge-logo" src="/Images/header/zed-logo.png" [alt]="'ZED' | t: 'public.register.pledge.logoAlt'" />
           <span class="reg-pledge-pill">{{ 'PLEDGE' | t: 'public.register.pledge.pill' }}</span>
@@ -265,15 +265,20 @@
               <span class="pledge-line" [style.animation-delay.ms]="$index * 1000" [innerHTML]="line + ' '"></span>
             }
           </div>
-          <dl class="reg-pledge-sign">
-            <div><dt>{{ 'On behalf of' | t: 'public.register.pledge.enterpriseLabel' }}</dt><dd>{{ basic()['EnterpriseName'] }}</dd></div>
-            <div><dt>{{ 'Entrepreneur' | t: 'public.register.pledge.entrepreneurLabel' }}</dt><dd>{{ basic()['OwnerName'] }}</dd></div>
-            <div><dt>{{ 'Date' | t: 'public.register.pledge.dateLabel' }}</dt><dd>{{ today }}</dd></div>
-          </dl>
-          @if (!pledgeReady() && pledgeLoaded()) {
-            <div class="reg-pledge-read" aria-hidden="true"><span></span></div>
-            <p class="reg-pledge-wait">{{ 'Please read the pledge. The button opens in a few seconds.' | t: 'public.register.pledge.readNote' }}</p>
-          }
+          <div class="reg-pledge-sign">
+            <div class="reg-sign-item">
+              <span class="reg-sign-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4" /></svg></span>
+              <div><small>{{ 'On behalf of' | t: 'public.register.pledge.enterpriseLabel' }}</small><b>{{ basic()['EnterpriseName'] }}</b><span class="reg-sign-sub">{{ basic()['UdyogAadharNo'] }}</span></div>
+            </div>
+            <div class="reg-sign-item">
+              <span class="reg-sign-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg></span>
+              <div><small>{{ 'Entrepreneur' | t: 'public.register.pledge.entrepreneurLabel' }}</small><b>{{ basic()['OwnerName'] }}</b></div>
+            </div>
+            <div class="reg-sign-item">
+              <span class="reg-sign-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span>
+              <div><small>{{ 'Date' | t: 'public.register.pledge.dateLabel' }}</small><b>{{ today }}</b></div>
+            </div>
+          </div>
           @if (pledgeFailed()) {
             <div class="alert alert-warning pledge-failed" role="alert">
               {{ 'This text could not be loaded.' | t: 'public.register.pledge.failedText' }} <button type="button" class="btn btn-link pledge-retry" (click)="retryPledge()">{{ 'Try again' | t: 'public.register.pledge.retryButton' }}</button>
