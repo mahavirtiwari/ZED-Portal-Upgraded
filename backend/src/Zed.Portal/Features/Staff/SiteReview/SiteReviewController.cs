@@ -330,7 +330,7 @@ public sealed class SiteReviewController(
         var sections = numbers.Numbered(da[3].Select(s =>
         {
             var d = Pick(s, SectionFields);
-            if (!qc) foreach (var f in SectionAssessorFields) d[f] = Value(s, f);
+            if (!qc) foreach (var f in SectionAssessorFields) d[f] = f == SectionAllotment.AssessorIdField ? SectionAllotment.AssessorId(Value(s, f)) : Value(s, f);
             return d;
         }));
 
@@ -541,7 +541,7 @@ public sealed class SiteReviewController(
         var plan = numbers.Numbered(sa[14].Select(s =>
         {
             var d = Pick(s, ["Id", "SectionCode", "SectionName"]);
-            if (!qc) foreach (var f in SectionAssessorFields) d[f] = Value(s, f);
+            if (!qc) foreach (var f in SectionAssessorFields) d[f] = f == SectionAllotment.AssessorIdField ? SectionAllotment.AssessorId(Value(s, f)) : Value(s, f);
             return d;
         }));
         return new SurveillanceInfo(WebLink(main.Text("MeetingLink")), links, true, plan);

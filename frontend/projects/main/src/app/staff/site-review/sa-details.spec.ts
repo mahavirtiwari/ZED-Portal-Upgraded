@@ -368,6 +368,22 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector<HTMLAnchorElement>('a.open-site-assessment')!.getAttribute('href')).toBe('/staff/remote/ZEDMSME000001/Silver');
   });
 
+  it('says "not allocated yet" for a parameter without an assessor, not exempted (2026-12-03, ZEDM000032)', async () => {
+    await open(details({
+      sections: [
+        { Id: 41, SectionCode: '1', SectionName: 'Leadership', IsAssessmentExcempted: 'No', AllotedAssessorId: null, AllotedAssessorName: null },
+        { Id: 42, SectionCode: '2', SectionName: 'Safety', IsAssessmentExcempted: 'No', AllotedAssessorId: 'ZEDAS1', AllotedAssessorName: 'Lead One', AssessorRank: 'Lead Assessor' },
+      ],
+    }));
+    tab('Assessment Plan');
+    await settle();
+    const rows = [...el.querySelectorAll('table[data-plan] tbody tr')];
+    expect(rows[0].querySelector('[data-not-allocated]')!.textContent).toContain('Not allocated yet');
+    expect(rows[0].textContent).not.toContain('Exempted');
+    expect(rows[1].querySelector('[data-not-allocated]')).toBeNull();
+    expect(rows[1].textContent).toContain('Lead One');
+  });
+
   it('lets the master admin withdraw an exemption', async () => {
     await open(details({
       role: 'MasterAdmin',

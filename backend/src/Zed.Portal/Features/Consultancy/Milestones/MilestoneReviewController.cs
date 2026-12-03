@@ -277,7 +277,7 @@ public sealed class MilestoneReviewController(
             Pick(da[0], MilestoneRowFields),
             ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId))
                 .Select(c => new CoConsultant(c.CoAssessorId!.Trim(), c.WebFinalSubmitStatus == 1, Display(c.WebFinalSubmitDate)?.ToString())).ToList(),
-            Pick(sa[19], AllotmentFields),
+            Staff.SiteReview.SectionAllotment.Clean(Pick(sa[19], AllotmentFields)),   // 2026-12-03: no "Exempted" for not allotted
             numbers.Numbered(Pick(da[3], SectionFields)),
             requirements,
             numbers.Numbered(Pick(da[5], OptionFields)),

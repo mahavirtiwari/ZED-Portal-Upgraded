@@ -200,8 +200,13 @@
                       @if (t(pl, 'IsAssessmentExcempted') === 'Yes') {
                         <td colspan="2"><span class="uv-chip">{{ 'Exempted from assessment' | t: 'staff.saDetails.plan.exempted.text' }}</span></td>
                       } @else {
-                        <td>{{ t(pl, 'AllotedAssessorName') }} @if (t(pl, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(pl, 'AllotedAssessorId') }}</span> }</td>
-                        <td>{{ t(pl, 'AssessorRank') || '—' }}</td>
+                        @if (t(pl, 'AllotedAssessorId') || t(pl, 'AllotedAssessorName')) {
+                          <td>{{ t(pl, 'AllotedAssessorName') }} @if (t(pl, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(pl, 'AllotedAssessorId') }}</span> }</td>
+                          <td>{{ t(pl, 'AssessorRank') || '—' }}</td>
+                        } @else {
+                          <!-- 2026-12-03: no assessor yet = the lead has not allocated the parameters in the app (not "exempted"). -->
+                          <td colspan="2" data-not-allocated><span class="zm-muted">{{ 'Not allocated yet: the lead assessor allocates the parameters in the ZED SA app' | t: 'staff.saDetails.plan.notAllocated' }}</span></td>
+                        }
                       }
                     }
                   </tr>
