@@ -32,6 +32,14 @@
 .pledge-failed { margin-top: 12px; }
 .pledge-retry { padding: 0; vertical-align: baseline; border: 0; }
 
+// Welcome rail (owner 2026-12-03: "make it button"): "Already registered?" with a dark Log in button.
+.reg-already { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.reg-note a.reg-login-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 9px;
+  background: var(--zt-dark, #24666b); color: #fff; font-size: 13.5px; font-weight: 700; text-decoration: none;
+  &::after { content: '\2192'; } &:hover, &:focus-visible { background: #1b4f53; color: #fff; }
+}
+
 // Success: the green tick, the ZED ID in a teal pill, the two buttons, then what next.
 .reg-done { padding: 30px 24px; text-align: center; h2 { margin: 16px 0 4px; font-size: 22px; font-weight: 700; color: #17373b; } }
 .reg-tick {
