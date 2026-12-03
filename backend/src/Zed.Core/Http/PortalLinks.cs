@@ -37,7 +37,12 @@ public static class PortalLinks
             "Portal.PrivacyUrl", "Portal.PrivacyEnabled", "https://zed.msme.gov.in/privacy-policy"),
         new("terms", "Terms of use", "The MSME pages' footer. Switched off: not shown.",
             "Portal.TermsUrl", "Portal.TermsEnabled", "https://zed.msme.gov.in/terms-and-conditions"),
+        // 2026-12-03 (the new certificate design): the second QR code of the certificate, "ZED Benefits".
+        new(CertificateBenefitsKey, "ZED Benefits (certificate QR code)", "The \"ZED Benefits\" QR code on the Bronze, Silver, Gold and ZED-X certificates generated from now on. Switched off: the QR box is left empty.",
+            "Portal.CertificateBenefitsUrl", "Portal.CertificateBenefitsEnabled", "https://zed.msme.gov.in/"),
     ];
+
+    public const string CertificateBenefitsKey = "certificateBenefits";
 
     public static Link? Find(string key) => All.FirstOrDefault(l => string.Equals(l.Key, key, StringComparison.OrdinalIgnoreCase));
 
@@ -52,6 +57,11 @@ public static class PortalLinks
                 : await settings.GetAsync(l.UrlKey, ct) is { Length: > 0 } saved ? saved : DefaultUrl(l, portal);
         return links;
     }
+
+    /// <summary>A link's address from the stored settings (<see cref="PortalSettings.ReadAsync"/>), or null when switched off.</summary>
+    public static string? UrlOf(Link link, IReadOnlyDictionary<string, string> stored, PortalOptions portal) =>
+        stored.GetValueOrDefault(link.EnabledKey) == "0" ? null
+        : stored.GetValueOrDefault(link.UrlKey) is { Length: > 0 } saved ? saved : DefaultUrl(link, portal);
 
     /// <summary>A web address the pages may link to (http or https, absolute, at most 500 characters), or the problem.</summary>
     public static string? Problem(string? value)

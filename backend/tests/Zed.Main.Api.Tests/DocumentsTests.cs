@@ -240,7 +240,8 @@ public sealed class DocumentsTests : IDisposable
         var path = Stored($"Certificates/DA/{Me}/Bronze.pdf");
         Assert.True(File.Exists(path));
         Assert.Equal(first, await File.ReadAllBytesAsync(path));
-        Assert.InRange(first.Length, 50_000, 700_000);
+        // 2026-12-03: the new design's background (about 780 KB) is embedded as it is.
+        Assert.InRange(first.Length, 50_000, 1_100_000);
         Assert.Equal(Me, FakeSql.Arg(Assert.Single(CallsTo("SP_DA_GET_CERTIFICATE_DETAILS")), "ZedId"));
         var status = Assert.Single(CallsTo("SP_INSERT_CERTIFICATE_GENERATION_STATUS"));
         Assert.Equal("SUCCESS", FakeSql.Arg(status, "GenerateStatus"));

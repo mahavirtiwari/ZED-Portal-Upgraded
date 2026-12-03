@@ -1,0 +1,109 @@
+{
+  "Name": {
+    "x": 330.7,
+    "y": 1535.4,
+    "width": 1819.0,
+    "height": 74.4,
+    "font": 14.5,
+    "maxLines": 2,
+    "minFont": 10,
+    "color": "#1E2227"
+  },
+  "Address": {
+    "x": 330.7,
+    "y": 1720.5,
+    "width": 1819.0,
+    "height": 56.9,
+    "font": 11,
+    "maxLines": 2,
+    "minFont": 8,
+    "color": "#1E2227"
+  },
+  "Category": {
+    "x": 330.7,
+    "y": 1888.1,
+    "width": 1819.0,
+    "height": 56.9,
+    "font": 11,
+    "maxLines": 2,
+    "minFont": 8,
+    "color": "#1E2227"
+  },
+  "NicCode": {
+    "x": 330.7,
+    "y": 2055.8,
+    "width": 1819.0,
+    "height": 56.9,
+    "font": 11,
+    "maxLines": 2,
+    "minFont": 8,
+    "color": "#1E2227"
+  },
+  "RegistrationNumber": {
+    "x": 330.7,
+    "y": 2223.4,
+    "width": 1819.0,
+    "height": 56.9,
+    "font": 11,
+    "maxLines": 2,
+    "minFont": 8,
+    "color": "#1E2227"
+  },
+  "AgencyName": {
+    "x": 330.7,
+    "y": 2391.0,
+    "width": 1819.0,
+    "height": 56.9,
+    "font": 11,
+    "maxLines": 2,
+    "minFont": 8,
+    "color": "#1E2227"
+  },
+  "IssuedOn": {
+    "x": 463.6,
+    "y": 2790.6,
+    "font": 10,
+    "color": "#222222",
+    "family": "Times New Roman"
+  },
+  "Surveillance1": {
+    "x": 478.8,
+    "y": 2851.8,
+    "font": 8.8,
+    "color": "#333333",
+    "family": "Times New Roman"
+  },
+  "Surveillance2": {
+    "x": 485.0,
+    "y": 2906.6,
+    "font": 8.8,
+    "color": "#333333",
+    "family": "Times New Roman"
+  },
+  "ValidUntil": {
+    "x": 466.5,
+    "y": 2968.3,
+    "font": 10,
+    "color": "#222222",
+    "family": "Times New Roman"
+  },
+  "CertificateNo": {
+    "x": 2030.8,
+    "y": 3136.5,
+    "font": 7.5,
+    "color": "#333333",
+    "family": "Times New Roman"
+  },
+  "QrCode": {
+    "x": 1809.6,
+    "y": 2800.6,
+    "size": 219.7,
+    "font": 0
+  },
+  "BenefitsQr": {
+    "x": 2092.9,
+    "y": 2800.6,
+    "size": 219.7,
+    "font": 0
+  }
+}

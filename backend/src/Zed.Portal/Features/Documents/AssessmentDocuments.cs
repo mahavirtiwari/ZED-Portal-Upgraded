@@ -112,9 +112,11 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         var settings = await CertificationLevels.FindAsync(db, level, log, ct);
         // 2026-12-02: the design the Admin uploaded for the level and the case's own flow comes first (LevelArtwork.Design).
         var design = await FlowDesignAsync(db, zedId, level, ct);
+        // 2026-12-03: the new design's own data (the unit's category, the ZED Benefits QR), when it is the one drawn.
+        var fresh = design is null && NewDesignTemplate(level) is not null ? await NewDesignDataAsync(db, zedId, ct) : null;
         try
         {
-            var pdf = RenderCertificate(level, row, surveillance: false, atDesktop, settings, design: design);
+            var pdf = RenderCertificate(level, row, surveillance: false, atDesktop, settings, design: design, fresh: fresh);
             await _storage.WriteAsync(relative, pdf, ct);
             await RecordStatusAsync(db, zedId, level, "SUCCESS", "SUCCESS", ct);
             log.LogInformation("Certificate {Path} generated", relative);
@@ -249,9 +251,99 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         return RenderCertificate(level.Code, row, surveillance: false, atDesktop, level, design: (designPath, desktop), png: true);
     }
 
-    private byte[] RenderCertificate(string level, IDictionary<string, object?> row, bool surveillance, bool atDesktop,
-        CertificationLevel? settings = null, int? surveillanceRound = null, (string Path, bool Desktop)? design = null, bool png = false)
+    /// <summary>2026-12-03: the new design's data that is not in the certificate procedure's row.</summary>
+    /// <param name="Category">"Manufacturing" or "Services" (the unit's sector type); null = not known.</param>
+    /// <param name="BenefitsUrl">The "ZED Benefits" QR's address (Administration → Links); null = switched off.</param>
+    internal sealed record NewDesignData(string? Category, string? BenefitsUrl);
+
+    /// <summary>The file name of the new design's background of a level (Assets/Documents): Bronze, Silver, Gold and ZED-X.</summary>
+    internal static string NewDesignFile(string level) => "Certificate" + level + ".jpg";
+
+    /// <summary>
+    /// 2026-12-03 (the product owner's new certificate design, "ZED-blank-format"): the background of the level's certificate in
+    /// the new design, one for Bronze, Silver, Gold and ZED-X whatever the flow (desktop or visit); null for the other levels
+    /// (the Admin's artwork, as before).
+    /// </summary>
+    internal string? NewDesignTemplate(string level)
     {
+        var path = Path.Combine(_storage.AssetsFolder, NewDesignFile(level));
+        return level is "Bronze" or "Silver" or "Gold" or "ZEDX" && File.Exists(path) ? path : null;
+    }
+
+    private async Task<NewDesignData> NewDesignDataAsync(ISqlExecutor db, string zedId, CancellationToken ct)
+    {
+        var category = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
+        var link = PortalLinks.Find(PortalLinks.CertificateBenefitsKey)!;
+        var benefits = PortalLinks.UrlOf(link, await PortalSettings.ReadAsync(db, log, ct), portal.Value);
+        return new NewDesignData(category, benefits);
+    }
+
+    /// <summary>
+    /// The dates of the new design (dd/MM/yyyy), as the MSME dashboard shows them: valid up to the issue date + the level's
+    /// validity (Administration → Certification Levels) − 1 day; the 1st and 2nd surveillance when the level's schedule has
+    /// them (issue + the first due months, then + the interval). Empty when the issue date cannot be read.
+    /// </summary>
+    internal static (string IssuedOn, string Surveillance1, string Surveillance2, string ValidUntil) NewDesignDates(string issued, CertificationLevel? settings)
+    {
+        if (!DateTime.TryParseExact(issued.Trim(), ["MMMM d, yyyy", "MMMM dd, yyyy", "dd/MM/yyyy", "yyyy-MM-dd"], CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var on) && !DateTime.TryParse(issued, CultureInfo.InvariantCulture, DateTimeStyles.None, out on))
+            return ("", "", "", "");
+        static string Day(DateTime? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—";
+        var months = settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths;
+        DateTime? first = null, second = null;
+        if (settings is { SurveillanceEnabled: true } && settings.Schedule is var s && s.FirstDueMonths > 0)
+        {
+            first = on.AddMonths(s.FirstDueMonths);
+            if (s.Count >= 2 && s.IntervalMonths > 0) second = on.AddMonths(s.FirstDueMonths + s.IntervalMonths);
+        }
+        return (Day(on), Day(first), Day(second), Day(on.AddMonths(months).AddDays(-1)));
+    }
+
+    /// <summary>"Manufacturing" or "Service", as the new design prints the enterprise category.</summary>
+    internal static string CategoryText(string? category) =>
+        string.Equals(category, "Manufacturing", StringComparison.OrdinalIgnoreCase) ? "Manufacturing"
+        : string.Equals(category, "Services", StringComparison.OrdinalIgnoreCase) ? "Service" : "";
+
+    /// <summary>A certificate in the new design (<see cref="NewDesignTemplate"/>, layout ZedCertificate.json).</summary>
+    private byte[] RenderNewDesign(string templatePath, string level, IDictionary<string, object?> row, bool atDesktop,
+        CertificationLevel? settings, NewDesignData? fresh, bool png)
+    {
+        var layout = CertificateComposer.LoadLayout(Path.Combine(_storage.AssetsFolder, "ZedCertificate.json"));
+        var (issuedOn, surveillance1, surveillance2, validUntil) = NewDesignDates(row.Text("DateOfCertification"), settings);
+        List<CertificateText> texts =
+        [
+            new("Name", row.Text("EnterpriseName"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("Address", row.Text("Address"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("Category", CategoryText(fresh?.Category), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("NicCode", row.Text("NicCode"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("RegistrationNumber", row.Text("UdyogAadharNo"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("AgencyName", row.Text("AssessmentAgency"), Bold: true, Anchor: TextAnchor.BoxBottomCenter),
+            new("IssuedOn", issuedOn, Bold: true, Anchor: TextAnchor.TopLeft),
+            new("Surveillance1", surveillance1, Bold: true, Anchor: TextAnchor.TopLeft),
+            new("Surveillance2", surveillance2, Bold: true, Anchor: TextAnchor.TopLeft),
+            new("ValidUntil", validUntil, Bold: true, Anchor: TextAnchor.TopLeft),
+            new("CertificateNo", row.Text(atDesktop ? "DaCertificateNo" : "SaCertificateNo"), Anchor: TextAnchor.TopLeft),
+        ];
+        var request = new CertificateRequest(
+            TemplateImagePath: templatePath,
+            Layout: layout,
+            Texts: texts,
+            QrField: "QrCode",
+            QrContent: VerifyUrl(portal.Value.PublicBaseUrl, level, row.Text("QrCodeSeqNo")),
+            SubsetFonts: true,
+            MoreQrs: fresh?.BenefitsUrl is { Length: > 0 } benefits ? [new CertificateQr("BenefitsQr", benefits)] : null);
+        return png ? CertificateComposer.RenderPng(request) : CertificateComposer.RenderPdf(request);
+    }
+
+    private byte[] RenderCertificate(string level, IDictionary<string, object?> row, bool surveillance, bool atDesktop,
+        CertificationLevel? settings = null, int? surveillanceRound = null, (string Path, bool Desktop)? design = null, bool png = false,
+        NewDesignData? fresh = null)
+    {
+        // 2026-12-03: Bronze, Silver, Gold and ZED-X in the new design, unless the Admin uploaded a design for the case's flow
+        // (Administration → Certification Levels, certificate designs). Surveillance certificates keep their own artwork.
+        if (!surveillance && design is null && NewDesignTemplate(level) is { } fresh2026)
+            return RenderNewDesign(fresh2026, level, row, atDesktop, settings, fresh, png);
+
         // 2026-11-15: the number is the record's (desktop or site); the background and its layout are the level's own artwork
         // (Bronze: DaBronze; Silver / Gold: SaSilver / SaGold; a V4 level: the one for how it was certified, else the other),
         // so a Bronze certified after a visit keeps the Bronze certificate and a Silver certified at the desktop the Silver one.

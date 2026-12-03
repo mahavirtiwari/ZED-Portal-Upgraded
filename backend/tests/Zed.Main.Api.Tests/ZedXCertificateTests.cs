@@ -59,7 +59,7 @@ public sealed class ZedXCertificateTests : IDisposable
     }
 
     [Fact]
-    public async Task The_certificate_is_drawn_on_the_zedx_artwork_with_the_admins_logo()
+    public async Task The_certificate_is_drawn_on_the_new_zedx_design_without_the_admins_logo()
     {
         var withoutLogo = await IssueAsync();
         Assert.Equal($"Certificates/SA/{Me}/ZEDX.pdf", withoutLogo.RelativePath);
@@ -69,7 +69,9 @@ public sealed class ZedXCertificateTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(logo)!);
         await File.WriteAllBytesAsync(logo, Logo());
         var withLogo = await IssueAsync();
-        Assert.NotEqual(withoutLogo.Content.Length, withLogo.Content.Length); // the logo is embedded over the badge
+        // 2026-12-03: ZED-X is drawn in the new design, whose artwork has its own ZED-X badge: the Admin's logo is not drawn
+        // over it (the levels the Admin adds still get theirs).
+        Assert.Equal(withoutLogo.Content.Length, withLogo.Content.Length);
 
         var samples = Environment.GetEnvironmentVariable("ZED_DOC_SAMPLES");
         if (!string.IsNullOrEmpty(samples))

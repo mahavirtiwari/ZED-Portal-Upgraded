@@ -27,7 +27,15 @@ public sealed class CertificateField
     public float? Module { get; set; }
     /// <summary>V4: the font family when not Arial (a word set into the artwork's own text, e.g. "Times New Roman").</summary>
     public string? Family { get; set; }
+    /// <summary>
+    /// 2026-12-03 (the new certificate design's 21 mm QR boxes), QR fields: the side of the square (template pixels) the QR is
+    /// fitted into, its version as small as the content allows; without it the QR is the legacy size (<see cref="Module"/>).
+    /// </summary>
+    public float? Size { get; set; }
 }
+
+/// <summary>2026-12-03: a QR code besides the verification one (the new design's "ZED Benefits"), at its layout field.</summary>
+public sealed record CertificateQr(string Field, string Content);
 
 /// <summary>A boxed text as drawn: its lines and the font size used (points).</summary>
 public sealed record CertificateTextLayout(IReadOnlyList<string> Lines, float FontPoints);
@@ -54,7 +62,8 @@ public sealed record CertificateRequest(
     string? QrContent = null,
     // Embed only the glyphs the texts use (Zed.Core.Documents.FontSubsetter): a few KB instead of ~1 MB of Arial.
     bool SubsetFonts = false,
-    IReadOnlyList<CertificateImage>? Images = null);
+    IReadOnlyList<CertificateImage>? Images = null,
+    IReadOnlyList<CertificateQr>? MoreQrs = null);
 
 /// <summary>
 /// A picture drawn over the template (template pixels): fitted into the square of side <paramref name="Size"/> centred
@@ -149,7 +158,41 @@ public static class CertificateComposer
 
         if (request.QrField is not null && !string.IsNullOrEmpty(request.QrContent) &&
             request.Layout.TryGetValue(request.QrField, out var qr))
-            DrawQr(canvas, request.QrContent, qr.X, qr.Y, qr.Module);
+            DrawQr(canvas, request.QrContent, qr);
+        foreach (var more in request.MoreQrs ?? [])
+            if (!string.IsNullOrEmpty(more.Content) && request.Layout.TryGetValue(more.Field, out var field))
+                DrawQr(canvas, more.Content, field);
+    }
+
+    private static void DrawQr(SKCanvas canvas, string content, CertificateField field)
+    {
+        if (field.Size is > 0) DrawFittedQr(canvas, content, field.X, field.Y, field.Size.Value);
+        else DrawQr(canvas, content, field.X, field.Y, field.Module);
+    }
+
+    /// <summary>
+    /// 2026-12-03: error correction M on a white square of <paramref name="size"/> pixels, the modules filling it (no quiet zone:
+    /// the square's white is the artwork's box), the version the content needs.
+    /// </summary>
+    private static void DrawFittedQr(SKCanvas canvas, string content, float x, float y, float size)
+    {
+        const int quietZone = 4;
+        using var generator = new QRCodeGenerator();
+        using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M);
+        using var white = new SKPaint { Color = SKColors.White, IsAntialias = false };
+        using var paint = new SKPaint { Color = SKColors.Black, IsAntialias = false };
+        var matrix = data.ModuleMatrix;
+        var modules = matrix.Count - 2 * quietZone;
+        var moduleSize = size / modules;
+        canvas.DrawRect(x, y, size, size, white);
+        // One path for the dark modules: PDF viewers draw no hairline seams between neighbouring modules of a fractional size.
+        using var path = new SKPath();
+        for (var row = quietZone; row < matrix.Count - quietZone; row++)
+            for (var col = quietZone; col < matrix[row].Length - quietZone; col++)
+                if (matrix[row][col])
+                    path.AddRect(SKRect.Create(x + (col - quietZone) * moduleSize, y + (row - quietZone) * moduleSize, moduleSize, moduleSize));
+        path.FillType = SKPathFillType.Winding;
+        canvas.DrawPath(path, paint);
     }
 
     private static void DrawImage(SKCanvas canvas, CertificateImage image)
