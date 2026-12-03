@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10815,
+  "count": 10812,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -25141,42 +25141,6 @@
       "key": "public.register.plant.validatedChip",
       "standard": "✓ Validated with Udyam",
       "kind": "text",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.pledge.dateLabel",
-      "standard": "Date",
-      "kind": "label",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.pledge.enterpriseLabel",
-      "standard": "On behalf of",
-      "kind": "label",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.pledge.entrepreneurLabel",
-      "standard": "Entrepreneur",
-      "kind": "label",
       "portal": "public",
       "page": "register",
       "pageName": "Register",

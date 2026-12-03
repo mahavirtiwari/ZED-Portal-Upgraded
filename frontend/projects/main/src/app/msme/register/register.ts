@@ -113,8 +113,6 @@ export class RegisterPage {
   // Summary / pledge
   protected accepted = false;
   protected readonly pledgeReady = signal(false);
-  /** The pledge's signature strip shows today's date (2026-12-03), e.g. "3 Dec 2026". */
-  protected readonly today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   protected readonly result = signal<SubmitResponse | null>(null);
 
   /** The pledge (Admin → Texts), faded in line by line: one <p> per line. Nothing while loading or when hidden. */
