@@ -6,6 +6,9 @@
 <zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
   [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
   @if (data() && historyLink()) { <a class="btn btn-primary history-link" routerLink="/staff/history" [queryParams]="{ zedId: data()!.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
+  <!-- 2026-12-03 (assessor UI check): a case gone on from the desktop to its remote / onsite visit opens its site page from here
+       (the MSME profile's "Assessment details" and the Completed list open this page). -->
+  @if (data() && siteLink(); as sl) { <a class="btn btn-primary site-details-link" [routerLink]="sl" target="_blank" rel="noopener">{{ 'Site assessment details' | t: 'staff.daDetails.head.siteDetailsLink' }}</a> }
   <button type="button" class="btn btn-primary uv-hb" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.daDetails.head.backButton' }}</button>
   <button type="button" class="btn btn-primary uv-hb refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.daDetails.head.refreshButton' }}</button>
 </zed-case-header>

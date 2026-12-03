@@ -176,6 +176,13 @@ export class DaDetailsPage {
   /** 2026-11-17 (design 14): the result beside the title, the stage tracker and the NC rounds, from the record's columns. */
   protected readonly result = computed(() => unitResult(this.msme()));
   protected readonly stage = computed(() => desktopStage(this.msme()));
+  /** The site assessment page of a desktop + remote / onsite case once its desktop verification is done (not on the surveillance portal). */
+  protected readonly siteLink = computed(() => {
+    const d = this.data();
+    const flow = text(this.msme(), 'AssessmentFlow').toLowerCase();
+    if (!d || this.surveillanceSystem || (flow !== 'desktopremote' && flow !== 'desktoponsite') || !text(this.msme(), 'CompletedOn')) return null;
+    return ['/staff/assessment/sa-details', d.zedId, d.certification];
+  });
   protected readonly ncList = computed(() => ncLines(this.msme()));
   /** 2026-12-02: remarks written as points (one per line) show as a list in the NC conversation. */
   protected points(text: string): string[] {

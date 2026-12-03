@@ -843,6 +843,18 @@ describe('DaDetailsPage', () => {
     await open(details({ msme: { ...details().msme, CertificationStatus: 6, IsCertified: true }, permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW } }));
     expect(note()).toBeNull();
   });
+
+  it('opens the site assessment page of a desktop + onsite case once its desktop part is done (2026-12-03)', async () => {
+    const base = details();
+    await open(details({ msme: { ...base.msme, AssessmentFlow: 'DesktopOnsite', CompletedOn: 'December 2, 2026', CertificationStatus: 13 } }));
+    expect(el.querySelector('a.site-details-link')!.getAttribute('href')).toBe('/staff/assessment/sa-details/ZEDMSME000001/Bronze');
+  });
+
+  it('has no site assessment link for a desktop-only case', async () => {
+    const base = details();
+    await open(details({ msme: { ...base.msme, AssessmentFlow: 'Desktop', CompletedOn: 'December 2, 2026' } }));
+    expect(el.querySelector('a.site-details-link')).toBeNull();
+  });
 });
 
 describe('DaDetailsPage (surveillance ESG tab)', () => {
