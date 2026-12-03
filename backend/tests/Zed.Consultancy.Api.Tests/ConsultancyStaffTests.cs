@@ -351,6 +351,17 @@ public sealed class ConsultancyStaffTests : IDisposable
         ["AssessmentFee"] = 1000m, ["Coupon"] = coupon, ["IsActive"] = true,
     };
 
+    /// <summary>2026-12-03: the Consultancy portal's own joining reward switch, saved in its own dbo.V4Settings.</summary>
+    [Fact]
+    public async Task The_joining_reward_switch_is_saved_in_this_portals_settings()
+    {
+        var client = await ConsultancyLogin.SignInAsync(_host, "ADMIN1");
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/staff/fees/joining-reward")).GetProperty("enabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = false })).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+        Assert.Equal((Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, "0"), (FakeSql.Arg(saved.Args, "SettingKey"), FakeSql.Arg(saved.Args, "SettingValue")));
+    }
+
     [Fact]
     public async Task The_fee_master_sets_one_fee_per_milestone_and_keeps_the_coupon()
     {

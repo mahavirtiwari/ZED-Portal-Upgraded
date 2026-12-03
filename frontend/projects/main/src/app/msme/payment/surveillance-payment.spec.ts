@@ -55,7 +55,7 @@ describe('SurveillancePaymentPage', () => {
     input.dispatchEvent(new Event('input'));
   };
 
-  async function open(level: string, eligible = true) {
+  async function open(level: string, eligible = true, rewardOn = true) {
     fixture = TestBed.createComponent(SurveillancePaymentPage);
     fixture.componentRef.setInput('certification', level);
     el = fixture.nativeElement;
@@ -63,6 +63,7 @@ describe('SurveillancePaymentPage', () => {
     http.expectOne(`${API}/${level.charAt(0).toUpperCase() + level.slice(1).toLowerCase()}/status`).flush({ certification: level, eligible });
     await settled();
     if (eligible) {
+      http.expectOne('/api/msme/payments/joining-reward').flush({ certification: true, surveillance: rewardOn, handholding: true });
       http.expectOne('/api/msme/profile').flush(PROFILE);
       await settled();
     }
@@ -92,6 +93,16 @@ describe('SurveillancePaymentPage', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('leaves out the joining reward key point while the Admin has switched the reward off (2026-12-03)', async () => {
+    await open('bronze');
+    expect(el.querySelector('[data-reward-key]')).not.toBeNull();
+    fixture.destroy();
+    await open('bronze', true, false);
+    expect(el.textContent).toContain('Key points at a glance');
+    expect(el.querySelector('[data-reward-key]')).toBeNull();
+    expect(el.textContent).not.toContain('The Joining Reward works once');
+  });
 
   it('sends an MSME whose surveillance cannot be paid back to the dashboard', async () => {
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);

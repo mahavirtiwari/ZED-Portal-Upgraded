@@ -68,7 +68,9 @@ export interface PayRail {
           <h3 class="pd-rh" id="pdKey">{{ 'Key points at a glance' | t: 'msme.payment.disclaimer.keyPointsTitle' }}</h3>
           <ul class="pd-keys">
             <li><span class="k-warn" aria-hidden="true">!</span>{{ 'The fee is non-refundable, non-adjustable and non-transferable.' | t: 'msme.payment.disclaimer.point1' }}</li>
-            <li><span aria-hidden="true">★</span>{{ 'The Joining Reward works once: once used, it cannot be used again.' | t: 'msme.payment.disclaimer.point2' }}</li>
+            @if (showReward()) {
+              <li data-reward-key><span aria-hidden="true">★</span>{{ 'The Joining Reward works once: once used, it cannot be used again.' | t: 'msme.payment.disclaimer.point2' }}</li>
+            }
             <li><span aria-hidden="true">₹</span>{{ 'Subsidy is already applied; you pay only the beneficiary contribution.' | t: 'msme.payment.disclaimer.point3' }}</li>
             <li><span aria-hidden="true">◷</span>{{ 'Late documents or responses can forfeit the amount paid.' | t: 'msme.payment.disclaimer.point4' }}</li>
           </ul>
@@ -132,6 +134,8 @@ export class PayDisclaimer {
   readonly unitName = input<string | null>(null);
   /** A call is running (the instructions' Accept loads the fee summary). */
   readonly busy = input(false);
+  /** 2026-12-03: false while the Admin has switched this payment's joining reward off: its key point is left out. */
+  readonly showReward = input(true);
   readonly backLink = input<string | unknown[]>('/msme/dashboard');
   readonly backQuery = input<Record<string, unknown> | null>(null);
   /** The back link's wording (the caller's, through t()); "Back to dashboard" when not given. */

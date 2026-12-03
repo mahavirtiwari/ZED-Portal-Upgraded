@@ -446,6 +446,44 @@ public sealed class MobilePaymentTests : IDisposable
         Assert.Contains(_host.Email.Sent, m => m.Subject == $"ZED Certification Payment Confirmation Details - {Me}");
     }
 
+    /// <summary>
+    /// 2026-12-03: the joining reward switched off (ZED Certification in main's settings, Surveillance in ZED_SURVEILLANCE's): the
+    /// fee lists carry no WithCoupon row (an installed app then shows no Joining Reward box) and JoiningReward Enabled 0, and an
+    /// order or zero payment with the reward is refused.
+    /// </summary>
+    [Fact]
+    public async Task A_switched_off_joining_reward_is_left_out_of_the_fee_lists_and_refused()
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = JoiningRewardSwitch.EnabledKey, SettingValue = "0" }];
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["0"];
+
+        var list = await Json(await Client().PostAsync("/Msme/GetPaymentDetailsByType",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["certification"] = "Bronze", ["zedId"] = Me })));
+        Assert.Equal(0, list.GetProperty("WithCoupon").GetArrayLength());
+        Assert.Equal("2360.00", list.GetProperty("WithOutCoupon")[0].GetProperty("ApplicantContributionAfterSubsidy").GetString());
+        Assert.Equal(0, list.GetProperty("JoiningReward")[0].GetProperty("Enabled").GetInt32());
+        var surveillance = await Json(await Client().PostAsync("/SurveillancePay/GetSurveillancePaymentDetailsByType",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["certification"] = "Bronze", ["zedId"] = Me })));
+        Assert.Equal(0, surveillance.GetProperty("WithCoupon").GetArrayLength());
+        Assert.Equal(0, surveillance.GetProperty("JoiningReward")[0].GetProperty("Enabled").GetInt32());
+
+        var zero = await Json(await Client().PostAsync("/Pay/SubmitZeroPaymentDetails", new FormUrlEncodedContent(Request(useCoupon: "Yes", paymentRefId: "11", amount: "0.00"))));
+        Assert.Equal(("0", JoiningRewardSwitch.OffMessage), (zero.GetProperty("status").GetString(), zero.GetProperty("errorMessage").GetString()));
+        var token = await Json(await Client().PostAsync("/SurveillancePay/GetToken", new FormUrlEncodedContent(Request(useCoupon: "Yes", paymentRefId: "21"))));
+        Assert.Equal(JoiningRewardSwitch.OffMessage, token.GetProperty("errorMessage").GetString());
+        Assert.False(Called("SP_MSME_ZERO_PAYMENT_DETAILS"));
+        Assert.False(Called("SP_SURVEILLANCE_MSME_PAYMENT_BASIC_DETAILS"));
+    }
+
+    [Fact]
+    public async Task The_fee_lists_say_the_joining_reward_is_on_by_default()
+    {
+        var list = await Json(await Client().PostAsync("/Msme/GetPaymentDetailsByType",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["certification"] = "Bronze", ["zedId"] = Me })));
+        Assert.Equal(11, list.GetProperty("WithCoupon")[0].GetProperty("Id").GetInt32());
+        Assert.Equal(1, list.GetProperty("JoiningReward")[0].GetProperty("Enabled").GetInt32());
+    }
+
     [Theory]
     [InlineData("No", "12")]   // the fee row has 2360 to pay
     [InlineData("No", "11")]   // claims the zero row without the reward

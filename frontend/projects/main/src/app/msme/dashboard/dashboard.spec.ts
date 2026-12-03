@@ -375,6 +375,25 @@ describe('DashboardPage', () => {
     expect(card('bronze').querySelector('.lv-status')!.textContent!.trim()).toBe('Certified');
   });
 
+  it('leaves the joining reward out of the apply flow and My Incentives while the Admin has switched it off (2026-12-03)', async () => {
+    const incentives = { builtIn: [{ card: 'JOINING_REWARD', title: 'Joining Reward', highlight: 'Rs. 10,000/-', details: 'D', active: false }], incentives: [] };
+    await render({}, {}, 0, incentives, [], {}, { Gold: 21240 }, undefined, NO_SCHEMES, { joiningRewardOn: false });
+    expect([...el.querySelectorAll('.inc-card')].some((c) => c.textContent!.includes('Joining Reward'))).toBe(false);
+    (card('gold').querySelector('.apply-btn') as HTMLElement).click();
+    await settle();
+    const rail = el.querySelector('.af-rail')!;
+    expect(rail.textContent).toContain('Key points at a glance');
+    expect(rail.querySelector('[data-reward-key]')).toBeNull();
+    expect(rail.textContent).not.toContain('Joining Reward');
+  });
+
+  it('keeps the joining reward key point while it is on', async () => {
+    await render({}, {}, 0, undefined, [], {}, { Gold: 21240 });
+    (card('gold').querySelector('.apply-btn') as HTMLElement).click();
+    await settle();
+    expect(el.querySelector('.af-rail [data-reward-key]')!.textContent).toContain('The Joining Reward works once');
+  });
+
   it('walks the apply flow: disclaimer, instructions, then the payment step', async () => {
     await render({}, {}, 0, undefined, [], {}, { Gold: 21240 });
     (card('gold').querySelector('.apply-btn') as HTMLElement).click();

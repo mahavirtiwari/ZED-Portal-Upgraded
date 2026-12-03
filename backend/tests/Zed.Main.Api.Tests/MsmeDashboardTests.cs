@@ -100,6 +100,40 @@ public sealed class MsmeDashboardTests : IDisposable
         Assert.Equal(3, app.GetProperty("incentives").GetArrayLength());
     }
 
+    /// <summary>
+    /// 2026-12-03: the ZED Certification joining reward switched off: the Joining Reward card is hidden on the dashboard and in
+    /// the app's public list (added as hidden when the Admin's list has no row for it), and the dashboard says it is off.
+    /// </summary>
+    [Fact]
+    public async Task A_switched_off_joining_reward_hides_its_card_and_is_told_to_the_dashboard()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.BuiltInCardsSql] = _ =>
+            [new { Card = "JOINING_REWARD", Title = "Joining Reward", Highlight = "Rs. 10,000/-", Details = "D", Active = true },
+             new { Card = "HANDHOLDING", Title = "Handholding", Highlight = "H", Details = "D", Active = true }];
+        _host.Sql.Queries[Zed.Portal.Features.Msme.MsmeDashboardController.IncentiveCardsSql] = _ => [];
+        var client = await SignedInAsync();
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("joiningRewardOn").GetBoolean());
+
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
+            [new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, SettingValue = "0" }];
+        await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
+            .SetAsync("Test.Unused", null, "TEST");
+
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard")).GetProperty("joiningRewardOn").GetBoolean());
+        static bool? Active(JsonElement json, string card) =>
+            json.GetProperty("builtIn").EnumerateArray().Where(c => c.GetProperty("card").GetString() == card).Select(c => (bool?)c.GetProperty("active").GetBoolean()).FirstOrDefault();
+        var dashboard = await client.GetFromJsonAsync<JsonElement>("/api/msme/dashboard/incentives");
+        Assert.False(Active(dashboard, "JOINING_REWARD"));
+        Assert.True(Active(dashboard, "HANDHOLDING"));
+        var app = await (await _host.CreateBrowserAsync()).GetFromJsonAsync<JsonElement>("/api/public/incentive-cards");
+        Assert.False(Active(app, "JOINING_REWARD"));
+
+        // No row of the Admin's for the card: one is added, hidden.
+        var none = Zed.Portal.Features.Msme.MsmeDashboardController.WithJoiningRewardSwitch(new([], []), rewardOn: false);
+        Assert.Equal(("JOINING_REWARD", false), (none.BuiltIn.Single().Card, none.BuiltIn.Single().Active));
+        Assert.Empty(Zed.Portal.Features.Msme.MsmeDashboardController.WithJoiningRewardSwitch(new([], []), rewardOn: true).BuiltIn);
+    }
+
     /// <summary>The names of a SELECT's columns (the alias, else the column), in order.</summary>
     private static List<string> SelectedColumns(string sql)
     {

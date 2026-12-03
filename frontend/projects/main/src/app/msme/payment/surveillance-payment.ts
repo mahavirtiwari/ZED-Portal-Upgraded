@@ -8,7 +8,7 @@ import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { canonicalLevelCode, levelLogo, levelName } from '../shared/levels';
-import { CheckoutRequest, FeeRow, postToGateway } from './payment.api';
+import { CheckoutRequest, FeeRow, PaymentApi, postToGateway } from './payment.api';
 import { SurveillanceOptions, SurveillancePaymentApi } from './surveillance-payment.api';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
@@ -52,6 +52,9 @@ export class SurveillancePaymentPage implements OnInit {
   protected readonly step = signal<Step | null>(null);
   protected readonly options = signal<SurveillanceOptions | null>(null);
   protected readonly busy = signal(false);
+  /** 2026-12-03: the Admin's joining reward switch for this payment (the disclaimer's key point about it). */
+  private readonly payments = inject(PaymentApi);
+  protected readonly rewardOn = signal(true);
   /** 2026-11-18 (the user's applicant designs, zed-msme-08): the browser is leaving for the payment gateway (the hand-off card). */
   protected readonly leaving = signal(false);
   /** Error / success pop-up (the legacy swal). */
@@ -130,6 +133,7 @@ export class SurveillancePaymentPage implements OnInit {
       return;
     }
     this.goStep('disclaimer');
+    firstValueFrom(this.payments.joiningReward()).then((r) => this.rewardOn.set(r?.surveillance !== false)).catch(() => undefined);
     // The unit's name and address for the rail and the billing card (best effort: the page works without them).
     firstValueFrom(this.profile.get()).then((p) => this.billing.set(billingOf(p?.msme))).catch(() => undefined);
   }

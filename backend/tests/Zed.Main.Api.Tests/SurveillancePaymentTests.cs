@@ -291,6 +291,29 @@ public sealed class SurveillancePaymentTests : IDisposable
         Assert.False(Called("SP_SURVEILLANCE_MSME_ZERO_PAYMENT_DETAILS"));
     }
 
+    /// <summary>2026-12-03: the Surveillance portal's joining reward switch, read from ZED_SURVEILLANCE's dbo.V4Settings.</summary>
+    [Fact]
+    public async Task A_switched_off_joining_reward_is_not_offered_and_cannot_be_applied()
+    {
+        var client = await SignedInAsync();
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["0"];
+
+        var json = await client.GetFromJsonAsync<JsonElement>($"{Api}/bronze/options");
+        Assert.False(json.GetProperty("rewardAvailable").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("withReward").ValueKind);
+        Assert.False(json.GetProperty("joiningRewardOn").GetBoolean());
+
+        var r = await client.PostAsJsonAsync($"{Api}/Bronze/checkout", Choices(reward: true));
+        Assert.Equal(JoiningRewardSwitch.OffMessage, await r.ProblemTitle());
+        Assert.False(Called("SP_SURVEILLANCE_MSME_ZERO_PAYMENT_DETAILS"));
+        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("ZED_SURVEILLANCE.dbo.V4Settings", StringComparison.Ordinal)
+                                              && FakeSql.Arg(c.Args, "SettingKey") == JoiningRewardSwitch.EnabledKey);
+
+        // On again: offered.
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Surveillance)] = _ => ["1"];
+        Assert.True((await client.GetFromJsonAsync<JsonElement>($"{Api}/bronze/options")).GetProperty("rewardAvailable").GetBoolean());
+    }
+
     [Fact]
     public async Task Gstin_must_be_verified_and_match_the_udyam_pan()
     {

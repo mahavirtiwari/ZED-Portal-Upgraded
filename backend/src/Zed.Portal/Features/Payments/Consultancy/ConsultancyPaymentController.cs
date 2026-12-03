@@ -66,7 +66,11 @@ public sealed class ConsultancyPaymentController(
         string? UdyamPan,
         bool StateSubsidy,
         bool CoversAllMilestones = false,
-        bool PaidAtMilestone1 = false);
+        bool PaidAtMilestone1 = false)
+    {
+        /// <summary>2026-12-03: false while the Admin has switched the Consultancy portal's joining reward off.</summary>
+        public bool JoiningRewardOn { get; init; } = true;
+    }
 
     private static readonly string[] FeeFields =
     [
@@ -88,9 +92,12 @@ public sealed class ConsultancyPaymentController(
 
         var fees = await ConsultancyFees.LoadAsync(db, ZedId, level, ct);
         if (fees.WithoutReward is null) return this.Problem400(NoFees);
-        return new OptionsResponse(level, state.NextMilestone, fees.RewardAvailable ? Pick(fees.WithReward!) : null, Pick(fees.WithoutReward),
-            fees.RewardAvailable, fees.UdyamPan, ConsultancyFees.IsStateRow(fees.WithoutReward),
-            ConsultancyFees.CoversAllMilestones(fees.WithoutReward), ConsultancyFees.IsPaidAtMilestone1(fees.WithoutReward));
+        // Admin → Master → Payments (Consultancy): the joining reward switched off: no with-reward row is offered.
+        var rewardOn = await ConsultancyFees.RewardOnAsync(db, HttpContext.RequestServices, log, ct);
+        var rewardAvailable = fees.RewardAvailable && rewardOn;
+        return new OptionsResponse(level, state.NextMilestone, rewardAvailable ? Pick(fees.WithReward!) : null, Pick(fees.WithoutReward),
+            rewardAvailable, fees.UdyamPan, ConsultancyFees.IsStateRow(fees.WithoutReward),
+            ConsultancyFees.CoversAllMilestones(fees.WithoutReward), ConsultancyFees.IsPaidAtMilestone1(fees.WithoutReward)) { JoiningRewardOn = rewardOn };
     }
 
     // ----- Consultant Organisation (milestone 1) -----
@@ -216,6 +223,7 @@ public sealed class ConsultancyPaymentController(
         if (coRefusal is not null) return this.Problem400(coRefusal);
 
         var fees = await ConsultancyFees.LoadAsync(db, ZedId, level, ct);
+        if (req.UseReward && !await ConsultancyFees.RewardOnAsync(db, HttpContext.RequestServices, log, ct)) return this.Problem400(JoiningRewardSwitch.OffMessage);
         if (req.UseReward && !fees.RewardAvailable) return this.Problem400("The joining reward is not available.");
         var fee = req.UseReward ? fees.WithReward : fees.WithoutReward;
         if (fee is null) return this.Problem400(NoFees);
@@ -346,6 +354,10 @@ public sealed record ConsultancyFees(FeeOption? WithReward, FeeOption? WithoutRe
         var pan = (withReward ?? withoutReward)?.Row.Text("UdyamPanNo");
         return new(withReward, withoutReward, rewardAvailable, string.IsNullOrEmpty(pan) ? null : pan.ToUpperInvariant());
     }
+
+    /// <summary>The Consultancy portal's joining reward switch (ZED_CONSULTANT's dbo.V4Settings, <see cref="JoiningRewardSwitch"/>).</summary>
+    public static Task<bool> RewardOnAsync(ISqlExecutor db, IServiceProvider services, ILogger log, CancellationToken ct) =>
+        JoiningRewardSwitch.IsOnForAsync(PortalSystem.Consultancy, db, services.GetRequiredService<IPortalSettings>(), log, ct);
 
     /// <summary>A StateAssessmentFee row (Andhra Pradesh state subsidy): it has a StateSubsidyLabel.</summary>
     public static bool IsStateRow(FeeOption fee) => fee.Row.Text("StateSubsidyLabel").Length > 0;

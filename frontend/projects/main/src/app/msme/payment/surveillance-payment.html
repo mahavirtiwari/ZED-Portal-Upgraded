@@ -14,13 +14,13 @@
 
   @switch (step()) {
     @case ('disclaimer') {
-      <zed-pay-disclaimer step="disclaimer" [rail]="rail()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')">
+      <zed-pay-disclaimer step="disclaimer" [rail]="rail()" [showReward]="rewardOn()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')">
         <zed-text key="msme.surveillance.payment.disclaimer" />
       </zed-pay-disclaimer>
     }
 
     @case ('instructions') {
-      <zed-pay-disclaimer step="instructions" [rail]="rail()" [busy]="busy()" (accept)="openPayment()">
+      <zed-pay-disclaimer step="instructions" [rail]="rail()" [showReward]="rewardOn()" [busy]="busy()" (accept)="openPayment()">
         <zed-text key="msme.surveillance.payment.instructions" />
       </zed-pay-disclaimer>
     }

@@ -9,6 +9,7 @@ import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/share
 import { ENTERPRISE_TYPES, FeeRow, FeeSet, FeesApi, LevelFee, OffCategory, MAIN_ENTERPRISE_TYPES, PaymentSchedule, SurveillanceRounds, isFullFee } from './fees.api';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
+import { JoiningRewardSwitchComponent } from './joining-reward-switch';
 
 /** Consultancy's handholding milestones (AssessmentFee.MileStone); one fee each per handholding level. */
 const MILESTONES = ['1', '2', '3'] as const;
@@ -132,7 +133,7 @@ interface SharePreview {
  */
 @Component({
   selector: 'zed-staff-fee-structure',
-  imports: [FormsModule, DecimalPipe, PortalSwitchComponent, TextPipe],
+  imports: [FormsModule, DecimalPipe, PortalSwitchComponent, TextPipe, JoiningRewardSwitchComponent],
   template: `
     <div class="page-head">
       <div>
@@ -150,6 +151,8 @@ interface SharePreview {
     </div>
     <!-- One Admin (V4): the portal whose settings these are (each portal has its own fees). -->
     <zed-portal-switch />
+    <!-- 2026-12-03: the joining reward on or off for this portal (payment pages and the ZED MSME app). -->
+    <zed-joining-reward-switch />
 
     <!-- 2026-11-23 (the user: "put the new fees effect from date ... keep date range"): the fees as dated fee sets, as
          Expenditure rates keeps its rate sets. Every fee below belongs to the set chosen here. -->

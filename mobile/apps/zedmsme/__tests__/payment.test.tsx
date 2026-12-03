@@ -150,6 +150,38 @@ describe('CCAvenue checkout (PaymentActivity.makePayment)', () => {
     expect(has(r, 'gst-No')).toBe(true);
   });
 
+  it('2026-12-03: the joining reward box shows while it is on, and never once the Admin switched it off', async () => {
+    const REWARD = { ...FEE, Id: 8, Coupon: 10000, TotalAfterCoupon: 1800, ApplicantContributionAfterSubsidy: 0 };
+    let fees: object = { WithOutCoupon: [FEE], WithCoupon: [REWARD], CouponStatus: [{ IsCouponUsed: 0 }], JoiningReward: [{ Enabled: 1 }] };
+    const s = new FakeServer(req => (req.url.endsWith('Msme/GetPaymentDetailsByType') ? fees : { status: '1' }));
+    const app = await signedInApp(s);
+    const toDetails = async (r: ReactTestRenderer.ReactTestRenderer) => {
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await press(r, 'payment-proceed'); // disclaimer
+      await press(r, 'payment-proceed'); // instructions
+    };
+
+    let r = render(app);
+    await toDetails(r);
+    expect(has(r, 'joining-reward')).toBe(true);
+    expect(has(r, 'apply-reward')).toBe(true);
+
+    // Switched off: the portal sends Enabled 0 (and no WithCoupon row); even a reward row left in the answer is not offered.
+    fees = { WithOutCoupon: [FEE], WithCoupon: [REWARD], CouponStatus: [{ IsCouponUsed: 0 }], JoiningReward: [{ Enabled: 0 }] };
+    r = render(app);
+    await toDetails(r);
+    expect(has(r, 'gst-No')).toBe(true);
+    expect(has(r, 'joining-reward')).toBe(false);
+
+    // The portal's answer as an app built before the switch reads it: no WithCoupon row, no box.
+    fees = { WithOutCoupon: [FEE], WithCoupon: [], CouponStatus: [{ IsCouponUsed: 0 }] };
+    r = render(app);
+    await toDetails(r);
+    expect(has(r, 'joining-reward')).toBe(false);
+  });
+
   it('a fee row without the amount due never becomes a free (zero) payment', async () => {
     const s = new FakeServer(req => {
       if (req.url.endsWith('Msme/GetPaymentDetailsByType')) return { WithOutCoupon: [{ ...FEE, ApplicantContributionAfterSubsidy: null }], WithCoupon: [], CouponStatus: [{ IsCouponUsed: 1 }] };

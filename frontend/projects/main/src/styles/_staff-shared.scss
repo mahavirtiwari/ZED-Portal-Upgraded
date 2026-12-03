@@ -277,3 +277,19 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 // 2026-12-03 (assessor UI check): the user menu's Logout is a button, so the menu links' rule (a only) missed it: 16px, regular,
 // 16px padding. Same size, weight and padding as My profile / Change Password, red as the old portal's logout.
 .zed-navbar .dropdown-menu > li > button.dropdown-item { padding: 10px 20px; font-size: 14px; font-weight: 600; color: #c62828; }
+// 2026-12-03: Master → Payments, the joining reward switch of the portal (staff/fees/joining-reward-switch.ts): the title with an
+// On / Off chip, the note and who changed it, the dark Switch Off / Switch On button beside them (below them on phones).
+.jr-switch { padding-top: 12px; padding-bottom: 12px; }
+.jr-switch.is-off { border-left: 4px solid #b0362b; }
+.jr-switch .jr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.jr-switch .jr-text { flex: 1 1 320px; min-width: 0; }
+.jr-switch .jr-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 4px; }
+.jr-switch .jr-state { font-size: 12px; font-weight: 700; padding: 1px 10px; border-radius: 10px; background: #dff3e4; color: #1d6b34; }
+.jr-switch .jr-state.is-off { background: #fde3e1; color: #8f1f15; }
+.jr-switch .jr-note { margin: 0; font-size: 13px; color: #3d5559; white-space: normal; overflow-wrap: anywhere; }
+.jr-switch .jr-changed { margin: 4px 0 0; font-size: 12px; color: #5f6f70; overflow-wrap: anywhere; }
+.jr-switch .jr-row > .btn { flex: 0 0 auto; white-space: normal; }
+.jr-switch .jr-alert { margin: 10px 0 0; }
+// While it is off, the level cards' "Joining reward ₹ x" chips are greyed and struck through (the rows stay as set, for when it
+// is switched on again); no change to the fee cards' own markup.
+zed-staff-fee-structure:has(.jr-switch.is-off) .lv-reward { background: #eef1f1; color: #7a8889; text-decoration: line-through; }

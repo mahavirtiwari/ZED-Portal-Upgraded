@@ -619,6 +619,35 @@ public sealed class ConsultancyPaymentTests : IDisposable
         Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
     }
 
+    /// <summary>
+    /// 2026-12-03: the Consultancy portal's joining reward switch (ZED_CONSULTANT's dbo.V4Settings) off: the page is told, a reward
+    /// is refused on the web and in the app, and the app's fee list has no WithCoupon row and JoiningReward Enabled 0.
+    /// </summary>
+    [Fact]
+    public async Task A_switched_off_joining_reward_is_refused_on_the_web_and_in_the_app()
+    {
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => ["0"];
+        var client = await SignedInAsync();
+
+        var options = await client.GetFromJsonAsync<JsonElement>($"{Api}/Silver/options");
+        Assert.False(options.GetProperty("joiningRewardOn").GetBoolean());
+        Assert.False(options.GetProperty("rewardAvailable").GetBoolean());
+        var r = await client.PostAsJsonAsync($"{Api}/Silver/checkout", Choices(reward: true));
+        Assert.Equal(JoiningRewardSwitch.OffMessage, await r.ProblemTitle());
+
+        var request = AppRequest(amount: "23600.00");
+        request["UseCoupon"] = "Yes";
+        var app = await Json(await App().CreateClient().PostAsync("/ConsultancyPay/GetToken", new FormUrlEncodedContent(request)));
+        Assert.Equal(("0", JoiningRewardSwitch.OffMessage), (app.GetProperty("status").GetString(), app.GetProperty("errorMessage").GetString()));
+        Assert.False(Called("SP_CONSULTANCY_MSME_PAYMENT_BASIC_DETAILS"));
+
+        var list = await Json(await App().CreateClient().PostAsync("/Msme/GetConsultancyPaymentDetailsByType",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["zedId"] = Me, ["certification"] = "Silver", ["deviceInfo.deviceId"] = "device-1" })));
+        Assert.Equal(0, list.GetProperty("WithCoupon").GetArrayLength());
+        Assert.Equal(1, list.GetProperty("WithOutCoupon").GetArrayLength());
+        Assert.Equal(0, list.GetProperty("JoiningReward")[0].GetProperty("Enabled").GetInt32());
+    }
+
     [Fact]
     public async Task App_GetToken_checks_the_milestone_rules()
     {

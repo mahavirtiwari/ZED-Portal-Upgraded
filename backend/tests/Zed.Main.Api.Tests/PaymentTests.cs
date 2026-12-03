@@ -281,6 +281,47 @@ public sealed class PaymentTests : IDisposable
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_ZERO_PAYMENT_DETAILS");
     }
 
+    /// <summary>2026-12-03: the Admin's joining reward switch (ZED Certification) off: no reward row is offered and none is charged.</summary>
+    [Fact]
+    public async Task A_switched_off_joining_reward_is_not_offered_and_cannot_be_applied()
+    {
+        var client = await SignedInAsync();
+        await SwitchRewardAsync("0");
+
+        var json = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/bronze/options");
+        Assert.False(json.GetProperty("rewardAvailable").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("withReward").ValueKind);
+        Assert.False(json.GetProperty("joiningRewardOn").GetBoolean());
+        Assert.Equal("2360.00", json.GetProperty("withoutReward").GetProperty("ApplicantContributionAfterSubsidy").GetString());
+
+        var r = await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices(reward: true));
+        Assert.Equal(JoiningRewardSwitch.OffMessage, await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_MSME_ZERO_PAYMENT_DETAILS" or "SP_MSME_PAYMENT_BASIC_DETAILS");
+        // Without the reward the payment goes ahead.
+        Assert.Equal("gateway", (await (await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices())).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+
+        // The pages' notes: the three switches (Surveillance and Handholding read from their databases; no row = on).
+        var switches = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/joining-reward");
+        Assert.Equal((false, true, true), (switches.GetProperty("certification").GetBoolean(), switches.GetProperty("surveillance").GetBoolean(),
+            switches.GetProperty("handholding").GetBoolean()));
+        _host.Sql.Queries[JoiningRewardSwitch.OtherSql(global::Zed.Core.Http.PortalSystem.Consultancy)] = _ => ["0"];
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/joining-reward")).GetProperty("handholding").GetBoolean());
+
+        // Switched on again ("1"): offered as before.
+        await SwitchRewardAsync("1");
+        json = await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/bronze/options");
+        Assert.True(json.GetProperty("rewardAvailable").GetBoolean());
+        Assert.True(json.GetProperty("joiningRewardOn").GetBoolean());
+    }
+
+    /// <summary>The stored switch (main's dbo.V4Settings), with the settings cache emptied.</summary>
+    private async Task SwitchRewardAsync(string value)
+    {
+        _host.Sql.Queries["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ => [new { SettingKey = JoiningRewardSwitch.EnabledKey, SettingValue = value }];
+        await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Zed.Core.Data.IPortalSettings>(_host.Services)
+            .SetAsync("Test.Unused", null, "TEST");
+    }
+
     [Fact]
     public async Task Gstin_must_be_verified_and_match_the_udyam_pan()
     {

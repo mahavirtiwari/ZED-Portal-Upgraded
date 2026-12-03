@@ -12,7 +12,7 @@ namespace Zed.Portal.Features.Msme;
 /// (SP_MSME_GET_DETAILS without a certification type).
 /// </summary>
 [Route("api/msme/dashboard")]
-public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboardController> log) : MsmeApiController
+public sealed class MsmeDashboardController(ISqlExecutor db, IPortalSettings settings, ILogger<MsmeDashboardController> log) : MsmeApiController
 {
     // Only the columns the dashboard shows. The legacy action sent whole rows (SELECT * on Msme etc.).
     private static readonly string[] MsmeFields =
@@ -64,6 +64,12 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
         /// leaves out the levels the Admin opened to the other category only (api/public/levels OpenTo).
         /// </summary>
         public string? UnitCategory { get; init; }
+
+        /// <summary>
+        /// 2026-12-03: false while the Admin has switched the ZED Certification joining reward off (Master → Payments): the apply
+        /// flow then leaves out its key point (the payment step gets no reward row from the server).
+        /// </summary>
+        public bool JoiningRewardOn { get; init; } = true;
     }
 
     /// <param name="Status">As {Code}Status: the certification row's status, else the payment flag (0 / 1).</param>
@@ -103,6 +109,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
         {
             Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct),
             UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
+            JoiningRewardOn = await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct),
         };
     }
 
@@ -241,7 +248,7 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
     [HttpGet("incentives")]
     public async Task<IncentiveCardsResponse> Incentives(CancellationToken ct)
     {
-        var all = await IncentiveCardsAsync(db, log, ct);
+        var all = WithJoiningRewardSwitch(await IncentiveCardsAsync(db, log, ct), await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
         // 2026-11-16 (the user): an incentive for Manufacturing or Services only is not shown to an MSME of the other activity.
         var activity = await ActivityAsync(db, ZedId, log, ct);
         return all with { Incentives = all.Incentives.Where(c => IncentiveMasterController.AppliesToActivity(c.ApplicableActivity, activity)).ToList() };
@@ -288,6 +295,22 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
         }
     }
 
+    public const string JoiningRewardCard = "JOINING_REWARD";
+
+    /// <summary>
+    /// 2026-12-03: while the Admin has switched the ZED Certification joining reward off, its "My Incentives" card is hidden
+    /// (Active false; added when the Admin's list has no row for it, as the dashboard and the app then show their own card).
+    /// </summary>
+    public static IncentiveCardsResponse WithJoiningRewardSwitch(IncentiveCardsResponse cards, bool rewardOn)
+    {
+        if (rewardOn) return cards;
+        var builtIn = cards.BuiltIn
+            .Select(c => string.Equals(c.Card, JoiningRewardCard, StringComparison.OrdinalIgnoreCase) ? c with { Active = false } : c).ToList();
+        if (!builtIn.Any(c => string.Equals(c.Card, JoiningRewardCard, StringComparison.OrdinalIgnoreCase)))
+            builtIn.Add(new BuiltInCard(JoiningRewardCard, null, null, null, false));
+        return cards with { BuiltIn = builtIn };
+    }
+
     /// <summary>Copies the listed columns (null when the procedure did not return them).</summary>
     private static Dictionary<string, object?> Pick(IDictionary<string, object?>? row, string[] fields) =>
         fields.ToDictionary(f => f, f => row is not null && row.TryGetValue(f, out var v) && v is not DBNull ? v : null);
@@ -302,9 +325,12 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
 [Microsoft.AspNetCore.Authorization.AllowAnonymous]
 [Route("api/public/incentive-cards")]
 [Zed.Core.Http.PortalSystems(Zed.Core.Http.PortalSystem.Main)]
-public sealed class PublicIncentiveCardsController(ISqlExecutor db, ILogger<PublicIncentiveCardsController> log) : ControllerBase
+public sealed class PublicIncentiveCardsController(ISqlExecutor db, IPortalSettings settings, ILogger<PublicIncentiveCardsController> log) : ControllerBase
 {
+    /// <summary>The Joining Reward card is hidden while the Admin has switched the reward off (an installed app obeys it).</summary>
     [HttpGet]
     [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
-    public Task<MsmeDashboardController.IncentiveCardsResponse> Get(CancellationToken ct) => MsmeDashboardController.IncentiveCardsAsync(db, log, ct);
+    public async Task<MsmeDashboardController.IncentiveCardsResponse> Get(CancellationToken ct) =>
+        MsmeDashboardController.WithJoiningRewardSwitch(await MsmeDashboardController.IncentiveCardsAsync(db, log, ct),
+            await Zed.Core.Payments.JoiningRewardSwitch.IsOnAsync(settings, ct));
 }

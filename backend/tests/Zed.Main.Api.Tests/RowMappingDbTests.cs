@@ -59,6 +59,29 @@ public sealed class RowMappingDbTests
         await db.ExecuteSqlAsync("BEGIN TRAN; " + Zed.Portal.Features.CertLevels.LevelOpenTo.SaveSql + " ROLLBACK;", new { Code = "ZEDX", OpenTo = "Services" });
     }
 
+    /// <summary>
+    /// 2026-12-03: the joining reward switch: the Admin page's row (with a saved row inside a rolled-back transaction) and the
+    /// other portals' rows as the main host reads them (their database names carry the test set's prefix).
+    /// </summary>
+    [Fact]
+    public async Task The_joining_reward_switch_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var args = new { SettingKey = Zed.Core.Payments.JoiningRewardSwitch.EnabledKey };
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.SettingRow>(Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.ReadSql, args);
+        var saved = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.SettingRow>(
+            "SET NOCOUNT ON; BEGIN TRAN; INSERT INTO dbo.V4Settings (SettingKey, SettingValue, UpdatedBy) VALUES (@SettingKey, N'0', 'TEST'); " +
+            Zed.Portal.Features.Staff.Fees.JoiningRewardSwitchController.ReadSql + " ROLLBACK;", new { SettingKey = "Test.JoiningReward" });
+        Assert.Equal(("0", "TEST"), (Assert.Single(saved).SettingValue, saved[0].UpdatedBy));
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        var prefix = catalog.EndsWith("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase) ? catalog[..^"ZEDCS_V2_LIVE".Length] : "";
+        foreach (var portal in new[] { Zed.Core.Http.PortalSystem.Consultancy, Zed.Core.Http.PortalSystem.Surveillance })
+        {
+            var database = Zed.Core.Payments.JoiningRewardSwitch.DatabaseOf(portal);
+            await db.QuerySqlAsync<string>(Zed.Core.Payments.JoiningRewardSwitch.OtherSql(portal).Replace(database + ".", prefix + database + ".", StringComparison.Ordinal), args);
+        }
+    }
+
     /// <summary>2026-12-02: the Allot list's site-stage rows (rejected, or waiting at the agency for the site assessor; ZEDM000005).</summary>
     [Fact]
     public async Task The_allot_list_site_rows_map()

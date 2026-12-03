@@ -227,6 +227,17 @@ public sealed class SurveillanceStaffTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await coord.GetAsync("/api/staff/neft/transactions")).StatusCode);
     }
 
+    /// <summary>2026-12-03: the Surveillance portal's own joining reward switch, saved in its own dbo.V4Settings.</summary>
+    [Fact]
+    public async Task The_joining_reward_switch_is_saved_in_this_portals_settings()
+    {
+        var admin = await SurveillanceLogin.SignInAsync(_host, "ADMIN1");
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>("/api/staff/fees/joining-reward")).GetProperty("enabled").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = false })).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+        Assert.Equal((Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, "0"), (FakeSql.Arg(saved.Args, "SettingKey"), FakeSql.Arg(saved.Args, "SettingValue")));
+    }
+
     [Fact]
     public async Task Admin_maintains_sectors_and_the_questionnaire_but_not_categories_technologies_or_documents()
     {

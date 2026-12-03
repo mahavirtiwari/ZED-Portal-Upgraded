@@ -14,14 +14,14 @@
 
   @switch (step()) {
     @case ('disclaimer') {
-      <zed-pay-disclaimer step="disclaimer" [rail]="rail()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')"
+      <zed-pay-disclaimer step="disclaimer" [rail]="rail()" [showReward]="rewardOn()" [unitName]="billing()?.name ?? null" (accept)="goStep('instructions')"
                           backLink="/msme/handholding" [backQuery]="{ level: level() }" [backLabel]="'Back to Handholding support' | t: 'msme.handholdingPayment.backButton'">
         <zed-text key="msme.handholding.payment.disclaimer" />
       </zed-pay-disclaimer>
     }
 
     @case ('instructions') {
-      <zed-pay-disclaimer step="instructions" [rail]="rail()" [busy]="busy()" (accept)="openPayment()"
+      <zed-pay-disclaimer step="instructions" [rail]="rail()" [showReward]="rewardOn()" [busy]="busy()" (accept)="openPayment()"
                           backLink="/msme/handholding" [backQuery]="{ level: level() }" [backLabel]="'Back to Handholding support' | t: 'msme.handholdingPayment.backButton'">
         <zed-text key="msme.handholding.payment.instructions" />
       </zed-pay-disclaimer>

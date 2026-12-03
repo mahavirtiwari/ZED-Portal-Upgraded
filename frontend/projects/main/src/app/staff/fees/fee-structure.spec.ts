@@ -12,6 +12,8 @@ function flushSwitches(http: HttpTestingController): void {
   http.match('/api/staff/fees/subsidy-switches').forEach((r) => r.flush({ ready: true, off: [] }));
   // 2026-11-23: the fee sets the page reads beside the fees (one set, in force).
   http.match('/api/staff/fees/sets').forEach((r) => r.flush({ sets: [{ key: 'initial', from: null, to: null, status: 'current', rows: 5 }] }));
+  // 2026-12-03: the joining reward switch block at the top (on, never changed).
+  http.match('/api/staff/fees/joining-reward').forEach((r) => r.flush({ enabled: true, updatedBy: null, updatedOn: null }));
 }
 
 function row(id: number, certification: string, category: number, pct: number, fee: number, coupon: number | null = null): FeeRow {

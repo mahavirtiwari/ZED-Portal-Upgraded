@@ -23,6 +23,8 @@ export interface ApplyLevelVm {
   reCertification: boolean;
   /** The Joining Reward already used: on which level and when (the dashboard's IsCouponUsed, LatestCertification, DateOfAvail). */
   rewardUsed: { level: string; date: string } | null;
+  /** 2026-12-03: false while the Admin has switched the joining reward off: its key point is left out. */
+  rewardOn?: boolean;
 }
 
 /**
@@ -98,13 +100,15 @@ export interface ApplyLevelVm {
             <h3 class="af-rh" id="afKey">{{ 'Key points at a glance' | t: 'msme.apply.keys.title' }}</h3>
             <ul class="af-keys">
               <li><span class="k-warn" aria-hidden="true">!</span>{{ 'The fee is non-refundable, non-adjustable and non-transferable.' | t: 'msme.apply.keys.fee' }}</li>
-              <li><span aria-hidden="true">★</span>
-                @if (v.rewardUsed; as r) {
-                  @if (r.date) { {{ 'The Joining Reward works once. You used it on {level} ({date}).' | t: 'msme.apply.keys.rewardUsedOn' : { level: r.level, date: r.date } }} }
-                  @else { {{ 'The Joining Reward works once. You used it on {level}.' | t: 'msme.apply.keys.rewardUsed' : { level: r.level } }} }
-                }
-                @else { {{ 'The Joining Reward works once: once used on a level, it cannot be used again.' | t: 'msme.apply.keys.reward' }} }
-              </li>
+              @if (v.rewardOn !== false) {
+                <li data-reward-key><span aria-hidden="true">★</span>
+                  @if (v.rewardUsed; as r) {
+                    @if (r.date) { {{ 'The Joining Reward works once. You used it on {level} ({date}).' | t: 'msme.apply.keys.rewardUsedOn' : { level: r.level, date: r.date } }} }
+                    @else { {{ 'The Joining Reward works once. You used it on {level}.' | t: 'msme.apply.keys.rewardUsed' : { level: r.level } }} }
+                  }
+                  @else { {{ 'The Joining Reward works once: once used on a level, it cannot be used again.' | t: 'msme.apply.keys.reward' }} }
+                </li>
+              }
               <li><span aria-hidden="true">₹</span>{{ 'Subsidy is already applied; you pay only the beneficiary contribution.' | t: 'msme.apply.keys.subsidy' }}</li>
               <li><span aria-hidden="true">◷</span>{{ 'Late documents or responses can forfeit the amount paid.' | t: 'msme.apply.keys.late' }}</li>
             </ul>

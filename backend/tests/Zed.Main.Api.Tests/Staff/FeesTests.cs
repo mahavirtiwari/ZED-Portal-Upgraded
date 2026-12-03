@@ -504,4 +504,57 @@ public sealed class FeesTests : IDisposable
         Assert.Equal("initial", FeeSets.On(sets, new DateOnly(2026, 1, 1))!.Key);
         Assert.Equal("initial", Assert.Single(FeeSets.Build([], today)).Key);
     }
+
+    // ----- the joining reward switch (2026-12-03) -----
+
+    [Fact]
+    public async Task Only_the_admin_reads_or_changes_the_joining_reward_switch()
+    {
+        var anonymous = await _host.CreateBrowserAsync();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/staff/fees/joining-reward")).StatusCode);
+        foreach (var user in new[] { "MASTER1", "AGENCY1" })
+        {
+            var client = await UsersMastersLogin.SignInAsync(_host, user);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/staff/fees/joining-reward")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = false })).StatusCode);
+        }
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_admin_switches_the_joining_reward_off_and_on_and_sees_who_did_it()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        // No row: on.
+        var json = await admin.GetFromJsonAsync<JsonElement>("/api/staff/fees/joining-reward");
+        Assert.True(json.GetProperty("enabled").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("updatedBy").ValueKind);
+
+        var off = await admin.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = false });
+        Assert.Equal(HttpStatusCode.OK, off.StatusCode);
+        Assert.StartsWith("The joining reward is off", (await off.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal));
+        Assert.Equal(Zed.Core.Payments.JoiningRewardSwitch.EnabledKey, FakeSql.Arg(saved.Args, "SettingKey"));
+        Assert.Equal("0", FakeSql.Arg(saved.Args, "SettingValue"));
+        Assert.Equal("ADMIN1", FakeSql.Arg(saved.Args, "UpdatedBy"));
+
+        _host.Sql.Queries[JoiningRewardSwitchController.ReadSql] = _ => [new { SettingValue = "0", UpdatedBy = "ADMIN1", UpdatedOn = new DateTime(2026, 12, 3, 9, 30, 0) }];
+        json = await admin.GetFromJsonAsync<JsonElement>("/api/staff/fees/joining-reward");
+        Assert.False(json.GetProperty("enabled").GetBoolean());
+        Assert.Equal("ADMIN1", json.GetProperty("updatedBy").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync("/api/staff/fees/joining-reward", new { enabled = true })).StatusCode);
+        Assert.Equal("1", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name.StartsWith("MERGE dbo.V4Settings", StringComparison.Ordinal)).Args, "SettingValue"));
+        // The fee master's own routes are not taken for an enterprise type.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MASTER_GET_ASSESSMENT_FEE" && FakeSql.Arg(c.Args, "MsmeType") == "joining-reward");
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("1", true)]
+    [InlineData("0", false)]
+    [InlineData(" 0 ", false)]
+    [InlineData("false", true)]
+    public void Only_a_stored_0_switches_the_joining_reward_off(string? stored, bool on) =>
+        Assert.Equal(on, Zed.Core.Payments.JoiningRewardSwitch.IsOn(stored));
 }

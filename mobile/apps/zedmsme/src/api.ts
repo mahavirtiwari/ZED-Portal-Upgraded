@@ -119,6 +119,11 @@ export type PaymentDetailsResponse = BaseServiceResponse & {
   WithCoupon?: PaymentDetails[] | null;
   WithOutCoupon?: PaymentDetails[] | null;
   CouponStatus?: Array<{ IsCouponUsed?: number | null }> | null;
+  /**
+   * 2026-12-03: the Admin's joining reward switch (Master → Payments): Enabled 0 while it is switched off (the portal then
+   * also sends no WithCoupon row, which hides the reward in apps built before this). Missing (an older portal): on.
+   */
+  JoiningReward?: Array<{ Enabled?: number | null }> | null;
 };
 
 export type ProfileRow = Record<string, string | number | null | undefined>;

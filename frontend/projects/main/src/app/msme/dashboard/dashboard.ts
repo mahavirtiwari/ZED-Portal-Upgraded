@@ -31,6 +31,8 @@ interface DashboardData {
   desktopPath?: Record<string, boolean>;
   /** 2026-12-03: the unit's category, Manufacturing or Services (its sector's type); null = not known. */
   unitCategory?: string | null;
+  /** 2026-12-03: false while the Admin has switched the joining reward off (Master → Payments, ZED Certification). */
+  joiningRewardOn?: boolean;
 }
 
 /**
@@ -885,6 +887,7 @@ export class DashboardPage {
         : t('msme.apply.assessment.desktop', 'Desktop assessment'),
       reCertification: this.num('ReCertification', this.basic()) > 0,
       rewardUsed: used ? { level: String(this.msme()['LatestCertification'] ?? ''), date: String(this.msme()['DateOfAvail'] ?? '') } : null,
+      rewardOn: this.data()?.joiningRewardOn !== false,
     };
   });
 

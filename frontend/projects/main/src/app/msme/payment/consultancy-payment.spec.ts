@@ -53,7 +53,7 @@ describe('ConsultancyPaymentPage', () => {
     input.dispatchEvent(new Event('input'));
   };
 
-  async function open(level = 'silver', s: LevelState = status()) {
+  async function open(level = 'silver', s: LevelState = status(), rewardOn = true) {
     fixture = TestBed.createComponent(ConsultancyPaymentPage);
     fixture.componentRef.setInput('certification', level);
     el = fixture.nativeElement;
@@ -61,6 +61,7 @@ describe('ConsultancyPaymentPage', () => {
     http.expectOne(`${API}/Silver/status`).flush(s);
     await settled();
     if (s.canPay) {
+      http.expectOne('/api/msme/payments/joining-reward').flush({ certification: true, surveillance: true, handholding: rewardOn });
       http.expectOne('/api/msme/profile').flush(PROFILE);
       await settled();
     }
@@ -87,6 +88,12 @@ describe('ConsultancyPaymentPage', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('leaves out the joining reward key point while the Admin has switched the Consultancy reward off (2026-12-03)', async () => {
+    await open('silver', status(), false);
+    expect(el.textContent).toContain('Key points at a glance');
+    expect(el.querySelector('[data-reward-key]')).toBeNull();
+  });
 
   it('shows why a milestone cannot be paid instead of the disclaimer', async () => {
     await open('Silver', status({ canPay: false, refusal: 'Milestone 1 must be completed and accepted before Milestone 2 can be paid.' }));

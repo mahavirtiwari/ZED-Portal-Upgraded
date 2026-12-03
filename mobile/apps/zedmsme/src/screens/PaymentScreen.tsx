@@ -284,7 +284,9 @@ export function DetailsPage({
   const [panMismatch, setPanMismatch] = useState<{ request: PaymentTokenRequest; gstinPan: string } | null>(null);
   const [correctedPan, setCorrectedPan] = useState('');
   const api = useMsme().api;
-  const showCoupon = couponUsed != null && couponUsed !== 1 && withCoupon?.Coupon != null;
+  // 2026-12-03: never while the Admin has switched the joining reward off (JoiningReward Enabled 0).
+  const rewardOff = response.JoiningReward?.[0]?.Enabled === 0;
+  const showCoupon = !rewardOff && couponUsed != null && couponUsed !== 1 && withCoupon?.Coupon != null;
   const summary = details ? paymentSummary(details, tdsDeductible === YES ? tds : null, type, feeLabel) : null;
   const due = summary?.due;
 

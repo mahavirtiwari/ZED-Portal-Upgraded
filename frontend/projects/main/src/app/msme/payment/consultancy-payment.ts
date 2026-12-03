@@ -9,7 +9,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { AlertDialog, AlertMessage, errorAlert, successAlert } from '../shared/alert-dialog';
 import { handholdingLevel, handholdingLevelName } from '../handholding/handholding.api';
 import { ConsultancyOptions, ConsultancyPaymentApi, ConsultantOrganisation, milestoneTitle } from './consultancy-payment.api';
-import { FeeRow, postToGateway } from './payment.api';
+import { FeeRow, PaymentApi, postToGateway } from './payment.api';
 import { PageHead } from '../shared/page-head';
 import { StepTracker, TrackerStep } from '../shared/step-tracker';
 import { levelLogo } from '../shared/levels';
@@ -55,6 +55,9 @@ export class ConsultancyPaymentPage implements OnInit {
   protected readonly milestone = signal(0);
   protected readonly options = signal<ConsultancyOptions | null>(null);
   protected readonly busy = signal(false);
+  /** 2026-12-03: the Admin's joining reward switch for this payment (the disclaimer's key point about it). */
+  private readonly payments = inject(PaymentApi);
+  protected readonly rewardOn = signal(true);
   /** 2026-11-18 (the user's applicant designs, zed-msme-08): the browser is leaving for the payment gateway (the hand-off card). */
   protected readonly leaving = signal(false);
   /** Error / success pop-up (the legacy swal). */
@@ -157,6 +160,7 @@ export class ConsultancyPaymentPage implements OnInit {
     }
     this.milestone.set(status.nextMilestone);
     this.goStep('disclaimer');
+    firstValueFrom(this.payments.joiningReward()).then((r) => this.rewardOn.set(r?.handholding !== false)).catch(() => undefined);
     // The unit's name and address for the rail and the billing card (best effort: the page works without them).
     firstValueFrom(this.profile.get()).then((p) => this.billing.set(billingOf(p?.msme))).catch(() => undefined);
   }

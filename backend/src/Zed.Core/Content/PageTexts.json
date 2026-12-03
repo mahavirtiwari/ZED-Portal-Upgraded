@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10150,
+  "count": 10164,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -59999,6 +59999,185 @@
       ],
       "files": [
         "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.changed",
+      "standard": "Last changed by {user} on {date}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "user",
+        "date"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOff.button",
+      "standard": "Switch Off",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOff.message",
+      "standard": "Units of {portal} will no longer see it or be able to apply it, on the web and in the ZED MSME app. Payments already made keep their reward. You can switch it on again at any time.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOff.title",
+      "standard": "Switch the Joining Reward Off?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOn.button",
+      "standard": "Switch On",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOn.message",
+      "standard": "Units of {portal} that have not used it can apply it again on the payment page and in the ZED MSME app.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.confirmOn.title",
+      "standard": "Switch the Joining Reward On?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.offButton",
+      "standard": "Switch Off",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.offChip",
+      "standard": "Off",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.offNote",
+      "standard": "Switched off for {portal}: units do not see the joining reward on the payment page or in the ZED MSME app, and cannot apply it. Payments already made keep their reward.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.onButton",
+      "standard": "Switch On",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.onChip",
+      "standard": "On",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.onNote",
+      "standard": "On for {portal}: units that have not used the joining reward can apply it on the payment page and in the ZED MSME app. Switch it off to stop offering it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "portal"
+      ],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.reward.title",
+      "standard": "Joining reward",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/joining-reward-switch.ts"
       ]
     },
     {

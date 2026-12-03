@@ -143,6 +143,13 @@ export interface OffCategory {
   on: string | null;
 }
 
+/** The portal's joining reward switch (2026-12-03): on unless the Admin switched it off; who changed it last and when (UTC). */
+export interface JoiningRewardSwitch {
+  enabled: boolean;
+  updatedBy: string | null;
+  updatedOn: string | null;
+}
+
 /** Client for api/staff/fees (Zed.Main.Api AssessmentFeesController). Admin only; amounts are computed on the server. */
 @Injectable({ providedIn: 'root' })
 export class FeesApi {
@@ -209,6 +216,16 @@ export class FeesApi {
   /** Switches a subsidy category off (a reason is required) or on again, on the three portals. */
   switchSubsidy(category: number, off: boolean, reason: string | null): Observable<MessageResponse> {
     return this.http.put<MessageResponse>(`/api/staff/fees/subsidy-switches/${category}`, { off, reason });
+  }
+
+  /** The joining reward switch of the portal chosen (its own settings; api/staff/fees follows the portal switch). */
+  joiningReward(): Observable<JoiningRewardSwitch> {
+    return this.http.get<JoiningRewardSwitch>('/api/staff/fees/joining-reward');
+  }
+
+  /** Switches the portal's joining reward on or off. */
+  switchJoiningReward(enabled: boolean): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>('/api/staff/fees/joining-reward', { enabled });
   }
 
   /** Consultancy: milestone by milestone, or all three at milestone 1 from a date (Micro, Small and Medium alike). */

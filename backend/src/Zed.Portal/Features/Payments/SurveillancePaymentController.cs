@@ -69,7 +69,11 @@ public sealed class SurveillancePaymentController(
         Dictionary<string, object?> WithoutReward,
         bool RewardAvailable,
         string? UdyamPan,
-        Prefill Prefill);
+        Prefill Prefill)
+    {
+        /// <summary>2026-12-03: false while the Admin has switched the Surveillance portal's joining reward off.</summary>
+        public bool JoiningRewardOn { get; init; } = true;
+    }
 
     private static readonly string[] FeeFields =
     [
@@ -99,8 +103,11 @@ public sealed class SurveillancePaymentController(
             P("CertTdsDeductable") is "Yes" or "No" ? P("CertTdsDeductable") : null,
             P("CertTds") is "1.5" or "7.5" ? P("CertTds") : null,
             P("CertTanNo")?.ToUpperInvariant());
-        return new OptionsResponse(cert, fees.WithReward is null ? null : Pick(fees.WithReward), Pick(fees.WithoutReward),
-            fees.RewardAvailable && fees.WithReward is not null, fees.UdyamPan, prefill);
+        // Admin → Master → Payments (Surveillance): the joining reward switched off: no with-reward row is offered.
+        var rewardOn = await RewardOnAsync(ct);
+        var withReward = rewardOn ? fees.WithReward : null;
+        return new OptionsResponse(cert, withReward is null ? null : Pick(withReward), Pick(fees.WithoutReward),
+            fees.RewardAvailable && withReward is not null, fees.UdyamPan, prefill) { JoiningRewardOn = rewardOn };
     }
 
     // ----- GSTIN and PAN -----
@@ -193,6 +200,7 @@ public sealed class SurveillancePaymentController(
         if (!await EligibleAsync(details, cert, ct)) return this.Problem400(NotEligible);
 
         var (withReward, withoutReward, rewardAvailable, udyamPan) = await LoadOptions(cert, ct);
+        if (req.UseReward && !await RewardOnAsync(ct)) return this.Problem400(JoiningRewardSwitch.OffMessage);
         if (req.UseReward && (!rewardAvailable || withReward is null)) return this.Problem400("The joining reward is not available.");
         var fee = req.UseReward ? withReward : withoutReward;
         if (fee is null) return this.Problem400("Fee details are not available for this certification.");
@@ -282,6 +290,10 @@ public sealed class SurveillancePaymentController(
     // ----- helpers -----
 
     private string GstinKey(string gstin) => $"surveillance-gstin-ok:{ZedId}:{gstin}";
+
+    /// <summary>The Surveillance portal's joining reward switch (ZED_SURVEILLANCE's dbo.V4Settings, <see cref="JoiningRewardSwitch"/>).</summary>
+    private Task<bool> RewardOnAsync(CancellationToken ct) =>
+        JoiningRewardSwitch.IsOnForAsync(PortalSystem.Surveillance, db, HttpContext.RequestServices.GetRequiredService<IPortalSettings>(), log, ct);
 
     private async Task<bool> EligibleAsync(ResultSets zedDetails, string cert, CancellationToken ct) =>
         LevelSurveillance.IsV4(cert)
