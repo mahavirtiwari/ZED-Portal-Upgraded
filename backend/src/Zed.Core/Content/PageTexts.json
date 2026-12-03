@@ -77263,7 +77263,7 @@
     },
     {
       "key": "staff.menu.item.remoteAssessmentsLabel",
-      "standard": "Remote Assessments",
+      "standard": "Remote & Onsite",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
