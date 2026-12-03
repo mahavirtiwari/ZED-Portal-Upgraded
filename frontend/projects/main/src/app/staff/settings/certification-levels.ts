@@ -103,6 +103,8 @@ interface LevelItem {
   /** 2026-11-18 (migration 0101): the man-days of the site assessment and of the surveillance visit (null = not set). */
   manDays?: number | null;
   surveillanceManDays?: number | null;
+  /** 2026-12-03 (migration 0124): the units that may apply, Manufacturing or Services; null = both. */
+  openTo?: string | null;
 }
 
 export type AssessmentFlow = 'Desktop' | 'Remote' | 'Onsite' | 'DesktopRemote' | 'DesktopOnsite';
@@ -181,6 +183,8 @@ interface LevelForm {
   ncDays: number | null;
   manDays: number | null;
   surveillanceManDays: number | null;
+  /** '' = both, 'Manufacturing' or 'Services'. */
+  openTo: string;
   validityMonths: number | null;
   surveillanceEnabled: boolean;
   firstSurveillanceMonths: number | null;
@@ -297,6 +301,7 @@ const API = '/api/staff/settings/levels';
           <dl class="lv-facts">
             <div><dt>{{ 'Assessment' | t: 'staff.levels.fact.assessment' }}</dt><dd>{{ flowOf(l) }}</dd></div>
             <div><dt>{{ 'NCs' | t: 'staff.levels.fact.ncs' }}</dt><dd data-nc-fact>{{ ncFact(i) }}</dd></div>
+            <div><dt>{{ 'Open to' | t: 'staff.levels.fact.openTo' }}</dt><dd data-open-to>{{ openToText(i.openTo) }}</dd></div>
             <div><dt>{{ 'Valid for' | t: 'staff.levels.fact.validity' }}</dt><dd>{{ months(l.validityMonths) }}</dd></div>
             <div><dt>{{ 'Surveillance' | t: 'staff.levels.fact.surveillance' }}</dt><dd>{{ surveillanceFact(l) }}</dd></div>
             <div><dt>{{ 'Certificate no.' | t: 'staff.levels.fact.certificateNo' }}</dt><dd><code class="lv-sample">{{ i.sample }}</code></dd></div>
@@ -429,6 +434,16 @@ const API = '/api/staff/settings/levels';
                         <input id="lv-name" name="name" class="form-control" maxlength="100" [(ngModel)]="e.name" />
                         <label for="lv-desc" class="top">{{ 'Description' | t: 'staff.levels.edit.description.label' }}</label>
                         <textarea id="lv-desc" name="description" class="form-control" rows="2" maxlength="1000" [(ngModel)]="e.description"></textarea>
+                        <!-- 2026-12-03 (migration 0124): the sector's units that see the box and may apply. -->
+                        <label for="lv-open-to">{{ 'Open to' | t: 'staff.levels.edit.openTo.label' }}</label>
+                        <div>
+                          <select id="lv-open-to" name="openTo" class="form-select" [(ngModel)]="e.openTo">
+                            <option value="">{{ 'Manufacturing and Services units' | t: 'staff.levels.edit.openTo.both' }}</option>
+                            <option value="Manufacturing">{{ 'Manufacturing units only' | t: 'staff.levels.edit.openTo.manufacturing' }}</option>
+                            <option value="Services">{{ 'Services units only' | t: 'staff.levels.edit.openTo.services' }}</option>
+                          </select>
+                          <small class="muted d-block">{{ "By the unit's sector (Master → Sectors). Units of the other sector do not see the box and cannot apply; a unit that already applied keeps its case." | t: 'staff.levels.edit.openTo.note' }}</small>
+                        </div>
                         <label for="lv-comment" class="top">{{ 'Comment' | t: 'staff.levels.edit.comment.label' }}</label>
                         <div>
                           <textarea id="lv-comment" name="comment" class="form-control" rows="3" maxlength="2000" [(ngModel)]="e.comment"></textarea>
@@ -861,6 +876,13 @@ export class CertificationLevelsPage {
     void this.load();
   }
 
+  /** 2026-12-03: who may apply for the level (the card's "Open to"). */
+  protected openToText(openTo: string | null | undefined): string {
+    return openTo === 'Manufacturing' ? t('staff.levels.fact.openTo.manufacturing', 'Manufacturing units only')
+      : openTo === 'Services' ? t('staff.levels.fact.openTo.services', 'Services units only')
+      : t('staff.levels.fact.openTo.both', 'Manufacturing and Services');
+  }
+
   protected months(n: number): string {
     if (n % 12 !== 0) return t('staff.levels.months', '{count} months', { count: n });
     return n === 12 ? t('staff.levels.year', '{count} year', { count: n / 12 }) : t('staff.levels.years', '{count} years', { count: n / 12 });
@@ -933,7 +955,7 @@ export class CertificationLevelsPage {
     this.editing.set({
       code: '', isNew: true, name: '', description: '', comment: '', isEnabled: false, assessmentMode: 'Site',
       assessmentFlow: 'DesktopOnsite', surveillanceMode: 'Remote', availableFlows: ['Desktop', 'DesktopOnsite'], availableSurveillanceModes: ['Remote'],
-      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), manDays: null, surveillanceManDays: null,
+      ncRounds: NC_MAX_ROUNDS, ncDays: defaultNcDays('DesktopOnsite'), manDays: null, surveillanceManDays: null, openTo: '',
       validityMonths: 36,
       surveillanceEnabled: true, certNoFormat: '{DDMMYYYY}_{ZEDNO}', certNoFormatManufacturing: '', certNoFormatService: '', fee: null,
       ...DEFAULT_SCHEDULE, surveillanceAutoApply: false, surveillanceSuspendRounds: null, surveillanceScheduleFrom: null,
@@ -986,7 +1008,7 @@ export class CertificationLevelsPage {
       availableFlows: levelFlowsFor(l.code, i.availableFlows ?? ['Desktop', 'DesktopOnsite']), availableSurveillanceModes: i.availableSurveillanceModes ?? ['Remote'],
       ncRounds: i.ncRounds ?? NC_MAX_ROUNDS,
       ncDays: i.ncDays ?? defaultNcDays(i.assessmentFlow ?? (l.assessmentMode === 'Desktop' ? 'Desktop' : 'DesktopOnsite')),
-      manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null,
+      manDays: i.manDays ?? null, surveillanceManDays: i.surveillanceManDays ?? null, openTo: i.openTo ?? '',
       firstSurveillanceMonths: l.firstSurveillanceMonths, certNoFormat: l.certNoFormat, certNoFormatManufacturing: l.certNoFormatManufacturing ?? '',
       certNoFormatService: l.certNoFormatService ?? '', fee: l.fee,
       ...(Object.fromEntries(SCHEDULE_KEYS.map((k) => [k, l[k] ?? DEFAULT_SCHEDULE[k]])) as Record<ScheduleKey, number>),
@@ -1024,6 +1046,8 @@ export class CertificationLevelsPage {
       assessmentFlow: e.assessmentFlow, surveillanceMode: e.surveillanceMode, ncRounds: e.ncRounds, ncDays: e.ncDays,
       // 0 clears a man-days value (null would keep the stored one).
       manDays: manDaysValue(e.manDays), surveillanceManDays: manDaysValue(e.surveillanceManDays),
+      // "Both" clears the value (null would keep the stored one).
+      openTo: e.openTo || 'Both',
       firstSurveillanceMonths: e.surveillanceEnabled ? e.firstSurveillanceMonths : null, certNoFormat: e.certNoFormat.trim(),
       certNoFormatManufacturing: e.certNoFormatManufacturing, certNoFormatService: e.certNoFormatService, fee: e.fee,
       ...(e.surveillanceEnabled

@@ -114,6 +114,26 @@ public sealed class PaymentTests : IDisposable
         Assert.Equal(Me, FakeSql.Arg(update.Args, "ZedId"));
     }
 
+    /// <summary>2026-12-03: a level the Admin opened to Services units only is refused to a Manufacturing unit (migration 0124).</summary>
+    [Fact]
+    public async Task A_level_open_to_the_other_sector_only_is_refused()
+    {
+        var client = await SignedInAsync();
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.UserSectorActivity.UnitSql] = _ => [new { Activity = "Manufacturing", TwoDigitActivity = "24 - Metals" }];
+        _host.Sql.Queries[global::Zed.Portal.Features.Staff.Users.UserSectorActivity.SectorTypesSql] = _ => [new { SectorCode = "24", SectorType = "Manufacturing" }];
+        _host.Sql.Queries[global::Zed.Portal.Features.CertLevels.LevelOpenTo.ReadSql] = _ => [new global::Zed.Portal.Features.CertLevels.LevelOpenTo.Row("Bronze", "Services")];
+
+        var options = await client.GetAsync("/api/msme/payments/bronze/options");
+        Assert.Equal(HttpStatusCode.BadRequest, options.StatusCode);
+        Assert.Equal(global::Zed.Portal.Features.CertLevels.LevelOpenTo.Refused, await options.ProblemTitle());
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/msme/payments/Bronze/checkout", Choices())).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_GET_PAYMENT_DETAILS");
+
+        // Open to Manufacturing (the unit's sector): as before.
+        _host.Sql.Queries[global::Zed.Portal.Features.CertLevels.LevelOpenTo.ReadSql] = _ => [new global::Zed.Portal.Features.CertLevels.LevelOpenTo.Row("Bronze", "Manufacturing")];
+        Assert.Equal("Bronze", (await client.GetFromJsonAsync<JsonElement>("/api/msme/payments/bronze/options")).GetProperty("certification").GetString());
+    }
+
     [Fact]
     public async Task Checkout_builds_an_encrypted_gateway_request_from_database_values()
     {

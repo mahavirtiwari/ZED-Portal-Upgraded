@@ -58,6 +58,12 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
         /// (certified at 16). By the case's own record and flow (<see cref="DesktopPathSql"/>), else by the level's flow.
         /// </summary>
         public IReadOnlyDictionary<string, bool> DesktopPath { get; init; } = new Dictionary<string, bool>();
+
+        /// <summary>
+        /// 2026-12-03: the unit's category, "Manufacturing" or "Services" (its sector's type; null = not known), so the dashboard
+        /// leaves out the levels the Admin opened to the other category only (api/public/levels OpenTo).
+        /// </summary>
+        public string? UnitCategory { get; init; }
     }
 
     /// <param name="Status">As {Code}Status: the certification row's status, else the payment flag (0 / 1).</param>
@@ -93,7 +99,11 @@ public sealed class MsmeDashboardController(ISqlExecutor db, ILogger<MsmeDashboa
             levels.Add(new LevelState(level.Code, level.Name, level.AssessmentMode, level.IsEnabled, s.PaymentDone, s.Value,
                 LevelSurveillance.DashboardStatus(sur), sur is { Paid: true } ? 1 : 0));
         }
-        return response with { Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct) };
+        return response with
+        {
+            Levels = levels, CertifiedOn = await CertifiedOnAsync(ct), DesktopPath = await DesktopPathAsync(ct),
+            UnitCategory = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, ZedId, log, ct),
+        };
     }
 
     public sealed record CertifiedRow(string? Level, int? Status, DateTime? At, string? DaCertificateNo = null, string? CertificationPhase = null);

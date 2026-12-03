@@ -351,4 +351,45 @@ public sealed class CertificationLevelsTests : IDisposable
         Assert.Equal(3, gold.GetProperty("manDays").GetInt32());
         Assert.Equal(JsonValueKind.Null, gold.GetProperty("surveillanceManDays").ValueKind);
     }
+
+    /// <summary>2026-12-03: the Admin opens a level to Manufacturing or Services units only (migration 0124); the cards and the
+    /// MSME dashboard's level list show it.</summary>
+    [Fact]
+    public async Task A_level_saves_who_may_apply_and_the_lists_show_it()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        Dictionary<string, object?> Body(string? openTo) => new()
+        {
+            ["name"] = "ZED-X", ["isEnabled"] = true, ["assessmentMode"] = "Site", ["validityMonths"] = 36, ["surveillanceEnabled"] = false,
+            ["certNoFormat"] = "ZX/{YYYY}/{ZEDNO}", ["fee"] = 75000, ["openTo"] = openTo,
+        };
+        // Left out: nothing written; "Both" clears it.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body(null))).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == LevelOpenTo.SaveSql);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body("services"))).StatusCode);
+        var saved = Assert.Single(_host.Sql.Calls, c => c.Name == LevelOpenTo.SaveSql).Args;
+        Assert.Equal(("ZEDX", "Services"), (FakeSql.Arg(saved, "Code"), FakeSql.Arg(saved, "OpenTo")));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/zedx", Body("Both"))).StatusCode);
+        Assert.Null(FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == LevelOpenTo.SaveSql).Args, "OpenTo"));
+
+        _host.Sql.Queries[LevelOpenTo.ReadSql] = _ => [new LevelOpenTo.Row("Gold", "Manufacturing"), new LevelOpenTo.Row("ZEDX", "anything")];
+        var levels = (await admin.GetFromJsonAsync<JsonElement>(Url)).GetProperty("levels").EnumerateArray().ToList();
+        string? OpenTo(IEnumerable<JsonElement> list, Func<JsonElement, string?> code, string level) =>
+            list.Single(l => code(l) == level).GetProperty("openTo").GetString();
+        Assert.Equal("Manufacturing", OpenTo(levels, l => l.GetProperty("level").GetProperty("code").GetString(), "Gold"));
+        Assert.Null(OpenTo(levels, l => l.GetProperty("level").GetProperty("code").GetString(), "ZEDX"));
+
+        var published = (await (await _host.CreateBrowserAsync()).GetFromJsonAsync<JsonElement>("/api/public/levels")).EnumerateArray().ToList();
+        Assert.Equal("Manufacturing", OpenTo(published, l => l.GetProperty("code").GetString(), "Gold"));
+    }
+
+    [Fact]
+    public void A_unit_may_apply_when_the_level_is_open_to_its_sector()
+    {
+        Assert.True(LevelOpenTo.Opens(null, "Services"));
+        Assert.True(LevelOpenTo.Opens("Services", "services"));
+        Assert.True(LevelOpenTo.Opens("Manufacturing", null));          // the unit's sector type is not known yet
+        Assert.False(LevelOpenTo.Opens("Manufacturing", "Services"));
+        Assert.Null(LevelOpenTo.Canonical("Both"));
+    }
 }

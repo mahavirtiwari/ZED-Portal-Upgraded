@@ -61,6 +61,7 @@ public sealed class MsmePaymentController(
     public async Task<ActionResult<OptionsResponse>> Options(string certification, CancellationToken ct)
     {
         if (await Certifications.OpenForApplyingAsync(db, certification, log, ct) is not { } cert) return this.Problem400("Invalid certification.");
+        if (await Certifications.ClosedToUnitAsync(db, ZedId, cert, log, ct) is { } closed) return this.Problem400(closed);
         if (await Certifications.OtherLevelInProgressAsync(db, ZedId, cert, log, ct) is { } blocked) return this.Problem400(blocked);
         await RefreshEnterpriseType(ct);
 
@@ -146,6 +147,7 @@ public sealed class MsmePaymentController(
     public async Task<ActionResult<CheckoutResponse>> Checkout(string certification, CheckoutRequest req, CancellationToken ct)
     {
         if (await Certifications.OpenForApplyingAsync(db, certification, log, ct) is not { } cert) return this.Problem400("Invalid certification.");
+        if (await Certifications.ClosedToUnitAsync(db, ZedId, cert, log, ct) is { } closed) return this.Problem400(closed);
         if (await Certifications.OtherLevelInProgressAsync(db, ZedId, cert, log, ct) is { } blocked) return this.Problem400(blocked);
 
         // Choices

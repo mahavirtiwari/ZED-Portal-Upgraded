@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10116,
+  "count": 10125,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -72655,6 +72655,66 @@
       ]
     },
     {
+      "key": "staff.levels.edit.openTo.both",
+      "standard": "Manufacturing and Services units",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.openTo.label",
+      "standard": "Open to",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.openTo.manufacturing",
+      "standard": "Manufacturing units only",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.openTo.note",
+      "standard": "By the unit's sector (Master → Sectors). Units of the other sector do not see the box and cannot apply; a unit that already applied keeps its case.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.edit.openTo.services",
+      "standard": "Services units only",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
       "key": "staff.levels.edit.parts.label",
       "standard": "Parts",
       "kind": "label",
@@ -73459,6 +73519,54 @@
     {
       "key": "staff.levels.fact.ncs",
       "standard": "NCs",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.fact.openTo",
+      "standard": "Open to",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.fact.openTo.both",
+      "standard": "Manufacturing and Services",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.fact.openTo.manufacturing",
+      "standard": "Manufacturing units only",
+      "kind": "label",
+      "portal": "staff",
+      "page": "levels",
+      "pageName": "Levels",
+      "placeholders": [],
+      "files": [
+        "staff/settings/certification-levels.ts"
+      ]
+    },
+    {
+      "key": "staff.levels.fact.openTo.services",
+      "standard": "Services units only",
       "kind": "label",
       "portal": "staff",
       "page": "levels",

@@ -260,6 +260,27 @@ describe('DashboardPage', () => {
     for (const level of ['bronze', 'silver', 'gold']) expect(card(level).classList).toContain('plant-activity-disabled');
   });
 
+  it('leaves out a level the Admin opened to the other sector only, unless the unit already applied (2026-12-03)', async () => {
+    const lv = (code: string, openTo: string | null = null) => ({ code, name: code, description: null, comment: null, logoUrl: null,
+      assessmentMode: 'Site', validityMonths: 36, fee: null, openTo });
+    const levels = [lv('Bronze'), lv('Silver', 'Manufacturing'), lv('Gold', 'Services')];
+    await render({}, {}, 0, undefined, levels, {}, {}, undefined, NO_SCHEMES, { unitCategory: 'Manufacturing' });
+    expect(card('bronze')).not.toBeNull();
+    expect(card('silver')).not.toBeNull();
+    expect(card('gold')).toBeNull();
+    expect(el.textContent).toContain('Apply for Bronze or Silver certification.');
+    fixture.destroy();
+
+    // Already paid: the unit keeps its case.
+    await render({}, { IsGoldPaymentDone: 1 }, 0, undefined, levels, {}, {}, undefined, NO_SCHEMES, { unitCategory: 'Manufacturing' });
+    expect(card('gold')).not.toBeNull();
+    fixture.destroy();
+
+    // Sector type not known: every level.
+    await render({}, {}, 0, undefined, levels);
+    expect(card('gold')).not.toBeNull();
+  });
+
   it('shows a level the Admin added (PLATINUM) as ZED-X: its card, apply and pay, details on the web, greyed out while another level runs', async () => {
     const lv = (code: string, name: string, more: object = {}) => ({ code, name, description: null, comment: null, logoUrl: null,
       assessmentMode: 'Site', validityMonths: 36, fee: null, ...more });

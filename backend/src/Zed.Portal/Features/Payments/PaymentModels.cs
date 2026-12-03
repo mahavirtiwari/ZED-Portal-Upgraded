@@ -31,9 +31,22 @@ public static partial class Certifications
     /// </summary>
     public static string? CanonicalSurveillance(string? value) => CanonicalApplicable(value);
 
-    /// <summary>A level the MSME may apply for now: known and enabled by the Admin (Administration → Certification Levels).</summary>
-    public static async Task<string?> OpenForApplyingAsync(ISqlExecutor db, string? value, ILogger log, CancellationToken ct) =>
-        CanonicalApplicable(value) is { } code && (await CertLevels.CertificationLevels.FindAsync(db, code, log, ct))?.IsEnabled == true ? code : null;
+    /// <summary>A level the MSME may apply for now: known and enabled by the Admin (Administration → Certification Levels).
+    /// 2026-12-03: with <paramref name="zedId"/>, also open to the unit's sector (<see cref="ClosedToUnitAsync"/>).</summary>
+    public static async Task<string?> OpenForApplyingAsync(ISqlExecutor db, string? value, ILogger log, CancellationToken ct, string? zedId = null) =>
+        CanonicalApplicable(value) is { } code && (await CertLevels.CertificationLevels.FindAsync(db, code, log, ct))?.IsEnabled == true
+        && (zedId is null || await ClosedToUnitAsync(db, zedId, code, log, ct) is null) ? code : null;
+
+    /// <summary>
+    /// 2026-12-03: why the unit may not apply for the level, when the Admin opened it to the other category only (Manufacturing
+    /// or Services: <see cref="CertLevels.LevelOpenTo"/>); null when it may (also when the unit's sector type is not known).
+    /// </summary>
+    public static async Task<string?> ClosedToUnitAsync(ISqlExecutor db, string zedId, string level, ILogger log, CancellationToken ct)
+    {
+        if (await CertLevels.LevelOpenTo.OfAsync(db, level, log, ct) is not { } only) return null;
+        var category = await Staff.Users.UserSectorActivity.UnitCategoryAsync(db, zedId, log, ct);
+        return CertLevels.LevelOpenTo.Opens(only, category) ? null : CertLevels.LevelOpenTo.Refused;
+    }
 
     /// <summary>A level started and not yet certified (the old dashboard's conditions: Bronze 1–5 or 7, the others 1–15 or 17).
     /// 2026-11-08: a V4 level assessed at the desktop only follows Bronze's numbers.</summary>

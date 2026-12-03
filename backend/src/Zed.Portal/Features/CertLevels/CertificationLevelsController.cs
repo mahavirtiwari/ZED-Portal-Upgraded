@@ -42,6 +42,8 @@ public sealed partial class CertificationLevelsController(
         /// <summary>2026-11-18: the man-days of the level's site assessment and surveillance visit (<see cref="LevelManDays"/>; null = not set).</summary>
         public int? ManDays { get; init; }
         public int? SurveillanceManDays { get; init; }
+        /// <summary>2026-12-03: the units that may apply, Manufacturing or Services (<see cref="LevelOpenTo"/>; null = both).</summary>
+        public string? OpenTo { get; init; }
     }
 
     /// <summary>The checklist of a level (Administration → Certification Levels). Bronze, Silver, Gold and ZED-X: all true.</summary>
@@ -99,6 +101,7 @@ public sealed partial class CertificationLevelsController(
         var flows = await LevelFlows.StoredAsync(db, log, ct);
         var ncRules = await LevelNcRules.StoredAsync(db, log, ct);
         var manDays = await LevelManDays.StoredAsync(db, log, ct);
+        var openTo = await LevelOpenTo.StoredAsync(db, log, ct);
         var items = new List<LevelItem>();
         foreach (var l in levels)
         {
@@ -115,6 +118,7 @@ public sealed partial class CertificationLevelsController(
                 SurveillanceMode = LevelFlows.SurveillanceModeOf(levelFlow?.SurveillanceMode),
                 NcRounds = LevelNcRules.RoundsOf(nc?.NcRounds), NcDays = LevelNcRules.DaysOf(nc?.NcDays, flow),
                 ManDays = manDays.GetValueOrDefault(l.Code)?.ManDays, SurveillanceManDays = manDays.GetValueOrDefault(l.Code)?.SurveillanceManDays,
+                OpenTo = openTo.GetValueOrDefault(l.Code),
             });
         }
         return new LevelsResponse(items, CertificateNumbers.Tokens, stored);
@@ -237,7 +241,7 @@ public sealed partial class CertificationLevelsController(
         int? SurveillanceReminderEveryMonths = null, int? SurveillanceSuspendAfterMonths = null, int? SurveillanceWithdrawAfterDays = null,
         bool? SurveillanceAutoApply = null, int? SurveillanceSuspendRounds = null,
         string? AssessmentFlow = null, string? SurveillanceMode = null, int? NcRounds = null, int? NcDays = null,
-        int? ManDays = null, int? SurveillanceManDays = null);
+        int? ManDays = null, int? SurveillanceManDays = null, string? OpenTo = null);
 
     /// <summary>The request with the old AssessmentMode set from the chosen flow (2026-11-14), and why the flow cannot be saved.</summary>
     private static (LevelRequest Request, string? Problem) WithFlow(LevelRequest req, string code) =>
@@ -308,6 +312,9 @@ public sealed partial class CertificationLevelsController(
             var survManDays = req.SurveillanceManDays is null ? stored?.SurveillanceManDays : NotSet(req.SurveillanceManDays);
             note += await LevelManDays.SaveAsync(db, code, manDays, survManDays, log, ct) ? "" : LevelManDays.NotSaved;
         }
+        // 2026-12-03: who may apply ("Manufacturing", "Services", or "Both"; left out keeps the stored value).
+        if (req.OpenTo is not null)
+            note += await LevelOpenTo.SaveAsync(db, code, req.OpenTo, log, ct) ? "" : LevelOpenTo.NotSaved;
         return note;
     }
 
@@ -669,7 +676,8 @@ public sealed class PublicLevelsController(ISqlExecutor db, IWebHostEnvironment 
 
     /// <param name="AssessmentFlow">2026-11-14: how the level is assessed (<see cref="LevelFlows"/>), for the MSME's status steps.</param>
     public sealed record PublicLevel(string Code, string Name, string? Description, string? Comment, string? LogoUrl, string AssessmentMode,
-        int ValidityMonths, decimal? Fee, PublicSurveillance? Surveillance = null, string? AssessmentFlow = null, string? SurveillanceMode = null);
+        int ValidityMonths, decimal? Fee, PublicSurveillance? Surveillance = null, string? AssessmentFlow = null, string? SurveillanceMode = null,
+        string? OpenTo = null);
 
     /// <summary>
     /// When surveillance falls due, for the level's dashboard card; null without surveillance. Every level gives its whole
@@ -681,11 +689,12 @@ public sealed class PublicLevelsController(ISqlExecutor db, IWebHostEnvironment 
     public async Task<IReadOnlyList<PublicLevel>> Enabled(CancellationToken ct)
     {
         var flows = await LevelFlows.StoredAsync(db, log, ct, OtherDatabase);
+        var openTo = await LevelOpenTo.StoredAsync(db, log, ct, OtherDatabase);
         return (await CertificationLevels.AllAsync(db, log, ct, OtherDatabase)).Where(l => l.IsEnabled)
             // Fee: none since 2026-11-08 (the dashboard shows the unit's own fee from Master → Payments, api/msme/dashboard/level-fees).
             .Select(l => new PublicLevel(l.Code, l.Name, l.Description, l.Comment, CertificationLevelsController.LogoUrl(l), l.AssessmentMode, l.ValidityMonths, null,
                 SurveillanceOf(l), LevelFlows.FlowOf(flows.GetValueOrDefault(l.Code)?.AssessmentFlow, l.AssessmentMode),
-                LevelFlows.SurveillanceModeOf(flows.GetValueOrDefault(l.Code)?.SurveillanceMode)))
+                LevelFlows.SurveillanceModeOf(flows.GetValueOrDefault(l.Code)?.SurveillanceMode), openTo.GetValueOrDefault(l.Code)))
             .ToList();
     }
 

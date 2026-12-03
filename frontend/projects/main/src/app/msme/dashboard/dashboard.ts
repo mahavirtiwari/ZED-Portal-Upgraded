@@ -29,6 +29,8 @@ interface DashboardData {
    * visit (16), by the case's own record and flow. Missing (older server): Bronze and the Admin's desktop levels are desktop.
    */
   desktopPath?: Record<string, boolean>;
+  /** 2026-12-03: the unit's category, Manufacturing or Services (its sector's type); null = not known. */
+  unitCategory?: string | null;
 }
 
 /**
@@ -49,6 +51,8 @@ interface PublicLevel {
   fee: number | null;
   /** When surveillance falls due; null without surveillance. */
   surveillance?: { firstDueMonths: number; count: number | null; intervalMonths: number | null } | null;
+  /** 2026-12-03: the level is open to Manufacturing or Services units only (Administration → Certification Levels); null = both. */
+  openTo?: string | null;
 }
 type InfoTopic = Level | 'My' | 'MyIncentives';
 /** The stakeholders' incentive lists (/incentives?it=…). */
@@ -186,9 +190,19 @@ export class DashboardPage {
   protected readonly levelFees = signal<Record<string, number | null>>({});
   /** Every enabled level, those the Admin added too (2026-11-08); a code with a level code's shape only. */
   protected readonly levels = computed<Level[]>(() => {
-    const enabled = this.publicLevels().map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? ''));
+    const enabled = this.publicLevels().filter((l) => this.openToUnit(l)).map((l) => l.code).filter((c) => /^[A-Za-z][A-Za-z0-9]{1,19}$/.test(c ?? ''));
     return enabled.length ? enabled : ['Bronze', 'Silver', 'Gold'];
   });
+
+  /**
+   * 2026-12-03: the level is for this unit: open to both categories, open to the unit's (Manufacturing / Services), the unit's
+   * category not known, or the unit already paid for or started it (it keeps its case).
+   */
+  private openToUnit(l: PublicLevel): boolean {
+    const only = l.openTo?.trim().toLowerCase();
+    const category = this.data()?.unitCategory?.trim().toLowerCase();
+    return !only || !category || only === category || this.paid(l.code) || this.status(l.code) > 0;
+  }
   /** "Bronze, Silver, Gold or ZED-X" for the panel's line. */
   protected readonly levelsText = computed(() => {
     const names = this.levels().map((l) => this.levelName(l));

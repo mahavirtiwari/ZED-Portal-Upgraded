@@ -50,6 +50,15 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>2026-12-03: the levels' Open to (migration 0124) and a save inside a rolled-back transaction (the check constraint).</summary>
+    [Fact]
+    public async Task The_level_open_to_rows_map_and_save()
+    {
+        if (Db() is not { } db) return;
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.CertLevels.LevelOpenTo.Row>(Zed.Portal.Features.CertLevels.LevelOpenTo.ReadSql));
+        await db.ExecuteSqlAsync("BEGIN TRAN; " + Zed.Portal.Features.CertLevels.LevelOpenTo.SaveSql + " ROLLBACK;", new { Code = "ZEDX", OpenTo = "Services" });
+    }
+
     /// <summary>2026-12-02: the Allot list's site-stage rows (rejected, or waiting at the agency for the site assessor; ZEDM000005).</summary>
     [Fact]
     public async Task The_allot_list_site_rows_map()

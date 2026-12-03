@@ -238,6 +238,36 @@ describe('CertificationLevelsPage', () => {
     await settle();
   });
 
+  it('opens a level to Manufacturing or Services units only, and shows it on the card (2026-12-03)', async () => {
+    const r = response(false);
+    (r.levels[1] as Record<string, unknown>)['openTo'] = 'Services';
+    fixture.destroy();
+    fixture = TestBed.createComponent(CertificationLevelsPage);
+    el = fixture.nativeElement;
+    await settle();
+    http.expectOne(api).flush(r);
+    await settle();
+    expect(box('Bronze').querySelector('[data-open-to]')!.textContent!.trim()).toBe('Manufacturing and Services');
+    expect(box('ZED-X').querySelector('[data-open-to]')!.textContent!.trim()).toBe('Services units only');
+
+    button(box('ZED-X'), 'Edit').click();
+    await settle();
+    const select = el.querySelector('#lv-open-to') as HTMLSelectElement;
+    expect(select.value).toBe('Services');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle();
+    const save = http.expectOne(`${api}/ZEDX`);
+    // "Both" clears the stored value.
+    expect(save.request.body).toEqual(expect.objectContaining({ openTo: 'Both' }));
+    save.flush({ message: 'ZED-X saved.' });
+    await settle();
+    http.expectOne(api).flush(r);
+    await settle();
+  });
+
   it('sets the surveillance schedule of Bronze as of ZED-X: applied by the portal, never suspended', async () => {
     button(box('Bronze'), 'Edit').click();
     await settle();
