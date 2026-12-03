@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10812,
+  "count": 10815,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -24441,6 +24441,42 @@
       "key": "public.register.app.playQrAlt",
       "standard": "QR code: ZED MSME on Google Play",
       "kind": "tooltip",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.app.step1",
+      "standard": "Scan the code",
+      "kind": "note",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.app.step2",
+      "standard": "Install the app",
+      "kind": "note",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.app.step3",
+      "standard": "Sign in with your ZED ID",
+      "kind": "note",
       "portal": "public",
       "page": "register",
       "pageName": "Register",

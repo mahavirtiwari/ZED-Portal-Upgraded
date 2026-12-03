@@ -285,7 +285,7 @@
     }
 
     @case ('success') {
-      <div class="reg-grid">
+      <div class="reg-grid reg-grid-stretch">
         <section class="reg-card reg-done" aria-labelledby="reg-done-h">
           <div class="reg-tick" aria-hidden="true"><span>✓</span></div>
           <h2 id="reg-done-h">{{ 'Registration successful' | t: 'public.register.done.title' }}</h2>
@@ -305,25 +305,37 @@
           <zed-text key="msme.registration.success" box="reg-done-next" />
         </section>
 
-        <!-- The ZED MSME app: scan a code with the phone's camera, or tap a badge. -->
-        <aside class="reg-card" aria-labelledby="reg-app-h">
-          <div class="reg-ch"><span class="reg-ico" aria-hidden="true">▯</span><h3 id="reg-app-h">{{ 'Get the ZED MSME mobile app' | t: 'public.register.app.title' }}</h3></div>
-          <div class="reg-rail reg-app">
-            <zed-text key="msme.registration.appDownload" box="reg-app-note"><p class="reg-app-note">Scan with your phone's camera to install the app, then sign in with your ZED ID.</p></zed-text>
+        <!-- The ZED MSME app (owner 2026-12-03: "enhance the UI"): a teal head with a phone icon and the Admin note, three
+             steps (scan, install, sign in with the new ZED ID), then each store's framed QR code and badge. -->
+        <aside class="reg-card reg-app-card" aria-labelledby="reg-app-h">
+          <div class="reg-app-head">
+            <span class="reg-app-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M10.5 18.5h3" /></svg></span>
+            <div>
+              <h3 id="reg-app-h">{{ 'Get the ZED MSME mobile app' | t: 'public.register.app.title' }}</h3>
+              <zed-text key="msme.registration.appDownload" box="reg-app-note"><p class="reg-app-note">Scan with your phone's camera to install the app, then sign in with your ZED ID.</p></zed-text>
+            </div>
+          </div>
+          <div class="reg-app">
+            <ol class="reg-app-steps">
+              <li><span aria-hidden="true">1</span>{{ 'Scan the code' | t: 'public.register.app.step1' }}</li>
+              <li><span aria-hidden="true">2</span>{{ 'Install the app' | t: 'public.register.app.step2' }}</li>
+              <li><span aria-hidden="true">3</span>{{ 'Sign in with your ZED ID' | t: 'public.register.app.step3' }}
+                @if (result()?.zedId) { <b class="reg-app-id">{{ result()?.zedId }}</b> }</li>
+            </ol>
             <div class="reg-app-codes">
               <!-- Admin → Links: each store can be switched off. -->
               @if (links.url('playStore'); as u) {
                 <a class="reg-app-code" [href]="u" target="_blank" rel="noopener">
+                  <span class="reg-app-os">{{ 'Android' | t: 'public.register.app.android' }}</span>
                   <img class="reg-qr" src="/api/public/links/playStore/qr" width="132" height="132" [alt]="'QR code: ZED MSME on Google Play' | t: 'public.register.app.playQrAlt'" />
                   <img src="/Images/google-play.png" width="130" [alt]="'Get it on Google Play' | t: 'public.register.app.playAlt'" />
-                  <span>{{ 'Android' | t: 'public.register.app.android' }}</span>
                 </a>
               }
               @if (links.url('appStore'); as u) {
                 <a class="reg-app-code" [href]="u" target="_blank" rel="noopener">
+                  <span class="reg-app-os">{{ 'iPhone' | t: 'public.register.app.iphone' }}</span>
                   <img class="reg-qr" src="/api/public/links/appStore/qr" width="132" height="132" [alt]="'QR code: ZED MSME on the App Store' | t: 'public.register.app.storeQrAlt'" />
                   <img src="/Images/app-store.png" width="130" [alt]="'Download on the App Store' | t: 'public.register.app.storeAlt'" />
-                  <span>{{ 'iPhone' | t: 'public.register.app.iphone' }}</span>
                 </a>
               }
             </div>

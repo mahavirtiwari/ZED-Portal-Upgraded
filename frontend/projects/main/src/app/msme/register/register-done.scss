@@ -61,15 +61,35 @@
   ul:last-child { margin-bottom: 0; }
 }
 
-// The app rail: the note, then each store's QR code and badge (Admin → Links can switch each off).
-:host ::ng-deep .reg-app-note { margin: 0; font-size: 13px; color: #3d5559; }
-.reg-app-codes { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 14px; }
-.reg-app-code {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 1px solid #dde7e8; border-radius: 10px;
-  text-decoration: none; color: #4a5556; font-size: 12.5px; font-weight: 600;
-  &:hover { border-color: #45a5ad; }
+// The app card (owner 2026-12-03: "enhance the UI"): as tall as the success card, a teal head with the phone icon and
+// the Admin note, three steps, then each store's framed QR code under an Android / iPhone tag and its badge.
+.reg-grid-stretch { align-items: stretch; }
+.reg-app-card { display: flex; flex-direction: column; }
+.reg-app-head {
+  display: flex; align-items: center; gap: 14px; padding: 20px 24px; border-bottom: 1px solid #dde7e8; border-radius: 14px 14px 0 0;
+  background: linear-gradient(180deg, #e6f2f3 0%, #f6fbfb 100%);
+  h3 { margin: 0; font-size: 16px; font-weight: 700; color: #17373b; }
 }
-.reg-qr { background: #fff; }
+.reg-app-ico {
+  flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--zt-dark, #24666b); display: grid; place-items: center;
+  svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+}
+:host ::ng-deep .reg-app-note { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: #5f6f70; }
+.reg-app { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 22px 24px 26px; }
+.reg-app-steps {
+  display: flex; gap: 8px; margin: 0; padding: 0; list-style: none;
+  li { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 12.5px; font-weight: 600; color: #3d5559; }
+  li > span { width: 28px; height: 28px; border-radius: 50%; background: #e6f2f3; color: var(--zt-dark, #24666b); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+}
+.reg-app-id { padding: 1px 8px; border-radius: 6px; background: #e6f2f3; color: var(--zt-dark, #24666b); font-weight: 800; letter-spacing: .5px; }
+.reg-app-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.reg-app-code {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 12px; border: 1px solid #dde7e8; border-radius: 12px;
+  background: #fbfdfd; text-decoration: none; transition: border-color .15s, box-shadow .15s;
+  &:hover, &:focus-visible { border-color: #45a5ad; box-shadow: 0 4px 12px rgba(23, 55, 59, .1); }
+}
+.reg-app-os { padding: 3px 14px; border-radius: 20px; background: var(--zt-dark, #24666b); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; }
+.reg-qr { padding: 6px; background: #fff; border: 1px solid #dde7e8; border-radius: 10px; box-sizing: content-box; }
 
 @media (max-width: 767.98px) {
   .reg-pledge { padding: 20px 16px; }
