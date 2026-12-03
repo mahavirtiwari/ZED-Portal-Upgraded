@@ -274,3 +274,6 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
   .zed-navbar.zed-navbar .dropdown-menu { position: static; max-width: 100%; max-height: 60vh; }
   .zed-navbar.zed-navbar .dropdown-item { white-space: normal; }
 }
+// 2026-12-03 (assessor UI check): the user menu's Logout is a button, so the menu links' rule (a only) missed it: 16px, regular,
+// 16px padding. Same size, weight and padding as My profile / Change Password, red as the old portal's logout.
+.zed-navbar .dropdown-menu > li > button.dropdown-item { padding: 10px 20px; font-size: 14px; font-weight: 600; color: #c62828; }
