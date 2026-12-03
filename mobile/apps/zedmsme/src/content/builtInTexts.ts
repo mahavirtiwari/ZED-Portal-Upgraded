@@ -33,6 +33,24 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.registration.emailNote": "NOTE: Your ZED ID &amp; Password along with your ZED Pledge Certificate will be sent on this Email ID.",
   // Registration: e-mail OTP sent (Main)
   "app.msme.registration.otpSent": "OTP is successfully sent to {{Email}}, if not received, please check your junk/spam.",
+  // Registration: contact person: heading (Main)
+  "app.msme.registration.contact.title": "Contact person details",
+  // Registration: contact person: name label (Main)
+  "app.msme.registration.contact.nameLabel": "CONTACT PERSON NAME",
+  // Registration: contact person: designation label (Main)
+  "app.msme.registration.contact.designationLabel": "DESIGNATION",
+  // Registration: contact person: mobile label (Main)
+  "app.msme.registration.contact.mobileLabel": "MOBILE NUMBER",
+  // Registration: contact person: e-mail label (Main)
+  "app.msme.registration.contact.emailLabel": "EMAIL ID",
+  // Registration: contact person: confirm e-mail label (Main)
+  "app.msme.registration.contact.confirmEmailLabel": "CONFIRM EMAIL ID",
+  // Registration: contact person: name missing (Main)
+  "app.msme.registration.contact.nameRequired": "Please enter the contact person name.",
+  // Registration: contact person: designation missing (Main)
+  "app.msme.registration.contact.designationRequired": "Please enter the designation of the contact person.",
+  // Registration: contact person: summary heading (Main)
+  "app.msme.registration.contact.summaryTitle": "Contact Person",
   // Registration: success (Main)
   "app.msme.registration.success": "<p>Congratulations! You can now avail:</p><ul><li>Joining reward of Rs. 10,000/- for ZED Certification</li></ul><p>What next?</p><ul><li>Check your email for Pledge Certificate and ZED ID/Password.</li><li>If you did not receive any email, please check in Spam/Junk folder.</li><li>Use the received ZED ID and Password to login again.</li></ul>",
   // Dashboard: ZED certification steps (Main)

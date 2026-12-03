@@ -13,6 +13,13 @@ export interface LookupResponse {
   activities: UdyamRow[];
 }
 
+/** 2026-12-03: the contact person of the registration pop-up (its e-mail is the OTP-verified pledge e-mail). */
+export interface ContactPerson {
+  contactPersonName: string;
+  contactPersonDesignation: string;
+  contactPersonMobile: string;
+}
+
 export interface SubmitResponse {
   zedId: string;
   unitName: string;
@@ -33,8 +40,8 @@ export class RegistrationApi {
     return this.http.post<MessageResponse>(`${this.base}/${id}/plant`, { plantIndex, activityIndex });
   }
 
-  sendOtp(id: string, email: string, confirmEmail: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/${id}/email-otp`, { email, confirmEmail });
+  sendOtp(id: string, email: string, confirmEmail: string, contact?: ContactPerson): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/${id}/email-otp`, { email, confirmEmail, ...contact });
   }
 
   verifyOtp(id: string, otp: string): Observable<MessageResponse> {

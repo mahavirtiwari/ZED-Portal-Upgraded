@@ -39,6 +39,26 @@ describe('staff MSME profile', () => {
     expect(el.querySelector('[data-field="EmailId"]')?.textContent?.trim()).toBe('-');
   });
 
+  // 2026-12-03 (the product owner): the contact person given at registration, read only and in full; a dash when not given.
+  it('shows the contact person given at registration', async () => {
+    const { fixture, http } = create('ZEDMSME000001');
+    http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({
+      unit: { ZedId: 'ZEDMSME000001', PUnitName: 'Unit One', ContactPersonName: 'R Sharma', ContactPersonDesignation: 'Director',
+        ContactPersonMobile: '9876543210', ContactPersonEmail: null },
+      enterprise: {},
+      certifications: [],
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const card = el.querySelector('[data-field="ContactPersonName"]')!.closest('section')!;
+    expect(card.querySelector('h4')!.textContent).toContain('Contact person');
+    expect(card.querySelector('[data-field="ContactPersonName"]')!.textContent!.trim()).toBe('R Sharma');
+    expect(card.querySelector('[data-field="ContactPersonDesignation"]')!.textContent!.trim()).toBe('Director');
+    expect(card.querySelector('[data-field="ContactPersonMobile"]')!.textContent!.trim()).toBe('9876543210');
+    expect(card.querySelector('[data-field="ContactPersonEmail"]')!.textContent!.trim()).toBe('-');
+  });
+
   it('opens with the identity header and its links (design 15)', async () => {
     const { fixture, http } = create('ZEDMSME000001');
     http.expectOne('/api/staff/msme-profile/ZEDMSME000001').flush({

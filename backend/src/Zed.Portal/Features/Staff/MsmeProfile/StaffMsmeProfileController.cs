@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Msme;
 using Zed.Portal.Features.Staff.Assessment;
 using Zed.Portal.Features.Staff.Masters;
 using Zed.Portal.Features.Staff.Users;
@@ -90,7 +91,13 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         var enterprise = StaffUserRules.Pick(basic ?? new Dictionary<string, object?>(), BasicFields);
         // 2026-11-18 (the user): the PAN in full, as the e-mail and the mobile (signed-in staff; never masked).
         enterprise["PanNo"] = basic?.Text("PanNo") is { Length: > 0 } pan ? pan.Trim().ToUpperInvariant() : null;
-        return new ProfileResponse(StaffUserRules.Pick(unit, UnitFields), enterprise,
+        var unitFields = StaffUserRules.Pick(unit, UnitFields);
+        // 2026-12-03: the contact person given at registration, in full (dbo.Msme, migration 0131). Read on its own: the legacy
+        // procedure names its columns. Main only: the consultancy and surveillance databases' Msme tables do not have them.
+        if (host.System == PortalSystem.Main)
+            foreach (var (k, v) in RegistrationContactPerson.ToFields(await RegistrationContactPerson.ReadAsync(db, id, log, ct)))
+                unitFields[k] = v;
+        return new ProfileResponse(unitFields, enterprise,
             allotments.Where(a => Current(a, id)).Select(a => a.Certification ?? "").Where(c => c.Length > 0).Distinct().ToList());
     }
 

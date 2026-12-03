@@ -191,6 +191,10 @@ export type RegistrationRequest = {
   BasicDetails: UdyamRecord;
   PlantDetails: UdyamRecord;
   ActivityDetails: UdyamRecord;
+  /** 2026-12-03: the contact person of the e-mail screen (its e-mail is PledgeEmailId); older builds sent none. */
+  ContactPersonName?: string;
+  ContactPersonDesignation?: string;
+  ContactPersonMobile?: string;
 };
 
 /** GetMyDocuments (DocumentsResponse). */

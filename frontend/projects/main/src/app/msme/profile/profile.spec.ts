@@ -185,6 +185,21 @@ describe('ProfilePage', () => {
     expect(button('Hide')).toBeFalsy();
   });
 
+  // 2026-12-03 (the product owner): the contact person given at registration, read only; none for units registered before.
+  it('shows the contact person given at registration', async () => {
+    await loaded({ ...profile, msme: { ...profile.msme, ContactPersonName: 'R Sharma', ContactPersonDesignation: 'Director',
+      ContactPersonMobile: '9876543210', ContactPersonEmail: 'contact@acme.test' } });
+    expect(el.querySelector('[data-testid="contact-person"] dd')!.textContent!.trim()).toBe('R Sharma');
+    expect(el.querySelector('[data-testid="contact-designation"]')!.textContent!.trim()).toBe('Director');
+    expect(el.querySelector('[data-testid="contact-mobile"]')!.textContent!.trim()).toBe('9876543210');
+    expect(el.querySelector('[data-testid="contact-email"]')!.textContent!.trim()).toBe('contact@acme.test');
+  });
+
+  it('shows no contact person rows for a unit registered without one', async () => {
+    await loaded();
+    expect(el.querySelector('[data-testid="contact-person"]')).toBeNull();
+  });
+
   it('shows the activity as the 2 > 4 > 5-digit hierarchy', async () => {
     await loaded();
     const items = [...el.querySelectorAll('.tree li')].map((li) => li.textContent!.replace(/\s+/g, ' ').trim());

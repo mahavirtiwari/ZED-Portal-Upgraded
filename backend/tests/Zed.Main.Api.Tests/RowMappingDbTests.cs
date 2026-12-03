@@ -60,6 +60,37 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-03: the registration contact person (migration 0131): the profile's read of the four columns, and the save
+    /// after registration with the longest values inside a rolled-back transaction (column sizes and types).
+    /// </summary>
+    [Fact]
+    public async Task The_registration_contact_person_rows_map_and_save()
+    {
+        if (Db() is not { } db) return;
+        var ids = await SomeZedIdsAsync(db);
+        foreach (var id in ids)
+            await db.QuerySqlAsync<RegistrationContactPerson.Row>(RegistrationContactPerson.ReadSql,
+                new { ZedId = new Dapper.DbString { Value = id, IsAnsi = true, Length = 50 } });
+        var name = new string('अ', RegistrationContactPerson.NameMax);
+        var email = new string('a', 100) + "@example.com";
+        var saved = await db.QuerySqlAsync<RegistrationContactPerson.Row>("SET NOCOUNT ON; BEGIN TRAN; " + RegistrationContactPerson.SaveSql + " "
+            + RegistrationContactPerson.ReadSql + " ROLLBACK;", new
+        {
+            Name = new Dapper.DbString { Value = name, IsAnsi = false, Length = RegistrationContactPerson.NameMax },
+            Designation = new Dapper.DbString { Value = name, IsAnsi = false, Length = RegistrationContactPerson.DesignationMax },
+            Mobile = new Dapper.DbString { Value = "9876543210", IsAnsi = true, Length = 10 },
+            Email = new Dapper.DbString { Value = email, IsAnsi = true, Length = 200 },
+            ZedId = new Dapper.DbString { Value = ids[0], IsAnsi = true, Length = 50 },
+        });
+        var row = Assert.Single(saved);
+        Assert.Equal(name, row.ContactPersonName);
+        Assert.Equal("9876543210", row.ContactPersonMobile);
+        Assert.Equal(email, row.ContactPersonEmail);
+        Assert.Empty(await db.QuerySqlAsync<RegistrationContactPerson.Row>(RegistrationContactPerson.ReadSql.TrimEnd(';') + " AND ContactPersonName = @Name;",
+            new { ZedId = new Dapper.DbString { Value = ids[0], IsAnsi = true, Length = 50 }, Name = new Dapper.DbString { Value = name, IsAnsi = false, Length = 150 } }));
+    }
+
     /// <summary>2026-12-03: the levels' Open to (migration 0124) and a save inside a rolled-back transaction (the check constraint).</summary>
     [Fact]
     public async Task The_level_open_to_rows_map_and_save()

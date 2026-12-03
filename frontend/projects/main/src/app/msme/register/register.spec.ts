@@ -144,6 +144,96 @@ describe('RegisterPage', () => {
     expect(el.textContent).toContain('Udyam Registration validation');
   });
 
+  // 2026-12-03 (the product owner): the e-mail pop-up is "Contact person details"; all fields required, nothing from Udyam.
+  async function toContactPopup() {
+    await goToUdyamStep();
+    type('#regNo', 'UDYAM-UP-29-0003915');
+    type('#mobileNo', '9999999999');
+    button('Check and proceed').click();
+    await settle();
+    http.expectOne('/api/msme/registration/lookup').flush({
+      registrationId: 'r1',
+      basicDetails: { EnterpriseName: 'Acme Castings', UdyogAadharNo: 'UDYAM-UP-29-0003915', OwnerName: 'A Kumar', MobileNo: '9999999999' },
+      plants: [{ UnitName: 'Unit 1', PAddress: 'Plot 4' }],
+      activities: [{ Activity: 'Manufacturing', Two_DigitActivity: '24' }],
+    });
+    await settle();
+    (el.querySelector('input[name="plant"]') as HTMLInputElement).dispatchEvent(new Event('change'));
+    await settle();
+    (el.querySelector('input[name="activity"]') as HTMLInputElement).dispatchEvent(new Event('change'));
+    await settle();
+    button('Confirm and proceed').click();
+    await settle();
+    http.expectOne('/api/msme/registration/r1/plant').flush({ message: 'OK' });
+    await settle();
+  }
+
+  it('asks for the contact person in one section, empty, and checks it before sending the OTP', async () => {
+    await toContactPopup();
+    const dialog = el.querySelector('[aria-labelledby="emailTitle"]')!;
+    expect(dialog.querySelector('#emailTitle')!.textContent).toContain('Contact person details');
+    const ids = [...dialog.querySelectorAll('.reg-contact-form input')].map((i) => i.id);
+    expect(ids).toEqual(['contactName', 'contactDesignation', 'contactMobile', 'email', 'confirmEmail']);
+    // The name has its own row; the others go two by two.
+    expect(dialog.querySelector('.reg-cf-full #contactName')).not.toBeNull();
+    // Fresh entry: neither the owner's name nor the Udyam mobile is filled in.
+    expect((dialog.querySelector('#contactName') as HTMLInputElement).value).toBe('');
+    expect((dialog.querySelector('#contactMobile') as HTMLInputElement).value).toBe('');
+    expect(dialog.querySelector('[data-key="msme.registration.emailModalNote"]')).not.toBeNull();
+
+    type('#email', 'pledge@acme.test');
+    type('#confirmEmail', 'pledge@acme.test');
+    button('Proceed').click();
+    await settle();
+    http.expectNone('/api/msme/registration/r1/email-otp');
+    expect(el.querySelector('.swal-text')!.textContent).toContain('contact person name');
+
+    type('#contactName', 'R Sharma');
+    type('#contactDesignation', 'Director');
+    type('#contactMobile', '98765');
+    button('OK')?.click();
+    await settle();
+    button('Proceed').click();
+    await settle();
+    http.expectNone('/api/msme/registration/r1/email-otp');
+    expect(el.querySelector('.swal-text')!.textContent).toContain('10 digit mobile number of the contact person');
+  });
+
+  it('sends the contact person with the OTP and shows the Contact person card on the summary', async () => {
+    await toContactPopup();
+    type('#contactName', '  R   Sharma ');
+    type('#contactDesignation', 'Director');
+    type('#contactMobile', '9876543210');
+    type('#email', 'pledge@acme.test');
+    type('#confirmEmail', 'pledge@acme.test');
+    button('Proceed').click();
+    await settle();
+    const send = http.expectOne('/api/msme/registration/r1/email-otp');
+    expect(send.request.body).toEqual({
+      email: 'pledge@acme.test', confirmEmail: 'pledge@acme.test',
+      contactPersonName: 'R Sharma', contactPersonDesignation: 'Director', contactPersonMobile: '9876543210',
+    });
+    send.flush({ message: 'OTP sent' });
+    await settle();
+
+    type('input[name="otp"]', '123456');
+    button('Submit').click();
+    await settle();
+    http.expectOne('/api/msme/registration/r1/email-otp/verify').flush({ message: 'Email verified.' });
+    await settle();
+
+    const card = el.querySelector('[aria-labelledby="reg-sum-mail"]')!;
+    expect(card.querySelector('#reg-sum-mail')!.textContent).toContain('Contact person');
+    expect(card.querySelector('[data-contact="name"]')!.textContent).toContain('R Sharma');
+    expect(card.querySelector('[data-contact="name"]')!.textContent).toContain('Director');
+    expect(card.querySelector('[data-contact="mobile"]')!.textContent).toContain('9876543210');
+    expect(card.querySelector('[data-contact="email"]')!.textContent).toContain('pledge@acme.test');
+    expect(card.querySelector('[data-contact="email"] .reg-verified')!.textContent).toContain('Verified by OTP');
+    // The Udyam mobile row is gone: the contact mobile replaces it.
+    expect(card.textContent).not.toContain('As in Udyam');
+    expect(card.textContent).not.toContain('9999999999');
+  });
+
   afterEach(() => {
     answerCaptchaConfig();
     http.verify();

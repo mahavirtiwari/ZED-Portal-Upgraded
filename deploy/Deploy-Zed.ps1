@@ -16,7 +16,7 @@
                     (Invoke-ZedDatabaseScripts -Apply -SkipFixes), installs the portals (and, with -IncludeMobile, the
                     mobile app hosts) whose files or settings changed (the others are left running), runs the smoke test
                     on all of them, and puts the files back by itself when the install or the test fails.
-    5. Verify       reads the databases: every migration of this release is there (0073-0130 by their objects and
+    5. Verify       reads the databases: every migration of this release is there (0073-0131 by their objects and
                     procedure texts), and the three portals answer over HTTPS.
   2026-11-19: migration 0102 (surveillance rounds go by round robin to another agency, never the certifying one; one
   agency login serves Bronze, Silver and Gold surveillance; blocked agencies are not offered on Allot Surveillance); 0103 (agency rejection reasons and automatic re-allotment); 0104 (My Documents with two records of a level).
@@ -231,6 +231,7 @@ try {
         @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0129 MIS targets and monthly snapshots'; Test = "OBJECT_ID(N'dbo.MisGoals', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.MisIndicators', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.MisTargets', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.MisSnapshotValues', N'U') IS NOT NULL" }
         @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0130 ratings'; Test = "OBJECT_ID(N'dbo.RatingWeights', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.RatingMeasures', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.RatingScores', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.RatingSupervisorScores', N'U') IS NOT NULL AND " + (Has-Col 'dbo.FeedbackTickets' 'AboutUserId') + ' AND ' + (Has-Text 'dbo.SP_V4_AUTO_ALLOT_AGENCY' 'V4_0130') }
         @{ Dbs = @('ZED_SURVEILLANCE'); Name = '0130 ratings in the surveillance round robin'; Test = (Has-Text 'dbo.SP_V4_SURVEILLANCE_NEXT_AGENCY' 'SP_V4_SURVEILLANCE_NEXT_AGENCY_RATED') + ' AND ' + (Has-Text 'dbo.SP_MSME_PAYMENT_GATEWAY_DETAILS' 'V4_0130') }
+        @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0131 registration contact person'; Test = (Has-Col 'dbo.Msme' 'ContactPersonName') + ' AND ' + (Has-Col 'dbo.Msme' 'ContactPersonDesignation') + ' AND ' + (Has-Col 'dbo.Msme' 'ContactPersonMobile') + ' AND ' + (Has-Col 'dbo.Msme' 'ContactPersonEmail') }
     )
     foreach ($r in $release) {
         foreach ($d in $r.Dbs) { $checks += @{ Db = $d; Name = $r.Name; Sql = "SELECT CASE WHEN $($r.Test) THEN 1 ELSE 0 END" } }

@@ -246,6 +246,13 @@ public sealed class MsmeAppRegistrationController(
     public sealed class AppRegistrationRequest
     {
         public string? PledgeEmailId { get; set; }
+        /// <summary>
+        /// 2026-12-03 (the product owner): the contact person of the app's e-mail screen (the e-mail is <see cref="PledgeEmailId"/>).
+        /// Builds from before it send none and still register; a build that sends any must send all three, valid.
+        /// </summary>
+        public string? ContactPersonName { get; set; }
+        public string? ContactPersonDesignation { get; set; }
+        public string? ContactPersonMobile { get; set; }
         public string? RegistrationType { get; set; }
         public string? RegistrationFrom { get; set; }
         public JsonObject? BasicDetails { get; set; }
@@ -267,6 +274,18 @@ public sealed class MsmeAppRegistrationController(
         if (!MsmeRegistrationController.UdyamPattern().IsMatch(regNo) || !MsmeRegistrationController.MobilePattern().IsMatch(mobile) || plantId is null)
             return Fail(InvalidData);
         if (Email(req.PledgeEmailId) is not { } address) return Fail("Invalid email.");
+        // 2026-12-03: the contact person; none at all from an app build before it (the unit registers without one).
+        RegistrationContactPerson? contact = null;
+        if (!string.IsNullOrWhiteSpace(req.ContactPersonName) || !string.IsNullOrWhiteSpace(req.ContactPersonDesignation)
+            || !string.IsNullOrWhiteSpace(req.ContactPersonMobile))
+        {
+            (contact, var contactError) = RegistrationContactPerson.Check(req.ContactPersonName, req.ContactPersonDesignation, req.ContactPersonMobile);
+            if (contact is null)
+            {
+                Audit($"registration refused (contact person: {contactError})", regNo);
+                return Fail(contactError!);
+            }
+        }
 
         if (await store.GetAsync(address, ct) is not { VerifiedUtc: { } verified } || DateTimeOffset.UtcNow - verified > VerifiedFor)
         {
@@ -294,6 +313,7 @@ public sealed class MsmeAppRegistrationController(
         {
             RegistrationNo = regNo, MobileNo = mobile, Lookup = lookup,
             PlantIndex = plantIndex, ActivityIndex = activityIndex, Email = address, EmailVerified = true,
+            ContactPersonName = contact?.Name, ContactPersonDesignation = contact?.Designation, ContactPersonMobile = contact?.Mobile,
         };
         if (await registration.CheckEligibilityAsync(session, address, ClientIp, ct) is { } refused)
         {
@@ -306,7 +326,8 @@ public sealed class MsmeAppRegistrationController(
             return Fail(MsmeRegistrationService.RegistrationFailed);
 
         await store.RemoveAsync(address, ct); // the verification is single use
-        audit.LogInformation("MSME app registration: {ZedId} registered for {RegNo} plant {Plant} from {Ip}", done.ZedId, regNo, plantId, ClientIp);
+        audit.LogInformation("MSME app registration: {ZedId} registered for {RegNo} plant {Plant} from {Ip} ({Contact})", done.ZedId, regNo, plantId, ClientIp,
+            contact is null ? "no contact person: older app build" : "with contact person");
         return Success();
     }
 

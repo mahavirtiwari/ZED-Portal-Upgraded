@@ -60,6 +60,8 @@ export interface InfoSection {
   rows: InfoRow[];
   /** The full-width card under the two-column grid. */
   full?: boolean;
+  /** Only on the main portal (its database has the fields). */
+  mainOnly?: boolean;
 }
 
 /**
@@ -109,6 +111,19 @@ export const PROFILE_SECTIONS: InfoSection[] = [
       { get label() { return t('staff.msmeProfile.field.fiveDigitActivity', 'NIC 5 digit'); }, source: 'unit', field: 'FiveDigitActivity', edit: 'fiveDigitActivity' },
     ],
   },
+  // 2026-12-03 (the product owner): the contact person the unit gave at registration (dbo.Msme, migration 0131), in full.
+  {
+    get title() { return t('staff.msmeProfile.section.contactTitle', 'Contact person (given at registration)'); },
+    icon: 'person',
+    full: true,
+    mainOnly: true,
+    rows: [
+      { get label() { return t('staff.msmeProfile.field.contactPersonName', 'Contact person name'); }, source: 'unit', field: 'ContactPersonName' },
+      { get label() { return t('staff.msmeProfile.field.contactPersonDesignation', 'Designation'); }, source: 'unit', field: 'ContactPersonDesignation' },
+      { get label() { return t('staff.msmeProfile.field.contactPersonMobile', 'Mobile number'); }, source: 'unit', field: 'ContactPersonMobile' },
+      { get label() { return t('staff.msmeProfile.field.contactPersonEmail', 'E-mail ID'); }, source: 'unit', field: 'ContactPersonEmail' },
+    ],
+  },
   {
     get title() { return t('staff.msmeProfile.section.otherTitle', 'Other registration details'); },
     icon: 'list',
@@ -156,7 +171,8 @@ export class StaffMsmeProfilePage {
   }
   protected readonly zedId = inject(ActivatedRoute).snapshot.paramMap.get('zedId') ?? '';
   protected readonly sections = PROFILE_SECTIONS.filter((x) => !x.full);
-  protected readonly more = PROFILE_SECTIONS.find((x) => x.full)!;
+  /** The full-width cards under the grid (the contact person on the main portal only, then the other registration details). */
+  protected readonly fullSections = PROFILE_SECTIONS.filter((x) => x.full && (!x.mainOnly || PORTAL_SYSTEM === 'main'));
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.msmeProfile.crumb', 'MSME Profile') }));
   /** ZED ID history: the logins with that screen (Master Admin and the dashboard logins). */
   /** 2026-11-22 (Consultancy Operation Admin audit: the button opened a "no access" page): a sub-user only when it was given it. */

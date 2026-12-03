@@ -104,6 +104,25 @@
             }
           </dd>
         </div>
+        <!-- 2026-12-03 (the product owner): the contact person given at registration, read only (units registered before it have none). -->
+        @if (text(msme(), 'ContactPersonName'); as name) {
+          <div data-testid="contact-person">
+            <dt>{{ 'Contact person' | t: 'msme.profile.contact.personLabel' }}</dt>
+            <dd>{{ name }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Designation' | t: 'msme.profile.contact.designationLabel' }}</dt>
+            <dd data-testid="contact-designation">{{ text(msme(), 'ContactPersonDesignation') || ('Not given' | t: 'msme.profile.contact.notGiven') }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Contact person mobile' | t: 'msme.profile.contact.personMobileLabel' }}</dt>
+            <dd data-testid="contact-mobile">{{ text(msme(), 'ContactPersonMobile') || ('Not given' | t: 'msme.profile.contact.notGiven') }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'Contact person e-mail' | t: 'msme.profile.contact.personEmailLabel' }}</dt>
+            <dd data-testid="contact-email"><span class="one-line">{{ text(msme(), 'ContactPersonEmail') || ('Not given' | t: 'msme.profile.contact.notGiven') }}</span></dd>
+          </div>
+        }
       </dl>
 
       @if (emailStep() !== 'idle') {

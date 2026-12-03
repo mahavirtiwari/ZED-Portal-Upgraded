@@ -32,6 +32,9 @@ public sealed class MsmeProfileService(
         "ZedId", "IncorporationDate", "WhetherProdCommenced",
         "PUnitName", "PAddress", "PDistrictName", "PStateName", "PPin",
         "Activity", "TwoDigitActivity", "FourDigitActivity", "FiveDigitActivity",
+        // 2026-12-03: the contact person given at registration (migration 0131; SP_MSME_GET_DETAILS reads Msme with SELECT *,
+        // so they come with it once the columns exist, null before and for units registered without one).
+        "ContactPersonName", "ContactPersonDesignation", "ContactPersonMobile", "ContactPersonEmail",
     ];
 
     private static readonly string[] BasicInfoFields =

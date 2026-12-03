@@ -50,6 +50,15 @@ switched off; docs/mobile/MSME-APP.md).
 | `app.msme.registration.pledge` | Registration: ZED pledge | DNT:142 `pledge_text`; `PledgeFragment` (the legacy "our plant" is "our planet", as on the web and the certificate) | | Main |
 | `app.msme.registration.emailNote` | Registration: e-mail note | DNT:149 `your_zed_id_password_and_other_details…`; `fragment_registration_email.xml` | | Main |
 | `app.msme.registration.otpSent` | Registration: e-mail OTP sent | `fragments/registration/VerifyEmailOtpDialogFragment.kt:48` (built in code) | `{{Email}}` | Main |
+| `app.msme.registration.contact.title` | Registration: contact person: heading | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.nameLabel` | Registration: contact person: name label | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.designationLabel` | Registration: contact person: designation label | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.mobileLabel` | Registration: contact person: mobile label | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.emailLabel` | Registration: contact person: e-mail label | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.confirmEmailLabel` | Registration: contact person: confirm e-mail label | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.nameRequired` | Registration: contact person: name missing | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.designationRequired` | Registration: contact person: designation missing | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
+| `app.msme.registration.contact.summaryTitle` | Registration: contact person: summary heading | V4 2026-12-03 (Contact person details on the e-mail screen; `RegistrationScreen` ContactDialog / Summary) | | Main |
 | `app.msme.registration.success` | Registration: success | DNT:150–156 `congrats_now_you_can_avail`, `registration_success_point_one`…`five`, `what_next`; `RegistrationSuccessFragment` | | Main |
 | `app.msme.dashboard.certificationSteps` | Dashboard: ZED certification steps | DNT:202–212 `step_1_label`…`step_5_value`; `DashboardActivity.kt:219` | | Main, Surveillance |
 | `app.msme.dashboard.levelInfo.bronze` | My Certifications: Bronze level information | DNT:217–218; `MyCertificationsFragment.kt:196` | | Main, Surveillance |

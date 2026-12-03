@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10814,
+  "count": 10829,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -18988,6 +18988,18 @@
       ]
     },
     {
+      "key": "msme.profile.contact.designationLabel",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "msme",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "msme/profile/profile.html"
+      ]
+    },
+    {
       "key": "msme.profile.contact.editButton",
       "standard": "Edit contact",
       "kind": "button",
@@ -19051,6 +19063,42 @@
       "key": "msme.profile.contact.notGiven",
       "standard": "Not given",
       "kind": "text",
+      "portal": "msme",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "msme/profile/profile.html"
+      ]
+    },
+    {
+      "key": "msme.profile.contact.personEmailLabel",
+      "standard": "Contact person e-mail",
+      "kind": "label",
+      "portal": "msme",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "msme/profile/profile.html"
+      ]
+    },
+    {
+      "key": "msme.profile.contact.personLabel",
+      "standard": "Contact person",
+      "kind": "label",
+      "portal": "msme",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "msme/profile/profile.html"
+      ]
+    },
+    {
+      "key": "msme.profile.contact.personMobileLabel",
+      "standard": "Contact person mobile",
+      "kind": "label",
       "portal": "msme",
       "page": "profile",
       "pageName": "Profile",
@@ -24498,6 +24546,90 @@
       ]
     },
     {
+      "key": "public.register.contact.confirmEmailLabel",
+      "standard": "Confirm e-mail ID",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.designationLabel",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.emailLabel",
+      "standard": "E-mail ID",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.mobileLabel",
+      "standard": "Mobile number",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.mobilePlaceholder",
+      "standard": "10 digit mobile number",
+      "kind": "placeholder",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.nameLabel",
+      "standard": "Contact person name",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.contact.title",
+      "standard": "Contact person details",
+      "kind": "heading",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
       "key": "public.register.done.certificateButton",
       "standard": "Pledge certificate",
       "kind": "button",
@@ -24546,30 +24678,6 @@
       ]
     },
     {
-      "key": "public.register.email.confirmLabel",
-      "standard": "Confirm Email ID",
-      "kind": "label",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.email.label",
-      "standard": "Your Email ID",
-      "kind": "label",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
       "key": "public.register.email.placeholder",
       "standard": "name@example.com",
       "kind": "placeholder",
@@ -24594,20 +24702,44 @@
       ]
     },
     {
-      "key": "public.register.email.title",
-      "standard": "Enter Email ID",
-      "kind": "heading",
+      "key": "public.register.error.captcha",
+      "standard": "Invalid Captcha.",
+      "kind": "message",
       "portal": "public",
       "page": "register",
       "pageName": "Register",
       "placeholders": [],
       "files": [
-        "msme/register/register.html"
+        "msme/register/register.ts"
       ]
     },
     {
-      "key": "public.register.error.captcha",
-      "standard": "Invalid Captcha.",
+      "key": "public.register.error.contactDesignation",
+      "standard": "Please enter the designation of the contact person.",
+      "kind": "message",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.ts"
+      ]
+    },
+    {
+      "key": "public.register.error.contactMobile",
+      "standard": "Please enter a valid 10 digit mobile number of the contact person.",
+      "kind": "message",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.ts"
+      ]
+    },
+    {
+      "key": "public.register.error.contactName",
+      "standard": "Please enter the contact person name.",
       "kind": "message",
       "portal": "public",
       "page": "register",
@@ -25414,8 +25546,8 @@
       ]
     },
     {
-      "key": "public.register.summary.changeEmailAria",
-      "standard": "Change Email ID",
+      "key": "public.register.summary.changeContactAria",
+      "standard": "Change contact person",
       "kind": "tooltip",
       "portal": "public",
       "page": "register",
@@ -25438,8 +25570,8 @@
       ]
     },
     {
-      "key": "public.register.summary.emailTitle",
-      "standard": "E-mail and mobile",
+      "key": "public.register.summary.contactTitle",
+      "standard": "Contact person",
       "kind": "heading",
       "portal": "public",
       "page": "register",
@@ -25453,18 +25585,6 @@
       "key": "public.register.summary.enterpriseTitle",
       "standard": "Enterprise",
       "kind": "heading",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.summary.mobileChip",
-      "standard": "✓ As in Udyam",
-      "kind": "text",
       "portal": "public",
       "page": "register",
       "pageName": "Register",
@@ -88836,6 +88956,54 @@
       ]
     },
     {
+      "key": "staff.msmeProfile.field.contactPersonDesignation",
+      "standard": "Designation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.field.contactPersonEmail",
+      "standard": "E-mail ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.field.contactPersonMobile",
+      "standard": "Mobile number",
+      "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.field.contactPersonName",
+      "standard": "Contact person name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
       "key": "staff.msmeProfile.field.dicName",
       "standard": "DIC name",
       "kind": "label",
@@ -89176,6 +89344,18 @@
     {
       "key": "staff.msmeProfile.section.addressTitle",
       "standard": "Address and business",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "msmeProfile",
+      "pageName": "Msme profile",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/msme-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.msmeProfile.section.contactTitle",
+      "standard": "Contact person (given at registration)",
       "kind": "heading",
       "portal": "staff",
       "page": "msmeProfile",

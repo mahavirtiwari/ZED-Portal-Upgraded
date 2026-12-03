@@ -193,23 +193,29 @@
           </div>
         </section>
         <section class="reg-card" aria-labelledby="reg-sum-mail">
-          <div class="reg-ch"><span class="reg-ico" aria-hidden="true">&#64;</span><h3 id="reg-sum-mail">{{ 'E-mail and mobile' | t: 'public.register.summary.emailTitle' }}</h3>
-            <button type="button" class="reg-change" [attr.aria-label]="'Change Email ID' | t: 'public.register.summary.changeEmailAria'" (click)="openEmailModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
+          <div class="reg-ch"><span class="reg-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></span><h3 id="reg-sum-mail">{{ 'Contact person' | t: 'public.register.summary.contactTitle' }}</h3>
+            <button type="button" class="reg-change" [attr.aria-label]="'Change contact person' | t: 'public.register.summary.changeContactAria'" (click)="openEmailModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
           </div>
           <div class="reg-cb reg-sum-body">
-            <!-- 2026-12-03 (the owner): an icon before the e-mail and the mobile, the chips on the right. -->
-            <div class="reg-contact">
-              <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg></span>
-              <b class="reg-contact-val">{{ verifiedEmail() }}</b>
-              @if (verifiedEmail()) { <span class="reg-verified">{{ '✓ Verified by OTP' | t: 'public.register.summary.verifiedChip' }}</span> }
-            </div>
-            @if (mobileNo) {
-              <div class="reg-contact">
-                <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg></span>
-                <b class="reg-contact-val">{{ mobileNo }}</b>
-                <span class="reg-verified">{{ '✓ As in Udyam' | t: 'public.register.summary.mobileChip' }}</span>
+            <!-- 2026-12-03 (the product owner): the contact person: name (person icon) with the designation, mobile (phone icon),
+                 e-mail (envelope icon) with the OTP chip on the right. The Udyam mobile is not repeated here. -->
+            <div class="reg-contacts">
+              @if (verifiedContact(); as c) {
+                <div class="reg-contact" data-contact="name">
+                  <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></span>
+                  <span class="reg-contact-val"><b>{{ c.contactPersonName }}</b><small class="reg-contact-sub">{{ c.contactPersonDesignation }}</small></span>
+                </div>
+                <div class="reg-contact" data-contact="mobile">
+                  <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg></span>
+                  <b class="reg-contact-val">{{ c.contactPersonMobile }}</b>
+                </div>
+              }
+              <div class="reg-contact" data-contact="email">
+                <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg></span>
+                <b class="reg-contact-val">{{ verifiedEmail() }}</b>
+                @if (verifiedEmail()) { <span class="reg-verified">{{ '✓ Verified by OTP' | t: 'public.register.summary.verifiedChip' }}</span> }
               </div>
-            }
+            </div>
             <zed-text key="msme.registration.emailNote" box="reg-hint reg-email-note" />
           </div>
         </section>
@@ -328,24 +334,40 @@
   }
 </main>
 
-<!-- Pledge e-mail pop-up (V4 2026-11-08: a compact card, icon, note and the two fields) -->
+<!-- Contact person pop-up. 2026-12-03 (the product owner): "Contact person details": the name on its own row, designation and
+     mobile, e-mail and its confirmation two by two (one per line on narrow screens), the green note, Proceed (OTP to the e-mail). -->
 @if (modal() === 'email') {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="emailTitle">
-    <div class="modal-dialog modal-dialog-centered reg-dialog">
+    <div class="modal-dialog modal-dialog-centered reg-dialog reg-dialog-wide">
       <form class="modal-content reg-modal" (ngSubmit)="sendOtp()" novalidate>
         <button type="button" class="reg-modal-close" [attr.aria-label]="'Close' | t: 'public.register.modal.closeAria'" (click)="modal.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
         <div class="modal-body">
-          <div class="reg-modal-icon" aria-hidden="true"><img src="/Images/svgicons/email.svg" alt="" /></div>
-          <h3 class="reg-modal-title" id="emailTitle">{{ 'Enter Email ID' | t: 'public.register.email.title' }}</h3>
-          <zed-text key="msme.registration.emailModalNote" box="label-highlight reg-modal-note" />
-          <div class="mb-3 text-start">
-            <label class="reg-modal-label" for="email">{{ 'Your Email ID' | t: 'public.register.email.label' }}</label>
-            <input id="email" name="email" type="email" class="form-control" maxlength="100" autocomplete="email" [placeholder]="'name@example.com' | t: 'public.register.email.placeholder'" [(ngModel)]="email" required />
+          <div class="reg-modal-icon" aria-hidden="true"><svg class="reg-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg></div>
+          <h3 class="reg-modal-title" id="emailTitle">{{ 'Contact person details' | t: 'public.register.contact.title' }}</h3>
+          <div class="reg-contact-form">
+            <div class="reg-cf-full">
+              <label class="reg-modal-label" for="contactName">{{ 'Contact person name' | t: 'public.register.contact.nameLabel' }}</label>
+              <input id="contactName" name="contactName" class="form-control" maxlength="150" autocomplete="name" [(ngModel)]="contactName" required />
+            </div>
+            <div>
+              <label class="reg-modal-label" for="contactDesignation">{{ 'Designation' | t: 'public.register.contact.designationLabel' }}</label>
+              <input id="contactDesignation" name="contactDesignation" class="form-control" maxlength="150" autocomplete="organization-title" [(ngModel)]="contactDesignation" required />
+            </div>
+            <div>
+              <label class="reg-modal-label" for="contactMobile">{{ 'Mobile number' | t: 'public.register.contact.mobileLabel' }}</label>
+              <input id="contactMobile" name="contactMobile" class="form-control" maxlength="10" inputmode="numeric" autocomplete="tel-national"
+                     [placeholder]="'10 digit mobile number' | t: 'public.register.contact.mobilePlaceholder'" [(ngModel)]="contactMobile" required />
+            </div>
+            <div>
+              <label class="reg-modal-label" for="email">{{ 'E-mail ID' | t: 'public.register.contact.emailLabel' }}</label>
+              <input id="email" name="email" type="email" class="form-control" maxlength="100" autocomplete="email" [placeholder]="'name@example.com' | t: 'public.register.email.placeholder'" [(ngModel)]="email" required />
+            </div>
+            <div>
+              <label class="reg-modal-label" for="confirmEmail">{{ 'Confirm e-mail ID' | t: 'public.register.contact.confirmEmailLabel' }}</label>
+              <input id="confirmEmail" name="confirmEmail" type="email" class="form-control" maxlength="100" autocomplete="off" [(ngModel)]="confirmEmail" required />
+            </div>
           </div>
-          <div class="mb-3 text-start">
-            <label class="reg-modal-label" for="confirmEmail">{{ 'Confirm Email ID' | t: 'public.register.email.confirmLabel' }}</label>
-            <input id="confirmEmail" name="confirmEmail" type="email" class="form-control" maxlength="100" autocomplete="off" [(ngModel)]="confirmEmail" required />
-          </div>
+          <zed-text key="msme.registration.emailModalNote" box="label-highlight reg-modal-note reg-contact-note" />
           <div class="reg-modal-actions one">
             <button type="submit" class="btn btn-primary reg-modal-proceed" [disabled]="busy()">{{ 'Proceed' | t: 'public.register.email.proceedButton' }}</button>
           </div>
