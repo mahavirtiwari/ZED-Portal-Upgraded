@@ -264,6 +264,9 @@
             @for (line of pledgeLines(); track $index) {
               <span class="pledge-line" [style.animation-delay.ms]="$index * 1000" [innerHTML]="line + ' '"></span>
             }
+            @if (pledgeLines().length) {
+              <span class="reg-pledge-close" aria-hidden="true" [style.animation-delay.ms]="pledgeLines().length * 1000">&#8221;</span>
+            }
           </div>
           @if (pledgeFailed()) {
             <div class="alert alert-warning pledge-failed" role="alert">

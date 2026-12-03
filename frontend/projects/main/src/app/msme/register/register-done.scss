@@ -22,10 +22,13 @@
     content: '\201C'; position: absolute; left: 24px; top: 12px; font: 700 72px/1 Georgia, serif; color: #45a5ad; opacity: .55;
   }
 }
+// The closing mark after the last line (owner 2026-12-03: "close the inverted comma"), kept out of the line height.
+.reg-pledge-close { display: inline-block; height: 0; margin-left: 4px; font: 700 72px/0 Georgia, serif; color: rgba(69, 165, 173, .55); vertical-align: -0.62em;
+  opacity: 0; animation: pledge-fade 1.2s ease forwards; }
 .reg-pledge-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .pledge-line { opacity: 0; animation: pledge-fade 1.2s ease forwards; }
 @keyframes pledge-fade { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .pledge-line { animation: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pledge-line, .reg-pledge-close { animation: none; opacity: 1; } }
 .pledge-failed { margin-top: 12px; }
 .pledge-retry { padding: 0; vertical-align: baseline; border: 0; }
 
