@@ -1,0 +1,218 @@
+using System.Data.Common;
+using Microsoft.Extensions.Logging;
+using Zed.Core.Data;
+
+namespace Zed.Core.Mis;
+
+/// <summary>The database a measure reads (the main portal reads the other two the way the TAT dashboard does).</summary>
+public enum MisDatabase { Main, Consultancy, Surveillance }
+
+/// <summary>One query of a measure on one database: rows of (MonthStart date, StateCode varchar(10), Value decimal(18,2)) for @From to @To.</summary>
+public sealed record MisMeasurePart(MisDatabase Database, string Sql);
+
+/// <param name="Code">Stored in dbo.MisIndicators.Measure (migration 0129).</param>
+/// <param name="Unit">"Count" or "INR".</param>
+/// <param name="Counts">How it counts, for the Admin's measure list (which record, which status, which date).</param>
+public sealed record MisMeasure(string Code, string Name, string Unit, string Counts, IReadOnlyList<MisMeasurePart> Parts);
+
+/// <summary>A measure's value of one month and one state (StateCode: the normalised LGD code; "" when the unit has no state).</summary>
+public sealed record MisCount(DateTime MonthStart, string StateCode, decimal Value);
+
+/// <summary>
+/// 2026-12-03 (approved MIS module): the system-counted indicators. Each measure counts existing records by month (its date
+/// column) and by state (dbo.Msme.StateId of the unit, read from the same database as the record, as the TAT dashboard does;
+/// a re-certification or rejection archive "ZEDID_R_…" / "ZEDID_D…" is the unit's base ZED ID). The Admin picks one when creating
+/// a system indicator. Every query was run on the local migrated databases (RowMappingDbTests / MisDbTests).
+/// </summary>
+public static class MisMeasures
+{
+    public const string Count = "Count";
+    public const string Inr = "INR";
+
+    /// <summary>The unit's base ZED ID of a column (the part before the first "_").</summary>
+    private static string Base(string column) =>
+        $"CASE WHEN CHARINDEX('_', {column}) > 0 THEN LEFT({column}, CHARINDEX('_', {column}) - 1) ELSE {column} END";
+
+    /// <summary>
+    /// The month and state totals of an inner query of (BaseId, EventOn, Value), between @From (inclusive) and @To (exclusive).
+    /// The state is the unit's dbo.Msme.StateId on the same database.
+    /// </summary>
+    internal static string Wrap(string inner) =>
+        "SELECT DATEFROMPARTS(YEAR(X.EventOn), MONTH(X.EventOn), 1) AS MonthStart, CAST(M.StateId AS varchar(10)) AS StateCode, " +
+        "CAST(SUM(X.Value) AS decimal(18, 2)) AS Value FROM (" + inner + ") X " +
+        "LEFT JOIN (SELECT ZedId, MAX(StateId) AS StateId FROM dbo.Msme WITH (NOLOCK) GROUP BY ZedId) M ON M.ZedId = X.BaseId " +
+        "WHERE X.EventOn >= @From AND X.EventOn < @To " +
+        "GROUP BY DATEFROMPARTS(YEAR(X.EventOn), MONTH(X.EventOn), 1), M.StateId;";
+
+    private const string One = "CAST(1 AS decimal(18, 2))";
+
+    /// <summary>The three test units the staff dashboard leaves out (StaffDashboardController); never counted here.</summary>
+    private const string NotTestUnit =
+        "NOT EXISTS (SELECT 1 FROM dbo.MsmeBasicInformation B WITH (NOLOCK) WHERE B.ZedId = M0.ZedId " +
+        "AND B.UdyogAadharNo IN ('UDYAM-GJ-01-0013310', 'UDYAM-MH-23-0006117', 'UDYAM-UP-29-0003915'))";
+
+    private static string Registrations(bool pledged) => Wrap(
+        "SELECT M0.ZedId AS BaseId, MIN(M0.CreatedDate) AS EventOn, " + One + " AS Value FROM dbo.Msme M0 WITH (NOLOCK) " +
+        "WHERE M0.ZedId IS NOT NULL AND CHARINDEX('_', M0.ZedId) = 0 AND " + NotTestUnit +
+        (pledged ? " AND NULLIF(LTRIM(RTRIM(M0.PledgeCertificateNo)), '') IS NOT NULL" : "") +
+        " GROUP BY M0.ZedId");
+
+    /// <summary>A certificate issued (the record rule since 0084, DocumentStorage.IsCertifiedRecord): one per certification record of the level.</summary>
+    private static string Certificates(string level) => Wrap(
+        "SELECT " + Base("C.ZedId") + " AS BaseId, C.CertificationStatusDate AS EventOn, " + One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) " +
+        $"WHERE LTRIM(RTRIM(C.Certification)) = '{level}' AND C.ZedId NOT LIKE '%[_]D%' AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND " +
+        "(NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '') IS NOT NULL OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))");
+
+    private const string HandholdingLevels = "LTRIM(RTRIM(C.Certification)) IN ('Silver', 'Gold', 'ZEDX') AND C.ZedId NOT LIKE '%[_]D%'";
+
+    /// <summary>Scheme applications (dbo.FinancialAssistance with a SchemeCode, migration 0105) and the old Financial Assistance rows.</summary>
+    private const string Incentive =
+        "((F.SchemeCode IS NOT NULL AND ISNULL(F.SchemeStatus, 'Draft') <> 'Draft') OR (F.SchemeCode IS NULL AND F.CertificationType IN ('Bronze', 'Silver', 'Gold')))";
+
+    private const string Sanctioned =
+        "((F.SchemeCode IS NOT NULL AND (F.SchemeStatus IN ('Approved', 'Paid') OR F.VerificationStatus = 6)) " +
+        "OR (F.SchemeCode IS NULL AND F.CertificationType IN ('Bronze', 'Silver', 'Gold') AND F.VerificationStatus IN (4, 6)))";
+
+    private const string Paid = "(F.VerificationStatus = 6 AND (F.SchemeCode IS NOT NULL OR F.CertificationType IN ('Bronze', 'Silver', 'Gold')))";
+
+    private static string Sanctions(bool amount) => Wrap(
+        "SELECT " + Base("F.ZedId") + " AS BaseId, COALESCE(F.DecidedOn, CAST(F.ApproverDateOfReceiptOfPayment AS datetime), F.CreatedDate) AS EventOn, " +
+        (amount ? "CAST(ISNULL(F.ApprovedAmount, ISNULL(F.ApproverAmount, 0)) AS decimal(18, 2))" : One) + " AS Value " +
+        "FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE F.ZedId IS NOT NULL AND " + Sanctioned);
+
+    private static string Payments(bool amount) => Wrap(
+        "SELECT " + Base("F.ZedId") + " AS BaseId, COALESCE(CAST(F.ApproverDateOfReceiptOfPayment AS datetime), F.DecidedOn, F.CreatedDate) AS EventOn, " +
+        (amount ? "CAST(ISNULL(F.ApproverAmount, ISNULL(F.ApprovedAmount, 0)) AS decimal(18, 2))" : One) + " AS Value " +
+        "FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE F.ZedId IS NOT NULL AND " + Paid);
+
+    /// <summary>The fees the units paid on one portal (every dbo.MsmePaymentInfo row is a payment received, the gateway's or NEFT).</summary>
+    private static readonly string Fees = Wrap(
+        "SELECT " + Base("P.ZedId") + " AS BaseId, P.CreatedDate AS EventOn, CAST(ISNULL(P.AmountPaid, 0) AS decimal(18, 2)) AS Value " +
+        "FROM dbo.MsmePaymentInfo P WITH (NOLOCK) WHERE P.ZedId IS NOT NULL");
+
+    /// <summary>The expenditure monitoring module's counted cases (migration 0098): the rate frozen on the case when it was counted (before GST).</summary>
+    private static readonly string CaseExpenditure = Wrap(
+        "SELECT " + Base("C.ZedId") + " AS BaseId, C.ExpCountedOn AS EventOn, CAST(ISNULL(C.ExpRate, 0) AS decimal(18, 2)) AS Value " +
+        "FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpCountedOn IS NOT NULL");
+
+    private static readonly string MilestoneExpenditure = Wrap(string.Join(" UNION ALL ", Enumerable.Range(1, 3).Select(n =>
+        "SELECT " + Base("C.ZedId") + $" AS BaseId, C.ExpM{n}CountedOn AS EventOn, CAST(ISNULL(C.ExpM{n}Rate, 0) AS decimal(18, 2)) AS Value " +
+        $"FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpM{n}CountedOn IS NOT NULL")));
+
+    public static readonly IReadOnlyList<MisMeasure> All =
+    [
+        new("registrations", "MSME registrations", Count,
+            "Units registered (dbo.Msme, one per ZED ID, by its registration date CreatedDate; the three test units left out).",
+            [new(MisDatabase.Main, Registrations(false))]),
+        new("pledges", "Bronze pledges", Count,
+            "Units that took the ZED pledge (dbo.Msme with a pledge certificate number, by the pledge date, which is the registration date).",
+            [new(MisDatabase.Main, Registrations(true))]),
+        new("certificates-bronze", "Bronze certificates issued", Count, CertificatesText("Bronze"), [new(MisDatabase.Main, Certificates("Bronze"))]),
+        new("certificates-silver", "Silver certificates issued", Count, CertificatesText("Silver"), [new(MisDatabase.Main, Certificates("Silver"))]),
+        new("certificates-gold", "Gold certificates issued", Count, CertificatesText("Gold"), [new(MisDatabase.Main, Certificates("Gold"))]),
+        new("certificates-zedx", "ZED-X certificates issued", Count, CertificatesText("ZEDX"), [new(MisDatabase.Main, Certificates("ZEDX"))]),
+        new("handholding-enrolments", "Handholding enrolments", Count,
+            "Handholding records whose milestone 1 was paid (ZED_CONSULTANT dbo.MsmeCertifications, Silver / Gold / ZED-X, by the first payment's date).",
+            [new(MisDatabase.Consultancy, Wrap(
+                "SELECT " + Base("C.ZedId") + " AS BaseId, ISNULL((SELECT MIN(P.CreatedDate) FROM dbo.MsmePaymentInfo P WITH (NOLOCK) WHERE P.MsmePmtCertId = C.Id), C.CreatedDate) AS EventOn, " +
+                One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE " + HandholdingLevels))]),
+        new("handholding-completions", "Handholding completions", Count,
+            "Handholding records whose last milestone (3) was completed or accepted by the unit (status 16 or 100), by that status date.",
+            [new(MisDatabase.Consultancy, Wrap(
+                "SELECT " + Base("C.ZedId") + " AS BaseId, C.CertificationStatusDate AS EventOn, " + One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) " +
+                "WHERE " + HandholdingLevels + " AND C.NcCount = 3 AND C.CertificationStatus IN (16, 100)"))]),
+        new("surveillance-done", "Surveillance assessments done", Count,
+            "Surveillance visits completed (ZED_SURVEILLANCE dbo.MsmeCertifications: Bronze at status 6, other levels at 16), by the status date.",
+            [new(MisDatabase.Surveillance, Wrap(
+                "SELECT " + Base("C.ZedId") + " AS BaseId, C.CertificationStatusDate AS EventOn, " + One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) " +
+                "WHERE C.ZedId NOT LIKE '%[_]D%' AND ((LTRIM(RTRIM(C.Certification)) = 'Bronze' AND C.CertificationStatus = 6) " +
+                "OR (LTRIM(RTRIM(C.Certification)) <> 'Bronze' AND C.CertificationStatus = 16))"))]),
+        new("incentive-applications", "Incentive applications", Count,
+            "Incentive scheme applications submitted (dbo.FinancialAssistance, by SubmittedOn) and Financial Assistance applications (by CreatedDate).",
+            [new(MisDatabase.Main, Wrap(
+                "SELECT " + Base("F.ZedId") + " AS BaseId, CASE WHEN F.SchemeCode IS NOT NULL THEN F.SubmittedOn ELSE F.CreatedDate END AS EventOn, " + One +
+                " AS Value FROM dbo.FinancialAssistance F WITH (NOLOCK) WHERE F.ZedId IS NOT NULL AND " + Incentive))]),
+        new("incentives-sanctioned", "Incentives sanctioned", Count, SanctionedText, [new(MisDatabase.Main, Sanctions(false))]),
+        new("incentives-sanctioned-amount", "Incentives sanctioned (amount)", Inr, SanctionedText + " Amount: the approved amount.",
+            [new(MisDatabase.Main, Sanctions(true))]),
+        new("incentives-paid", "Incentives paid", Count, PaidText, [new(MisDatabase.Main, Payments(false))]),
+        new("incentives-paid-amount", "Incentives paid (amount)", Inr, PaidText + " Amount: the amount the MSME DFO recorded, else the approved amount.",
+            [new(MisDatabase.Main, Payments(true))]),
+        new("fees-collected", "Fees collected", Inr,
+            "Payments received from units on the three portals (dbo.MsmePaymentInfo: certification, handholding and surveillance fees), by payment date.",
+            [new(MisDatabase.Main, Fees), new(MisDatabase.Consultancy, Fees), new(MisDatabase.Surveillance, Fees)]),
+        new("expenditure", "Expenditure", Inr,
+            "The expenditure monitoring module's counted cases: agency rates (assessments, rejections, surveillance) and consultant organisation " +
+            "milestone rates, before GST, by the date each case was counted.",
+            [new(MisDatabase.Main, CaseExpenditure), new(MisDatabase.Surveillance, CaseExpenditure), new(MisDatabase.Consultancy, MilestoneExpenditure)]),
+    ];
+
+    private static string CertificatesText(string level) =>
+        $"{(level == "ZEDX" ? "ZED-X" : level)} certification records certified (status 16, or 6 with a certificate number), by the certification status date.";
+
+    private const string SanctionedText =
+        "Incentive applications approved or paid (schemes: approved / paid; Financial Assistance: approved or reimbursed), by the decision date.";
+
+    private const string PaidText = "Incentive applications paid (reimbursed), by the date of the payment.";
+
+    public static MisMeasure? Find(string? code) =>
+        code is null ? null : All.FirstOrDefault(m => string.Equals(m.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>"09" → "9"; a code that is not a positive number is "" (no state).</summary>
+    public static string NormaliseState(string? code) =>
+        int.TryParse(code?.Trim(), out var n) && n > 0 ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+
+    /// <summary>A row of a measure's query.</summary>
+    public sealed class Row
+    {
+        public DateTime MonthStart { get; init; }
+        public string? StateCode { get; init; }
+        public decimal Value { get; init; }
+    }
+
+    /// <param name="Counts">Per measure code: its rows (several databases added together).</param>
+    /// <param name="Unavailable">Measures (codes) one of whose databases could not be read now.</param>
+    public sealed record Result(IReadOnlyDictionary<string, IReadOnlyList<MisCount>> Counts, IReadOnlyList<string> Unavailable);
+
+    /// <summary>
+    /// The counts of <paramref name="measures"/> from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive): one
+    /// query per measure part, the databases in parallel. A database not configured (<paramref name="open"/> null) or failing marks
+    /// its measures unavailable; the others are complete. Never throws for a database error.
+    /// </summary>
+    public static async Task<Result> ReadAsync(Func<MisDatabase, ISqlExecutor?> open, IEnumerable<MisMeasure> measures, DateTime from, DateTime to,
+        ILogger log, CancellationToken ct)
+    {
+        var list = measures.DistinctBy(m => m.Code).ToList();
+        var parts = list.SelectMany(m => m.Parts.Select(p => (Measure: m, Part: p))).ToList();
+        var byDb = parts.GroupBy(p => p.Part.Database).ToList();
+        var results = await Task.WhenAll(byDb.Select(async g =>
+        {
+            var db = open(g.Key);
+            var rows = new List<(string Code, IReadOnlyList<Row>? Rows)>();
+            foreach (var (measure, part) in g)
+            {
+                if (db is null) { rows.Add((measure.Code, null)); continue; }
+                try
+                {
+                    rows.Add((measure.Code, await db.QuerySqlAsync<Row>(part.Sql, new { From = from, To = to }, ct)));
+                }
+                catch (DbException ex)
+                {
+                    log.LogWarning(ex, "MIS measure {Measure} not read from {Database}", measure.Code, g.Key);
+                    rows.Add((measure.Code, null));
+                }
+            }
+            return rows;
+        }));
+        var counts = new Dictionary<string, List<MisCount>>(StringComparer.OrdinalIgnoreCase);
+        var unavailable = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in list) counts[m.Code] = [];
+        foreach (var (code, rows) in results.SelectMany(r => r))
+        {
+            if (rows is null) { unavailable.Add(code); continue; }
+            counts[code].AddRange(rows.Select(r => new MisCount(r.MonthStart.Date, NormaliseState(r.StateCode), r.Value)));
+        }
+        return new Result(counts.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<MisCount>)kv.Value, StringComparer.OrdinalIgnoreCase),
+            list.Where(m => unavailable.Contains(m.Code)).Select(m => m.Code).ToList());
+    }
+}

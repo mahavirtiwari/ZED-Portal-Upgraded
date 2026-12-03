@@ -1,0 +1,279 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'MIS Targets' | t: 'staff.mis.targets.title'"
+               [subtitle]="'Goals, indicators, owners and targets of the MIS dashboard' | t: 'staff.mis.targets.subtitle'" [level]="1">
+  <a class="btn btn-primary mt-btn" routerLink="/staff/mis-dashboard">{{ 'MIS Dashboard' | t: 'staff.mis.targets.dashboardButton' }}</a>
+</zed-page-head>
+
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+@if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+
+<div class="mt-tabs" role="tablist">
+  @for (x of tabs(); track x.key) {
+    @if (x.key !== 'snapshots' || data()) {
+      <button type="button" role="tab" class="mt-tab" [class.on]="tab() === x.key" [attr.aria-selected]="tab() === x.key" (click)="tab.set(x.key)">{{ x.label }}</button>
+    }
+  }
+</div>
+
+@if (data(); as d) {
+  @switch (tab()) {
+    @case ('indicators') {
+      <section class="mt-box">
+        <div class="mt-box-head">
+          <h3>{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</h3>
+          <button type="button" class="btn btn-primary" [disabled]="!d.goals.length" (click)="addIndicator()">{{ 'Add indicator' | t: 'staff.mis.targets.form.addIndicator' }}</button>
+        </div>
+        <table class="table table-zed mt-table">
+          <thead><tr>
+            <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
+            <th>{{ 'Counted' | t: 'staff.mis.targets.column.counted' }}</th>
+            <th>{{ 'Target' | t: 'staff.mis.column.target' }}</th>
+            <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
+            <th>{{ 'RAG limits' | t: 'staff.mis.targets.column.rag' }}</th>
+            <th>{{ 'Status' | t: 'staff.mis.targets.column.status' }}</th>
+            <th></th>
+          </tr></thead>
+          <tbody>
+            @for (g of byGoal(); track g.goal.goalId) {
+              <tr class="goal"><td colspan="7">{{ g.goal.name }}@if (!g.goal.isActive) { · {{ 'off' | t: 'staff.mis.targets.offWord' }} }</td></tr>
+              @for (i of g.indicators; track i.indicatorId) {
+                <tr [attr.data-indicator]="i.code">
+                  <td>{{ i.name }}<small class="sub">{{ i.code }}</small></td>
+                  <td>{{ kindText(i.kind) }}<small class="sub">{{ i.kind === 'System' ? measureName(i.measure) : unitText(i.unit) }}</small></td>
+                  <td>{{ scopeText(i.targetScope) }}</td>
+                  <td>{{ i.ownerName || '–' }}</td>
+                  <td>{{ 'Green ≥ {green}%, amber ≥ {amber}%' | t: 'staff.mis.targets.ragText' : { green: i.greenAt, amber: i.amberAt } }}</td>
+                  <td>{{ i.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</td>
+                  <td class="mt-actions">
+                    <button type="button" class="mt-link" (click)="editIndicator(i)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button>
+                    <button type="button" class="mt-link" (click)="targetsOf.set(i)">{{ 'Targets' | t: 'staff.mis.targets.targetsButton' }}</button>
+                    <button type="button" class="mt-link" (click)="openEntries(i)">{{ i.kind === 'Owner' ? ('Values and notes' | t: 'staff.mis.targets.valuesButton') : ('Notes' | t: 'staff.mis.targets.notesButton') }}</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="mt-muted">{{ 'No indicators in this goal' | t: 'staff.mis.targets.noIndicators' }}</td></tr>
+              }
+            } @empty {
+              <tr><td colspan="7"><div class="no-data">{{ 'Add a goal first' | t: 'staff.mis.targets.noGoals' }}</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    @case ('goals') {
+      <section class="mt-box">
+        <div class="mt-box-head">
+          <h3>{{ 'Goals' | t: 'staff.mis.targets.tab.goals' }}</h3>
+          <button type="button" class="btn btn-primary" (click)="addGoal()">{{ 'Add goal' | t: 'staff.mis.targets.form.addGoal' }}</button>
+        </div>
+        <table class="table table-zed mt-table">
+          <thead><tr>
+            <th>{{ 'Order' | t: 'staff.mis.targets.column.order' }}</th>
+            <th>{{ 'Code' | t: 'staff.mis.targets.column.code' }}</th>
+            <th>{{ 'Goal' | t: 'staff.mis.column.goal' }}</th>
+            <th>{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</th>
+            <th>{{ 'Status' | t: 'staff.mis.targets.column.status' }}</th>
+            <th></th>
+          </tr></thead>
+          <tbody>
+            @for (g of byGoal(); track g.goal.goalId) {
+              <tr [attr.data-goal]="g.goal.code">
+                <td>{{ g.goal.sortOrder }}</td><td>{{ g.goal.code }}</td><td>{{ g.goal.name }}</td><td>{{ g.indicators.length }}</td>
+                <td>{{ g.goal.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</td>
+                <td class="mt-actions">
+                  <button type="button" class="mt-link" (click)="editGoal(g.goal)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button>
+                  <button type="button" class="mt-link" (click)="addIndicator(g.goal.goalId)">{{ 'Add indicator' | t: 'staff.mis.targets.form.addIndicator' }}</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    @case ('owners') {
+      <section class="mt-box">
+        <div class="mt-box-head">
+          <h3>{{ 'Owners' | t: 'staff.mis.targets.tab.owners' }}</h3>
+          <button type="button" class="btn btn-primary" (click)="addOwner()">{{ 'Add owner' | t: 'staff.mis.targets.form.addOwner' }}</button>
+        </div>
+        <p class="mt-muted">{{ 'An owner with a portal login gets My Targets; one without a login gets the monthly mail and an editor enters its values here.' | t: 'staff.mis.targets.ownersNote' }}</p>
+        <table class="table table-zed mt-table">
+          <thead><tr>
+            <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
+            <th>{{ 'Portal login' | t: 'staff.mis.targets.column.login' }}</th>
+            <th>{{ 'E-mail' | t: 'staff.mis.targets.column.email' }}</th>
+            <th>{{ 'Mobile' | t: 'staff.mis.targets.column.mobile' }}</th>
+            <th>{{ 'Indicators' | t: 'staff.mis.targets.tab.indicators' }}</th>
+            <th>{{ 'Status' | t: 'staff.mis.targets.column.status' }}</th>
+            <th></th>
+          </tr></thead>
+          <tbody>
+            @for (o of d.owners; track o.ownerId) {
+              <tr [attr.data-owner]="o.ownerId">
+                <td>{{ o.name }}@if (o.designation) { <small class="sub">{{ o.designation }}</small> }</td>
+                <td>{{ o.userId || ('No login' | t: 'staff.mis.targets.noLogin') }}</td>
+                <td>{{ o.email || '–' }}</td>
+                <td>{{ o.mobileNo || '–' }}</td>
+                <td>{{ o.indicators }}</td>
+                <td>{{ o.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</td>
+                <td><button type="button" class="mt-link" (click)="editOwner(o)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7"><div class="no-data">{{ 'No owners yet' | t: 'staff.mis.targets.noOwners' }}</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+    @case ('snapshots') {
+      @if (d.isAdmin) {
+        <div class="mt-grid">
+          <form class="mt-box" (ngSubmit)="saveSettings()" data-settings>
+            <h3>{{ 'Settings' | t: 'staff.mis.targets.settings.heading' }}</h3>
+            <label class="mt-check"><input type="checkbox" class="form-check-input" name="mt-mail" [(ngModel)]="settings.monthlyMail" />
+              {{ 'Send the monthly mail to the owners (after the snapshot)' | t: 'staff.mis.targets.settings.mail' }}</label>
+            <label class="form-label" for="mt-day">{{ 'Day of the month the previous month is frozen (1 to 28)' | t: 'staff.mis.targets.settings.freezeDay' }}</label>
+            <input id="mt-day" class="form-control mt-day" type="number" min="1" max="28" name="mt-day" [(ngModel)]="settings.freezeDay" />
+            <p class="mt-muted">{{ 'The mail text is in Admin → Email Templates → MIS.' | t: 'staff.mis.targets.settings.templateNote' }}</p>
+            <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Save settings' | t: 'staff.mis.targets.settings.saveButton' }}</button>
+          </form>
+          <div class="mt-box" data-freeze>
+            <h3>{{ 'Freeze now' | t: 'staff.mis.targets.freeze.heading' }}</h3>
+            <p class="mt-muted">{{ 'A past month without a snapshot: its figures are kept as they are now. No mail is sent.' | t: 'staff.mis.targets.freeze.note' }}</p>
+            @if (d.freezableMonths.length) {
+              <label class="form-label" for="mt-freeze">{{ 'Month' | t: 'staff.mis.entries.month' }}</label>
+              <select id="mt-freeze" class="form-select" [(ngModel)]="freezeMonth">
+                @for (m of d.freezableMonths; track m) { <option [value]="m">{{ monthLabel(m) }}</option> }
+              </select>
+              <button type="button" class="btn btn-primary mt-gap" [disabled]="busy() || !freezeMonth" (click)="freeze()">{{ 'Freeze now' | t: 'staff.mis.targets.freeze.button' }}</button>
+            } @else {
+              <p class="mt-muted">{{ 'Every past month of the last year is frozen.' | t: 'staff.mis.targets.freeze.none' }}</p>
+            }
+          </div>
+        </div>
+      }
+      <section class="mt-box">
+        <h3>{{ 'Snapshots' | t: 'staff.mis.targets.snapshots.heading' }}</h3>
+        <table class="table table-zed mt-table">
+          <thead><tr>
+            <th>{{ 'Month' | t: 'staff.mis.entries.month' }}</th>
+            <th>{{ 'Frozen on' | t: 'staff.mis.targets.snapshots.frozenOn' }}</th>
+            <th>{{ 'Frozen by' | t: 'staff.mis.targets.snapshots.frozenBy' }}</th>
+            <th>{{ 'Mail sent on' | t: 'staff.mis.targets.snapshots.mailedOn' }}</th>
+          </tr></thead>
+          <tbody>
+            @for (s of d.snapshots; track s.monthStart) {
+              <tr [attr.data-snapshot]="s.monthStart.slice(0, 7)">
+                <td>{{ monthLabel(s.monthStart) }}</td><td>{{ s.frozenOn | date: 'd MMM yyyy, h:mm a' }}</td><td>{{ s.frozenBy }}</td>
+                <td>{{ s.mailedOn ? (s.mailedOn | date: 'd MMM yyyy, h:mm a') : '–' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="4"><div class="no-data">{{ 'No month frozen yet' | t: 'staff.mis.targets.snapshots.none' }}</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  }
+} @else if (loading()) {
+  <p class="mt-muted">{{ 'Loading…' | t: 'staff.mis.targets.loading' }}</p>
+}
+
+@if (editing(); as f) {
+  <zed-side-drawer id="mis-edit" [title]="editTitle(f)" (closed)="editing.set(null)">
+    @if (formError()) { <div class="alert alert-danger" role="alert">{{ formError() }}</div> }
+    <form id="mis-edit-form" class="mt-form" (ngSubmit)="saveForm(f)">
+      @if (f.kind === 'goal') {
+        <label class="form-label" for="mf-code">{{ 'Code (capital letters, digits and _)' | t: 'staff.mis.targets.form.code' }}</label>
+        <input id="mf-code" class="form-control" name="mf-code" maxlength="40" [(ngModel)]="f.code" />
+        <label class="form-label" for="mf-name">{{ 'Name' | t: 'staff.mis.targets.form.name' }}</label>
+        <input id="mf-name" class="form-control" name="mf-name" maxlength="200" [(ngModel)]="f.name" />
+        <label class="form-label" for="mf-order">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</label>
+        <input id="mf-order" class="form-control" type="number" min="0" max="9999" name="mf-order" [(ngModel)]="f.sortOrder" />
+        <label class="mt-check"><input type="checkbox" class="form-check-input" name="mf-active" [(ngModel)]="f.isActive" /> {{ 'On (shown on the dashboard)' | t: 'staff.mis.targets.form.active' }}</label>
+      } @else if (f.kind === 'indicator') {
+        <label class="form-label" for="mf-goal">{{ 'Goal' | t: 'staff.mis.column.goal' }}</label>
+        <select id="mf-goal" class="form-select" name="mf-goal" [(ngModel)]="f.goalId">
+          @for (g of data()?.goals ?? []; track g.goalId) { <option [ngValue]="g.goalId">{{ g.name }}</option> }
+        </select>
+        <label class="form-label" for="mf-icode">{{ 'Code (capital letters, digits and _)' | t: 'staff.mis.targets.form.code' }}</label>
+        <input id="mf-icode" class="form-control" name="mf-icode" maxlength="40" [(ngModel)]="f.code" />
+        <label class="form-label" for="mf-iname">{{ 'Name' | t: 'staff.mis.targets.form.name' }}</label>
+        <input id="mf-iname" class="form-control" name="mf-iname" maxlength="200" [(ngModel)]="f.name" />
+        <span class="form-label">{{ 'How it is counted' | t: 'staff.mis.targets.form.kind' }}</span>
+        <div class="mt-radios">
+          <label><input type="radio" name="mf-kind" value="System" [(ngModel)]="f.indicatorKind" /> {{ 'Counted by the portal' | t: 'staff.mis.kind.system' }}</label>
+          <label><input type="radio" name="mf-kind" value="Owner" [(ngModel)]="f.indicatorKind" /> {{ 'Entered by the owner' | t: 'staff.mis.kind.owner' }}</label>
+        </div>
+        @if (f.indicatorKind === 'System') {
+          <label class="form-label" for="mf-measure">{{ 'What the portal counts' | t: 'staff.mis.targets.form.measure' }}</label>
+          <select id="mf-measure" class="form-select" name="mf-measure" [(ngModel)]="f.measure">
+            <option value="">{{ 'Choose' | t: 'staff.mis.targets.form.choose' }}</option>
+            @for (m of data()?.measures ?? []; track m.code) { <option [value]="m.code">{{ m.name }}</option> }
+          </select>
+          @if (f.measure) { <p class="mt-muted">{{ measureCounts(f.measure) }}</p> }
+        } @else {
+          <label class="form-label" for="mf-unit">{{ 'Unit' | t: 'staff.mis.column.unit' }}</label>
+          <select id="mf-unit" class="form-select" name="mf-unit" [(ngModel)]="f.unit">
+            <option value="Count">{{ 'Number' | t: 'staff.mis.unit.count' }}</option>
+            <option value="INR">{{ 'Rupees (₹)' | t: 'staff.mis.unit.inr' }}</option>
+          </select>
+        }
+        <span class="form-label">{{ 'Target' | t: 'staff.mis.column.target' }}</span>
+        <div class="mt-radios">
+          <label><input type="radio" name="mf-scope" value="National" [(ngModel)]="f.targetScope" /> {{ 'National' | t: 'staff.mis.scope.national' }}</label>
+          <label><input type="radio" name="mf-scope" value="State" [(ngModel)]="f.targetScope" /> {{ 'Per state' | t: 'staff.mis.scope.state' }}</label>
+        </div>
+        <label class="form-label" for="mf-owner">{{ 'Owner' | t: 'staff.mis.column.owner' }}</label>
+        <select id="mf-owner" class="form-select" name="mf-owner" [(ngModel)]="f.ownerId">
+          <option [ngValue]="null">{{ 'No owner' | t: 'staff.mis.targets.form.noOwner' }}</option>
+          @for (o of data()?.owners ?? []; track o.ownerId) { <option [ngValue]="o.ownerId">{{ o.name }}</option> }
+        </select>
+        <div class="mt-pair">
+          <div>
+            <label class="form-label" for="mf-green">{{ 'Green from (%)' | t: 'staff.mis.targets.form.green' }}</label>
+            <input id="mf-green" class="form-control" type="number" min="1" max="1000" step="0.01" name="mf-green" [(ngModel)]="f.greenAt" />
+          </div>
+          <div>
+            <label class="form-label" for="mf-amber">{{ 'Amber from (%)' | t: 'staff.mis.targets.form.amber' }}</label>
+            <input id="mf-amber" class="form-control" type="number" min="0" max="1000" step="0.01" name="mf-amber" [(ngModel)]="f.amberAt" />
+          </div>
+        </div>
+        <p class="mt-muted">{{ 'Below amber is red.' | t: 'staff.mis.targets.form.redNote' }}</p>
+        <label class="form-label" for="mf-iorder">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</label>
+        <input id="mf-iorder" class="form-control" type="number" min="0" max="9999" name="mf-iorder" [(ngModel)]="f.sortOrder" />
+        <label class="mt-check"><input type="checkbox" class="form-check-input" name="mf-iactive" [(ngModel)]="f.isActive" /> {{ 'On (shown on the dashboard)' | t: 'staff.mis.targets.form.active' }}</label>
+      } @else {
+        <label class="mt-check"><input type="checkbox" class="form-check-input" name="mf-haslogin" [(ngModel)]="f.hasLogin" /> {{ 'Has a portal login' | t: 'staff.mis.targets.form.hasLogin' }}</label>
+        @if (f.hasLogin) {
+          <label class="form-label" for="mf-user">{{ 'Portal login' | t: 'staff.mis.targets.column.login' }}</label>
+          <select id="mf-user" class="form-select" name="mf-user" [ngModel]="f.userId" (ngModelChange)="pickUser(f, $event)">
+            <option value="">{{ 'Choose' | t: 'staff.mis.targets.form.choose' }}</option>
+            @for (u of data()?.users ?? []; track u.userId) { <option [value]="u.userId">{{ userLabel(u) }}</option> }
+          </select>
+        }
+        <label class="form-label" for="mf-oname">{{ 'Name' | t: 'staff.mis.targets.form.name' }}</label>
+        <input id="mf-oname" class="form-control" name="mf-oname" maxlength="150" [(ngModel)]="f.name" />
+        <label class="form-label" for="mf-desig">{{ 'Designation' | t: 'staff.mis.targets.form.designation' }}</label>
+        <input id="mf-desig" class="form-control" name="mf-desig" maxlength="150" [(ngModel)]="f.designation" />
+        <label class="form-label" for="mf-email">{{ 'E-mail' | t: 'staff.mis.targets.column.email' }}</label>
+        <input id="mf-email" class="form-control" type="email" name="mf-email" maxlength="100" [(ngModel)]="f.email" />
+        <label class="form-label" for="mf-mobile">{{ 'Mobile' | t: 'staff.mis.targets.column.mobile' }}</label>
+        <input id="mf-mobile" class="form-control" inputmode="numeric" name="mf-mobile" maxlength="10" [(ngModel)]="f.mobileNo" />
+        <label class="mt-check"><input type="checkbox" class="form-check-input" name="mf-oactive" [(ngModel)]="f.isActive" /> {{ 'On' | t: 'staff.mis.targets.on' }}</label>
+      }
+    </form>
+    <div drawer-foot class="mt-foot">
+      <button type="button" class="btn btn-secondary" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.mis.targets.form.cancel' }}</button>
+      <button type="submit" form="mis-edit-form" class="btn btn-primary" [disabled]="busy()">{{ 'Save' | t: 'staff.mis.targets.form.save' }}</button>
+    </div>
+  </zed-side-drawer>
+}
+
+@if (targetsOf(); as i) {
+  <zed-mis-targets-drawer [indicatorId]="i.indicatorId" [name]="i.name" [unit]="i.unit" [targetScope]="i.targetScope" [fys]="data()?.fys ?? []"
+                          [startFy]="data()?.currentFy ?? 0" [states]="data()?.states ?? []" (closed)="targetsOf.set(null)" />
+}
+
+@if (entriesOf(); as e) {
+  <zed-mis-entries-drawer [api]="api" [indicator]="e" [fy]="data()?.currentFy ?? 0" [fys]="data()?.fys ?? []" [states]="data()?.states ?? []" [onBehalf]="true" (closed)="entriesOf.set(null)" />
+}

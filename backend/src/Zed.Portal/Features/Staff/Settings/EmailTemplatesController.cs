@@ -69,11 +69,16 @@ public sealed partial class EmailTemplatesController(
         ("MsmePasswordChangedEmail", "Password changed", App, [PortalSystem.Main], ["UserName", "UserId", "PublicBaseUrl"]),
         ("MsmeResetPasswordEmail", "Reset password", App, [PortalSystem.Main], ["EnterpriseName", "ZedId", "ResetUrl", "ValidMinutes", "PublicBaseUrl"]),
         ("MsmeSubmissionEmail", "Assessment submitted", App, [PortalSystem.Main, PortalSystem.Surveillance], ["EnterpriseName", "ZedId", "Certification", "NcCount", "PublicBaseUrl"]),
+        // 2026-12-03 (approved MIS module): the monthly summary to the indicators' owners (sent by Zed.Jobs after the month's snapshot).
+        (Zed.Core.Mis.MisMonthlyMail.TemplateKey, "MIS monthly summary to the owners", Mis, MainOnly, Zed.Core.Mis.MisMonthlyMail.Placeholders),
     ];
 
     private const string General = "MSME and general", Staff = "Staff and agencies", App = "MSME app";
     /// <summary>2026-11-20 (the user): the incentive mails (FA, TU and the Admin's schemes) kept apart from certification, consultancy and surveillance.</summary>
     public const string Incentives = "Incentives";
+
+    /// <summary>2026-12-03 (approved MIS module): the MIS mails in their own group, as the incentive mails.</summary>
+    public const string Mis = "MIS";
 
     private static readonly PortalSystem[] MainOnly = [PortalSystem.Main];
 

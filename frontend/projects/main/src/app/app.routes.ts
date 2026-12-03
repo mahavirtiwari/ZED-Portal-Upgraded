@@ -108,6 +108,25 @@ const MAIN_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/tat-dashboard')],
     loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
   },
+  // 2026-12-03 (approved MIS module): the scorecard, Admin → MIS Targets and an owner's My Targets (the menu's logins; the API checks again).
+  {
+    path: 'mis-dashboard',
+    title: 'ZED | MIS Dashboard',
+    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
+    loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
+  },
+  {
+    path: 'mis-targets',
+    title: 'ZED | MIS Targets',
+    canActivate: [staffMenuGuard('/staff/mis-targets')],
+    loadComponent: () => import('./staff/mis/mis-targets').then((m) => m.MisTargetsPage),
+  },
+  {
+    path: 'mis-my-targets',
+    title: 'ZED | My Targets',
+    canActivate: [staffMenuGuard('/staff/mis-my-targets')],
+    loadComponent: () => import('./staff/mis/mis-my-targets').then((m) => m.MisMyTargetsPage),
+  },
   { path: 'users', loadChildren: () => import('./staff/users/users.routes').then((m) => m.USERS_ROUTES) },
   { path: 'masters', loadChildren: () => import('./staff/masters/masters.routes').then((m) => m.MASTERS_ROUTES) },
   ...ASSESSMENT_ROUTES,
@@ -260,6 +279,13 @@ const MAIN_ROUTES: Routes = [
   // The report pages (before the MSME and staff layouts: full screen, sign-in with the way back).
   { path: 'msme/report/:kind/:level', title: 'ZED | Report', canActivate: [reportGuard('msme')], loadComponent: REPORT_PAGE },
   ...STAFF_REPORT_ROUTES,
+  // 2026-12-03 (approved MIS module): the MIS dashboard as a printable page (Download PDF = the browser's "Save as PDF"; nothing stored).
+  {
+    path: 'staff/mis-report',
+    title: 'ZED | MIS Report',
+    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
+    loadComponent: () => import('./staff/mis/mis-report').then((m) => m.MisReportPage),
+  },
 
   // Signed-in MSME area
   {

@@ -1,0 +1,180 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'MIS Dashboard' | t: 'staff.mis.dashboard.title'" [subtitle]="updated()" [level]="1">
+  @if (data()?.canEdit) {
+    <a class="btn btn-primary md-btn" routerLink="/staff/mis-targets">{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
+  }
+  <a class="btn btn-primary md-btn" [routerLink]="reportRoute" [queryParams]="reportQuery()" target="_blank" rel="noopener">{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
+  <button type="button" class="btn btn-primary md-btn" [disabled]="!data() || exporting()" (click)="export()">
+    {{ exporting() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
+  </button>
+  <button type="button" class="btn btn-primary md-btn" [disabled]="loading()" (click)="load(true)">{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
+</zed-page-head>
+
+@if (error()) {
+  <div class="alert alert-danger" role="alert">
+    {{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.mis.dashboard.tryAgainButton' }}</button>
+  </div>
+}
+
+<div class="md-box md-filters">
+  <div class="filter">
+    <label class="form-label" for="md-type">{{ 'Period' | t: 'staff.mis.filter.period' }}</label>
+    <select id="md-type" class="form-select" [ngModel]="filter().type" (ngModelChange)="setType($event)">
+      <option value="Year">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</option>
+      <option value="Quarter">{{ 'Quarter' | t: 'staff.mis.filter.quarter' }}</option>
+      <option value="Month">{{ 'Month' | t: 'staff.mis.filter.month' }}</option>
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="md-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
+    <select id="md-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="set('fy', $event)">
+      @for (y of data()?.options?.fys ?? []; track y) { <option [ngValue]="y">{{ fyLabel(y) }}</option> }
+    </select>
+  </div>
+  @if (filter().type !== 'Year') {
+    <div class="filter">
+      <label class="form-label" for="md-no">{{ filter().type === 'Quarter' ? ('Quarter' | t: 'staff.mis.filter.quarter') : ('Month' | t: 'staff.mis.filter.month') }}</label>
+      <select id="md-no" class="form-select" [ngModel]="filter().no" (ngModelChange)="set('no', $event)">
+        @for (p of periodNos(); track p.no) { <option [ngValue]="p.no">{{ p.label }}</option> }
+      </select>
+    </div>
+  }
+  <div class="filter">
+    <label class="form-label" for="md-state">{{ 'State' | t: 'staff.mis.filter.state' }}</label>
+    <select id="md-state" class="form-select" [ngModel]="filter().state" (ngModelChange)="set('state', $event)">
+      <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
+      @for (s of data()?.options?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="md-goal">{{ 'Goal' | t: 'staff.mis.filter.goal' }}</label>
+    <select id="md-goal" class="form-select" [ngModel]="filter().goal" (ngModelChange)="set('goal', $event)">
+      <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
+      @for (g of data()?.options?.goals ?? []; track g.code) { <option [value]="g.code">{{ g.name }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="md-owner">{{ 'Owner' | t: 'staff.mis.filter.owner' }}</label>
+    <select id="md-owner" class="form-select" [ngModel]="filter().owner" (ngModelChange)="set('owner', $event)">
+      <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
+      @for (o of data()?.options?.owners ?? []; track o.code) { <option [value]="o.code">{{ o.name }}</option> }
+    </select>
+  </div>
+  <button type="button" class="btn btn-link md-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
+</div>
+
+@if (data(); as d) {
+  @if (d.unavailable.length) {
+    <p class="md-note" data-unavailable>{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: unavailable() } }}</p>
+  }
+
+  <div class="md-tiles" [class.is-busy]="loading()">
+    <div class="md-box md-tile green" data-tile="green"><b>{{ tiles().green }}</b>{{ 'On track' | t: 'staff.mis.rag.green' }}</div>
+    <div class="md-box md-tile amber" data-tile="amber"><b>{{ tiles().amber }}</b>{{ 'Watch' | t: 'staff.mis.rag.amber' }}</div>
+    <div class="md-box md-tile red" data-tile="red"><b>{{ tiles().red }}</b>{{ 'Behind' | t: 'staff.mis.rag.red' }}</div>
+    <div class="md-box md-tile" data-tile="none"><b>{{ tiles().none }}</b>{{ 'No target' | t: 'staff.mis.rag.none' }}</div>
+    <div class="md-box md-tile red" data-tile="projected"><b>{{ tiles().projectedRed }}</b>{{ 'Behind at this pace' | t: 'staff.mis.dashboard.projectedBehind' }}</div>
+  </div>
+
+  <section class="md-box md-card" aria-labelledby="md-score-h">
+    <div class="md-card-head">
+      <h3 id="md-score-h">{{ 'Scorecard' | t: 'staff.mis.dashboard.scorecard' }}</h3>
+      <ul class="md-legend">
+        <li><span class="chip green">{{ 'On track' | t: 'staff.mis.rag.green' }}</span></li>
+        <li><span class="chip amber">{{ 'Watch' | t: 'staff.mis.rag.amber' }}</span></li>
+        <li><span class="chip red">{{ 'Behind' | t: 'staff.mis.rag.red' }}</span></li>
+        <li class="frozen-key"><span class="sw"></span>{{ 'Frozen month' | t: 'staff.mis.dashboard.frozenKey' }}</li>
+      </ul>
+    </div>
+    <table class="table table-zed md-table">
+      <thead><tr>
+        <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
+        <th>{{ 'Owner' | t: 'staff.mis.column.owner' }}</th>
+        <th class="num">{{ 'Target' | t: 'staff.mis.column.target' }}</th>
+        <th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
+        <th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
+        <th>{{ 'RAG' | t: 'staff.mis.column.rag' }}</th>
+        <th>{{ 'Trend' | t: 'staff.mis.column.trend' }}</th>
+        <th>{{ 'Projected' | t: 'staff.mis.column.projected' }}</th>
+        <th>{{ 'Notes' | t: 'staff.mis.column.notes' }}</th>
+      </tr></thead>
+      <tbody>
+        @for (g of goals(); track g.goalId) {
+          <tr class="goal"><td colspan="9">{{ g.goalName }}</td></tr>
+          @for (r of g.rows; track r.indicatorId) {
+            <tr [attr.data-indicator]="r.code">
+              <td>{{ r.name }}<small class="sub">{{ kindText(r.kind) }}@if (r.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }</small></td>
+              <td>{{ r.ownerName || '–' }}</td>
+              <td class="num">{{ amount(r.target, r.unit) }}</td>
+              <td class="num">{{ amount(r.achieved, r.unit) }}</td>
+              <td class="num">{{ percent(r.percent) }}</td>
+              <td><span [class]="'chip ' + (r.rag ?? 'none')">{{ ragText(r.rag) }}</span></td>
+              <td>
+                <span class="spark" role="img" [attr.aria-label]="'Month by month' | t: 'staff.mis.dashboard.trendAria'">
+                  @for (b of r.bars; track b.month) {
+                    <span class="bar" [class.frozen]="b.frozen" [class.empty]="b.empty" [style.height.%]="b.height" [title]="b.label"></span>
+                  }
+                </span>
+              </td>
+              <td>
+                @if (r.projected !== null) {
+                  <span class="proj">{{ amount(r.projected, r.unit) }}</span>
+                  <span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ ragText(r.projectedRag) }}</span>
+                } @else { – }
+              </td>
+              <td><button type="button" class="md-link" (click)="notesOf.set(r)">{{ 'Notes' | t: 'staff.mis.dashboard.notesButton' }}</button></td>
+            </tr>
+          }
+        } @empty {
+          <tr><td colspan="9"><div class="no-data">{{ 'No indicators' | t: 'staff.mis.dashboard.noIndicators' }}</div></td></tr>
+        }
+      </tbody>
+    </table>
+    <p class="md-hint">{{ 'Projected: what the current pace gives by the end of the period (counted indicators by the days gone, entered ones by the months entered).' | t: 'staff.mis.dashboard.projectedHint' }}</p>
+  </section>
+
+  <section class="md-box md-card" aria-labelledby="md-heat-h">
+    <div class="md-card-head">
+      <h3 id="md-heat-h">{{ 'By state' | t: 'staff.mis.heat.heading' }}</h3>
+      <p class="md-hint m-0">{{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }}</p>
+    </div>
+    @if (heat().indicators.length) {
+      <table class="table table-zed md-heat">
+        <thead><tr>
+          <th>{{ 'State' | t: 'staff.mis.column.state' }}</th>
+          @for (i of heat().indicators; track i.indicatorId) { <th class="num" [title]="i.name">{{ i.name }}</th> }
+        </tr></thead>
+        <tbody>
+          @for (row of heat().rows; track row.state.code) {
+            <tr [attr.data-state]="row.state.code">
+              <td>{{ row.state.name }}</td>
+              @for (c of row.cells; track $index) {
+                <td [class]="'num ' + (c?.rag ?? '')" [title]="heatTitle(c, row.state.name, heat().indicators[$index].name, heat().indicators[$index].unit)">{{ heatText(c, heat().indicators[$index].unit) }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="md-none">{{ 'No figures by state' | t: 'staff.mis.heat.none' }}</p>
+    }
+  </section>
+
+  <section class="md-box md-card" aria-labelledby="md-notes-h">
+    <div class="md-card-head"><h3 id="md-notes-h">{{ "Owners' notes" | t: 'staff.mis.notes.heading' }}</h3></div>
+    @for (n of notes(); track n.row.indicatorId) {
+      <div class="md-note-row" [attr.data-note]="n.row.code">
+        <div class="md-note-name"><b>{{ n.row.name }}</b><small class="sub">{{ monthLabel(n.note!.monthStart) }} · {{ notedBy(n.note!) }}</small></div>
+        <div>{{ n.note!.note }}@if (n.note!.action) { <span class="md-action"><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.note!.action }}</span> }</div>
+        <button type="button" class="md-link" (click)="notesOf.set(n.row)">{{ 'All notes' | t: 'staff.mis.notes.allButton' }}</button>
+      </div>
+    } @empty {
+      <p class="md-none">{{ 'No notes yet' | t: 'staff.mis.notes.none' }}</p>
+    }
+  </section>
+} @else if (loading()) {
+  <p class="md-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+}
+
+@if (notesOf(); as r) {
+  <zed-mis-notes-drawer [indicatorId]="r.indicatorId" [title]="r.name" [query]="reportQuery()" (closed)="notesOf.set(null)" />
+}

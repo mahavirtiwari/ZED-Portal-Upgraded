@@ -1,0 +1,29 @@
+/* 2026-12-03 (approved MIS module): Admin → MIS Targets, in the TAT dashboard's look. */
+:host { display: block; padding: 4px 2px 10px; --ok: #24666b; --ink: #17373b; --mute: #6f8487; }
+.btn.mt-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-transform: none; }
+.mt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.mt-tab { border: 1px solid #b9cdcf; border-radius: 18px; background: #fff; padding: 6px 16px; font-size: 13px; font-weight: 700; color: #3d5559; }
+.mt-tab.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.mt-box { display: block; background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); padding: 12px 18px 16px; margin-bottom: 18px; min-width: 0; }
+.mt-box h3 { margin: 0 0 10px; font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.mt-box-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.mt-box-head h3 { margin: 0; }
+.mt-table { margin: 0; font-size: 12.5px; width: 100%; }
+.mt-table td, .mt-table th { padding: 6px 8px; vertical-align: top; overflow-wrap: anywhere; }
+.mt-table tr.goal td { background: #f2f7f7; font-size: 11.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--ok); }
+.sub { display: block; font-size: 11px; color: var(--mute); }
+.mt-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.mt-link { border: 0; background: none; padding: 0; font-weight: 700; color: var(--ok); text-align: left; }
+.mt-link:hover { text-decoration: underline; }
+.mt-muted { margin: 6px 0 10px; font-size: 12.5px; color: var(--mute); }
+.mt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.mt-check { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0; font-size: 13px; color: var(--ink); }
+.form-label { display: block; margin: 10px 0 4px; font-size: 11.5px; font-weight: 600; color: var(--mute); }
+.form-select, .form-control { font-size: 13px; }
+.mt-day { max-width: 120px; }
+.mt-gap { margin-top: 12px; }
+.mt-form { display: block; }
+.mt-radios { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink); }
+.mt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.mt-foot { width: 100%; justify-content: flex-end; display: flex; gap: 10px; }
+@media (max-width: 991.98px) { .mt-grid { grid-template-columns: 1fr; } }

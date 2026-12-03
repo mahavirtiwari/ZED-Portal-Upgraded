@@ -1,0 +1,125 @@
+using System.Data.Common;
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Core.Security;
+using Zed.Portal.Features.Staff.TatDashboard;
+using Zed.Portal.Features.Staff.Users;
+
+namespace Zed.Portal.Features.Staff.Mis;
+
+/// <summary>
+/// 2026-12-03 (approved MIS module): who may open the MIS dashboard, edit its targets and enter an owner's own values, as the TAT
+/// dashboard's viewers (<see cref="TatDashboardAccess"/>):
+/// <list type="bullet">
+/// <item>The Admin: always (dashboard and targets), all India.</item>
+/// <item>A Dashboard Admin (RoleId 10): with the "MIS dashboard" / "Edit targets" ticks of User Management (dbo.Users.ScreenAccess
+/// 'main:mis-dashboard' / 'main:mis-edit'; NULL = every screen).</item>
+/// <item>A Master Admin or an Incentives Master Admin (RoleId 7): when the Admin ticked them (dbo.Users.DashboardAccess); the sign-in
+/// then carries the pseudo sub-roles <see cref="ViewSubRole"/> / <see cref="EditSubRole"/>.</item>
+/// <item>An Operation Admin: when its owner has it and ticked the "MIS dashboard" / "MIS targets" screen for it.</item>
+/// <item>An owner of indicators with a portal login (dbo.MisOwners.UserId): "My Targets", whatever its role (sub-role
+/// <see cref="OwnerSubRole"/>, given at sign-in; not to Operation Admins).</item>
+/// </list>
+/// The data scope is the TAT dashboard's: the owner login's DashboardStates within its login scope.
+/// </summary>
+public static class MisAccess
+{
+    public const string ViewSubRole = "MisDashboard";
+    public const string EditSubRole = "MisEdit";
+    public const string OwnerSubRole = "MisOwner";
+
+    public const string DashboardRoute = "/staff/mis-dashboard";
+    public const string ReportRoute = "/staff/mis-report";
+    public const string TargetsRoute = "/staff/mis-targets";
+    public const string MyRoute = "/staff/mis-my-targets";
+
+    public const string DashboardApi = "/api/staff/mis-dashboard";
+    public const string TargetsApi = "/api/staff/mis-targets";
+    public const string MyApi = "/api/staff/mis-my";
+
+    public static string StoredOf(string key) => DashboardScreens.KeyOf(PortalSystem.Main) + ":" + key;
+
+    public static bool HasTick(string? dashboardAccess, string key) => DashboardScreens.Parse(dashboardAccess)?.Contains(StoredOf(key)) ?? false;
+
+    internal const string OwnerSql = "SELECT TOP (1) OwnerId FROM dbo.MisOwners WHERE UserId = @UserId AND IsActive = 1;";
+
+    public sealed class OwnerIdRow
+    {
+        public int OwnerId { get; init; }
+    }
+
+    /// <summary>The sign-in's MIS sub-roles (main portal only): a Master Admin's ticks, and an owner's "My Targets".</summary>
+    public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, bool subUser,
+        ILogger log, CancellationToken ct)
+    {
+        if (system != PortalSystem.Main || string.IsNullOrWhiteSpace(userId)) return [];
+        var roles = new List<string>();
+        if (roleId == (int)UserRole.MasterAdmin)
+        {
+            var access = (await TatDashboardAccess.ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess;
+            if (HasTick(access, DashboardScreens.MisDashboard)) roles.Add(ViewSubRole);
+            if (HasTick(access, DashboardScreens.MisEdit)) roles.Add(EditSubRole);
+        }
+        if (!subUser && await OwnerIdAsync(db, userId, log, ct) is not null) roles.Add(OwnerSubRole);
+        return roles;
+    }
+
+    /// <summary>The login's active owner record (null when none, or before migration 0129).</summary>
+    public static async Task<int?> OwnerIdAsync(ISqlExecutor db, string userId, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<OwnerIdRow>(OwnerSql, new { UserId = userId.Trim() }, ct)).FirstOrDefault()?.OwnerId;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "MIS owner of {UserId} not read (is migration 0129 applied?)", userId);
+            return null;
+        }
+    }
+
+    private static bool Sub(ZedUser user, string subRole, string route) =>
+        (user.SubRoles ?? []).Contains(subRole, StringComparer.OrdinalIgnoreCase)
+        && (!user.IsSubUser || (user.PermissionRoutes ?? []).Contains(route, StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>The dashboard (and its report).</summary>
+    public static bool CanView(ZedUser user) => user.RoleId switch
+    {
+        (int)UserRole.Admin => true,
+        (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.MisDashboard),
+        (int)UserRole.MasterAdmin => Sub(user, ViewSubRole, DashboardRoute),
+        _ => false,
+    };
+
+    /// <summary>Admin → MIS Targets.</summary>
+    public static bool CanEdit(ZedUser user) => user.RoleId switch
+    {
+        (int)UserRole.Admin => true,
+        (int)UserRole.SuperAdmin => DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.MisEdit),
+        (int)UserRole.MasterAdmin => Sub(user, EditSubRole, TargetsRoute),
+        _ => false,
+    };
+
+    /// <summary>Only the Admin freezes a month by hand and changes the module's settings.</summary>
+    public static bool IsAdmin(ZedUser user) => user.RoleId == (int)UserRole.Admin;
+
+    /// <summary>My Targets: an owner signing in with its own login.</summary>
+    public static bool IsOwner(ZedUser user) => !user.IsSubUser && (user.SubRoles ?? []).Contains(OwnerSubRole, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The menu's pages of a Master Admin's MIS sub-roles (for an Incentives Master Admin's page list).</summary>
+    public static IEnumerable<string> Routes(IReadOnlyCollection<string> subRoles)
+    {
+        if (subRoles.Contains(ViewSubRole, StringComparer.OrdinalIgnoreCase)) { yield return DashboardRoute; yield return ReportRoute; }
+        if (subRoles.Contains(EditSubRole, StringComparer.OrdinalIgnoreCase)) yield return TargetsRoute;
+        if (subRoles.Contains(OwnerSubRole, StringComparer.OrdinalIgnoreCase)) yield return MyRoute;
+    }
+
+    /// <summary>The user's states (null = all India), as the TAT dashboard's.</summary>
+    public static async Task<IReadOnlyList<string>?> ScopeAsync(HttpContext http, ISqlExecutor db, ZedUser user, ILogger log, CancellationToken ct)
+    {
+        if (user.RoleId == (int)UserRole.Admin) return null;
+        var row = await TatDashboardAccess.ReadAsync(db, user.UserId, user.RoleId, log, ct);
+        var scope = await http.LoginScopeAsync(ct);
+        return TatDashboardAccess.States(user.RoleId, row?.DashboardStates, scope.StateCodes);
+    }
+}

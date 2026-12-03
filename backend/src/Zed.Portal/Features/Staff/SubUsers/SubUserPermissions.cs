@@ -112,6 +112,12 @@ public static class SubUserPermissions
         // (its sign-in then carries the pseudo sub-role TatDashboard; TatDashboard/TatDashboardAccess).
         new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, Main, [TatDashboard.TatDashboardAccess.SubRole],
             [TatDashboard.TatDashboardAccess.Route], [TatDashboard.TatDashboardAccess.Api]),
+        // 2026-12-03 (approved MIS module): the MIS dashboard and its targets, when the Admin gave them to the Master Admin / Incentives
+        // Master Admin (pseudo sub-roles MisDashboard / MisEdit; Mis/MisAccess).
+        new("mis-dashboard", "MIS dashboard", UserRole.MasterAdmin, Main, [Mis.MisAccess.ViewSubRole],
+            [Mis.MisAccess.DashboardRoute, Mis.MisAccess.ReportRoute], [Mis.MisAccess.DashboardApi]),
+        new("mis-targets", "MIS targets", UserRole.MasterAdmin, Main, [Mis.MisAccess.EditSubRole],
+            [Mis.MisAccess.TargetsRoute], [Mis.MisAccess.TargetsApi]),
 
         // Agencies, consultant organisations and surveillance agencies
         new("monitoring", "Monitoring", UserRole.Agency, All, SiteOrDesktop,

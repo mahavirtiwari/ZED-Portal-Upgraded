@@ -87,6 +87,9 @@ interface Account {
   /** 2026-12-03: a Master Admin type given the TAT dashboard; the dashboards' states (empty = all India). */
   tatDashboard?: boolean;
   dashboardStates?: string[];
+  /** 2026-12-03 (approved MIS module): a Master Admin type given the MIS dashboard / the editing of its targets. */
+  misDashboard?: boolean;
+  misEdit?: boolean;
 }
 
 interface AccountsResponse {
@@ -113,6 +116,8 @@ interface AccountForm {
   neftLists: string[];
   tatDashboard: boolean;
   dashboardStates: string[];
+  misDashboard: boolean;
+  misEdit: boolean;
 }
 
 const API = '/api/staff/accounts';
@@ -550,6 +555,18 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                           {{ 'Can open the TAT dashboard' | t: 'staff.userManagement.form.tatDashboardTick' }}
                         </label>
                       </div>
+                      <!-- 2026-12-03 (approved MIS module): the MIS dashboard and the editing of its targets (Admin → MIS Targets). -->
+                      <div class="acc-scope-row" data-mis-ticks>
+                        <span class="acc-scope-label">{{ 'MIS dashboard' | t: 'staff.userManagement.form.misLabel' }}</span>
+                        <label class="acc-level" [class.on]="f.misDashboard">
+                          <input type="checkbox" class="form-check-input" name="acc-mis-dashboard" [checked]="f.misDashboard" (change)="patch('misDashboard', !f.misDashboard)" />
+                          {{ 'Can open the MIS dashboard' | t: 'staff.userManagement.form.misDashboardTick' }}
+                        </label>
+                        <label class="acc-level" [class.on]="f.misEdit">
+                          <input type="checkbox" class="form-check-input" name="acc-mis-edit" [checked]="f.misEdit" (change)="patch('misEdit', !f.misEdit)" />
+                          {{ 'Can edit the MIS targets' | t: 'staff.userManagement.form.misEditTick' }}
+                        </label>
+                      </div>
                     }
                     @if (dt.hasDashboardStates) {
                       <div class="acc-scope-row acc-scope-states">
@@ -559,7 +576,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                                           (valueChange)="patch('dashboardStates', $event)" />
                       </div>
                     }
-                    <p class="acc-scope-note">{{ "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT dashboard see the same." | t: 'staff.userManagement.form.dashboardsNote' }}</p>
+                    <p class="acc-scope-note">{{ "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT or MIS dashboard see the same." | t: 'staff.userManagement.form.dashboardsNote' }}</p>
                   </section>
                 }
                 </div>
@@ -908,7 +925,7 @@ export class AccountsPage {
     this.form.set({
       // One login type (the NEFT Admins page): chosen already.
       userId: '', roleId: this.filter() || (this.addableTypes().length === 1 ? this.addableTypes()[0].roleId : null), userName: '', email: '', mobileNo: '', stateCode: '', sectorActivity: 'Both', levels: this.allLevels(), states: [],
-      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [],
+      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false,
     });
   }
 
@@ -923,7 +940,7 @@ export class AccountsPage {
       screens: a.screens ? [...a.screens] : this.defaultScreens(),
       districts: [...(a.districts ?? [])],
       neftLists: a.roleId === 6 ? (a.screens?.filter((x) => x.endsWith(':neft')).map((x) => x.split(':')[0]) ?? ['main']) : [],
-      tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])],
+      tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])], misDashboard: !!a.misDashboard, misEdit: !!a.misEdit,
     });
     void this.loadDistricts(a.states ?? []);
   }
@@ -974,7 +991,7 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, ...details } = f;
+    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, ...details } = f;
     const dash = this.dashboardType();
     const type = this.types().find((x) => x.roleId === f.roleId);
     const body = {
@@ -989,6 +1006,8 @@ export class AccountsPage {
       ...(dfo ? { districts, neftLists } : {}),
       // 2026-12-03: the TAT dashboard tick and the dashboards' states (both sent: the API stores them together).
       ...(dash ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
+      // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
+      ...(dash?.hasTatDashboard ? { misDashboard, misEdit } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),

@@ -1,0 +1,195 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { EXPORT_XLSX_API } from '../table-export';
+import { MisDashboardPage } from './mis-dashboard';
+import { MisReportPage, MIS_PRINT } from './mis-report';
+import { MIS_DASHBOARD_API, MisDashboardResponse, MisScoreRow, misAmount, misFilterOf, misQuery, trendBars } from './mis.api';
+
+/** 2026-12-03 (approved MIS module): the dashboard and its printable report. */
+describe('MIS dashboard', () => {
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  async function settle(fixture: ComponentFixture<unknown>) {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const row = (over: Partial<MisScoreRow>): MisScoreRow => ({
+    indicatorId: 1, code: 'REG', name: 'Registrations', goalId: 1, goalName: 'Grow the base', kind: 'System', unit: 'Count', measure: 'registrations',
+    targetScope: 'State', ownerId: 5, ownerName: 'Asha Rao', greenAt: 100, amberAt: 80, target: 1000, achieved: 1100, percent: 110, rag: 'green',
+    trend: [{ month: '2026-04-01T00:00:00', achieved: 500, frozen: true }, { month: '2026-05-01T00:00:00', achieved: 600, frozen: false }, { month: '2026-06-01T00:00:00', achieved: null, frozen: false }],
+    projected: 1500, projectedPercent: 150, projectedRag: 'green', frozen: false, unavailable: false, ...over,
+  });
+
+  const data = (over: Partial<MisDashboardResponse> = {}): MisDashboardResponse => ({
+    generatedAt: '2026-12-03T10:30:00',
+    period: { type: 'Year', fyStart: 2026, no: 0, label: 'FY 2026-27', from: '2026-04-01T00:00:00', to: '2027-04-01T00:00:00', months: ['2026-04-01T00:00:00', '2026-05-01T00:00:00', '2026-06-01T00:00:00'] },
+    rows: [
+      row({}),
+      row({ indicatorId: 2, code: 'FEES', name: 'Fees', unit: 'INR', target: 200000, achieved: 150000, percent: 75, rag: 'red', projected: 160000, projectedPercent: 80, projectedRag: 'amber', ownerName: null }),
+      row({ indicatorId: 3, code: 'EVENTS', name: 'Awareness events', goalId: 2, goalName: 'Reach', kind: 'Owner', unit: 'Count', target: null, achieved: 4, percent: null, rag: null, projected: 8, projectedRag: null, projectedPercent: null, targetScope: 'National' }),
+    ],
+    heat: {
+      states: [{ code: '9', name: 'UTTAR PRADESH' }, { code: '27', name: 'MAHARASHTRA' }],
+      indicators: [
+        { indicatorId: 1, code: 'REG', name: 'Registrations', unit: 'Count', targetScope: 'State', goalId: 1 },
+        { indicatorId: 3, code: 'EVENTS', name: 'Awareness events', unit: 'Count', targetScope: 'National', goalId: 2 },
+      ],
+      cells: [
+        { indicatorId: 1, stateCode: '9', achieved: 90, target: 100, percent: 90, rag: 'amber' },
+        { indicatorId: 1, stateCode: '27', achieved: 12, target: null, percent: null, rag: null },
+        { indicatorId: 3, stateCode: '9', achieved: null, target: null, percent: null, rag: null },
+      ],
+    },
+    notes: [{ noteId: 7, indicatorId: 2, monthStart: '2026-11-01T00:00:00', note: 'Slow month', action: 'Camps in Pune', enteredBy: 'ADMIN1', enteredByName: 'Admin', onBehalf: true, enteredOn: '2026-12-01T10:00:00' }],
+    options: { fys: [2024, 2025, 2026, 2027], currentFy: 2026, goals: [{ code: '1', name: 'Grow the base' }], owners: [{ code: '5', name: 'Asha Rao' }], states: [{ code: '9', name: 'UTTAR PRADESH' }] },
+    scopeStates: null, unavailable: [], frozenMonths: ['2026-04-01T00:00:00'], canEdit: true, isAdmin: true,
+    ...over,
+  });
+
+  const dashboard = () => http.expectOne((r) => r.url === MIS_DASHBOARD_API);
+
+  describe('the page', () => {
+    let fixture: ComponentFixture<MisDashboardPage>;
+
+    async function open(response = data()) {
+      await TestBed.configureTestingModule({ imports: [MisDashboardPage], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+      fixture = TestBed.createComponent(MisDashboardPage);
+      http = TestBed.inject(HttpTestingController);
+      el = fixture.nativeElement;
+      await settle(fixture);
+      dashboard().flush(response);
+      await settle(fixture);
+    }
+
+    afterEach(() => http.verify());
+
+    it('shows the tiles, the scorecard by goal with RAG and projection, the heat-map and the latest notes', async () => {
+      await open();
+      expect(el.querySelector('[data-tile="green"]')!.textContent).toContain('1');
+      expect(el.querySelector('[data-tile="red"]')!.textContent).toContain('1');
+      expect(el.querySelector('[data-tile="none"]')!.textContent).toContain('1');
+      expect([...el.querySelectorAll('tr.goal')].map((r) => r.textContent!.trim())).toEqual(['Grow the base', 'Reach']);
+      const reg = el.querySelector('[data-indicator="REG"]') as HTMLElement;
+      expect(reg.textContent).toContain('1,100');
+      expect(reg.textContent).toContain('110%');
+      expect(reg.querySelector('.chip.green')!.textContent).toContain('On track');
+      expect(reg.querySelectorAll('.spark .bar').length).toBe(3);
+      expect(reg.querySelector('.spark .bar.frozen')).not.toBeNull();
+      const fees = el.querySelector('[data-indicator="FEES"]') as HTMLElement;
+      expect(fees.textContent).toContain('₹ 1,50,000');
+      expect(fees.querySelector('.chip.red')!.textContent).toContain('Behind');
+      expect(fees.querySelector('.chip.amber')!.textContent).toContain('Watch');
+      expect(el.querySelector('[data-indicator="EVENTS"] .chip.none')!.textContent).toContain('No target');
+      // Heat-map: % where the state has a target, else the figure; the indicator without any figure is left out.
+      expect(el.querySelector('[data-state="9"] td.amber')!.textContent).toContain('90%');
+      expect(el.querySelector('[data-state="27"]')!.textContent).toContain('12');
+      expect([...el.querySelectorAll('.md-heat thead th')].map((h) => h.textContent!.trim())).toEqual(['State', 'Registrations']);
+      expect(el.querySelector('[data-note="FEES"]')!.textContent).toContain('Camps in Pune');
+      expect(el.querySelector('[data-note="FEES"]')!.textContent).toContain('for the owner');
+      expect(el.textContent).toContain('All India');
+    });
+
+    it('sends the period and filters, and opens an indicator\'s notes in the right panel', async () => {
+      await open();
+      const type = el.querySelector('#md-type') as HTMLSelectElement;
+      type.value = 'Quarter';
+      type.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      const req = dashboard();
+      expect(req.request.params.get('type')).toBe('Quarter');
+      expect(req.request.params.get('fy')).toBe('2026');
+      expect(Number(req.request.params.get('no'))).toBeGreaterThan(0);
+      req.flush(data());
+      await settle(fixture);
+
+      const state = el.querySelector('#md-state') as HTMLSelectElement;
+      state.value = '9';
+      state.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      const byState = dashboard();
+      expect(byState.request.params.get('state')).toBe('9');
+      byState.flush(data({ scopeStates: ['UTTAR PRADESH'] }));
+      await settle(fixture);
+
+      (el.querySelector('[data-indicator="FEES"] .md-link') as HTMLButtonElement).click();
+      await settle(fixture);
+      const notes = http.expectOne((r) => r.url === `${MIS_DASHBOARD_API}/notes/2`);
+      expect(notes.request.params.get('type')).toBe('Quarter');
+      notes.flush({ indicatorId: 2, name: 'Fees', notes: [{ noteId: 7, indicatorId: 2, monthStart: '2026-11-01T00:00:00', note: 'Slow month', action: null, enteredBy: 'OWN1', enteredByName: null, onBehalf: false, enteredOn: '2026-12-01T10:00:00' }] });
+      await settle(fixture);
+      const drawer = el.querySelector('[data-drawer="mis-notes"]') as HTMLElement;
+      expect(drawer.querySelector('h3')!.textContent).toBe('Fees');
+      expect(drawer.querySelector('[data-month="2026-11"]')!.textContent).toContain('by OWN1');
+    });
+
+    it('exports the scorecard, the states and the notes to Excel, and refreshes on demand', async () => {
+      await open();
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Export to Excel')!.click();
+      await settle(fixture);
+      const post = http.expectOne(EXPORT_XLSX_API);
+      const [score, heat, notes] = post.request.body.sheets;
+      expect(score.columns.slice(0, 8)).toEqual(['Goal', 'Indicator', 'Owner', 'Unit', 'Target', 'Achieved', '%', 'RAG']);
+      expect(score.columns.slice(-3)).toEqual(['Apr 2026', 'May 2026', 'Jun 2026']);
+      expect(score.rows[0].slice(0, 8)).toEqual(['Grow the base', 'Registrations', 'Asha Rao', 'Number', 1000, 1100, 110, 'On track']);
+      expect(heat.rows[0]).toEqual(['UTTAR PRADESH', '90%']);
+      expect(notes.rows[0][0]).toBe('Fees');
+      post.flush(new Blob());
+      await settle(fixture);
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Refresh')!.click();
+      await settle(fixture);
+      const req = dashboard();
+      expect(req.request.params.get('fresh')).toBe('true');
+      req.flush(data());
+      await settle(fixture);
+    });
+
+    it('says which measures could not be counted', async () => {
+      await open(data({ unavailable: ['handholding-enrolments'], canEdit: false }));
+      expect(el.querySelector('[data-unavailable]')!.textContent).toContain('handholding-enrolments');
+      expect([...el.querySelectorAll('a')].some((a) => a.textContent!.trim() === 'Targets')).toBe(false);
+    });
+  });
+
+  describe('the printable report', () => {
+    it('reads the dashboard with the address\'s filters and opens the print dialog to save a PDF', async () => {
+      const print = vi.fn();
+      await TestBed.configureTestingModule({
+        imports: [MisReportPage],
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: MIS_PRINT, useValue: print },
+          { provide: ActivatedRoute, useValue: { snapshot: { queryParams: { type: 'Month', fy: '2026', no: '8', state: '9' } } } }],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(MisReportPage);
+      http = TestBed.inject(HttpTestingController);
+      el = fixture.nativeElement;
+      await settle(fixture);
+      const req = dashboard();
+      expect(req.request.params.get('type')).toBe('Month');
+      expect(req.request.params.get('no')).toBe('8');
+      expect(req.request.params.get('state')).toBe('9');
+      req.flush(data({ scopeStates: ['UTTAR PRADESH'] }));
+      await settle(fixture);
+      expect(el.querySelector('h1')!.textContent).toContain('FY 2026-27');
+      expect(el.querySelector('[data-indicator="REG"]')!.textContent).toContain('On track');
+      expect(el.textContent).toContain('UTTAR PRADESH');
+      expect(el.textContent).toContain('Camps in Pune');
+      [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Download PDF')!.click();
+      expect(print).toHaveBeenCalledTimes(1);
+      http.verify();
+    });
+  });
+
+  it('builds the query, reads it back and formats the figures', () => {
+    expect(misQuery({ type: 'Year', fy: 2026, no: 3, state: '', goal: '2', owner: '' })).toEqual({ type: 'Year', fy: '2026', goal: '2' });
+    expect(misFilterOf({ type: 'Quarter', fy: '2025', no: '2' })).toEqual({ type: 'Quarter', fy: 2025, no: 2, state: '', goal: '', owner: '' });
+    expect(misFilterOf({ type: 'Bad' }).type).toBe('Year');
+    expect(misAmount(1234567.5, 'INR')).toBe('₹ 12,34,567.5');
+    expect(misAmount(null, 'Count')).toBe('–');
+    expect(trendBars([{ month: '2026-04-01', achieved: 0, frozen: false }, { month: '2026-05-01', achieved: 10, frozen: true }]).map((b) => b.height)).toEqual([6, 100]);
+  });
+});

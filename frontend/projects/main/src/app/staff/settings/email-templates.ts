@@ -22,7 +22,13 @@ export const INCENTIVE_GROUP = 'Incentives';
  * the three portals and Incentives. Incentives gathers the incentive mails of every portal (Financial Assistance, Technology
  * Upgradation, NEFT payment and every scheme the Admin adds); a portal's section leaves them out.
  */
-export type MailSection = AdminPortal | 'incentives';
+export type MailSection = AdminPortal | 'incentives' | 'mis';
+
+/** 2026-12-03 (approved MIS module): the server's group of the MIS mails (EmailTemplatesController.Mis), a section of its own (main's). */
+export const MIS_GROUP = 'MIS';
+
+/** The groups with a section of their own, left out of a portal's tabs. */
+const OWN_SECTION_GROUPS = [INCENTIVE_GROUP, MIS_GROUP];
 
 function tabOf(item: { database: boolean }): MailTab {
   return item.database ? 'database' : 'portal';
@@ -131,7 +137,9 @@ const standardBodySample = (): string =>
     <div class="page-head">
       <div>
         <h3 class="registration-title">{{ 'Email Templates' | t: 'staff.emailTemplates.title' }}</h3>
-        @if (section() === 'incentives') {
+        @if (section() === 'mis') {
+          <p class="page-sub">{{ 'The MIS e-mails (the monthly summary to the owners of the indicators): switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.misSub' }}</p>
+        } @else if (section() === 'incentives') {
           <p class="page-sub">{{ 'The incentive e-mails of all portals (Financial Assistance, Technology Upgradation, NEFT payment and every incentive scheme added in Admin → Incentive Schemes): switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.incentivesSub' }}</p>
         } @else {
           <p class="page-sub">{{ 'The e-mails of this portal and of its database procedures: switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.sub' }}</p>
@@ -146,6 +154,7 @@ const standardBodySample = (): string =>
           <button type="button" class="ps-tab" [class.on]="section() === p.key" [attr.aria-pressed]="section() === p.key" (click)="choose(p.key)">{{ p.name }}</button>
         }
         <button type="button" class="ps-tab ps-incentives" [class.on]="section() === 'incentives'" [attr.aria-pressed]="section() === 'incentives'" (click)="choose('incentives')">{{ 'Incentives' | t: 'staff.emailTemplates.section.incentives' }}</button>
+        <button type="button" class="ps-tab" [class.on]="section() === 'mis'" [attr.aria-pressed]="section() === 'mis'" (click)="choose('mis')">{{ 'MIS' | t: 'staff.emailTemplates.section.mis' }}</button>
       </div>
     }
     @if (error()) {
@@ -163,7 +172,7 @@ const standardBodySample = (): string =>
     </div>
 
     <div class="zed-card list-card">
-      @if (section() !== 'incentives') {
+      @if (!ownSection()) {
       <div class="et-tabs" role="tablist">
         @for (t of tabs(); track t.key) {
           <button type="button" role="tab" class="et-tab" [class.active]="tab() === t.key" [attr.aria-selected]="tab() === t.key"
@@ -430,7 +439,9 @@ export class EmailTemplatesPage {
   protected readonly tab = signal<MailTab>('portal');
   /** The section's mails and tab: Incentives shows its portal mails (no tabs); a portal's tab leaves the incentive mails out. */
   private readonly sectionRows = computed(() =>
-    this.section() === 'incentives' ? this.items() : this.items().filter((i) => i.group !== INCENTIVE_GROUP && tabOf(i) === this.tab()));
+    this.ownSection() ? this.items() : this.items().filter((i) => !OWN_SECTION_GROUPS.includes(i.group) && tabOf(i) === this.tab()));
+  /** Incentives or MIS: a group's section (no tabs), not a portal's. */
+  protected readonly ownSection = computed(() => this.section() === 'incentives' || this.section() === 'mis');
   protected readonly search = signal('');
   protected readonly filters = computed<readonly { key: StatusFilter; label: string }[]>(() => [
     { key: 'all', label: t('staff.emailTemplates.filter.all', 'All') },
@@ -478,7 +489,7 @@ export class EmailTemplatesPage {
   }
 
   protected count(tab: MailTab): number {
-    return this.items().filter((t) => t.group !== INCENTIVE_GROUP && tabOf(t) === tab).length;
+    return this.items().filter((t) => !OWN_SECTION_GROUPS.includes(t.group) && tabOf(t) === tab).length;
   }
 
   protected portalName(portal: AdminPortal | undefined): string {
@@ -488,7 +499,7 @@ export class EmailTemplatesPage {
   /** A portal (its settings: the portal switch's choice, kept for the other screens) or the Incentives section. */
   protected async choose(section: MailSection): Promise<void> {
     if (section === this.section()) return;
-    if (section !== 'incentives') this.portals.select(section);
+    if (section !== 'incentives' && section !== 'mis') this.portals.select(section);
     this.section.set(section);
     this.tab.set('portal');
     this.error.set('');
@@ -499,7 +510,7 @@ export class EmailTemplatesPage {
 
   /** The request's portal: an incentive mail's own (its settings live there); otherwise the portal switch decides. */
   private opts(item: EmailTemplateItem): { context?: HttpContext } {
-    return item.portal && this.section() === 'incentives' ? { context: new HttpContext().set(ADMIN_PORTAL, item.portal) } : {};
+    return item.portal && this.ownSection() ? { context: new HttpContext().set(ADMIN_PORTAL, item.portal) } : {};
   }
 
   protected braces(name: string): string {
@@ -660,6 +671,10 @@ export class EmailTemplatesPage {
           }
         }));
         this.items.set(lists.flat());
+      } else if (this.section() === 'mis') {
+        // The MIS mails are main's (the monthly snapshot job sends them).
+        const rows = await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url, { context: new HttpContext().set(ADMIN_PORTAL, 'main') }));
+        this.items.set(rows.filter((r) => !r.database && r.group === MIS_GROUP).map((r) => ({ ...r, portal: 'main' as AdminPortal })));
       } else {
         const portal = this.portals.effective();
         this.items.set((await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url))).map((r) => ({ ...r, portal })));

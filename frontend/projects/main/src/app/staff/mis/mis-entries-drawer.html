@@ -1,0 +1,115 @@
+<zed-side-drawer id="mis-entries" [wide]="true" [title]="indicator().name" [subtitle]="subtitle()" (closed)="closed.emit()">
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+  @if (fys().length > 1) {
+    <div class="me-fy">
+      <label class="form-label" for="me-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
+      <select id="me-fy" class="form-select" [ngModel]="year()" (ngModelChange)="year.set(+$event)">
+        @for (y of fys(); track y) { <option [value]="y">{{ fyText(y) }}</option> }
+      </select>
+    </div>
+  }
+  @if (onBehalf()) {
+    <p class="me-hint">{{ 'You are entering for the owner: the record shows your name.' | t: 'staff.mis.entries.onBehalfNote' }}</p>
+  }
+
+  @if (owner()) {
+    <section class="me-box" aria-labelledby="me-values-h">
+      <h4 id="me-values-h">{{ 'Achieved per month' | t: 'staff.mis.entries.valuesHeading' }}</h4>
+      <form class="me-form" (ngSubmit)="saveEntry()">
+        <div>
+          <label class="form-label" for="me-month">{{ 'Month' | t: 'staff.mis.entries.month' }}</label>
+          <select id="me-month" class="form-select" name="me-month" [(ngModel)]="entry.month">
+            @for (m of months(); track m.value) { <option [value]="m.value" [disabled]="frozen().has(m.value)">{{ m.label }}</option> }
+          </select>
+        </div>
+        @if (perState()) {
+          <div>
+            <label class="form-label" for="me-state">{{ 'State' | t: 'staff.mis.entries.state' }}</label>
+            <select id="me-state" class="form-select" name="me-state" [(ngModel)]="entry.state">
+              <option value="">{{ 'Choose the state' | t: 'staff.mis.entries.chooseState' }}</option>
+              @for (s of states(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+            </select>
+          </div>
+        }
+        <div>
+          <label class="form-label" for="me-achieved">{{ indicator().unit === 'INR' ? ('Achieved (₹)' | t: 'staff.mis.entries.achievedInr') : ('Achieved' | t: 'staff.mis.entries.achieved') }}</label>
+          <input id="me-achieved" class="form-control" type="number" min="0" step="0.01" name="me-achieved" [(ngModel)]="entry.achieved" />
+        </div>
+        <div class="wide">
+          <label class="form-label" for="me-remark">{{ 'Remark' | t: 'staff.mis.entries.remark' }}</label>
+          <input id="me-remark" class="form-control" maxlength="1000" name="me-remark" [(ngModel)]="entry.remark" />
+        </div>
+        <div class="wide">
+          <label class="form-label" for="me-proof">{{ 'Proof (PDF, JPG or PNG, up to 5 MB; optional)' | t: 'staff.mis.entries.proof' }}</label>
+          <input #proofBox id="me-proof" class="form-control" type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="pickProof(proofBox)" />
+        </div>
+        <div class="me-actions"><button type="submit" class="btn btn-primary" [disabled]="busy() || !entry.month">{{ 'Save value' | t: 'staff.mis.entries.saveValue' }}</button></div>
+      </form>
+      <table class="table table-zed me-table">
+        <thead><tr>
+          <th>{{ 'Month' | t: 'staff.mis.entries.month' }}</th>
+          @if (perState()) { <th>{{ 'State' | t: 'staff.mis.entries.state' }}</th> }
+          <th class="num">{{ 'Achieved' | t: 'staff.mis.entries.achieved' }}</th>
+          <th>{{ 'Remark' | t: 'staff.mis.entries.remark' }}</th>
+          <th>{{ 'Proof' | t: 'staff.mis.entries.proofColumn' }}</th>
+          <th>{{ 'Entered' | t: 'staff.mis.entries.entered' }}</th>
+          <th></th>
+        </tr></thead>
+        <tbody>
+          @for (e of history()?.entries ?? []; track e.entryId) {
+            <tr [attr.data-entry]="e.monthStart.slice(0, 7) + ':' + e.stateCode">
+              <td>{{ month(e.monthStart) }}@if (e.frozen) { <small class="sub">{{ 'Frozen' | t: 'staff.mis.entries.frozen' }}</small> }</td>
+              @if (perState()) { <td>{{ stateName(e.stateCode) }}</td> }
+              <td class="num">{{ amount(e.achieved, indicator().unit) }}</td>
+              <td>{{ e.remark || '–' }}</td>
+              <td>@if (e.proofName) { <button type="button" class="me-link" (click)="openProof(e)">{{ e.proofName }}</button> } @else { – }</td>
+              <td>{{ e.enteredOn | date: 'd MMM yyyy' }}<small class="sub">{{ by(e) }}</small></td>
+              <td class="me-row-actions">
+                @if (!e.frozen) {
+                  <button type="button" class="me-link" (click)="editEntry(e)">{{ 'Change' | t: 'staff.mis.entries.changeButton' }}</button>
+                  <button type="button" class="me-link bad" [disabled]="busy()" (click)="removeEntry(e)">{{ 'Remove' | t: 'staff.mis.entries.removeButton' }}</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="perState() ? 7 : 6"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.mis.entries.loading') : ('No values yet' | t: 'staff.mis.entries.noValues') }}</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  } @else {
+    <p class="me-hint">{{ 'The portal counts this indicator; only the monthly note and action are entered here.' | t: 'staff.mis.entries.systemNote' }}</p>
+  }
+
+  <section class="me-box" aria-labelledby="me-notes-h">
+    <h4 id="me-notes-h">{{ 'Note and action per month' | t: 'staff.mis.entries.notesHeading' }}</h4>
+    <form class="me-form" (ngSubmit)="saveNote()">
+      <div>
+        <label class="form-label" for="me-note-month">{{ 'Month' | t: 'staff.mis.entries.month' }}</label>
+        <select id="me-note-month" class="form-select" name="me-note-month" [(ngModel)]="note.month">
+          @for (m of months(); track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+        </select>
+      </div>
+      <div class="wide">
+        <label class="form-label" for="me-note">{{ 'Note' | t: 'staff.mis.entries.note' }}</label>
+        <textarea id="me-note" class="form-control" rows="2" maxlength="2000" name="me-note" [(ngModel)]="note.note"></textarea>
+      </div>
+      <div class="wide">
+        <label class="form-label" for="me-action">{{ 'Action' | t: 'staff.mis.entries.action' }}</label>
+        <textarea id="me-action" class="form-control" rows="2" maxlength="2000" name="me-action" [(ngModel)]="note.action"></textarea>
+      </div>
+      <div class="me-actions"><button type="submit" class="btn btn-primary" [disabled]="busy() || !note.month || !note.note.trim()">{{ 'Save note' | t: 'staff.mis.entries.saveNote' }}</button></div>
+    </form>
+    @for (n of history()?.notes ?? []; track n.noteId) {
+      <article class="me-note" [attr.data-note]="n.monthStart.slice(0, 7)">
+        <div><b>{{ month(n.monthStart) }}</b> <small class="sub">{{ by(n) }}</small></div>
+        <p>{{ n.note }}</p>
+        @if (n.action) { <p><b>{{ 'Action:' | t: 'staff.mis.notes.actionLabel' }}</b> {{ n.action }}</p> }
+        <button type="button" class="me-link" (click)="editNote(n)">{{ 'Change' | t: 'staff.mis.entries.changeButton' }}</button>
+      </article>
+    } @empty {
+      <p class="me-hint">{{ 'No notes yet' | t: 'staff.mis.notes.none' }}</p>
+    }
+  </section>
+</zed-side-drawer>

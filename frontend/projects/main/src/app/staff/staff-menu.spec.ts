@@ -1,4 +1,4 @@
-import { DESKTOP_SCHEME_SUB_ROLE, INCENTIVES_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuScreenAllows, staffRoleName } from './staff-menu';
+import { DESKTOP_SCHEME_SUB_ROLE, INCENTIVES_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuScreenAllows, staffRoleName } from './staff-menu';
 import { setAllLevels } from '../msme/shared/levels';
 
 describe('staff menu', () => {
@@ -127,7 +127,7 @@ describe('staff menu', () => {
       expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Agencies (5)', 'Assessment (6)', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (5)');
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'TAT Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (18)', 'Expenditure',
+        'TAT Dashboard', 'MIS Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (19)', 'Expenditure',
       ]);
       expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (4)', 'User Management', 'Administration (7)']);
       expect(bar(StaffRole.Admin, 'surveillance')).toEqual(['All settings', 'Master (2)', 'Questionnaire (5)', 'User Management', 'Administration (10)']);
@@ -361,6 +361,28 @@ describe('staff menu', () => {
       expect(menuScreenAllows('/staff/tat-dashboard', StaffRole.MasterAdmin, [], 'main')).toBe(false);
       expect(menuScreenAllows('/staff/tat-dashboard', StaffRole.MasterAdmin, [TAT_DASHBOARD_SUB_ROLE], 'main')).toBe(true);
       expect(menuFor(StaffRole.Admin, [], 'consultancy').some((i) => i.route === '/staff/tat-dashboard')).toBe(false);
+    });
+
+    it('MIS (2026-12-03, approved): the dashboard and targets as the TAT dashboard, and the My Targets of an owner whatever its screens', () => {
+      const has = (route: string, roleId: number, subRoles: string[], routes?: string[]) => menuFor(roleId, subRoles, 'main', routes).some((i) => i.route === route);
+      const dash = '/staff/mis-dashboard', targets = '/staff/mis-targets', mine = '/staff/mis-my-targets';
+      expect(has(dash, StaffRole.Admin, [])).toBe(true);
+      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === targets)?.menu).toBe('Administration');
+      expect(has(dash, StaffRole.SuperAdmin, [], ['/staff/registered-msme'])).toBe(false);
+      expect(has(dash, StaffRole.SuperAdmin, [], [dash])).toBe(true);
+      expect(has(targets, StaffRole.SuperAdmin, [], [targets])).toBe(true);
+      expect(has(dash, StaffRole.MasterAdmin, [])).toBe(false);
+      expect(has(dash, StaffRole.MasterAdmin, [MIS_DASHBOARD_SUB_ROLE])).toBe(true);
+      expect(has(targets, StaffRole.MasterAdmin, [MIS_DASHBOARD_SUB_ROLE])).toBe(false);
+      expect(has(targets, StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE, MIS_EDIT_SUB_ROLE], [targets])).toBe(true);
+      expect(has(dash, StaffRole.MasterAdmin, [MIS_DASHBOARD_SUB_ROLE], ['/staff/monitoring'])).toBe(false);
+      // My Targets: an owner (any of these roles), even when its screens are a list without it.
+      expect(has(mine, StaffRole.Admin, [])).toBe(false);
+      expect(has(mine, StaffRole.Admin, [MIS_OWNER_SUB_ROLE])).toBe(true);
+      expect(has(mine, StaffRole.SuperAdmin, [MIS_OWNER_SUB_ROLE], ['/staff/registered-msme'])).toBe(true);
+      expect(has(mine, StaffRole.StateCoordinator, [MIS_OWNER_SUB_ROLE])).toBe(true);
+      expect(has(mine, StaffRole.Agency, [MIS_OWNER_SUB_ROLE])).toBe(false);
+      expect(menuFor(StaffRole.Admin, [MIS_OWNER_SUB_ROLE], 'consultancy').some((i) => i.route === mine || i.route === dash)).toBe(false);
     });
 
     it('gives the Incentives Master Admin its Incentive TAT under Schemes, and no one else', () => {

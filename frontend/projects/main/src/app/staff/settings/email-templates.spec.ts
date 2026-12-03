@@ -94,7 +94,7 @@ describe('EmailTemplatesPage', () => {
     expect(rows().some((r) => r.includes('onsite visit due'))).toBe(false);
 
     const sections = [...el.querySelectorAll('.ps-tab')] as HTMLElement[];
-    expect(sections.map((b) => b.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance', 'Incentives']);
+    expect(sections.map((b) => b.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance', 'Incentives', 'MIS']);
     sections[3].click();
     await settle();
     const calls = http.match(url);
@@ -108,6 +108,25 @@ describe('EmailTemplatesPage', () => {
     expect(rows().join(' ')).toContain('Scheme: onsite visit due (to the unit)');
     expect(rows().join(' ')).toContain('Consultancy Tu Rejected');
     expect(rows().join(' ')).toContain('ZED Certification');
+  });
+
+  it('keeps the MIS mails in a section of their own, read from main (2026-12-03, approved MIS module)', async () => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(EmailTemplatesPage);
+    el = fixture.nativeElement;
+    await settle();
+    const mis = item('MisMonthlySummaryEmail', 'MIS monthly summary to the owners', false, { group: 'MIS' });
+    http.expectOne(url).flush([...items, mis]);
+    await settle();
+    expect(rows().some((r) => r.includes('MIS monthly summary'))).toBe(false);
+    expect([...el.querySelectorAll('[role=tab]')].map((t) => t.textContent!.trim())).toEqual(['Portal mails (2)', 'Database mails (1)']);
+    ([...el.querySelectorAll('.ps-tab')] as HTMLElement[]).find((b) => b.textContent!.trim() === 'MIS')!.click();
+    await settle();
+    http.expectOne(url).flush([...items, mis]);
+    await settle();
+    expect(el.querySelectorAll('[role=tab]').length).toBe(0);
+    expect(rows().length).toBe(1);
+    expect(rows()[0]).toContain('MIS monthly summary to the owners');
   });
 
   it('searches the mails', async () => {

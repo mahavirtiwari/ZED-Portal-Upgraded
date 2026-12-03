@@ -31,10 +31,13 @@ public static class DashboardScreens
     /// </summary>
     public const string TatDashboard = "tat-dashboard";
 
-    /// <summary>2026-12-03: the MIS dashboard (its page comes later: the key and label are reserved, no route yet).</summary>
+    /// <summary>
+    /// 2026-12-03 (approved MIS module): the MIS dashboard (goals, indicators, targets and achievement), served by the main portal only;
+    /// the Admin can also give it to a Master Admin or an Incentives Master Admin (dbo.Users.DashboardAccess) and they to their Operation Admins.
+    /// </summary>
     public const string MisDashboard = "mis-dashboard";
 
-    /// <summary>2026-12-03: a permission of the MIS dashboard (edit its targets), not a screen.</summary>
+    /// <summary>2026-12-03: a permission of the MIS dashboard (Admin → MIS Targets: goals, indicators, owners, targets, entries for owners without a login), not a dashboard screen.</summary>
     public const string MisEdit = "mis-edit";
 
     private static readonly PortalSystem[] All = [PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance];
@@ -71,15 +74,18 @@ public static class DashboardScreens
         // 2026-12-03 (approved TAT dashboard): one page for the four modules, read from the main portal (it reads the other portals' databases).
         new(TatDashboard, "TAT dashboard", "Dashboards", "Open, delayed and on-time cases of every module", [PortalSystem.Main],
             ["/api/staff/tat-dashboard"], ["/staff/tat-dashboard"]),
-        // Reserved for the MIS dashboard (no page yet: nothing opens with it).
-        new(MisDashboard, "MIS dashboard", "Dashboards", "The page comes later", [PortalSystem.Main], [], []),
-        new(MisEdit, "Edit targets", "Permissions", "MIS dashboard targets", [PortalSystem.Main], [], []),
+        // 2026-12-03 (approved MIS module): the scorecard, heat-map and notes, and its printable report.
+        new(MisDashboard, "MIS dashboard", "Dashboards", "Goals, targets and achievement by indicator and state", [PortalSystem.Main],
+            ["/api/staff/mis-dashboard"], ["/staff/mis-dashboard", "/staff/mis-report"]),
+        // Admin → MIS Targets (goals, indicators, owners, targets, values for owners without a login).
+        new(MisEdit, "Edit targets", "Permissions", "MIS targets, owners and values", [PortalSystem.Main],
+            ["/api/staff/mis-targets"], ["/staff/mis-targets"]),
         new(Edits, "Can make changes", "Permissions", "Resend login details, deactivate an MSME, edit a profile, update a failed payment", All, [], []),
         new(HideNames, "Hide agency and assessor names", "Privacy", "As the QC login did", All, [], []),
     ];
 
-    /// <summary>Calls every Dashboard Admin may make (sign-in, the hand-over, the dashboard's own tiles).</summary>
-    private static readonly string[] Always = ["/api/staff/auth", "/api/staff/admin-portals"];
+    /// <summary>Calls every Dashboard Admin may make (sign-in, the hand-over, the dashboard's own tiles; an MIS owner's own targets).</summary>
+    private static readonly string[] Always = ["/api/staff/auth", "/api/staff/admin-portals", "/api/staff/mis-my"];
 
     public static string KeyOf(PortalSystem system) => system.ToString().ToLowerInvariant();
 

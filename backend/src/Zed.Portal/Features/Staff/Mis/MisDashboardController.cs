@@ -1,0 +1,119 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Core.Mis;
+using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Masters;
+using Zed.Portal.Features.Staff.Users;
+
+namespace Zed.Portal.Features.Staff.Mis;
+
+/// <summary>
+/// 2026-12-03 (approved MIS module): the MIS dashboard (and its printable report, which reads the same answer): the scorecard of a
+/// period (financial year, quarter or month: indicator, owner, target, achieved, %, RAG, the month-by-month trend and the projection at
+/// the current pace), the state × indicator heat-map, and each indicator's latest owner's note and action. A month whose snapshot was
+/// taken is read from it; the others are counted live (kept a few minutes, <see cref="MisData"/>). Who may open it and which states
+/// it covers: <see cref="MisAccess"/>.
+/// </summary>
+[Route(MisAccess.DashboardApi)]
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
+[PortalSystems(PortalSystem.Main)]
+public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogger<MisDashboardController> log) : StaffApiController
+{
+    public sealed record Option(string Code, string Name);
+
+    public sealed record PeriodView(string Type, int FyStart, int No, string Label, DateTime From, DateTime To, IReadOnlyList<DateTime> Months);
+
+    public sealed record HeatIndicator(int IndicatorId, string Code, string Name, string Unit, string TargetScope, int GoalId);
+
+    public sealed record HeatView(IReadOnlyList<Option> States, IReadOnlyList<HeatIndicator> Indicators, IReadOnlyList<MisHeatCell> Cells);
+
+    public sealed record OptionsView(IReadOnlyList<int> Fys, int CurrentFy, IReadOnlyList<Option> Goals, IReadOnlyList<Option> Owners, IReadOnlyList<Option> States);
+
+    /// <param name="ScopeStates">The state names the user's dashboard covers; null = all India.</param>
+    /// <param name="Unavailable">Measures that could not be counted now (their database not reachable).</param>
+    public sealed record DashboardResponse(DateTime GeneratedAt, PeriodView Period, IReadOnlyList<MisScoreRow> Rows, HeatView Heat,
+        IReadOnlyList<MisWrites.NoteView> Notes, OptionsView Options, IReadOnlyList<string>? ScopeStates, IReadOnlyList<string> Unavailable,
+        IReadOnlyList<DateTime> FrozenMonths, bool CanEdit, bool IsAdmin);
+
+    public sealed record NotesResponse(int IndicatorId, string Name, IReadOnlyList<MisWrites.NoteView> Notes);
+
+    private ObjectResult Refused()
+    {
+        log.LogInformation("MIS dashboard refused to {UserId} (role {RoleId})", ActorId, CurrentUser.RoleId);
+        return new(new ProblemDetails { Title = IncentivesAdminFilter.NoAccess, Status = StatusCodes.Status403Forbidden }) { StatusCode = StatusCodes.Status403Forbidden };
+    }
+
+    private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+    private static string StateName(string code) => StateMaster.ByCode.TryGetValue(code, out var n) ? n : code;
+
+    /// <summary>The period of the query (default: the current financial year); null when not valid.</summary>
+    internal static MisPeriod? PeriodOf(string? type, int? fy, int? no, DateTime today) =>
+        Blank(type) is null && fy is null ? new MisPeriod(MisPeriod.Year, MisPeriod.FyOf(today), 0) : MisPeriod.Parse(type ?? MisPeriod.Year, fy ?? MisPeriod.FyOf(today), no);
+
+    /// <summary>The states of the page: the user's, narrowed by the state picked (which must be one of them).</summary>
+    internal static (IReadOnlyList<string>? Scope, string? Problem) Narrow(IReadOnlyList<string>? scope, string? state)
+    {
+        if (Blank(state) is not { } s) return (scope, null);
+        var code = MisMeasures.NormaliseState(s);
+        if (code.Length == 0 || !StateMaster.ByCode.ContainsKey(code)) return (null, "Invalid state.");
+        if (scope is not null && !scope.Contains(code)) return (null, "This state is not in your dashboard's states.");
+        return ([code], null);
+    }
+
+    /// <summary>GET api/staff/mis-dashboard?type=&amp;fy=&amp;no=&amp;state=&amp;goal=&amp;owner=&amp;fresh=</summary>
+    [HttpGet]
+    public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? type, [FromQuery] int? fy, [FromQuery] int? no, [FromQuery] string? state,
+        [FromQuery] int? goal, [FromQuery] int? owner, [FromQuery] bool fresh, CancellationToken ct)
+    {
+        if (!MisAccess.CanView(CurrentUser)) return Refused();
+        var today = DateTime.Today;
+        if (PeriodOf(type, fy, no, today) is not { } period) return this.Problem400("Invalid period.");
+        var userScope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
+        var (scope, problem) = Narrow(userScope, state);
+        if (problem is not null) return this.Problem400(problem);
+
+        var defs = await MisStore.DefinitionsAsync(db, ct);
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [period.FyStart], ct));
+        var active = defs.Indicators.Where(i => i.IsActive).ToList();
+        var figures = await data.FiguresAsync(active, period.Months, today, fresh, ct);
+        var rows = MisScorecard.Build(defs, targets, figures, period, scope, today)
+            .Where(r => (goal is null || r.GoalId == goal) && (owner is null || r.OwnerId == owner)).ToList();
+        var shown = rows.Select(r => r.IndicatorId).ToHashSet();
+
+        var heatStates = (scope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").ToList();
+        var heatDefs = defs with { Indicators = defs.Indicators.Where(i => shown.Contains(i.IndicatorId)).ToList() };
+        var cells = MisScorecard.Heat(heatDefs, targets, figures, period, heatStates, today);
+        var heat = new HeatView(
+            heatStates.Select(s => new Option(s, StateName(s))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList(),
+            rows.Select(r => new HeatIndicator(r.IndicatorId, r.Code, r.Name, r.Unit, r.TargetScope, r.GoalId)).ToList(), cells);
+
+        var notes = (await db.QuerySqlAsync<MisStore.NoteRow>(MisStore.LatestNotesSql, new { period.To }, ct))
+            .Where(n => shown.Contains(n.IndicatorId)).Select(MisWrites.View).ToList();
+        var activeGoals = defs.Goals.Where(g => g.IsActive).ToList();
+        var mineStates = (userScope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").Select(s => new Option(s, StateName(s)))
+            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var options = new OptionsView(MisTargetsController.FysAround(today), MisPeriod.FyOf(today),
+            activeGoals.Select(g => new Option(g.GoalId.ToString(CultureInfo.InvariantCulture), g.Name)).ToList(),
+            defs.Owners.Where(o => o.IsActive && defs.Indicators.Any(i => i.IsActive && i.OwnerId == o.OwnerId))
+                .Select(o => new Option(o.OwnerId.ToString(CultureInfo.InvariantCulture), o.Name)).ToList(),
+            mineStates);
+        return new DashboardResponse(DateTime.Now, new PeriodView(period.Type, period.FyStart, period.No, period.Label, period.From, period.To, period.Months),
+            rows, heat, notes, options, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList(), figures.Unavailable,
+            figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser));
+    }
+
+    /// <summary>GET api/staff/mis-dashboard/notes/{indicatorId}?type=&amp;fy=&amp;no=: the owner's note and action of each month of the period.</summary>
+    [HttpGet("notes/{id:int}")]
+    public async Task<ActionResult<NotesResponse>> Notes(int id, [FromQuery] string? type, [FromQuery] int? fy, [FromQuery] int? no, CancellationToken ct)
+    {
+        if (!MisAccess.CanView(CurrentUser)) return Refused();
+        if (PeriodOf(type, fy, no, DateTime.Today) is not { } period) return this.Problem400("Invalid period.");
+        var ind = (await MisStore.DefinitionsAsync(db, ct)).Indicators.FirstOrDefault(i => i.IndicatorId == id);
+        if (ind is null) return NotFound();
+        var notes = await db.QuerySqlAsync<MisStore.NoteRow>(MisWrites.IndicatorNotesSql, new { IndicatorId = id, period.From, period.To }, ct);
+        return new NotesResponse(id, ind.Name, notes.OrderByDescending(n => n.MonthStart).Select(MisWrites.View).ToList());
+    }
+}

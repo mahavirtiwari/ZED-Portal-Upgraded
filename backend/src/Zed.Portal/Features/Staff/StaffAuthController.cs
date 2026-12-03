@@ -106,13 +106,16 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         // 2026-12-03 (approved TAT dashboard): a Master Admin / Incentives Master Admin the Admin gave the TAT dashboard.
         var tatDashboard = await TatDashboard.TatDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, log, ct);
         subRoles.AddRange(tatDashboard);
+        // 2026-12-03 (approved MIS module): the MIS dashboard / targets the Admin gave a Master Admin, and an owner's "My Targets".
+        var mis = await Mis.MisAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, false, log, ct);
+        subRoles.AddRange(mis);
 
         await db.ExecuteProcAsync("SP_UPDATE_LOGIN",
             new { UserId = userId, IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(), RoleId = roleId.ToString() }, ct);
 
         var user = new ZedUser(userId, row.Text("UserName"), roleId, row.Text("Email"), row.Text("MobileNo"),
             row.Text("StateCode"), row.Text("DistrictCode"), SubRoles: subRoles,
-            PermissionRoutes: incentivesOnly.Count > 0 ? Users.IncentivesAdmins.Routes(PortalSystem.Main, tatDashboard.Count > 0) : null,
+            PermissionRoutes: incentivesOnly.Count > 0 ? Users.IncentivesAdmins.Routes(PortalSystem.Main, tatDashboard.Count > 0, Mis.MisAccess.Routes(mis)) : null,
             Screens: roleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator ? await Users.DashboardAdmins.ScreensAsync(db, userId, log, ct) : null);
         await HttpContext.SignInZedUserAsync(user);
         return CurrentUserResponse.From(user);
@@ -219,6 +222,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         subRoles.AddRange(incentivesOnly);
         // 2026-12-03: the owner's TAT dashboard, which it can pass on (the "TAT dashboard" screen of the Operation Admins' catalogue).
         subRoles.AddRange(await TatDashboard.TatDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, log, ct));
+        // 2026-12-03: the owner's MIS dashboard / targets, which it can pass on (never its own "My Targets").
+        subRoles.AddRange(await Mis.MisAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, ownerId, roleId, true, log, ct));
         var routes = SubUserPermissions.Granted(sub.Permissions, roleId, subRoles, HttpContext.RequestServices.GetRequiredService<PortalHost>().System)
             .SelectMany(p => p.Routes).Distinct().ToList();
         if (incentivesOnly.Count > 0) routes.Insert(0, Users.IncentivesAdmins.DashboardRoute);
