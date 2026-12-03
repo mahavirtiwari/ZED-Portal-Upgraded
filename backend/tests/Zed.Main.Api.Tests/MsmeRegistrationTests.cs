@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Zed.Core.Email;
 using Zed.Core.Http;
+using Zed.Portal.Features.Msme;
 
 namespace Zed.Main.Api.Tests;
 
@@ -44,7 +45,7 @@ public sealed partial class MsmeRegistrationTests : IDisposable
         var (client, id) = await StartAsync();
 
         (await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 })).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test", contactPersonName = "R Sharma", contactPersonDesignation = "Director", contactPersonMobile = "9876543210" })).EnsureSuccessStatusCode();
 
         var otpMail = Assert.Single(_host.Email.Sent);
         Assert.Equal(EmailProfiles.Otp, otpMail.Profile);
@@ -83,7 +84,7 @@ public sealed partial class MsmeRegistrationTests : IDisposable
     {
         var (client, id) = await StartAsync();
         await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 });
-        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test" });
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test", contactPersonName = "R Sharma", contactPersonDesignation = "Director", contactPersonMobile = "9876543210" });
 
         var submit = await client.PostAsJsonAsync($"/api/msme/registration/{id}/submit", new { acceptedDeclaration = true, tookPledge = true });
         Assert.Equal(HttpStatusCode.BadRequest, submit.StatusCode);
@@ -95,7 +96,7 @@ public sealed partial class MsmeRegistrationTests : IDisposable
     {
         var (client, id) = await StartAsync();
         await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 });
-        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test" });
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test", contactPersonName = "R Sharma", contactPersonDesignation = "Director", contactPersonMobile = "9876543210" });
         var otp = OtpInMail().Match(_host.Email.Sent.Last().HtmlBody).Groups[1].Value;
         var wrong = otp == "000000" ? "111111" : "000000";
 
@@ -209,5 +210,82 @@ public sealed partial class MsmeRegistrationTests : IDisposable
         var client = await _host.CreateBrowserAsync();
         var r = await client.PostAsJsonAsync("/api/msme/registration/lookup", new { registrationNo = regNo, mobileNo = mobile });
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+    }
+
+    // ---- 2026-12-03 (the product owner): "Contact person details" in the e-mail pop-up ------------------------------
+
+    [Theory]
+    [InlineData(null, "Director", "9876543210", RegistrationContactPerson.NameRequired)]
+    [InlineData("   ", "Director", "9876543210", RegistrationContactPerson.NameRequired)]
+    [InlineData("R Sharma", "", "9876543210", RegistrationContactPerson.DesignationRequired)]
+    [InlineData("R Sharma", "Director", "98765", RegistrationContactPerson.MobileInvalid)]
+    [InlineData("R Sharma", "Director", "98765432101", RegistrationContactPerson.MobileInvalid)]
+    [InlineData("R Sharma", "Director", "98765abcde", RegistrationContactPerson.MobileInvalid)]
+    [InlineData("R Sharma", "Director", null, RegistrationContactPerson.MobileInvalid)]
+    public async Task The_web_needs_the_whole_contact_person_before_the_otp(string? name, string? designation, string? mobile, string message)
+    {
+        var (client, id) = await StartAsync();
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 });
+        var r = await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new
+        {
+            email = "pledge@acme.test", confirmEmail = "pledge@acme.test",
+            contactPersonName = name, contactPersonDesignation = designation, contactPersonMobile = mobile,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(message, await r.ProblemTitle());
+        Assert.Empty(_host.Email.Sent);
+    }
+
+    [Fact]
+    public void A_name_or_designation_over_150_characters_is_refused()
+    {
+        Assert.Equal(RegistrationContactPerson.NameInvalid, RegistrationContactPerson.Check(new string('a', 151), "Director", "9876543210").Error);
+        Assert.Equal(RegistrationContactPerson.DesignationInvalid, RegistrationContactPerson.Check("R Sharma", new string('a', 151), "9876543210").Error);
+        Assert.NotNull(RegistrationContactPerson.Check(new string('a', 150), new string('b', 150), "9876543210").Contact);
+    }
+
+    [Fact]
+    public async Task The_contact_person_is_stored_with_the_verified_email_after_the_registration()
+    {
+        var (client, id) = await StartAsync();
+        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new
+        {
+            email = "pledge@acme.test", confirmEmail = "PLEDGE@acme.test",
+            contactPersonName = "  R   Sharma ", contactPersonDesignation = " Managing Director ", contactPersonMobile = " 9876543210 ",
+        })).EnsureSuccessStatusCode();
+        var otp = OtpInMail().Match(_host.Email.Sent.Last().HtmlBody).Groups[1].Value;
+        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp/verify", new { otp })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/msme/registration/{id}/submit", new { acceptedDeclaration = true, tookPledge = true })).StatusCode);
+
+        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
+        Assert.True(names.IndexOf(RegistrationContactPerson.SaveSql) > names.IndexOf("SP_MSME_INSERT_UDYAM_DETAILS"));
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name == RegistrationContactPerson.SaveSql);
+        Assert.Equal("R Sharma", FakeSql.Arg(save.Args, "Name"));
+        Assert.Equal("Managing Director", FakeSql.Arg(save.Args, "Designation"));
+        Assert.Equal("9876543210", FakeSql.Arg(save.Args, "Mobile"));
+        Assert.Equal("pledge@acme.test", FakeSql.Arg(save.Args, "Email"));
+        Assert.Equal("ZEDMSME999001", FakeSql.Arg(save.Args, "ZedId"));
+    }
+
+    /// <summary>Before migration 0131 (no columns) or when the database refuses the update, the unit is still registered.</summary>
+    [Fact]
+    public async Task The_registration_stands_when_the_contact_person_cannot_be_saved()
+    {
+        _host.Sql.Procs[RegistrationContactPerson.SaveSql] = _ => throw new InvalidOperationException("Invalid column name 'ContactPersonName'.");
+        var (client, id) = await StartAsync();
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 });
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new
+        {
+            email = "pledge@acme.test", confirmEmail = "pledge@acme.test",
+            contactPersonName = "R Sharma", contactPersonDesignation = "Director", contactPersonMobile = "9876543210",
+        });
+        var otp = OtpInMail().Match(_host.Email.Sent.Last().HtmlBody).Groups[1].Value;
+        await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp/verify", new { otp });
+
+        var submit = await client.PostAsJsonAsync($"/api/msme/registration/{id}/submit", new { acceptedDeclaration = true, tookPledge = true });
+        Assert.Equal(HttpStatusCode.OK, submit.StatusCode);
+        Assert.Contains(_host.Sql.Calls, c => c.Name == RegistrationContactPerson.SaveSql);
+        Assert.Equal(EmailProfiles.Registration, _host.Email.Sent.Last().Profile);
     }
 }

@@ -49,7 +49,7 @@
 
 @if (profile(); as p) {
   <div class="pf-grid">
-    @for (s of sections.concat([more]); track s.title; let i = $index) {
+    @for (s of sections.concat(fullSections); track s.title; let i = $index) {
       <section class="pf-card" [class.pf-full]="s.full" [attr.aria-labelledby]="'pf-sec-' + i">
         <div class="pf-card-h">
           <span class="pf-ico" aria-hidden="true">

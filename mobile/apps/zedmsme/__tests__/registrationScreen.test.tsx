@@ -109,18 +109,93 @@ describe('Registration (legacy look, immediate messages)', () => {
     expect(texts(r)).toContain('Email ID is not matching');
     type(r, 'email-again', 'pledge@acme.test');
     expect(texts(r)).not.toContain('Email ID is not matching');
+    // 2026-12-03: the contact person comes first and is required.
+    type(r, 'contact-name', 'R Sharma');
+    type(r, 'contact-designation', 'Director');
+    type(r, 'contact-mobile', '9876543210');
     await press(r, 'email-proceed');
     expect(server.last('Msme/SendPledgeEmailOtp')!.json).toEqual({ email: 'pledge@acme.test', otpDigits: 6 });
     expect(texts(r)).toContain('If you have not received the OTP, then please re-check the Email ID.');
     type(r, 'otp', '12a3456');
     await press(r, 'otp-submit');
 
-    // Summary: each section with its edit pencil; the e-mail one reopens the e-mail dialog.
+    // Summary: each section with its edit pencil; the contact person one reopens the dialog.
     expect(byTestId(r, 'registration-page-3')).toHaveLength(1);
-    expect(texts(r)).toContain('Provided Email ID');
+    expect(texts(r)).toContain('Contact Person');
     expect(texts(r)).toContain('Selected Unit');
     expect(texts(r)).toContain('Selected Activity');
     await press(r, 'summary-email-heading-edit');
     expect(byTestId(r, 'email-dialog')).toHaveLength(1);
+  });
+
+  // 2026-12-03 (the product owner): "Contact person details": name, designation, mobile, e-mail twice, one per line,
+  // all required before the OTP; typed fresh; sent with FinalSubmit.
+  async function toContactDialog(server: FakeServer) {
+    const { app } = await makeApp(server);
+    const r = render(app);
+    await press(r, 'footer-proceed');
+    type(r, 'udyam-number', 'UDYAM-UP-29-0003915');
+    type(r, 'udyam-mobile', '9876543210');
+    await press(r, 'footer-proceed');
+    await press(r, 'plant-0-select');
+    await press(r, 'activity-0-select');
+    await press(r, 'footer-proceed');
+    return r;
+  }
+
+  it('asks for the contact person, empty and in order, and sends no OTP until it is complete', async () => {
+    const server = new FakeServer(req => (req.url.endsWith('Msme/LookupUdyam') ? LOOKUP : { status: '1' }));
+    const r = await toContactDialog(server);
+    expect(texts(r)).toContain('Contact person details');
+    const order = ['contact-name', 'contact-designation', 'contact-mobile', 'email', 'email-again'];
+    const inputs = r.root.findAll(n => order.includes(n.props.testID) && typeof n.props.onChangeText === 'function').map(n => n.props.testID);
+    expect([...new Set(inputs)]).toEqual(order);
+    // Fresh entry: not the owner's name, not the Udyam mobile.
+    expect(handler(r, 'contact-name', 'onChangeText').props.value).toBe('');
+    expect(handler(r, 'contact-mobile', 'onChangeText').props.value).toBe('');
+
+    type(r, 'email', 'pledge@acme.test');
+    type(r, 'email-again', 'pledge@acme.test');
+    await press(r, 'email-proceed');
+    expect(server.last('Msme/SendPledgeEmailOtp')).toBeUndefined();
+    expect(texts(r)).toContain('Please enter the contact person name.');
+    expect(texts(r)).toContain('Please enter the designation of the contact person.');
+    expect(texts(r)).toContain('Please enter a valid 10 digit mobile number.');
+
+    type(r, 'contact-name', 'R Sharma');
+    type(r, 'contact-designation', 'Director');
+    type(r, 'contact-mobile', '98765');
+    await press(r, 'email-proceed');
+    expect(server.last('Msme/SendPledgeEmailOtp')).toBeUndefined();
+    type(r, 'contact-mobile', '9876543210');
+    await press(r, 'email-proceed');
+    expect(server.last('Msme/SendPledgeEmailOtp')!.json).toEqual({ email: 'pledge@acme.test', otpDigits: 6 });
+  });
+
+  it('shows the contact person on the summary and sends it with FinalSubmit', async () => {
+    const server = new FakeServer(req => (req.url.endsWith('Msme/LookupUdyam') ? LOOKUP : { status: '1' }));
+    const r = await toContactDialog(server);
+    type(r, 'contact-name', '  R   Sharma ');
+    type(r, 'contact-designation', 'Director');
+    type(r, 'contact-mobile', '9876543210');
+    type(r, 'email', 'pledge@acme.test');
+    type(r, 'email-again', 'pledge@acme.test');
+    await press(r, 'email-proceed');
+    type(r, 'otp', '123456');
+    await press(r, 'otp-submit');
+
+    expect(byTestId(r, 'summary-contact')).toHaveLength(1);
+    expect(texts(r)).toContain('R Sharma');
+    expect(texts(r)).toContain('Director');
+    expect(texts(r)).toContain('9876543210');
+    await press(r, 'summary-confirm');
+    await press(r, 'footer-proceed');
+    act(() => jest.advanceTimersByTime(6000));
+    await press(r, 'footer-proceed');
+    const submit = server.last('Msme/FinalSubmit')!.json as Record<string, unknown>;
+    expect(submit.PledgeEmailId).toBe('pledge@acme.test');
+    expect(submit.ContactPersonName).toBe('R Sharma');
+    expect(submit.ContactPersonDesignation).toBe('Director');
+    expect(submit.ContactPersonMobile).toBe('9876543210');
   });
 });

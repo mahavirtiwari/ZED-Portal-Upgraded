@@ -26,6 +26,14 @@ public sealed class RegistrationSession
     public int OtpSends { get; set; }
     public int OtpFailures { get; set; }
     public bool EmailVerified { get; set; }
+    /// <summary>2026-12-03: the contact person given with the e-mail (<see cref="RegistrationContactPerson"/>); the e-mail is <see cref="Email"/>.</summary>
+    public string? ContactPersonName { get; set; }
+    public string? ContactPersonDesignation { get; set; }
+    public string? ContactPersonMobile { get; set; }
+
+    /// <summary>The contact person kept in this session, checked again; the message when it is missing or wrong.</summary>
+    public (RegistrationContactPerson? Contact, string? Error) CheckContactPerson() =>
+        RegistrationContactPerson.Check(ContactPersonName, ContactPersonDesignation, ContactPersonMobile);
 
     public Dictionary<string, string>? Plant => PlantIndex is { } i && i >= 0 && i < Lookup.Plants.Count ? Lookup.Plants[i] : null;
     public Dictionary<string, string>? Activity => ActivityIndex is { } i && i >= 0 && i < Lookup.Activities.Count ? Lookup.Activities[i] : null;

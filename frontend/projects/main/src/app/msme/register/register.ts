@@ -6,7 +6,7 @@ import { AuthService, PortalLinksService, Recaptcha, apiErrorMessage } from '@ze
 import { Observable, firstValueFrom } from 'rxjs';
 import { ContentService, ContentTextComponent, textParts } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
-import { LookupResponse, RegistrationApi, SubmitResponse, UdyamRow } from './registration.api';
+import { ContactPerson, LookupResponse, RegistrationApi, SubmitResponse, UdyamRow } from './registration.api';
 import { PublicLayout } from '../public-layout/public-layout';
 import { AlertDialog, errorAlert } from '../shared/alert-dialog';
 
@@ -102,11 +102,19 @@ export class RegisterPage {
   protected readonly selectedPlant = computed(() => this.pick(this.lookup()?.plants, this.plantIndex()));
   protected readonly selectedActivity = computed(() => this.pick(this.lookup()?.activities, this.activityIndex()));
 
-  // E-mail and OTP
+  // Contact person, e-mail and OTP. 2026-12-03 (the product owner): the e-mail pop-up is "Contact person details": name,
+  // designation, mobile and the e-mail (verified by OTP; it is the pledge e-mail), all required and typed fresh (nothing from Udyam).
+  protected contactName = '';
+  protected contactDesignation = '';
+  protected contactMobile = '';
   protected email = '';
   protected confirmEmail = '';
   protected otp = '';
   protected readonly verifiedEmail = signal('');
+  /** The contact person sent with the verified e-mail (the Summary's "Contact person" card). */
+  protected readonly verifiedContact = signal<ContactPerson | null>(null);
+  /** The contact person last sent with an OTP (kept for Resend OTP and shown once the OTP is verified). */
+  private sentContact: ContactPerson | null = null;
   protected readonly resendIn = signal(0);
   private resendTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -171,6 +179,7 @@ export class RegisterPage {
     this.plantIndex.set(null);
     this.activityIndex.set(null);
     this.verifiedEmail.set('');
+    this.verifiedContact.set(null);
     this.go('plant');
   }
 
@@ -197,9 +206,26 @@ export class RegisterPage {
     this.modal.set('email');
   }
 
-  /** E-mail modal → send OTP. */
+  /** Contact person pop-up → send the OTP to its e-mail. The server checks the same rules again. */
   protected async sendOtp(): Promise<void> {
     this.modalError.set('');
+    const contact: ContactPerson = {
+      contactPersonName: this.contactName.trim().replace(/\s+/g, ' '),
+      contactPersonDesignation: this.contactDesignation.trim().replace(/\s+/g, ' '),
+      contactPersonMobile: this.contactMobile.trim(),
+    };
+    if (!contact.contactPersonName || contact.contactPersonName.length > 150) {
+      this.modalError.set(t('public.register.error.contactName', 'Please enter the contact person name.'));
+      return;
+    }
+    if (!contact.contactPersonDesignation || contact.contactPersonDesignation.length > 150) {
+      this.modalError.set(t('public.register.error.contactDesignation', 'Please enter the designation of the contact person.'));
+      return;
+    }
+    if (!/^\d{10}$/.test(contact.contactPersonMobile)) {
+      this.modalError.set(t('public.register.error.contactMobile', 'Please enter a valid 10 digit mobile number of the contact person.'));
+      return;
+    }
     const email = this.email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       this.modalError.set(t('public.register.error.email', 'Please enter the valid Email ID.'));
@@ -209,8 +235,9 @@ export class RegisterPage {
       this.modalError.set(t('public.register.error.emailMismatch', 'The two e-mail addresses do not match.'));
       return;
     }
-    const ok = await this.call(this.api.sendOtp(this.lookup()!.registrationId, email, this.confirmEmail.trim()), undefined, true);
+    const ok = await this.call(this.api.sendOtp(this.lookup()!.registrationId, email, this.confirmEmail.trim(), contact), undefined, true);
     if (!ok) return;
+    this.sentContact = contact;
     // A new OTP invalidates the previous verification on the server.
     this.verifiedEmail.set('');
     this.otp = '';
@@ -221,7 +248,8 @@ export class RegisterPage {
   protected async resendOtp(): Promise<void> {
     if (this.resendIn() > 0) return;
     this.modalError.set('');
-    const ok = await this.call(this.api.sendOtp(this.lookup()!.registrationId, this.email.trim(), this.email.trim()), undefined, true);
+    const ok = await this.call(this.api.sendOtp(this.lookup()!.registrationId, this.email.trim(), this.email.trim(), this.sentContact ?? undefined),
+      undefined, true);
     if (ok) this.startResendTimer();
   }
 
@@ -235,6 +263,7 @@ export class RegisterPage {
     const ok = await this.call(this.api.verifyOtp(this.lookup()!.registrationId, this.otp.trim()), undefined, true);
     if (!ok) return;
     this.verifiedEmail.set(this.email.trim());
+    this.verifiedContact.set(this.sentContact);
     this.modal.set(null);
     this.stopResendTimer();
     this.go('summary');

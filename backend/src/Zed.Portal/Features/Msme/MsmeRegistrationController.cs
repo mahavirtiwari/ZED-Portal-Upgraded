@@ -110,9 +110,14 @@ public sealed partial class MsmeRegistrationController(
         return new MessageResponse("OK");
     }
 
-    public sealed record SendOtpRequest([EmailAddress] string Email, string ConfirmEmail);
+    /// <param name="ContactPersonName">2026-12-03: the contact person given with the e-mail (all three required on the web; <see cref="RegistrationContactPerson"/>).</param>
+    public sealed record SendOtpRequest([EmailAddress] string Email, string ConfirmEmail,
+        string? ContactPersonName = null, string? ContactPersonDesignation = null, string? ContactPersonMobile = null);
 
-    /// <summary>Step 3a: e-mail an OTP to the pledge e-mail address.</summary>
+    /// <summary>
+    /// Step 3a: e-mail an OTP to the pledge e-mail address. 2026-12-03 (the product owner): the pop-up is "Contact person
+    /// details": the contact person's name, designation and mobile are checked here and kept with the e-mail.
+    /// </summary>
     [HttpPost("{id}/email-otp")]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     public async Task<ActionResult<MessageResponse>> SendOtp(string id, SendOtpRequest req, CancellationToken ct)
@@ -120,6 +125,8 @@ public sealed partial class MsmeRegistrationController(
         if (await sessions.GetAsync(id, ct) is not { } s) return SessionExpired();
         if (s.Plant is null || s.Activity is null) return this.Problem400("Please select one Plant location and its activity first.");
 
+        var (contact, contactError) = RegistrationContactPerson.Check(req.ContactPersonName, req.ContactPersonDesignation, req.ContactPersonMobile);
+        if (contact is null) return this.Problem400(contactError!);
         var address = (req.Email ?? "").Trim();
         if (address.Length > 100 || !new EmailAddressAttribute().IsValid(address)) return this.Problem400("Please enter the valid Email ID.");
         if (!string.Equals(address, req.ConfirmEmail?.Trim(), StringComparison.OrdinalIgnoreCase)) return this.Problem400("Email ID not matching.");
@@ -129,6 +136,9 @@ public sealed partial class MsmeRegistrationController(
         var otp = SecureRandom.Otp();
         s.Email = address;
         s.EmailVerified = false;
+        s.ContactPersonName = contact.Name;
+        s.ContactPersonDesignation = contact.Designation;
+        s.ContactPersonMobile = contact.Mobile;
         s.OtpHash = RegistrationSession.HashOtp(s.Id, otp);
         s.OtpIssuedUtc = DateTimeOffset.UtcNow;
         s.OtpSends++;
@@ -181,6 +191,8 @@ public sealed partial class MsmeRegistrationController(
         if (!req.AcceptedDeclaration || !req.TookPledge) return this.Problem400("Please accept the declaration and take the pledge.");
         if (s.Plant is null || s.Activity is null) return this.Problem400("Please select one Plant location and its activity.");
         if (!s.EmailVerified || s.Email is null) return this.Problem400("Please verify your Email ID.");
+        // 2026-12-03: the contact person is required on the web (kept from step 3a, checked again).
+        if (s.CheckContactPerson().Error is { } contactError) return this.Problem400(contactError);
         if (await registration.CheckEligibilityAsync(s, s.Email, ClientIp, ct) is { } error) return this.Problem400(error);
 
         // The legacy page never set RegistrationFrom, so web registrations were stored as "App".

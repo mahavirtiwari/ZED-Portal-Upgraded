@@ -56,6 +56,25 @@ public sealed class StaffMsmeProfileTests : IDisposable
         Assert.Equal("7", FakeSql.Arg(call.Args, "RoleId"));
     }
 
+    /// <summary>2026-12-03: the contact person given at registration (migration 0131), in full, read on its own query.</summary>
+    [Fact]
+    public async Task The_profile_shows_the_registration_contact_person()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Msme.RegistrationContactPerson.ReadSql] = args => FakeSql.Arg(args, "ZedId") == "ZEDMSME000001"
+            ? [new Zed.Portal.Features.Msme.RegistrationContactPerson.Row("R Sharma", "Director", "9876543210", "contact@unit.test")]
+            : [];
+        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var unit = (await client.GetFromJsonAsync<JsonElement>("/api/staff/msme-profile/ZEDMSME000001")).GetProperty("unit");
+        Assert.Equal("R Sharma", unit.GetProperty("ContactPersonName").GetString());
+        Assert.Equal("Director", unit.GetProperty("ContactPersonDesignation").GetString());
+        Assert.Equal("9876543210", unit.GetProperty("ContactPersonMobile").GetString());
+        Assert.Equal("contact@unit.test", unit.GetProperty("ContactPersonEmail").GetString());
+
+        // A unit registered before it: the four fields are there, empty.
+        var older = (await client.GetFromJsonAsync<JsonElement>("/api/staff/msme-profile/ZEDMSME000002")).GetProperty("unit");
+        Assert.Equal(JsonValueKind.Null, older.GetProperty("ContactPersonName").ValueKind);
+    }
+
     [Fact]
     public async Task Agencies_and_assessors_see_only_units_allotted_to_them()
     {

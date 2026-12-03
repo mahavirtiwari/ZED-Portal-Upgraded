@@ -5,6 +5,8 @@
  * New in V4 (2.0): the Udyam record comes from the server (Msme/LookupUdyam), not from the Udyam service with a key
  * built into the app, and there is no SafetyNet captcha (the server limits the lookups instead). A wrong Udyam number,
  * mobile number or e-mail shows its message while typing (registrationValidation).
+ * 2026-12-03 (the product owner): the e-mail dialog is "Contact person details" (name, designation, mobile, e-mail twice);
+ * the contact person goes with Msme/FinalSubmit. Units need this app build to see it.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -55,6 +57,7 @@ import {
   isValidEmail,
   isValidMobile,
   isValidUdyam,
+  MOBILE_ERROR,
   MOBILE_START_ERROR,
   mobileError,
   sanitizeMobile,
@@ -70,6 +73,16 @@ const PLEDGE_GOLD_DARK = '#B1783B';
 const PLEDGE_GOLD_LIGHT = '#EED17E';
 
 type Lookup = { basic: UdyamRecord; plants: UdyamRecord[]; activities: UdyamRecord[] };
+/** 2026-12-03 (the product owner): the contact person of the e-mail screen; the e-mail is the pledge e-mail. */
+type Contact = { name: string; designation: string; mobile: string };
+const NO_CONTACT: Contact = { name: '', designation: '', mobile: '' };
+const CONTACT_MAX = 150;
+
+/** An Admin text of the registration as plain text (the built-in wording until the server's arrive; `fallback` when switched off). */
+function useRegText(key: string, fallback: string) {
+  const r = useAppText(key);
+  return (r ? htmlToPlain(r.html).trim() : '') || fallback;
+}
 
 async function call<T extends BaseServiceResponse>(fn: () => Promise<T>): Promise<T | BaseServiceResponse> {
   try {
@@ -126,6 +139,7 @@ export function RegistrationScreen() {
   const [plant, setPlant] = useState<number | null>(null);
   const [activity, setActivity] = useState<number | null>(null);
   const [email, setEmail] = useState('');
+  const [contact, setContact] = useState<Contact>(NO_CONTACT);
   const [dialog, setDialog] = useState<'email' | 'otp' | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   // PledgeFragment: I/We Pledge waits until the pledge text has moved in.
@@ -188,11 +202,12 @@ export function RegistrationScreen() {
     else ui.showAlert(errorOf(r), 'Error');
   };
 
-  const sendOtp = async (address: string) => {
+  const sendOtp = async (address: string, person: Contact) => {
     const r = await run(() => app.api.sendPledgeEmailOtp(address));
     if (!r) return;
     if (r.status === '1') {
       setEmail(address);
+      setContact(person);
       setConfirmed(false);
       setDialog('otp');
     } else {
@@ -223,6 +238,10 @@ export function RegistrationScreen() {
         BasicDetails: { ...lookup.basic, MobileNo: mobile.trim() },
         PlantDetails: chosenPlant,
         ActivityDetails: chosenActivity,
+        // 2026-12-03: the contact person (the server stores it with the pledge e-mail).
+        ContactPersonName: contact.name,
+        ContactPersonDesignation: contact.designation,
+        ContactPersonMobile: contact.mobile,
       }),
     );
     if (!r) return;
@@ -349,6 +368,7 @@ export function RegistrationScreen() {
           {page === 3 && lookup && chosenPlant && chosenActivity ? (
             <Summary
               email={email}
+              contact={contact}
               basic={lookup.basic}
               plant={chosenPlant}
               activity={chosenActivity}
@@ -363,9 +383,9 @@ export function RegistrationScreen() {
         </ScrollView>
         {footer}
       </View>
-      {dialog === 'email' ? <EmailDialog initial={email} onClose={() => setDialog(null)} onProceed={sendOtp} /> : null}
+      {dialog === 'email' ? <EmailDialog initial={email} initialContact={contact} onClose={() => setDialog(null)} onProceed={sendOtp} /> : null}
       {dialog === 'otp' ? (
-        <OtpDialog email={email} onClose={() => setDialog(null)} onSubmit={verifyOtp} onResend={() => (setDialog(null), sendOtp(email))} />
+        <OtpDialog email={email} onClose={() => setDialog(null)} onSubmit={verifyOtp} onResend={() => (setDialog(null), sendOtp(email, contact))} />
       ) : null}
     </ScreenFrame>
   );
@@ -571,6 +591,7 @@ function ConfirmBox({ label, checked, onChange, testID }: { label: string; check
 /** fragment_registration_summary: the e-mail, the enterprise, the unit and the activity, each with its edit pencil. */
 function Summary({
   email,
+  contact,
   basic,
   plant,
   activity,
@@ -580,6 +601,7 @@ function Summary({
   onEdit,
 }: {
   email: string;
+  contact: Contact;
   basic: UdyamRecord;
   plant: UdyamRecord;
   activity: UdyamRecord;
@@ -591,9 +613,20 @@ function Summary({
   const note = useAppText('app.msme.registration.emailNote');
   const confirm = useAppText('app.msme.registration.confirm.checkbox');
   const label = confirm ? htmlToPlain(confirm.html) : '';
+  const heading = useRegText('app.msme.registration.contact.summaryTitle', 'Contact Person');
   return (
     <View>
-      <DarkHeading title="Provided Email ID" onEdit={onEditEmail} testID="summary-email-heading" />
+      {/* 2026-12-03: the contact person (name and designation, mobile) and the e-mail, with one edit pencil. */}
+      <DarkHeading title={heading} onEdit={onEditEmail} testID="summary-email-heading" />
+      {contact.name ? (
+        <View style={styles.emailRow} testID="summary-contact">
+          <View style={styles.contactText}>
+            <Text style={styles.contactName}>{contact.name}</Text>
+            {contact.designation ? <Text style={styles.contactSub}>{contact.designation}</Text> : null}
+            {contact.mobile ? <Text style={styles.contactSub}>{contact.mobile}</Text> : null}
+          </View>
+        </View>
+      ) : null}
       <View style={styles.emailRow}>
         <Icon icon={icons.ic_email_teal} size={20} />
         <Text style={styles.emailText} testID="summary-email">
@@ -678,32 +711,97 @@ function Success({ onLogin }: { onLogin: () => void }) {
   );
 }
 
-/** RegistrationEmailDialogFragment: the e-mail twice. */
-function EmailDialog({ initial, onClose, onProceed }: { initial: string; onClose: () => void; onProceed: (email: string) => void }) {
+/**
+ * RegistrationEmailDialogFragment. 2026-12-03 (the product owner): "Contact person details": the contact person's name,
+ * designation and mobile, then the e-mail twice, one per line, all required (typed fresh, nothing from Udyam) before the OTP.
+ */
+function EmailDialog({
+  initial,
+  initialContact,
+  onClose,
+  onProceed,
+}: {
+  initial: string;
+  initialContact: Contact;
+  onClose: () => void;
+  onProceed: (email: string, contact: Contact) => void;
+}) {
   const note = useAppText('app.msme.registration.emailNote');
+  const title = useRegText('app.msme.registration.contact.title', 'Contact person details');
+  const nameLabel = useRegText('app.msme.registration.contact.nameLabel', 'CONTACT PERSON NAME');
+  const designationLabel = useRegText('app.msme.registration.contact.designationLabel', 'DESIGNATION');
+  const mobileLabel = useRegText('app.msme.registration.contact.mobileLabel', 'MOBILE NUMBER');
+  const emailLabel = useRegText('app.msme.registration.contact.emailLabel', 'EMAIL ID');
+  const confirmLabel = useRegText('app.msme.registration.contact.confirmEmailLabel', 'CONFIRM EMAIL ID');
+  const nameRequired = useRegText('app.msme.registration.contact.nameRequired', 'Please enter the contact person name.');
+  const designationRequired = useRegText('app.msme.registration.contact.designationRequired', 'Please enter the designation of the contact person.');
+  const [name, setName] = useState(initialContact.name);
+  const [designation, setDesignation] = useState(initialContact.designation);
+  const [mobile, setMobile] = useState(initialContact.mobile);
+  const [mobileStartError, setMobileStartError] = useState(false);
   const [email, setEmail] = useState(initial);
   const [again, setAgain] = useState(initial);
-  const [touched, setTouched] = useState({ email: false, again: false });
+  const [touched, setTouched] = useState({ name: false, designation: false, mobile: false, email: false, again: false });
   const [submitError, setSubmitError] = useState<string | undefined>();
+  const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
   const proceed = () => {
-    setTouched({ email: true, again: true });
+    setTouched({ name: true, designation: true, mobile: true, email: true, again: true });
+    const person: Contact = { name: clean(name), designation: clean(designation), mobile: mobile.trim() };
+    if (!person.name) return setSubmitError(nameRequired);
+    if (!person.designation) return setSubmitError(designationRequired);
+    if (!isValidMobile(person.mobile)) return setSubmitError(MOBILE_ERROR);
     const a = email.trim();
     if (!isValidEmail(a)) return setSubmitError(EMAIL_ERROR);
     if (a.toLowerCase() !== again.trim().toLowerCase()) return setSubmitError(EMAIL_MISMATCH);
     setSubmitError(undefined);
-    onProceed(a);
+    onProceed(a, person);
   };
+  const nameMessage = touched.name && !clean(name) ? nameRequired : undefined;
+  const designationMessage = touched.designation && !clean(designation) ? designationRequired : undefined;
+  const mobileMessage = mobileStartError
+    ? MOBILE_START_ERROR
+    : mobileError(mobile, touched.mobile) ?? (touched.mobile && mobile === '' ? MOBILE_ERROR : undefined);
   const emailMessage = emailError(email, touched.email) ?? (submitError === EMAIL_ERROR ? EMAIL_ERROR : undefined);
   const againMessage =
     confirmEmailError(email, again, touched.again) ?? (submitError === EMAIL_MISMATCH && !emailMessage ? EMAIL_MISMATCH : undefined);
   return (
-    <ZedDialog visible title="Enter Email ID" onClose={onClose} cancelable={false} testID="email-dialog">
-      {note ? (
-        <Note tone="green" style={styles.dialogNote}>
-          {htmlToPlain(note.html)}
-        </Note>
-      ) : null}
-      <Text style={styles.dialogLabel}>YOUR EMAIL ID</Text>
+    <ZedDialog visible title={title} onClose={onClose} cancelable={false} testID="email-dialog">
+      <Text style={styles.dialogLabel}>{nameLabel}</Text>
+      <RegInput
+        value={name}
+        onChangeText={t => (setName(t.slice(0, CONTACT_MAX)), setSubmitError(undefined))}
+        onBlur={() => setTouched(s => ({ ...s, name: true }))}
+        maxLength={CONTACT_MAX}
+        autoCapitalize="words"
+        error={nameMessage}
+        testID="contact-name"
+      />
+      <Text style={styles.dialogLabel}>{designationLabel}</Text>
+      <RegInput
+        value={designation}
+        onChangeText={t => (setDesignation(t.slice(0, CONTACT_MAX)), setSubmitError(undefined))}
+        onBlur={() => setTouched(s => ({ ...s, designation: true }))}
+        maxLength={CONTACT_MAX}
+        autoCapitalize="words"
+        error={designationMessage}
+        testID="contact-designation"
+      />
+      <Text style={styles.dialogLabel}>{mobileLabel}</Text>
+      <RegInput
+        value={mobile}
+        keyboardType="phone-pad"
+        maxLength={10}
+        onChangeText={t => {
+          const m = sanitizeMobile(t);
+          setMobileStartError(m.startError);
+          setMobile(m.value);
+          setSubmitError(undefined);
+        }}
+        onBlur={() => setTouched(s => ({ ...s, mobile: true }))}
+        error={mobileMessage}
+        testID="contact-mobile"
+      />
+      <Text style={styles.dialogLabel}>{emailLabel}</Text>
       <RegInput
         value={email}
         onChangeText={t => (setEmail(t), setSubmitError(undefined))}
@@ -712,7 +810,7 @@ function EmailDialog({ initial, onClose, onProceed }: { initial: string; onClose
         error={emailMessage}
         testID="email"
       />
-      <Text style={styles.dialogLabel}>CONFIRM EMAIL ID</Text>
+      <Text style={styles.dialogLabel}>{confirmLabel}</Text>
       <RegInput
         value={again}
         onChangeText={t => (setAgain(t), setSubmitError(undefined))}
@@ -721,6 +819,11 @@ function EmailDialog({ initial, onClose, onProceed }: { initial: string; onClose
         error={againMessage}
         testID="email-again"
       />
+      {note ? (
+        <Note tone="green" style={styles.dialogNote}>
+          {htmlToPlain(note.html)}
+        </Note>
+      ) : null}
       <ZedButton title="Proceed" onPress={proceed} small style={styles.centredButton} testID="email-proceed" />
     </ZedDialog>
   );
@@ -824,6 +927,9 @@ const styles = StyleSheet.create({
   rowValue: { color: colors.black, fontSize: dimens.textSize, lineHeight: 23, marginTop: 2 },
   emailRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.lightGrey2, borderRadius: 5, padding: dimens.padding3, marginTop: dimens.padding1 },
   emailText: { flex: 1, marginLeft: dimens.padding3, color: colors.black, fontSize: dimens.textSize },
+  contactText: { flex: 1 },
+  contactName: { color: colors.black, fontSize: dimens.textSize, fontWeight: 'bold' },
+  contactSub: { color: colors.darkGrey, fontSize: 14, marginTop: 2 },
   outlined: {
     borderWidth: 2,
     borderColor: colors.progressBarColor,

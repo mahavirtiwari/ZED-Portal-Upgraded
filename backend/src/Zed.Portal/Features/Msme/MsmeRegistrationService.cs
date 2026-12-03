@@ -206,8 +206,9 @@ public sealed class MsmeRegistrationService(
 
     /// <summary>
     /// Creates the MSME (SP_MSME_INSERT_UDYAM_DETAILS) from the session's server-side Udyam data, plant, activity and
-    /// verified e-mail, sets the initial password (PasswordStore), and mails the pledge certificate (drawn for the mail, not
-    /// stored). Null when the procedure returned no row.
+    /// verified e-mail, sets the initial password (PasswordStore), stores the contact person when there is one
+    /// (<see cref="RegistrationContactPerson"/>), and mails the pledge certificate (drawn for the mail, not stored). Null when
+    /// the procedure returned no row.
     /// </summary>
     public async Task<Registered?> CompleteAsync(RegistrationSession s, string registrationFrom, string? ip, CancellationToken ct)
     {
@@ -260,6 +261,10 @@ public sealed class MsmeRegistrationService(
 
         var zedId = row.Text("ZedId");
         await passwords.SetAsync(zedId, initialPassword, ct);
+        // 2026-12-03: the contact person (dbo.Msme, migration 0131), written after the procedure, which is not changed; the
+        // web always has one, an app build from before it none. A failure is logged and the registration stands.
+        if (s.CheckContactPerson().Contact is { } contact)
+            await contact.SaveAsync(db, zedId, s.Email!, log, ct);
         var unitName = P("UnitName") ?? "";
 
         // No certificate attached: the mail links to the pledge certificate page, which draws it (V4).

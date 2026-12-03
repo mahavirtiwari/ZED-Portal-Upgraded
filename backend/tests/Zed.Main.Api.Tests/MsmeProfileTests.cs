@@ -39,6 +39,8 @@ public sealed class MsmeProfileTests : IDisposable
                     ["PDistrictName"] = "KANPUR NAGAR", ["PStateName"] = "UTTAR PRADESH", ["PPin"] = "208022",
                     ["Activity"] = "Manufacturing", ["TwoDigitActivity"] = "24", ["FourDigitActivity"] = "2431", ["FiveDigitActivity"] = "24311",
                     ["PledgeEmailId"] = "pledge@acme.test", ["Password"] = "secret",
+                    ["ContactPersonName"] = "R Sharma", ["ContactPersonDesignation"] = "Director", ["ContactPersonMobile"] = "9876543210",
+                    ["ContactPersonEmail"] = "contact@acme.test",
                 }],
                 [new { UdyogAadharNo = MyUdyam, OwnerName = "A Kumar", EnterpriseName = "Acme Castings", MobileNo = "9999999999", InvestmentCost = "100" }],
                 [new { BronzeStatus = 1 }])
@@ -89,6 +91,10 @@ public sealed class MsmeProfileTests : IDisposable
         Assert.Equal("Acme Unit 1", json.GetProperty("msme").GetProperty("PUnitName").GetString());
         Assert.Equal("24311", json.GetProperty("msme").GetProperty("FiveDigitActivity").GetString());
         Assert.Equal(MyUdyam, json.GetProperty("basicInfo").GetProperty("UdyogAadharNo").GetString());
+        // 2026-12-03: the contact person given at registration, in full.
+        Assert.Equal("R Sharma", json.GetProperty("msme").GetProperty("ContactPersonName").GetString());
+        Assert.Equal("9876543210", json.GetProperty("msme").GetProperty("ContactPersonMobile").GetString());
+        Assert.Equal("contact@acme.test", json.GetProperty("msme").GetProperty("ContactPersonEmail").GetString());
         // 2026-11-18: the registered mobile (Msme) is the Udyam record's, so it is shown as verified.
         Assert.True(json.GetProperty("mobileVerified").GetBoolean());
         var body = await response.Content.ReadAsStringAsync();

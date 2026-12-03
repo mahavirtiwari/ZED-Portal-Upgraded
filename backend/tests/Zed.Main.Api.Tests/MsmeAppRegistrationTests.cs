@@ -120,6 +120,57 @@ public sealed partial class MsmeAppRegistrationTests : IDisposable
         Assert.Equal(("0", MsmeAppRegistrationController.EmailNotVerified), again);
     }
 
+    // ---- 2026-12-03 (the product owner): the contact person on the app's e-mail screen, sent with FinalSubmit ----------
+
+    private static object WithContact(object body, string? name, string? designation, string? mobile)
+    {
+        var d = (Dictionary<string, object>)body;
+        if (name is not null) d["ContactPersonName"] = name;
+        if (designation is not null) d["ContactPersonDesignation"] = designation;
+        if (mobile is not null) d["ContactPersonMobile"] = mobile;
+        return d;
+    }
+
+    [Fact]
+    public async Task An_app_build_without_the_contact_person_still_registers()
+    {
+        var app = _host.CreateClient();
+        var otp = await CaptchaPlantAndOtpAsync(app, otpDigits: 6);
+        Assert.Equal("1", (await Answer(await Post(app, "VerifyPledgeEmailOtp", new { email = Pledge, otp }))).Status);
+        Assert.Equal("1", (await Answer(await Post(app, "FinalSubmit", RegistrationBody()))).Status);
+        Assert.Single(_host.Sql.Calls, c => c.Name == "SP_MSME_INSERT_UDYAM_DETAILS");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == RegistrationContactPerson.SaveSql);
+    }
+
+    [Fact]
+    public async Task The_new_app_sends_the_contact_person_and_it_is_stored_with_the_pledge_email()
+    {
+        var app = _host.CreateClient();
+        var otp = await CaptchaPlantAndOtpAsync(app, otpDigits: 6);
+        Assert.Equal("1", (await Answer(await Post(app, "VerifyPledgeEmailOtp", new { email = Pledge, otp }))).Status);
+        Assert.Equal("1", (await Answer(await Post(app, "FinalSubmit", WithContact(RegistrationBody(), " R Sharma ", "Director", "9876543210")))).Status);
+
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name == RegistrationContactPerson.SaveSql);
+        Assert.Equal("R Sharma", FakeSql.Arg(save.Args, "Name"));
+        Assert.Equal("Director", FakeSql.Arg(save.Args, "Designation"));
+        Assert.Equal("9876543210", FakeSql.Arg(save.Args, "Mobile"));
+        Assert.Equal(Pledge, FakeSql.Arg(save.Args, "Email"));
+        Assert.Equal("ZEDMSME999002", FakeSql.Arg(save.Args, "ZedId"));
+    }
+
+    [Theory]
+    [InlineData("R Sharma", null, null, RegistrationContactPerson.DesignationRequired)]
+    [InlineData(null, "Director", "9876543210", RegistrationContactPerson.NameRequired)]
+    [InlineData("R Sharma", "Director", "12345", RegistrationContactPerson.MobileInvalid)]
+    public async Task An_incomplete_contact_person_from_the_app_is_refused(string? name, string? designation, string? mobile, string message)
+    {
+        var app = _host.CreateClient();
+        var otp = await CaptchaPlantAndOtpAsync(app, otpDigits: 6);
+        Assert.Equal("1", (await Answer(await Post(app, "VerifyPledgeEmailOtp", new { email = Pledge, otp }))).Status);
+        Assert.Equal(("0", message), await Answer(await Post(app, "FinalSubmit", WithContact(RegistrationBody(), name, designation, mobile))));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_MSME_INSERT_UDYAM_DETAILS");
+    }
+
     [Fact]
     public async Task Final_submit_needs_an_otp_verified_pledge_email()
     {

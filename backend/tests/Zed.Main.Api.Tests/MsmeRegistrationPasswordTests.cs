@@ -17,7 +17,7 @@ public sealed partial class MsmeRegistrationTests
         FakePasswords.SetMode(_host.Services, PasswordMode.HashOnly);
         var (client, id) = await StartAsync();
         (await client.PostAsJsonAsync($"/api/msme/registration/{id}/plant", new { plantIndex = 0, activityIndex = 0 })).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp", new { email = "pledge@acme.test", confirmEmail = "pledge@acme.test", contactPersonName = "R Sharma", contactPersonDesignation = "Director", contactPersonMobile = "9876543210" })).EnsureSuccessStatusCode();
         var otp = OtpInMail().Match(Assert.Single(_host.Email.Sent).HtmlBody).Groups[1].Value;
         (await client.PostAsJsonAsync($"/api/msme/registration/{id}/email-otp/verify", new { otp })).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/msme/registration/{id}/submit", new { acceptedDeclaration = true, tookPledge = true })).StatusCode);

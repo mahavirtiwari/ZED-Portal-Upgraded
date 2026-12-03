@@ -115,6 +115,17 @@ public static partial class ContentCatalogue
             "NOTE: Your ZED ID &amp; Password along with your ZED Pledge Certificate will be sent on this Email ID."),
         App("app.msme.registration.otpSent", "Registration: e-mail OTP sent", MsmeApp, Main,
             "OTP is successfully sent to {{Email}}, if not received, please check your junk/spam.", "Email"),
+        // 2026-12-03 (the product owner): the e-mail screen is "Contact person details" (name, designation, mobile, e-mail twice).
+        App("app.msme.registration.contact.title", "Registration: contact person: heading", MsmeApp, Main, "Contact person details"),
+        App("app.msme.registration.contact.nameLabel", "Registration: contact person: name label", MsmeApp, Main, "CONTACT PERSON NAME"),
+        App("app.msme.registration.contact.designationLabel", "Registration: contact person: designation label", MsmeApp, Main, "DESIGNATION"),
+        App("app.msme.registration.contact.mobileLabel", "Registration: contact person: mobile label", MsmeApp, Main, "MOBILE NUMBER"),
+        App("app.msme.registration.contact.emailLabel", "Registration: contact person: e-mail label", MsmeApp, Main, "EMAIL ID"),
+        App("app.msme.registration.contact.confirmEmailLabel", "Registration: contact person: confirm e-mail label", MsmeApp, Main, "CONFIRM EMAIL ID"),
+        App("app.msme.registration.contact.nameRequired", "Registration: contact person: name missing", MsmeApp, Main, "Please enter the contact person name."),
+        App("app.msme.registration.contact.designationRequired", "Registration: contact person: designation missing", MsmeApp, Main,
+            "Please enter the designation of the contact person."),
+        App("app.msme.registration.contact.summaryTitle", "Registration: contact person: summary heading", MsmeApp, Main, "Contact Person"),
         App("app.msme.registration.success", "Registration: success", MsmeApp, Main, """
             <p>Congratulations! You can now avail:</p>
             <ul>

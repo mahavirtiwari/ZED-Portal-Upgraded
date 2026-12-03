@@ -374,6 +374,9 @@ describe('ZED MSME applicant screens', () => {
     await press(r, 'email-proceed');
     expect(texts(r)).toContain('Email ID is not matching');
     type(r, 'email-again', 'pledge@acme.test');
+    type(r, 'contact-name', 'R Sharma');
+    type(r, 'contact-designation', 'Director');
+    type(r, 'contact-mobile', '9876543210');
     await press(r, 'email-proceed');
     expect(server.last('Msme/SendPledgeEmailOtp')!.json).toEqual({ email: 'pledge@acme.test', otpDigits: 6 });
     type(r, 'otp', '12a3456');
@@ -388,6 +391,9 @@ describe('ZED MSME applicant screens', () => {
     const submit = server.last('Msme/FinalSubmit')!.json!;
     expect(submit).toMatchObject({
       PledgeEmailId: 'pledge@acme.test',
+      ContactPersonName: 'R Sharma',
+      ContactPersonDesignation: 'Director',
+      ContactPersonMobile: '9876543210',
       RegistrationType: 'UDYAM',
       RegistrationFrom: 'Android',
       BasicDetails: { UdyogAadharNo: 'UDYAM-UP-29-0003915', MobileNo: '9999999999' },
