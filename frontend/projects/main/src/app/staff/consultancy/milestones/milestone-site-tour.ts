@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe } from '../../../content/page-text';
 import { SideDrawer } from '../../side-drawer';
+import { PhotoMeta, PhotoName } from '../../photo-caption';
 import type { MilestonePhoto, MilestoneTourSection } from './milestones.api';
 
 /** The milestones whose visit has the site tour (ConsultancySAController.SiteTourMilestones). */
@@ -26,7 +27,7 @@ type TourState = 'met' | 'short' | 'none';
  */
 @Component({
   selector: 'zed-milestone-site-tour',
-  imports: [TextPipe, SideDrawer],
+  imports: [TextPipe, SideDrawer, PhotoName, PhotoMeta],
   host: { '(document:keydown.escape)': 'view.set(null)' },
   template: `
     <div class="mst-tiles">
@@ -117,9 +118,9 @@ type TourState = 'met' | 'short' | 'none';
               <span class="mst-big missing">{{ 'Photo not available' | t: 'staff.milestoneSiteTour.noFile' }}</span>
             }
             <figcaption>
-              @if (remark(p, s); as r) { <b>{{ r }}</b> }
-              <span>{{ 'Taken' | t: 'staff.milestoneSiteTour.drawer.taken' }}: {{ p.takenAt || p.createdDate || '—' }}</span>
-              <span>{{ 'Location' | t: 'staff.milestoneSiteTour.drawer.location' }}: @if (p.latitude && p.longitude) { {{ p.latitude }}, {{ p.longitude }} } @else { {{ 'not recorded' | t: 'staff.milestoneSiteTour.drawer.noLocation' }} }</span>
+              @if (remark(p, s); as r) { <b><zed-photo-name [name]="r" /></b> }
+              <!-- 2026-12-03 (the owner): "Captured on … · [pin] lat, lng" on one line. -->
+              <zed-photo-meta class="start" [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" [showNone]="true" />
               <span>{{ 'Consultant' | t: 'staff.milestoneSiteTour.drawer.consultant' }}: {{ p.assessorName || p.assessorId || '—' }}</span>
             </figcaption>
           </figure>

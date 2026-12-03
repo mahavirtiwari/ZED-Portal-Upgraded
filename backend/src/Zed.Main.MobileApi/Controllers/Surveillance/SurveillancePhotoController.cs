@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text.Json;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Mobile;
@@ -54,6 +55,7 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
 
         // As before, the last of the four fields that is present wins, with its default name.
         PhotoInformation? photo = null;
+        var siteTour = false;
         foreach (var (json, defaultName) in new[]
                  {
                      (request.selfie, "Selfie"), (request.interior, "Site Interior Photo"),
@@ -62,9 +64,16 @@ public sealed class SurveillancePhotoController(ISqlExecutor db, MobileStorage s
         {
             if (json is null) continue;
             photo = Parse(json);
+            siteTour = defaultName == "SiteTour";
             if (photo is not null && string.IsNullOrEmpty(photo.name)) photo.name = defaultName;
         }
         if (photo is null || string.IsNullOrEmpty(photo.photoId)) return Fail("Invalid Photo Information.");
+        // 2026-12-03 (the owner): the name typed for a site tour photo is at most 100 characters (EvidenceNames).
+        if (siteTour && EvidenceNames.Problem(string.IsNullOrEmpty(photo.comment) ? photo.name : photo.comment) is { } nameProblem)
+        {
+            log.LogInformation("Surveillance photo {PhotoId}: site tour photo name over {Max} characters; refused", photo.photoId, EvidenceNames.MaxLength);
+            return Fail(nameProblem);
+        }
 
         var zedId = request.userName?.Trim();
         var level = request.certificationType?.Trim();

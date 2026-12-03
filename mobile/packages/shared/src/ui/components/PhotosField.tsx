@@ -4,6 +4,7 @@ import type { PhotoStore } from '../../db/photoStore';
 import type { Capturer } from '../../photo/usePhotoCapture';
 import { removePhoto, viewPhoto, type PhotoSource } from '../../photo/photoCapture';
 import { fileUri, isSubmitted, type PhotoData } from '../../photo/photoData';
+import { photoCoordinates } from '../../photo/evidenceName';
 import { sharedIcons } from '../sharedIcons';
 import { colors, dimens, shapes } from '../theme';
 import { useUi } from '../UiHost';
@@ -17,7 +18,7 @@ import { zedDevice } from '../../native';
  * - The button hides once `maxPhotos` are attached or a PDF is attached.
  * - With `allowPick`, Add offers "Take Photo / Pick Photo from Gallery / Pick PDF from Gallery / Cancel"
  *   (no PDF once a photo is attached).
- * - Each row: 48 dp thumbnail (PDF icon for PDFs), "<name>\nCaptured at <time>", and
+ * - Each row: 48 dp thumbnail (PDF icon for PDFs), "<name>\nCaptured on <time>", the coordinates on one line, and
  *   done (submitted, no replace) / replay (submitted, replace allowed) / delete (allowDelete) buttons.
  */
 export function PhotosField({
@@ -114,9 +115,15 @@ export function PhotosField({
                   <Image source={{ uri: fileUri(photo.photoPath ?? '') }} style={styles.thumb} resizeMode="stretch" />
                 )}
               </Pressable>
-              <Text style={styles.name} numberOfLines={4}>
-                {(photo.name != null ? photo.name + '\n' : '') + 'Captured at ' + (photo.timeStamp ?? '')}
-              </Text>
+              {/* 2026-12-03 (the owner): the name (at most 100 characters), "Captured on <time>", and the coordinates on one line. */}
+              <View style={styles.name}>
+                <Text style={styles.nameText}>{(photo.name != null ? photo.name + '\n' : '') + 'Captured on ' + (photo.timeStamp ?? '')}</Text>
+                {photoCoordinates(photo.latitude, photo.longitude) ? (
+                  <Text style={styles.coords} testID={testID ? `${testID}-coords` : undefined}>
+                    {photoCoordinates(photo.latitude, photo.longitude)}
+                  </Text>
+                ) : null}
+              </View>
               <RowAction
                 photo={photo}
                 allowDelete={allowDelete}
@@ -191,6 +198,8 @@ const styles = StyleSheet.create({
   },
   row: { ...shapes.greyRectangle, flexDirection: 'row', alignItems: 'flex-start', margin: dimens.padding1, padding: dimens.padding1 },
   thumb: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  name: { flex: 1, padding: dimens.padding2, color: colors.darkGrey, fontSize: 14 },
+  name: { flex: 1, padding: dimens.padding2 },
+  nameText: { color: colors.darkGrey, fontSize: 14 },
+  coords: { color: colors.darkGrey, fontSize: 12, marginTop: 2 },
   action: { margin: 5, alignSelf: 'center' },
 });

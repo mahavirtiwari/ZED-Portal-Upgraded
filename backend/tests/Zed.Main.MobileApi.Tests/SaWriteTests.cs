@@ -330,6 +330,30 @@ public sealed class SaWriteTests : IDisposable
         Assert.Empty(_t.AllFiles());
     }
 
+    /// <summary>A site tour photo or evidence with its own name and remark (2026-12-03: at most 100 characters, EvidenceNames).</summary>
+    private static object Named(string photoId, string name, string comment) => new
+    {
+        photoId, name, photo = AssessorTestHost.JpegBase64, timeStamp = "t", latitude = "1", longitude = "2", comment, isPdf = false,
+    };
+
+    [Fact]
+    public async Task Site_tour_refuses_a_remark_over_100_characters_before_anything_is_stored()
+    {
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { Named("t1", "p", new string('r', 101)) }, siteTour = Array.Empty<object>(),
+        }), EvidenceNames.TooLong);
+        Assert.Empty(_t.AllFiles());
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+
+        // 100 characters (spaces around trimmed) are taken.
+        AssertOk(await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { Named("t2", "p", "  " + new string('r', 100) + " ") }, siteTour = Array.Empty<object>(),
+        }));
+        Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+    }
+
     // ---------------------------------------------------------------- SubmitParameter / SubmitOfiComments
 
     [Fact]
@@ -798,6 +822,23 @@ public sealed class SaWriteTests : IDisposable
         _t.Fake.Calls.Clear();
         AssertOk(await _t.Json("/SA/SubmitEvidences", new { userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver" }));
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+    }
+
+    [Fact]
+    public async Task Evidences_refuse_a_name_over_100_characters_before_anything_is_stored()
+    {
+        AssertFail(await _t.Json("/SA/SubmitEvidences", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Named("ev1", "Boiler", "c"), Named("ev2", new string('n', 101), "c") },
+        }), EvidenceNames.TooLong);
+        Assert.Empty(_t.AllFiles());
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+
+        AssertOk(await _t.Json("/SA/SubmitEvidences", new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Named("ev3", new string('n', 100), "c") },
+        }));
+        Assert.Equal(new string('n', 100), AssessorTestHost.Tvp(_t.LastArgs("SP_APP_SA_SAVE_PHOTOS"), "PhotoList")!.Rows[0]["Name"]);
     }
 
     [Fact]

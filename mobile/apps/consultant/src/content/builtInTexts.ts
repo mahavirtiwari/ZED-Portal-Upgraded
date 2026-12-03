@@ -785,6 +785,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.sitePhoto.photoRequired": "Please capture Evidence photo",
   // Site tour photo: no remark (alert) (Consultancy)
   "app.consultant.sitePhoto.remarkRequired": "Please enter comment",
+  // Site tour photo: remark longer than allowed (alert) (Consultancy)
+  "app.consultant.sitePhoto.remarkTooLong": "The photo remark can be at most {{Max}} characters.",
   // Site tour photo: no section (alert) (Consultancy)
   "app.consultant.sitePhoto.sectionRequired": "Please select the section of this photo",
   // Site tour photo: could not be saved (toast) (Consultancy)

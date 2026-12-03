@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
+import { EVIDENCE_NAME_MAX, PhotoMeta, PhotoName } from '../photo-caption';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -121,7 +122,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, SubmitGate, CheckpointAnswerRow, BulletRemarks],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -210,6 +211,8 @@ export class RemoteAssessmentPage {
   protected readonly modalError = signal('');
   protected readonly tab = signal<RemoteTab>('overview');
   protected readonly preview = signal<string | null>(null);
+  /** 2026-12-03: the longest photo name (EvidenceNames.MaxLength on the server). */
+  protected readonly nameMax = EVIDENCE_NAME_MAX;
 
   /**
    * 2026-11-16 (approved): "Join meeting" by the lead assessor starts the remote assessment, so the unit's PROCEED in the app
@@ -655,6 +658,11 @@ export class RemoteAssessmentPage {
     if (!c) return;
     if (!c.name.trim()) {
       this.modalError.set(t('staff.remote.photo.nameError', 'Please enter Photo Name.'));
+      return;
+    }
+    // 2026-12-03 (the owner): a picture's name is at most 100 characters (the server refuses a longer one).
+    if (!c.fixedName && c.name.trim().length > EVIDENCE_NAME_MAX) {
+      this.modalError.set(t('staff.remote.photo.nameTooLong', 'The photo name can be at most {max} characters.', { max: EVIDENCE_NAME_MAX }));
       return;
     }
     await this.run(

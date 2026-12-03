@@ -313,6 +313,40 @@ describe('RemoteAssessmentPage', () => {
     await reload();
   });
 
+  // 2026-12-03 (the owner: "restrict evidence Name maximum by 100 character everywhere").
+  it('takes a photo name of at most 100 characters, with a live count', async () => {
+    await create(details());
+    await openTab('Site Tour');
+    const capture = (fixture.componentInstance as unknown as { capture: WritableSignal<{ target: string; targetId: null; image: string; name: string; fixedName: boolean } | null> }).capture;
+    capture.set({ target: 'SiteTour', targetId: null, image: 'data:image/jpeg;base64,/9j/4AAQ', name: 'Boiler', fixedName: false });
+    await settle(fixture);
+    const input = el.querySelector('.modal input.photo-name') as HTMLInputElement;
+    expect(input.getAttribute('maxlength')).toBe('100');
+    expect(el.querySelector('.photo-name-count')!.textContent!.trim()).toBe('6/100 characters');
+    capture.set({ ...capture()!, name: 'x'.repeat(101) });
+    await settle(fixture);
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    http.expectNone(BASE + '/photos');
+    expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('The photo name can be at most 100 characters.');
+  });
+
+  it('shows a long stored photo name cut at 100 characters with "more", and when and where it was taken on one line', async () => {
+    const long = 'Vdbsnbsbz bxbdndnn vxbdk check '.repeat(8).trim();
+    await create({ ...details(), siteTourPhotos: [{ id: 1, name: long, url: '/p/1.jpg', deletable: false, createdDate: 'December 02, 2026 05:57 PM', latitude: '28.5685772', longitude: '77.2198576' }] });
+    await openTab('Site Tour');
+    const heading = el.querySelector('.photo-grid.tour .sub-heading')!;
+    expect(heading.querySelector('.pn')!.textContent).toBe(long.slice(0, 100).trimEnd());
+    expect(heading.querySelector('.pn')!.getAttribute('title')).toBe(long);
+    expect(heading.textContent).not.toContain('…');
+    (heading.querySelector('.pn-more') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(heading.querySelector('.pn')!.textContent).toBe(long);
+    expect(heading.querySelector('.pn-more')!.getAttribute('aria-expanded')).toBe('true');
+    const meta = el.querySelector('.photo-grid.tour [data-photo-meta]')!;
+    expect(meta.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:57 PM · Location 28.56858, 77.21986');
+  });
+
   it('reuses a site tour photo for a parameter and removes own photos after confirmation', async () => {
     await create(details());
     await openTab('Parameters');

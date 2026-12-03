@@ -273,11 +273,8 @@
                     <span class="zm-muted">{{ 'No photo' | t: 'staff.saDetails.meeting.photo.none' }}</span>
                   }
                 </div>
-                <dl class="zm-facts">
-                  <div><dt>{{ 'Taken' | t: 'staff.saDetails.meeting.photo.taken' }}</dt><dd>{{ m.meeting?.photos?.[0]?.createdDate || '—' }}</dd></div>
-                  <div><dt>{{ 'Latitude' | t: 'staff.saDetails.meeting.latitude' }}</dt><dd data-lat>{{ m.meeting?.latitude || '—' }}</dd></div>
-                  <div><dt>{{ 'Longitude' | t: 'staff.saDetails.meeting.longitude' }}</dt><dd data-lng>{{ m.meeting?.longitude || '—' }}</dd></div>
-                </dl>
+                <!-- 2026-12-03 (the owner: "Make it in one line"): when and where, on one line under the photo. -->
+                <zed-photo-meta class="zm-meta" [taken]="m.meeting?.photos?.[0]?.createdDate" [lat]="m.meeting?.latitude" [lng]="m.meeting?.longitude" [showNone]="!!m.meeting?.photos?.length" />
               </section>
             </div>
             @if (m.id === 7 && d.surveillance?.recordingLinks?.length) {
@@ -437,7 +434,8 @@
               @if (pp.url) {
                 <div class="evidence-img">
                   <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Site tour' | t: 'staff.saDetails.tour.photo.alt'" /></button>
-                  <p class="sub-heading">{{ pp.name }}</p>
+                  <p class="sub-heading"><zed-photo-name [name]="pp.name" /></p>
+                  <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                 </div>
               }
             }
@@ -584,8 +582,8 @@
                                     @for (pp of requirementPhotos(r); track $index) {
                                       <div class="zp-photo">
                                         @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="openImage(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.saDetails.params.photo.alt'" /></button> }
-                                        <span>{{ pp.name }}</span>
-                                        <span class="zp-muted">{{ 'Taken at {date}' | t: 'staff.saDetails.params.stage.site.takenAt' : { date: pp.createdDate } }}</span>
+                                        <zed-photo-name [name]="pp.name" />
+                                        <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                                       </div>
                                     }
                                   </div>

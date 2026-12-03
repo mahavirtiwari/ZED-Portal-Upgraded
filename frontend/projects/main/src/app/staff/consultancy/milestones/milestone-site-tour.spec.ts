@@ -86,8 +86,9 @@ describe('MilestoneSiteTour', () => {
     expect(Array.from(drawer.querySelectorAll('.mst-used span')).map(text)).toEqual(['Gold', 'NIC 24']);
     const caption = text(drawer.querySelector('figcaption'));
     expect(caption).toContain('GRN');
-    expect(caption).toContain('Nov 17, 2026 9:05 AM');
-    expect(caption).toContain('28.61, 77.20');
+    // 2026-12-03 (the owner): "Captured on … · lat, lng" on one line, 5 decimals.
+    expect(caption).toContain('Captured on 17 Nov 2026, 09:05 AM');
+    expect(caption).toContain('28.61000, 77.20000');
     expect(caption).toContain('Lead Consultant');
 
     (drawer.querySelector('.sd-x') as HTMLButtonElement).click();

@@ -34,6 +34,9 @@ $zm-teal: var(--zt-dark, #24666b);
 .zm-facts > div:first-child { grid-column: 1 / -1; }
 .zm-facts dt { margin: 0 0 2px; color: $zm-muted; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .zm-facts dd { margin: 0; color: $zm-ink; font-size: 14px; overflow-wrap: anywhere; }
+// 2026-12-03 (the owner: "Make it in one line"): "Captured on … · [pin] lat, lng" under the meeting photo (zed-photo-meta).
+.zm-meta { display: block; padding: 6px 14px 14px; }
+.zm-meta .pm { justify-content: flex-start; font-size: 13px; color: $zm-ink; }
 .zm-recordings { margin-top: 16px; }
 
 // 2026-12-03: the total row under each assessor's attendance (same page).

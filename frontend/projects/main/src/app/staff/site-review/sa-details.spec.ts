@@ -262,8 +262,9 @@ describe('SaDetailsPage', () => {
     const text = pane.textContent!.replace(/\s+/g, ' ');
     expect(pane.querySelector('[data-held]')!.textContent).toContain('December 02, 2026 05:48 PM');
     expect(pane.querySelector('[data-count]')!.textContent!.trim()).toBe('2 participants');
-    expect(pane.querySelector('[data-lat]')!.textContent!.trim()).toBe('21.1702');
-    expect(pane.querySelector('[data-lng]')!.textContent!.trim()).toBe('72.8311');
+    // 2026-12-03 (the owner: "Make it in one line", "Captured on"): when and where on one line under the photo.
+    expect(pane.querySelector('[data-photo-meta]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:50 PM · Location 21.17020, 72.83110');
+    expect(pane.querySelector('[data-photo-meta] .pm-loc')).not.toBeNull();
     expect(text).toContain('Owner');
     expect(text).not.toContain('Open map');
     expect(pane.querySelectorAll('tbody tr').length).toBe(2);

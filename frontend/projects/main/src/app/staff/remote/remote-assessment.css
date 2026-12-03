@@ -5,7 +5,8 @@
 .panel-head-block { background: #eef6f6; border-radius: 8px; margin-bottom: 10px; }
 .requirement { margin-bottom: 14px; }
 .requirement > tbody > tr > th { background: #eef6f6; color: #23474a; width: 140px; }
-.photo-name { max-width: 320px; }
+.photo-name { max-width: 420px; }
+.photo-name-count { margin-top: 4px; font-size: 12px; color: #5c7072; }
 /* 2026-12-01 (option A): the Basic Info comparison table. */
 .bi-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
 .bi-count { font-weight: 600; color: #23474a; margin-right: 4px; }

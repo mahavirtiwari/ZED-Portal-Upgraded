@@ -167,7 +167,13 @@ public sealed partial class RemoteAssessmentController(
         ["SaMonthlyUtilizationValue"] = false,
     };
 
-    public sealed record RemotePhoto(long Id, string? Name, string? Url, bool Deletable);
+    public sealed record RemotePhoto(long Id, string? Name, string? Url, bool Deletable)
+    {
+        /// <summary>2026-12-03 (the owner): when and where the photo was taken, shown on one line under it (null when unknown).</summary>
+        public string? CreatedDate { get; init; }
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
+    }
     public sealed record Meeting(long Id, string? Comments, IReadOnlyList<Dictionary<string, object?>> Participants, IReadOnlyList<RemotePhoto> Photos);
     public sealed record Selfie(string? Url, string? RepresentativeName, string? Designation)
     {
@@ -699,7 +705,9 @@ public sealed partial class RemoteAssessmentController(
         else
         {
             name = AssessmentInput.Text(req.Name) ?? target.DefaultName;
-            if (name.Length > 50 || name.Any(char.IsControl)) return this.Problem400("The photo name can be at most 50 characters.");
+            // 2026-12-03 (the owner): at most 100 characters, as everywhere a picture is named (EvidenceNames; it was 50).
+            if (EvidenceNames.Problem(name) is { } nameProblem) return this.Problem400(nameProblem);
+            if (name.Any(char.IsControl)) return this.Problem400("The photo name contains invalid characters.");
         }
 
         var existing = await TargetPhotosAsync(target, zedId, level!, ct);
@@ -718,7 +726,7 @@ public sealed partial class RemoteAssessmentController(
             }, ct))[0].FirstOrDefault(p => p.Text("Id") == fromId.ToString(CultureInfo.InvariantCulture));
             if (tour is null || RemoteFiles.Relative(tour.Text("Photo"), zedId, level!) is not { } relative) return NotFound();
             sitePath = "/" + relative;
-            name = AssessmentInput.Text(tour.Text("Name")) is { Length: <= 50 } tourName ? tourName : target.DefaultName;
+            name = AssessmentInput.Text(tour.Text("Name")) is { Length: <= EvidenceNames.MaxLength } tourName ? tourName : target.DefaultName;
         }
         else
         {
@@ -890,7 +898,7 @@ public sealed partial class RemoteAssessmentController(
         var tour = (await db.QuerySqlAsync<TourPhotoRow>(SurveillanceTourPhotoSql,
             new { Id = fromId, ZedId = AssessmentInput.Ansi(zedId), Certification = AssessmentInput.Ansi(level) }, ct)).FirstOrDefault();
         if (tour is null || !AssessmentInput.IsId(tour.PhotoId?.Trim())) return NotFound();
-        var name = AssessmentInput.Text(tour.Name) is { Length: <= 50 } n ? n : target.DefaultName;
+        var name = AssessmentInput.Text(tour.Name) is { Length: <= EvidenceNames.MaxLength } n ? n : target.DefaultName;
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_PHOTOS", new
         {
@@ -1222,7 +1230,17 @@ public sealed partial class RemoteAssessmentController(
         new(long.TryParse(p.Text("Id"), out var id) ? id : 0,
             NullIfEmpty(p.Text("Name")),
             RemoteFiles.Url(zedId, level, stored, MeetingMode),
-            canAssess && Is(p.Text("AssessorId"), UserId));
+            canAssess && Is(p.Text("AssessorId"), UserId))
+        {
+            CreatedDate = p.TryGetValue("CreatedDate", out var created) ? created switch
+            {
+                DateTime d => d.ToString("MMMM dd, yyyy hh:mm tt", CultureInfo.InvariantCulture),
+                string text => NullIfEmpty(LegacyClock.Fix(text)),
+                _ => null,
+            } : null,
+            Latitude = Staff.SiteReview.SiteReviewController.Coordinate(p.Text("Latitude")),
+            Longitude = Staff.SiteReview.SiteReviewController.Coordinate(p.Text("Longitude")),
+        };
 
     /// <summary>The row exists for this ZED ID and certification, in the record's current round (0 before any NC).</summary>
     private async Task<bool> InCurrentRound(string sql, long id, string zedId, string level, RemoteRecord record, CancellationToken ct) =>

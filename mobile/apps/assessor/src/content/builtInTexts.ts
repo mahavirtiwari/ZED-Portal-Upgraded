@@ -1005,6 +1005,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.evidence.needPhoto": "Please capture Evidence photo",
   // Add evidence: no name (toast) (Main)
   "app.assessor.evidence.needName": "Please provide evidence name",
+  // Add evidence: name longer than allowed (toast) (Main)
+  "app.assessor.evidence.nameTooLong": "The evidence name can be at most {{Max}} characters.",
   // Add evidence: not added (message) (Main)
   "app.assessor.evidence.addFailed": "Failed to add Evidence",
   // Add evidence: no site tour photos to pick (toast) (Main)
@@ -1069,6 +1071,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.sitePhoto.needPhoto": "Please capture Evidence photo",
   // Add tour photo: no remark (alert) (Main)
   "app.assessor.sitePhoto.needRemark": "Please enter comment",
+  // Add tour photo: remark longer than allowed (alert) (Main)
+  "app.assessor.sitePhoto.remarkTooLong": "The photo remark can be at most {{Max}} characters.",
   // Add tour photo: no section (alert) (Main)
   "app.assessor.sitePhoto.needSection": "Please select the section of this photo",
   // Add tour photo: section full, at most one photo (alert) (Main)

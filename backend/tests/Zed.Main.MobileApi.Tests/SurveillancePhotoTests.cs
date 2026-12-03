@@ -55,6 +55,21 @@ public sealed class SurveillancePhotoTests : IDisposable
         Assert.Equal("Site Exterior Photo", row["Name"]);
     }
 
+    // 2026-12-03 (the owner): a site tour photo name is at most 100 characters (EvidenceNames); other photos keep their names.
+    [Fact]
+    public async Task A_site_tour_photo_name_over_100_characters_is_refused()
+    {
+        _t.Sql.Unit(Zed, "Silver", null, status: 13, siteAssessor: "ZEDAS0001");
+        var (e, _) = await _t.Send("/Msme/SubmitSurveillancePhoto", Form(Jpeg, field: "sitetour", name: new string('n', 101)));
+        AssertFail(e, global::Zed.Core.Assessment.EvidenceNames.TooLong);
+        Assert.Empty(_t.AllFiles());
+        Assert.Empty(_t.CallsTo("SP_APP_SYNC_SUVEILLANCE_PHOTOS"));
+
+        var (ok, _) = await _t.Send("/Msme/SubmitSurveillancePhoto", Form(Jpeg, field: "sitetour", photoId: "p2", name: new string('n', 100)));
+        Assert.Equal("1", ok.GetProperty("status").GetString());
+        Assert.Equal(new string('n', 100), SurveillanceAppHost.Tvp(_t.Args("SP_APP_SYNC_SUVEILLANCE_PHOTOS"), "PhotoList")!.Rows[0]["Name"]);
+    }
+
     [Fact]
     public async Task A_file_that_is_not_an_image_is_refused()
     {

@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TextPipe } from '../content/page-text';
+import { PhotoMeta, PhotoName } from './photo-caption';
 
 /** A site tour section of the unit (its number in the unit's list), with the ids of the site tour photos filed under it. */
 export interface SiteTourGroup {
@@ -18,6 +19,10 @@ export interface SiteTourPhoto {
   url?: string | null;
   /** Shows a remove button (the remote assessment page's own photos). */
   deletable?: boolean;
+  /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo. */
+  createdDate?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 interface Card<P> {
@@ -35,7 +40,7 @@ interface Card<P> {
  */
 @Component({
   selector: 'zed-site-tour-cards',
-  imports: [TextPipe],
+  imports: [TextPipe, PhotoName, PhotoMeta],
   template: `
     @for (g of cards(); track g.key) {
       <section class="tour-section">
@@ -54,9 +59,10 @@ interface Card<P> {
               <div class="tour-photo">
                 @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="open.emit(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.siteTourCards.photo.alt'" /></button> }
                 <p class="sub-heading">
-                  {{ g.title ? remark(pp.name, g.title) : pp.name }}
+                  <zed-photo-name [name]="g.title ? remark(pp.name, g.title) : pp.name" />
                   @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.siteTourCards.removeAria'" (click)="remove.emit(pp)">&times;</button> }
                 </p>
+                <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
               </div>
             }
           </div>
@@ -75,7 +81,7 @@ interface Card<P> {
     .tour-count { font-size: 12px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
     .tour-count.met { background: #dff3e4; color: #1e6b34; }
     .tour-count.short { background: #fdf0d5; color: #8a5a00; }
-    .tour-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 10px 12px; }
+    .tour-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 10px 12px; }
     .tour-photo { text-align: center; border: 1px solid #e6eeef; border-radius: 8px; padding: 6px; }
     .tour-photo img { max-height: 120px; max-width: 100%; }
     .tour-photo .sub-heading { margin: 4px 0 0; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { htmlToPlain, useAppText, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
+import { EVIDENCE_NAME_MAX, evidenceNameTooLong, fitEvidenceName, htmlToPlain, useAppText, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
@@ -11,7 +11,6 @@ import { Badge, C, Card, CharCounter, HeroHeader, Page, ProgressBar, SectionLabe
 import { decodeTourComment, encodeTourComment, sectionFull, sectionsOf, tourCounts, type TourSection } from '../siteTour';
 import { randomUuid } from '../util/uuid';
 
-const COMMENT_LIMIT = 500;
 
 /** Photos taken before the sections (no tag, or one the unit does not have) are listed under "Other". */
 const OTHER = 'other';
@@ -49,7 +48,10 @@ function Viewfinder({ photo, onShutter, counter, testID }: { photo?: string | nu
   );
 }
 
-/** The name / remark box of the add sheets: orange once something is typed (2026-12-03: no edit mark, it did nothing). */
+/**
+ * The name / remark box of the add sheets: orange once something is typed (2026-12-03: no edit mark, it did nothing). Both
+ * are the picture's name (the remark is a site tour photo's name on the web): at most 100 characters (EVIDENCE_NAME_MAX).
+ */
 function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: string; onChangeText: (t: string) => void; placeholder: string; error: boolean; testID: string }) {
   const filled = value.length > 0;
   return (
@@ -61,11 +63,11 @@ function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: s
         placeholder={placeholder}
         placeholderTextColor={C.tMuted}
         multiline
-        maxLength={COMMENT_LIMIT}
+        maxLength={EVIDENCE_NAME_MAX}
         autoCapitalize="sentences"
         testID={testID}
       />
-      <VoiceInputButton value={value} onChangeText={onChangeText} maxLength={COMMENT_LIMIT} style={styles.noteVoice} testID={testID} />
+      <VoiceInputButton value={value} onChangeText={onChangeText} maxLength={EVIDENCE_NAME_MAX} style={styles.noteVoice} testID={testID} />
     </View>
   );
 }
@@ -92,7 +94,8 @@ export function NewEvidenceScreen() {
   const { params } = useRoute<{ pickEvidence?: boolean; name?: string; onResult?: (evidenceId: string | null) => void }>();
   const pickMode = params.pickEvidence === true;
   const [evidence, setEvidence] = useState<PhotoInformation>(() => newPhotoInformation(randomUuid));
-  const [name, setName] = useState(params.name ?? '');
+  // An Admin-listed name longer than the limit is cut, so it can be saved (2026-12-03: at most 100 characters).
+  const [name, setName] = useState(fitEvidenceName(params.name));
   const [nameError, setNameError] = useState(false);
   const counterTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { capture } = useInlineCapture();
@@ -139,7 +142,7 @@ export function NewEvidenceScreen() {
     setName(v);
     setNameError(false);
     if (counterTimer.current) clearTimeout(counterTimer.current);
-    counterTimer.current = setTimeout(() => ui.toast(t('evidence.charsEntered', { Count: v.length, Max: 500 })), 150);
+    counterTimer.current = setTimeout(() => ui.toast(t('evidence.charsEntered', { Count: v.length, Max: EVIDENCE_NAME_MAX })), 150);
   };
 
   const add = async () => {
@@ -152,6 +155,10 @@ export function NewEvidenceScreen() {
     const info: PhotoInformation = { ...evidence };
     if (!info.name) info.name = name.trim();
     if (!info.name?.trim()) return ui.toast(t('evidence.needName'));
+    if (evidenceNameTooLong(info.name)) {
+      setNameError(true);
+      return ui.toast(t('evidence.nameTooLong', { Max: EVIDENCE_NAME_MAX }));
+    }
     if (info.evidenceId == null) info.evidenceId = app.saId + Date.now();
     if (pickMode) {
       await app.store.saveEvidence(app.userId, info);
@@ -169,7 +176,10 @@ export function NewEvidenceScreen() {
       <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + insets.bottom }]} keyboardShouldPersistTaps="handled">
         <Card>
           <Viewfinder photo={evidence.photo} onShutter={pickMode ? undefined : take} testID="evidence-photo" />
-          <Text style={styles.noteLabel}>{t('evidence.nameLabel')}</Text>
+          <View style={[z.rowBetween, styles.remarkHead]}>
+            <Text style={[styles.noteLabel, styles.flush]}>{t('evidence.nameLabel')}</Text>
+            <CharCounter used={name.length} limit={EVIDENCE_NAME_MAX} />
+          </View>
           <NoteBox value={name} onChangeText={onName} placeholder={t('evidence.namePlaceholder')} error={nameError} testID="evidence-name" />
           {nameError ? <Text style={styles.error}>{t('evidence.required')}</Text> : null}
           <Text style={styles.hint}>{t('evidence.geoNote')}</Text>
@@ -432,6 +442,11 @@ export function NewSitePhotoScreen() {
       setCommentError(true);
       return ui.showAlert(t('sitePhoto.needRemark'));
     }
+    // A photo taken before 2026-12-03 may have a longer remark: it is shortened before it is saved again.
+    if (evidenceNameTooLong(comment)) {
+      setCommentError(true);
+      return ui.showAlert(t('sitePhoto.remarkTooLong', { Max: EVIDENCE_NAME_MAX }));
+    }
     // A new photo (or one moved to another section) needs a section with room (its maximum, the team's photos included).
     const target = sections.find(s => s.key === section);
     if (!target) return ui.showAlert(t('sitePhoto.needSection'));
@@ -473,7 +488,7 @@ export function NewSitePhotoScreen() {
           <Viewfinder photo={evidence?.photo} onShutter={take} counter={editMode ? null : t('sitePhoto.counter', { Number: tour.length + 1, Max: maxTotal })} testID="site-photo" />
           <View style={[z.rowBetween, styles.remarkHead]}>
             <Text style={[styles.noteLabel, styles.flush]}>{t('sitePhoto.remarkLabel')}</Text>
-            <CharCounter used={comment.length} limit={COMMENT_LIMIT} />
+            <CharCounter used={comment.length} limit={EVIDENCE_NAME_MAX} />
           </View>
           <NoteBox value={comment} onChangeText={onComment} placeholder={t('sitePhoto.remarkPlaceholder')} error={commentError} testID="site-photo-comment" />
           {commentError ? <Text style={styles.error}>{t('sitePhoto.required')}</Text> : null}

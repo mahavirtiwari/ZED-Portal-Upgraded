@@ -31,6 +31,16 @@ public sealed class RowMappingDbTests
         Assert.Empty(sets[0]);
     }
 
+    /// <summary>2026-12-03: the ZED SA app's site exterior photos with their coordinates (shown on one line under each photo).</summary>
+    [Fact]
+    public async Task The_app_site_photo_rows_map()
+    {
+        if (Db() is not { } db) return;
+        foreach (var id in await SomeZedIdsAsync(db))
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotoRow>(
+                Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql, new { ZedId = id, Certification = "Silver" });
+    }
+
     [Fact]
     public async Task The_same_pan_status_rows_map()
     {

@@ -655,6 +655,13 @@ public sealed partial class SAController(
             return Fail(SiteTourLeadOnly);
         }
 
+        // 2026-12-03 (the owner): a site tour photo's remark (its name on the web) is at most 100 characters (EvidenceNames).
+        if (EvidenceNames.Problem((request.siteTourPhotos ?? []).Select(p => p.comment)) is { } nameProblem)
+        {
+            log.LogInformation("SA/SubmitSiteTour: {ZedId} {SaId} sent a site tour remark over {Max} characters; refused", request.zedId, request.saId, EvidenceNames.MaxLength);
+            return Fail(nameProblem);
+        }
+
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
@@ -1069,6 +1076,12 @@ public sealed partial class SAController(
         if (coAssessor && st.FinalSubmissionDone) return Fail("MSME SA Final Submit done for the ZEDID: " + request.zedId);
 
         if (request.addedEvidences is not { Count: > 0 } evidences) return LegacyJson(new ServiceResponse { status = "1" });
+        // 2026-12-03 (the owner): an evidence name is at most 100 characters (EvidenceNames); nothing is stored otherwise.
+        if (EvidenceNames.Problem(evidences.Where(p => !string.IsNullOrEmpty(p.photo)).Select(p => p.name)) is { } nameProblem)
+        {
+            log.LogInformation("SA/SubmitEvidences: {ZedId} {SaId} sent an evidence name over {Max} characters; refused", request.zedId, request.saId, EvidenceNames.MaxLength);
+            return Fail(nameProblem);
+        }
         var photos = PhotoTable();
         foreach (var p in evidences)
         {

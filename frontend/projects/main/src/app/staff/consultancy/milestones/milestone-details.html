@@ -591,8 +591,9 @@
       <span class="ms-thumb ms-nophoto">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
     }
     <figcaption>
-      <b>{{ p.name }}</b>
-      @if (note === 'captured' && p.createdDate) { <small class="muted">{{ 'Captured at {time}' | t: 'staff.milestoneDetails.photo.capturedNote' : { time: p.createdDate } }}</small> }
+      <b><zed-photo-name [name]="p.name" /></b>
+      <!-- 2026-12-03 (the owner): "Captured on … · [pin] lat, lng" on one line. -->
+      @if (note === 'captured') { <zed-photo-meta [taken]="p.takenAt || p.createdDate" [lat]="p.latitude" [lng]="p.longitude" /> }
     </figcaption>
   </figure>
 </ng-template>
@@ -611,7 +612,7 @@
             <span class="ms-thumb ms-nophoto">{{ 'Photo not available' | t: 'staff.milestoneDetails.siteTour.noPhotoNote' }}</span>
           }
           <figcaption>
-            @if (pp.name) { <b>{{ pp.name }}</b> }
+            @if (pp.name) { <b><zed-photo-name [name]="pp.name" /></b> }
             <small class="muted">{{ 'Generated at {time}' | t: 'staff.milestoneDetails.photo.generatedNote' : { time: pp.createdDate } }}</small>
           </figcaption>
         </figure>

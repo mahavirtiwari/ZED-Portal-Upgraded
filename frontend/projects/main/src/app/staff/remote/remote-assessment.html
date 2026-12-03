@@ -207,6 +207,7 @@
                     <div class="evidence-img">
                       @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Meeting photo' | t: 'staff.remote.meeting.photo.alt'" /></button> }
                       @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
+                      <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                     </div>
                   }
                   @if (canAddEvidence() && !m.photos.length) {
@@ -404,9 +405,10 @@
               <div class="evidence-img">
                 @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Site tour photo' | t: 'staff.remote.tour.photo.alt'" /></button> }
                 <p class="sub-heading">
-                  {{ pp.name }}
+                  <zed-photo-name [name]="pp.name" />
                   @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                 </p>
+                <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
               </div>
             } @empty {
               <p>{{ 'No site tour photos yet.' | t: 'staff.remote.tour.empty' }}</p>
@@ -594,9 +596,10 @@
                                     <div class="zp-photo">
                                       @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.remote.params.photo.alt'" /></button> }
                                       <span>
-                                        {{ pp.name }}
+                                        <zed-photo-name [name]="pp.name" />
                                         @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0 ms-1" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
                                       </span>
+                                      <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
                                     </div>
                                   }
                                 </div>
@@ -877,8 +880,9 @@
           </div>
           <div class="modal-body text-center">
             <img [src]="c.image" class="img-fluid" [alt]="'Chosen photo' | t: 'staff.remote.capture.photo.alt'" />
-            <input class="form-control mt-2 mx-auto photo-name" name="photoName" maxlength="50" [placeholder]="'Photo Name' | t: 'staff.remote.capture.name.placeholder'" [attr.aria-label]="'Photo name' | t: 'staff.remote.capture.nameAria'"
-                   [disabled]="c.fixedName" [(ngModel)]="c.name" />
+            <input class="form-control mt-2 mx-auto photo-name" name="photoName" [maxlength]="nameMax" [placeholder]="'Photo Name' | t: 'staff.remote.capture.name.placeholder'" [attr.aria-label]="'Photo name' | t: 'staff.remote.capture.nameAria'"
+                   aria-describedby="photoNameCount" [disabled]="c.fixedName" [(ngModel)]="c.name" />
+            @if (!c.fixedName) { <div class="photo-name-count" id="photoNameCount" aria-live="polite">{{ '{count}/{max} characters' | t: 'staff.remote.capture.name.count' : { count: c.name.length, max: nameMax } }}</div> }
             @if (modalError()) { <div class="alert alert-danger mt-2" role="alert">{{ modalError() }}</div> }
           </div>
           <div class="modal-footer">
