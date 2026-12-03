@@ -42,13 +42,21 @@ export function answerLabel(v: CheckpointValue): string {
     @if (shown() === 'Partial' || shown() === 'No') {
       @if (actions().length) {
         <div class="cpa-box" data-actions-box>
-          <span class="cpa-box-title">{{ 'Actions needed · tick at least one' | t: 'staff.cpAnswer.actionsTitle' }}</span>
-          <ul class="cpa-acts">
-            @for (a of actions(); track a) {
-              <li><label><input type="checkbox" [checked]="ticked().includes(a)" [disabled]="!editable() || busy()" (change)="toggle(a)" /> {{ a }}</label></li>
-            }
-          </ul>
-          @if (editable() && !ticked().length) { <span class="cpa-err">{{ 'Tick at least one action to save this answer.' | t: 'staff.cpAnswer.actionsNeeded' }}</span> }
+          @if (editable()) {
+            <span class="cpa-box-title">{{ 'Actions needed · tick at least one' | t: 'staff.cpAnswer.actionsTitle' }}</span>
+            <ul class="cpa-acts">
+              @for (a of actions(); track a) {
+                <li><label><input type="checkbox" [checked]="ticked().includes(a)" [disabled]="busy()" (change)="toggle(a)" /> {{ a }}</label></li>
+              }
+            </ul>
+            @if (!ticked().length) { <span class="cpa-err">{{ 'Tick at least one action to save this answer.' | t: 'staff.cpAnswer.actionsNeeded' }}</span> }
+          } @else {
+            <!-- 2026-12-03 (assessor UI check): read only, the ticked action items as a list (was the "tick at least one" prompt with greyed boxes). -->
+            <span class="cpa-box-title">{{ 'Action items' | t: 'staff.cpAnswer.actionsReadTitle' }}</span>
+            <ul class="cpa-read-acts" data-action-items>
+              @for (a of ticked(); track a) { <li>{{ a }}</li> } @empty { <li>—</li> }
+            </ul>
+          }
         </div>
       } @else {
         <div class="cpa-box" data-remark-box>

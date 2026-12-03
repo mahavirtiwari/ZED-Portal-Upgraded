@@ -68,7 +68,7 @@ export function tabTitle(id: number): string {
 }
 
 /** Surveillance's DaDetails.cshtml numbers the tabs in their order: ESG 3, parameters 4, NC n at n + 4. */
-const SURVEILLANCE_TAB_NUMBERS: Record<number, number> = { 1: 1, 2: 2, 9: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9 };
+const TAB_NUMBERS: Record<number, number> = { 1: 1, 2: 2, 9: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9 };
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 5;
@@ -111,7 +111,8 @@ export class DaDetailsPage {
   protected readonly n = num;
   protected readonly tabTitle = tabTitle;
   protected readonly tabLabel = tabLabel;
-  protected readonly tabNumber = (id: number) => (this.surveillanceSystem ? SURVEILLANCE_TAB_NUMBERS[id] ?? id : id);
+  /** The tab's place in the row (1 Overview, 2 Basic, 3 ESG = id 9, 4 Parameters, …): on the main portal too since 2026-12-03 (read 9). */
+  protected readonly tabNumber = (id: number) => TAB_NUMBERS[id] ?? id;
 
   protected readonly data = signal<DaDetails | null>(null);
 

@@ -86,6 +86,12 @@ const dated = (label: string, date: string) => ({ step: { label, note: shortDay(
 
 /** Desktop: documents submitted, allotted, NCs closed, verified, certified. */
 export function desktopStage(m: Row): UnitStage {
+  // 2026-12-03 (assessor UI check, zedv3 ZEDM000029): a case whose flow goes on to a remote / onsite visit showed the Bronze
+  // desktop-only steps here ("NCs closed" current while the site visit was on); it now shows the same steps as its site page.
+  const flow = text(m, 'AssessmentFlow').toLowerCase();
+  if (flow === 'desktopremote' || flow === 'desktoponsite') {
+    return siteStage({ ...m, DesktopVerificationCompleted: text(m, 'DesktopVerificationCompleted') || text(m, 'CompletedOn') });
+  }
   const certified = flag(m, 'IsCertified');
   return stage([
     dated(t('staff.unitView.stage.submitted.label', 'Documents submitted'), text(m, 'BasicInfoStatus')),

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10097,
+  "count": 10098,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40281,6 +40281,18 @@
       "key": "staff.cpAnswer.actionsNeeded",
       "standard": "Tick at least one action to save this answer.",
       "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.actionsReadTitle",
+      "standard": "Action items",
+      "kind": "heading",
       "portal": "staff",
       "page": "cpAnswer",
       "pageName": "Cp answer",
