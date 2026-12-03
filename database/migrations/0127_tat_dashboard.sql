@@ -3,7 +3,7 @@
 --
 -- Columns on the TAT tables of 0101 (dbo.TatStatusDays, dbo.TatRelations; the incentives live in the main database only):
 --   Module   NULL = the portal's own module (Assessment on this database), as every row before; 'Incentives' = a row of the
---            incentive TAT, which the Incentives Master Admin edits (its Incentive TAT page). On an incentive row Certification
+--            incentive TAT, which the Admin edits (Administration → Incentive TAT). On an incentive row Certification
 --            holds the scheme code (dbo.Incentives.SchemeCode, varchar(40)) instead of a level, and StatusCode the application's
 --            status (FinancialAssistance.SchemeStatus: Submitted, WithAgency, ... Qc, Approved); a relation with Certification
 --            NULL is for every scheme. The status codes of the two modules never meet (numbers and milestone keys / words), so the
