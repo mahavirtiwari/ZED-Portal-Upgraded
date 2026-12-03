@@ -178,7 +178,9 @@ import { NewTab } from '../new-tab';
     .unit { min-width: 220px; }
     .ra-id { display: block; font-size: 12.5px; font-weight: 700; }
     .ra-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
-    .ra-btns { display: inline-flex; gap: 6px; }
+    /* 2026-12-03 (the user: "Put the icons in 2 rows"): the row's buttons stacked, one per row, same width. */
+    .ra-btns { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 150px; }
+    .ra-btns .btn { white-space: nowrap; }
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the buttons keep the skin's 700 weight. */
     .ra-act { margin-right: 6px; }
     .ra-dates { font-size: 13.5px; color: #17373b; }
