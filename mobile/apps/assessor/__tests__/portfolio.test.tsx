@@ -236,7 +236,8 @@ describe('screens', () => {
     await act(async () => undefined);
     expect(byTestId(r, 'report-' + ZED_ID).length).toBeGreaterThan(0);
     expect(byTestId(r, 'report-open-' + ZED_ID)).toHaveLength(0);
-    expect(texts(r)).toEqual(expect.arrayContaining(['RN Test Enterprise', 'Assessments you have submitted']));
+    // 2026-12-03: an answer without paging (an older server) is counted on the phone.
+    expect(texts(r)).toEqual(expect.arrayContaining(['RN Test Enterprise', '1 assessment submitted']));
     expect(texts(r).some(x => x.includes('report is available'))).toBe(false);
     expect(s.requests.some(x => x.url.includes('/SA/AppReport'))).toBe(false);
   });

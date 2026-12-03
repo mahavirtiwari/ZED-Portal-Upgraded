@@ -701,7 +701,43 @@ on the web, Remote / Onsite Assessment; dated by `Nc{n}Submitted`). Ids: `h{Msme
 rejected / reset copies (`zedId` `ZEDMSME000123_D_45`, `baseZedId` the unit), at most 200, newest first.
 `reportAvailable` when the portal draws the report (certified 16 or rejected 99, as the staff download); `reportPath` =
 `SA/AppReport?zedId=...&certificationType=...`, relative to the portal, else null; `reportLinkPath` (2026-11-15) =
-`SA/AppReportLink?zedId=...&certificationType=...` (below), else null.
+`SA/AppReportLink?zedId=...&certificationType=...` (below), else null. (2026-12-03: assessors are not shown the report,
+so `reportAvailable` is always false and both paths null.)
+
+**`SA/Reports` in pages** (2026-12-03, an assessor may have 100+ assessments). Optional request fields:
+
+| Field | Meaning |
+|---|---|
+| `page` | 1-based page. **Absent: the answer above, unchanged** (every record, at most 200, no counts): the installed apps send none. |
+| `pageSize` | Rows per page, 20 when absent, kept between 1 and 50. |
+| `search` | Part of the ZED ID (the record's, so `_` of a copy matches as text), the enterprise name (`MsmeBasicInformation` or `Msme`) or the unit name (`Msme.PUnitName`); trimmed, at most 100 characters, LIKE wildcards taken as text. |
+| `level` | A level code (`Silver`, `Gold`, `ZEDX`, an Admin level); absent or `"All"`: every level. |
+| `period` | `thisMonth` (from the 1st), `last3Months`, `last12Months` (from today 3 / 12 months back), `all` (default). |
+| `fromDate` | `yyyy-MM-dd`: from this date on, instead of `period` (anything else is ignored). |
+
+With `page` the filters and paging are done in SQL (`SaAppData.ReportsPageSql`: `OFFSET` / `FETCH`, ordered by the
+report's date, i.e. `ISNULL(AssessmentDate, CertificationStatusDate)`, newest first, then ZED ID; the period compares the
+same date) and the answer adds:
+
+```json
+{ "status": "1", "reports": [ ... at most pageSize ... ],
+  "total": 134, "allTotal": 151, "page": 1, "pageSize": 20,
+  "levelCounts": [ { "code": "Silver", "name": "Silver", "count": 80 }, { "code": "Gold", "name": "Gold", "count": 54 } ],
+  "monthCounts": [ { "month": "2026-12", "count": 12 }, { "month": "2026-11", "count": 17 } ] }
+```
+
+`total`: the records matching search, period and level (all pages); `allTotal`: every record of the assessor, whatever
+the filters; `levelCounts`: per level of the assessor's records (levels in the registry's order, a level with no match
+listed with 0), counted over search and period but **not** the level filter (the app's tiles and chips); `monthCounts`:
+per `yyyy-MM` of the report's date (newest first, `null` for a record without a date), over every filter, months
+without a match left out. One grouped query gives all the counts (`SaAppData.ReportsCountsSql`), a second the page. Without
+`page` these fields are `null`.
+
+The app (ZED SA, Reports tab) asks 20 at a time: summary tiles and level chips from `levelCounts`, a search sent 400 ms
+after the last key, period chips, the list in month sections (`monthCounts` for the headings), "Showing n of total" with
+"Load 20 more" and loading at the end of the list; pull to refresh asks page 1 again. It keeps the unfiltered first page
+and its counts per assessor (`sa.reports.<saId>`) for offline use, where it filters that page on the phone and loads no
+more. An answer without `total` (an older server) is taken as the whole list and filtered on the phone.
 
 ### Report PDF (portal)
 

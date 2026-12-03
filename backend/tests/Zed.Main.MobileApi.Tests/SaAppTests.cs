@@ -485,6 +485,147 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal("Co", reports[2].GetProperty("role").GetString());
     }
 
+    /// <summary>2026-12-03: the installed apps send no page: the whole list as before, no counts and no paged query.</summary>
+    [Fact]
+    public async Task Reports_without_a_page_answer_the_whole_list_as_before()
+    {
+        var e = await Call("/SA/Reports", new { saId = Lead, search = "Unit 4", level = "Gold" }, await TokenAsync());
+        Assert.Equal(3, e.GetProperty("reports").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("total").ValueKind);
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("levelCounts").ValueKind);
+        Assert.Empty(_t.CallsTo(SaAppData.ReportsPageSql));
+        Assert.Empty(_t.CallsTo(SaAppData.ReportsCountsSql));
+    }
+
+    private void PagedReports()
+    {
+        _t.Fake.Queries[SaAppData.ReportsPageSql] = _ =>
+        [
+            Row("ZEDMSME000004", "Gold", 16, statusDate: DateTime.Now.AddDays(-3)),
+            Row("ZEDMSME000006_D_45", "Gold", 99, baseZedId: "ZEDMSME000006"),
+        ];
+        // Per level and month: every report (AllCount) and those matching the search and the period (Count).
+        _t.Fake.Queries[SaAppData.ReportsCountsSql] = _ =>
+        [
+            new { Certification = "Gold", Month = "2026-11", AllCount = 9, Count = 4 },
+            new { Certification = "Gold", Month = "2026-12", AllCount = 3, Count = 3 },
+            new { Certification = "ZEDX", Month = "2026-12", AllCount = 2, Count = 1 },
+            new { Certification = "Silver", Month = "2026-10", AllCount = 5, Count = 2 },
+            new { Certification = "Silver", Month = (string?)null, AllCount = 1, Count = 0 },
+        ];
+    }
+
+    [Fact]
+    public async Task Reports_page_is_filtered_and_paged_in_sql_with_the_counts()
+    {
+        PagedReports();
+        var e = await Call("/SA/Reports",
+            new { saId = Lead, page = 2, pageSize = 2, search = " Unit_6% ", level = "Gold", period = "last3Months" }, await TokenAsync());
+
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        Assert.Equal(2, e.GetProperty("reports").GetArrayLength());
+        Assert.Equal("ZEDMSME000006", e.GetProperty("reports")[1].GetProperty("baseZedId").GetString());
+        Assert.Equal(2, e.GetProperty("page").GetInt32());
+        Assert.Equal(2, e.GetProperty("pageSize").GetInt32());
+        // Gold only: 4 + 3; the assessor's every report: 20.
+        Assert.Equal(7, e.GetProperty("total").GetInt32());
+        Assert.Equal(20, e.GetProperty("allTotal").GetInt32());
+
+        // Levels in the registry's order, the level filter left out (Silver and ZED-X keep their counts).
+        var levels = e.GetProperty("levelCounts").EnumerateArray()
+            .Select(l => (l.GetProperty("code").GetString(), l.GetProperty("name").GetString(), l.GetProperty("count").GetInt32())).ToList();
+        Assert.Equal([("Silver", "Silver", 2), ("Gold", "Gold", 7), ("ZEDX", "ZED-X", 1)], levels);
+        // Months of the Gold reports, newest first.
+        var months = e.GetProperty("monthCounts").EnumerateArray()
+            .Select(m => (m.GetProperty("month").GetString(), m.GetProperty("count").GetInt32())).ToList();
+        Assert.Equal([("2026-12", 3), ("2026-11", 4)], months);
+
+        // The same filters on both queries: page 2 of 2 rows, the search as a LIKE pattern with its wildcards as text.
+        foreach (var sql in new[] { SaAppData.ReportsPageSql, SaAppData.ReportsCountsSql })
+        {
+            var args = _t.CallsTo(sql).Single().Args;
+            Assert.Equal(Lead, FakeSql.Arg(args, "UserId"));
+            Assert.Equal("%Unit[_]6[%]%", FakeSql.Arg(args, "Search"));
+            Assert.Equal("Gold", FakeSql.Arg(args, "Level"));
+            Assert.Equal("2", FakeSql.Arg(args, "Offset"));
+            Assert.Equal("2", FakeSql.Arg(args, "PageSize"));
+            Assert.Equal(DateTime.Today.AddMonths(-3), DateTime.Parse(FakeSql.Arg(args, "From")!, System.Globalization.CultureInfo.CurrentCulture));
+        }
+    }
+
+    [Fact]
+    public async Task Reports_page_without_filters_counts_every_month()
+    {
+        PagedReports();
+        var e = await Call("/SA/Reports", new { saId = Lead, page = 1, level = "All", period = "all" }, await TokenAsync());
+        Assert.Equal(10, e.GetProperty("total").GetInt32());
+        Assert.Equal(20, e.GetProperty("pageSize").GetInt32());
+        Assert.Equal(["2026-12", "2026-11", "2026-10"], e.GetProperty("monthCounts").EnumerateArray().Select(m => m.GetProperty("month").GetString()));
+        var args = _t.CallsTo(SaAppData.ReportsPageSql).Single().Args;
+        Assert.Null(FakeSql.Arg(args, "Search"));
+        Assert.Null(FakeSql.Arg(args, "Level"));
+        Assert.Null(FakeSql.Arg(args, "From"));
+        Assert.Equal("0", FakeSql.Arg(args, "Offset"));
+    }
+
+    [Theory]
+    [InlineData(0, null, 1, 20)]
+    [InlineData(3, 500, 3, 50)]
+    [InlineData(1, 0, 1, 1)]
+    public void Reports_paging_is_kept_in_bounds(int page, int? pageSize, int expectedPage, int expectedSize)
+    {
+        var q = SaAppData.ReportsQuery.Of(new Models.Assessor.SaReportsRequest { page = page, pageSize = pageSize }, new DateTime(2026, 12, 3));
+        Assert.Equal(expectedPage, q.Page);
+        Assert.Equal(expectedSize, q.PageSize);
+    }
+
+    [Theory]
+    [InlineData("thisMonth", null, "2026-12-01")]
+    [InlineData("last12Months", null, "2025-12-03")]
+    [InlineData("all", null, null)]
+    [InlineData("last3Months", "2026-01-15", "2026-01-15")]
+    [InlineData(null, "15/01/2026", null)]
+    public void Reports_period_gives_the_first_date(string? period, string? fromDate, string? expected)
+    {
+        var q = SaAppData.ReportsQuery.Of(new Models.Assessor.SaReportsRequest { page = 1, period = period, fromDate = fromDate }, new DateTime(2026, 12, 3));
+        Assert.Equal(expected is null ? null : DateTime.ParseExact(expected, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), q.From);
+    }
+
+    /// <summary>
+    /// 2026-12-03: the paged reports and their counts on a real database (ZED_TEST_SQL = a connection string of a migrated
+    /// database, e.g. the local ZEDV4CHK_ZEDCS_V2_LIVE): the rows map, a page holds what the counts say, every filter runs.
+    /// </summary>
+    [Fact]
+    public async Task Reports_page_and_counts_run_on_a_real_database()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        var assessors = await db.QuerySqlAsync<SaAppData.UserRow>(
+            "SELECT TOP (5) SiteAssessorId AS UserId FROM dbo.MsmeCertifications WHERE CertificationStatus >= 13 AND SiteAssessorId IS NOT NULL GROUP BY SiteAssessorId ORDER BY COUNT(*) DESC;");
+        foreach (var a in assessors.Append(new SaAppData.UserRow { UserId = "NOBODY" }))
+        {
+            var userId = new Dapper.DbString { Value = a.UserId!.Trim(), IsAnsi = true, Length = 50 };
+            object Args(string? search, string? level, DateTime? from, int offset = 0, int size = 50) => new
+            {
+                UserId = userId,
+                Search = search,
+                Level = new Dapper.DbString { Value = level, IsAnsi = true, Length = 50 },
+                From = from,
+                Offset = offset,
+                PageSize = size,
+            };
+            var counts = await db.QuerySqlAsync<SaAppData.ReportCountRow>(SaAppData.ReportsCountsSql, Args(null, null, null));
+            var page = await db.QuerySqlAsync<SaAppData.AssessmentRow>(SaAppData.ReportsPageSql, Args(null, null, null));
+            var all = await db.QuerySqlAsync<SaAppData.AssessmentRow>(SaAppData.ReportsSql, new { UserId = userId, Since = (DateTime?)null });
+            Assert.Equal(Math.Min(50, counts.Sum(c => c.Count)), page.Count);
+            Assert.Equal(counts.Sum(c => c.AllCount), counts.Sum(c => c.Count));
+            Assert.Equal(Math.Min(200, counts.Sum(c => c.AllCount)), all.Count);
+            // Every filter at once, and a search with LIKE's wildcards as text.
+            await db.QuerySqlAsync<SaAppData.ReportCountRow>(SaAppData.ReportsCountsSql, Args("%ZED[_]%", "Gold", DateTime.Today.AddMonths(-12)));
+            await db.QuerySqlAsync<SaAppData.AssessmentRow>(SaAppData.ReportsPageSql, Args("%ZED[_]%", "Gold", DateTime.Today.AddMonths(-12), 20, 20));
+        }
+    }
+
     // ---------------------------------------------------------------- Site tour sections
 
     private void OpenSiteTour()
