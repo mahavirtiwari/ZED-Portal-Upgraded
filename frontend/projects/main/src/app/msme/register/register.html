@@ -193,18 +193,29 @@
           </div>
         </section>
         <section class="reg-card" aria-labelledby="reg-sum-mail">
-          <div class="reg-ch"><span class="reg-ico" aria-hidden="true">&#64;</span><h3 id="reg-sum-mail">{{ 'E-mail for ZED mails' | t: 'public.register.summary.emailTitle' }}</h3>
-            <button type="button" class="reg-change" [attr.aria-label]="'Change Email ID' | t: 'public.register.summary.changeEmailAria'" (click)="openEmailModal()">{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
+          <div class="reg-ch"><span class="reg-ico" aria-hidden="true">&#64;</span><h3 id="reg-sum-mail">{{ 'E-mail and mobile' | t: 'public.register.summary.emailTitle' }}</h3>
+            <button type="button" class="reg-change" [attr.aria-label]="'Change Email ID' | t: 'public.register.summary.changeEmailAria'" (click)="openEmailModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
           </div>
           <div class="reg-cb reg-sum-body">
-            <b>{{ verifiedEmail() }}</b>
-            @if (verifiedEmail()) { <span class="reg-verified">{{ '✓ Verified by OTP' | t: 'public.register.summary.verifiedChip' }}</span> }
+            <!-- 2026-12-03 (the owner): an icon before the e-mail and the mobile, the chips on the right. -->
+            <div class="reg-contact">
+              <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg></span>
+              <b class="reg-contact-val">{{ verifiedEmail() }}</b>
+              @if (verifiedEmail()) { <span class="reg-verified">{{ '✓ Verified by OTP' | t: 'public.register.summary.verifiedChip' }}</span> }
+            </div>
+            @if (mobileNo) {
+              <div class="reg-contact">
+                <span class="reg-contact-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg></span>
+                <b class="reg-contact-val">{{ mobileNo }}</b>
+                <span class="reg-verified">{{ '✓ As in Udyam' | t: 'public.register.summary.mobileChip' }}</span>
+              </div>
+            }
             <zed-text key="msme.registration.emailNote" box="reg-hint reg-email-note" />
           </div>
         </section>
         <section class="reg-card" aria-labelledby="reg-sum-unit">
           <div class="reg-ch"><span class="reg-ico" aria-hidden="true">⌂</span><h3 id="reg-sum-unit">{{ 'Selected unit' | t: 'public.register.summary.unitTitle' }}</h3>
-            <button type="button" class="reg-change" [attr.aria-label]="'Change plant' | t: 'public.register.summary.changePlantAria'" (click)="go('plant')">{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
+            <button type="button" class="reg-change" [attr.aria-label]="'Change plant' | t: 'public.register.summary.changePlantAria'" (click)="go('plant')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
           </div>
           <div class="reg-cb reg-sum-body">
             <b>{{ selectedPlant()?.['UnitName'] }}</b>
@@ -213,7 +224,7 @@
         </section>
         <section class="reg-card" aria-labelledby="reg-sum-act">
           <div class="reg-ch"><span class="reg-ico" aria-hidden="true">#</span><h3 id="reg-sum-act">{{ 'Selected activity' | t: 'public.register.summary.activityTitle' }}</h3>
-            <button type="button" class="reg-change" [attr.aria-label]="'Change activity' | t: 'public.register.summary.changeActivityAria'" (click)="go('plant')">{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
+            <button type="button" class="reg-change" [attr.aria-label]="'Change activity' | t: 'public.register.summary.changeActivityAria'" (click)="go('plant')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></svg>{{ 'Change' | t: 'public.register.summary.changeButton' }}</button>
           </div>
           <div class="reg-cb reg-sum-body">
             <b>{{ selectedActivity()?.['Activity'] }}</b>

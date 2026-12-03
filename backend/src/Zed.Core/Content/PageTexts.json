@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10813,
+  "count": 10814,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -25439,7 +25439,7 @@
     },
     {
       "key": "public.register.summary.emailTitle",
-      "standard": "E-mail for ZED mails",
+      "standard": "E-mail and mobile",
       "kind": "heading",
       "portal": "public",
       "page": "register",
@@ -25453,6 +25453,18 @@
       "key": "public.register.summary.enterpriseTitle",
       "standard": "Enterprise",
       "kind": "heading",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.summary.mobileChip",
+      "standard": "✓ As in Udyam",
+      "kind": "text",
       "portal": "public",
       "page": "register",
       "pageName": "Register",
