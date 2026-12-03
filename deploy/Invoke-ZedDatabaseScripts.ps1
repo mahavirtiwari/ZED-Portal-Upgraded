@@ -304,7 +304,7 @@ $Migrations = @(
        'DEF:dbo.SP_MSME_PAYMENT_GATEWAY_DETAILS:V4_0130') }
     # 2026-12-03: MSME registration's contact person (name, designation, mobile, e-mail) as columns on dbo.Msme.
     @{ File = '0131_registration_contact_person.sql'; Dbs = @($Main); Markers = @('COL:dbo.Msme.ContactPersonName', 'COL:dbo.Msme.ContactPersonDesignation',
-       'COL:dbo.Msme.ContactPersonMobile', 'COL:dbo.Msme.ContactPersonEmail') }
+       'COL:dbo.Msme.ContactPersonMobile', 'COL:dbo.Msme.ContactPersonEmail', 'COL:dbo.MsmeDeletedRecords.ContactPersonEmail') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

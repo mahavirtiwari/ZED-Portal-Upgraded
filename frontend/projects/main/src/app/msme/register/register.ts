@@ -222,8 +222,9 @@ export class RegisterPage {
       this.modalError.set(t('public.register.error.contactDesignation', 'Please enter the designation of the contact person.'));
       return;
     }
-    if (!/^\d{10}$/.test(contact.contactPersonMobile)) {
-      this.modalError.set(t('public.register.error.contactMobile', 'Please enter a valid 10 digit mobile number of the contact person.'));
+    // 2026-12-03 (the product owner): 10 digits starting 6-9, as the ZED MSME app and the server.
+    if (!/^[6-9]\d{9}$/.test(contact.contactPersonMobile)) {
+      this.modalError.set(t('public.register.error.contactMobile', 'Please enter a valid 10 digit mobile number of the contact person (starting with 6, 7, 8 or 9).'));
       return;
     }
     const email = this.email.trim();

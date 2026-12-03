@@ -24763,7 +24763,7 @@
     },
     {
       "key": "public.register.error.contactMobile",
-      "standard": "Please enter a valid 10 digit mobile number of the contact person.",
+      "standard": "Please enter a valid 10 digit mobile number of the contact person (starting with 6, 7, 8 or 9).",
       "kind": "message",
       "portal": "public",
       "page": "register",

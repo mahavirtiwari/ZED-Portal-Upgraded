@@ -221,6 +221,7 @@ public sealed partial class MsmeRegistrationTests : IDisposable
     [InlineData("R Sharma", "Director", "98765", RegistrationContactPerson.MobileInvalid)]
     [InlineData("R Sharma", "Director", "98765432101", RegistrationContactPerson.MobileInvalid)]
     [InlineData("R Sharma", "Director", "98765abcde", RegistrationContactPerson.MobileInvalid)]
+    [InlineData("R Sharma", "Director", "5876543210", RegistrationContactPerson.MobileInvalid)]
     [InlineData("R Sharma", "Director", null, RegistrationContactPerson.MobileInvalid)]
     public async Task The_web_needs_the_whole_contact_person_before_the_otp(string? name, string? designation, string? mobile, string message)
     {

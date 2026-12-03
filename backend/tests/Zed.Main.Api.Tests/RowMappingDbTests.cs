@@ -74,8 +74,9 @@ public sealed class RowMappingDbTests
                 new { ZedId = new Dapper.DbString { Value = id, IsAnsi = true, Length = 50 } });
         var name = new string('अ', RegistrationContactPerson.NameMax);
         var email = new string('a', 100) + "@example.com";
-        var saved = await db.QuerySqlAsync<RegistrationContactPerson.Row>("SET NOCOUNT ON; BEGIN TRAN; " + RegistrationContactPerson.SaveSql + " "
-            + RegistrationContactPerson.ReadSql + " ROLLBACK;", new
+        // No pledge e-mail: the address given at registration; with one: the current pledge e-mail (the owner, 2026-12-03).
+        var saved = await db.QuerySqlAsync<RegistrationContactPerson.Row>("SET NOCOUNT ON; BEGIN TRAN; UPDATE dbo.Msme SET PledgeEmailId = NULL WHERE ZedId = @ZedId; "
+            + RegistrationContactPerson.SaveSql + " " + RegistrationContactPerson.ReadSql + " ROLLBACK;", new
         {
             Name = new Dapper.DbString { Value = name, IsAnsi = false, Length = RegistrationContactPerson.NameMax },
             Designation = new Dapper.DbString { Value = name, IsAnsi = false, Length = RegistrationContactPerson.DesignationMax },
@@ -87,6 +88,16 @@ public sealed class RowMappingDbTests
         Assert.Equal(name, row.ContactPersonName);
         Assert.Equal("9876543210", row.ContactPersonMobile);
         Assert.Equal(email, row.ContactPersonEmail);
+        var pledge = await db.QuerySqlAsync<RegistrationContactPerson.Row>("SET NOCOUNT ON; BEGIN TRAN; UPDATE dbo.Msme SET PledgeEmailId = 'pledge@example.com' WHERE ZedId = @ZedId; "
+            + RegistrationContactPerson.SaveSql + " " + RegistrationContactPerson.ReadSql + " ROLLBACK;", new
+        {
+            Name = new Dapper.DbString { Value = "R Sharma", IsAnsi = false, Length = RegistrationContactPerson.NameMax },
+            Designation = new Dapper.DbString { Value = "Director", IsAnsi = false, Length = RegistrationContactPerson.DesignationMax },
+            Mobile = new Dapper.DbString { Value = "9876543210", IsAnsi = true, Length = 10 },
+            Email = new Dapper.DbString { Value = email, IsAnsi = true, Length = 200 },
+            ZedId = new Dapper.DbString { Value = ids[0], IsAnsi = true, Length = 50 },
+        });
+        Assert.Equal("pledge@example.com", Assert.Single(pledge).ContactPersonEmail);
         Assert.Empty(await db.QuerySqlAsync<RegistrationContactPerson.Row>(RegistrationContactPerson.ReadSql.TrimEnd(';') + " AND ContactPersonName = @Name;",
             new { ZedId = new Dapper.DbString { Value = ids[0], IsAnsi = true, Length = 50 }, Name = new Dapper.DbString { Value = name, IsAnsi = false, Length = 150 } }));
     }

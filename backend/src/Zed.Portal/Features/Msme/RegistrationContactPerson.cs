@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text.RegularExpressions;
 using Zed.Core.Data;
 
 namespace Zed.Portal.Features.Msme;
@@ -11,7 +12,7 @@ namespace Zed.Portal.Features.Msme;
 /// (dbo.Msme.ContactPerson*, migration 0131) by ZED ID after SP_MSME_INSERT_UDYAM_DETAILS; shown read-only on the unit's and
 /// the staff profile.
 /// </summary>
-public sealed record RegistrationContactPerson(string Name, string Designation, string Mobile)
+public sealed partial record RegistrationContactPerson(string Name, string Designation, string Mobile)
 {
     public const int NameMax = 150, DesignationMax = 150;
 
@@ -19,7 +20,10 @@ public sealed record RegistrationContactPerson(string Name, string Designation, 
     public const string NameInvalid = "Please enter a valid contact person name (up to 150 characters).";
     public const string DesignationRequired = "Please enter the designation of the contact person.";
     public const string DesignationInvalid = "Please enter a valid designation (up to 150 characters).";
-    public const string MobileInvalid = "Please enter a valid 10 digit mobile number of the contact person.";
+    public const string MobileInvalid = "Please enter a valid 10 digit mobile number of the contact person (starting with 6, 7, 8 or 9).";
+
+    /// <summary>2026-12-03 (the product owner): an Indian mobile, 10 digits starting 6-9, the same rule as the ZED MSME app.</summary>
+    [GeneratedRegex("^[6-9][0-9]{9}$")] internal static partial Regex MobilePattern();
 
     /// <summary>The trimmed contact person, or the message to show; the same rules as the registration pages.</summary>
     public static (RegistrationContactPerson? Contact, string? Error) Check(string? name, string? designation, string? mobile)
@@ -31,7 +35,7 @@ public sealed record RegistrationContactPerson(string Name, string Designation, 
         if (n.Length > NameMax || n.Any(char.IsControl)) return (null, NameInvalid);
         if (d.Length == 0) return (null, DesignationRequired);
         if (d.Length > DesignationMax || d.Any(char.IsControl)) return (null, DesignationInvalid);
-        if (!MsmeRegistrationController.MobilePattern().IsMatch(m)) return (null, MobileInvalid);
+        if (!MobilePattern().IsMatch(m)) return (null, MobileInvalid);
         return (new RegistrationContactPerson(n, d, m), null);
     }
 
@@ -44,9 +48,12 @@ public sealed record RegistrationContactPerson(string Name, string Designation, 
         "ContactPersonEmail = @Email WHERE ZedId = @ZedId;";
 
     internal const string ReadSql =
-        "SELECT ContactPersonName, ContactPersonDesignation, ContactPersonMobile, ContactPersonEmail FROM dbo.Msme WHERE ZedId = @ZedId;";
+        "SELECT ContactPersonName, ContactPersonDesignation, ContactPersonMobile, " +
+        "COALESCE(NULLIF(LTRIM(RTRIM(PledgeEmailId)), ''), ContactPersonEmail) AS ContactPersonEmail FROM dbo.Msme WHERE ZedId = @ZedId;";
 
-    /// <summary>The four columns as stored (nvarchar(150), nvarchar(150), varchar(10), varchar(200)).</summary>
+    /// <summary>The four columns as stored (nvarchar(150), nvarchar(150), varchar(10), varchar(200)). 2026-12-03 (the product owner:
+    /// "contact and pledge e-mail are the same"): the e-mail is the unit's current pledge e-mail (PledgeEmailId), so a later
+    /// Change e-mail shows here too; the address given at registration only when there is no pledge e-mail.</summary>
     public sealed record Row(string? ContactPersonName, string? ContactPersonDesignation, string? ContactPersonMobile, string? ContactPersonEmail);
 
     /// <summary>The profile fields, in the order the pages show them.</summary>
@@ -75,12 +82,19 @@ public sealed record RegistrationContactPerson(string Name, string Designation, 
         }
     }
 
-    /// <summary>The unit's contact person; null when none was given, or the columns are missing (migration 0131) or not readable here.</summary>
-    public static async Task<Row?> ReadAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct)
+    /// <summary>The main database's unit table as Handholding and Surveillance name it (same server, as the surveillance fee reads it).</summary>
+    public const string MainMaster = "ZEDCS_V2_LIVE.dbo";
+
+    /// <summary><see cref="ReadSql"/> on the given master: "dbo" on main, <see cref="MainMaster"/> from the other two portals.</summary>
+    internal static string ReadSqlIn(string master) => master == "dbo" ? ReadSql : ReadSql.Replace(" FROM dbo.Msme ", " FROM " + master + ".Msme ", StringComparison.Ordinal);
+
+    /// <summary>The unit's contact person; null when none was given, or the columns are missing (migration 0131) or not readable here.
+    /// 2026-12-03 (the owner: "please add"): Handholding and Surveillance pass <see cref="MainMaster"/>.</summary>
+    public static async Task<Row?> ReadAsync(ISqlExecutor db, string zedId, ILogger log, CancellationToken ct, string master = "dbo")
     {
         try
         {
-            return (await db.QuerySqlAsync<Row>(ReadSql, new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct))
+            return (await db.QuerySqlAsync<Row>(ReadSqlIn(master), new { ZedId = new Dapper.DbString { Value = zedId, IsAnsi = true, Length = 50 } }, ct))
                 .FirstOrDefault();
         }
         catch (DbException ex)

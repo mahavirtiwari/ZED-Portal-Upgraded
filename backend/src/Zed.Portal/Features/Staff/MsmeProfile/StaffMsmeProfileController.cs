@@ -93,10 +93,13 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         enterprise["PanNo"] = basic?.Text("PanNo") is { Length: > 0 } pan ? pan.Trim().ToUpperInvariant() : null;
         var unitFields = StaffUserRules.Pick(unit, UnitFields);
         // 2026-12-03: the contact person given at registration, in full (dbo.Msme, migration 0131). Read on its own: the legacy
-        // procedure names its columns. Main only: the consultancy and surveillance databases' Msme tables do not have them.
-        if (host.System == PortalSystem.Main)
-            foreach (var (k, v) in RegistrationContactPerson.ToFields(await RegistrationContactPerson.ReadAsync(db, id, log, ct)))
-                unitFields[k] = v;
+        // procedure names its columns. The owner ("please add"): on all three portals; Handholding and Surveillance read it from
+        // the main database's table by the same ZED ID (ZEDCS_V2_LIVE.dbo.Msme, same server; their own Msme tables do not have
+        // the columns). Dashes when none was given.
+        var contact = await RegistrationContactPerson.ReadAsync(db, id, log, ct,
+            host.System == PortalSystem.Main ? "dbo" : RegistrationContactPerson.MainMaster);
+        foreach (var (k, v) in RegistrationContactPerson.ToFields(contact))
+            unitFields[k] = v;
         return new ProfileResponse(unitFields, enterprise,
             allotments.Where(a => Current(a, id)).Select(a => a.Certification ?? "").Where(c => c.Length > 0).Distinct().ToList());
     }

@@ -111,12 +111,12 @@ export const PROFILE_SECTIONS: InfoSection[] = [
       { get label() { return t('staff.msmeProfile.field.fiveDigitActivity', 'NIC 5 digit'); }, source: 'unit', field: 'FiveDigitActivity', edit: 'fiveDigitActivity' },
     ],
   },
-  // 2026-12-03 (the product owner): the contact person the unit gave at registration (dbo.Msme, migration 0131), in full.
+  // 2026-12-03 (the product owner): the contact person the unit gave at registration (dbo.Msme, migration 0131), in full;
+  // on all three portals (the owner: "please add"; Handholding and Surveillance read it from the main database).
   {
     get title() { return t('staff.msmeProfile.section.contactTitle', 'Contact person (given at registration)'); },
     icon: 'person',
     full: true,
-    mainOnly: true,
     rows: [
       { get label() { return t('staff.msmeProfile.field.contactPersonName', 'Contact person name'); }, source: 'unit', field: 'ContactPersonName' },
       { get label() { return t('staff.msmeProfile.field.contactPersonDesignation', 'Designation'); }, source: 'unit', field: 'ContactPersonDesignation' },

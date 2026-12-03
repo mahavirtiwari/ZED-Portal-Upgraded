@@ -297,6 +297,9 @@ public sealed class SurveillanceStaffTests : IDisposable
         Assert.Equal("Unit", r.GetProperty("unit").GetProperty("PUnitName").GetString());
         Assert.False(r.GetProperty("unit").TryGetProperty("MobileNo", out _));
         Assert.Equal("Owner", r.GetProperty("enterprise").GetProperty("OwnerName").GetString());
+        // 2026-12-03 (the owner): the contact person from the main database's unit table (none given here: dashes on the page).
+        Assert.Contains(_host.Sql.Calls, c => c.Name.Contains("FROM ZEDCS_V2_LIVE.dbo.Msme", StringComparison.Ordinal));
+        Assert.Equal(JsonValueKind.Null, r.GetProperty("unit").GetProperty("ContactPersonName").ValueKind);
         var other = await SurveillanceLogin.SignInAsync(_host, "AGENCY2");
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/staff/msme-profile/ZEDMSME1")).StatusCode);
     }

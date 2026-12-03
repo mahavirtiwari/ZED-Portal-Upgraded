@@ -162,6 +162,7 @@ public sealed partial class MsmeAppRegistrationTests : IDisposable
     [InlineData("R Sharma", null, null, RegistrationContactPerson.DesignationRequired)]
     [InlineData(null, "Director", "9876543210", RegistrationContactPerson.NameRequired)]
     [InlineData("R Sharma", "Director", "12345", RegistrationContactPerson.MobileInvalid)]
+    [InlineData("R Sharma", "Director", "0123456789", RegistrationContactPerson.MobileInvalid)]
     public async Task An_incomplete_contact_person_from_the_app_is_refused(string? name, string? designation, string? mobile, string message)
     {
         var app = _host.CreateClient();

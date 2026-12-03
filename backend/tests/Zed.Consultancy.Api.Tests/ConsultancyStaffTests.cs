@@ -785,9 +785,14 @@ public sealed class ConsultancyStaffTests : IDisposable
         _host.Sql.Queries["SELECT (SELECT COUNT(*) FROM AllotedCoAssessors"] = args => [FakeSql.Arg(args, "UserId") == "CONS1" ? 1 : 0];
         _host.Sql.Queries["SELECT ZedId, PUnitName"] = _ => [new { ZedId = "ZEDMSME1", PUnitName = "Unit One" }];
         _host.Sql.Queries["SELECT UdyogAadharNo"] = _ => [new { UdyogAadharNo = "UDYAM-1", PanNo = "ABCDE1234F" }];
+        // 2026-12-03 (the owner): the contact person given at registration, read from the main database's unit table.
+        _host.Sql.Queries[Zed.Portal.Features.Msme.RegistrationContactPerson.ReadSqlIn(Zed.Portal.Features.Msme.RegistrationContactPerson.MainMaster)] = _ =>
+            [new Zed.Portal.Features.Msme.RegistrationContactPerson.Row("R Sharma", "Director", "9876543210", "r@acme.test")];
         var client = await ConsultancyLogin.SignInAsync(_host, "CONS1");
         var r = await client.GetFromJsonAsync<JsonElement>("/api/staff/msme-profile/ZEDMSME1");
         Assert.Equal("Unit One", r.GetProperty("unit").GetProperty("PUnitName").GetString());
+        Assert.Equal("R Sharma", r.GetProperty("unit").GetProperty("ContactPersonName").GetString());
+        Assert.Equal("9876543210", r.GetProperty("unit").GetProperty("ContactPersonMobile").GetString());
         // 2026-11-18 (the user): the PAN in full, never masked.
         Assert.Equal("ABCDE1234F", r.GetProperty("enterprise").GetProperty("PanNo").GetString());
 
