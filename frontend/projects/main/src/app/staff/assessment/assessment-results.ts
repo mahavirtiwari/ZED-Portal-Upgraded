@@ -359,6 +359,9 @@ const EXPORT_LIMIT = 10_000;
     .rs-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }
     .unit-cell { min-width: 200px; }
     .stack > div + div { margin-top: 6px; }
+    /* 2026-12-03 (assessor UI check): the dates and agency were the table's 16px beside 13.5px names; one size, a date on one line. */
+    .table td { font-size: 14px; }
+    .stack > div { white-space: nowrap; }
     .stack b { display: block; }
     td .chip { margin-top: 4px; }
     tr.rs-rej > td:first-child, tr.rs-nc > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
