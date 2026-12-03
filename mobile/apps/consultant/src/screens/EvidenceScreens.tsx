@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { htmlToPlain, useAppText, useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
+import { EVIDENCE_NAME_MAX, evidenceNameTooLong, htmlToPlain, useAppText, useBackHandler, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { PREFS } from '../db/stores';
@@ -11,7 +11,6 @@ import { decodeTourComment, encodeTourComment, sectionFull, sectionsOf, tourCoun
 import { C, Card, CharCounter, HeroHeader, Page, ProgressBar, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
 import { randomUuid } from '../util/uuid';
 
-const COMMENT_LIMIT = 500;
 
 /** Photos taken before the sections (no tag, or one the unit does not have) are listed under "Other". */
 const OTHER = 'other';
@@ -66,11 +65,11 @@ function NoteBox({ value, onChangeText, placeholder, error, testID }: { value: s
         placeholder={placeholder}
         placeholderTextColor={C.tMuted}
         multiline
-        maxLength={COMMENT_LIMIT}
+        maxLength={EVIDENCE_NAME_MAX}
         autoCapitalize="sentences"
         testID={testID}
       />
-      <VoiceInputButton value={value} onChangeText={onChangeText} maxLength={COMMENT_LIMIT} style={styles.noteVoice} testID={testID} />
+      <VoiceInputButton value={value} onChangeText={onChangeText} maxLength={EVIDENCE_NAME_MAX} style={styles.noteVoice} testID={testID} />
     </View>
   );
 }
@@ -375,6 +374,12 @@ export function NewSitePhotoScreen() {
       setCommentError(true);
       return ui.showAlert(t('sitePhoto.remarkRequired'));
     }
+    // 2026-12-03 (the owner): the remark (the photo's name on the web) is at most 100 characters; a photo taken before may
+    // have a longer one, shortened before it is saved again.
+    if (evidenceNameTooLong(comment)) {
+      setCommentError(true);
+      return ui.showAlert(t('sitePhoto.remarkTooLong', { Max: EVIDENCE_NAME_MAX }));
+    }
     // A new photo (or one moved to another section) needs a section with room (its maximum, the team's photos included).
     const target = sections.find(s => s.key === section);
     if (!target) return ui.showAlert(t('sitePhoto.sectionRequired'));
@@ -411,7 +416,7 @@ export function NewSitePhotoScreen() {
           <Viewfinder photo={evidence?.photo} onShutter={take} counter={counter} testID="site-photo" />
           <View style={[z.rowBetween, styles.remarkHead]}>
             <Text style={styles.noteLabel}>{t('sitePhoto.remark')}</Text>
-            <CharCounter used={comment.length} limit={COMMENT_LIMIT} />
+            <CharCounter used={comment.length} limit={EVIDENCE_NAME_MAX} />
           </View>
           <NoteBox value={comment} onChangeText={onComment} placeholder={t('sitePhoto.remarkPlaceholder')} error={commentError} testID="site-photo-comment" />
           {commentError ? <Text style={styles.error}>{t('sitePhoto.required')}</Text> : null}

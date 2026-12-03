@@ -13,6 +13,10 @@ export interface RemotePhoto {
   name: string | null;
   url: string | null;
   deletable: boolean;
+  /** 2026-12-03 (the owner): when and where it was taken, on one line under the photo (null when unknown). */
+  createdDate?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 export interface Meeting {

@@ -96,7 +96,12 @@ public sealed class SiteReviewController(
 
     private sealed record UserNameRow(string? UserId, string? UserName);
 
-    public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, string? IsVerified, string? AssessorRemarks);
+    public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, string? IsVerified, string? AssessorRemarks)
+    {
+        /// <summary>2026-12-03 (the owner: "show lat lon in single line on each picture"): where the app took it (null without a fix).</summary>
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
+    }
 
     public sealed record Meeting(long? Id, string? Comments, IReadOnlyList<Photo> Photos, IReadOnlyList<Dictionary<string, object?>> Participants)
     {
@@ -600,8 +605,10 @@ public sealed class SiteReviewController(
             };
 
     /// <summary>A latitude / longitude text, or null when blank or not a number (the apps sent "0" or "" without a fix).</summary>
-    private static string? Coordinate(IDictionary<string, object?> row, string column) =>
-        row.Text(column).Trim() is { Length: > 0 } v && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n != 0 ? v : null;
+    private static string? Coordinate(IDictionary<string, object?> row, string column) => Coordinate(row.Text(column));
+
+    internal static string? Coordinate(string? text) =>
+        text?.Trim() is { Length: > 0 } v && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && n != 0 ? v : null;
 
     /// <summary>
     /// The page's locations: the unit's (the MSME app's site exterior photo) and the site assessment's. The procedure took the
@@ -629,7 +636,7 @@ public sealed class SiteReviewController(
     /// app's "Site Exterior Photo", so the site column of Basic information said "Not asked".
     /// </summary>
     internal const string AppSitePhotosSql =
-        "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks FROM dbo.SaPhotos " +
+        "SELECT Id, Name, PhotoFileName, CreatedDate, IsVerified, AssessorRemarks, Latitude, Longitude FROM dbo.SaPhotos " +
         "WHERE ZedId = @ZedId AND Certification = @Certification AND ISNULL(NcCount, 0) = 0 AND Name LIKE 'Site Exterior Photo [0-9]%' ORDER BY Name, Id;";
 
     internal sealed class AppSitePhotoRow
@@ -640,6 +647,8 @@ public sealed class SiteReviewController(
         public DateTime? CreatedDate { get; init; }
         public string? IsVerified { get; init; }
         public string? AssessorRemarks { get; init; }
+        public string? Latitude { get; init; }
+        public string? Longitude { get; init; }
     }
 
     private async Task<IReadOnlyList<Photo>> AppSitePhotosAsync(string zedId, string level, bool moved, CancellationToken ct)
@@ -649,7 +658,10 @@ public sealed class SiteReviewController(
             var rows = await db.QuerySqlAsync<AppSitePhotoRow>(AppSitePhotosSql, new { ZedId = zedId, Certification = level }, ct);
             return rows.Where(r => !string.IsNullOrWhiteSpace(r.PhotoFileName)).Select(r => new Photo(r.Id, r.Name,
                 SiteReviewFiles.Url(zedId, level, $"mobileapi/{(moved ? "SaCertifiedPhotos" : "SaPhotos")}/{zedId}/{level}/{r.PhotoFileName!.Trim()}.jpg"),
-                Display(r.CreatedDate)?.ToString(), r.IsVerified, r.AssessorRemarks)).ToList();
+                Display(r.CreatedDate)?.ToString(), r.IsVerified, r.AssessorRemarks)
+            {
+                Latitude = Coordinate(r.Latitude), Longitude = Coordinate(r.Longitude),
+            }).ToList();
         }
         catch (System.Data.Common.DbException ex)
         {
@@ -673,7 +685,10 @@ public sealed class SiteReviewController(
     private static List<Photo> Photos(IEnumerable<IDictionary<string, object?>> rows, string zedId, string level) =>
         rows.Select(r => new Photo(Long(r, "Id"), Str(r, "name"),
             SiteReviewFiles.Url(zedId, level, r.Text("src")) ?? SiteReviewFiles.Url(zedId, level, r.Text("Photo")),
-            Str(r, "CreatedDate"), Str(r, "IsVerified"), Str(r, "AssessorRemarks"))).ToList();
+            Str(r, "CreatedDate"), Str(r, "IsVerified"), Str(r, "AssessorRemarks"))
+        {
+            Latitude = Coordinate(r, "Latitude"), Longitude = Coordinate(r, "Longitude"),
+        }).ToList();
 
     private static bool SameText(IDictionary<string, object?> a, string columnA, IDictionary<string, object?> b, string columnB)
     {

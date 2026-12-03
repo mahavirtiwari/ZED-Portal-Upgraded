@@ -17,6 +17,9 @@ export interface SaPhoto {
   createdDate: string | null;
   isVerified: string | null;
   assessorRemarks: string | null;
+  /** 2026-12-03: where the app took it (null without a fix), shown on one line under the photo. */
+  latitude?: string | null;
+  longitude?: string | null;
 }
 
 export interface SaMeeting {

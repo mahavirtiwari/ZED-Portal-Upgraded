@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10125,
+  "count": 10126,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -80905,18 +80905,6 @@
       ]
     },
     {
-      "key": "staff.milestoneSiteTour.drawer.location",
-      "standard": "Location",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
       "key": "staff.milestoneSiteTour.drawer.needed",
       "standard": "Photos needed",
       "kind": "text",
@@ -80946,18 +80934,6 @@
       "key": "staff.milestoneSiteTour.drawer.noHint",
       "standard": "No guidance set for this section.",
       "kind": "note",
-      "portal": "staff",
-      "page": "milestoneSiteTour",
-      "pageName": "Milestone site tour",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-site-tour.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneSiteTour.drawer.noLocation",
-      "standard": "not recorded",
-      "kind": "text",
       "portal": "staff",
       "page": "milestoneSiteTour",
       "pageName": "Milestone site tour",
@@ -92213,6 +92189,68 @@
       ]
     },
     {
+      "key": "staff.photoCaption.capturedOn",
+      "standard": "Captured on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.location.label",
+      "standard": "Location",
+      "kind": "label",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.name.lessButton",
+      "standard": "less",
+      "kind": "button",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.name.moreButton",
+      "standard": "more",
+      "kind": "button",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
+      "key": "staff.photoCaption.noLocation",
+      "standard": "No location",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
       "key": "staff.pledgeCertificate.title",
       "standard": "ZED Pledge Certificate",
       "kind": "heading",
@@ -97031,6 +97069,21 @@
       ]
     },
     {
+      "key": "staff.remote.capture.name.count",
+      "standard": "{count}/{max} characters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "count",
+        "max"
+      ],
+      "files": [
+        "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
       "key": "staff.remote.capture.name.placeholder",
       "standard": "Photo Name",
       "kind": "placeholder",
@@ -98924,6 +98977,20 @@
       "page": "remote",
       "pageName": "Remote",
       "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.photo.nameTooLong",
+      "standard": "The photo name can be at most {max} characters.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [
+        "max"
+      ],
       "files": [
         "staff/remote/remote-assessment.ts"
       ]
@@ -104119,30 +104186,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.meeting.latitude",
-      "standard": "Latitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.meeting.longitude",
-      "standard": "Longitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.meeting.open.photo.title",
       "standard": "Opening meeting photo",
       "kind": "heading",
@@ -104232,18 +104275,6 @@
       "key": "staff.saDetails.meeting.photo.none",
       "standard": "No photo",
       "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.meeting.photo.taken",
-      "standard": "Taken",
-      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -105077,20 +105108,6 @@
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.stage.site.takenAt",
-      "standard": "Taken at {date}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "date"
-      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]

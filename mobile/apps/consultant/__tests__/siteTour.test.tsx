@@ -121,4 +121,25 @@ describe('Site tour screens (sections from the server)', () => {
     expect((await app.store.evidence(app.userId, 'e3'))?.comment).toBe('[Forge shop] taken before the sections');
     alert.mockRestore();
   });
+
+  // 2026-12-03 (the owner: "restrict evidence Name maximum by 100 character everywhere including all mobile app").
+  it('takes a remark of at most 100 characters; an older longer one must be shortened before it is saved again', async () => {
+    const app = await tourApp();
+    const long = 'Vdbsnbsbz bxbdndnn vxbdk check '.repeat(5);
+    await app.store.saveEvidence(app.userId, { photoId: 'p4', evidenceId: 'e4', photo: 'DDDD', type: EVIDENCE_SITE_TOUR, comment: '[Forge shop] ' + long });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const r = render(app, 'NewSitePhoto', { evidenceId: 'e4' });
+    await flush();
+    const input = byTestId(r, 'site-photo-comment')[0]!;
+    expect(input.props.maxLength).toBe(100);
+    expect(texts(r)).toContain(`${long.length}/100`);
+    await act(async () => handler(r, 'site-photo-submit').props.onPress());
+    expect(alert).toHaveBeenLastCalledWith('', 'The photo remark can be at most 100 characters.', expect.anything(), expect.anything());
+    expect((await app.store.evidence(app.userId, 'e4'))?.comment).toBe('[Forge shop] ' + long);
+    await act(async () => handler(r, 'site-photo-comment', 'onChangeText').props.onChangeText('Forge press'));
+    expect(texts(r)).toContain('11/100');
+    await act(async () => handler(r, 'site-photo-submit').props.onPress());
+    expect((await app.store.evidence(app.userId, 'e4'))?.comment).toBe('[Forge shop] Forge press');
+    alert.mockRestore();
+  });
 });

@@ -133,8 +133,10 @@ public sealed class RemoteAssessmentTests : IDisposable
             [],
             [],
             [
-                new { Id = 85L, name = "Shop floor", Photo = "https://old.example/SaPhotos/ZEDMSME000001/Silver/t.jpg", src = "https://old.example/SaPhotos/ZEDMSME000001/Silver/t.jpg", AssessorId = "ASSESSOR1" },
-                new { Id = 86L, name = "Foreign", Photo = "https://old.example/SaPhotos/ZEDMSME000002/Silver/x.jpg", src = "https://old.example/SaPhotos/ZEDMSME000002/Silver/x.jpg", AssessorId = "ASSESSOR1" },
+                new { Id = 85L, name = "Shop floor", Photo = "https://old.example/SaPhotos/ZEDMSME000001/Silver/t.jpg", src = "https://old.example/SaPhotos/ZEDMSME000001/Silver/t.jpg", AssessorId = "ASSESSOR1",
+                    Latitude = "28.5685772", Longitude = "77.2198576", CreatedDate = (object)new DateTime(2026, 12, 2, 17, 57, 0) },
+                new { Id = 86L, name = "Foreign", Photo = "https://old.example/SaPhotos/ZEDMSME000002/Silver/x.jpg", src = "https://old.example/SaPhotos/ZEDMSME000002/Silver/x.jpg", AssessorId = "ASSESSOR1",
+                    Latitude = "0", Longitude = "", CreatedDate = (object)"December 02, 2026 17:57 PM" },
             ],
             [new { Id = 95L, RequirementId = "R1", src = "https://old.example/SaPhotos/ZEDMSME000001/Silver/r.jpg", AssessorId = (string?)null }],
             [],
@@ -229,6 +231,11 @@ public sealed class RemoteAssessmentTests : IDisposable
         var tour = body.GetProperty("siteTourPhotos");
         Assert.Equal(Base + "/files/SaPhotos/ZEDMSME000001/Silver/t.jpg", tour[0].GetProperty("url").GetString());
         Assert.Equal(JsonValueKind.Null, tour[1].GetProperty("url").ValueKind); // another unit's folder
+        // 2026-12-03 (the owner): when and where each photo was taken, for the one-line caption; no fix: none.
+        Assert.Equal(("28.5685772", "77.2198576", "December 02, 2026 05:57 PM"),
+            (tour[0].GetProperty("latitude").GetString(), tour[0].GetProperty("longitude").GetString(), tour[0].GetProperty("createdDate").GetString()));
+        Assert.Equal(JsonValueKind.Null, tour[1].GetProperty("latitude").ValueKind);
+        Assert.Equal("December 02, 2026 05:57 PM", tour[1].GetProperty("createdDate").GetString());
         Assert.Equal(Base + "/files/mobileapi/Photos/ZEDMSME000001/Silver/RA/Selfe.jpg", body.GetProperty("selfies")[0].GetProperty("url").GetString());
 
         var product = body.GetProperty("products")[0];
@@ -473,6 +480,21 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR3")).GetAsync(photoUrl)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await lead.GetAsync(Base + "/files/SaPhotos/ZEDMSME000002/Silver/x.jpg")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await lead.GetAsync(Base + "/files/SaPhotos/ZEDMSME000001/Silver/..%2F..%2F..%2Fappsettings.json")).StatusCode);
+    }
+
+    // 2026-12-03 (the owner: "restrict evidence Name maximum by 100 character everywhere"; it was 50 here).
+    [Fact]
+    public async Task A_photo_name_is_at_most_100_characters()
+    {
+        var lead = await As("ASSESSOR1");
+        var refused = await lead.PostAsJsonAsync(Base + "/photos", new { target = "SiteTour", name = new string('n', 101), image = JpegDataUrl });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains(EvidenceNames.TooLong, await refused.Content.ReadAsStringAsync());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_PHOTOS"));
+
+        var ok = await lead.PostAsJsonAsync(Base + "/photos", new { target = "SiteTour", name = " " + new string('n', 100) + " ", image = JpegDataUrl });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(new string('n', 100), FakeSql.Arg(Call("SP_ASSESSMENT_RA_UPDATE_PHOTOS").Args, "Name"));
     }
 
     [Fact]

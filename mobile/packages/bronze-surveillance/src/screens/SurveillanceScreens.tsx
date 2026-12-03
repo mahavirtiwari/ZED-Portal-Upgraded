@@ -4,6 +4,7 @@ import {
   colors,
   dimens,
   errorOf,
+  EVIDENCE_NAME_MAX,
   isNetworkAvailable,
   isNetworkError,
   isSuccess,
@@ -126,14 +127,21 @@ export function SurveillanceScreen() {
   );
 }
 
-/** SitePhotoNameFragment: the name is mandatory (the close button only says so). */
-function SitePhotoNameDialog({ onDone }: { onDone: (name: string) => void }) {
+/** SitePhotoNameFragment: the name is mandatory (the close button only says so); 2026-12-03: at most 100 characters. */
+export function SitePhotoNameDialog({ onDone }: { onDone: (name: string) => void }) {
   const ui = useUi();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | undefined>();
   return (
     <ZedDialog visible title="Site Tour Photo Name" cancelable={false} onClose={() => ui.snackbar('Photo name is mandatory')} testID="site-photo-name">
-      <TextField label="Please enter site tour photo name" value={name} onChange={v => (setName(v), setError(undefined))} error={error} testID="site-photo-name-input" />
+      <TextField
+        label="Please enter site tour photo name"
+        value={name}
+        onChange={v => (setName(v), setError(undefined))}
+        error={error}
+        maxLength={EVIDENCE_NAME_MAX}
+        testID="site-photo-name-input"
+      />
       <ZedButton
         title="Done"
         small

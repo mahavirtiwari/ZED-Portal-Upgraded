@@ -25,6 +25,7 @@ export * from './auth/SessionExpiryGate';
 
 // Photos and location
 export * from './photo/photoData';
+export * from './photo/evidenceName';
 export * from './photo/photoCapture';
 export * from './photo/usePhotoCapture';
 export * from './location/location';

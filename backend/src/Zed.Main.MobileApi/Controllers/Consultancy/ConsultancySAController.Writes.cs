@@ -64,6 +64,12 @@ public sealed partial class ConsultancySAController
         var certification = RequireCertification(request.certificationType);
         if (await RefuseAsync(nameof(SubmitSiteTour), request.saId, request.zedId, certification, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
+        // 2026-12-03 (the owner): a site tour photo's remark (its name on the web) is at most 100 characters (EvidenceNames).
+        if (EvidenceNames.Problem((request.siteTourPhotos ?? []).Select(p => p.comment)) is { } nameProblem)
+        {
+            log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} {SaId} sent a site tour remark over {Max} characters; refused", request.zedId, request.saId, EvidenceNames.MaxLength);
+            return Fail(nameProblem);
+        }
 
         // V4 (redesigned app), as the site assessor app's SA/SubmitSiteTour: a photo may name its site tour section (Admin →
         // Site Tour Sections of the Consultancy system, the unit's level and NIC sector); the name stored (SaPhotos.Name) is
@@ -368,6 +374,12 @@ public sealed partial class ConsultancySAController
         if (coConsultant && st.FinalSubmissionDone) return Fail(FinalSubmitDone + request.zedId);
 
         if (request.addedEvidences is not { Count: > 0 } evidences) return LegacyJson(new ServiceResponse { status = "1" });
+        // 2026-12-03 (the owner): an evidence name is at most 100 characters (EvidenceNames); nothing is stored otherwise.
+        if (EvidenceNames.Problem(evidences.Where(p => !string.IsNullOrEmpty(p.photo)).Select(p => p.name)) is { } nameProblem)
+        {
+            log.LogInformation("Consultancy SA/SubmitEvidences: {ZedId} {SaId} sent an evidence name over {Max} characters; refused", request.zedId, request.saId, EvidenceNames.MaxLength);
+            return Fail(nameProblem);
+        }
         var photos = PhotoTable();
         foreach (var p in evidences)
         {

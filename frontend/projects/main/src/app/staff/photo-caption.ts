@@ -1,0 +1,123 @@
+import { Component, computed, input, signal } from '@angular/core';
+import { TextPipe } from '../content/page-text';
+
+/**
+ * 2026-12-03 (the owner: "restrict evidence Name maximum by 100 character"): a picture's name is typed with at most 100
+ * characters (EvidenceNames.MaxLength on the server, EVIDENCE_NAME_MAX in the apps).
+ */
+export const EVIDENCE_NAME_MAX = 100;
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * A photo's time as "02 Dec 2026, 05:57 PM": read from the stored texts ("December 02, 2026 05:57 PM", the apps'
+ * "Dec 2, 2026 5:57 PM", the legacy "December 02, 2026 17:57 PM", or ISO "2026-12-02T17:57:00"); any other text as it is.
+ */
+export function photoTime(raw: string | null | undefined): string {
+  const s = (raw ?? '').trim();
+  if (!s) return '';
+  const words = /^([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?$/.exec(s);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(s);
+  let y: number, mo: number, d: number, h: number | null = null, mi = 0, ampm: string | null = null;
+  if (words) {
+    mo = MONTHS.findIndex((m) => m.toLowerCase() === words[1].slice(0, 3).toLowerCase());
+    if (mo < 0) return s;
+    d = +words[2];
+    y = +words[3];
+    if (words[4] != null) {
+      h = +words[4];
+      mi = +words[5];
+      ampm = words[6]?.toUpperCase() ?? null;
+    }
+  } else if (iso) {
+    y = +iso[1];
+    mo = +iso[2] - 1;
+    d = +iso[3];
+    if (iso[4] != null) {
+      h = +iso[4];
+      mi = +iso[5];
+    }
+  } else return s;
+  const date = `${pad(d)} ${MONTHS[mo]} ${y}`;
+  if (h == null) return date;
+  // A 24-hour clock (or a legacy "17:57 PM") on the 12-hour clock.
+  if (h > 12 || ampm == null) {
+    ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+  }
+  return `${date}, ${pad(h)}:${pad(mi)} ${ampm}`;
+}
+
+/** "28.56858, 77.21986" (5 decimals); null when either is missing, not a number, or both are 0 (no fix). */
+export function photoCoordinates(lat: string | number | null | undefined, lng: string | number | null | undefined): string | null {
+  if (lat == null || lng == null || `${lat}`.trim() === '' || `${lng}`.trim() === '') return null;
+  const a = Number(lat);
+  const b = Number(lng);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || (a === 0 && b === 0)) return null;
+  return `${a.toFixed(5)}, ${b.toFixed(5)}`;
+}
+
+/**
+ * 2026-12-03 (the owner): a picture's name. Names stored before the 100-character limit stay as they are: the first 100
+ * characters show, then a "more" button opens the whole name in place (no "…" cut, the owner's rule); the whole name is
+ * also the tooltip.
+ */
+@Component({
+  selector: 'zed-photo-name',
+  imports: [TextPipe],
+  template: `<span class="pn" [attr.title]="long() ? full() : null">{{ long() && !open() ? short() : full() }}</span>@if (long()) {
+      <button type="button" class="pn-more" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{ open() ? ('less' | t: 'staff.photoCaption.name.lessButton') : ('more' | t: 'staff.photoCaption.name.moreButton') }}</button>
+    }`,
+  styles: `
+    :host { overflow-wrap: anywhere; }
+    .pn-more { border: 0; background: none; padding: 0 0 0 4px; color: #0b5c62; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  `,
+})
+export class PhotoName {
+  readonly name = input<string | null | undefined>(null);
+  protected readonly open = signal(false);
+  protected readonly full = computed(() => (this.name() ?? '').trim());
+  protected readonly long = computed(() => this.full().length > EVIDENCE_NAME_MAX);
+  protected readonly short = computed(() => this.full().slice(0, EVIDENCE_NAME_MAX).trimEnd());
+}
+
+/**
+ * 2026-12-03 (the owner: "show lat lon in single line on each picture", "Make it in one line", "Captured on"): when and
+ * where a picture was taken, on one line under it: "Captured on 02 Dec 2026, 05:57 PM · [pin] 28.56858, 77.21986". The
+ * coordinates never break; at a narrow width the location moves below the time as a whole, after the "·".
+ */
+@Component({
+  selector: 'zed-photo-meta',
+  imports: [TextPipe],
+  template: `@if (time() || coords() || showNone()) {
+      <p class="pm" data-photo-meta>
+        @if (time()) { <span class="pm-time">{{ 'Captured on {date}' | t: 'staff.photoCaption.capturedOn' : { date: time() } }}</span> }
+        @if (time() && (coords() || showNone())) { <span class="pm-sep" aria-hidden="true">{{ " · " }}</span> }
+        @if (coords(); as c) {
+          <span class="pm-loc">
+            <span class="visually-hidden">{{ ('Location' | t: 'staff.photoCaption.location.label') + ' ' }}</span><svg class="pm-pin" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>{{ c }}
+          </span>
+        } @else if (showNone()) {
+          <span class="pm-loc pm-none">{{ 'No location' | t: 'staff.photoCaption.noLocation' }}</span>
+        }
+      </p>
+    }`,
+  styles: `
+    .pm { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 4px; margin: 4px 0 0; font-size: 11px; line-height: 1.4; color: #3d5559; font-weight: 400; }
+    .pm-loc { white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; font-variant-numeric: tabular-nums; }
+    .pm-pin { color: #0b5c62; flex: none; }
+    .pm-none { color: #5c7072; }
+    :host(.start) .pm { justify-content: flex-start; }
+  `,
+})
+export class PhotoMeta {
+  /** When it was taken (any stored form; shown as "02 Dec 2026, 05:57 PM"). */
+  readonly taken = input<string | null | undefined>(null);
+  readonly lat = input<string | number | null | undefined>(null);
+  readonly lng = input<string | number | null | undefined>(null);
+  /** Shows "No location" when the photo has no coordinates (else nothing). */
+  readonly showNone = input(false);
+  protected readonly time = computed(() => photoTime(this.taken()));
+  protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
+}
