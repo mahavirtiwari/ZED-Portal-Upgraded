@@ -53,6 +53,12 @@ public sealed class AssessorAppController(
         var token = Request.Headers[AppTokens.Header].ToString();
         if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
+        // 2026-12-03 (the user): assessors are not shown the report after the assessment.
+        if (!AssessorsSeeReports)
+        {
+            log.LogInformation("SA app report of {ZedId} {Level} refused to {UserId}: assessors do not get the report", zedId, certificationType, t.User);
+            return NotFound();
+        }
 
         // Site levels only: Bronze has no site assessor. 2026-11-27: by the case's own flow (migration 0117), else its level's.
         if (!AssessmentInput.IsId(zedId) || DocumentLevels.Level(certificationType) is not { } level) return NotFound();
@@ -77,6 +83,7 @@ public sealed class AssessorAppController(
         var token = Request.Headers[AppTokens.Header].ToString();
         if (await tokens.ReadAsync(token, ct) is not { } t || await tokens.CheckAsync(token, MobileApps.SiteAssessor, t.User, null, ct) != AppTokenCheck.Valid)
             return Unauthorized();
+        if (!AssessorsSeeReports) return Fail(ReportNotForAssessors);
 
         if (!AssessmentInput.IsId(zedId) || DocumentLevels.Level(certificationType) is not { } level) return NotFound();
         var record = await AssessmentRecords.CertificationAsync(db, zedId!, level, ct);
@@ -91,6 +98,14 @@ public sealed class AssessorAppController(
     }
 
     public const string ReportNotReady = "The report is available once the assessment is complete.";
+
+    /// <summary>
+    /// 2026-12-03 (the user: "Hope you are not showing PDF reports to assessors after completion of assessment"): the ZED SA
+    /// app's report and report link are closed; the code stays for the day the rule changes.
+    /// </summary>
+    internal static readonly bool AssessorsSeeReports = false;
+
+    public const string ReportNotForAssessors = "Assessment reports are not shared with assessors.";
 
     public sealed class ForgotPasswordRequest
     {

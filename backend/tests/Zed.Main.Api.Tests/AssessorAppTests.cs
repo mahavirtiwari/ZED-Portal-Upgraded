@@ -67,34 +67,16 @@ public sealed class AssessorAppTests : IDisposable
         return await _app.CreateClient().SendAsync(request);
     }
 
+    /// <summary>2026-12-03 (the user): assessors are not shown the report after the assessment, PDF or page.</summary>
     [Fact]
-    public async Task The_report_is_served_to_the_records_lead_or_co_assessor_with_the_app_token()
+    public async Task The_report_is_not_served_to_assessors_even_for_their_certified_record()
     {
         var lead = await Token(MobileApps.SiteAssessor, Lead);
-        var r = await Report("ZEDMSME000004", "gold", lead);
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Equal("application/pdf", r.Content.Headers.ContentType!.MediaType);
-        Assert.Equal("%PDF-1.4 report", await r.Content.ReadAsStringAsync());
-        Assert.Equal(("ZEDMSME000004", "Gold"), Assert.Single(_reports.Drawn));
-
-        // A rejected copy, to its co-assessor.
-        Assert.Equal(HttpStatusCode.OK, (await Report("ZEDMSME000006_D_45", "Silver", await Token(MobileApps.SiteAssessor, Co))).StatusCode);
-    }
-
-    [Fact]
-    public async Task The_report_is_refused_without_a_genuine_token_to_others_and_before_certification()
-    {
-        var lead = await Token(MobileApps.SiteAssessor, Lead);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000004", "gold", lead)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000006_D_45", "Silver", await Token(MobileApps.SiteAssessor, Co))).StatusCode);
+        // Still no answer at all without a genuine token.
         Assert.Equal(HttpStatusCode.Unauthorized, (await Report("ZEDMSME000004", "Gold", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Report("ZEDMSME000004", "Gold", "h1.forged.token")).StatusCode);
-        // Another app's token (the MSME app) is not the assessor's.
         Assert.Equal(HttpStatusCode.Unauthorized, (await Report("ZEDMSME000004", "Gold", await Token(MobileApps.Msme, Lead))).StatusCode);
-        // Not this assessor's record, a record without a report yet (closing meeting only), Bronze, an unknown level, a bad id.
-        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000004", "Gold", await Token(MobileApps.SiteAssessor, Other))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000007", "Gold", lead)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000004", "Bronze", lead)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Report("ZEDMSME000004", "Platinum", lead)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Report("../ZEDMSME000004", "Gold", lead)).StatusCode);
         Assert.Empty(_reports.Drawn);
     }
 
@@ -108,24 +90,16 @@ public sealed class AssessorAppTests : IDisposable
     }
 
     [Fact]
-    public async Task The_app_gets_a_signed_link_to_the_report_page_instead_of_the_pdf()
+    public async Task The_app_gets_no_link_to_the_report_page_2026_12_03()
     {
         var lead = await Token(MobileApps.SiteAssessor, Lead);
         var r = await Link("ZEDMSME000004", "gold", lead);
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var json = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal("1", json.GetProperty("status").GetString());
-        var url = json.GetProperty("url").GetString()!;
-        Assert.Contains("/report/link?t=", url);
-        var target = _app.Services.GetRequiredService<ReportLinks>().ReadLink(Uri.UnescapeDataString(url.Split("?t=")[1]));
-        Assert.Equal(new ReportLinkTarget(ReportLinks.Assessment, "ZEDMSME000004", "Gold", null), target);
-        Assert.Empty(_reports.Drawn);
-
-        // As the PDF: not the assessor's record, before the report, without a genuine token.
-        Assert.Equal(HttpStatusCode.NotFound, (await Link("ZEDMSME000004", "Gold", await Token(MobileApps.SiteAssessor, Other))).StatusCode);
-        Assert.Equal("0", JsonDocument.Parse(await (await Link("ZEDMSME000007", "Gold", lead)).Content.ReadAsStringAsync()).RootElement.GetProperty("status").GetString());
+        Assert.Equal("0", json.GetProperty("status").GetString());
+        Assert.Equal(AssessorAppController.ReportNotForAssessors, json.GetProperty("errorMessage").GetString());
         Assert.Equal(HttpStatusCode.Unauthorized, (await Link("ZEDMSME000004", "Gold", "h1.forged.token")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await Link("ZEDMSME000004", "Bronze", lead)).StatusCode);
+        Assert.Empty(_reports.Drawn);
     }
 
     // ----- Forgot password
@@ -158,6 +132,7 @@ public sealed class AssessorAppTests : IDisposable
         for (var i = 0; i < 100 && !condition(); i++) await Task.Delay(50);
         Assert.True(condition(), "condition not met within 5 seconds");
     }
+
 
     [Fact]
     public async Task Forgot_password_by_assessor_id_or_email_sends_the_webs_reset_mail()

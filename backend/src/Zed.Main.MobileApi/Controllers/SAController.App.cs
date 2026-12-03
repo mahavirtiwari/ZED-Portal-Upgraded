@@ -511,8 +511,9 @@ public static class SaAppData
     public static SaReport Report(AssessmentRow r, string saId)
     {
         var (stage, label) = StageOf(r);
-        // As the portal's report download (CertificationDownloads.HasReport): a certified or a rejected record.
-        var available = r.Status is 16 or 99 && Clean(r.ZedId) is not null && Clean(r.Certification) is not null;
+        // 2026-12-03 (the user): assessors are not shown the report after the assessment, so the app gets no report to open
+        // (the portal's SA/AppReport and SA/AppReportLink refuse too). The list stays: the assessments the assessor submitted.
+        const bool available = false;
         return new SaReport
         {
             zedId = Clean(r.ZedId),
@@ -530,8 +531,8 @@ public static class SaAppData
             role = Role(r, saId),
             team = Team(r),
             reportAvailable = available,
-            reportPath = available ? ReportPath(r.ZedId!.Trim(), r.Certification!.Trim()) : null,
-            reportLinkPath = available ? ReportLinkPath(r.ZedId!.Trim(), r.Certification!.Trim()) : null,
+            reportPath = null,
+            reportLinkPath = null,
         };
     }
 

@@ -460,22 +460,22 @@ public sealed class SaAppTests : IDisposable
     // ---------------------------------------------------------------- SA/Reports
 
     [Fact]
-    public async Task Reports_list_submitted_assessments_and_where_the_pdf_is()
+    public async Task Reports_list_submitted_assessments_without_the_report()
     {
         var e = await Call("/SA/Reports", new { saId = Lead }, await TokenAsync());
         var reports = e.GetProperty("reports");
         Assert.Equal(3, reports.GetArrayLength());
 
-        Assert.True(reports[0].GetProperty("reportAvailable").GetBoolean());
-        Assert.Equal("SA/AppReport?zedId=ZEDMSME000004&certificationType=Gold", reports[0].GetProperty("reportPath").GetString());
-        // 2026-11-15: the report page's signed link (the app opens it in the browser).
-        Assert.Equal("SA/AppReportLink?zedId=ZEDMSME000004&certificationType=Gold", reports[0].GetProperty("reportLinkPath").GetString());
+        // 2026-12-03 (the user): assessors are not shown the report, even of a certified record.
+        Assert.False(reports[0].GetProperty("reportAvailable").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, reports[0].GetProperty("reportPath").ValueKind);
+        Assert.Equal(JsonValueKind.Null, reports[0].GetProperty("reportLinkPath").ValueKind);
         Assert.Equal("Certified", reports[0].GetProperty("statusLabel").GetString());
 
         // A rejected copy: its record id for the report, the unit's ZED ID beside it.
         Assert.Equal("ZEDMSME000006_D_45", reports[1].GetProperty("zedId").GetString());
         Assert.Equal("ZEDMSME000006", reports[1].GetProperty("baseZedId").GetString());
-        Assert.True(reports[1].GetProperty("reportAvailable").GetBoolean());
+        Assert.False(reports[1].GetProperty("reportAvailable").GetBoolean());
         Assert.Equal("rejected", reports[1].GetProperty("stage").GetString());
 
         // Closing meeting done, not certified yet: no report.

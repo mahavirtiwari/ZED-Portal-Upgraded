@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { APP_TOKEN_HEADER, AppTexts, StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
@@ -222,52 +222,23 @@ describe('screens', () => {
     }
   });
 
-  it('Reports opens the report page by its signed link in the browser instead of the PDF (2026-11-15)', async () => {
+  it('Reports lists the submitted assessments without any report to open or download (2026-12-03)', async () => {
+    // Even an older server that still lists a report link: the app offers nothing to open.
     const report = {
       zedId: ZED_ID, certificationType: 'Gold', enterpriseName: 'RN Test Enterprise', reportAvailable: true,
       reportPath: `SA/AppReport?zedId=${ZED_ID}&certificationType=Gold`, reportLinkPath: `SA/AppReportLink?zedId=${ZED_ID}&certificationType=Gold`,
     };
-    const s = server({ Reports: { status: '1', reports: [report] }, AppReportLink: { status: '1', url: 'https://zed.test/report/link?t=signed' } });
-    const { app } = await makeApp(s);
-    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
-    await app.refreshReports();
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    try {
-      const r = render(app, 'Home', { tab: 'reports' });
-      await act(async () => undefined);
-      await act(async () => r.root.findAll(n => n.props.testID === 'report-open-' + ZED_ID && typeof n.props.onPress === 'function')[0]!.props.onPress());
-      expect(openURL).toHaveBeenCalledWith('https://zed.test/report/link?t=signed');
-      const link = s.requests.find(x => x.url.includes('/SA/AppReportLink?'))!;
-      expect(link.method).toBe('GET');
-      expect(link.url).toContain(`zedId=${ZED_ID}&certificationType=Gold`);
-      expect(link.headers?.[APP_TOKEN_HEADER]).toBe('tok-a');
-      expect(s.requests.some(x => x.url.includes('/SA/AppReport?'))).toBe(false);
-    } finally {
-      openURL.mockRestore();
-    }
-  });
-
-  it('a report the portal refuses says to sign in again and never signs the user out (2026-12-01)', async () => {
-    const report = {
-      zedId: ZED_ID, certificationType: 'Gold', enterpriseName: 'Unit', reportAvailable: true,
-      reportPath: `SA/AppReport?zedId=${ZED_ID}&certificationType=Gold`, reportLinkPath: `SA/AppReportLink?zedId=${ZED_ID}&certificationType=Gold`,
-    };
     const s = server({ Reports: { status: '1', reports: [report] } });
-    // The portal answers 401 (it cannot read the app token); it used to sign the user out.
-    const inner = s.fetch;
-    s.fetch = async (url: string, init?: RequestInit) =>
-      url.includes('/SA/AppReport') ? ({ ok: false, status: 401, statusText: 'Unauthorized', text: async () => '' } as Response) : inner(url, init);
     const { app } = await makeApp(s);
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
     await app.refreshReports();
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const r = render(app, 'Home', { tab: 'reports' });
     await act(async () => undefined);
-    await act(async () => r.root.findAll(n => n.props.testID === 'report-open-' + ZED_ID && typeof n.props.onPress === 'function')[0]!.props.onPress());
-    expect(app.session.expiredMessage).toBeNull();
-    expect(app.session.appToken).toBe('tok-a');
-    expect(alert.mock.calls.some(c => c.join(' ').includes('could not be opened with your current sign-in'))).toBe(true);
-    alert.mockRestore();
+    expect(byTestId(r, 'report-' + ZED_ID).length).toBeGreaterThan(0);
+    expect(byTestId(r, 'report-open-' + ZED_ID)).toHaveLength(0);
+    expect(texts(r)).toEqual(expect.arrayContaining(['RN Test Enterprise', 'Assessments you have submitted']));
+    expect(texts(r).some(x => x.includes('report is available'))).toBe(false);
+    expect(s.requests.some(x => x.url.includes('/SA/AppReport'))).toBe(false);
   });
 
   it('the login page forwards a signed-in assessor to the dashboard (end of an assessment)', async () => {

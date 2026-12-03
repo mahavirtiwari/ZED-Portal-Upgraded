@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
+import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
@@ -21,7 +21,6 @@ import {
   roleOf,
   toneOf,
   type AssessmentSummary,
-  type ReportSummary,
   type TeamMember,
 } from '../portfolio';
 import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll, type TabKey } from '../ui/zed';
@@ -518,53 +517,16 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
 
 // ------------------------------------------------------------------ 15 Reports
 
-const errorText = (e: unknown) => (typeof e === 'object' && e !== null && 'message' in e ? String((e as { message: unknown }).message) : '');
-
 function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl'] }) {
   const app = useSa();
-  const ui = useUi();
   const t = useT();
-  // 2026-12-01: a report the portal refused the sign-in for says so (Admin text); it used to sign the user out.
-  const signInAgain = t('reports.signInAgain');
   const [query, setQuery] = useState('');
   const all = app.reports;
   const q = query.trim().toLowerCase();
   const list = q ? all.filter(r => [r.enterpriseName, r.zedId, r.baseZedId, r.levelName].some(v => (v ?? '').toLowerCase().includes(q))) : all;
 
-  /**
-   * 2026-11-15: the report is a page of the portal (Download PDF there); the portal hands out its address signed for
-   * 10 minutes and the browser opens it. Before the server lists the link (an older server), the PDF as before.
-   */
-  const view = async (r: ReportSummary) => {
-    if (!(await isNetworkAvailable())) return ui.toast(t('reports.networkUnavailable'), { long: true });
-    if (!r.reportLinkPath) return download(r);
-    ui.showLoading();
-    try {
-      const link = await app.reportLink(r.zedId, r.certificationType, r.reportLinkPath);
-      if (String(link.status) === '1' && link.url) await Linking.openURL(link.url);
-      else ui.toast(link.errorMessage?.trim() || t('reports.notReviewed'), { long: true });
-    } catch (e) {
-      if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
-      else ui.toast(t('reports.openFailed'), { long: true });
-    } finally {
-      ui.hideLoading();
-    }
-  };
-
-  const download = async (r: ReportSummary) => {
-    const fileName = `SA_Report_${r.zedId}_${r.certificationType}.pdf`;
-    ui.showLoading();
-    try {
-      const local = await zedDevice().downloadFile(app.reportUrl(r.zedId, r.certificationType, r.reportPath), fileName, app.session.appToken);
-      zedDevice().openPdf(local, fileName);
-    } catch (e) {
-      if (/\bHTTP 401\b/.test(errorText(e))) ui.showAlert(signInAgain); // 2026-12-01: never a sign-out
-      else ui.toast(t('reports.downloadFailed'), { long: true });
-    } finally {
-      ui.hideLoading();
-    }
-  };
-
+  // 2026-12-03 (the user): assessors are not shown the report after the assessment; the tab lists the assessments they
+  // submitted, with their stage and team, and no report to open or download.
   return (
     <View style={{ flex: 1 }}>
       <PlainHeader title={t('reports.title')} testID="reports-header" />
@@ -604,11 +566,6 @@ function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl
                 <TeamList team={r.team} />
               </View>
             ) : null}
-            {r.reportAvailable ? (
-              <ZButton title={t('reports.view')} icon="document" variant="outline" small onPress={() => view(r)} style={{ marginTop: 12 }} testID={`report-open-${r.zedId}`} />
-            ) : (
-              <Text style={[z.muted, { marginTop: 10 }]}>{t('reports.notReviewed')}</Text>
-            )}
           </Card>
         ))}
         {all.length === 0 ? (

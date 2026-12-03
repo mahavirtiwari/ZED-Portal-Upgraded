@@ -542,7 +542,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Reports: title (Main)
   "app.assessor.reports.title": "Reports",
   // Reports: subtitle (Main)
-  "app.assessor.reports.subtitle": "Submitted and approved assessment reports",
+  "app.assessor.reports.subtitle": "Assessments you have submitted",
   // Reports: search placeholder (Main)
   "app.assessor.reports.search": "Search by org or ZED ID",
   // Reports: report card: assessment date (Main)

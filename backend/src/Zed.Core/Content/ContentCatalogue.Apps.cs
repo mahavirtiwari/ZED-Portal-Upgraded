@@ -710,7 +710,7 @@ public static partial class ContentCatalogue
         App("app.assessor.cases.noMatchText", "My assessments: no match for the search", AssessorApp, Main, "Try another name, ZED ID or level."),
         // Assessor app: Reports (src/screens/HomeScreen.tsx)
         App("app.assessor.reports.title", "Reports: title", AssessorApp, Main, "Reports"),
-        App("app.assessor.reports.subtitle", "Reports: subtitle", AssessorApp, Main, "Submitted and approved assessment reports"),
+        App("app.assessor.reports.subtitle", "Reports: subtitle", AssessorApp, Main, "Assessments you have submitted"),
         App("app.assessor.reports.search", "Reports: search placeholder", AssessorApp, Main, "Search by org or ZED ID"),
         App("app.assessor.reports.conducted", "Reports: report card: assessment date", AssessorApp, Main, "Assessment conducted {{Date}}", "Date"),
         App("app.assessor.reports.teamHeading", "Reports: report card: team heading", AssessorApp, Main, "ASSESSMENT TEAM"),
