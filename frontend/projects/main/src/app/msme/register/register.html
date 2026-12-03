@@ -13,7 +13,7 @@
             @if (s.n < stepNumber()) { ✓ } @else { {{ s.n }} }
           </span>
           <span class="reg-track-label">{{ s.label }}</span>
-          <small class="reg-track-note" aria-hidden="true">{{ s.n < stepNumber() ? s.done : s.n === stepNumber() ? ('You are here' | t: 'public.register.track.hereNote') : s.todo }}</small>
+          <small class="reg-track-note" aria-hidden="true">{{ s.n < stepNumber() ? s.done : s.todo }}</small>
           <span class="visually-hidden">{{ s.n < stepNumber() ? ('Step {step} (done)' | t: 'public.register.track.doneText' : { step: s.n })
             : s.n === stepNumber() ? ('Step {step} (current)' | t: 'public.register.track.currentText' : { step: s.n }) : ('Step {step}' | t: 'public.register.track.stepText' : { step: s.n }) }}</span>
         </li>
@@ -252,15 +252,28 @@
 
     @case ('pledge') {
       <section class="reg-card" aria-labelledby="reg-pledge-h">
-        <div class="reg-pledge">
-          <h3 class="visually-hidden" id="reg-pledge-h">{{ 'ZED Pledge' | t: 'public.register.pledge.title' }}</h3>
+        <!-- 2026-12-03 (the owner: "improve the design"): a teal band with the logo and who pledges, the pledge framed
+             as a quote, a signature strip (enterprise, entrepreneur, date) and a reading bar until the button opens. -->
+        <div class="reg-pledge-head">
           <img class="reg-pledge-logo" src="/Images/header/zed-logo.png" [alt]="'ZED' | t: 'public.register.pledge.logoAlt'" />
-          <div><span class="reg-pledge-pill">{{ 'PLEDGE' | t: 'public.register.pledge.pill' }}</span></div>
+          <span class="reg-pledge-pill">{{ 'PLEDGE' | t: 'public.register.pledge.pill' }}</span>
+          <h3 class="visually-hidden" id="reg-pledge-h">{{ 'ZED Pledge' | t: 'public.register.pledge.title' }}</h3>
+        </div>
+        <div class="reg-pledge">
           <div class="reg-pledge-text">
             @for (line of pledgeLines(); track $index) {
               <span class="pledge-line" [style.animation-delay.ms]="$index * 1000" [innerHTML]="line + ' '"></span>
             }
           </div>
+          <dl class="reg-pledge-sign">
+            <div><dt>{{ 'On behalf of' | t: 'public.register.pledge.enterpriseLabel' }}</dt><dd>{{ basic()['EnterpriseName'] }}</dd></div>
+            <div><dt>{{ 'Entrepreneur' | t: 'public.register.pledge.entrepreneurLabel' }}</dt><dd>{{ basic()['OwnerName'] }}</dd></div>
+            <div><dt>{{ 'Date' | t: 'public.register.pledge.dateLabel' }}</dt><dd>{{ today }}</dd></div>
+          </dl>
+          @if (!pledgeReady() && pledgeLoaded()) {
+            <div class="reg-pledge-read" aria-hidden="true"><span></span></div>
+            <p class="reg-pledge-wait">{{ 'Please read the pledge. The button opens in a few seconds.' | t: 'public.register.pledge.readNote' }}</p>
+          }
           @if (pledgeFailed()) {
             <div class="alert alert-warning pledge-failed" role="alert">
               {{ 'This text could not be loaded.' | t: 'public.register.pledge.failedText' }} <button type="button" class="btn btn-link pledge-retry" (click)="retryPledge()">{{ 'Try again' | t: 'public.register.pledge.retryButton' }}</button>
@@ -270,8 +283,8 @@
         <div class="reg-ft">
           <button type="button" class="btn btn-default reg-back" (click)="go('summary')">{{ 'Back' | t: 'public.register.backButton' }}</button>
           <span class="reg-ft-step">{{ 'Step 4 of 4' | t: 'public.register.pledge.stepText' }}</span>
-          <button type="button" class="btn btn-primary" [class.btn-disabled]="!pledgeReady() || !pledgeLoaded()" [disabled]="!pledgeReady() || !pledgeLoaded() || busy()" (click)="takePledge()">
-            {{ 'I/We pledge' | t: 'public.register.pledge.pledgeButton' }}
+          <button type="button" class="btn btn-primary reg-pledge-btn" [class.btn-disabled]="!pledgeReady() || !pledgeLoaded()" [disabled]="!pledgeReady() || !pledgeLoaded() || busy()" (click)="takePledge()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{{ 'I/We pledge' | t: 'public.register.pledge.pledgeButton' }}
           </button>
         </div>
       </section>

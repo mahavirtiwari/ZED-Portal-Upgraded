@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10813,
+  "count": 10816,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -25150,6 +25150,42 @@
       ]
     },
     {
+      "key": "public.register.pledge.dateLabel",
+      "standard": "Date",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.pledge.enterpriseLabel",
+      "standard": "On behalf of",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.pledge.entrepreneurLabel",
+      "standard": "Entrepreneur",
+      "kind": "label",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
       "key": "public.register.pledge.failedText",
       "standard": "This text could not be loaded.",
       "kind": "text",
@@ -25189,6 +25225,18 @@
       "key": "public.register.pledge.pledgeButton",
       "standard": "I/We pledge",
       "kind": "button",
+      "portal": "public",
+      "page": "register",
+      "pageName": "Register",
+      "placeholders": [],
+      "files": [
+        "msme/register/register.html"
+      ]
+    },
+    {
+      "key": "public.register.pledge.readNote",
+      "standard": "Please read the pledge. The button opens in a few seconds.",
+      "kind": "note",
       "portal": "public",
       "page": "register",
       "pageName": "Register",
@@ -25545,18 +25593,6 @@
       "placeholders": [
         "step"
       ],
-      "files": [
-        "msme/register/register.html"
-      ]
-    },
-    {
-      "key": "public.register.track.hereNote",
-      "standard": "You are here",
-      "kind": "note",
-      "portal": "public",
-      "page": "register",
-      "pageName": "Register",
-      "placeholders": [],
       "files": [
         "msme/register/register.html"
       ]
