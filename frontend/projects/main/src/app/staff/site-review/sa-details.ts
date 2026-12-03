@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormChecksPanel } from '../assessment/form-checks';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
@@ -29,6 +29,18 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
 import { NewTab } from '../new-tab';
+import { BasicField as RemoteBasicField, RemoteApi, RemoteDetails } from '../remote/remote.api';
+import { SaAssessor } from './sa-assessor';
+import { CheckpointAnswerRow, answerLabel } from '../assessment/cp-answer';
+import { Checkpoint, CheckpointAnswer, checkpointsOf } from '../assessment/checkpoint-dialog';
+import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
+import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
+
+/** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
+export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
+
+/** The onsite mode of a case (MsmeCertifications.ModeOfAssessment). */
+const ONSITE_MODE = 'Onsite Assessment';
 
 /** Tab ids of the old page (SaDetails.cshtml tabTitles). */
 export function saTabTitle(id: number): string {
@@ -49,8 +61,11 @@ export function saTabTitle(id: number): string {
  * Staff review page of a Silver/Gold site assessment. Port of Views/Assessment/SaDetails.cshtml: read-only
  * for every role of the old page, with the agency / master-admin actions (edit remarks and OFI comments,
  * final submit, send back, reject; master admin: withdraw an exemption, send back an automatic rejection)
- * where the server allows them. The site assessor's own actions (validate, conformance, NC review, final submit) are on
- * the site assessment page (staff/remote); the page links there for the assessors of the unit.
+ * where the server allows them. 2026-12-03 (the product owner: "One page"): for the lead assessor of an onsite case after the
+ * closing meeting (status 13) or in an answered NC round (14) the page is also the site assessment page: the meeting remarks,
+ * the site exterior and product validation, the Basic information answers, the checkpoint answers, requirement remarks, OFI
+ * comments, the NC review and the final submit are made in the tabs ({@link SaAssessor}, the site assessment API's endpoints
+ * and checks). The co-assessor sees the same page read-only. A remote-mode case keeps its own assessment page (staff/remote).
  * <p>Surveillance build (that portal's SaDetails.cshtml): tabs 1-7 put the surveillance next to the original certification
  * on main ({@link SaSurveillanceTab}, loaded with the page; MasterAdmin also sees the original's blocks), the NC tabs are
  * the surveillance's. 2026-11-16: the Attendance tab on both portals (the assessors' punch-in / punch-out with selfies and
@@ -58,7 +73,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, SaAssessor, CheckpointAnswerRow, SubmitGate],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -285,9 +300,154 @@ export class SaDetailsPage {
     sections: () => this.data()?.sections ?? [],
     id: (s) => text(s, 'Id'),
     requirements: (s) => this.requirementsOf(s, this.data()?.requirements),
-    conformance: (r) => r['SaConformance'],
+    // 2026-12-03: while the lead assessor assesses, a decided requirement without the site remarks is not complete yet.
+    conformance: (r) => (this.remarksRequired(r) ? null : r['SaConformance']),
     exempted: (s) => text(s, 'IsAssessmentExcempted') === 'Yes',
+    answered: (r) => this.checkpointsOf(r).some((c) => !!c.site?.value),
   });
+
+  // ------------------------------------------------------------------ 2026-12-03 ("One page"): the site assessor's actions
+
+  private readonly remoteApi = inject(RemoteApi);
+  /** The assessor's pop-ups and calls (rendered with the page's details). */
+  protected readonly sa = viewChild(SaAssessor);
+  /** The site assessment API's view of an onsite case for its assessor (permissions, NC round, fields); null for everybody else. */
+  protected readonly assessor = signal<RemoteDetails | null>(null);
+  /** The lead assessor assesses the first assessment (status 13: after the SA app's closing meeting). */
+  protected readonly canAssess = computed(() => !!this.assessor()?.permissions.canAssess && !this.assessor()?.nc);
+  /** The lead assessor reviews the NC round the unit has answered (status 14). */
+  protected readonly canAssessNc = computed(() => !!this.assessor()?.permissions.canAssess && !!this.assessor()?.nc?.submitted);
+  /** A remote-mode case of the assessor: assessed on its own page (staff/remote). */
+  protected readonly remoteCase = computed(() => this.perms().assessorOnCurrentPortal && !this.surveillance && text(this.msme(), 'ModeOfAssessment') === 'Remote Assessment');
+  /** The Basic information answers the lead assessor can change (App Forms keys with their site column). */
+  protected readonly editFields = computed<RemoteBasicField[]>(() => (this.canAssess() ? (this.assessor()?.basicFields ?? []).filter((f) => f.editable && !!f.sa) : []));
+  /** A refused final submit: the server's message and what is not complete, above the Final Submit button. */
+  protected readonly submitGate = signal<RefusedSubmit | null>(null);
+  protected readonly gateView = computed(() => liveGate(this.submitGate(), this.gateItems()));
+  protected readonly gateItems = computed<GateItem[]>(() => {
+    if (!this.canAssess()) return [];
+    const items: GateItem[] = [];
+    const goTo = (code: string) => {
+      const s = (this.data()?.sections ?? []).find((x) => text(x, 'SectionCode') === code);
+      this.tab.set(6);
+      if (s) this.pn.select(s);
+    };
+    const noRemarks = (this.data()?.requirements ?? []).filter((r) => this.remarksRequired(r));
+    if (noRemarks.length) {
+      const first = noRemarks.slice(0, 5);
+      items.push({
+        key: 'remarks',
+        lead: noRemarks.length === 1 ? t('staff.remote.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.remote.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
+        links: first.map((r) => ({ label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`, go: () => goTo(text(r, 'SectionCode')) })),
+        more: noRemarks.length > first.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - first.length }) : undefined,
+      });
+    }
+    const open = this.pn.incomplete();
+    if (open.length) {
+      const first = open.slice(0, 5);
+      items.push({
+        key: 'parameters',
+        lead: open.length === 1 ? t('staff.remote.gate.parameterOne', '1 parameter is not complete:') : t('staff.remote.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
+        links: first.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => goTo(text(s, 'SectionCode')) })),
+        more: open.length > first.length ? t('staff.remote.gate.more', 'and {count} more', { count: open.length - first.length }) : undefined,
+      });
+    }
+    return items;
+  });
+
+  /** Yes / Partial / No as the page shows them. */
+  protected readonly answerLabel = answerLabel;
+
+  /** The checkpoints of a requirement row (first assessment or NC round), with the desktop and site answers. */
+  protected checkpointsOf(r: Row): Checkpoint[] {
+    return checkpointsOf(this.data()?.checkpoints, r['Id']);
+  }
+
+  /** The checkpoint's text, or '' when it only repeats the requirement's name (the name is in the requirement's title). */
+  protected checkpointText(r: Row, c: Checkpoint): string {
+    const same = (a: string) => a.replace(/\s+/g, ' ').trim().toLowerCase();
+    return same(c.text) === same(text(r, 'RequirementName')) ? '' : c.text;
+  }
+
+  /** The sub-points of a checkpoint (the option row with its code). */
+  protected subPointsOf(r: Row, c: Checkpoint, options: Row[] | undefined, subOptions: Row[] | undefined): Row[] {
+    const o = this.optionsOf(r, options).find((x) => text(x, 'OptionCode').trim() === c.optionCode);
+    return o ? this.subOptionsOf(o, subOptions) : [];
+  }
+
+  /** An answer's action items as shown: '---' for Yes, the ticked actions (or the remark) otherwise, nothing when not answered. */
+  protected actionItems(a: CheckpointAnswer | null | undefined): string[] {
+    if (!a) return [];
+    if (a.value === 'Yes') return ['---'];
+    return a.actions.length ? a.actions : a.remarks ? [a.remarks] : [];
+  }
+
+  /** The site conformance from the checkpoint answers (the server's rule). */
+  protected autoOf(r: Row): AutoConformance {
+    return autoConformance(this.checkpointsOf(r).map((c) => c.site?.value));
+  }
+  protected autoText(s: AutoStatus): string {
+    return autoLabel(s);
+  }
+  protected autoCount(c: AutoConformance): string {
+    return autoCountLine(c);
+  }
+
+  /** While the lead assessor assesses (not an NC round), a decided requirement needs the site remarks to be complete. */
+  protected remarksRequired(r: Row): boolean {
+    return this.canAssess() && !!text(r, 'SaConformance') && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+  }
+
+  /**
+   * 2026-12-03 (the owner: "Action item is missing. This will be part of OFIs and show checkpoint wise"): a parameter's OFI
+   * points, checkpoint by checkpoint: every checkpoint answered Partial or No (the site answer, else the desktop one) with its
+   * action items.
+   */
+  protected ofiPoints(s: Row): OfiPoint[] {
+    const out: OfiPoint[] = [];
+    for (const r of this.requirementsOf(s, this.data()?.requirements)) {
+      this.checkpointsOf(r).forEach((c, i) => {
+        const a = c.site ?? c.desktop;
+        if (!a || a.value === 'Yes') return;
+        out.push({ code: `${text(s, 'SectionCode')}.${text(r, 'RequirementCode')}.${i + 1}`, text: c.text || text(r, 'RequirementName'), answer: a.value, items: this.actionItems(a) });
+      });
+    }
+    return out;
+  }
+
+  /** The Basic information field of an App Forms key the lead assessor can change. */
+  protected editField(key: string): RemoteBasicField | undefined {
+    return this.editFields().find((f) => f.key === key);
+  }
+
+  /** Final Submit: the server's check first (a refusal shows what is missing above the button), then the pop-up. */
+  protected async finalSubmit(): Promise<void> {
+    const sa = this.sa();
+    if (!sa) return;
+    this.submitGate.set(null);
+    const refused = await sa.openFinalSubmit();
+    if (refused) this.submitGate.set({ message: refused, items: this.gateItems() });
+  }
+
+  /** The assessor's view of an onsite case (only for its site / co-assessor while the site assessment is open). */
+  private async loadAssessor(d: SaDetails): Promise<void> {
+    if (!d.permissions.assessorOnCurrentPortal || this.surveillance || text(d.msme, 'ModeOfAssessment') !== ONSITE_MODE) {
+      this.assessor.set(null);
+      return;
+    }
+    try {
+      const a = await firstValueFrom(this.remoteApi.details(d.zedId, d.certification));
+      if (this.data()?.zedId === d.zedId) this.assessor.set(a.onsiteReview ? a : null);
+    } catch {
+      // Not open any more (submitted) or not allowed: the page stays read-only.
+      this.assessor.set(null);
+    }
+  }
+
+  /** A change of the assessor was saved: the page reloads. */
+  protected async assessorChanged(): Promise<void> {
+    await this.reload();
+  }
 
   constructor() {
     effect(() => {
@@ -486,15 +646,19 @@ export class SaDetailsPage {
       const data = await firstValueFrom(this.api.details(zedId, level));
       if (request !== this.request) return;
       this.data.set(data);
+      await this.loadAssessor(data);
+      if (request !== this.request) return;
       if (first || !this.basicInfo()) void this.loadBasicInfo();
       if (first) {
-        this.tab.set(1);
+        // 2026-12-03: the lead assessor of an answered NC round lands on the round's tab (as the old Review NC page did).
+        this.tab.set(this.canAssessNc() ? this.assessor()!.nc!.round + 7 : 1);
         this.original.set(null);
         if (this.surveillance && data.surveillance?.hasOriginal && data.role !== 'QC') void this.loadOriginal(data);
       }
     } catch (err) {
       if (request !== this.request) return;
       this.data.set(null);
+      this.assessor.set(null);
       this.error.set(
         err instanceof HttpErrorResponse && err.status === 404
           ? t('staff.saDetails.notFoundError', 'Assessment details are not available, or this assessment is not allotted to you.')

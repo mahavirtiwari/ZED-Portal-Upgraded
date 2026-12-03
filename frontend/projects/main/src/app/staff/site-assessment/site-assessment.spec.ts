@@ -232,6 +232,23 @@ describe('RemoteAssessmentsPage', () => {
     expect(rows[0].querySelectorAll('.ra-row').length).toBe(2);
   });
 
+  it('gives an onsite row one details button, to the site assessment details page, whatever its status (2026-12-03, "One page")', async () => {
+    http.expectOne('/api/config').flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
+    const onsite = (zedId: string, status: number) => ({ ZedId: zedId, Certification: 'Silver', EnterpriseName: 'Acme', ModeOfAssessment: 'Onsite Assessment', CertificationStatus: status });
+    http.expectOne('/api/staff/site-assessment/remote-assessments').flush([onsite('ZEDMSME000011', 12), onsite('ZEDMSME000013', 13), onsite('ZEDMSME000014', 14)]);
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const actions = rows.map((r) => [...r.querySelectorAll<HTMLAnchorElement>('.ra-row:first-child a')].map((a) => [a.textContent!.trim(), a.getAttribute('href')]));
+    expect(actions).toEqual([
+      [['View details', '/staff/assessment/sa-details/ZEDMSME000011/Silver']],
+      [['Review & submit', '/staff/assessment/sa-details/ZEDMSME000013/Silver']],
+      [['Review NC', '/staff/assessment/sa-details/ZEDMSME000014/Silver']],
+    ]);
+    expect(el.querySelector('a[href^="/staff/remote/"]')).toBeNull();
+    // The Applicant profile row stays.
+    expect(rows.every((r) => r.querySelector('a.ra-profile'))).toBe(true);
+  });
+
   it('says what the list holds when it is empty', async () => {
     http.expectOne('/api/config').flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
     http.expectOne('/api/staff/site-assessment/remote-assessments').flush([]);

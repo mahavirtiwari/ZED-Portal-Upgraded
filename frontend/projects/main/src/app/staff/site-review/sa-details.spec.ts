@@ -8,6 +8,8 @@ import { setAllLevels } from '../../msme/shared/levels';
 import { SaDetailsPage } from './sa-details';
 import { flushBasicInfo } from '../case-overview/basic-compare.testing';
 import { SaDetails, SaOriginal } from './site-review.api';
+import { Checkpoint } from '../assessment/checkpoint-dialog';
+import { RemoteDetails } from '../remote/remote.api';
 
 const API = '/api/staff/site-review/ZEDMSME000001/Silver';
 const FILES = API + '/files/';
@@ -350,14 +352,21 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('not available');
   });
 
-  it('shows read-only roles no actions and links the site assessor to the site assessment page', async () => {
+  it('shows read-only roles no actions; only a remote-mode case links its assessor to its assessment page (2026-12-03)', async () => {
     await open(details({ role: 'DesktopAssessor', permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: true } }));
-    const link = el.querySelector<HTMLAnchorElement>('.alert-info a.open-site-assessment')!;
-    expect(link.getAttribute('href')).toBe('/staff/remote/ZEDMSME000001/Silver');
+    // "One page": no banner sending the assessor to a second page.
+    expect(el.querySelector('a.open-site-assessment')).toBeNull();
+    expect(el.textContent).not.toContain('are on the site assessment page');
     tab('Parameters');
     await settle();
     expect(button('Edit Remarks')).toBeUndefined();
     expect(button('Final Submit')).toBeUndefined();
+  });
+
+  it('keeps the link to the assessment page for a remote-mode case of the assessor', async () => {
+    await open(details({ role: 'SiteAssessor', msme: { ...details().msme, ModeOfAssessment: 'Remote Assessment' },
+      permissions: { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: true } }));
+    expect(el.querySelector<HTMLAnchorElement>('a.open-site-assessment')!.getAttribute('href')).toBe('/staff/remote/ZEDMSME000001/Silver');
   });
 
   it('lets the master admin withdraw an exemption', async () => {
@@ -476,6 +485,196 @@ describe('SaDetailsPage', () => {
     expect(verdict.querySelector('.zp-chip')!.getAttribute('data-v')).toBe('Yes');
     // Edit Remarks of the requirement, then the round's NC comments.
     expect(Array.from(el.querySelectorAll<HTMLInputElement>('input[type=button]')).filter((b) => b.value === 'Edit Remarks').length).toBe(2);
+  });
+
+  // ------------------------------------------------------------------ 2026-12-03 ("One page"): the onsite assessor on this page
+
+  const REMOTE = '/api/staff/remote/ZEDMSME000001/Silver';
+  const ONSITE = { ...details().msme, CertificationStatus: 13, ModeOfAssessment: 'Onsite Assessment' };
+  const ASSESSOR_PERMS = { review: NO_REVIEW, canWithdrawExemption: false, assessorOnCurrentPortal: true };
+  const CHECKPOINTS: Checkpoint[] = [
+    { id: 501, requirementId: 11, optionCode: '1', text: 'Quality policy', actions: ['Display the policy', 'Train the staff'], evidences: [],
+      desktop: { value: 'Yes', actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null },
+    { id: 502, requirementId: 11, optionCode: '2', text: 'Policy displayed', actions: ['Put it on the notice board'], evidences: [],
+      desktop: { value: 'Partial', actions: ['Put it on the notice board'], remarks: null }, site: { value: 'No', actions: ['Put it on the notice board'], remarks: null },
+      baseline: null, review1: null, review2: null },
+  ];
+
+  function onsite(overrides: Partial<SaDetails> = {}): SaDetails {
+    return details({
+      role: 'SiteAssessor', msme: ONSITE, permissions: ASSESSOR_PERMS,
+      requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, SaAssessorRemarks: null, Photos: [] }],
+      options: [
+        { SectionCode: '1', RequirementCode: '2', OptionCode: '1', OptionName: 'Quality policy' },
+        { SectionCode: '1', RequirementCode: '2', OptionCode: '2', OptionName: 'Policy displayed' },
+      ],
+      checkpoints: CHECKPOINTS,
+      ...overrides,
+    });
+  }
+
+  function remote(overrides: Partial<RemoteDetails> = {}): RemoteDetails {
+    return {
+      zedId: 'ZEDMSME000001', certification: 'Silver', msme: ONSITE, products: [], rawMaterials: [], sections: [], requirements: [], options: [], subOptions: [],
+      evidences: [], daPhotos: [], location: null, siteExteriorPhotos: [], siteTourPhotos: [], openMeeting: null, closeMeeting: null, selfies: [],
+      permissions: { isLeadAssessor: true, canAssess: true }, onsiteReview: true, basicFields: [], ...overrides,
+    };
+  }
+
+  /** Opens the page as the case's assessor: the site details, then the site assessment API's view (null: refused). */
+  async function openAssessor(data: SaDetails, a: RemoteDetails | null) {
+    fixture.componentRef.setInput('zedId', 'ZEDMSME000001');
+    fixture.componentRef.setInput('certification', 'silver');
+    await settle();
+    for (const r of http.match('/api/config')) r.flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: 'https://legacy.example.test' });
+    http.expectOne(API).flush(data);
+    await settle();
+    const req = http.expectOne(REMOTE);
+    if (a) req.flush(a);
+    else req.flush({ title: 'Forbidden' }, { status: 403, statusText: 'Forbidden' });
+    await settle();
+    flushBasicInfo(http);
+    await settle();
+  }
+
+  it('gives the lead assessor of an onsite case the checkpoint-wise Parameters on this page, with the OFI action items', async () => {
+    await openAssessor(onsite(), remote());
+    expect(el.querySelector('a.open-site-assessment')).toBeNull();
+    expect(el.querySelector('.sa-final-submit')!.classList).toContain('btn-dark');
+    tab('Parameters');
+    await settle();
+    const card = el.querySelector('.zp-main .zp-req')!;
+    const rows = Array.from(card.querySelectorAll<HTMLElement>('[data-checkpoint]'));
+    expect(rows.map((r) => r.getAttribute('data-checkpoint'))).toEqual(['501', '502']);
+    // The requirement's name is not repeated under the checkpoints.
+    expect(rows[0].querySelector('.zp-cp-text')!.textContent).not.toContain('Quality policy');
+    expect(rows[0].querySelector('.zp-cp-text')!.textContent).toContain('Checkpoint 1');
+    expect(rows[1].querySelector('.zm-cp-name')!.textContent!.trim()).toBe('Policy displayed');
+    // The desktop answer and its action items; the site answer as a segmented control (editable) with its action items.
+    expect(rows[0].querySelector('[data-desktop-answer] .cpa-chip')!.textContent!.trim()).toBe('Yes');
+    expect(rows[1].querySelector('[data-desktop-actions]')!.textContent).toContain('Put it on the notice board');
+    expect(rows[0].querySelector('.cpa-seg')).not.toBeNull();
+    expect(rows[1].querySelector('.cpa-opt.on')!.getAttribute('data-answer')).toBe('No');
+    // The OFI block lists the checkpoint not answered Yes with its action items.
+    const ofi = card.closest('.zp-section')!.querySelector('[data-ofi-points]')!;
+    expect(Array.from(ofi.querySelectorAll('[data-ofi]')).map((o) => o.getAttribute('data-ofi'))).toEqual(['1.2.2']);
+    expect(ofi.textContent).toContain('Put it on the notice board');
+    expect(el.querySelector('.sa-edit-ofi')!.classList).toContain('btn-dark');
+
+    // A Yes on the first checkpoint goes to the site assessment API; the page reloads.
+    rows[0].querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.click();
+    await settle();
+    const save = http.expectOne(REMOTE + '/requirements/11/checkpoints/501');
+    expect(save.request.method).toBe('POST');
+    expect(save.request.body).toEqual({ answer: 'Yes', actions: [], remarks: null });
+    save.flush({ message: 'Saved', conformance: null });
+    await settle();
+    http.expectOne(API).flush(onsite({ checkpoints: [{ ...CHECKPOINTS[0], site: { value: 'Yes', actions: [], remarks: null } }, CHECKPOINTS[1]] }));
+    await settle();
+    http.expectOne(REMOTE).flush(remote());
+    await settle();
+    expect(el.querySelector('[data-checkpoint="501"] [data-site-actions]')!.textContent).toContain('---');
+  });
+
+  it('shows the agency the same checkpoint rows read only, without asking the site assessment API', async () => {
+    await open(details({
+      requirements: onsite().requirements, options: onsite().options, checkpoints: CHECKPOINTS,
+    }));
+    tab('Parameters');
+    await settle();
+    const rows = Array.from(el.querySelectorAll<HTMLElement>('.zp-main [data-checkpoint]'));
+    expect(rows.length).toBe(2);
+    expect(el.querySelector('.cpa-seg')).toBeNull();
+    expect(rows[1].querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
+    expect(rows[1].querySelector('[data-action-items]')!.textContent).toContain('Put it on the notice board');
+    expect(el.querySelector('.sa-final-submit, .sa-edit-ofi, .sa-validate-requirement')).toBeNull();
+  });
+
+  it('validates the site exterior from the Basic information tab through the site assessment API', async () => {
+    await openAssessor(onsite(), remote());
+    tab('Basic Information');
+    await settle();
+    // The lead assessor's own "Validation required" answers (kind remote), not the agency's.
+    const checks = http.match((q) => q.url.endsWith('/form-checks'));
+    expect(checks.map((c) => c.request.url)).toEqual([REMOTE + '/form-checks']);
+    for (const c of checks) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+    const validate = el.querySelector<HTMLButtonElement>('.sa-validate-exterior')!;
+    expect(validate.classList).toContain('btn-dark');
+    validate.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('.modal input[name=choice][value=Yes]')!.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('.modal .sa-choice-save')!.click();
+    await settle();
+    const req = http.expectOne(REMOTE + '/site-exterior/validate');
+    expect(req.request.body).toEqual({ isVerified: 'Yes', remarks: 'All good' });
+    req.flush({ message: 'Saved' });
+    await settle();
+    http.expectOne(API).flush(onsite());
+    await settle();
+    http.expectOne(REMOTE).flush(remote());
+    await settle();
+    for (const c of http.match((q) => q.url.endsWith('/form-checks'))) c.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
+    expect(el.querySelector('.modal')).toBeNull();
+  });
+
+  it('asks the server before the final submit and shows what is missing above the button', async () => {
+    await openAssessor(onsite(), remote());
+    tab('Parameters');
+    await settle();
+    el.querySelector<HTMLButtonElement>('.submit-bar .final-submit')!.click();
+    await settle();
+    http.expectOne(REMOTE + '/final-submit/check').flush({ allowed: false, message: 'Answer every checkpoint.', raisesNc: false });
+    await settle();
+    expect(el.querySelector('[data-submit-gate]')!.textContent).toContain('Answer every checkpoint.');
+    el.querySelector<HTMLButtonElement>('.sa-final-submit')!.click();
+    await settle();
+    http.expectOne(REMOTE + '/final-submit/check').flush({ allowed: true, message: null, raisesNc: false, checklist: [] });
+    await settle();
+    expect(el.querySelector('.modal .submit')).not.toBeNull();
+  });
+
+  it('keeps the co-assessor read only, and the page read only when the site assessment API refuses', async () => {
+    await openAssessor(onsite(), remote({ permissions: { isLeadAssessor: false, canAssess: false } }));
+    expect(el.querySelector('.sa-assessor-note')!.textContent).toContain('Only the lead assessor');
+    expect(el.querySelector('.sa-final-submit')).toBeNull();
+    fixture.destroy();
+    fixture = TestBed.createComponent(SaDetailsPage);
+    el = fixture.nativeElement;
+    await openAssessor(onsite(), null);
+    expect(el.querySelector('.sa-final-submit')).toBeNull();
+    expect(el.querySelector('.sa-assessor-note')).toBeNull();
+  });
+
+  it('lands the lead assessor on an answered NC round with its review actions', async () => {
+    const round = {
+      ncCount: 1, oldProducts: [], photos: [], options: [], subOptions: [], evidences: [], commentsId: 81, assessorComments: null,
+      products: [{ id: 21, productName: 'Bolt', exported: 'No', photoUrl: null, descriptionUrl: null, descriptionKind: null, isSaVerified: null, saAssessorRemarks: 'Label missing', msmeRemarks: 'Added', ncCount: 1, productParentId: null }],
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+      requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', SaConformance: null, PreviousAssessorRemarks: 'Policy not displayed', MsmeComments: 'Displayed now' }],
+    };
+    await openAssessor(onsite({ msme: { ...ONSITE, CertificationStatus: 14 }, ncRounds: [round] as SaDetails['ncRounds'] }), remote({ nc: { round: 1, submitted: true } }));
+    expect(el.querySelector('.tab-title h4')!.textContent).toContain('NC 1');
+    expect(el.querySelector('.sa-review-nc')).toBeNull();
+    expect(el.querySelector('.sa-nc-validate-product')).not.toBeNull();
+    expect(el.querySelector('.sa-nc-final-submit')!.classList).toContain('btn-dark');
+    // A requirement with checkpoints is answered in the checkpoint pop-up (as the old Review NC page).
+    const answer = el.querySelector<HTMLButtonElement>('.sa-nc-validate-requirement')!;
+    expect(answer.textContent!.trim()).toBe('Answer');
+    el.querySelector<HTMLButtonElement>('.sa-nc-validate-product')!.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('.modal input[name=choice][value=Yes]')!.click();
+    await settle();
+    el.querySelector<HTMLInputElement>('.modal .sa-choice-save')!.click();
+    await settle();
+    const req = http.expectOne(REMOTE + '/products/21/validate');
+    expect(req.request.body).toEqual({ isVerified: 'Yes', remarks: 'Label missing' });
+    req.flush({ message: 'Saved' });
+    await settle();
+    http.expectOne(API).flush(onsite({ msme: { ...ONSITE, CertificationStatus: 14 }, ncRounds: [round] as SaDetails['ncRounds'] }));
+    await settle();
+    http.expectOne(REMOTE).flush(remote({ nc: { round: 1, submitted: true } }));
+    await settle();
   });
 
   it('opens Bronze when the Admin gave it a remote or onsite visit', async () => {

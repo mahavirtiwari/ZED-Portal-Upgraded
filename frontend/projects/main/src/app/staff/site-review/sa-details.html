@@ -5,6 +5,13 @@
   [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
+  <!-- 2026-12-03 (the product owner: "One page"): the lead assessor's Review NC and Final Submit on the page itself. -->
+  @if (canAssessNc() && tab() !== assessor()!.nc!.round + 7) {
+    <button type="button" class="btn btn-primary sa-review-nc" (click)="tab.set(assessor()!.nc!.round + 7)">{{ 'Review NC {round}' | t: 'staff.saDetails.assessor.reviewNcButton' : { round: assessor()!.nc!.round } }}</button>
+  }
+  @if (canAssess() || canAssessNc()) {
+    <button type="button" class="btn btn-dark sa-final-submit" [disabled]="sa()?.busy()" (click)="finalSubmit()">{{ 'Final Submit' | t: 'staff.saDetails.assessor.finalSubmitButton' }}</button>
+  }
 </zed-case-header>
 
 @if (error()) {
@@ -22,10 +29,88 @@
 }
 
 @if (data(); as d) {
-  @if (perms().assessorOnCurrentPortal) {
+  <!-- 2026-12-03 (the product owner: "One page"): the assessor's actions are in the tabs below (no link to a second page). -->
+  <zed-sa-assessor [zedId]="d.zedId" [certification]="d.certification" [remote]="assessor()" [ncRound]="assessor()?.nc ? (round(assessor()!.nc!.round) ?? null) : null"
+    [checkpoints]="d.checkpoints ?? []" (changed)="assessorChanged()" />
+
+  <!-- 2026-12-03 (the owner: "keep it check point wise"): a requirement's checkpoints, one row each: the checkpoint (no repeat of
+       the requirement's name), the desktop answer with its action items, and the site answer (answered here by the lead assessor
+       of an open assessment, else as a chip) with its action items ('---' for Yes) or remark. Old rows without checkpoints show
+       their options. -->
+  <ng-template #cpList let-r let-options="options" let-subOptions="subOptions" let-editable="editable">
+    @let cps = checkpointsOf(r);
+    @if (cps.length) {
+      <div class="zp-block zp-checkpoints" data-checkpoints>
+        <div class="zp-block-head zm-cp-head"><span>{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</span><span>{{ 'Site answer' | t: 'staff.saDetails.params.checkpoints.siteAnswer' }}</span></div>
+        @for (c of cps; track c.id) {
+          @let ctext = checkpointText(r, c);
+          @let subs = subPointsOf(r, c, options, subOptions);
+          <div class="zp-cp zp-cp-item" [attr.data-checkpoint]="c.id">
+            <div class="zp-cp-line">
+              <span class="zp-cp-no">{{ $index + 1 }}</span>
+              <div class="zp-cp-text">
+                @if (ctext) { <span class="zm-cp-name">{{ ctext }}</span> } @else if (!subs.length) { <span class="zm-muted">{{ 'Checkpoint {number}' | t: 'staff.saDetails.params.checkpoints.number' : { number: $index + 1 } }}</span> }
+                @if (subs.length) {
+                  <ul>@for (so of subs; track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
+                }
+                <dl class="zm-cp-facts">
+                  <div data-desktop-answer>
+                    <dt>{{ 'Desktop answer' | t: 'staff.saDetails.params.checkpoints.desktopAnswer' }}</dt>
+                    <dd>
+                      @if (c.desktop?.value; as dv) { <span class="cpa-chip" [class]="'cpa-chip cpa-' + dv.toLowerCase()">{{ answerLabel(dv) }}</span> } @else { <span class="cpa-none">{{ 'Not answered' | t: 'staff.cpAnswer.notAnswered' }}</span> }
+                    </dd>
+                  </div>
+                  @if (actionItems(c.desktop).length) {
+                    <div data-desktop-actions>
+                      <dt>{{ 'Desktop action items' | t: 'staff.saDetails.params.checkpoints.desktopActions' }}</dt>
+                      <dd><ul class="zm-items">@for (a of actionItems(c.desktop); track $index) { <li>{{ a }}</li> }</ul></dd>
+                    </div>
+                  }
+                  @if (c.site?.value === 'Yes') {
+                    <div data-site-actions>
+                      <dt>{{ 'Action items' | t: 'staff.cpAnswer.actionsReadTitle' }}</dt>
+                      <dd>---</dd>
+                    </div>
+                  }
+                </dl>
+              </div>
+              <zed-cp-answer [value]="c.site?.value ?? null" [actions]="c.actions" [stored]="c.site?.actions ?? []" [remarks]="c.site?.remarks ?? null"
+                [editable]="editable" [busy]="!!sa()?.busy()" (save)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" />
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="zp-block zp-checkpoints">
+        <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
+        @for (o of optionsOf(r, options); track $index) {
+          <div class="zp-cp">
+            <div class="zp-cp-text">
+              {{ t(o, 'OptionName') }}
+              @if (subOptionsOf(o, subOptions).length) {
+                <ul>@for (so of subOptionsOf(o, subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
+              }
+            </div>
+            <div class="zp-cp-answer"></div>
+          </div>
+        } @empty {
+          <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'staff.saDetails.params.checkpoints.empty' }}</div>
+        }
+      </div>
+    }
+  </ng-template>
+
+  @if (assessor(); as a) {
+    @if (a.nc && !a.nc.submitted) {
+      <div class="alert alert-warning sa-assessor-note" role="status">{{ 'NC {round} has been raised to the MSME. Its answers will show on the NC {round} tab once the MSME submits them.' | t: 'staff.remote.ncState.raised.text' : { round: a.nc.round } }}</div>
+    } @else if (!a.permissions.isLeadAssessor) {
+      <div class="alert alert-info sa-assessor-note" role="status">{{ 'Only the lead assessor can change this site assessment; you can view it.' | t: 'staff.saDetails.assessor.notLead.text' }}</div>
+    }
+  } @else if (remoteCase()) {
+    <!-- A remote-mode case keeps its own assessment page. -->
     <div class="alert alert-info" role="status">
-      {{ "The site assessor's actions (validation, conformance, remarks, NC review, final submit) are on the site assessment page." | t: 'staff.saDetails.assessorNote.text' }}
-      <a [routerLink]="['/staff/remote', d.zedId, d.certification]" target="_blank" rel="noopener" class="btn btn-primary btn-sm ms-2 open-site-assessment">{{ 'Open the site assessment' | t: 'staff.saDetails.assessorNote.openButton' }}</a>
+      {{ 'This remote assessment is carried out on its assessment page.' | t: 'staff.saDetails.assessor.remoteCase.text' }}
+      <a [routerLink]="['/staff/remote', d.zedId, d.certification]" target="_blank" rel="noopener" class="btn btn-primary btn-sm ms-2 open-site-assessment">{{ 'Open the assessment' | t: 'staff.saDetails.assessor.remoteCase.openButton' }}</a>
     </div>
   }
 
@@ -148,7 +233,13 @@
                   <h4 class="zm-box-h">{{ m.id === 3 ? ('Assessor remarks' | t: 'staff.saDetails.meeting.open.remarks.title') : ('Site assessor remarks' | t: 'staff.saDetails.meeting.close.remarks.title') }}</h4>
                   <div class="zm-box-b">
                     <p class="zm-remarks">{{ m.meeting?.comments || '—' }}</p>
-                    @if (review().editRemarks && m.meeting) {
+                    @if (canAssess() && m.meeting?.id) {
+                      <!-- 2026-12-03 ("One page"): the lead assessor's meeting remarks (the site assessment API's meeting comments). -->
+                      <div class="zm-edit-row">
+                        <button type="button" class="btn btn-dark btn-sm zm-edit sa-edit-meeting" [disabled]="sa()?.busy()" (click)="sa()?.openMeetingComments(m.meeting!.id, m.meeting!.comments)">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>{{ 'Edit Remarks' | t: 'staff.saDetails.editRemarksButton' }}</button>
+                      </div>
+                    } @else if (review().editRemarks && m.meeting) {
                       <div class="zm-edit-row">
                         <button type="button" class="btn btn-dark btn-sm zm-edit" (click)="editRemarks('meeting', m.meeting.id, m.meeting.comments)">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>{{ 'Edit Remarks' | t: 'staff.saDetails.editRemarksButton' }}</button>
@@ -239,6 +330,10 @@
                   <div class="zb-line">
                     @if (t(msme(), 'IsSaVerified')) { <span class="uv-chip" [class.good]="t(msme(), 'IsSaVerified') === 'Yes'" [class.bad]="t(msme(), 'IsSaVerified') === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: t(msme(), 'IsSaVerified') } }}</span> }
                     <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: t(msme(), 'SaAssessorRemarks') || '—' } }}</p>
+                    @if (canAssess()) {
+                      <button type="button" class="btn btn-dark btn-sm sa-validate-exterior" [disabled]="sa()?.busy()"
+                        (click)="sa()?.openValidate('siteExterior', null, '', t(msme(), 'IsSaVerified'), t(msme(), 'SaAssessorRemarks'))">{{ t(msme(), 'IsSaVerified') ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                    }
                     @if (review().editRemarks) {
                       <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('summary', 0, t(msme(), 'SaAssessorRemarks'))" />
                     }
@@ -247,6 +342,15 @@
               </ng-template>
               <ng-template zedBasicCell="productDetailsList" side="da" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'da' }" /></ng-template>
               <ng-template zedBasicCell="productDetailsList" side="sa" let-row><ng-container [ngTemplateOutlet]="saProducts" [ngTemplateOutletContext]="{ $implicit: row, side: 'sa' }" /></ng-template>
+              <!-- 2026-12-03 ("One page"): the site answers the lead assessor can change, with Edit / Capture in their cell. -->
+              @for (f of editFields(); track f.key) {
+                <ng-template [zedBasicCell]="f.key" side="sa" let-row>
+                  <div class="zm-answer-edit" [attr.data-edit-basic]="f.key">
+                    @if (row.sa.text) { <span class="zb-text">{{ row.sa.text }}</span> } @else { <span class="zb-muted">{{ 'Not captured' | t: 'staff.remote.basic.notCaptured' }}</span> }
+                    <button type="button" class="btn btn-dark btn-sm sa-edit-basic" [disabled]="sa()?.busy()" (click)="sa()?.openBasicInfo(f)">{{ row.sa.text ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Capture' | t: 'staff.saDetails.assessor.captureButton') }}</button>
+                  </div>
+                </ng-template>
+              }
             </zed-basic-compare>
           }
           <!-- The products of one side: the app's columns, then the verdict and remarks of each product. -->
@@ -288,13 +392,17 @@
                             }
                           </tr>
                           @let verdict = side === 'da' ? p.isVerified : p.isSaVerified;
-                          @if (verdict || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length)) {
+                          @if (verdict || (side === 'sa' && review().editRemarks && p.source === 'da' && p.photos.length) || (side === 'sa' && canAssess() && p.source === 'da')) {
                             <tr>
                               <td class="zb-verdict" [attr.colspan]="row.columns.length">
                                 <div class="zb-line">
                                   @if (verdict) { <span class="uv-chip" [class.good]="verdict === 'Yes'" [class.bad]="verdict === 'No'">{{ 'Verified: {value}' | t: 'staff.saDetails.basic.verified.label' : { value: verdict } }}</span> }
                                   <p>{{ 'Remarks: {value}' | t: 'staff.saDetails.basic.remarks.label' : { value: (side === 'da' ? p.assessorRemarks : p.saAssessorRemarks) || '—' } }}</p>
                                   <!-- Not for SaProducts rows (source 'sa'): the API's product remarks are MsmeProducts only. -->
+                                  @if (side === 'sa' && canAssess() && p.source === 'da') {
+                                    <button type="button" class="btn btn-dark btn-sm sa-validate-product" [disabled]="sa()?.busy()"
+                                      (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                                  }
                                   @if (side === 'sa' && review().editRemarks && p.source === 'da') {
                                     <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
                                   }
@@ -307,8 +415,13 @@
                     </table>
                   } @else { <span class="zb-muted">—</span> }
           </ng-template>
-          <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency. -->
-          <zed-form-checks kind="agency" [zedId]="zedId()" [certification]="level() ?? certification()" />
+          <!-- 2026-11-16: the site assessor's "Validation required" answers, checked by the agency; 2026-12-03: the assessor's own
+               checks of the unit's answers while the onsite case is open (the NC round's are on its tab). -->
+          @if (assessor(); as a) {
+            @if (!a.nc) { <zed-form-checks kind="remote" [zedId]="zedId()" [certification]="level() ?? certification()" /> }
+          } @else {
+            <zed-form-checks kind="agency" [zedId]="zedId()" [certification]="level() ?? certification()" />
+          }
         </div>
       }
 
@@ -402,27 +515,17 @@
                         <span class="zp-code">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.saDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(s, 'SectionCode') + '.' + t(r, 'RequirementCode')" [compact]="true" />
-                        <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                        @if (canAssess() && checkpointsOf(r).length) {
+                          @let hc = autoOf(r);
+                          <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>
+                        } @else {
+                          <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
+                        }
                         @if (qoMaster()) { <button type="button" class="btn btn-link btn-sm p-0 qo-add" (click)="observe(r)">{{ '+ Observation' | t: 'staff.saDetails.params.observeButton' }}</button> }
                       </div>
 
                       <div class="zp-req-body">
-                        <div class="zp-block zp-checkpoints">
-                          <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
-                          @for (o of optionsOf(r, d.options); track $index) {
-                            <div class="zp-cp">
-                              <div class="zp-cp-text">
-                                {{ t(o, 'OptionName') }}
-                                @if (subOptionsOf(o, d.subOptions).length) {
-                                  <ul>@for (so of subOptionsOf(o, d.subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
-                                }
-                              </div>
-                              <div class="zp-cp-answer"></div>
-                            </div>
-                          } @empty {
-                            <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'staff.saDetails.params.checkpoints.empty' }}</div>
-                          }
-                        </div>
+                        <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: d.options, subOptions: d.subOptions, editable: canAssess() }" />
 
                         <!-- 2026-11-30 (the owner's option A): the desktop and the site assessment of the requirement side by side, each half
                              with its coloured header, its evidence and its own conformance and remarks. -->
@@ -491,16 +594,27 @@
                                 }
                               </div>
                               <div class="zp-foot zp-stage-foot">
-                                <div class="zp-conf zp-sa">
-                                  <div class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.stage.site.conformance' }}</div>
-                                  <div class="zp-row">
-                                    @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
-                                  </div>
+                                <div class="zp-conf zp-sa" data-conformance>
+                                  @if (canAssess() && checkpointsOf(r).length) {
+                                    <!-- 2026-12-03 ("One page"): with checkpoints the site conformance follows their answers. -->
+                                    @let ac = autoOf(r);
+                                    <div class="zp-label">{{ 'Conformance · automatic' | t: 'staff.saDetails.params.stage.site.autoConformance' }}</div>
+                                    <span class="zp-chip" [attr.data-v]="ac.status" data-auto>{{ autoText(ac.status) }}</span>
+                                    @if (autoCount(ac)) { <div class="zp-auto-count">{{ autoCount(ac) }}</div> }
+                                  } @else {
+                                    <div class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.stage.site.conformance' }}</div>
+                                    <div class="zp-row">
+                                      @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                                      @if (canAssess()) {
+                                        <button type="button" class="btn btn-dark btn-sm zp-btn sa-validate-requirement" [disabled]="sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Validate' | t: 'staff.saDetails.assessor.validateButton') }}</button>
+                                      }
+                                    </div>
+                                  }
                                 </div>
-                                <div class="zp-remarks zp-sa">
+                                <div class="zp-remarks zp-sa" data-remarks>
                                   <div class="zp-label">{{ 'Site assessor remarks' | t: 'staff.saDetails.params.siteRemarks.label' }} @if (t(r, 'SaUpdatedDate')) { <span class="zp-muted">· {{ t(r, 'SaUpdatedDate') }}</span> }</div>
                                   <div class="zp-row">
-                                    <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" />
+                                    <zed-bullet-remarks [value]="t(r, 'SaAssessorRemarks')" [editable]="canAssess()" [required]="remarksRequired(r)" [busy]="!!sa()?.busy()" (save)="sa()?.saveRemarks(r['Id'], $event)" />
                                     @if (review().editRemarks) {
                                       <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('requirement', r['Id'], t(r, 'SaAssessorRemarks'))" />
                                     }
@@ -521,8 +635,27 @@
                       <div class="zp-block-head">{{ 'OFI comments' | t: 'staff.saDetails.params.ofi.heading' }}</div>
                       <div class="zp-block-body zp-row">
                         <span>{{ t(s, 'OfiComments') || '—' }}</span>
-                        @if (review().editRemarks) {
+                        @if (canAssess()) {
+                          <button type="button" class="btn btn-dark btn-sm zp-btn sa-edit-ofi" [disabled]="sa()?.busy()" (click)="sa()?.openOfi(s['Id'], t(s, 'OfiComments'))">{{ t(s, 'OfiComments') ? ('Edit' | t: 'staff.saDetails.assessor.editButton') : ('Capture' | t: 'staff.saDetails.assessor.captureButton') }}</button>
+                        } @else if (review().editRemarks) {
                           <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm zp-btn" (click)="editRemarks('ofi', s['Id'], t(s, 'OfiComments'))" />
+                        }
+                      </div>
+                      <!-- 2026-12-03 (the owner: "Action item is missing. This will be part of OFIs and show checkpoint wise"): the
+                           checkpoints not answered Yes, each with its action items, as the parameter's OFI points. -->
+                      @let ofis = ofiPoints(s);
+                      <div class="zm-ofi" data-ofi-points>
+                        <div class="zm-ofi-h">{{ 'Action items (checkpoint-wise)' | t: 'staff.saDetails.params.ofi.actionItems.heading' }}</div>
+                        @for (o of ofis; track o.code) {
+                          <div class="zm-ofi-row" [attr.data-ofi]="o.code">
+                            <span class="zm-ofi-code">{{ o.code }}</span>
+                            <div class="zm-ofi-body">
+                              <div class="zm-ofi-text">{{ o.text }} <span class="cpa-chip" [class]="'cpa-chip cpa-' + o.answer.toLowerCase()">{{ answerLabel($any(o.answer)) }}</span></div>
+                              @if (o.items.length) { <ul class="zm-items">@for (it of o.items; track $index) { <li>{{ it }}</li> }</ul> } @else { <span class="zm-muted">—</span> }
+                            </div>
+                          </div>
+                        } @empty {
+                          <div class="zm-muted">{{ 'No action items: every checkpoint answered conforms.' | t: 'staff.saDetails.params.ofi.actionItems.empty' }}</div>
                         }
                       </div>
                     </div>
@@ -541,7 +674,13 @@
               <div class="sa-final-remarks-text">{{ t(msme(), 'SaAssessorRemarks') }}</div>
             </div>
           }
+          @if (canAssess()) {
+            @if (gateView(); as g) { <zed-submit-gate [message]="g.message" [items]="g.items" /> }
+          }
           <div class="submit-bar">
+            @if (canAssess()) {
+              <button type="button" class="btn btn-dark btn-md final-submit" [disabled]="sa()?.busy()" (click)="finalSubmit()">{{ 'Final Submit' | t: 'staff.saDetails.assessor.finalSubmitButton' }}</button>
+            }
             @if (review().editRemarks) {
               <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('summary', 0, t(msme(), 'SaAssessorRemarks'))" />
             }
@@ -554,6 +693,7 @@
       @for (nc of ncTabs(); track nc) {
         @if (tab() === nc + 7) {
           @let rd = round(nc);
+          @let liveNc = canAssessNc() && assessor()?.nc?.round === nc;
           <div class="tab-pane fade show active" role="tabpanel">
             @if ((rd?.photos ?? []).length > 0) {
               <div class="photo-grid">
@@ -566,6 +706,11 @@
                   }
                 }
               </div>
+              @if (liveNc) {
+                <div class="photo-review">
+                  <button type="button" class="btn btn-dark btn-sm sa-nc-validate-exterior" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('siteExterior', null, '', rd?.photos?.[0]?.isVerified, rd?.photos?.[0]?.assessorRemarks)">{{ rd?.photos?.[0]?.isVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
+                </div>
+              }
               @if (rd?.photos?.[0]?.isVerified) {
                 <div class="photo-review">
                   <div>
@@ -616,6 +761,9 @@
                                   {{ o.saAssessorRemarks }}
                                   @if (o === p && review().editRemarks) {
                                     <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('product', p.id, p.saAssessorRemarks)" />
+                                  }
+                                  @if (o === p && liveNc) {
+                                    <button type="button" class="btn btn-dark btn-sm sa-nc-validate-product" [disabled]="!!sa()?.busy()" (click)="sa()?.openValidate('product', p.id, p.productName ?? '', p.isSaVerified, p.saAssessorRemarks)">{{ p.isSaVerified ? ('Edit' | t: 'staff.remote.editButton') : ('Validate' | t: 'staff.remote.validateButton') }}</button>
                                   }
                                 </td>
                                 <td style="width: 200px">{{ o.msmeRemarks }}</td>
@@ -684,22 +832,7 @@
                         </div>
 
                         <div class="zp-req-body">
-                          <div class="zp-block zp-checkpoints">
-                            <div class="zp-block-head">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
-                            @for (o of optionsOf(r, rd?.options); track $index) {
-                              <div class="zp-cp">
-                                <div class="zp-cp-text">
-                                  {{ t(o, 'OptionName') }}
-                                  @if (subOptionsOf(o, rd?.subOptions).length) {
-                                    <ul>@for (so of subOptionsOf(o, rd?.subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
-                                  }
-                                </div>
-                                <div class="zp-cp-answer"></div>
-                              </div>
-                            } @empty {
-                              <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'staff.saDetails.params.checkpoints.empty' }}</div>
-                            }
-                          </div>
+                          <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: rd?.options, subOptions: rd?.subOptions, editable: false }" />
 
                           <div class="zp-chat">
                             <div class="zp-block-head">{{ 'Non-conformance conversation' | t: 'staff.saDetails.ncRound.conversation.heading' }}</div>
@@ -741,6 +874,9 @@
                             <div class="zp-label">{{ 'NC{round} conformance' | t: 'staff.saDetails.ncRound.conformance.label' : { round: nc } }}</div>
                             <div class="zp-row">
                               @if (t(r, 'SaConformance')) { <span class="zp-chip" [attr.data-v]="t(r, 'SaConformance')">{{ t(r, 'SaConformance') }}</span> } @else { <span class="zp-chip">{{ 'Not given' | t: 'staff.saDetails.params.notGiven.chip' }}</span> }
+                              @if (liveNc) {
+                                <button type="button" class="btn btn-dark btn-sm zp-btn sa-nc-validate-requirement" [disabled]="!!sa()?.busy()" (click)="sa()?.openConformance(r)">{{ t(r, 'SaConformance') ? ('Edit' | t: 'staff.remote.editButton') : (checkpointsOf(r).length ? ('Answer' | t: 'staff.remote.answerButton') : ('Validate' | t: 'staff.remote.validateButton')) }}</button>
+                              }
                             </div>
                           </div>
                           <div class="zp-remarks">
@@ -773,6 +909,9 @@
                 <input type="button" [value]="'Edit Remarks' | t: 'staff.saDetails.editRemarksButton'" class="btn btn-outline-primary btn-sm" (click)="editRemarks('nc-comments', rd?.commentsId, rd?.assessorComments)" />
               }
               <zed-review-actions [zedId]="d.zedId" [certification]="d.certification" stage="site" [actions]="review()" (done)="reviewed($event)" />
+              @if (liveNc) {
+                <button type="button" class="btn btn-dark btn-md sa-nc-final-submit" [disabled]="!!sa()?.busy()" (click)="finalSubmit()">{{ 'Final Submit' | t: 'staff.saDetails.assessor.finalSubmitButton' }}</button>
+              }
             </div>
           </div>
         }

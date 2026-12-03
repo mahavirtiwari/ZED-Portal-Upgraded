@@ -45,3 +45,31 @@ $zm-teal: var(--zt-dark, #24666b);
 .zm-plan .zm-muted, .zm-att-h .zm-muted { margin-left: 6px; font-weight: 500; }
 .zm-att-h { margin: 18px 0 10px; color: $zm-ink; font-size: 16px; font-weight: 700; }
 .zm-att-h:first-child { margin-top: 0; }
+
+// 2026-12-03 (the product owner: "One page"): the site assessor's controls on the same page.
+.sa-assessor-note { font-size: 14px; overflow-wrap: anywhere; }
+// Parameters: the checkpoint-wise list (head row, the desktop facts under each checkpoint).
+.zm-cp-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.zm-cp-name { display: block; overflow-wrap: anywhere; }
+.zm-cp-facts { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.zm-cp-facts > div { min-width: 0; }
+.zm-cp-facts dt { margin: 0 0 2px; color: $zm-muted; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.zm-cp-facts dd { margin: 0; color: $zm-ink; font-size: 13px; overflow-wrap: anywhere; }
+.zm-items { margin: 0; padding-left: 18px; font-size: 13px; color: $zm-ink; }
+.zm-items li { overflow-wrap: anywhere; }
+.zm-items li + li { margin-top: 2px; }
+// Parameters: each parameter's OFI points (checkpoints not answered Yes, with their action items).
+.zm-ofi { margin-top: 10px; border: 1px solid $zm-line; border-radius: 8px; background: #fff; padding: 8px 12px; }
+.zm-ofi-h { margin-bottom: 6px; color: $zm-ink; font-size: 13px; font-weight: 700; }
+.zm-ofi-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 6px 0; border-top: 1px solid $zm-line; }
+.zm-ofi-row:first-of-type { border-top: 0; }
+.zm-ofi-code { font-size: 12px; font-weight: 700; color: $zm-teal; white-space: nowrap; }
+.zm-ofi-body { min-width: 0; }
+.zm-ofi-text { font-size: 13px; color: $zm-ink; overflow-wrap: anywhere; margin-bottom: 2px; }
+// Basic information: a site answer with its Edit / Capture button.
+.zm-answer-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.zm-answer-edit > span { min-width: 0; overflow-wrap: anywhere; }
+// The assessor's pop-ups: the unit's answer, multi-choice ticks, final submit tables.
+.zm-unit-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.zm-checks { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.zm-fs-table th, .zm-fs-table td { font-size: 13px; overflow-wrap: anywhere; vertical-align: top; }

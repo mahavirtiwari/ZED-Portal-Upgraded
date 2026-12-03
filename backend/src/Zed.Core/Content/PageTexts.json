@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10098,
+  "count": 10116,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -33239,6 +33239,30 @@
       ]
     },
     {
+      "key": "staff.assessmentResults.export.column.daAllocated",
+      "standard": "DA allocated on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.export.column.daCompleted",
+      "standard": "DA completed on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
       "key": "staff.assessmentResults.export.column.desktopAssessor",
       "standard": "Desktop assessor",
       "kind": "label",
@@ -33337,6 +33361,30 @@
     {
       "key": "staff.assessmentResults.export.column.reason",
       "standard": "Reason for rejection",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.export.column.saAllocated",
+      "standard": "SA allocated on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.export.column.saCompleted",
+      "standard": "SA completed on",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -40298,7 +40346,8 @@
       "pageName": "Cp answer",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-answer.ts"
+        "staff/assessment/cp-answer.ts",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -40346,7 +40395,8 @@
       "pageName": "Cp answer",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-answer.ts"
+        "staff/assessment/cp-answer.ts",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -42298,6 +42348,18 @@
       "key": "staff.daDetails.head.refreshButton",
       "standard": "Refresh",
       "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.head.siteDetailsLink",
+      "standard": "Site assessment details",
+      "kind": "heading",
       "portal": "staff",
       "page": "daDetails",
       "pageName": "Da details",
@@ -96120,7 +96182,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -96635,7 +96698,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -96854,7 +96918,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -96990,7 +97055,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97002,7 +97068,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97014,7 +97081,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97026,7 +97094,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97038,7 +97107,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97050,7 +97120,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97062,7 +97133,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97074,7 +97146,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97086,7 +97159,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97098,7 +97172,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97110,7 +97185,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97122,7 +97198,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -97196,7 +97273,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97232,7 +97310,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97244,7 +97323,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97256,7 +97336,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97268,7 +97349,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97280,7 +97362,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97292,7 +97375,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97304,7 +97388,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97316,7 +97401,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97328,7 +97414,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97340,7 +97427,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97352,7 +97440,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97364,7 +97453,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -97390,7 +97480,8 @@
         "count"
       ],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -97404,7 +97495,8 @@
         "count"
       ],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -97416,7 +97508,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -97430,7 +97523,8 @@
         "count"
       ],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -97442,7 +97536,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -98109,7 +98204,8 @@
         "round"
       ],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -99083,7 +99179,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99277,7 +99374,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99289,7 +99387,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99301,7 +99400,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99313,7 +99413,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99325,7 +99426,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.ts"
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99337,7 +99439,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99349,7 +99452,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99361,7 +99465,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99373,7 +99478,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99385,7 +99491,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {
@@ -99549,7 +99656,8 @@
       "pageName": "Remote",
       "placeholders": [],
       "files": [
-        "staff/remote/remote-assessment.html"
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-details.html"
       ]
     },
     {
@@ -103064,8 +103172,8 @@
       ]
     },
     {
-      "key": "staff.saDetails.assessorNote.openButton",
-      "standard": "Open the site assessment",
+      "key": "staff.saDetails.assessor.captureButton",
+      "standard": "Capture",
       "kind": "button",
       "portal": "staff",
       "page": "saDetails",
@@ -103076,9 +103184,83 @@
       ]
     },
     {
-      "key": "staff.saDetails.assessorNote.text",
-      "standard": "The site assessor's actions (validation, conformance, remarks, NC review, final submit) are on the site assessment page.",
+      "key": "staff.saDetails.assessor.editButton",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.finalSubmitButton",
+      "standard": "Final Submit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.notLead.text",
+      "standard": "Only the lead assessor can change this site assessment; you can view it.",
       "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.remoteCase.openButton",
+      "standard": "Open the assessment",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.remoteCase.text",
+      "standard": "This remote assessment is carried out on its assessment page.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.reviewNcButton",
+      "standard": "Review NC {round}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.assessor.validateButton",
+      "standard": "Validate",
+      "kind": "button",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -104340,6 +104522,30 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.checkpoints.desktopActions",
+      "standard": "Desktop action items",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.checkpoints.desktopAnswer",
+      "standard": "Desktop answer",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.checkpoints.empty",
       "standard": "No checkpoints.",
       "kind": "note",
@@ -104355,6 +104561,32 @@
       "key": "staff.saDetails.params.checkpoints.heading",
       "standard": "Checkpoints",
       "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.checkpoints.number",
+      "standard": "Checkpoint {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.checkpoints.siteAnswer",
+      "standard": "Site answer",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -104550,6 +104782,30 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.ofi.actionItems.empty",
+      "standard": "No action items: every checkpoint answered conforms.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.ofi.actionItems.heading",
+      "standard": "Action items (checkpoint-wise)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.ofi.heading",
       "standard": "OFI comments",
       "kind": "heading",
@@ -104660,6 +104916,18 @@
     {
       "key": "staff.saDetails.params.stage.desktop.uploadedColumn",
       "standard": "Uploaded at",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.stage.site.autoConformance",
+      "standard": "Conformance · automatic",
       "kind": "text",
       "portal": "staff",
       "page": "saDetails",

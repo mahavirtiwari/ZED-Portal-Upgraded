@@ -2,12 +2,12 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom, tap } from 'rxjs';
 import { ContentService, ContentTextComponent, fillText, textParts } from '../../content/content-text';
-import { DETAILS_STYLES, num, reportPageHref, text } from '../assessment/assessment-shared';
+import { ASSESSMENT_SYSTEM, DETAILS_STYLES, num, reportPageHref, text } from '../assessment/assessment-shared';
 import { AssessmentApi, OpenedType } from '../assessment/assessment.api';
 import { FormChecksPanel } from '../assessment/form-checks';
 import { AppFormValuesPanel } from '../assessment/app-form-values';
@@ -361,7 +361,9 @@ export class RemoteAssessmentPage {
   protected readonly tabs = computed(() => {
     const base = this.meetingMode() ? SURVEILLANCE_TABS : TABS;
     const nc = this.nc();
-    return nc ? [...base, { id: 'nc' as RemoteTab, no: base.length + 1, title: t('staff.remote.tab.nc.title', 'NC {round}', { round: nc.round }) }] : base;
+    const all = nc ? [...base, { id: 'nc' as RemoteTab, no: 0, title: t('staff.remote.tab.nc.title', 'NC {round}', { round: nc.round }) }] : base;
+    // 2026-12-03 (assessor UI check: Overview 1, Opening 3, Basic 4, Site Tour 2…): the number is the tab's place in the row.
+    return all.map((x, i) => ({ id: x.id, no: i + 1, get title() { return x.title; } }));
   });
   protected readonly currentTab = computed(() => this.tabs().find((x) => x.id === this.tab()) ?? this.tabs()[0]);
   protected readonly daSelfies = computed(() => (this.data()?.daPhotos ?? []).filter((p) => text(p, 'PhotoType') === 'Selfie'));
@@ -406,6 +408,9 @@ export class RemoteAssessmentPage {
   }
 
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  /** The surveillance portal keeps this page for its onsite visits. */
+  private readonly surveillanceSystem = inject(ASSESSMENT_SYSTEM) === 'surveillance';
   /** A refused final submit: the server's message and the parameters not complete, right above the Final Submit button. */
   protected readonly submitGate = signal<RefusedSubmit | null>(null);
   /** The block as the page's data changes (it goes once everything it listed is done). */
@@ -443,6 +448,11 @@ export class RemoteAssessmentPage {
     try {
       const first = this.data() === null;
       const details = await firstValueFrom(this.api.details(this.zedId, this.certification));
+      // 2026-12-03 (the product owner: "One page"): an onsite case is assessed on its site assessment details page.
+      if (first && details.onsiteReview && !details.usesMeetingLink && !this.surveillanceSystem) {
+        void this.router.navigate(['/staff/assessment/sa-details', details.zedId || this.zedId, details.certification || this.certification], { replaceUrl: true });
+        return;
+      }
       // The NC round's rows (with the MSME's answers and their files) are those of the site details page.
       const round = details.nc
         ? ((await firstValueFrom(this.siteReview.details(this.zedId, this.certification))).ncRounds ?? []).find((r) => r.ncCount === details.nc!.round) ?? null

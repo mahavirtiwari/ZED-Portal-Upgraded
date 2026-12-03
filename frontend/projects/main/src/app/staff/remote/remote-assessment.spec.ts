@@ -2,7 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
+import { PortalSystem } from '../../portal-system';
 import { RemoteAssessmentPage } from './remote-assessment';
 import { ToastService } from '../toast';
 import { RemoteDetails } from './remote.api';
@@ -44,11 +46,14 @@ describe('RemoteAssessmentPage', () => {
   let http: HttpTestingController;
   let el: HTMLElement;
 
-  async function create(data: RemoteDetails) {
+  /** 2026-12-03 ("One page"): main sends an onsite case to its site assessment details page; the surveillance portal keeps
+   *  this page for its onsite visits, so the onsite review tests run there. */
+  async function create(data: RemoteDetails, system: PortalSystem = data.onsiteReview ? 'surveillance' : 'main') {
     await TestBed.configureTestingModule({
       imports: [RemoteAssessmentPage],
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: ASSESSMENT_SYSTEM, useValue: system },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ zedId: 'ZEDMSME000001', certification: 'Silver' }) } } },
       ],
     }).compileComponents();
@@ -368,6 +373,29 @@ describe('RemoteAssessmentPage', () => {
     req.flush({ message: 'Assessment submitted.' });
     await reload();
     expect(el.querySelector('.alert-success')!.textContent).toContain('Assessment submitted.');
+  });
+
+  it('sends the assessor of an onsite case on main to the site assessment details page (2026-12-03, "One page")', async () => {
+    const navigate = vi.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    await create({ ...details(), onsiteReview: true }, 'main');
+    expect(navigate).toHaveBeenCalledWith(['/staff/assessment/sa-details', 'ZEDMSME000001', 'Silver'], { replaceUrl: true });
+    expect(el.querySelector('.final-submit')).toBeNull();
+  });
+
+  it('keeps a remote case on main on this page', async () => {
+    const navigate = vi.spyOn(Router.prototype, 'navigate').mockResolvedValue(true);
+    await create(details(), 'main');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('numbers each tab by its place in the row (2026-12-03, assessor UI check)', async () => {
+    await create(details());
+    const titles = [...el.querySelectorAll<HTMLButtonElement>('.nav-tabs .nav-link')].map((b) => b.textContent!.trim());
+    for (const [i, title] of titles.entries()) {
+      await openTab(title);
+      expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe(String(i + 1));
+      expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe(title);
+    }
   });
 
   it('reviews an onsite unit after the SA app without the video call', async () => {

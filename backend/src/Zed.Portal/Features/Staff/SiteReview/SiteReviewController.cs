@@ -30,9 +30,9 @@ namespace Zed.Portal.Features.Staff.SiteReview;
 /// <see cref="File"/> after the same check.
 /// </para>
 /// The agency and master-admin actions of the page are in <see cref="MonitoringReviewController"/> (and the
-/// exemption change in <see cref="DesktopAssessmentController"/>). The site assessor's own actions on this page
-/// (validate, conformance, remarks, final submit: RemoteController) are not part of this port; the page links to
-/// the current portal for them.
+/// exemption change in <see cref="DesktopAssessmentController"/>). 2026-12-03 (the owner: "One page"): the site assessor's
+/// own actions on an onsite case (validate, conformance, remarks, OFI, meeting comments, NC review, final submit) are made on
+/// this page through <see cref="Remote.RemoteAssessmentController"/>'s endpoints, which keep their own checks.
 /// <para>
 /// Also served by the Surveillance host (SurveillanceWeb Assessment/SaDetails, ZED_SURVEILLANCE procedures with the
 /// same parameters): the response then carries the meeting link and the recording links of the surveillance
@@ -134,7 +134,7 @@ public sealed class SiteReviewController(
     public sealed record Permissions(
         ReviewActions Review,
         bool CanWithdrawExemption,     // master admin: exemption Yes -> No while the site assessment is scheduled (status 8)
-        bool AssessorOnCurrentPortal); // the user is the site/co-assessor and the site assessment is open: done on the site assessment page (staff/remote)
+        bool AssessorOnCurrentPortal); // the user is the site/co-assessor and the site assessment is open: the page loads the assessor's actions (api/staff/remote)
 
     public sealed record SaDetailsResponse(
         string ZedId,
@@ -169,6 +169,14 @@ public sealed class SiteReviewController(
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<SiteTourSections.Group>? SiteTourSections { get; init; }
+
+        /// <summary>
+        /// 2026-12-03 (the owner: "Show the details checkpoint wise as in assessor mobile app"): the checkpoints of the unit's
+        /// requirement rows (first assessment and NC rounds, by MsmeRequirements.Id) with the desktop and the site answer, the
+        /// ticked action items and remarks (<see cref="CheckpointAnswers"/>, as the site assessment page reads them). Empty
+        /// before migration 0039.
+        /// </summary>
+        public IReadOnlyList<CheckpointAnswers.Checkpoint> Checkpoints { get; init; } = [];
     }
 
     /// <summary>
@@ -353,6 +361,7 @@ public sealed class SiteReviewController(
             user.RoleId == (int)UserRole.DesktopAssessor && record.Status is 13 or 14 &&
             (Is(record.SiteAssessorId, user.UserId) || Is(record.CoAssessorId, user.UserId)));
 
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct);
         var siteTour = Photos(sa[6], zedId, level);
         // The site tour of an onsite assessment (the SA app files its photos under the Admin's sections), not a remote one's.
         var siteTourGroups = !surveillance && string.Equals(main.Text("ModeOfAssessment").Trim(), Remote.RemoteAssessmentController.OnsiteMode, StringComparison.OrdinalIgnoreCase)
@@ -389,6 +398,7 @@ public sealed class SiteReviewController(
             surveillance ? SurveillanceOf(main, sa, qc) : null)
         {
             SiteTourSections = siteTourGroups,
+            Checkpoints = checkpoints,
         };
     }
 

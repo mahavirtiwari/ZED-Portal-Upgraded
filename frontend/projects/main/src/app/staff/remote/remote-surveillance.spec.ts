@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { ContentService, ContentText } from '../../content/content-text';
 import { RemoteAssessmentPage } from './remote-assessment';
 import { RemoteDetails } from './remote.api';
@@ -64,6 +65,8 @@ describe('RemoteAssessmentPage (surveillance meeting link)', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ zedId: 'ZEDMSME000001', certification: 'Silver' }) } } },
+        // The surveillance portal (its onsite visits stay on this page; main sends onsite cases to sa-details).
+        { provide: ASSESSMENT_SYSTEM, useValue: 'surveillance' },
         { provide: ContentService, useValue: { text: (key: string) => (key === INSTRUCTIONS.key ? INSTRUCTIONS : null), loaded: () => true, failed: () => false, retry: () => undefined } },
       ],
     }).compileComponents();

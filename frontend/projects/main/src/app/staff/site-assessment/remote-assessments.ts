@@ -146,13 +146,14 @@ import { NewTab } from '../new-tab';
                         <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
                       }
                     } @else if (s['ModeOfAssessment'] === 'Onsite Assessment') {
-                      <a class="btn btn-outline-primary" [routerLink]="['/staff/assessment/sa-details', s['ZedId'], s['Certification']]" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
-                      <!-- V4: after the SA app's closing meeting the lead assessor reviews and final-submits here (old SaDetails page). -->
+                      <!-- 2026-12-03 (the product owner: "One page"): one button, to the site assessment details page, where the lead
+                           assessor reviews and final-submits after the SA app's closing meeting (13) and reviews an answered NC round (14). -->
                       @if (+(s['CertificationStatus'] ?? 0) === 13) {
-                        <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
+                        <a class="btn btn-primary assess" [routerLink]="saDetailsLink(s)" target="_blank" rel="noopener">{{ 'Review & submit' | t: 'staff.remoteAssessments.reviewButton' }}</a>
                       } @else if (+(s['CertificationStatus'] ?? 0) === 14) {
-                        <!-- An NC round: the MSME's answers are reviewed and final-submitted on the same page (NC tab). -->
-                        <a class="btn btn-primary assess review-nc" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
+                        <a class="btn btn-primary assess review-nc" [routerLink]="saDetailsLink(s)" target="_blank" rel="noopener">{{ 'Review NC' | t: 'staff.remoteAssessments.reviewNcButton' }}</a>
+                      } @else {
+                        <a class="btn btn-outline-primary view-details" [routerLink]="saDetailsLink(s)" target="_blank" rel="noopener">{{ 'View details' | t: 'staff.remoteAssessments.viewDetailsButton' }}</a>
                       }
                     } @else if (s['ModeOfAssessment'] === 'Remote Assessment') {
                       <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
@@ -373,6 +374,11 @@ export class RemoteAssessmentsPage {
 
   protected remoteLink(s: Row): string[] {
     return ['/staff/remote', String(s['ZedId'] ?? ''), String(s['Certification'] ?? '')];
+  }
+
+  /** 2026-12-03 ("One page"): an onsite case's site assessment details page (view, review & submit, review NC). */
+  protected saDetailsLink(s: Row): string[] {
+    return ['/staff/assessment/sa-details', String(s['ZedId'] ?? ''), String(s['Certification'] ?? '')];
   }
 
   protected reviewLink(s: Row): string {

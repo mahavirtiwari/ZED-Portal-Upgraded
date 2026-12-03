@@ -255,6 +255,41 @@ public sealed class SiteReviewTests : IDisposable
         Assert.False(json.GetProperty("permissions").GetProperty("review").GetProperty("any").GetBoolean());
     }
 
+    /// <summary>
+    /// 2026-12-03 (the owner: "Show the details checkpoint wise as in assessor mobile app"): every viewer gets the checkpoints with
+    /// the desktop and site answers, the ticked action items and remarks; the site assessor's actions stay those of the remote API.
+    /// </summary>
+    [Fact]
+    public async Task Review_page_sends_the_checkpoint_answers_with_their_action_items()
+    {
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 11L, Id = 701L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display the policy\nTrain the staff",
+                DaAnswer = "Yes", SaAnswer = "Partial", SaActions = "Display the policy", SaRemarks = "Not on the gate" }]
+            : [];
+        foreach (var user in new[] { "AGENCYSV", "ASSESSORSV" })
+        {
+            if (user == "ASSESSORSV") _record = Record(13, 0);
+            var json = await (await As(user)).GetFromJsonAsync<JsonElement>(Base);
+            var cp = Assert.Single(json.GetProperty("checkpoints").EnumerateArray());
+            Assert.Equal(11, cp.GetProperty("requirementId").GetInt64());
+            Assert.Equal("Yes", cp.GetProperty("desktop").GetProperty("value").GetString());
+            Assert.Equal("Partial", cp.GetProperty("site").GetProperty("value").GetString());
+            Assert.Equal(["Display the policy"], cp.GetProperty("site").GetProperty("actions").EnumerateArray().Select(a => a.GetString()));
+            Assert.Equal("Not on the gate", cp.GetProperty("site").GetProperty("remarks").GetString());
+            Assert.Equal(2, cp.GetProperty("actions").GetArrayLength());
+        }
+        // The assessor of the open onsite case is told so (the page then loads its actions from api/staff/remote).
+        Assert.True((await (await As("ASSESSORSV")).GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("assessorOnCurrentPortal").GetBoolean());
+    }
+
+    /// <summary>Before migration 0039 (or when the answers cannot be read) the page still opens, without checkpoints.</summary>
+    [Fact]
+    public async Task Review_page_opens_without_checkpoints_when_they_cannot_be_read()
+    {
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.Empty(json.GetProperty("checkpoints").EnumerateArray());
+    }
+
     [Fact]
     public async Task Master_admin_may_withdraw_exemptions_while_the_site_assessment_is_scheduled()
     {

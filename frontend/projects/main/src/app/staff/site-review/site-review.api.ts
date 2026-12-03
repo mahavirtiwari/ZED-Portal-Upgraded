@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { Row } from '../assessment/assessment.api';
 import { ReviewActions } from '../monitoring/review.api';
 import { canonicalLevelCode } from '../../msme/shared/levels';
+import type { Checkpoint } from '../assessment/checkpoint-dialog';
 
 export type { Row };
 
@@ -89,7 +90,10 @@ export interface SaPermissions {
   review: ReviewActions;
   /** Master admin: exemption Yes → No while the site assessment is scheduled. */
   canWithdrawExemption: boolean;
-  /** The user is this unit's site/co-assessor and the site assessment is open: its actions are on the site assessment page (staff/remote). */
+  /**
+   * The user is this unit's site/co-assessor and the site assessment is open (13, or an NC round). 2026-12-03 ("One page"): on an
+   * onsite case the page then loads the assessor's actions (RemoteApi) and makes them in its own tabs.
+   */
   assessorOnCurrentPortal: boolean;
 }
 
@@ -123,6 +127,8 @@ export interface SaDetails {
   consultants: Row[];
   ncRounds: SaNcRound[];
   permissions: SaPermissions;
+  /** 2026-12-03: the checkpoints of the unit's requirement rows (first assessment and NC rounds) with the desktop and site answers. */
+  checkpoints?: Checkpoint[];
   /** Surveillance portal only: meeting link and recording links of the surveillance; the original certification is at original(). */
   surveillance?: SaSurveillance | null;
 }
