@@ -7,6 +7,7 @@ using Zed.Core.Security;
 using Zed.Portal.Features.Staff.Dashboard;
 using Zed.Portal.Features.Staff.SubUsers;
 using Zed.Portal.Templates;
+using TatAccess = Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess;
 
 namespace Zed.Portal.Features.Staff.Users;
 
@@ -39,8 +40,12 @@ public sealed class StaffAccountsController(
     /// <param name="HasNeftLists">MSME DFO: Financial Assistance (main) and / or Handholding (Technology Upgradation).</param>
     /// <param name="IncentivesOnly">2026-11-24: the Incentives Master Admin, a Master Admin with only the incentive screens
     /// (<see cref="IncentivesAdmins"/>; dbo.Users.ScreenAccess 'incentives').</param>
+    /// <param name="HasTatDashboard">2026-12-03 (approved TAT dashboard): the Master Admin types on main: the "TAT dashboard" tick
+    /// (dbo.Users.DashboardAccess, migration 0127). A Dashboard Admin has it among its screens.</param>
+    /// <param name="HasDashboardStates">2026-12-03: the dashboards' states (dbo.Users.DashboardStates; none ticked = all India), on main.</param>
     public sealed record AccountType(int RoleId, string Label, bool NeedsState, PortalSystem[] Systems, bool HasScope = false, bool HasStateScope = false,
-        bool HasScreens = false, bool CanAdd = true, bool HasLevels = true, bool HasDistricts = false, bool HasNeftLists = false, bool IncentivesOnly = false)
+        bool HasScreens = false, bool CanAdd = true, bool HasLevels = true, bool HasDistricts = false, bool HasNeftLists = false, bool IncentivesOnly = false,
+        bool HasTatDashboard = false, bool HasDashboardStates = false)
     {
         /// <summary>The type's id in the page (the role, but <see cref="IncentivesAdmins.TypeId"/> for the Incentives Master Admin).</summary>
         public int TypeId => IncentivesOnly ? IncentivesAdmins.TypeId : RoleId;
@@ -51,15 +56,16 @@ public sealed class StaffAccountsController(
     /// <summary>The logins the Admin creates; MSME DFOs only where the NEFT screens are (main and consultancy).</summary>
     public static readonly IReadOnlyList<AccountType> Types =
     [
-        new((int)UserRole.MasterAdmin, "Master Admin", false, All, HasScope: true, HasStateScope: true),
+        new((int)UserRole.MasterAdmin, "Master Admin", false, All, HasScope: true, HasStateScope: true, HasTatDashboard: true, HasDashboardStates: true),
         // 2026-11-24 (approved design): a Master Admin of the incentive screens only; the incentives are on the main portal only.
-        new((int)UserRole.MasterAdmin, IncentivesAdmins.Label, false, [PortalSystem.Main], HasScope: true, HasStateScope: true, IncentivesOnly: true),
+        new((int)UserRole.MasterAdmin, IncentivesAdmins.Label, false, [PortalSystem.Main], HasScope: true, HasStateScope: true, IncentivesOnly: true,
+            HasTatDashboard: true, HasDashboardStates: true),
         new((int)UserRole.Ministry, "Ministry", false, All, HasScope: true),
         // One MSME DFO for Financial Assistance and Handholding (2026-11-07): category, states and districts; added on main.
         new((int)UserRole.StateCoordinator, "MSME DFO", false, [PortalSystem.Main, PortalSystem.Consultancy],
             HasScope: true, HasStateScope: true, HasLevels: false, HasDistricts: true, HasNeftLists: true),
         // One Dashboard Admin (2026-11-07) instead of Super Admin, Citizen Feedback and QC (migration 0058 turned those into it).
-        new((int)UserRole.SuperAdmin, "Dashboard Admin", false, All, HasScope: true, HasStateScope: true, HasScreens: true),
+        new((int)UserRole.SuperAdmin, "Dashboard Admin", false, All, HasScope: true, HasStateScope: true, HasScreens: true, HasDashboardStates: true),
     ];
 
     public sealed record StateOption(string Code, string Name);
@@ -78,6 +84,12 @@ public sealed class StaffAccountsController(
 
         /// <summary>2026-11-24: the login type (<see cref="AccountType.TypeId"/>): the role, or the Incentives Master Admin's.</summary>
         public int TypeId { get; init; } = RoleId;
+
+        /// <summary>2026-12-03: a Master Admin / Incentives Master Admin given the TAT dashboard (dbo.Users.DashboardAccess).</summary>
+        public bool TatDashboard { get; init; }
+
+        /// <summary>2026-12-03: the dashboards' state codes (dbo.Users.DashboardStates); empty = all India.</summary>
+        public IReadOnlyList<string> DashboardStates { get; init; } = [];
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -98,16 +110,20 @@ public sealed class StaffAccountsController(
     /// <param name="Districts">MSME DFO: district codes among its states.</param>
     /// <param name="NeftLists">MSME DFO: "main" (Financial Assistance) and / or "consultancy" (Handholding).</param>
     /// <param name="TypeId">2026-11-24: the login type when it is not the role (<see cref="IncentivesAdmins.TypeId"/>).</param>
+    /// <param name="TatDashboard">2026-12-03: a Master Admin type: the "TAT dashboard" tick (null = unchanged).</param>
+    /// <param name="DashboardStates">2026-12-03: the dashboards' state codes; empty = all India (null with TatDashboard null = unchanged).</param>
     public sealed record AccountRequest(string? UserId, int RoleId, string? UserName, string? Email, string? MobileNo, string? StateCode,
         string? SectorActivity = null, List<string>? Levels = null, List<string>? States = null, List<string>? Screens = null,
-        List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null);
+        List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null);
 
     public sealed record CreatedAccountResponse(string Message, string UserId);
 
     /// <summary>This portal's login types; a Dashboard Admin is added only on main (it opens the other portals from there).</summary>
     private IReadOnlyList<AccountType> Mine =>
         Types.Where(t => t.Systems.Contains(host.System))
-            .Select(t => (t.HasScreens || t.HasNeftLists) && host.System != PortalSystem.Main ? t with { CanAdd = false } : t).ToList();
+            .Select(t => (t.HasScreens || t.HasNeftLists) && host.System != PortalSystem.Main ? t with { CanAdd = false } : t)
+            // 2026-12-03: the TAT dashboard is the main portal's (it reads the other portals from there).
+            .Select(t => host.System != PortalSystem.Main ? t with { HasTatDashboard = false, HasDashboardStates = false } : t).ToList();
 
     private int[] MyRoles => Mine.Select(t => t.RoleId).Distinct().ToArray();
 
@@ -120,9 +136,12 @@ public sealed class StaffAccountsController(
             "WHERE RoleId IN @Roles AND NOT (RoleId = 6 AND ISNULL(StateCode, '') = 'ALL') ORDER BY RoleId, UserId;", new { Roles = MyRoles }, ct);
         var scopes = await ScopesAsync(ct);
         var screens = await ScreensAsync(ct);
+        var dashboards = host.System == PortalSystem.Main ? await DashboardsAsync(ct) : [];
         return new AccountsResponse(Mine, States, rows.Select(r => WithScope(r, scopes) with
         {
             TypeId = TypeIdOf(r.RoleId, screens.GetValueOrDefault(r.UserId)),
+            TatDashboard = r.RoleId == (int)UserRole.MasterAdmin && TatAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess),
+            DashboardStates = LoginScope.Split(dashboards.GetValueOrDefault(r.UserId)?.DashboardStates),
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions };
@@ -205,6 +224,65 @@ public sealed class StaffAccountsController(
     private async Task SaveScreensAsync(string userId, string? screens, CancellationToken ct)
     {
         await db.ExecuteSqlAsync(SaveScreensSql, new { UserId = userId, ScreenAccess = screens }, ct);
+    }
+
+    // ---- the TAT dashboard and the dashboards' states (migration 0127, main portal) ---------------------------------
+
+    internal const string DashboardsSql =
+        "SELECT UserId, DashboardAccess, DashboardStates FROM Users WHERE RoleId IN (7, 10) AND (DashboardAccess IS NOT NULL OR DashboardStates IS NOT NULL);";
+    internal const string SaveDashboardsSql =
+        "UPDATE Users SET DashboardAccess = @DashboardAccess, DashboardStates = @DashboardStates WHERE UserId = @UserId AND RoleId = @RoleId;";
+
+    public sealed record DashboardRow(string UserId, string? DashboardAccess, string? DashboardStates);
+
+    private async Task<Dictionary<string, DashboardRow>> DashboardsAsync(CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<DashboardRow>(DashboardsSql, null, ct))
+                .GroupBy(r => r.UserId, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Dashboard access not read (is migration 0127 applied?)");
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// The stored DashboardAccess and DashboardStates of a request; Skip when the type has neither or the request sends neither (an
+    /// older page: unchanged). Every state ticked = all India (NULL), so a state added later is included.
+    /// </summary>
+    internal static (bool Skip, string? Access, string? States, string? Error) ValidateDashboards(AccountType type, AccountRequest req)
+    {
+        if (!(type.HasTatDashboard || type.HasDashboardStates) || (req.TatDashboard is null && req.DashboardStates is null)) return (true, null, null, null);
+        var states = new List<string>();
+        foreach (var st in type.HasDashboardStates ? req.DashboardStates ?? [] : [])
+        {
+            var code = st?.Trim() ?? "";
+            if (!DashboardFilters.States.ContainsKey(code)) return (false, null, null, "Please choose the dashboard states from the list.");
+            if (!states.Contains(code, StringComparer.OrdinalIgnoreCase)) states.Add(code);
+        }
+        if (states.Count == DashboardFilters.States.Count) states.Clear();
+        var access = type.HasTatDashboard && req.TatDashboard == true ? TatAccess.Stored : null;
+        return (false, access, LoginScope.Join(states), null);
+    }
+
+    public const string DashboardsNotSaved = " The TAT dashboard settings could not be saved: please ask the administrator to apply database migration 0127.";
+
+    /// <summary>False when the columns are not there (before migration 0127) and something was to be stored.</summary>
+    private async Task<bool> SaveDashboardsAsync(string userId, int roleId, string? access, string? states, CancellationToken ct)
+    {
+        try
+        {
+            await db.ExecuteSqlAsync(SaveDashboardsSql, new { UserId = userId, RoleId = roleId, DashboardAccess = access, DashboardStates = states }, ct);
+            return true;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Dashboard access of {UserId} not saved (is migration 0127 applied?)", userId);
+            return access is null && states is null;
+        }
     }
 
     // ---- scope (migration 0057) ------------------------------------------------------------------
@@ -361,6 +439,8 @@ public sealed class StaffAccountsController(
         var (districts, lists, dfoError) = await ValidateDfoAsync(type!, req, LoginScope.Split(scope!.States), ct);
         if (dfoError is not null) return this.Problem400(dfoError);
         if (type!.HasNeftLists) { scope = scope! with { Districts = districts }; screens = lists; values = values! with { StateCode = LoginScope.Split(scope.States)[0] }; }
+        var dashboards = ValidateDashboards(type!, req);
+        if (dashboards.Error is not null) return this.Problem400(dashboards.Error);
         var store = HttpContext.RequestServices.GetRequiredService<SubUserStore>();
         if (await store.IdTakenAsync(userId, ct)) return this.Problem400("This User ID is already in use. Please choose another.");
 
@@ -374,6 +454,7 @@ public sealed class StaffAccountsController(
         await SaveScopeAsync(userId, type, scope!, ct);
         if (type.HasScreens || type.HasNeftLists) await SaveScreensAsync(userId, screens, ct);
         if (type.IncentivesOnly) await SaveScreensAsync(userId, IncentivesAdmins.ScreenAccess, ct);
+        var dashboardsSaved = dashboards.Skip || await SaveDashboardsAsync(userId, type.RoleId, dashboards.Access, dashboards.States, ct);
         log.LogInformation("{Type} login {NewUserId} created by {Actor}", type.Label, userId, UserId);
         // 2026-11-21: the account's history starts with its creation and what it was created with.
         if (await StaffUserActions.HistoryProfileAsync(() => ProfileAsync(values.UserName, values.Email, values.MobileNo, values.StateCode, type,
@@ -383,9 +464,10 @@ public sealed class StaffAccountsController(
         // A one-time link to set the password; Master Admin and Super Admin logins still get the password (StaffWelcomeLogin).
         var login = await StaffWelcomeLogin.ForAsync(HttpContext, userId, type.RoleId, password, UserId, ct);
         var sent = await SendLoginAsync(userId, values.UserName, values.Email, type.Label, login, reset: false, ct);
-        return new CreatedAccountResponse(sent
+        return new CreatedAccountResponse((sent
             ? $"{type.Label} login {userId} created. The login details have been sent to {values.Email}."
-            : $"{type.Label} login {userId} created, but the e-mail with the login details could not be sent. Please use Reset Password to send them again.", userId);
+            : $"{type.Label} login {userId} created, but the e-mail with the login details could not be sent. Please use Reset Password to send them again.")
+            + (dashboardsSaved ? "" : DashboardsNotSaved), userId);
     }
 
     [HttpPut("{userId}")]
@@ -402,6 +484,8 @@ public sealed class StaffAccountsController(
         var (districts, lists, dfoError) = await ValidateDfoAsync(type!, req, LoginScope.Split(scope!.States), ct);
         if (dfoError is not null) return this.Problem400(dfoError);
         if (type!.HasNeftLists) { scope = scope! with { Districts = districts }; screens = lists; values = values! with { StateCode = LoginScope.Split(scope.States)[0] }; }
+        var dashboards = ValidateDashboards(type!, req);
+        if (dashboards.Error is not null) return this.Problem400(dashboards.Error);
         // 2026-11-21 (the product owner: profile edits in the History): the profile before the save, for the change list.
         var before = await StaffUserActions.HistoryProfileAsync(async () => await ProfileAsync(row.UserName, row.Email, row.MobileNo, row.StateCode, type!,
             type!.HasScope ? (await ScopesAsync(ct)).GetValueOrDefault(row.UserId) : null, ct), row.UserId, log);
@@ -410,13 +494,14 @@ public sealed class StaffAccountsController(
             new { row.UserId, values!.UserName, values.Email, values.MobileNo, values.StateCode, row.RoleId }, ct);
         await SaveScopeAsync(row.UserId, type!, scope!, ct);
         if (type!.HasScreens || type.HasNeftLists) await SaveScreensAsync(row.UserId, screens, ct);
+        var dashboardsSaved = dashboards.Skip || await SaveDashboardsAsync(row.UserId, row.RoleId, dashboards.Access, dashboards.States, ct);
         log.LogInformation("{Type} login {UserId} updated by {Actor}", type!.Label, row.UserId, UserId);
         if (before is not null && await StaffUserActions.HistoryProfileAsync(() => ProfileAsync(values.UserName, values.Email, values.MobileNo, values.StateCode,
                 type, new ScopeRow(row.UserId, scope!.SectorActivity, scope.Levels, scope.States, scope.Districts), ct), row.UserId, log) is { } after)
             await StaffUserActions.RecordChangesAsync(this, db, row.UserId, row.RoleId, UserBlockHistory.Edited, before, after, log, ct);
         // M12: the state (an MSME DFO's lists) is in the sign-in cookie: the user's sessions end and the next sign-in has the new one.
         await SessionStamps.EndSessionsAsync(db, host.System, row.UserId, log, ct);
-        return new MessageResponse("Login updated. The user is signed out and the change applies at the next sign-in.");
+        return new MessageResponse("Login updated. The user is signed out and the change applies at the next sign-in." + (dashboardsSaved ? "" : DashboardsNotSaved));
     }
 
     public sealed record ReasonRequest(string? Reason);

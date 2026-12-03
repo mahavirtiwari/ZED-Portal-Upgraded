@@ -123,6 +123,56 @@ public static class TatCatalog
         F(99, "Milestone rejected", 180, null),
     ];
 
+    /// <summary>The module of the incentive TAT (dbo.TatStatusDays.Module / dbo.TatRelations.Module, migration 0127).</summary>
+    public const string IncentivesModule = "Incentives";
+
+    /// <summary>A relation the Admin can add with one click ("Add suggested relations"); never added on its own.</summary>
+    public sealed record Suggestion(string Name, string From, string To, int Days);
+
+    private static Point W(string code, string name, int order, string? track, params string[] sources) => new(code, name, StatusKind, order, track, sources);
+
+    /// <summary>
+    /// 2026-12-03 (approved TAT dashboard): the incentive applications' statuses (FinancialAssistance.SchemeStatus, the codes of
+    /// Incentives/SchemeApplications), kept per scheme (the scheme code stands where a level stands). The sources are the
+    /// application's own date columns: when it was submitted, allotted, accepted, allotted onsite, visited, decided and paid.
+    /// Draft is not timed (the unit has not applied yet). Track: desktop / site as the assessment's (onsite = site).
+    /// </summary>
+    public static readonly IReadOnlyList<Point> Incentives =
+    [
+        W("Submitted", "Submitted, waiting for a verification agency", 10, Desktop, "SubmittedOn"),
+        W("WithAgency", "With the verification agency", 20, Desktop, "AllotmentDate"),
+        W("WithAssessor", "With the verification officer (not accepted yet)", 30, Desktop),
+        W("Verifying", "Desktop verification in progress", 40, Desktop, "AssessorAcceptedOn"),
+        W("Correction", "Sent back to the unit for correction", 50, Desktop),
+        W("OnsiteAllot", "Waiting for an onsite agency", 60, Site),
+        W("OnsiteWithAgency", "With the onsite agency", 70, Site, "OnsiteAllotmentDate"),
+        W("OnsiteWithAssessor", "With the onsite verification officer", 80, Site),
+        W("OnsiteVisit", "Onsite visit in progress", 90, Site, "VisitStartedOn"),
+        W("Qc", "Quality check by the agency", 100, null, "VisitSubmittedOn"),
+        W("Approved", "Approved, payment pending", 110, null, "ApprovedOn"),
+        W("OnHold", "On hold (certificate suspended or withdrawn)", 120, null),
+        W("Paid", "Paid", 130, null, "ApproverDateOfReceiptOfPayment") with { Final = true },
+        W("Rejected", "Rejected", 140, null, "RejectedOn") with { Final = true },
+    ];
+
+    private static readonly HashSet<string> IncentiveCodeSet = new(Incentives.Select(p => p.Code), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A code of the incentive TAT (the assessment's readers of the shared main tables skip those rows).</summary>
+    public static bool IsIncentiveCode(string? code) => code is not null && IncentiveCodeSet.Contains(code.Trim());
+
+    public static Point? FindIncentive(string? code) =>
+        string.IsNullOrWhiteSpace(code) ? null : Incentives.FirstOrDefault(p => string.Equals(p.Code, code.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The incentive relations the Incentives Master Admin can add with one click.</summary>
+    public static readonly IReadOnlyList<Suggestion> IncentiveSuggestions =
+    [
+        new("Submission to agency allotment", "Submitted", "WithAgency", 3),
+        new("Agency allotment to desktop recommendation", "WithAgency", "Qc", 30),
+        new("Onsite allotment to visit", "OnsiteWithAgency", "OnsiteVisit", 15),
+        new("Approval to payment", "Approved", "Paid", 30),
+        new("Submission to payment", "Submitted", "Paid", 90),
+    ];
+
     public static IReadOnlyList<Point> For(PortalSystem system) => system switch
     {
         PortalSystem.Consultancy => Handholding,
@@ -148,9 +198,7 @@ public static class TatCatalog
     public static IReadOnlyList<string> HistoryTypes(PortalSystem system) =>
         For(system).SelectMany(p => p.Sources).Where(s => !s.StartsWith('@')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// <summary>A relation the Admin can add with one click ("Add suggested relations"); never added on its own.</summary>
-    public sealed record Suggestion(string Name, string From, string To, int Days);
-
+    /// <summary>The portal's suggested relations ("Add suggested relations").</summary>
     public static IReadOnlyList<Suggestion> Suggestions(PortalSystem system) => system switch
     {
         PortalSystem.Consultancy =>
