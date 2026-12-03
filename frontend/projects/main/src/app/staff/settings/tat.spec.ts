@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { TAT_API, TatPage, TatResponse } from './tat';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { INCENTIVE_TAT_API, TAT_API, TatPage, TatResponse } from './tat';
 import { ToastService } from '../toast';
 import { SWITCHED_APIS } from '../admin-portal';
 
@@ -171,5 +171,68 @@ describe('TatPage', () => {
     expect(TatPage.problem(e)).toBe('The relation must end at another status.');
     expect(TatPage.problem({ ...e, toStatus: '15', days: 0 })).toBe('Days must be 1 to 999.');
     expect(TatPage.problem({ ...e, toStatus: '15' })).toBeNull();
+  });
+});
+
+/** 2026-12-03 (approved TAT dashboard): the Incentives Master Admin's Incentive TAT, the same page per scheme. */
+describe('TatPage (incentives)', () => {
+  let fixture: ComponentFixture<TatPage>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  async function settle() {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const data = (): TatResponse => ({
+    module: 'Incentives',
+    levels: [{ code: 'SCH1', name: 'Solar Scheme' }],
+    statuses: [
+      { code: 'WithAgency', name: 'With the verification agency', track: 'desktop', final: false, systemText: null },
+      { code: 'Paid', name: 'Paid', track: null, final: true, systemText: null },
+    ],
+    points: [
+      { code: 'WithAgency', name: 'With the verification agency', kind: 'status', track: 'desktop' },
+      { code: 'Paid', name: 'Paid', kind: 'status', track: null },
+    ],
+    days: {},
+    relations: [{ id: 9, name: 'Agency to payment', certification: null, fromStatus: 'WithAgency', toStatus: 'Paid', days: 45, isActive: true, sortOrder: 1 }],
+    suggestions: [],
+  });
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [TatPage], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    Object.assign(TestBed.inject(ActivatedRoute).snapshot.data, { tat: 'incentives' });
+    fixture = TestBed.createComponent(TatPage);
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    await settle();
+    http.expectOne(INCENTIVE_TAT_API).flush(data());
+    await settle();
+  });
+
+  afterEach(() => http.verify());
+
+  it('reads and saves the schemes\' days on its own API, without the portal switch', async () => {
+    expect(el.querySelector('zed-portal-switch')).toBeNull();
+    expect(el.textContent).toContain('Incentive TAT (Turnaround Time)');
+    expect(el.textContent).toContain('Days allowed per status · Incentives');
+    expect(el.querySelector('tr[data-id="9"]')!.textContent).toContain('All schemes');
+    expect([...el.querySelectorAll('th')].map((h) => h.textContent!.trim())).toContain('Scheme');
+    const input = el.querySelector('tr[data-status="WithAgency"] input') as HTMLInputElement;
+    input.value = '7';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Save days')!.click();
+    await settle();
+    const put = http.expectOne(`${INCENTIVE_TAT_API}/days/SCH1`);
+    expect(put.request.body).toEqual({ days: [{ status: 'WithAgency', days: 7 }] });
+    put.flush({ message: 'Days allowed for Solar Scheme saved.' });
+    await settle();
+    http.expectOne(INCENTIVE_TAT_API).flush(data());
+    await settle();
   });
 });

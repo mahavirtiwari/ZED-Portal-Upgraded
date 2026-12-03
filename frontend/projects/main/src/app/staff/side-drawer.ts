@@ -14,7 +14,7 @@ import { TextPipe } from '../content/page-text';
   imports: [TextPipe],
   template: `
     <div class="sd-back" (click)="closed.emit()"></div>
-    <aside class="sd" role="dialog" aria-modal="true" [attr.aria-labelledby]="id() + '-title'" [attr.data-drawer]="id()">
+    <aside class="sd" [class.wide]="wide()" role="dialog" aria-modal="true" [attr.aria-labelledby]="id() + '-title'" [attr.data-drawer]="id()">
       <header class="sd-head" [class.teal]="tone() === 'teal'">
         @if (badge()) { <span class="sd-badge">{{ badge() }}</span> }
         <div class="sd-titles">
@@ -31,6 +31,7 @@ import { TextPipe } from '../content/page-text';
     .sd-back { position: fixed; inset: 0; z-index: 1065; background: rgba(15, 35, 38, 0.56); }
     .sd { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1066; width: min(520px, 100vw); display: flex; flex-direction: column; background: #fff;
       box-shadow: -12px 0 32px rgba(16, 61, 64, 0.2); }
+    .sd.wide { width: min(1000px, 100vw); }
     .sd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 24px 28px 20px; border-bottom: 1px solid #dde7e8; }
     .sd-head h3 { margin: 0; font-size: 19px; font-weight: 700; color: #17373b; }
     .sd-head small { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #6f8487; overflow-wrap: anywhere; }
@@ -62,5 +63,7 @@ export class SideDrawer {
   readonly tone = input<'plain' | 'teal'>('plain');
   /** 2026-12-01: a short badge before the title (a section's number). */
   readonly badge = input('');
+  /** 2026-12-03: 1000px wide for a table of many columns (the TAT dashboard's cases). */
+  readonly wide = input(false);
   readonly closed = output<void>();
 }

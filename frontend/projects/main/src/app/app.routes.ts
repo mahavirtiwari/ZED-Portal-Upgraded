@@ -101,6 +101,13 @@ const MAIN_STAFF_CHILDREN: Routes = [
   },
   { path: 'reports', title: 'ZED | Reports', canActivate: [REPORTS], loadComponent: () => import('./staff/reports/reports').then((m) => m.ReportsPage) },
   { path: 'history', title: 'ZED | ZED ID History', canActivate: [HISTORY], loadComponent: () => import('./staff/history/zed-history').then((m) => m.ZedHistoryPage) },
+  // 2026-12-03 (approved TAT dashboard): the turnaround times of every module (the logins its menu entries are for; the API checks again).
+  {
+    path: 'tat-dashboard',
+    title: 'ZED | TAT Dashboard',
+    canActivate: [staffMenuGuard('/staff/tat-dashboard')],
+    loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
+  },
   { path: 'users', loadChildren: () => import('./staff/users/users.routes').then((m) => m.USERS_ROUTES) },
   { path: 'masters', loadChildren: () => import('./staff/masters/masters.routes').then((m) => m.MASTERS_ROUTES) },
   ...ASSESSMENT_ROUTES,
@@ -174,6 +181,14 @@ const MAIN_STAFF_CHILDREN: Routes = [
     // 2026-11-27 (UI review): the logins its menu entry is for (the Incentives Master Admin and the incentive verification agencies).
     canActivate: [staffMenuGuard('/staff/incentives/dashboard')],
     loadComponent: () => import('./staff/incentives-dashboard/incentives-dashboard').then((m) => m.IncentivesDashboardPage),
+  },
+  // 2026-12-03 (approved TAT dashboard): the Incentives Master Admin's TAT per scheme (before :group, which would take the name).
+  {
+    path: 'incentives/tat',
+    title: 'ZED | Incentive TAT',
+    canActivate: [staffMenuGuard('/staff/incentives/tat')],
+    data: { tat: 'incentives' },
+    loadComponent: () => import('./staff/settings/tat').then((m) => m.TatPage),
   },
   // New in V4: the cards of "My Incentives" on the MSME dashboard (before :group, which would take the name).
   { path: 'incentives/dashboard-cards', title: 'ZED | Main Dashboard Cards', loadComponent: () => import('./staff/schemes/dashboard-cards').then((m) => m.DashboardCardsPage) },
