@@ -39,7 +39,7 @@ export class RegisterPage {
   protected readonly stepNumber = computed(() => STEP_NUMBER[this.step()]);
   /**
    * The stepper's labels (V4 2026-11-08). 2026-11-18 (the user approved the registration design): each step also has a
-   * small note under its label: what it asks for while still ahead, what was done once passed ("You are here" when current).
+   * small note under its label: what it asks for while still ahead, what was done once passed. 2026-12-03: the current step shows its own note too (one shared "You are here" text read wrong under the other steps once edited).
    */
   protected readonly steps = computed(() => [
     { n: 1, label: t('public.register.step1.label', 'Udyam check'), todo: t('public.register.step1.note', 'Udyam number, mobile'),

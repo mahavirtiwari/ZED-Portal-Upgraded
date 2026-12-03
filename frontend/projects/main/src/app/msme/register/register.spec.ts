@@ -63,7 +63,7 @@ describe('RegisterPage', () => {
     await goToUdyamStep();
     const current = el.querySelector('.reg-track li.cur')!;
     expect(current.textContent).toContain('Udyam check');
-    expect(current.textContent).toContain('You are here');
+    expect(current.textContent).toContain('Udyam number, mobile');
     expect(current.textContent).toContain('(current)');
   });
 
