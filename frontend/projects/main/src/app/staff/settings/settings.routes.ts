@@ -97,6 +97,8 @@ export const SETTINGS_ROUTES: Routes = [
   },
   // 2026-11-18: turnaround times per status and between statuses (per portal, through the portal switch).
   { path: 'tat', title: 'ZED | TAT', canActivate: [admin], loadComponent: () => import('./tat').then((m) => m.TatPage) },
+  // 2026-12-03 (the product owner: "keep in admin"): the incentive statuses' TAT per scheme, set by the Admin.
+  { path: 'tat/incentives', title: 'ZED | Incentive TAT', canActivate: [admin], data: { tat: 'incentives' }, loadComponent: () => import('./tat').then((m) => m.TatPage) },
   // New in V4: the site tour sections of the site assessor app and the photos each needs.
   {
     path: 'site-tour-sections',

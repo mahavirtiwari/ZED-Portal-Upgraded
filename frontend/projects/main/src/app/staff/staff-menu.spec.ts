@@ -125,9 +125,9 @@ describe('staff menu', () => {
     it('groups the long menus into a few drop-downs (V4)', () => {
       // 2026-11-25: no Schemes drop-down: the incentive screens are the Incentives Master Admin's.
       expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Agencies (5)', 'Assessment (6)', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
-      expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (5)');
+      expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (4)');
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'TAT Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (18)', 'Expenditure',
+        'TAT Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (19)', 'Expenditure',
       ]);
       expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (4)', 'User Management', 'Administration (7)']);
       expect(bar(StaffRole.Admin, 'surveillance')).toEqual(['All settings', 'Master (2)', 'Questionnaire (5)', 'User Management', 'Administration (10)']);
@@ -316,7 +316,7 @@ describe('staff menu', () => {
     it('has its dashboard, the Schemes screens, Documents, Quality Observations and its Operation Admins only', () => {
       expect(routes(menuFor(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE], 'main'))).toEqual([
         '/staff/incentives/dashboard', '/staff/financial-assistance', '/staff/incentives/upload', '/staff/schemes-verify/applications',
-        '/staff/scheme-agencies', '/staff/incentives/tat', '/staff/documents', '/staff/quality-observations', '/staff/sub-users',
+        '/staff/scheme-agencies', '/staff/documents', '/staff/quality-observations', '/staff/sub-users',
       ]);
     });
 
@@ -363,11 +363,9 @@ describe('staff menu', () => {
       expect(menuFor(StaffRole.Admin, [], 'consultancy').some((i) => i.route === '/staff/tat-dashboard')).toBe(false);
     });
 
-    it('gives the Incentives Master Admin its Incentive TAT under Schemes, and no one else', () => {
-      const schemes = menuFor(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE]).filter((i) => i.group === 'Schemes');
-      expect(schemes.map((i) => `${i.label} ${i.route}`)).toContain('Incentive TAT /staff/incentives/tat');
-      expect(menuScreenAllows('/staff/incentives/tat', StaffRole.MasterAdmin, [], 'main')).toBe(false);
-      expect(menuScreenAllows('/staff/incentives/tat', StaffRole.Admin, [], 'main')).toBe(false);
+    it('gives the Admin the Incentive TAT under Administration ("keep in admin"), not the Incentives Master Admin', () => {
+      expect(menuFor(StaffRole.Admin, [], 'main').some((i) => i.route === '/staff/settings/tat/incentives' && i.menu === 'Administration')).toBe(true);
+      expect(menuFor(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE]).some((i) => i.route === '/staff/settings/tat/incentives')).toBe(false);
     });
   });
 });

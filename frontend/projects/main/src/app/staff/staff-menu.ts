@@ -225,7 +225,6 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Scheme Applications', route: '/staff/schemes-verify/applications', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   { label: 'Incentive Verification Agencies', route: '/staff/scheme-agencies', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   // 2026-12-03 (approved TAT dashboard): the days per incentive status and the relations, per scheme (the Incentives Master Admin's own).
-  { label: 'Incentive TAT', route: '/staff/incentives/tat', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   { label: 'Scheme Allotment', route: '/staff/schemes-verify/allotment', roles: [R.Agency], group: 'Schemes', agencyKinds: ['desktop'] },
   { label: 'Scheme QC', route: '/staff/schemes-verify/qc', roles: [R.Agency], group: 'Schemes', agencyKinds: ['desktop'] },
   { label: 'Scheme Verification', route: '/staff/schemes-verify/verification', roles: [R.DesktopAssessor], agencyKinds: ['desktop'] },
@@ -287,6 +286,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-18: turnaround times per status and between statuses, per module (portal switch); the monitoring pages' delays.
   { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
+  { label: 'Incentive TAT', route: '/staff/settings/tat/incentives', roles: [R.Admin], menu: 'Administration' },
   // New in V4: the partners calling ZED's APIs, with a switch per partner and per API.
   { label: 'API Integrations', route: '/staff/settings/api-integrations', roles: [R.Admin], menu: 'Administration' },
   // New in V4: where "Contact ZED" goes (the ZED website's contact page).

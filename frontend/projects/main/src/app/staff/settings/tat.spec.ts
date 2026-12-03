@@ -174,7 +174,7 @@ describe('TatPage', () => {
   });
 });
 
-/** 2026-12-03 (approved TAT dashboard): the Incentives Master Admin's Incentive TAT, the same page per scheme. */
+/** 2026-12-03 (approved TAT dashboard; "keep in admin"): the Admin's Incentive TAT, the same page per scheme. */
 describe('TatPage (incentives)', () => {
   let fixture: ComponentFixture<TatPage>;
   let http: HttpTestingController;

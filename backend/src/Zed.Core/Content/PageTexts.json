@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10278,
+  "count": 10279,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -105747,6 +105747,19 @@
       ]
     },
     {
+      "key": "staff.saDetails.plan.notAllocated",
+      "standard": "Not allocated yet: the lead assessor allocates the parameters in the ZED SA app",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-surveillance.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.preview.alt",
       "standard": "Preview",
       "kind": "tooltip",
@@ -118341,8 +118354,8 @@
       ]
     },
     {
-      "key": "staff.tat.incentives.crumb.dashboard",
-      "standard": "Incentives Dashboard",
+      "key": "staff.tat.incentives.crumb.tat",
+      "standard": "Incentive TAT",
       "kind": "label",
       "portal": "staff",
       "page": "tat",
@@ -118353,9 +118366,9 @@
       ]
     },
     {
-      "key": "staff.tat.incentives.crumb.tat",
-      "standard": "Incentive TAT",
-      "kind": "label",
+      "key": "staff.tat.incentives.link",
+      "standard": "Incentive TAT (days per scheme) →",
+      "kind": "button",
       "portal": "staff",
       "page": "tat",
       "pageName": "Tat",

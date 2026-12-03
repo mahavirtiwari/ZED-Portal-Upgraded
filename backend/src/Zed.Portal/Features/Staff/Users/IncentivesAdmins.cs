@@ -109,10 +109,10 @@ public static class IncentivesAdmins
     }
 
     /// <summary>The pages of an Incentives Master Admin's sign-in (the menu and the "no access" page use them).</summary>
-    /// <remarks>2026-12-03: with its Incentive TAT page, and the TAT dashboard when the Admin gave it (<paramref name="tatDashboard"/>).</remarks>
+    /// <remarks>2026-12-03: with the TAT dashboard when the Admin gave it (<paramref name="tatDashboard"/>).</remarks>
     public static IReadOnlyList<string> Routes(PortalSystem system, bool tatDashboard = false) =>
         [DashboardRoute, .. SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system).SelectMany(p => p.Routes), DocumentsRoute, SubUsersRoute,
-         Tat.IncentiveTatController.PageRoute, .. tatDashboard ? [TatDashboard.TatDashboardAccess.Route] : Array.Empty<string>()];
+         .. tatDashboard ? [TatDashboard.TatDashboardAccess.Route] : Array.Empty<string>()];
 
     /// <summary>2026-11-26: its Documents page (every Operation Admin of it has it too, as the other owners' sub-users).</summary>
     public const string DocumentsRoute = "/staff/documents";
@@ -124,8 +124,7 @@ public static class IncentivesAdmins
         if (HttpMethods.IsPost(method) && path.Equals("/api/staff/export/xlsx", StringComparison.OrdinalIgnoreCase)) return true;
         if (HttpMethods.IsGet(method) && SubUserPermissions.Under(path, DashboardApi)) return true;
         if (!subUser && SubUserPermissions.Under(path, SubUsersApi)) return true;
-        // 2026-12-03: its Incentive TAT page (itself only) and the TAT dashboard (the controllers check who has them).
-        if (!subUser && SubUserPermissions.Under(path, Tat.IncentiveTatController.Api)) return true;
+        // 2026-12-03: the TAT dashboard (its controller checks who has it).
         if (SubUserPermissions.Under(path, TatDashboard.TatDashboardAccess.Api)) return true;
         if (system == PortalSystem.Main && AgencyTicks.IsMatch(path)) return true;
         return SubUserPermissions.Covers(SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system), path);

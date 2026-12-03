@@ -310,16 +310,17 @@ public sealed class TatDashboardTests : IDisposable
     // ------------------------------------------------------------------ the incentive TAT
 
     [Fact]
-    public async Task The_incentives_master_admin_keeps_the_incentive_tat_per_scheme()
+    public async Task The_admin_keeps_the_incentive_tat_per_scheme()
     {
+        // The product owner (2026-12-03): "keep in admin": the Admin sets it, the Incentives Master Admin does not.
         const string Api = "/api/staff/incentives-tat";
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
         Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(Api)).StatusCode);   // the main Master Admin
-        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.GetAsync(Api)).StatusCode);
-
         _masterScreenAccess = IncentivesAdmins.ScreenAccess;
-        var client = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var incentives = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await incentives.GetAsync(Api)).StatusCode);   // the Incentives Master Admin
+
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var json = JsonDocument.Parse(await client.GetStringAsync(Api)).RootElement;
         Assert.Equal("Incentives", json.GetProperty("module").GetString());
         Assert.Equal(("PLANTUP", "Plant upgrade"), (json.GetProperty("levels")[0].GetProperty("code").GetString(), json.GetProperty("levels")[0].GetProperty("name").GetString()));

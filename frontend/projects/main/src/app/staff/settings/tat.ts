@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ALL_PORTALS, AdminPortal, PortalSwitchComponent } from '../admin-portal';
@@ -12,7 +12,7 @@ import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
 export const TAT_API = '/api/staff/settings/tat';
-/** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, the Incentives Master Admin's (IncentiveTatController). */
+/** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, set by the Admin (IncentiveTatController). */
 export const INCENTIVE_TAT_API = '/api/staff/incentives-tat';
 
 export interface TatStatus { code: string; name: string; track: string | null; final: boolean; systemText: string | null }
@@ -53,17 +53,18 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
  */
 @Component({
   selector: 'zed-staff-tat',
-  imports: [FormsModule, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, TextPipe],
+  imports: [FormsModule, RouterLink, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, TextPipe],
   template: `
     @if (incentives) {
       <zed-page-head [title]="'Incentive TAT (Turnaround Time)' | t: 'staff.tat.incentives.title'"
-        [crumbs]="[{ label: 'Incentives Dashboard' | t: 'staff.tat.incentives.crumb.dashboard', link: '/staff/incentives/dashboard' }, { label: 'Incentive TAT' | t: 'staff.tat.incentives.crumb.tat' }]"
+        [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat', link: '/staff/settings/tat' }, { label: 'Incentive TAT' | t: 'staff.tat.incentives.crumb.tat' }]"
         [subtitle]="'Days allowed per incentive status and between statuses, per scheme; the TAT dashboard shows the delayed applications from these.' | t: 'staff.tat.incentives.sub'" />
     } @else {
       <zed-page-head [title]="'TAT (Turnaround Time)' | t: 'staff.tat.title'"
         [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat' }]"
         [subtitle]="'Days allowed per status and between statuses; the monitoring pages show the delayed cases from these.' | t: 'staff.tat.sub'" />
       <zed-portal-switch [portals]="portals" [title]="'Module' | t: 'staff.tat.switch.label'" [labels]="modules()" />
+      <p class="tat-incentives-link"><a routerLink="/staff/settings/tat/incentives" data-incentive-tat>{{ 'Incentive TAT (days per scheme) →' | t: 'staff.tat.incentives.link' }}</a></p>
     }
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 
@@ -199,7 +200,7 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
 export class TatPage {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
-  /** 2026-12-03: the Incentives Master Admin's Incentive TAT (route data `tat: 'incentives'`): schemes for levels, no portal switch. */
+  /** 2026-12-03: the Admin's Incentive TAT (route data `tat: 'incentives'`): schemes for levels, no portal switch. */
   protected readonly incentives = inject(ActivatedRoute, { optional: true })?.snapshot?.data?.['tat'] === 'incentives';
   private readonly api = this.incentives ? INCENTIVE_TAT_API : TAT_API;
   protected readonly portals = ALL_PORTALS;

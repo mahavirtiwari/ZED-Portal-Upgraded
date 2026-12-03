@@ -182,14 +182,6 @@ const MAIN_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/incentives/dashboard')],
     loadComponent: () => import('./staff/incentives-dashboard/incentives-dashboard').then((m) => m.IncentivesDashboardPage),
   },
-  // 2026-12-03 (approved TAT dashboard): the Incentives Master Admin's TAT per scheme (before :group, which would take the name).
-  {
-    path: 'incentives/tat',
-    title: 'ZED | Incentive TAT',
-    canActivate: [staffMenuGuard('/staff/incentives/tat')],
-    data: { tat: 'incentives' },
-    loadComponent: () => import('./staff/settings/tat').then((m) => m.TatPage),
-  },
   // New in V4: the cards of "My Incentives" on the MSME dashboard (before :group, which would take the name).
   { path: 'incentives/dashboard-cards', title: 'ZED | Main Dashboard Cards', loadComponent: () => import('./staff/schemes/dashboard-cards').then((m) => m.DashboardCardsPage) },
   // 2026-11-20: the incentive schemes' verification (Master Admin, agency, assessor).

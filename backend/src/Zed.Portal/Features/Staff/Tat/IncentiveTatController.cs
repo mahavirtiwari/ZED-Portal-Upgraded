@@ -9,24 +9,20 @@ using static Zed.Portal.Features.Staff.Tat.TatController;
 namespace Zed.Portal.Features.Staff.Tat;
 
 /// <summary>
-/// 2026-12-03 (approved TAT dashboard): the incentive TAT, the Incentives Master Admin's page "Incentive TAT" (Schemes menu). The
+/// 2026-12-03 (approved TAT dashboard): the incentive TAT, the Admin's page "Incentive TAT" (Administration, next to TAT). The
 /// same screen as Administration → TAT, with the schemes where the levels stand: the days an application may stay in each status
 /// per scheme (blank = no TAT) and the relations "from → to in N days" (per scheme or for every scheme). Kept in the main
-/// database's TAT tables with Module 'Incentives' (<see cref="IncentiveTatStore"/>, migration 0127). Only the Incentives Master
-/// Admin itself (not its Operation Admins, not the main Master Admin): since 2026-11-25 it owns every incentive screen.
+/// database's TAT tables with Module 'Incentives' (<see cref="IncentiveTatStore"/>, migration 0127). The product owner (2026-12-03,
+/// "keep in admin"): the Admin sets it, like the other modules' TAT; not the Incentives Master Admin.
 /// </summary>
 [Route(Api)]
-[StaffRoles(UserRole.MasterAdmin)]
+[StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main)]
 public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes, ILogger<IncentiveTatController> log) : StaffApiController
 {
     public const string Api = "/api/staff/incentives-tat";
-    public const string PageRoute = "/staff/incentives/tat";
+    public const string PageRoute = "/staff/settings/tat/incentives";
 
-    private bool Allowed => IncentivesAdmins.Is(CurrentUser) && !CurrentUser.IsSubUser;
-
-    private ObjectResult Refused() =>
-        new(new ProblemDetails { Title = IncentivesAdminFilter.NoAccess, Status = StatusCodes.Status403Forbidden }) { StatusCode = StatusCodes.Status403Forbidden };
 
     private async Task<IReadOnlyList<LevelView>> SchemesAsync(CancellationToken ct) =>
         (await schemes.AllAsync(ct)).Where(d => !string.IsNullOrWhiteSpace(d.Code))
@@ -36,7 +32,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpGet]
     public async Task<ActionResult<TatResponse>> Get(CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var levels = await SchemesAsync(ct);
         var days = new Dictionary<string, Dictionary<string, int>>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in await IncentiveTatStore.StatusDaysAsync(db, log, ct))
@@ -59,7 +54,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpPut("days/{scheme}")]
     public async Task<ActionResult<MessageResponse>> SaveDays(string scheme, StatusDaysRequest req, CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var levels = await SchemesAsync(ct);
         if (IncentiveTatStore.Scheme(levels.Select(l => l.Code), scheme) is not { } code) return this.Problem400("Please choose a valid scheme.");
         var items = req.Days ?? [];
@@ -79,7 +73,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpPost("relations")]
     public async Task<ActionResult<MessageResponse>> AddRelation(RelationRequest req, CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var levels = await SchemesAsync(ct);
         var relations = await IncentiveTatStore.RelationsAsync(db, log, ct);
         if (relations.Count >= TatStore.MaxRelations) return this.Problem400($"At most {TatStore.MaxRelations} relations can be kept.");
@@ -94,7 +87,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpPut("relations/{id:int}")]
     public async Task<ActionResult<MessageResponse>> UpdateRelation(int id, RelationRequest req, CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var levels = await SchemesAsync(ct);
         var relations = await IncentiveTatStore.RelationsAsync(db, log, ct);
         if (relations.All(r => r.Id != id)) return NotFound();
@@ -109,7 +101,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpDelete("relations/{id:int}")]
     public async Task<ActionResult<MessageResponse>> DeleteRelation(int id, CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var relation = (await IncentiveTatStore.RelationsAsync(db, log, ct)).FirstOrDefault(r => r.Id == id);
         if (relation is null) return NotFound();
         if (!await IncentiveTatStore.DeleteRelationAsync(db, id, log, ct)) return this.Problem400(IncentiveTatStore.NotSaved);
@@ -120,7 +111,6 @@ public sealed class IncentiveTatController(ISqlExecutor db, SchemeStore schemes,
     [HttpPost("relations/suggested")]
     public async Task<ActionResult<SuggestedResponse>> AddSuggested(CancellationToken ct)
     {
-        if (!Allowed) return Refused();
         var relations = await IncentiveTatStore.RelationsAsync(db, log, ct);
         var missing = TatCatalog.IncentiveSuggestions.Where(s => !IsAdded(s, relations)).ToList();
         if (missing.Count == 0) return new SuggestedResponse("The suggested relations are already there.", 0);
