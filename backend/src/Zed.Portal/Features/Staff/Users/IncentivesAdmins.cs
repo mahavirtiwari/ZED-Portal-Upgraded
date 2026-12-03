@@ -75,6 +75,8 @@ public static class IncentivesAdmins
         "/api/staff/submission-checklists",
         // 2026-11-26 (the user: "put document section"): the documents Admin → Documents/Videos gives the Incentives Master Admin.
         "/api/staff/documents",
+        // 2026-12-03 (Ratings): "My rating" of its Operation Admins (GET only; the controller answers the login's own card).
+        "/api/staff/ratings/me",
     ];
 
     internal const string ScreenAccessSql =

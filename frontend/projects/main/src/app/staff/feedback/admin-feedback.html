@@ -277,6 +277,10 @@
         <button type="button" class="btn btn-primary" [disabled]="busy() || !ownerPick" (click)="assign()">{{ 'Assign' | t: 'staff.feedback.drawer.assignButton' }}</button>
       </div>
     </div>
+    @if (d.ticket.category === 'Complaint') {
+      <!-- 2026-12-03 (Ratings module): who the complaint is about, for the "Complaints" measure. -->
+      <zed-complaint-about class="fd-block" [ticketId]="d.ticket.id" />
+    }
     <div class="fd-block">
       <h6>{{ 'Replies' | t: 'staff.feedback.drawer.repliesTitle' }}</h6>
       @for (r of d.replies; track r.id) {

@@ -5,6 +5,7 @@ import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { levelName } from '../../msme/shared/levels';
+import { ComplaintAboutPicker } from '../ratings/complaint-about';
 import { SideDrawer } from '../side-drawer';
 import { TableExport } from '../table-export';
 import { IndianTimePipe, indianTime } from '../utc-time';
@@ -130,7 +131,7 @@ interface Trend {
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe],
+  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, ComplaintAboutPicker],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })

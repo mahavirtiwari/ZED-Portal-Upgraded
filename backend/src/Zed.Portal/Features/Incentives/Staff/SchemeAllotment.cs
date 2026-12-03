@@ -58,10 +58,17 @@ public sealed class SchemeAllotment(ISqlExecutor db, SchemeStore store, IService
     }
 
     /// <summary>The next agency of the rotation for the application (never one in <paramref name="skip"/>), or null.</summary>
-    internal async Task<AgencyOption?> NextAsync(SchemeCase c, IReadOnlySet<string> skip, CancellationToken ct)
+    internal async Task<AgencyOption?> NextAsync(SchemeCase c, IReadOnlySet<string> skip, CancellationToken ct) =>
+        (await NextWithNoteAsync(c, skip, ct)).Pick;
+
+    /// <summary>
+    /// <see cref="NextAsync"/> with the ratings (2026-12-03, Admin -> Ratings -> Allotment use, incentive): the rotation's pick, then
+    /// the rated pass; the note says whose turn was skipped (null when off or nothing was skipped).
+    /// </summary>
+    internal async Task<(AgencyOption? Pick, string? Note)> NextWithNoteAsync(SchemeCase c, IReadOnlySet<string> skip, CancellationToken ct)
     {
         var eligible = (await EligibleAsync(c.ZedId, c.Code, skip, ct)).Where(a => !a.RejectedBefore).ToList();
-        if (eligible.Count == 0) return null;
+        if (eligible.Count == 0) return (null, null);
         var ids = (await db.QuerySqlAsync<CandidateRow>(CandidatesSql, null, ct))
             .Where(r => r.UserId is not null).GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
@@ -74,7 +81,9 @@ public sealed class SchemeAllotment(ISqlExecutor db, SchemeStore store, IService
         {
             log.LogWarning(ex, "Scheme {Code}: the last round-robin allotment not read; starting from the first agency", c.Code);
         }
-        return eligible.FirstOrDefault(a => lastId is null || ids.GetValueOrDefault(a.UserId) > lastId) ?? eligible[0];
+        var plain = eligible.FirstOrDefault(a => lastId is null || ids.GetValueOrDefault(a.UserId) > lastId) ?? eligible[0];
+        return await Ratings.RatingAllotment.ApplyAsync(db, log, Ratings.RatingCatalog.AllotIncentive, Ratings.RatingCatalog.IncentiveAgency,
+            Ratings.RatingCatalog.Main, eligible, plain, a => a.UserId, "scheme:" + c.Id, ct);
     }
 
     /// <summary>
@@ -96,7 +105,7 @@ public sealed class SchemeAllotment(ISqlExecutor db, SchemeStore store, IService
     {
         try
         {
-            var next = await NextAsync(c, c.Rejected, ct);
+            var (next, ratingNote) = await NextWithNoteAsync(c, c.Rejected, ct);
             if (next is null)
             {
                 log.LogWarning("Scheme application {Id} ({Code}): no eligible agency for the round robin; it waits for the Master Admin", c.Id, c.Code);
@@ -109,7 +118,8 @@ public sealed class SchemeAllotment(ISqlExecutor db, SchemeStore store, IService
             c.AllotmentDate = DateTime.Now;
             c.Status = SchemeApplications.WithAgency;
             if (!await SchemeCases.SaveAsync(db, c, ct)) return null;
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application allotted to agency {next.UserId} by round robin", ct);
+            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application allotted to agency {next.UserId} by round robin" +
+                (ratingNote is null ? "" : ". " + ratingNote), ct);
             await SchemeServices.Get<SchemeNotifier>(services).AllottedToAgencyAsync(c, ct);
             return next.UserId;
         }

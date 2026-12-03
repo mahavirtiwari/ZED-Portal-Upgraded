@@ -208,6 +208,27 @@ public sealed class SchemeOnsiteTests : IDisposable
         Assert.Null(await OnsiteAllotAsync());
     }
 
+    // 2026-12-03 (Ratings): Admin -> Ratings -> Allotment use, incentive (the onsite agencies too). Off: unchanged.
+    [Fact]
+    public async Task With_the_ratings_off_the_onsite_round_robin_is_unchanged_and_with_skip_a_low_rated_agency_is_passed_over()
+    {
+        _host.Sql.Queries[global::Zed.Portal.Features.Ratings.RatingAllotment.LastSql] = _ => [new { EntityId = "ONSITE1", Overall = 1.0m }];
+        At("OnsiteAllot");
+        Assert.Equal("ONSITE1", await OnsiteAllotAsync());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == global::Zed.Portal.Features.Ratings.RatingAllotment.LastSql);
+        Assert.Equal("Scheme application 900: onsite verification (RoundRobin)", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == OnsiteAllotment.HistorySql).Args, "Descrip"));
+
+        // Skip below 2: ONSITE1 (1.00) is passed over for ONSITE2; both history records carry the note.
+        At("OnsiteAllot");
+        _host.Sql.Calls.Clear();
+        _host.Sql.Queries[global::Zed.Portal.Features.Ratings.RatingAllotment.ModeSql] = _ => ["skip:2.00"];
+        Assert.Equal("ONSITE2", await OnsiteAllotAsync());
+        const string Note = "Ratings: the turn of ONSITE1 (rating 1.00) was skipped (below 2.00); allotted to ONSITE2";
+        Assert.Equal("Scheme application 900: onsite verification (RoundRobin). " + Note,
+            FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == OnsiteAllotment.HistorySql).Args, "Descrip"));
+        Assert.Contains("Scheme application allotted for onsite verification to agency ONSITE2 by round robin. " + Note, History);
+    }
+
     [Fact]
     public async Task Onsite_round_robin_skips_agencies_that_rejected_it_and_waits_when_none_is_left()
     {

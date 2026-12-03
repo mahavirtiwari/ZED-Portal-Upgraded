@@ -59,6 +59,25 @@ function incentivesOfType(type: unknown): string {
 /** 2026-11-21: the clean refusal of a screen a sub-user was not given (staff/sub-user-screens.ts). */
 const NO_ACCESS_ROUTE = { path: 'no-access', title: 'ZED | No access', loadComponent: () => import('./staff/sub-user-screens').then((m) => m.NoAccessPage) };
 
+/**
+ * 2026-12-03 (approved Ratings module): the login's own rating card and the supervisor's stars for its team, on every portal (the logins
+ * their menu entries are for; the API checks again).
+ */
+const RATINGS_ROUTES: Routes = [
+  {
+    path: 'ratings/me',
+    title: 'ZED | My rating',
+    canActivate: [staffMenuGuard('/staff/ratings/me')],
+    loadComponent: () => import('./staff/ratings/my-rating').then((m) => m.MyRatingPage),
+  },
+  {
+    path: 'ratings/team',
+    title: 'ZED | Rate my team',
+    canActivate: [staffMenuGuard('/staff/ratings/team')],
+    loadComponent: () => import('./staff/ratings/team-ratings').then((m) => m.TeamRatingsPage),
+  },
+];
+
 const MAIN_STAFF_CHILDREN: Routes = [
   // The NEFT Admin's Technology Upgradation rows (2026-11-07): the Consultancy portal's TU page, its API reached through the switch.
   {
@@ -108,6 +127,7 @@ const MAIN_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/tat-dashboard')],
     loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
   },
+  ...RATINGS_ROUTES,
   { path: 'users', loadChildren: () => import('./staff/users/users.routes').then((m) => m.USERS_ROUTES) },
   { path: 'masters', loadChildren: () => import('./staff/masters/masters.routes').then((m) => m.MASTERS_ROUTES) },
   ...ASSESSMENT_ROUTES,
@@ -471,6 +491,7 @@ const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
   },
   { path: 'reports', title: 'ZED | Reports', canActivate: [REPORTS], loadComponent: () => import('./staff/reports/reports').then((m) => m.ReportsPage) },
   { path: 'history', title: 'ZED | Customer History', canActivate: [HISTORY], loadComponent: () => import('./staff/history/zed-history').then((m) => m.ZedHistoryPage) },
+  ...RATINGS_ROUTES,
   { path: 'users', loadChildren: () => import('./staff/users/users.routes').then((m) => m.USERS_ROUTES) },
   { path: 'fees', loadChildren: () => import('./staff/fees/fees.routes').then((m) => m.FEES_ROUTES) },
   { path: 'settings', loadChildren: () => import('./staff/settings/settings.routes').then((m) => m.SETTINGS_ROUTES) },

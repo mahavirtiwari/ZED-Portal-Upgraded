@@ -93,6 +93,9 @@ public static class PortalSetup
         services.AddScoped<Features.Feedback.FeedbackMailer>();
         services.AddScoped<Features.Feedback.FeedbackSweep>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Feedback.FeedbackSweepService>();
+        // 2026-12-03 (Ratings, migration 0130): the monthly ratings, worked out on main (the current month every 6 hours).
+        services.AddScoped<Features.Ratings.RatingEngine>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.Ratings.RatingsSweepService>();
         // States of the LG Directory masters for every drop-down and check (2026-11-08).
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();

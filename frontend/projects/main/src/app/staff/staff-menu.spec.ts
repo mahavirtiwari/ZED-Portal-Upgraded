@@ -62,7 +62,7 @@ describe('staff menu', () => {
       expect(site).toEqual(expect.arrayContaining(['Allot Consultancy', 'Consultancy Monitoring', 'Consultants/Experts', 'Reports']));
       expect(site).not.toContain('Technology Upgradation');
       // 2026-11-27: "Old TU Applications" while old applications are open (the layout hides it otherwise, OldTuApplications).
-      expect(c(StaffRole.Agency, ['FinancialVerification'])).toEqual(['Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Sub-Users']);
+      expect(c(StaffRole.Agency, ['FinancialVerification'])).toEqual(['Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'My rating', 'Rate my team', 'Quality Observations', 'Sub-Users']);
     });
 
     it('gives consultants the milestone lists, pointing at the site-assessment routes', () => {
@@ -127,7 +127,7 @@ describe('staff menu', () => {
       expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Agencies (5)', 'Assessment (6)', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (4)');
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'TAT Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (20)', 'Expenditure',
+        'TAT Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (21)', 'Expenditure',
       ]);
       expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (4)', 'User Management', 'Administration (7)']);
       expect(bar(StaffRole.Admin, 'surveillance')).toEqual(['All settings', 'Master (2)', 'Questionnaire (5)', 'User Management', 'Administration (10)']);
@@ -157,9 +157,10 @@ describe('staff menu', () => {
         menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification', 'SiteVerification', 'FinancialVerification'], system)).map((e: StaffMenuEntry) =>
           'group' in e ? `${e.group} (${e.items.length})` : e.item.label);
       // 2026-11-20: an assessment agency no longer verifies incentive schemes (no "Schemes" drop-down).
-      expect(agency('main')).toEqual(['Reports', 'Assessment (3)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Quality Observations', 'Sub-Users']);
-      expect(agency('surveillance')).toEqual(['Surveillance (3)', 'Assessors', 'Allotment (2)', 'Reports', 'Quality Observations', 'Sub-Users', 'Documents']);
-      expect(agency('consultancy')).toEqual(['Consultancy (3)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Sub-Users']);
+      // 2026-12-03: My rating and Rate my team in a Ratings drop-down.
+      expect(agency('main')).toEqual(['Reports', 'Assessment (3)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
+      expect(agency('surveillance')).toEqual(['Surveillance (3)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
+      expect(agency('consultancy')).toEqual(['Consultancy (3)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       // An agency with only desktop verification has one allotment screen: a link, not a drop-down.
       expect(menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification'], 'main')).some((e) => 'item' in e && e.item.label === 'DA Allotment')).toBe(true);
       expect(menuEntries(menuFor(StaffRole.DesktopAssessor, ['DesktopVerification', 'SiteVerification'], 'main')).every((e) => 'item' in e)).toBe(true);
@@ -168,9 +169,10 @@ describe('staff menu', () => {
   describe('onsite verification agencies (2026-11-20, incentive schemes phase 2)', () => {
     it('gives an onsite agency only its assessors, sub-users and the scheme onsite allotment and QC', () => {
       // 2026-11-26: its own dashboard (the incentives one, its applications) and Documents (its own audience) too.
-      expect(labels(StaffRole.Agency, [ONSITE_SUB_ROLE])).toEqual(['Incentives Dashboard', 'Verification Officers', 'Scheme Onsite Allotment', 'Scheme Onsite QC', 'Documents', 'Sub-Users']);
+      expect(labels(StaffRole.Agency, [ONSITE_SUB_ROLE])).toEqual(['Incentives Dashboard', 'Verification Officers', 'Scheme Onsite Allotment', 'Scheme Onsite QC', 'Documents', 'My rating', 'Rate my team', 'Sub-Users']);
       expect(menuFor(StaffRole.Agency, [ONSITE_SUB_ROLE]).map((i) => i.route)).toEqual([
-        '/staff/incentives/dashboard', '/staff/users/my-assessors', '/staff/scheme-onsite/allotment', '/staff/scheme-onsite/qc', '/staff/documents', '/staff/sub-users',
+        '/staff/incentives/dashboard', '/staff/users/my-assessors', '/staff/scheme-onsite/allotment', '/staff/scheme-onsite/qc', '/staff/documents', '/staff/ratings/me',
+        '/staff/ratings/team', '/staff/sub-users',
       ]);
     });
 
@@ -185,7 +187,7 @@ describe('staff menu', () => {
       const onsite = labels(StaffRole.Agency, [ONSITE_SUB_ROLE]);
       for (const l of ['DA Allotment', 'SA Allotment', 'Monitoring', 'Scheme Allotment', 'Scheme QC', 'Reports', 'Expenditure', 'Financial Assistance']) expect(onsite).not.toContain(l);
       // Its assessors verify in the assessor app: no assessment screen on the web.
-      expect(labels(StaffRole.DesktopAssessor, [ONSITE_SUB_ROLE])).toEqual(['Documents']);
+      expect(labels(StaffRole.DesktopAssessor, [ONSITE_SUB_ROLE])).toEqual(['Documents', 'My rating']);
     });
 
     it('gives the Incentives Master Admin the Incentive Verification Agencies page under Schemes', () => {
@@ -196,15 +198,16 @@ describe('staff menu', () => {
       expect(schemes.map((i) => i.label)).not.toContain('Onsite Verification Agencies');
       // A sub-user of an onsite agency given the onsite screens.
       expect(menuFor(StaffRole.Agency, [ONSITE_SUB_ROLE], 'main', ['/staff/scheme-onsite/allotment', '/staff/scheme-onsite/qc']).map((i) => i.label))
-        .toEqual(['Incentives Dashboard', 'Scheme Onsite Allotment', 'Scheme Onsite QC', 'Documents']);
+        .toEqual(['Incentives Dashboard', 'Scheme Onsite Allotment', 'Scheme Onsite QC', 'Documents', 'My rating']);
     });
   });
 
   describe('desktop verification agencies (2026-11-20, the product owner)', () => {
     it('gives a desktop agency only its assessors, sub-users and the scheme allotment and QC', () => {
-      expect(labels(StaffRole.Agency, [DESKTOP_SCHEME_SUB_ROLE])).toEqual(['Incentives Dashboard', 'Verification Officers', 'Scheme Allotment', 'Scheme QC', 'Documents', 'Sub-Users']);
+      expect(labels(StaffRole.Agency, [DESKTOP_SCHEME_SUB_ROLE])).toEqual(['Incentives Dashboard', 'Verification Officers', 'Scheme Allotment', 'Scheme QC', 'Documents', 'My rating', 'Rate my team', 'Sub-Users']);
       expect(menuFor(StaffRole.Agency, [DESKTOP_SCHEME_SUB_ROLE]).map((i) => i.route)).toEqual([
-        '/staff/incentives/dashboard', '/staff/users/my-assessors', '/staff/schemes-verify/allotment', '/staff/schemes-verify/qc', '/staff/documents', '/staff/sub-users',
+        '/staff/incentives/dashboard', '/staff/users/my-assessors', '/staff/schemes-verify/allotment', '/staff/schemes-verify/qc', '/staff/documents', '/staff/ratings/me',
+        '/staff/ratings/team', '/staff/sub-users',
       ]);
       expect(homeFor(StaffRole.Agency, 'main', [DESKTOP_SCHEME_SUB_ROLE])).toBe('/staff/incentives/dashboard');
       expect(homeFor(StaffRole.Agency, 'main', ['DesktopVerification'])).not.toBe('/staff/incentives/dashboard');
@@ -214,18 +217,18 @@ describe('staff menu', () => {
     });
 
     it('gives its assessors only Scheme Verification (on the web; no assessor app)', () => {
-      expect(labels(StaffRole.DesktopAssessor, [DESKTOP_SCHEME_SUB_ROLE])).toEqual(['Scheme Verification', 'Documents']);
+      expect(labels(StaffRole.DesktopAssessor, [DESKTOP_SCHEME_SUB_ROLE])).toEqual(['Scheme Verification', 'Documents', 'My rating']);
       // A sub-user of a desktop agency given the scheme screens (and its owner's dashboard and Documents).
       expect(menuFor(StaffRole.Agency, [DESKTOP_SCHEME_SUB_ROLE], 'main', ['/staff/schemes-verify/allotment']).map((i) => i.label))
-        .toEqual(['Incentives Dashboard', 'Scheme Allotment', 'Documents']);
+        .toEqual(['Incentives Dashboard', 'Scheme Allotment', 'Documents', 'My rating']);
     });
   });
 
   describe('sub-users', () => {
     it('get only the screens their owner gave them, without user management', () => {
-      // Documents: every sub-user (asserted below).
+      // Documents and (2026-12-03) My rating: every sub-user (asserted below).
       const labels = (role: number, subs: string[], routes: string[], system: 'main' | 'consultancy' | 'surveillance' = 'main') =>
-        menuFor(role, subs, system, routes).map((i) => i.label).filter((l) => l !== 'Documents');
+        menuFor(role, subs, system, routes).map((i) => i.label).filter((l) => l !== 'Documents' && l !== 'My rating');
       expect(labels(StaffRole.MasterAdmin, [], ['/staff/assessment/allot', '/staff/assessment/completed', '/staff/assessment/rejected'])).toEqual([
         'Allot Assessment', 'Assessment Completed', 'Rejected Certification',
       ]);
@@ -237,8 +240,9 @@ describe('staff menu', () => {
 
     it('all get the ZED team documents, not a limited dashboard login (2026-11-22)', () => {
       for (const system of ['main', 'consultancy', 'surveillance'] as const) {
-        expect(menuFor(StaffRole.Agency, ['SiteVerification'], system, []).map((i) => i.label)).toEqual(['Documents']);
-        expect(menuFor(StaffRole.MasterAdmin, [], system, []).map((i) => i.label)).toEqual(['Documents']);
+        // 2026-12-03: and My rating (an Operation Admin's own card, an agency sub-user its agency's); not Rate my team.
+        expect(menuFor(StaffRole.Agency, ['SiteVerification'], system, []).map((i) => i.label).sort()).toEqual(['Documents', 'My rating']);
+        expect(menuFor(StaffRole.MasterAdmin, [], system, []).map((i) => i.label).sort()).toEqual(['Documents', 'My rating']);
       }
       expect(menuFor(StaffRole.SuperAdmin, [], 'main', ['/staff/reports']).map((i) => i.label)).not.toContain('Documents');
     });
@@ -366,6 +370,36 @@ describe('staff menu', () => {
     it('gives the Admin the Incentive TAT under Administration ("keep in admin"), not the Incentives Master Admin', () => {
       expect(menuFor(StaffRole.Admin, [], 'main').some((i) => i.route === '/staff/settings/tat/incentives' && i.menu === 'Administration')).toBe(true);
       expect(menuFor(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE]).some((i) => i.route === '/staff/settings/tat/incentives')).toBe(false);
+    });
+  });
+
+  describe('Ratings (2026-12-03, approved)', () => {
+    const routes = (roleId: number, subRoles: string[], system: 'main' | 'consultancy' | 'surveillance' = 'main', granted: string[] | null = null) =>
+      menuFor(roleId, subRoles, system, granted).map((i) => i.route).filter((r) => (r ?? '').includes('ratings'));
+
+    it('gives the Admin Administration → Ratings on main only', () => {
+      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === '/staff/settings/ratings')?.menu).toBe('Administration');
+      expect(routes(StaffRole.Admin, [], 'consultancy')).toEqual([]);
+      expect(routes(StaffRole.Admin, [], 'surveillance')).toEqual([]);
+    });
+
+    it('gives every rated login My rating and every agency Rate my team, on each portal', () => {
+      for (const system of ['main', 'consultancy', 'surveillance'] as const) {
+        expect(routes(StaffRole.Agency, ['DesktopVerification'], system)).toEqual(['/staff/ratings/me', '/staff/ratings/team']);
+        expect(routes(StaffRole.DesktopAssessor, ['DesktopVerification'], system)).toEqual(['/staff/ratings/me']);
+      }
+      expect(routes(StaffRole.Agency, [DESKTOP_SCHEME_SUB_ROLE])).toEqual(['/staff/ratings/me', '/staff/ratings/team']);
+      expect(routes(StaffRole.DesktopAssessor, [ONSITE_SUB_ROLE])).toEqual(['/staff/ratings/me']);
+    });
+
+    it('rates an Operation Admin, not the Master Admin itself; an agency sub-user sees My rating but does not rate', () => {
+      expect(routes(StaffRole.MasterAdmin, [])).toEqual([]);
+      expect(routes(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE])).toEqual([]);
+      expect(routes(StaffRole.MasterAdmin, [], 'main', ['/staff/assessment/allot'])).toEqual(['/staff/ratings/me']);
+      expect(routes(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE], 'main', [])).toEqual(['/staff/ratings/me']);
+      expect(routes(StaffRole.Agency, ['DesktopVerification'], 'main', [])).toEqual(['/staff/ratings/me']);
+      expect(menuScreenAllows('/staff/ratings/team', StaffRole.DesktopAssessor, [])).toBe(false);
+      expect(routes(StaffRole.StateCoordinator, [])).toEqual([]);
     });
   });
 });

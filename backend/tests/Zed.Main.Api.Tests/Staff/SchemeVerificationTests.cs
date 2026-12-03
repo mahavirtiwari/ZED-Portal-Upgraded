@@ -208,6 +208,24 @@ public sealed class SchemeVerificationTests : IDisposable
         Assert.Equal("AGENCY1", await AllotAsync());
     }
 
+    // 2026-12-03 (Ratings): Admin -> Ratings -> Allotment use, incentive. Off (the default): no rating read, the same history line.
+    [Fact]
+    public async Task With_the_ratings_off_the_round_robin_is_unchanged_and_with_skip_a_low_rated_agency_is_passed_over()
+    {
+        _host.Sql.Queries[global::Zed.Portal.Features.Ratings.RatingAllotment.LastSql] = _ => [new { EntityId = "AGENCY1", Overall = 1.0m }];
+        Assert.Equal("AGENCY1", await AllotAsync());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == global::Zed.Portal.Features.Ratings.RatingAllotment.LastSql);
+        Assert.Contains("Scheme application allotted to agency AGENCY1 by round robin", History);
+        Assert.DoesNotContain(History, h => h.Contains("Ratings:"));
+
+        // Skip below 3: AGENCY1's turn (rating 1.00) goes to AGENCY2, and the history line says so.
+        At("Submitted");
+        _host.Sql.Calls.Clear();
+        _host.Sql.Queries[global::Zed.Portal.Features.Ratings.RatingAllotment.ModeSql] = _ => ["skip:3.00"];
+        Assert.Equal("AGENCY2", await AllotAsync());
+        Assert.Contains("Scheme application allotted to agency AGENCY2 by round robin. Ratings: the turn of AGENCY1 (rating 1.00) was skipped (below 3.00); allotted to AGENCY2", History);
+    }
+
     [Fact]
     public async Task Round_robin_skips_agencies_that_returned_the_application_and_waits_when_none_is_left()
     {

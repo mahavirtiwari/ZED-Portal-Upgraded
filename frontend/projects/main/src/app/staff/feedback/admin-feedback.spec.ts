@@ -112,7 +112,13 @@ describe('AdminFeedbackPage', () => {
     };
     http.expectOne('/api/staff/feedback/tickets/1').flush(detail);
     await settle();
+    // 2026-12-03 (Ratings module): a complaint says who it is about (the "Complaints" measure of that login's rating).
+    http.expectOne('/api/staff/ratings/admin/complaints/1').flush({
+      ticketId: 1, type: 'AssessmentAgency', system: 'Main', id: 'AG1', options: [{ type: 'AssessmentAgency', system: 'Main', id: 'AG1', name: 'Agency One', fromUnit: true }],
+    });
+    await settle();
     const drawer = el.querySelector('zed-side-drawer') as HTMLElement;
+    expect((drawer.querySelector('zed-complaint-about select') as HTMLSelectElement).value).toBe('AssessmentAgency|Main|AG1');
     expect(drawer.textContent).toContain('Paid twice');
     // Signed-in screens show the contacts in full.
     expect(drawer.textContent).toContain('unit1@example.com');

@@ -329,9 +329,13 @@ public sealed class HandholdingAutoAllotment(
         long? lastId = null;
         if (await LastAsync(db, level, ct) is { Length: > 0 } last)
             lastId = (await db.QuerySqlAsync<IdRow>(UserIdsSql, new { Ids = new[] { last } }, ct)).FirstOrDefault()?.Id;
-        var next = (ordered.FirstOrDefault(r => lastId is null || r.Id > lastId) ?? ordered[0]).UserId!.Trim();
+        var plain = ordered.FirstOrDefault(r => lastId is null || r.Id > lastId) ?? ordered[0];
+        // 2026-12-03 (Ratings): Admin -> Ratings -> Allotment use, handholding; off = the plain pick and no note.
+        var (pick, ratingNote) = await Ratings.RatingAllotment.ApplyAsync(db, log, Ratings.RatingCatalog.AllotHandholding,
+            Ratings.RatingCatalog.ConsultantOrganisation, Ratings.RatingCatalog.Consultancy, ordered, plain, r => r.UserId, zedId + "|" + level, ct);
+        var next = pick.UserId!.Trim();
         var name = offered.First(p => string.Equals(p.UserId.Trim(), next, StringComparison.OrdinalIgnoreCase)).UserName;
-        return await AllotToAsync(db, zedId, level, Way.RoundRobin, next, name, refusedChoice, ct);
+        return await AllotToAsync(db, zedId, level, Way.RoundRobin, next, name, refusedChoice, ct, ratingNote);
     }
 
     /// <summary>The organisation of the level's last round-robin allotment (null when none, or main's history cannot be read).</summary>
@@ -348,7 +352,8 @@ public sealed class HandholdingAutoAllotment(
         }
     }
 
-    private async Task<Outcome> AllotToAsync(ISqlExecutor db, string zedId, string level, Way way, string co, string name, string? refusedChoice, CancellationToken ct)
+    private async Task<Outcome> AllotToAsync(ISqlExecutor db, string zedId, string level, Way way, string co, string name, string? refusedChoice, CancellationToken ct,
+        string? ratingNote = null)
     {
         var emails = DesktopAssessmentEmails.Create(services, db, ConsultancyDatabase.Host, ConsultancyDatabase.Portal(services));
         await AllotmentAgencies.AllotAsync(db, ConsultancyDatabase.Host, emails, zedId, level, co, log, ct);
@@ -356,7 +361,8 @@ public sealed class HandholdingAutoAllotment(
         var descrip = way == Way.Chosen
             ? $"Milestone 1 allotted to {who}: assisted by {who}, as the unit answered at payment"
             : $"Milestone 1 allotted by round robin to {who}" +
-              (refusedChoice is null ? "" : $" (the organisation the unit chose, {refusedChoice}, could not be allotted)");
+              (refusedChoice is null ? "" : $" (the organisation the unit chose, {refusedChoice}, could not be allotted)") +
+              (ratingNote is null ? "" : ". " + ratingNote);
         log.LogInformation("Handholding milestone 1 of {ZedId}/{Level} allotted to {Co} ({Way})", zedId, level, co, way);
         await MarkAsync(db, zedId, level, way == Way.Chosen ? "Chosen" : "RoundRobin", descrip, ct);
         try
