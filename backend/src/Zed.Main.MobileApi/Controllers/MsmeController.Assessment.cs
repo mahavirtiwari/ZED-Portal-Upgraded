@@ -24,6 +24,7 @@ public sealed partial class MsmeController
         var sets = await db.QueryProcMultipleAsync("SP_APP_MSME_GET_QUESTIONS_BY_TYPE", new { ZedId = userName, CertificationType = certificationType }, ct);
         var parameters = BuildParameters(sets, 0, withEvidences: true, withAssessorRemarks: false);
         await AppRequirementVideos.FillAsync(db, "dbo", certificationType, parameters, log, ct);
+        await AppParameterNumbers.FillAsync(db, "dbo", certificationType, parameters, log, ct);   // 2026-12-03 (migration 0126)
         return LegacyJson(new ParametersResponse { status = "1", parameters = parameters });
     }
 

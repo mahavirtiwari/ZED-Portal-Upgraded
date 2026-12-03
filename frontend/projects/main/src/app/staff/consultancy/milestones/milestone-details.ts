@@ -30,6 +30,7 @@ import { QoSection, QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
 import { MilestoneSiteTour } from './milestone-site-tour';
+import { paramNo } from '../../../msme/shared/parameter-number';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.
@@ -224,6 +225,8 @@ export class MilestoneDetailsPage {
 
   private readonly api = inject(MilestonesApi);
   protected readonly t = text;
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   protected readonly n = num;
   protected readonly tabs = MILESTONE_TABS;
   protected readonly tabIds = MILESTONE_TAB_ORDER;
@@ -247,7 +250,7 @@ export class MilestoneDetailsPage {
     (this.data()?.requirements ?? []).map((r) => ({
       type: 'Requirement' as const,
       id: String(r['Id'] ?? ''),
-      label: `${r['SectionCode'] ?? ''}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
+      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
     })));
 
   protected observe(r: Record<string, unknown>): void {

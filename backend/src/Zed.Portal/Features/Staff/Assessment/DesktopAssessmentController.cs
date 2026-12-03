@@ -224,13 +224,15 @@ public sealed partial class DesktopAssessmentController(
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
         // 2026-11-21 (UI audit W1): the requirement texts of the record's level, by parameter and requirement code.
         var texts = await RequirementTexts.LoadAsync(db, "dbo", level, log, ct);
+        // 2026-12-03 (migration 0126): the number each parameter is shown as (Masters → Parameters → Shown as).
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         // A record with NC rounds and no site assessor is in its desktop NC rounds whatever the level's flow says now (the Admin
         // may change a level's flow while records are under way; 2026-11-15, an App Forms NC on Gold Desktop only lost its tab).
         // 2026-12-01: a round at status 14 was raised at the remote or onsite assessment (reviewed on the site assessment page).
         var siteNcRound = !surveillance && record.Status == 14;
         var desktopNcs = !siteNcRound && (desktopOnly || (!surveillance && string.IsNullOrWhiteSpace(record.SiteAssessorId)));
         var rounds = desktopNcs && ncCount > 0
-            ? await Task.WhenAll(Enumerable.Range(1, ncCount).Select(n => Round(zedId, level, n, moved, videos, texts, ct)))
+            ? await Task.WhenAll(Enumerable.Range(1, ncCount).Select(n => Round(zedId, level, n, moved, videos, texts, numbers, ct)))
             : [];
 
         var status = record.Status;
@@ -256,11 +258,11 @@ public sealed partial class DesktopAssessmentController(
             zedId, level, user.RoleName, msme,
             Products(da[1], zedId, level, moved, system),
             Pick(da[2], RawMaterialFields),
-            Pick(da[3], SectionFields),
-            WithVideos(Pick(da[4], RequirementFields), videos, texts),
-            WithCheckpointTexts(Pick(da[5], OptionFields), texts),
-            WithSubPointTexts(Pick(da[6], SubOptionFields), texts),
-            evidences,
+            numbers.Numbered(Pick(da[3], SectionFields)),
+            numbers.Numbered(WithVideos(Pick(da[4], RequirementFields), videos, texts)),
+            numbers.Numbered(WithCheckpointTexts(Pick(da[5], OptionFields), texts)),
+            numbers.Numbered(WithSubPointTexts(Pick(da[6], SubOptionFields), texts)),
+            numbers.Numbered(evidences),
             Photos(da[8], zedId, level, moved, system),
             (surveillance ? da[9].FirstOrDefault() : UnitLocation.Row(da)) is { } ll ? Pick(ll, ["Latitude", "Longitude"]) : null,   // 2026-12-01: as at desktop assessment
             Pick(da[esg], EsgFields),
@@ -297,7 +299,8 @@ public sealed partial class DesktopAssessmentController(
         return rows;
     }
 
-    private async Task<NcRound> Round(string zedId, string level, int n, bool moved, RequirementVideos.Map videos, RequirementTexts.Map texts, CancellationToken ct)
+    private async Task<NcRound> Round(string zedId, string level, int n, bool moved, RequirementVideos.Map videos, RequirementTexts.Map texts,
+        ParameterNumbers.Map numbers, CancellationToken ct)
     {
         var nc = await db.QueryProcMultipleAsync("SP_ASSESSMENT_DA_DETAILS_NC",
             new { UserId, RoleId = RoleText, ZedId = zedId, Certification = level, NcCount = n }, ct);
@@ -305,11 +308,11 @@ public sealed partial class DesktopAssessmentController(
             n,
             Products(nc[0], zedId, level, moved, host.System),
             Products(nc[8], zedId, level, moved, host.System),
-            Pick(nc[1], SectionFields),
-            WithVideos(Pick(nc[2], RequirementFields), videos, texts),
-            WithCheckpointTexts(Pick(nc[3], OptionFields), texts),
-            WithSubPointTexts(Pick(nc[4], SubOptionFields), texts),
-            Evidences(nc[5], zedId, level, moved, host.System),
+            numbers.Numbered(Pick(nc[1], SectionFields)),
+            numbers.Numbered(WithVideos(Pick(nc[2], RequirementFields), videos, texts)),
+            numbers.Numbered(WithCheckpointTexts(Pick(nc[3], OptionFields), texts)),
+            numbers.Numbered(WithSubPointTexts(Pick(nc[4], SubOptionFields), texts)),
+            numbers.Numbered(Evidences(nc[5], zedId, level, moved, host.System)),
             Photos(nc[6], zedId, level, moved, host.System),
             nc[7].FirstOrDefault()?.Text("AssessorRemarksNc") is { Length: > 0 } r ? r : null);
     }

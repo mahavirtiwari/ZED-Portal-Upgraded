@@ -5,7 +5,7 @@ import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { submitAllocation } from '../flows/submissions';
-import { type AssessorDetails, type ParametersDetails } from '../models';
+import { parameterNo, type AssessorDetails, type ParametersDetails } from '../models';
 import { milestoneLabel } from '../portfolio';
 import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
@@ -200,7 +200,7 @@ export function AllocationScreen() {
                 </Text>
                 <Text style={styles.sub}>
                   {[
-                    t('allocation.split.parameter', { No: i + 1 }),
+                    t('allocation.split.parameter', { No: parameterNo(p) || i + 1 }),
                     reqs ? t(reqs === 1 ? 'allocation.split.requirements.one' : 'allocation.split.requirements.other', { Count: reqs }) : null,
                     assignee ? assignee.assessorName : null,
                   ]
@@ -225,7 +225,10 @@ export function AllocationScreen() {
             <SectionLabel label={t('allocation.preview.label')} />
             <Card style={styles.counts}>
               {assessors.map((a, i) => {
-                const mine = details.map((p, n) => (p.assigneeId != null && p.assigneeId === a.assessorId ? n + 1 : 0)).filter(n => n > 0);
+                // 2026-12-03: the parameters by their number on screen (their "Shown as", else their code), not the list position.
+                const mine = details
+                  .map((p, n) => (p.assigneeId != null && p.assigneeId === a.assessorId ? parameterNo(p) || String(n + 1) : ''))
+                  .filter(n => n !== '');
                 return (
                   <View key={a.assessorId!} style={[styles.countRow, i > 0 && styles.countDivider]}>
                     <Avatar name={a.assessorName!} size={32} />

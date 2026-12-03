@@ -211,7 +211,7 @@
               @for (s of d.sections; track $index) {
                 @let pg = pn.progress(s);
                 <button type="button" class="zp-nav-item" [class.active]="s === cur" [attr.aria-current]="s === cur ? 'true' : null" [attr.data-section]="s.sectionCode" (click)="pn.select(s)">
-                  <span class="zp-num">{{ s.sectionCode }}</span>
+                  <span class="zp-num">{{ no(s) }}</span>
                   <span class="zp-nav-body">
                     <span class="zp-nav-name">{{ s.sectionName }}</span>
                     @if (withStatus) {
@@ -236,7 +236,7 @@
               <div class="zp-section" [attr.data-section]="s.sectionCode">
                 <div class="zp-head">
                   <div class="zp-head-title">
-                    <span class="zp-num">{{ s.sectionCode }}</span>
+                    <span class="zp-num">{{ no(s) }}</span>
                     <h5>{{ s.sectionName }}</h5>
                     @if (s.iButton) {
                       <span class="zp-info" tabindex="0">
@@ -272,9 +272,9 @@
       <!-- Title row and checkpoints of a requirement card. -->
       <ng-template #requirementTop let-r let-s="section" let-status="status">
         <div class="zp-req-title">
-          <span class="zp-code">{{ s.sectionCode }}.{{ r.requirementCode }}</span>
+          <span class="zp-code">{{ no(s) }}.{{ r.requirementCode }}</span>
           <span class="zp-req-text">{{ r.requirementName || ('Requirement' | t: 'msme.siteAssessment.requirementFallback') }}</span>
-          <zed-requirement-video [url]="r.videoUrl" [code]="s.sectionCode + '.' + r.requirementCode" [compact]="true" />
+          <zed-requirement-video [url]="r.videoUrl" [code]="no(s) + '.' + r.requirementCode" [compact]="true" />
           @if (status) { <span class="zp-chip zp-req-status" [attr.data-v]="status">{{ status }}</span> }
         </div>
       </ng-template>

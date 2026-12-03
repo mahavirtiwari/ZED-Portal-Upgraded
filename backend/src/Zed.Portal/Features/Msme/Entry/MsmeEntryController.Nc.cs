@@ -59,7 +59,9 @@ public sealed partial class MsmeEntryController
 
         static bool Same(IDictionary<string, object?> r, string column, string value) =>
             string.Equals(r.Text(column).Trim(), value, StringComparison.OrdinalIgnoreCase);
-        var sections = sets[2].Select(s =>
+        // 2026-12-03 (migration 0126): the number each parameter is shown as, and the parameters in that order.
+        var numbers = await Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
+        var sections = numbers.Sort(sets[2].Select(s =>
         {
             var section = s.Text("SectionCode").Trim();
             return new EntryNcSection(section, s.Text("SectionName"), sets[3].Where(r => Same(r, "SectionCode", section)).Select(r =>
@@ -70,8 +72,8 @@ public sealed partial class MsmeEntryController
                 return new EntryNcRequirement(id, r.Text("RequirementCode").Trim(), r.Text("RequirementName"),
                     r.Text("AssessorRemarks") is { Length: > 0 } a ? a : null, answered,
                     answered && evidence!.EvidenceId is { } e ? FileUrl(level, MsmeEntry.EvidencesFolder, $"{e}.pdf") : null);
-            }).Where(r => r.Id > 0).ToList());
-        }).ToList();
+            }).Where(r => r.Id > 0).ToList()) { ShownAs = numbers.For(section) };
+        }), s => s.Code);
         var formFields = (await HttpContext.RequestServices.GetRequiredService<Zed.Core.Forms.AppFormChecks>().NcItemsAsync(PortalSystem.Main, ZedId, level, nc, ct))
             .Select(i => new EntryNcFormField(i.Key, i.Label, i.Remarks, i.PreviousValue,
                 i.Value is null ? null : Zed.Core.Forms.AppFormRules.Display(i.Type, i.Value), i.Answered))

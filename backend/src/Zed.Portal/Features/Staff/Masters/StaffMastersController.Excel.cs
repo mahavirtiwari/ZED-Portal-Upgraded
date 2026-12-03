@@ -43,6 +43,8 @@ public sealed partial class StaffMastersController
         new("Description", "Shown with the parameter (up to 1990 characters). Optional."),
         new("NIC sectors", "Codes of the sectors it applies to, separated by commas, e.g. 10, 13. Empty = all sectors."),
         new("In surveillance", "Yes: assessed again in surveillance; No or empty: not."),
+        // 2026-12-03 (migration 0126): a file exported before the column was added still uploads.
+        new("Shown as", "The number units, assessors and reports see for the parameter, e.g. 1 for a sector-specific parameter coded 26 (its requirements then 1.1, 1.2 ...). Empty = its code.", MayBeAbsent: true, KeepWhenAbsent: true),
     ], 1, ByCode + $" Only the {level} parameters are read and changed.");
 
     // ---- Sectors ------------------------------------------------------------------------------
@@ -253,8 +255,8 @@ public sealed partial class StaffMastersController
             var sectors = MasterSheet.Codes(row.Cell(3));
             var surveillance = row.Cell(4) == "Yes";
             return row.Current is null
-                ? MasterSheet.Refusal((await AddParameter(type, new ParameterRequest(row.Cell(0), row.Cell(1), row.Cell(2), sectors, surveillance), ct)).Result)
-                : MasterSheet.Refusal((await UpdateParameter(type, ids[row.Cell(0)], new ParameterUpdateRequest(row.Cell(1), row.Cell(2), sectors, surveillance), ct)).Result);
+                ? MasterSheet.Refusal((await AddParameter(type, new ParameterRequest(row.Cell(0), row.Cell(1), row.Cell(2), sectors, surveillance, row.Cell(5)), ct)).Result)
+                : MasterSheet.Refusal((await UpdateParameter(type, ids[row.Cell(0)], new ParameterUpdateRequest(row.Cell(1), row.Cell(2), sectors, surveillance, row.Cell(5)), ct)).Result);
         }, ct);
     }
 
@@ -278,9 +280,11 @@ public sealed partial class StaffMastersController
                 row.Notes.Add("In surveillance is kept in the main portal's parameters only; it is not changed here.");
                 row.Cells[4] = row.Current?[4] ?? "No";
             }
+            if (!ShownAsValid(row.Cell(5), out var shownAs)) row.Errors.Add(ShownAsRule);
+            else row.Cells[5] = shownAs ?? "";
         });
     }
 
     private static string[] ParameterCells(Parameter p) =>
-        [p.SectionCode.Trim(), p.SectionName, p.Description ?? "", MasterSheet.CodeList(p.NicSectors ?? []), p.InSurveillance ? "Yes" : "No"];
+        [p.SectionCode.Trim(), p.SectionName, p.Description ?? "", MasterSheet.CodeList(p.NicSectors ?? []), p.InSurveillance ? "Yes" : "No", p.ShownAs ?? ""];
 }

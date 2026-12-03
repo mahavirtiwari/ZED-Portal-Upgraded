@@ -58,6 +58,8 @@ export interface SiteRequirement {
 
 export interface SiteSection {
   sectionCode: string | null;
+  /** 2026-12-03 (migration 0126): the number the parameter is shown as; null = its code. */
+  shownAs?: string | null;
   sectionName: string | null;
   iButton: string | null;
   isAssessmentExcempted: string | null;

@@ -39,6 +39,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
 import { NewTab } from '../new-tab';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 /**
  * 2026-11-17 (the user's staff design 14): the tab bar's names. 2026-11-18 (the new staff-14 series): five tabs: the NC 1 … NC 5
@@ -105,6 +106,8 @@ export class DaDetailsPage {
   /** Surveillance build: the ESG tab as on that portal's page (S.No column, black panel headings, tab numbers). */
   protected readonly surveillanceSystem = inject(ASSESSMENT_SYSTEM) === 'surveillance';
   protected readonly t = text;
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   /** 2026-11-21 (UI audit W8): addresses without their empty parts ("Block:- ,"). */
   protected readonly address = cleanAddress;
   protected readonly f = flag;
@@ -130,7 +133,7 @@ export class DaDetailsPage {
     (this.data()?.requirements ?? []).map((r) => ({
       type: 'Requirement' as const,
       id: String(r['Id'] ?? ''),
-      label: `${r['SectionCode'] ?? ''}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
+      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
     })));
 
   protected observe(r: Record<string, unknown>): void {
@@ -561,7 +564,7 @@ export class DaDetailsPage {
         key: 'remarks',
         lead: noRemarks.length === 1 ? t('staff.daDetails.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.daDetails.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
         links: shown.map((r) => ({
-          label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`,
+          label: `${paramNo(r)}.${text(r, 'RequirementCode')}`,
           go: () => { const s = d.sections.find((x) => text(x, 'SectionCode') === text(r, 'SectionCode')); this.tab.set(3); if (s) this.selectSection(s); },
         })),
         more: noRemarks.length > shown.length ? t('staff.daDetails.gate.more', 'and {count} more', { count: noRemarks.length - shown.length }) : undefined,
@@ -802,7 +805,7 @@ export class DaDetailsPage {
     // A requirement with checkpoints (migration 0039) is answered checkpoint by checkpoint; its conformance follows.
     const checkpoints = checkpointsOf(this.data()?.checkpoints, r['Id']);
     if (checkpoints.length) {
-      this.checkpointEdit.set({ requirement: r, checkpoints, title: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}` });
+      this.checkpointEdit.set({ requirement: r, checkpoints, title: `${paramNo(r)}.${text(r, 'RequirementCode')}` });
       return;
     }
     this.conformanceEdit.set({ requirement: r, conformance: text(r, 'Conformance'), remarks: text(r, 'AssessorRemarks') });

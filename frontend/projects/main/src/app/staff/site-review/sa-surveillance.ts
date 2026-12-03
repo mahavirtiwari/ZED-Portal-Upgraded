@@ -9,6 +9,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { CaseCard, CaseCell, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { unitResult } from '../assessment/da-details.layout';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 /** An "Edit Remarks" request for the parent's remarks pop-up. */
 export interface SurveillanceRemarks {
@@ -63,6 +64,8 @@ export class SaSurveillanceTab {
   readonly done = output<string>();
 
   protected readonly t = text;
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   /** A parameter / requirement chip as shown (the code value stays in data-v). */
   protected readonly chipText = surveillanceChipText;
   /** Accordion panels the user closed (they open expanded, as before). */

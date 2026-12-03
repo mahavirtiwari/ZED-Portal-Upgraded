@@ -312,27 +312,29 @@ public sealed class SiteReviewController(
 
         var evidencePhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
-        var requirements = da[4].Select(r =>
+        // 2026-12-03 (migration 0126): the number each parameter is shown as (Masters → Parameters → Shown as).
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
+        var requirements = numbers.Numbered(da[4].Select(r =>
         {
             var d = Pick(r, RequirementFields);
             d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
             d["Photos"] = Photos(evidencePhotos.Where(p => SameText(p, "RequirementId", r, "RequirementId")), zedId, level);
             return d;
-        }).ToList();
+        }));
 
-        var sections = da[3].Select(s =>
+        var sections = numbers.Numbered(da[3].Select(s =>
         {
             var d = Pick(s, SectionFields);
             if (!qc) foreach (var f in SectionAssessorFields) d[f] = Value(s, f);
             return d;
-        }).ToList();
+        }));
 
-        var evidences = da[7].Select(e =>
+        var evidences = numbers.Numbered(da[7].Select(e =>
         {
             var d = Pick(e, EvidenceFields);
             d["FileUrl"] = e.Text("EvidenceId") is { Length: > 0 } eid ? SiteReviewFiles.AppUpload(zedId, level, moved, "Evidences", eid + ".pdf") : null;
             return d;
-        }).ToList();
+        }));
 
         var surveillance = host.System == PortalSystem.Surveillance;
 
@@ -383,8 +385,8 @@ public sealed class SiteReviewController(
             Pick(da[2], RawMaterialFields),
             sections,
             requirements,
-            Pick(da[5], OptionFields),
-            Pick(da[6], SubOptionFields),
+            numbers.Numbered(Pick(da[5], OptionFields)),
+            numbers.Numbered(Pick(da[6], SubOptionFields)),
             evidences,
             evidencePhotos.Select(p => new EvidencePhoto(Str(p, "SectionCode"), Str(p, "RequirementCode"), Str(p, "RequirementId"), Str(p, "name"),
                 SiteReviewFiles.Url(zedId, level, p.Text("Photo")) ?? SiteReviewFiles.Url(zedId, level, p.Text("src")), Str(p, "CreatedDate"))).ToList(),
@@ -395,7 +397,7 @@ public sealed class SiteReviewController(
             attendanceAssessors,
             rounds,
             permissions,
-            surveillance ? SurveillanceOf(main, sa, qc) : null)
+            surveillance ? SurveillanceOf(main, sa, qc, numbers) : null)
         {
             SiteTourSections = siteTourGroups,
             Checkpoints = checkpoints,
@@ -413,14 +415,15 @@ public sealed class SiteReviewController(
         var nc = await db.QueryProcMultipleAsync("SP_ASSESSMENT_DA_DETAILS_NC",
             new { UserId, RoleId = RoleText, ZedId = zedId, Certification = level, NcCount = n }, ct);
         var comments = nc[7].FirstOrDefault();
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         return new NcRound(
             n,
             NcProducts(nc[0], zedId, level),
             NcProducts(nc[8], zedId, level),
-            Pick(nc[1], SectionFields),
-            WithVideos(Pick(nc[2], NcRequirementFields), await RequirementVideos.LoadAsync(db, "dbo", level, log, ct)),
-            Pick(nc[3], OptionFields),
-            Pick(nc[4], SubOptionFields),
+            numbers.Numbered(Pick(nc[1], SectionFields)),
+            numbers.Numbered(WithVideos(Pick(nc[2], NcRequirementFields), await RequirementVideos.LoadAsync(db, "dbo", level, log, ct))),
+            numbers.Numbered(Pick(nc[3], OptionFields)),
+            numbers.Numbered(Pick(nc[4], SubOptionFields)),
             nc[5].Select(e =>
             {
                 var d = Pick(e, EvidenceFields);
@@ -487,21 +490,22 @@ public sealed class SiteReviewController(
         msme["AgencyName"] ??= Value(main, "UserName");
         var evidencePhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         return new OriginalResponse(
             mainId, level, msme,
             da[1].Select(p => Pick(p, ["Id", "ProductName", "Exported", "IsVerified", "AssessorRemarks", "IsSaVerified", "SaAssessorRemarks"]))
                 .Concat(sa[9].Select(p => Pick(p, ["Id", "ProductName", "Exported", "IsSaVerified", "SaAssessorRemarks"]))).ToList(),
             Pick(da[2], RawMaterialFields),
-            Pick(da[3], OriginalSectionFields),
-            da[4].Select(r =>
+            numbers.Numbered(Pick(da[3], OriginalSectionFields)),
+            numbers.Numbered(da[4].Select(r =>
             {
                 var d = Pick(r, OriginalRequirementFields);
                 d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
                 d["Photos"] = Photos(evidencePhotos.Where(p => SameText(p, "RequirementId", r, "RequirementId")), zedId, level);
                 return d;
-            }).ToList(),
-            Pick(da[5], OptionFields),
-            Pick(da[6], SubOptionFields),
+            })),
+            numbers.Numbered(Pick(da[5], OptionFields)),
+            numbers.Numbered(Pick(da[6], SubOptionFields)),
             da[7].Select(e =>
             {
                 var d = Pick(e, EvidenceFields);
@@ -521,7 +525,7 @@ public sealed class SiteReviewController(
     }
 
     /// <summary>Meeting link of the surveillance allotment (MsmeCertifications.MeetingLink) and the recording links (MeetingRecordingLinks, set 15).</summary>
-    private static SurveillanceInfo SurveillanceOf(IDictionary<string, object?> main, ResultSets sa, bool qc)
+    private static SurveillanceInfo SurveillanceOf(IDictionary<string, object?> main, ResultSets sa, bool qc, ParameterNumbers.Map numbers)
     {
         var links = sa[15].Select(l => (Url: WebLink(l.Text("RecordingLink")), Created: Str(l, "CreatedDate")))
             .Concat(sa[3].Select(m => (Url: WebLink(m.Text("MeetingRecordingLink")), Created: (string?)null)))
@@ -529,12 +533,12 @@ public sealed class SiteReviewController(
             .DistinctBy(l => l.Url)
             .Select(l => new RecordingLink(l.Url!, l.Created))
             .ToList();
-        var plan = sa[14].Select(s =>
+        var plan = numbers.Numbered(sa[14].Select(s =>
         {
             var d = Pick(s, ["Id", "SectionCode", "SectionName"]);
             if (!qc) foreach (var f in SectionAssessorFields) d[f] = Value(s, f);
             return d;
-        }).ToList();
+        }));
         return new SurveillanceInfo(WebLink(main.Text("MeetingLink")), links, true, plan);
     }
 

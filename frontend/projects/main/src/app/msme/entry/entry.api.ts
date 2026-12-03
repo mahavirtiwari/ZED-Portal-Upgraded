@@ -74,6 +74,8 @@ export interface EntryEvidence {
 
 export interface EntrySection {
   code: string;
+  /** 2026-12-03 (migration 0126): the number the parameter is shown as; null = its code. */
+  shownAs?: string | null;
   name: string;
   /** videoUrl: the Admin's video for the requirement (2026-11-08). */
   requirements: { code: string; name: string; evidences: EntryEvidence[]; videoUrl?: string | null }[];

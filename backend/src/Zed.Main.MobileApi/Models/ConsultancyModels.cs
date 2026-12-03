@@ -74,6 +74,9 @@ public sealed class ParametersDetails
 {
     public string? parameterId { get; set; }
     public string? parameterCode { get; set; }
+    /// <summary>V4 (2026-12-03, migration 0126): the number the parameter is shown as (Masters → Parameters → Shown as); absent = its code.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? shownAs { get; set; }
     public string? parameterName { get; set; }
     public string? parameterType { get; set; }
     public string? assigneeName { get; set; }
@@ -86,6 +89,9 @@ public sealed class AllottedParameters
     public string? Id { get; set; }
     public string? parameterId { get; set; }
     public string? parameterCode { get; set; }
+    /// <summary>V4 (2026-12-03, migration 0126): the number the parameter is shown as (Masters → Parameters → Shown as); absent = its code.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? shownAs { get; set; }
     public string? parameterName { get; set; }
     public string? parameterType { get; set; }
     public string? status { get; set; }

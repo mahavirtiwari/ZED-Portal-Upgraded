@@ -228,8 +228,11 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
     /// payment copies only these parameters of the unit's certification (ZED_SURVEILLANCE SP_MSME_PAYMENT_GATEWAY_DETAILS).</param>
     /// <param name="Disabled">2026-11-16 (Sections.IsDisabled, migrations 0092 / 0093): left out of new applications (or surveillance
     /// rounds) when they are paid; the ones already paid keep it.</param>
+    /// <param name="ShownAs">2026-12-03 (Sections.ShownAs, migration 0126): the number the parameter is shown as to units, their
+    /// assessors, the staff and in reports (e.g. 1 for the sector-specific Leadership parameter coded 26); null = its code. Display
+    /// only: the code stays the parameter's key (answers, checkpoints, videos and texts are matched by it).</param>
     public sealed record Parameter(int Id, string SectionType, string SectionCode, string SectionName, string? Description, IReadOnlyList<string>? NicSectors = null,
-        bool InSurveillance = false, bool Disabled = false);
+        bool InSurveillance = false, bool Disabled = false, string? ShownAs = null);
 
     public sealed record LevelOption(string Code, string Name, bool IsEnabled);
 
@@ -250,7 +253,9 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
     }
 
     /// <param name="InSurveillance">Null: unchanged (a new parameter is not assessed in surveillance).</param>
-    public sealed record ParameterRequest(string? SectionCode, string? SectionName, string? Description, List<string>? NicSectors = null, bool? InSurveillance = null);
+    /// <param name="ShownAs">Empty or a number (see <see cref="Parameter"/>).</param>
+    public sealed record ParameterRequest(string? SectionCode, string? SectionName, string? Description, List<string>? NicSectors = null, bool? InSurveillance = null,
+        string? ShownAs = null);
 
     [HttpPost("parameters/{sectionType}")]
     [SystemOnly(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
@@ -263,6 +268,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         code = number;
         if (!StaffUserRules.TryText(req.SectionName, 200, true, false, out var name)) return this.Problem400("Parameter Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 1990, false, true, out var description)) return this.Problem400("The description can be up to 1990 characters.");
+        if (!ShownAsValid(req.ShownAs, out var shownAs)) return this.Problem400(ShownAsRule);
         // Trimmed (2026-11-08): SQL compares "1" and "1 " as the same code, and a duplicate breaks SP_ASSESSMENT_DA_DETAILS.
         if ((await LoadParametersAsync(type, ct)).Any(p => string.Equals(p.SectionCode?.Trim(), code?.Trim(), StringComparison.OrdinalIgnoreCase)))
             return this.Problem400("A parameter with this code already exists.");
@@ -273,8 +279,9 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         var saved = await SaveNicSectorsAsync(NicSectorsByCodeSql, new { SectionType = type, SectionCode = code, NicSectors = sectors }, ct);
         if (req.InSurveillance is { } surveillance && KeepsSurveillanceFlag)
             await db.ExecuteSqlAsync(SurveillanceByCodeSql, new { SectionType = type, SectionCode = code, SurveMandatories = surveillance ? "Yes" : null }, ct);
+        var shownSaved = shownAs is null || await SaveShownAsAsync(ShownAsByCodeSql, new { SectionType = type, SectionCode = code, ShownAs = shownAs }, ct);
         log.LogInformation("Parameter {Type}/{Code} added by {Actor}", type, code, UserId);
-        return new MessageResponse("Parameter saved." + (saved ? "" : NicSectorsNotSaved));
+        return new MessageResponse("Parameter saved." + (saved ? "" : NicSectorsNotSaved) + (shownSaved ? "" : ShownAsNotSaved));
     }
 
     /// <summary>
@@ -316,7 +323,9 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
             : $"Parameter {parameter.SectionCode} enabled. New applications get it again.");
     }
 
-    public sealed record ParameterUpdateRequest(string? SectionName, string? Description, List<string>? NicSectors = null, bool? InSurveillance = null);
+    /// <param name="ShownAs">Empty = shown as its code; null (a request without it) = unchanged.</param>
+    public sealed record ParameterUpdateRequest(string? SectionName, string? Description, List<string>? NicSectors = null, bool? InSurveillance = null,
+        string? ShownAs = null);
 
     [HttpPut("parameters/{sectionType}/{id:int}")]
     [SystemOnly(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
@@ -328,6 +337,7 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         if (current is null) return NotFound();
         if (!StaffUserRules.TryText(req.SectionName, 200, true, false, out var name)) return this.Problem400("Parameter Name required (up to 200 characters).");
         if (!StaffUserRules.TryText(req.Description, 1990, false, true, out var description)) return this.Problem400("The description can be up to 1990 characters.");
+        if (!ShownAsValid(req.ShownAs, out var shownAs)) return this.Problem400(ShownAsRule);
         var (sectors, sectorsError) = await NicSectorsAsync(req.NicSectors, ct);
         if (sectorsError is not null) return this.Problem400(sectorsError);
         await db.ExecuteProcAsync("SP_MASTER_UPDATE_SECTION", new
@@ -340,8 +350,13 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
             await db.ExecuteSqlAsync(SurveillanceByIdSql, new { Id = id, SurveMandatories = surveillance ? "Yes" : null }, ct);
             log.LogWarning("Parameter {Id} ({Type}) {State} surveillance by {Actor}", id, type, surveillance ? "added to" : "removed from", UserId);
         }
+        // Saved only when it changes, so an Admin who leaves it empty is not told about migration 0126 before it is applied.
+        var shownChanged = req.ShownAs is not null && shownAs != current.ShownAs;
+        var shownSaved = !shownChanged || await SaveShownAsAsync(ShownAsByIdSql, new { Id = id, ShownAs = shownAs }, ct);
+        if (shownChanged && shownSaved)
+            log.LogInformation("Parameter {Id} ({Type}/{Code}) shown as {ShownAs} by {Actor}", id, type, current.SectionCode, shownAs ?? "its code", UserId);
         log.LogInformation("Parameter {Id} updated by {Actor}", id, UserId);
-        return new MessageResponse("Parameter data updated." + (saved ? "" : NicSectorsNotSaved));
+        return new MessageResponse("Parameter data updated." + (saved ? "" : NicSectorsNotSaved) + (shownSaved ? "" : ShownAsNotSaved));
     }
 
     /// <summary>
@@ -353,6 +368,35 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
 
     internal static string? ParameterCode(string? text) =>
         text?.Trim() is { Length: > 0 and <= 9 } t && t.All(char.IsAsciiDigit) ? int.Parse(t, System.Globalization.CultureInfo.InvariantCulture).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    /// <summary>2026-12-03: "Shown as" is empty or a number, like the code (stored without leading zeros).</summary>
+    internal const string ShownAsRule = "Shown as must be empty or a number, e.g. 1.";
+
+    internal static bool ShownAsValid(string? text, out string? stored)
+    {
+        stored = null;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        stored = Zed.Core.Assessment.ParameterNumbers.Valid(text);
+        return stored is not null;
+    }
+
+    internal const string ShownAsByCodeSql = "UPDATE dbo.Sections SET ShownAs = @ShownAs WHERE SectionType = @SectionType AND SectionCode = @SectionCode;";
+    internal const string ShownAsByIdSql = "UPDATE dbo.Sections SET ShownAs = @ShownAs WHERE Id = @Id;";
+    internal const string ShownAsNotSaved = " Its \"Shown as\" number could not be saved: please ask the administrator to apply database migration 0126.";
+
+    private async Task<bool> SaveShownAsAsync(string sql, object args, CancellationToken ct)
+    {
+        try
+        {
+            await db.ExecuteSqlAsync(sql, args, ct);
+            return true;
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "\"Shown as\" of a parameter not saved (is migration 0126 applied?)");
+            return false;
+        }
+    }
 
     internal const string NicSectorsByCodeSql = "UPDATE dbo.Sections SET NicSectors = @NicSectors WHERE SectionType = @SectionType AND SectionCode = @SectionCode;";
     internal const string NicSectorsByIdSql = "UPDATE dbo.Sections SET NicSectors = @NicSectors WHERE Id = @Id;";
@@ -434,7 +478,8 @@ public sealed partial class StaffMastersController(ISqlExecutor db, ILogger<Staf
         (await db.QueryProcMultipleAsync("SP_MASTER_GET_SECTIONS", new { SectionType = type }, ct))[0]
             .Select(r => new Parameter(Id(r), r.Text("SectionType"), r.Text("SectionCode"), r.Text("SectionName"),
                 r.Text("iButton") is { Length: > 0 } d ? d : null, SplitList(r.Text("NicSectors")),
-                string.Equals(r.Text("SurveMandatories").Trim(), "Yes", StringComparison.OrdinalIgnoreCase), SectorDisabled(r)))
+                string.Equals(r.Text("SurveMandatories").Trim(), "Yes", StringComparison.OrdinalIgnoreCase), SectorDisabled(r),
+                Zed.Core.Assessment.ParameterNumbers.Valid(r.Text("ShownAs"))))
             .Where(p => p.Id > 0);
 
     private static (string? Code, string? Name, string? Error) ValidateCodeName(CodeNameRequest req, string label)

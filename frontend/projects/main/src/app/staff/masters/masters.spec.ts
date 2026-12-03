@@ -764,7 +764,7 @@ describe('ParametersPage', () => {
     await settle(fixture);
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/masters/parameters/ZEDX');
     // A new parameter is assessed in surveillance unless unticked (2026-11-23: no "used in consultancy" tick any more).
-    expect(post.request.body).toEqual({ sectionCode: '3', sectionName: 'Water', description: '', nicSectors: ['24'], inSurveillance: true });
+    expect(post.request.body).toEqual({ sectionCode: '3', sectionName: 'Water', description: '', nicSectors: ['24'], inSurveillance: true, shownAs: '' });
     post.flush({ message: 'Parameter saved.' });
     await settle(fixture);
     expect(el.querySelector('form.add-form')).toBeNull();
@@ -869,6 +869,67 @@ describe('ParametersPage', () => {
     await settle(fixture);
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/masters/parameters/Bronze/3');
     expect(put.request.body.inSurveillance).toBeUndefined();
+    put.flush({ message: 'Parameter data updated.' });
+    await settle(fixture);
+    http.expectOne('/api/staff/masters/parameters/Bronze').flush([]);
+    http.verify();
+  });
+
+  it('sets the number a parameter is shown as: badge, add, edit and a number only (2026-12-03)', async () => {
+    const { fixture, http, el } = await setup(ParametersPage, { snapshot: { paramMap: convertToParamMap({ sectionType: 'Bronze' }) } });
+    http.expectOne('/api/config').flush({ legacyPortalUrl: '' });
+    flushLevels(http);
+    http.expectOne('/api/staff/masters/parameters/Bronze').flush([
+      { id: 3, sectionType: 'Bronze', sectionCode: '2', sectionName: 'Safety', description: '' },
+      { id: 4, sectionType: 'Bronze', sectionCode: '26', sectionName: 'Leadership (sector)', description: '', shownAs: '1' },
+    ]);
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    expect(rows[0].querySelector('.shown-as')).toBeNull();
+    expect(rows[1].querySelector('.shown-as')!.textContent!.trim()).toBe('shown as 1');
+
+    // Add: anything but a number is refused before sending.
+    ([...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Add parameter')) as HTMLButtonElement).click();
+    await settle(fixture);
+    const type = (id: string, value: string) => {
+      const input = el.querySelector(id) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    type('#sectionCode', '27');
+    type('#sectionName', 'Energy');
+    type('#shownAs', '1a');
+    await settle(fixture);
+    (el.querySelector('form.add-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(el.querySelector('form.add-form')!.textContent).toContain('Shown as must be empty or a number, e.g. 1.');
+    http.expectNone((r) => r.method === 'POST');
+    type('#shownAs', ' 3 ');
+    await settle(fixture);
+    (el.querySelector('form.add-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/masters/parameters/Bronze');
+    expect(post.request.body).toEqual(expect.objectContaining({ sectionCode: '27', shownAs: '3' }));
+    post.flush({ message: 'Parameter saved.' });
+    await settle(fixture);
+    http.expectOne('/api/staff/masters/parameters/Bronze').flush([
+      { id: 4, sectionType: 'Bronze', sectionCode: '26', sectionName: 'Leadership (sector)', description: '', shownAs: '1' },
+    ]);
+    await settle(fixture);
+
+    // Edit: the number is filled in; emptied, the parameter is shown as its code again.
+    ([...el.querySelectorAll('tbody button')].find((b) => b.textContent!.trim() === 'Edit') as HTMLButtonElement).click();
+    await settle(fixture);
+    const edit = el.querySelector('#edit-shownAs') as HTMLInputElement;
+    expect(edit.value).toBe('1');
+    expect(edit.getAttribute('placeholder')).toBe('Empty: 26');
+    edit.value = '';
+    edit.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    (el.querySelector('.modal form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/masters/parameters/Bronze/4');
+    expect(put.request.body.shownAs).toBe('');
     put.flush({ message: 'Parameter data updated.' });
     await settle(fixture);
     http.expectOne('/api/staff/masters/parameters/Bronze').flush([]);

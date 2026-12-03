@@ -36,7 +36,7 @@ public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiCon
 
         var sets = await MsmeAssessment.LoadDesktopAsync(db, ZedId, type, ct);
         if (sets[0].FirstOrDefault() is null) return NotAvailable();
-        return MsmeAssessment.Desktop(sets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource));
+        return Numbered(MsmeAssessment.Desktop(sets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource)), await NumbersAsync(type, ct));
     }
 
     [HttpGet("{certification}/non-conformances")]
@@ -48,7 +48,8 @@ public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiCon
         var desktopSets = await MsmeAssessment.LoadDesktopAsync(db, ZedId, type, ct);
         if (desktopSets[0].FirstOrDefault() is not { } main) return NotAvailable();
 
-        var desktop = MsmeAssessment.Desktop(desktopSets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource));
+        var numbers = await NumbersAsync(type, ct);
+        var desktop = Numbered(MsmeAssessment.Desktop(desktopSets, new AssessmentFileLinks(ZedId, type, MsmeAssessment.DesktopSource)), numbers);
         var photosBase = MsmeAssessment.PhotosBase(main);
         var ncCount = MsmeAssessment.NcCount(main);
 
@@ -57,7 +58,12 @@ public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiCon
         for (var n = 1; n <= ncCount; n++)
         {
             var ncSets = await MsmeAssessment.LoadRoundAsync(db, ZedId, RoleId, type, n, ct);
-            rounds.Add(MsmeAssessment.Round(ncSets, n, photosBase, new AssessmentFileLinks(ZedId, type, MsmeAssessment.RoundSource(n))));
+            var round = MsmeAssessment.Round(ncSets, n, photosBase, new AssessmentFileLinks(ZedId, type, MsmeAssessment.RoundSource(n)));
+            rounds.Add(round with
+            {
+                Sections = numbers.Numbered(round.Sections), Requirements = numbers.Numbered(round.Requirements),
+                Options = numbers.Numbered(round.Options), SubOptions = numbers.Numbered(round.SubOptions), Evidences = numbers.Numbered(round.Evidences),
+            });
         }
 
         var variant = MsmeAssessment.Variant(type);
@@ -70,6 +76,17 @@ public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiCon
 
         return new NonConformanceReport(type, variant, ncCount, desktop, rounds, saEvidence);
     }
+
+    /// <summary>2026-12-03 (migration 0126): the number each parameter of the level is shown as ("BronzeSurveillance" → Bronze).</summary>
+    private Task<Zed.Core.Assessment.ParameterNumbers.Map> NumbersAsync(string type, CancellationToken ct) =>
+        Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, "dbo", type.Replace("Surveillance", "", StringComparison.Ordinal), null, ct);
+
+    /// <summary>The rows with their "ShownAs", the parameters in the order of those numbers.</summary>
+    private static AssessmentReport Numbered(AssessmentReport r, Zed.Core.Assessment.ParameterNumbers.Map numbers) => r with
+    {
+        Sections = numbers.Numbered(r.Sections), Requirements = numbers.Numbered(r.Requirements),
+        Options = numbers.Numbered(r.Options), SubOptions = numbers.Numbered(r.SubOptions), Evidences = numbers.Numbered(r.Evidences),
+    };
 
     private ObjectResult NotAvailable() =>
         Problem(title: "No assessment details are available for this certification yet.", statusCode: StatusCodes.Status404NotFound);

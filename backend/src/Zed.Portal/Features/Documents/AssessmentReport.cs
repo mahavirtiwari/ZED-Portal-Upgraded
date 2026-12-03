@@ -28,8 +28,10 @@ public static class AssessmentReport
     public static string[] Disclaimer(int validityMonths) => Texts.DisclaimerFor(validityMonths);
 
     /// <param name="validityMonths">The level's validity (Administration → Certification Levels), stated in the disclaimer.</param>
-    public static byte[] Render(ResultSets sets, Assets assets, ReportPhotos photos, bool surveillance = false, int validityMonths = DocumentLevels.DefaultValidityMonths) =>
-        Render(sets, AssessmentReportData.Parse(sets, surveillance), assets, photos, validityMonths);
+    /// <param name="numbers">2026-12-03: the level's "Shown as" numbers (migration 0126); null = the codes.</param>
+    public static byte[] Render(ResultSets sets, Assets assets, ReportPhotos photos, bool surveillance = false, int validityMonths = DocumentLevels.DefaultValidityMonths,
+        Zed.Core.Assessment.ParameterNumbers.Map? numbers = null) =>
+        Render(sets, AssessmentReportData.Parse(sets, surveillance, numbers), assets, photos, validityMonths);
 
     /// <summary>The PDF of <paramref name="data"/> (read from <paramref name="sets"/>, whose texts the fonts are subset to).</summary>
     public static byte[] Render(ResultSets sets, AssessmentReportData data, Assets assets, ReportPhotos photos, int validityMonths = DocumentLevels.DefaultValidityMonths)
@@ -212,7 +214,7 @@ public static class AssessmentReport
         foreach (var s in sections)
         {
             pdf.Space(6);
-            pdf.Heading($"{s.Code}. {s.Name}", s.Exempted ? "Exempted from Assessment" : null);
+            pdf.Heading($"{s.Number}. {s.Name}", s.Exempted ? "Exempted from Assessment" : null);
 
             var table = new TableSpec(0.55f, 3.2f, 0.9f, 2.2f)
             {
@@ -228,7 +230,7 @@ public static class AssessmentReport
                         items.Add(new CellText(o.Name));
                         items.AddRange(o.SubOptions.Select(so => new CellText(so, Bullet: "•")));
                     }
-                    table.Row(Cell.Of($"{s.Code}.{r.RequirementCode}", bold: true), new Cell(items), Cell.Of(r.Conformance, center: true), Cell.Of(r.Remarks));
+                    table.Row(Cell.Of(r.Number, bold: true), new Cell(items), Cell.Of(r.Conformance, center: true), Cell.Of(r.Remarks));
                 }
                 if (ofi)
                     table.Row(Cell.Of("Opportunities for Improvement", bold: true, colSpan: 2), Cell.Of(s.Ofi, colSpan: 2));

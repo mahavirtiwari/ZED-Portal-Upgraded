@@ -132,7 +132,11 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
 
     public sealed record Section(
         string? SectionCode, string? SectionName, string? IButton, string? IsAssessmentExcempted, int? NcCount,
-        IReadOnlyList<Requirement> Requirements);
+        IReadOnlyList<Requirement> Requirements)
+    {
+        /// <summary>2026-12-03 (migration 0126): the number the parameter is shown as; null = its code.</summary>
+        public string? ShownAs { get; init; }
+    }
 
     public sealed record MilestonePhotos(int? NcCount, IReadOnlyList<Photo> Photos);
 
@@ -180,12 +184,18 @@ public sealed class MsmeSiteAssessmentController(ISqlExecutor db) : MsmeApiContr
         // The Admin's requirement videos (2026-11-08; handholding uses this questionnaire too).
         var level = type.Split("Milestone")[0].Replace("Surveillance", "", StringComparison.Ordinal);
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, null, ct);
-        return videos.Count == 0 ? response : response with
+        // 2026-12-03 (migration 0126): the number each parameter is shown as, and the parameters in that order; handholding
+        // milestones from the handholding questionnaire's own copy (ZED_CONSULTANT, 0113).
+        var numbers = await ParameterNumbers.LoadAsync(db, milestone ? HandholdingCheckpoints.Master : "dbo", level, null, ct);
+        if (videos.Count == 0 && numbers.Count == 0) return response;
+        return response with
         {
-            Sections = response.Sections.Select(s => s with
+            Sections = numbers.Sort(response.Sections.Select(s => s with
             {
-                Requirements = s.Requirements.Select(q => q with { VideoUrl = videos.For(s.SectionCode, q.RequirementCode) }).ToList(),
-            }).ToList(),
+                ShownAs = numbers.For(s.SectionCode),
+                Requirements = videos.Count == 0 ? s.Requirements
+                    : s.Requirements.Select(q => q with { VideoUrl = videos.For(s.SectionCode, q.RequirementCode) }).ToList(),
+            }), s => s.SectionCode),
         };
     }
 

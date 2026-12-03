@@ -327,6 +327,13 @@ public sealed partial class SAController(
             response.caseParameters = totals?.Parameters;
             response.caseRequirements = totals?.Requirements;
         }
+        // 2026-12-03 (migration 0126): each parameter's shown-as number, the lists in the order of those numbers.
+        if (response.allottedParameters is { Count: > 0 } || response.inputParameters is { Count: > 0 })
+        {
+            var numbers = await AppParameterNumbers.LoadAsync(db, "dbo", response.certificationType, log, ct);
+            AppParameterNumbers.Apply(numbers, response.allottedParameters);
+            AppParameterNumbers.Apply(numbers, response.inputParameters);
+        }
         if (response.allottedParameters is not null)
         {
             await AttachCheckpointsAsync(response.allottedParameters, zedId, response.certificationType, ct);

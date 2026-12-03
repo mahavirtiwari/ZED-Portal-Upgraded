@@ -177,7 +177,7 @@ public sealed class MasterSheetsTests : IDisposable
     {
         var admin = await Admin();
         var export = await Sheet(await admin.GetAsync("/api/staff/masters/parameters/bronze/excel"));
-        Assert.Equal(["Code", "Name", "Description", "NIC sectors", "In surveillance"], export[0]);
+        Assert.Equal(["Code", "Name", "Description", "NIC sectors", "In surveillance", "Shown as"], export[0]);
         // A description starting with "-" is exported with an apostrophe (no formula) and read back without it: no change.
         Assert.Equal("'-Top management", export[1][2]);
         var check = await (await admin.PostAsync("/api/staff/masters/parameters/Bronze/excel/check", Upload(XlsxWriter.Write(
@@ -191,10 +191,40 @@ public sealed class MasterSheetsTests : IDisposable
         Assert.Equal(("Bronze", "2"), (FakeSql.Arg(Assert.Single(Calls("SP_MASTER_INSERT_SECTION")).Args, "SectionType"), FakeSql.Arg(Calls("SP_MASTER_INSERT_SECTION")[0].Args, "SectionCode")));
         Assert.Equal("10", FakeSql.Arg(Assert.Single(Calls(StaffMastersController.NicSectorsByCodeSql)).Args, "NicSectors"));
         Assert.Equal("Yes", FakeSql.Arg(Assert.Single(Calls(StaffMastersController.SurveillanceByCodeSql)).Args, "SurveMandatories"));
+        // 2026-12-03: a file without the "Shown as" column (exported before migration 0126) leaves the numbers as they are.
+        Assert.Empty(Calls(StaffMastersController.ShownAsByCodeSql));
+        Assert.Empty(Calls(StaffMastersController.ShownAsByIdSql));
         // 2026-11-23: no "In consultancy" any more (Consultancy has its own questionnaire, migration 0113).
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("InConsultancy", StringComparison.Ordinal));
 
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/staff/masters/parameters/Platinum/excel")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_parameter_sheet_saves_the_shown_as_number_and_an_older_file_without_it_keeps_it()
+    {
+        // 2026-12-03 (migration 0126).
+        _host.Sql.Procs["SP_MASTER_GET_SECTIONS"] = _ => FakeSql.Sets(
+            [new { Id = 4, SectionType = "Bronze", SectionCode = "26", SectionName = "Leadership", iButton = "", NicSectors = "", SurveMandatories = (string?)null, ShownAs = "1" }]);
+        var admin = await Admin();
+        var export = await Sheet(await admin.GetAsync("/api/staff/masters/parameters/Bronze/excel"));
+        Assert.Equal("1", export[1][5]);
+
+        // Without the column: unchanged, nothing written.
+        var old = await (await admin.PostAsync("/api/staff/masters/parameters/Bronze/excel/apply", Xlsx(["Code", "Name", "Description", "NIC sectors", "In surveillance"],
+            Row("26", "Leadership", "", "", "No")))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, old.GetProperty("failed").GetInt32());
+        Assert.Empty(Calls(StaffMastersController.ShownAsByIdSql));
+
+        var columns = new[] { "Code", "Name", "Description", "NIC sectors", "In surveillance", "Shown as" };
+        var bad = await (await admin.PostAsync("/api/staff/masters/parameters/Bronze/excel/check", Xlsx(columns, Row("26", "Leadership", "", "", "No", "first"))))
+            .Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(StaffMastersController.ShownAsRule, bad.GetProperty("rows")[0].GetProperty("errors")[0].GetString());
+
+        // Emptied in the file: shown as its code again.
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync("/api/staff/masters/parameters/Bronze/excel/apply", Xlsx(columns, Row("26", "Leadership", "", "", "No", "")))).StatusCode);
+        var cleared = Assert.Single(Calls(StaffMastersController.ShownAsByIdSql));
+        Assert.Equal(("4", null), (FakeSql.Arg(cleared.Args, "Id"), FakeSql.Arg(cleared.Args, "ShownAs")));
     }
 
     [Fact]

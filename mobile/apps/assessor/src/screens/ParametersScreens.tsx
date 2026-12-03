@@ -13,6 +13,7 @@ import {
   NO,
   SUBMITTED,
   YES,
+  parameterNo,
   type AllottedParameters,
   type CheckpointAnswer,
   type ListedEvidence,
@@ -177,7 +178,7 @@ export function ParametersPagerScreen() {
             <ParameterCard
               key={`${p.parameterId}-${i}`}
               p={p}
-              number={i + 1}
+              number={parameterNo(p) || String(i + 1)}
               state={stateOfParameter(p)}
               expanded={open.has(i)}
               onToggle={() => toggle(i)}
@@ -204,7 +205,8 @@ function ParameterCard({
   testID,
 }: {
   p: AllottedParameters;
-  number: number;
+  /** The parameter's number on screen (its "Shown as", else its code; 2026-12-03: was the list position). */
+  number: string;
   state: RequirementState;
   expanded: boolean;
   onToggle: () => void;
@@ -224,7 +226,7 @@ function ParameterCard({
           {state === 'conforms' ? (
             <ZIcon name="check" size={16} color={C.tInverse} strokeWidth={2.8} />
           ) : (
-            <Text style={[styles.numText, { color: state === 'pending' ? C.tSecondary : C.tInverse }]}>{String(number)}</Text>
+            <Text style={[styles.numText, { color: state === 'pending' ? C.tSecondary : C.tInverse }]} testID={`${testID}-number`}>{number}</Text>
           )}
         </View>
         <View style={styles.flex}>
@@ -249,7 +251,7 @@ function ParameterCard({
             const s = reqStates[j]!;
             const c = checkpointCounts(q);
             const title = q.questionDescription?.trim() || (q.options ?? []).find(o => o?.label?.trim())?.label || t('parameters.requirementFallback', { Number: j + 1 });
-            const code = requirementCode(p.parameterCode, j);
+            const code = requirementCode(parameterNo(p), j);
             return (
               <Pressable key={`${q.id}-${j}`} style={[styles.reqRow, j === reqs.length - 1 && styles.reqRowLast]} onPress={() => onOpen(q, j)} testID={`${testID}-req-${j}`}>
                 <View style={styles.flex}>
@@ -333,7 +335,7 @@ export function QuestionsPagerScreen() {
         key={q.id}
         question={q}
         parameterName={params.parameterName ?? ''}
-        parameterCode={parameter.parameterCode ?? null}
+        parameterCode={parameterNo(parameter) || null}
         position={active}
         count={questions.length}
         draft={drafts.get(q.id)}

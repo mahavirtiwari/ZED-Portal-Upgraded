@@ -499,9 +499,11 @@ public sealed partial class MsmeEntryController(
     {
         var sets = await db.QueryProcMultipleAsync("SP_APP_MSME_GET_QUESTIONS_BY_TYPE", new { ZedId, CertificationType = level }, ct);
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
+        // 2026-12-03 (migration 0126): the number each parameter is shown as, and the parameters in that order.
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         static bool Same(IDictionary<string, object?> r, string column, string value) =>
             string.Equals(r.Text(column).Trim(), value, StringComparison.OrdinalIgnoreCase);
-        return sets[0].Select(s =>
+        return numbers.Sort(sets[0].Select(s =>
         {
             var section = s.Text("SectionCode").Trim();
             return new EntrySection(section, s.Text("SectionName"), sets[1].Where(r => Same(r, "SectionCode", section)).Select(r =>
@@ -519,8 +521,8 @@ public sealed partial class MsmeEntryController(
                             e.Text("EvidenceHelpText") is { Length: > 0 } h ? h : null, required, uploaded,
                             uploaded ? FileUrl(level, MsmeEntry.EvidencesFolder, $"{id}.pdf") : null);
                     }).ToList()) { VideoUrl = videos.For(section, requirement) };
-            }).ToList());
-        }).ToList();
+            }).ToList()) { ShownAs = numbers.For(section) };
+        }), s => s.Code);
     }
 
     private static Dictionary<string, JsonNode?> Answers(AnswersRow? a)

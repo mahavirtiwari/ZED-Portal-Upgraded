@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10125,
+  "count": 10132,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -89311,6 +89311,20 @@
       ]
     },
     {
+      "key": "staff.parameters.editDialog.shownAs.placeholder",
+      "standard": "Empty: {code}",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [
+        "code"
+      ],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
       "key": "staff.parameters.editDialog.title",
       "standard": "Edit Parameter {code}",
       "kind": "heading",
@@ -89557,6 +89571,54 @@
       ]
     },
     {
+      "key": "staff.parameters.form.shownAs.error",
+      "standard": "Shown as must be empty or a number, e.g. 1.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
+      "key": "staff.parameters.form.shownAs.label",
+      "standard": "Shown as",
+      "kind": "label",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
+      "key": "staff.parameters.form.shownAs.note",
+      "standard": "The number units, assessors and reports see, e.g. 1 for a sector-specific parameter coded 26 (its requirements then 1.1, 1.2 ...). Empty: the code.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
+      "key": "staff.parameters.form.shownAs.placeholder",
+      "standard": "e.g. 1",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
       "key": "staff.parameters.form.surveillance.label",
       "standard": "Surveillance",
       "kind": "label",
@@ -89786,6 +89848,34 @@
       "page": "parameters",
       "pageName": "Parameters",
       "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
+      "key": "staff.parameters.row.shownAs.label",
+      "standard": "shown as {no}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
+      "key": "staff.parameters.row.shownAs.tooltip",
+      "standard": "Units, assessors and reports see this parameter as {no}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [
+        "no"
+      ],
       "files": [
         "staff/masters/parameters.ts"
       ]

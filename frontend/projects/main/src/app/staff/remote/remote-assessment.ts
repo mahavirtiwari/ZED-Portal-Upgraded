@@ -34,6 +34,7 @@ import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
 import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
 import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
@@ -136,6 +137,8 @@ export class RemoteAssessmentPage {
   protected readonly certification = this.params.get('certification') ?? '';
 
   protected readonly t = text;
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   protected readonly n = num;
   /** The Instructions tab of the surveillance page (Admin → Texts): one row per item. */
   protected readonly instructions = computed(() => {
@@ -194,7 +197,7 @@ export class RemoteAssessmentPage {
     (this.data()?.requirements ?? []).map((r) => ({
       type: 'Requirement' as const,
       id: String(r['Id'] ?? ''),
-      label: `${r['SectionCode'] ?? ''}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
+      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
     })));
 
   protected observe(r: Record<string, unknown>): void {
@@ -424,7 +427,7 @@ export class RemoteAssessmentPage {
         key: 'remarks',
         lead: noRemarks.length === 1 ? t('staff.remote.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.remote.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
         links: shownR.map((r) => ({
-          label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`,
+          label: `${paramNo(r)}.${text(r, 'RequirementCode')}`,
           go: () => { const s = (this.data()?.sections ?? []).find((x) => text(x, 'SectionCode') === text(r, 'SectionCode')); this.tab.set('parameters'); if (s) this.pn.select(s); },
         })),
         more: noRemarks.length > shownR.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - shownR.length }) : undefined,
@@ -712,7 +715,7 @@ export class RemoteAssessmentPage {
     // A requirement with checkpoints (migration 0039) is answered checkpoint by checkpoint; its site conformance follows.
     const checkpoints = checkpointsOf(this.data()?.checkpoints, r['Id']);
     if (checkpoints.length) {
-      this.checkpointEdit.set({ id: this.id(r), checkpoints, title: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}` });
+      this.checkpointEdit.set({ id: this.id(r), checkpoints, title: `${paramNo(r)}.${text(r, 'RequirementCode')}` });
       return;
     }
     this.choice.set({ kind: 'conformance', id: this.id(r), title: t('staff.remote.choice.conformance.title', 'Conformance'), value: text(r, 'SaConformance'), remarks: text(r, 'SaAssessorRemarks'), max: 2000 });

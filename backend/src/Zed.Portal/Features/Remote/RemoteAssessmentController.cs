@@ -301,23 +301,25 @@ public sealed partial class RemoteAssessmentController(
 
         var requirementPhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
-        var requirements = da[4].Select(r =>
+        // 2026-12-03 (migration 0126): the number each parameter is shown as (Masters → Parameters → Shown as).
+        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
+        var requirements = numbers.Numbered(da[4].Select(r =>
         {
             var d = Pick(r, RequirementFields);
             d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
             var requirementId = r.Text("RequirementId");
             d["RemotePhotos"] = requirementId.Length == 0 ? [] : Photos(requirementPhotos.Where(x => x.Text("RequirementId") == requirementId));
             return d;
-        }).ToList();
+        }));
 
-        var evidences = da[7].Select(e =>
+        var evidences = numbers.Numbered(da[7].Select(e =>
         {
             var d = Pick(e, EvidenceFields);
             d["FileUrl"] = e.Text("SyncedDate").Length > 0 && e.Text("EvidenceId") is { Length: > 0 } eid
                 ? DaFiles.AppUpload(zedId, level!, moved, "Evidences", eid + ".pdf")
                 : null;
             return d;
-        }).ToList();
+        }));
 
         var daPhotos = da[8].Where(p => p.Text("PhotoType") is "Selfie" or "SiteExteriorPhotos").Select(p =>
         {
@@ -346,10 +348,10 @@ public sealed partial class RemoteAssessmentController(
             Pick(main, MeetingMode ? [.. MsmeFields, .. SurveillanceMsmeFields] : MsmeFields),
             products,
             Pick(da[2], RawMaterialFields),
-            Pick(da[3], SectionFields),
+            numbers.Numbered(Pick(da[3], SectionFields)),
             requirements,
-            Pick(da[5], OptionFields),
-            Pick(da[6], SubOptionFields),
+            numbers.Numbered(Pick(da[5], OptionFields)),
+            numbers.Numbered(Pick(da[6], SubOptionFields)),
             evidences,
             daPhotos,
             LocationOf(da),

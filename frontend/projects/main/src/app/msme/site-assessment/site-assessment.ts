@@ -10,6 +10,7 @@ import { UnitFacts } from '../shared/unit-facts';
 import { levelName } from '../shared/levels';
 import { RequirementVideo } from '../shared/requirement-video';
 import { ParameterNav } from '../shared/parameter-status';
+import { paramNo } from '../shared/parameter-number';
 
 export type SiteTab = 'basic' | 'tour' | 'parameters';
 
@@ -176,6 +177,8 @@ export class SiteAssessmentPage {
 
   protected readonly data = signal<SiteAssessmentData | null>(null);
   protected readonly loading = signal(false);
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   protected readonly error = signal('');
   protected readonly tab = signal<SiteTab>('basic');
   /** Address of the image shown in the "Image" pop-up. */

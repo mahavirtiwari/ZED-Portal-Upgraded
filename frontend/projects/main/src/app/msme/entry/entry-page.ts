@@ -11,6 +11,7 @@ import { EntryApi, EntryEvidence, EntryNc, EntryState, FormField, isWebEntryLeve
 import { RequirementVideo } from '../shared/requirement-video';
 import { Crumb, PageHead } from '../shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
+import { paramNo } from '../shared/parameter-number';
 
 /** A wording with one {name} where an element goes (a link, a badge): the text before and after it. */
 function around(text: string, name: string): readonly [string, string] {
@@ -94,6 +95,8 @@ export class EntryPage implements OnInit {
 
   protected readonly state = signal<EntryState | null>(null);
   protected readonly loading = signal(true);
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   /** Home › Dashboard › <level> certification › Basic information. */
   protected readonly crumbs = computed<Crumb[]>(() => [
     { label: t('msme.entry.crumb.home', 'Home'), link: '/msme/dashboard' },
