@@ -313,7 +313,7 @@
         </section>
 
         <!-- The ZED MSME app (owner 2026-12-03: "enhance the UI"): a teal head with a phone icon and the Admin note, three
-             steps (scan, install, sign in with the new ZED ID), then each store's framed QR code and badge. -->
+             steps (scan, install, sign in; no ZED ID chip, owner 2026-12-03), then each store's framed QR code and badge. -->
         <aside class="reg-card reg-app-card" aria-labelledby="reg-app-h">
           <div class="reg-app-head">
             <span class="reg-app-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M10.5 18.5h3" /></svg></span>
@@ -326,8 +326,7 @@
             <ol class="reg-app-steps">
               <li><span aria-hidden="true">1</span>{{ 'Scan the code' | t: 'public.register.app.step1' }}</li>
               <li><span aria-hidden="true">2</span>{{ 'Install the app' | t: 'public.register.app.step2' }}</li>
-              <li><span aria-hidden="true">3</span>{{ 'Sign in with your ZED ID' | t: 'public.register.app.step3' }}
-                @if (result()?.zedId) { <b class="reg-app-id">{{ result()?.zedId }}</b> }</li>
+              <li><span aria-hidden="true">3</span>{{ 'Sign in with your ZED ID' | t: 'public.register.app.step3' }}</li>
             </ol>
             <div class="reg-app-codes">
               <!-- Admin → Links: each store can be switched off. -->

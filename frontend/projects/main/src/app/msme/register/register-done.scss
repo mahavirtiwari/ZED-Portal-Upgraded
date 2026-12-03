@@ -81,7 +81,6 @@
   li { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 12.5px; font-weight: 600; color: #3d5559; }
   li > span { width: 28px; height: 28px; border-radius: 50%; background: #e6f2f3; color: var(--zt-dark, #24666b); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
 }
-.reg-app-id { padding: 1px 8px; border-radius: 6px; background: #e6f2f3; color: var(--zt-dark, #24666b); font-weight: 800; letter-spacing: .5px; }
 .reg-app-codes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .reg-app-code {
   display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 12px; border: 1px solid #dde7e8; border-radius: 12px;
