@@ -74,6 +74,8 @@ public sealed partial class EmailTemplatesController(
     private const string General = "MSME and general", Staff = "Staff and agencies", App = "MSME app";
     /// <summary>2026-11-20 (the user): the incentive mails (FA, TU and the Admin's schemes) kept apart from certification, consultancy and surveillance.</summary>
     public const string Incentives = "Incentives";
+    /// <summary>2026-12-03 (Feedback module): the feedback mails (one request per step, ticket received, ticket reply), as the incentives' own group.</summary>
+    public const string Feedback = "Feedback";
 
     private static readonly PortalSystem[] MainOnly = [PortalSystem.Main];
 
@@ -145,6 +147,14 @@ public sealed partial class EmailTemplatesController(
         ["StaffAgencyRegisteredEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         ["StaffAssessorRegisteredEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
         ["StaffNeftReimbursementEmail"] = [PortalSystem.Main, PortalSystem.Consultancy],
+        // 2026-12-03 (Feedback module): every feedback mail is sent by the main portal (the feedback sweep and Admin -> Feedback).
+        ["FeedbackAssessmentRequestEmail"] = MainOnly,
+        ["FeedbackCertificateRequestEmail"] = MainOnly,
+        ["FeedbackMilestoneRequestEmail"] = MainOnly,
+        ["FeedbackSurveillanceRequestEmail"] = MainOnly,
+        ["FeedbackIncentiveRequestEmail"] = MainOnly,
+        ["FeedbackTicketReceivedEmail"] = MainOnly,
+        ["FeedbackTicketReplyEmail"] = MainOnly,
     };
 
     /// <summary>Names clearer than the class names (2026-11-08).</summary>
@@ -173,6 +183,13 @@ public sealed partial class EmailTemplatesController(
         ["StaffSchemeOnsiteQcSentBackEmail"] = "Scheme: sent back from the onsite QC (to the onsite verification officer)",
         ["StaffLoginDetailsEmail"] = "Login details: new login (staff, NEFT Admin, MSME DFO, Dashboard Admin)",
         ["PasswordChangedEmail"] = "Password changed: staff",
+        ["FeedbackAssessmentRequestEmail"] = "Feedback request: assessment completed (to the unit)",
+        ["FeedbackCertificateRequestEmail"] = "Feedback request: certificate issued (to the unit)",
+        ["FeedbackMilestoneRequestEmail"] = "Feedback request: handholding milestone completed (to the unit)",
+        ["FeedbackSurveillanceRequestEmail"] = "Feedback request: surveillance done (to the unit)",
+        ["FeedbackIncentiveRequestEmail"] = "Feedback request: incentive paid (to the unit)",
+        ["FeedbackTicketReceivedEmail"] = "Feedback ticket: received (to the unit)",
+        ["FeedbackTicketReplyEmail"] = "Feedback ticket: reply or resolved (to the unit)",
     };
 
     /// <summary>
@@ -210,7 +227,7 @@ public sealed partial class EmailTemplatesController(
     private static readonly HashSet<string> NotInSubject = new(StringComparer.OrdinalIgnoreCase) { "Password", "SetPasswordUrl", "ResetUrl" };
 
     /// <summary>Razor components that are parts of other e-mails, not e-mails.</summary>
-    private static readonly HashSet<string> NotEmails = ["EmailLayout", "StaffSchemeDetailTable", "ConsultancyCoAllotmentDates", "StaffSetPasswordNote", "_Imports"];
+    private static readonly HashSet<string> NotEmails = ["EmailLayout", "StaffSchemeDetailTable", "ConsultancyCoAllotmentDates", "StaffSetPasswordNote", "FeedbackButton", "_Imports"];
 
     public sealed record TemplateItem(string Key, string Name, string Group, bool Database, bool Enabled, bool Customised, string? Subject,
         IReadOnlyList<string> Placeholders, string? UpdatedBy, DateTime? UpdatedOn);
@@ -360,8 +377,12 @@ public sealed partial class EmailTemplatesController(
     public static bool IsIncentive(string name) =>
         name.Contains("Scheme", StringComparison.Ordinal) || name.StartsWith("ConsultancyTu", StringComparison.Ordinal) || name == "StaffNeftReimbursementEmail";
 
+    /// <summary>A feedback mail (2026-12-03): the Feedback* templates.</summary>
+    public static bool IsFeedback(string name) => name.StartsWith("Feedback", StringComparison.Ordinal);
+
     private static string GroupOf(string name) =>
-        IsIncentive(name) ? Incentives
+        IsFeedback(name) ? Feedback
+        : IsIncentive(name) ? Incentives
         : name.StartsWith("Consultancy", StringComparison.Ordinal) ? "Handholding (consultancy)"
         : name.StartsWith("Surveillance", StringComparison.Ordinal) ? "Surveillance"
         : name.StartsWith("Staff", StringComparison.Ordinal) ? Staff

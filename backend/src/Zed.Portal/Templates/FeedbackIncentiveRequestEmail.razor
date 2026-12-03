@@ -1,0 +1,24 @@
+@* 2026-12-03 (Feedback module): to the unit when its incentive is paid (NEFT approved). Sent by the main portal's feedback sweep (FeedbackSweep). *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear Madam/Sir,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Greetings of the day!</p>
+    <p style="font-size: 13px; margin-bottom: 0;">Your incentive is paid. We would like to know how the incentive process went for you.</p>
+    <StaffSchemeDetailTable Rows="@Rows" />
+    <p style="font-size: 13px; margin-bottom: 0;"><b>@Question</b></p>
+    <FeedbackButton Url="@FeedbackUrl" Days="@LinkDays" />
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org. Please mention your ZED ID in all your correspondence.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    [Parameter, EditorRequired] public string ZedId { get; set; } = "";
+    [Parameter] public string UnitName { get; set; } = "";
+    [Parameter] public string About { get; set; } = "";
+    [Parameter] public string Question { get; set; } = "";
+    [Parameter, EditorRequired] public string FeedbackUrl { get; set; } = "";
+    [Parameter] public int LinkDays { get; set; }
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+
+    private IReadOnlyList<StaffSchemeDetailTable.Row> Rows =>
+        [new("MSME ZED ID", ZedId), new("Unit Name", UnitName), new("About", About)];
+}

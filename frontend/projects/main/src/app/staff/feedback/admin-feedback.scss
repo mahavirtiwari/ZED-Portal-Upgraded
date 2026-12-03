@@ -1,0 +1,58 @@
+// Administration → Feedback. Tabs as on Monitoring; tables, badges, switches and the side panel come from the shared staff styles.
+.fa-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #dde7e8; margin-bottom: 12px; }
+.fa-tabs > button { border: 0; background: none; padding: 12px 18px 10px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; }
+.fa-tabs > button.active { color: var(--zt-ink, #173f44); border-bottom-color: var(--zt-dark, #24666b); font-weight: 700; }
+
+.list-card { margin-bottom: 16px; }
+.list-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.list-toolbar .search { flex: 1 1 260px; max-width: 420px; }
+.fa-cat { width: auto; min-width: 160px; }
+
+.fa-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 14px; }
+.fa-filters > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #3d5559; flex: 1 1 140px; max-width: 200px; }
+.fa-filters > label.fa-wide { flex-basis: 260px; max-width: 340px; }
+.fa-filter-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.fa-trends { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr 2fr; gap: 16px; margin-bottom: 14px; }
+.fa-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 10px; background: #f2f7f7; }
+.fa-kpi-value { font-size: 30px; font-weight: 700; color: var(--zt-dark, #24666b); line-height: 1; }
+.fa-kpi-label { font-size: 12px; color: #3d5559; }
+.fa-trend h4 { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: #173f44; }
+.fa-bar-row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
+.fa-bar { height: 10px; border-radius: 5px; background: #e6eeee; overflow: hidden; }
+.fa-bar > span { display: block; height: 100%; background: var(--zt-dark, #24666b); }
+.fa-bar-num { white-space: nowrap; color: #3d5559; }
+.fa-note { font-size: 12px; color: #6b5a1e; }
+
+.fa-table td { vertical-align: top; overflow-wrap: anywhere; }
+.fa-nowrap { white-space: nowrap; }
+.fa-subject-cell { min-width: 180px; }
+.fa-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 10px; background: #ecf3f3; font-size: 11px; color: #24484c; }
+.fa-comment { font-size: 13px; white-space: pre-wrap; }
+.fa-subject small { color: #5f6f70; font-weight: 600; }
+.fa-times { font-size: 12px; min-width: 150px; }
+.fa-stars { font-weight: 700; color: #8a5a00; }
+.fa-row-actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+
+.fa-h { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: #173f44; }
+.fa-cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.fa-cat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.fa-cat-list { list-style: none; padding: 0; margin: 0; }
+.fa-cat-list > li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef3f3; font-size: 13px; }
+.fa-cat-list > li.off > span { color: #7a8788; }
+.fa-link { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+.fa-link > input { width: 110px; }
+
+.fd-block { margin-bottom: 16px; }
+.fd-subject { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
+.fd-msg { white-space: pre-wrap; font-size: 13px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.fd-unit { padding: 10px 12px; border-radius: 8px; background: #f2f7f7; font-size: 13px; overflow-wrap: anywhere; }
+.fd-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #3d5559; }
+.fd-row { display: flex; gap: 8px; }
+.fd-reply { padding: 8px 10px; border-left: 3px solid var(--zt-dark, #24666b); background: #f8fbfb; margin-bottom: 8px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fd-reply-head { font-size: 11px; color: #5f6f70; margin-bottom: 4px; white-space: normal; }
+.fd-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 991.98px) {
+  .fa-trends { grid-template-columns: 1fr; }
+}

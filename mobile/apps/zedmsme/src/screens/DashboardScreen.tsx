@@ -27,6 +27,7 @@ import { useMsme } from '../app/context';
 import { SyncAllButton } from '../components/SyncAllButton';
 import { certificationDetailsOf, levelName, normalizeElements, plantAddress, updateCertificationDetails, type CertificationType, type MsmeDetails } from '../models';
 import { addedLevels, showZedx, zedxLevel } from '../levels';
+import { FeedbackHomeCard } from './FeedbackScreens';
 
 /** DashboardActivity */
 export function DashboardScreen() {
@@ -92,6 +93,8 @@ export function DashboardScreen() {
         <View style={styles.container}>
           <Text style={[textStyles.subheading, { marginTop: 0, color: colors.appColor }]}>Welcome</Text>
           {details ? <EnterpriseCard details={details} /> : null}
+          {/* 2026-12-03 (the Feedback module): shown only while a step waits for the unit's feedback. */}
+          <FeedbackHomeCard />
           <OptionCard
             title="My Certifications"
             text={`Apply for ${levelsText(app)} Certifications`}

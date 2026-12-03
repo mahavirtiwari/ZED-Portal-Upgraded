@@ -63,6 +63,13 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./email-templates').then((m) => m.EmailTemplatesPage),
   },
+  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback and tickets (main portal only).
+  {
+    path: 'feedback',
+    title: 'ZED | Feedback',
+    canActivate: [admin],
+    loadComponent: () => import('../feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
+  },
   {
     path: 'texts',
     title: 'ZED | Texts',

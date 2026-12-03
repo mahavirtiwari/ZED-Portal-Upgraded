@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10279,
+  "count": 10477,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -11113,6 +11113,707 @@
       ]
     },
     {
+      "key": "msme.feedback.about.level",
+      "standard": "{level} certification",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.about.milestone",
+      "standard": "Milestone {n} of handholding",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.about.milestoneLevel",
+      "standard": "Milestone {n} of {level} handholding",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n",
+        "level"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.about.surveillance",
+      "standard": "{level} surveillance",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.band.myLink",
+      "standard": "My feedback and complaints",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dash-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.band.sub",
+      "standard": "Tell us how it went. It takes a few seconds and helps us improve.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dash-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.band.thanks",
+      "standard": "Thank you for your feedback.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dash-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.band.title",
+      "standard": "Your feedback",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/dashboard/dash-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.commentLabel",
+      "standard": "Comment (optional)",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.commentPlaceholder",
+      "standard": "Tell us more",
+      "kind": "placeholder",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.reasonsLabel",
+      "standard": "What stood out? (optional)",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.skipButton",
+      "standard": "Not now",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.star1",
+      "standard": "Very poor",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.star2",
+      "standard": "Poor",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.star3",
+      "standard": "Average",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.star4",
+      "standard": "Good",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.star5",
+      "standard": "Excellent",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.starAria",
+      "standard": "{n} of 5 stars",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.starsAria",
+      "standard": "Your rating",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.card.submitButton",
+      "standard": "Submit feedback",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-card.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.category.complaint",
+      "standard": "Complaint",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.category.feedback",
+      "standard": "Feedback",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.category.suggestion",
+      "standard": "Suggestion",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.crumb.home",
+      "standard": "Home",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.crumb.my",
+      "standard": "My feedback",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.categoryLabel",
+      "standard": "Type",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.choose",
+      "standard": "Choose",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.created",
+      "standard": "Thank you. Your ticket number is {no}. We have sent you an e-mail.",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.fileError",
+      "standard": "Please attach a PDF, JPG or PNG file of less than 5 MB.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.fileHint",
+      "standard": "PDF, JPG or PNG, less than 5 MB.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.fileLabel",
+      "standard": "Attachment (optional)",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.messageError",
+      "standard": "Please enter your message.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.messageLabel",
+      "standard": "Message",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.sendButton",
+      "standard": "Send",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.subCategoryError",
+      "standard": "Please choose a sub-category.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.subCategoryLabel",
+      "standard": "Sub-category",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.subjectError",
+      "standard": "Please enter a subject.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.subjectLabel",
+      "standard": "Subject",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.form.title",
+      "standard": "New feedback, suggestion or complaint",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.attachmentLink",
+      "standard": "Attachment",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.empty",
+      "standard": "You have not sent any feedback yet.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.fromApp",
+      "standard": "from the ZED MSME app",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.listTitle",
+      "standard": "Your tickets",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.newButton",
+      "standard": "New feedback or complaint",
+      "kind": "button",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.replyHead",
+      "standard": "Reply from the ZED team, {date}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.sentOn",
+      "standard": "Sent on {date}",
+      "kind": "text",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.sub",
+      "standard": "Share feedback, a suggestion or a complaint with the ZED team and follow the replies here.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.my.title",
+      "standard": "My feedback",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/my-feedback.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.status.inProgress",
+      "standard": "In progress",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.status.open",
+      "standard": "Open",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.status.resolved",
+      "standard": "Resolved",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.step.assessment",
+      "standard": "Assessment completed",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.step.certificate",
+      "standard": "Certificate issued",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.step.incentive",
+      "standard": "Incentive paid",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.step.milestone",
+      "standard": "Handholding milestone completed",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
+      "key": "msme.feedback.step.surveillance",
+      "standard": "Surveillance done",
+      "kind": "label",
+      "portal": "msme",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "msme/feedback/feedback-api.ts"
+      ]
+    },
+    {
       "key": "msme.financialAssistance.acceptButton",
       "standard": "Accept & proceed",
       "kind": "button",
@@ -15752,6 +16453,18 @@
       "key": "msme.layout.ministryLogoAlt",
       "standard": "Ministry of MSME",
       "kind": "tooltip",
+      "portal": "msme",
+      "page": "layout",
+      "pageName": "Layout",
+      "placeholders": [],
+      "files": [
+        "msme/layout/msme-layout.ts"
+      ]
+    },
+    {
+      "key": "msme.layout.user.feedbackLink",
+      "standard": "My Feedback",
+      "kind": "button",
       "portal": "msme",
       "page": "layout",
       "pageName": "Layout",
@@ -22213,6 +22926,78 @@
       "placeholders": [],
       "files": [
         "msme/certification/view-status.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.already",
+      "standard": "Thank you, this feedback was already given.",
+      "kind": "text",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.intro",
+      "standard": "Thank you for taking a moment to tell us how it went.",
+      "kind": "note",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.skipped",
+      "standard": "No problem. You can still give your feedback later from your dashboard.",
+      "kind": "text",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.thanks",
+      "standard": "Thank you for your feedback.",
+      "kind": "text",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
+      ]
+    },
+    {
+      "key": "public.feedback.title",
+      "standard": "Your feedback",
+      "kind": "heading",
+      "portal": "public",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "public/feedback-answer.ts"
       ]
     },
     {
@@ -50462,6 +51247,18 @@
       ]
     },
     {
+      "key": "staff.emailTemplates.feedbackSub",
+      "standard": "The feedback e-mails: the request of each step (with its link to answer), the ticket received and the reply to a ticket. Switch one off, change its subject and text, or reset it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "emailTemplates",
+      "pageName": "Email templates",
+      "placeholders": [],
+      "files": [
+        "staff/settings/email-templates.ts"
+      ]
+    },
+    {
       "key": "staff.emailTemplates.filter.all",
       "standard": "All",
       "kind": "label",
@@ -50749,6 +51546,18 @@
       "key": "staff.emailTemplates.search.placeholder",
       "standard": "Search e-mail, group or subject",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "emailTemplates",
+      "pageName": "Email templates",
+      "placeholders": [],
+      "files": [
+        "staff/settings/email-templates.ts"
+      ]
+    },
+    {
+      "key": "staff.emailTemplates.section.feedback",
+      "standard": "Feedback",
+      "kind": "button",
       "portal": "staff",
       "page": "emailTemplates",
       "pageName": "Email templates",
@@ -61288,6 +62097,1600 @@
       "placeholders": [],
       "files": [
         "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.about.milestone",
+      "standard": "Milestone {n} {level}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n",
+        "level"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.cappedNote",
+      "standard": "Only the newest 20,000 items are shown: narrow the filters.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.enabledAria",
+      "standard": "Offered",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.nameLabel",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.newTitle",
+      "standard": "New sub-category",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.off",
+      "standard": "Not offered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.on",
+      "standard": "Offered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.orderLabel",
+      "standard": "Order",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.catDrawer.title",
+      "standard": "Sub-category",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.category.complaint",
+      "standard": "Complaint",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.category.feedback",
+      "standard": "Feedback",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.category.suggestion",
+      "standard": "Suggestion",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.channel.app",
+      "standard": "App",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.channel.email",
+      "standard": "E-mail link",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.channel.web",
+      "standard": "Web",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.comment",
+      "standard": "Reasons and comment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.date",
+      "standard": "Date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.stars",
+      "standard": "Stars",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.step",
+      "standard": "Step",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.subjects",
+      "standard": "About whom",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.col.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.assignButton",
+      "standard": "Assign",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.attachment",
+      "standard": "Open the attachment",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.choose",
+      "standard": "Choose",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.noReplies",
+      "standard": "No reply yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.ownerLabel",
+      "standard": "Handled by",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.repliesTitle",
+      "standard": "Replies",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.replyLabel",
+      "standard": "Reply to the unit (sent by e-mail and shown on its My feedback page)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.drawer.sent",
+      "standard": "Sent {date} from the {channel}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date",
+        "channel"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.empty",
+      "standard": "No feedback yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.about",
+      "standard": "About",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.answeredOn",
+      "standard": "Answered on",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.channel",
+      "standard": "Channel",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.comment",
+      "standard": "Comment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.date",
+      "standard": "Date",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.reasons",
+      "standard": "Reasons",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.sheet",
+      "standard": "Responses",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.stars",
+      "standard": "Stars",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.state",
+      "standard": "State",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.step",
+      "standard": "Step",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.subjects",
+      "standard": "About whom",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.unit",
+      "standard": "Unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.export.zedId",
+      "standard": "ZED ID",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.exportButton",
+      "standard": "Download Excel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.clearButton",
+      "standard": "Clear",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.entity",
+      "standard": "Agency or person",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.from",
+      "standard": "From",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.level",
+      "standard": "Level or scheme",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.showButton",
+      "standard": "Show",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.stars",
+      "standard": "Stars",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.step",
+      "standard": "Step",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.filter.to",
+      "standard": "To",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.assessmentAgency",
+      "standard": "Agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.assessor",
+      "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.consultant",
+      "standard": "Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.consultantOrganisation",
+      "standard": "Consultant organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.incentiveAgency",
+      "standard": "Incentive agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.surveillanceAgency",
+      "standard": "Surveillance agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.surveillanceAssessor",
+      "standard": "Surveillance assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.kind.verificationOfficer",
+      "standard": "Verification officer",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.addButton",
+      "standard": "Add",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.categoriesTitle",
+      "standard": "Sub-categories of the ticket form",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.col.changed",
+      "standard": "Changed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.col.question",
+      "standard": "Question",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.col.reasons",
+      "standard": "Reasons",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.editButton",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.linkDaysLabel",
+      "standard": "The link in a feedback request mail works for (days)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.linkTitle",
+      "standard": "E-mail link",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.mailsNote",
+      "standard": "The mails themselves are edited in Administration, Email Templates, group Feedback.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.noCategories",
+      "standard": "None: the unit picks no sub-category",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.off",
+      "standard": "Off",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.offNote",
+      "standard": "off",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.on",
+      "standard": "On",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.stepsSub",
+      "standard": "The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.stepsTitle",
+      "standard": "Steps",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.switchOffAria",
+      "standard": "Switch off {step}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.settings.switchOnAria",
+      "standard": "Switch on {step}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.starsAria",
+      "standard": "{n} of 5 stars",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.answered",
+      "standard": "Answered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.inProgress",
+      "standard": "In progress",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.open",
+      "standard": "Open",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.pending",
+      "standard": "Waiting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.resolved",
+      "standard": "Resolved",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.status.skipped",
+      "standard": "Skipped",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.step.assessment",
+      "standard": "Assessment completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.step.certificate",
+      "standard": "Certificate issued",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.step.incentive",
+      "standard": "Incentive paid",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.step.milestone",
+      "standard": "Handholding milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.step.surveillance",
+      "standard": "Surveillance done",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.enabledAria",
+      "standard": "Asked",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.off",
+      "standard": "Not asked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.on",
+      "standard": "Asked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.reasonsLabel",
+      "standard": "Reason ticks, one per line (up to 12)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.stepDrawer.sub",
+      "standard": "Question and reasons",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.sub",
+      "standard": "What units say at each step, their suggestions and complaints, and how they are asked.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tab.responses",
+      "standard": "Responses",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tab.settings",
+      "standard": "Settings",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tab.tickets",
+      "standard": "Tickets",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tabsAria",
+      "standard": "Feedback sections",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.allCategories",
+      "standard": "All types",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.categoryAria",
+      "standard": "Category",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.actions",
+      "standard": "Actions",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.category",
+      "standard": "Type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.owner",
+      "standard": "Owner",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.subject",
+      "standard": "Subject",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.ticket",
+      "standard": "Ticket",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.col.times",
+      "standard": "Times",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.empty",
+      "standard": "No tickets",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.firstReply",
+      "standard": "First reply {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.openButton",
+      "standard": "Open",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.opened",
+      "standard": "Opened {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.resolved",
+      "standard": "Resolved {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.searchAria",
+      "standard": "Search tickets",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.searchPlaceholder",
+      "standard": "Search ticket, ZED ID, unit or subject",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.tickets.unassigned",
+      "standard": "Not assigned",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.title",
+      "standard": "Feedback",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.trend.average",
+      "standard": "Average stars of {count} answers",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.trend.byMonth",
+      "standard": "By month",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.trend.byStep",
+      "standard": "By step",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.trend.items",
+      "standard": "{count} items in the list",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.trend.none",
+      "standard": "No answers yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
       ]
     },
     {
@@ -77522,6 +79925,18 @@
     {
       "key": "staff.menu.item.failedTransactionsLabel",
       "standard": "Failed Transactions",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.item.feedbackLabel",
+      "standard": "Feedback",
       "kind": "label",
       "portal": "staff",
       "page": "menu",

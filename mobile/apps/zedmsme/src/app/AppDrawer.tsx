@@ -3,9 +3,10 @@ import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { colors, dimens, Drawer, Icon, sharedIcons, useNavigation, useUi, zedDevice, type IconDefinition } from '@zed/shared';
 import { icons } from '../assets/icons';
 import { images } from '../assets/images';
+import { useFeedbackTexts } from '../feedback';
 import { useMsme } from './context';
 
-export type DrawerKey = 'dashboard' | 'documents' | 'profile' | 'incentives' | 'pending' | 'history' | 'password';
+export type DrawerKey = 'dashboard' | 'documents' | 'profile' | 'incentives' | 'pending' | 'history' | 'password' | 'feedback';
 
 type DrawerState = { open: boolean; checked: DrawerKey };
 const DrawerContext = createContext<{ open: (checked: DrawerKey) => void; state: DrawerState; close: () => void } | null>(null);
@@ -51,6 +52,21 @@ const navEditHistory: IconDefinition = {
   ],
 };
 
+/** 2026-12-03 (the Feedback module): My Feedback in the same style: Material "feedback" centred in the square. */
+const navFeedback: IconDefinition = {
+  width: 42,
+  height: 42,
+  viewBox: [0, 0, 42, 42],
+  paths: [
+    { d: 'M0 8c0-4.42 3.58-8 8-8h26c4.42 0 8 3.58 8 8v26c0 4.42-3.58 8-8 8h-26c-4.42 0-8-3.58-8-8z', fill: colors.lightGrey },
+    {
+      d: 'M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 12h-2v-2h2v2zm0-4h-2V6h2v4z',
+      fill: colors.darkGrey2,
+      transform: 'translate(9 9)',
+    },
+  ],
+};
+
 function enterpriseTypeImage(type: string | null | undefined) {
   if (type === 'Micro') return images.ic_micro;
   if (type === 'Small') return images.ic_small;
@@ -62,6 +78,7 @@ function AppDrawer({ open, checked, onClose }: { open: boolean; checked: DrawerK
   const app = useMsme();
   const nav = useNavigation();
   const ui = useUi();
+  const feedbackT = useFeedbackTexts();
   const details = app.user?.MsmeDetails;
   const typeImage = enterpriseTypeImage(details?.BasicDetails?.EnterpriseTypee);
 
@@ -99,6 +116,8 @@ function AppDrawer({ open, checked, onClose }: { open: boolean; checked: DrawerK
         // New (2026-11-07): the unit's changes, as the web's Edit History. (Pending Uploads left the menu: sending is automatic.)
         { key: 'history', title: 'Edit History', icon: navEditHistory, onPress: () => nav.push('EditHistory') },
         { key: 'incentives', title: 'Incentives', icon: icons.ic_incentives, onPress: () => nav.push('Incentives') },
+        // 2026-12-03 (the Feedback module): the unit's feedback, suggestions and complaints (Admin text app.msme.feedback.my.title).
+        { key: 'feedback', title: feedbackT('my.title'), icon: navFeedback, onPress: () => nav.push('MyFeedback') },
         // item5: Utils.composeEmail(arrayOf("zed@qcin.org"), "")
         {
           key: 'contact',

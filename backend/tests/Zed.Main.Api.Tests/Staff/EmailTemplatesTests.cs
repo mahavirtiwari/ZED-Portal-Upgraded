@@ -95,6 +95,24 @@ public sealed class EmailTemplatesTests : IDisposable
     }
 
     [Fact]
+    public async Task Feedback_mails_have_a_group_of_their_own_with_one_template_per_step()
+    {
+        // 2026-12-03 (Feedback module): a request mail per step and the two ticket mails, each editable alone; the button partial is no mail.
+        Stored();
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var items = (await admin.GetFromJsonAsync<List<EmailTemplatesController.TemplateItem>>(Url))!;
+        string[] mails =
+        [
+            "FeedbackAssessmentRequestEmail", "FeedbackCertificateRequestEmail", "FeedbackMilestoneRequestEmail", "FeedbackSurveillanceRequestEmail",
+            "FeedbackIncentiveRequestEmail", "FeedbackTicketReceivedEmail", "FeedbackTicketReplyEmail",
+        ];
+        Assert.Equal(mails.Order(), items.Where(i => i.Group == EmailTemplatesController.Feedback).Select(i => i.Key).Order());
+        Assert.Equal("Feedback request: assessment completed (to the unit)", items.Single(i => i.Key == "FeedbackAssessmentRequestEmail").Name);
+        Assert.Contains("FeedbackUrl", items.Single(i => i.Key == "FeedbackAssessmentRequestEmail").Placeholders);
+        Assert.DoesNotContain(items, i => i.Key == "FeedbackButton");
+    }
+
+    [Fact]
     public async Task Opens_the_standard_mail_with_its_fields_as_placeholders()
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");

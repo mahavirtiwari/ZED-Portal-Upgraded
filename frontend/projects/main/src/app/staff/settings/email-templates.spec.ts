@@ -94,7 +94,7 @@ describe('EmailTemplatesPage', () => {
     expect(rows().some((r) => r.includes('onsite visit due'))).toBe(false);
 
     const sections = [...el.querySelectorAll('.ps-tab')] as HTMLElement[];
-    expect(sections.map((b) => b.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance', 'Incentives']);
+    expect(sections.map((b) => b.textContent!.trim())).toEqual(['ZED Certification', 'Consultancy', 'Surveillance', 'Incentives', 'Feedback']);
     sections[3].click();
     await settle();
     const calls = http.match(url);
@@ -108,6 +108,27 @@ describe('EmailTemplatesPage', () => {
     expect(rows().join(' ')).toContain('Scheme: onsite visit due (to the unit)');
     expect(rows().join(' ')).toContain('Consultancy Tu Rejected');
     expect(rows().join(' ')).toContain('ZED Certification');
+  });
+
+  it('keeps the feedback mails in a section of their own, read from the main portal', async () => {
+    // 2026-12-03 (the Feedback module): the feedback mails have their own group; a portal's tabs leave them out.
+    fixture.destroy();
+    fixture = TestBed.createComponent(EmailTemplatesPage);
+    el = fixture.nativeElement;
+    await settle();
+    const request = item('FeedbackAssessmentRequestEmail', 'Feedback: assessment completed', false, { group: 'Feedback' });
+    http.expectOne(url).flush([...items, request]);
+    await settle();
+    expect(rows().some((r) => r.includes('Feedback: assessment completed'))).toBe(false);
+    expect([...el.querySelectorAll('[role=tab]')].map((t) => t.textContent!.trim())).toEqual(['Portal mails (2)', 'Database mails (1)']);
+
+    button('Feedback').click();
+    await settle();
+    http.expectOne(url).flush([...items, request]);
+    await settle();
+    expect(el.querySelectorAll('[role=tab]').length).toBe(0);
+    expect(rows().length).toBe(1);
+    expect(rows()[0]).toContain('Feedback: assessment completed');
   });
 
   it('searches the mails', async () => {
