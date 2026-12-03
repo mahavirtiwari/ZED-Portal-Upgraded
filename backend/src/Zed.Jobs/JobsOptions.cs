@@ -30,6 +30,9 @@ public sealed class JobsOptions
 
     /// <summary>The built-in job that replaces SP_JOB_TO_CREATE_RENAMING_BATCH_FILES (FolderRename.cs).</summary>
     public FolderRenameOptions FolderRename { get; set; } = new();
+
+    /// <summary>The built-in job that freezes the MIS figures of the month and mails the owners (MisSnapshot.cs).</summary>
+    public MisSnapshotOptions MisSnapshot { get; set; } = new();
 }
 
 /// <summary>

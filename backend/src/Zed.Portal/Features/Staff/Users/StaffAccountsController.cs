@@ -8,6 +8,7 @@ using Zed.Portal.Features.Staff.Dashboard;
 using Zed.Portal.Features.Staff.SubUsers;
 using Zed.Portal.Templates;
 using TatAccess = Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess;
+using MisAccess = Zed.Portal.Features.Staff.Mis.MisAccess;
 
 namespace Zed.Portal.Features.Staff.Users;
 
@@ -90,6 +91,10 @@ public sealed class StaffAccountsController(
 
         /// <summary>2026-12-03: the dashboards' state codes (dbo.Users.DashboardStates); empty = all India.</summary>
         public IReadOnlyList<string> DashboardStates { get; init; } = [];
+
+        /// <summary>2026-12-03 (approved MIS module): a Master Admin type given the MIS dashboard / the editing of its targets (dbo.Users.DashboardAccess).</summary>
+        public bool MisDashboard { get; init; }
+        public bool MisEdit { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -114,7 +119,8 @@ public sealed class StaffAccountsController(
     /// <param name="DashboardStates">2026-12-03: the dashboards' state codes; empty = all India (null with TatDashboard null = unchanged).</param>
     public sealed record AccountRequest(string? UserId, int RoleId, string? UserName, string? Email, string? MobileNo, string? StateCode,
         string? SectorActivity = null, List<string>? Levels = null, List<string>? States = null, List<string>? Screens = null,
-        List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null);
+        List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null,
+        bool? MisDashboard = null, bool? MisEdit = null);
 
     public sealed record CreatedAccountResponse(string Message, string UserId);
 
@@ -142,6 +148,8 @@ public sealed class StaffAccountsController(
             TypeId = TypeIdOf(r.RoleId, screens.GetValueOrDefault(r.UserId)),
             TatDashboard = r.RoleId == (int)UserRole.MasterAdmin && TatAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess),
             DashboardStates = LoginScope.Split(dashboards.GetValueOrDefault(r.UserId)?.DashboardStates),
+            MisDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisDashboard),
+            MisEdit = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisEdit),
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions };
@@ -255,7 +263,10 @@ public sealed class StaffAccountsController(
     /// </summary>
     internal static (bool Skip, string? Access, string? States, string? Error) ValidateDashboards(AccountType type, AccountRequest req)
     {
-        if (!(type.HasTatDashboard || type.HasDashboardStates) || (req.TatDashboard is null && req.DashboardStates is null)) return (true, null, null, null);
+        // 2026-12-03 (approved MIS module): the same box has the "MIS dashboard" and "Edit MIS targets" ticks, stored in DashboardAccess
+        // with the TAT dashboard's (comma-separated "main:{key}").
+        if (!(type.HasTatDashboard || type.HasDashboardStates)
+            || (req.TatDashboard is null && req.DashboardStates is null && req.MisDashboard is null && req.MisEdit is null)) return (true, null, null, null);
         var states = new List<string>();
         foreach (var st in type.HasDashboardStates ? req.DashboardStates ?? [] : [])
         {
@@ -264,7 +275,11 @@ public sealed class StaffAccountsController(
             if (!states.Contains(code, StringComparer.OrdinalIgnoreCase)) states.Add(code);
         }
         if (states.Count == DashboardFilters.States.Count) states.Clear();
-        var access = type.HasTatDashboard && req.TatDashboard == true ? TatAccess.Stored : null;
+        var ticks = new List<string>();
+        if (type.HasTatDashboard && req.TatDashboard == true) ticks.Add(TatAccess.Stored);
+        if (type.HasTatDashboard && req.MisDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisDashboard));
+        if (type.HasTatDashboard && req.MisEdit == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisEdit));
+        var access = ticks.Count > 0 ? string.Join(',', ticks) : null;
         return (false, access, LoginScope.Join(states), null);
     }
 

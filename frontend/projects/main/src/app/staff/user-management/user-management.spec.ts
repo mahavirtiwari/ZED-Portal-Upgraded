@@ -187,7 +187,7 @@ describe('User management', () => {
         types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true }],
         states: [{ code: '9', name: 'UTTAR PRADESH' }, { code: '7', name: 'DELHI' }],
         accounts: [{ userId: 'MASTER2', userName: 'Master North', roleId: 7, email: 'm@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true,
-          tatDashboard: true, dashboardStates: ['9'] }],
+          tatDashboard: true, dashboardStates: ['9'], misDashboard: false, misEdit: true }],
       };
       await create(AccountsPage);
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -200,6 +200,8 @@ describe('User management', () => {
       const tick = () => box().querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement;
       expect(tick().checked).toBe(false);
       tick().click();
+      // 2026-12-03 (approved MIS module): the MIS dashboard and "edit targets" ticks beside it.
+      (box().querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
       const delhi = [...box().querySelectorAll('.acc-scope-states label')].find((l) => l.textContent!.trim() === 'DELHI')!;
       (delhi.querySelector('input') as HTMLInputElement).click();
       type('#acc-id', 'MASTER08');
@@ -210,7 +212,7 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
-      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [] });
+      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [], misDashboard: true, misEdit: false });
       post.flush({ message: 'Master Admin login MASTER08 created.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -220,12 +222,13 @@ describe('User management', () => {
       button('Edit').click();
       await settle();
       expect(tick().checked).toBe(true);
+      expect((box().querySelector('input[name="acc-mis-edit"]') as HTMLInputElement).checked).toBe(true);
       tick().click();
       await settle();
       submit();
       await settle();
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MASTER2');
-      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'] });
+      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'], misDashboard: false, misEdit: true });
       put.flush({ message: 'Login updated.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);

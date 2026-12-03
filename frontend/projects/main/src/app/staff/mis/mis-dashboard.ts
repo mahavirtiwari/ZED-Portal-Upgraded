@@ -1,0 +1,208 @@
+import { formatDate } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '@zed/shared';
+import { firstValueFrom } from 'rxjs';
+import { TextPipe, t } from '../../content/page-text';
+import { PageHead } from '../../msme/shared/page-head';
+import { staffCrumbs } from '../staff-crumbs';
+import { ExportSheet, TableExport } from '../table-export';
+import { MisNotesDrawer } from './mis-notes-drawer';
+import {
+  MIS_DASHBOARD_API, MIS_REPORT_ROUTE, MisDashboardResponse, MisFilter, MisHeatCell, MisPeriodType, MisRag, MisScoreRow, NO_MIS_FILTER,
+  fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars,
+} from './mis.api';
+
+/** The goal's rows of the scorecard. */
+interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { bars: ReturnType<typeof trendBars> })[] }
+
+/**
+ * 2026-12-03 (approved MIS module): the MIS dashboard, in the TAT dashboard's look. Filters (financial year, quarter or month; state,
+ * goal, owner); a tile per RAG; the scorecard by goal (indicator, owner, target, achieved, %, RAG, the month-by-month trend and the
+ * projection at the current pace with its RAG); the state × indicator heat-map; each indicator's latest owner's note and action (all
+ * the period's notes in the right panel). A past month is read from its monthly snapshot, the current month live. Excel export of
+ * what is shown; Download PDF opens the same answer as a printable page (nothing stored).
+ */
+@Component({
+  selector: 'zed-mis-dashboard',
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer],
+  templateUrl: './mis-dashboard.html',
+  styleUrl: './mis-dashboard.scss',
+})
+export class MisDashboardPage {
+  private readonly http = inject(HttpClient);
+  private readonly tables = inject(TableExport);
+
+  protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.mis.dashboard.crumb', 'MIS Dashboard') }));
+  protected readonly data = signal<MisDashboardResponse | null>(null);
+  protected readonly filter = signal<MisFilter>({ ...NO_MIS_FILTER });
+  protected readonly loading = signal(false);
+  protected readonly exporting = signal(false);
+  protected readonly error = signal('');
+  /** The indicator whose notes are open in the right panel. */
+  protected readonly notesOf = signal<MisScoreRow | null>(null);
+
+  protected readonly amount = misAmount;
+  protected readonly percent = misPercent;
+  protected readonly ragText = ragText;
+  protected readonly kindText = kindText;
+  protected readonly fyLabel = fyLabel;
+  protected readonly monthLabel = monthLabel;
+  protected readonly reportRoute = MIS_REPORT_ROUTE;
+
+  /** The financial year shown (the server's current one until another is picked). */
+  protected readonly fy = computed(() => this.filter().fy ?? this.data()?.period.fyStart ?? this.data()?.options.currentFy ?? 0);
+  protected readonly periodNos = computed(() => {
+    const f = this.filter();
+    return f.type === 'Quarter' ? misQuarters(this.fy()) : f.type === 'Month' ? misMonths(this.fy()).map(({ no, label }) => ({ no, label })) : [];
+  });
+  protected readonly filtering = computed(() => {
+    const f = this.filter();
+    return f.type !== 'Year' || !!f.fy || !!f.state || !!f.goal || !!f.owner;
+  });
+  protected readonly reportQuery = computed(() => ({ ...misQuery({ ...this.filter(), fy: this.fy() || null }) }));
+
+  protected readonly updated = computed(() => {
+    const d = this.data();
+    if (!d) return '';
+    const at = formatDate(d.generatedAt, 'd MMM yyyy, h:mm a', 'en-US');
+    return d.scopeStates
+      ? t('staff.mis.dashboard.updatedStates', '{period} · updated {at} · {states}', { period: d.period.label, at, states: d.scopeStates.length ? d.scopeStates.join(', ') : t('staff.mis.dashboard.noStates', 'no state') })
+      : t('staff.mis.dashboard.updatedAll', '{period} · updated {at} · All India', { period: d.period.label, at });
+  });
+
+  /** The tiles: how many indicators are on track, to watch, behind, without a target; and how many will be behind at this pace. */
+  protected readonly tiles = computed(() => {
+    const rows = this.data()?.rows ?? [];
+    const count = (rag: MisRag | null) => rows.filter((r) => r.rag === rag).length;
+    return { green: count('green'), amber: count('amber'), red: count('red'), none: count(null), projectedRed: rows.filter((r) => r.projectedRag === 'red').length, total: rows.length };
+  });
+
+  protected readonly goals = computed<GoalRows[]>(() => {
+    const groups: GoalRows[] = [];
+    for (const r of this.data()?.rows ?? []) {
+      let g = groups.find((x) => x.goalId === r.goalId);
+      if (!g) groups.push((g = { goalId: r.goalId, goalName: r.goalName, rows: [] }));
+      g.rows.push({ ...r, bars: trendBars(r.trend) });
+    }
+    return groups;
+  });
+
+  /** The heat-map: the indicators with a figure in some state, and a row per state. */
+  protected readonly heat = computed(() => {
+    const d = this.data();
+    if (!d) return { indicators: [], rows: [] };
+    const cells = new Map(d.heat.cells.map((c) => [`${c.indicatorId}|${c.stateCode}`, c]));
+    const indicators = d.heat.indicators.filter((i) => d.heat.cells.some((c) => c.indicatorId === i.indicatorId && (c.achieved !== null || c.target !== null)));
+    const rows = d.heat.states.map((s) => ({ state: s, cells: indicators.map((i) => cells.get(`${i.indicatorId}|${s.code}`) ?? null) }));
+    return { indicators, rows };
+  });
+
+  /** The latest note of each indicator shown (in the scorecard's order). */
+  protected readonly notes = computed(() => {
+    const d = this.data();
+    if (!d) return [];
+    return d.rows.map((r) => ({ row: r, note: d.notes.find((n) => n.indicatorId === r.indicatorId) ?? null })).filter((x) => !!x.note);
+  });
+
+  protected readonly unavailable = computed(() => (this.data()?.unavailable ?? []).join(', '));
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(fresh = false): Promise<void> {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const params = { ...misQuery(this.filter()), ...(fresh ? { fresh: 'true' } : {}) };
+      this.data.set(await firstValueFrom(this.http.get<MisDashboardResponse>(MIS_DASHBOARD_API, { params })));
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected setType(type: MisPeriodType): void {
+    // A quarter or month of the year: the current one when the year is the current year, else the first.
+    const d = this.data();
+    const today = new Date();
+    const current = d && this.fy() === d.options.currentFy;
+    const monthNo = ((today.getMonth() + 9) % 12) + 1;
+    const no = type === 'Year' ? 0 : type === 'Quarter' ? (current ? Math.ceil(monthNo / 3) : 1) : current ? monthNo : 1;
+    this.filter.set({ ...this.filter(), type, no, fy: this.fy() || null });
+    void this.load();
+  }
+
+  protected set(key: 'fy' | 'no' | 'state' | 'goal' | 'owner', value: string | number): void {
+    const next: MisFilter = { ...this.filter() };
+    if (key === 'fy') next.fy = Number(value) || null;
+    else if (key === 'no') next.no = Number(value) || 0;
+    else next[key] = String(value ?? '');
+    this.filter.set(next);
+    void this.load();
+  }
+
+  protected clear(): void {
+    this.filter.set({ ...NO_MIS_FILTER });
+    void this.load();
+  }
+
+  protected heatText(c: MisHeatCell | null, unit: string): string {
+    if (!c) return '–';
+    return c.percent !== null ? misPercent(c.percent) : misAmount(c.achieved, unit);
+  }
+
+  protected heatTitle(c: MisHeatCell | null, state: string, name: string, unit: string): string {
+    if (!c) return `${state} · ${name}`;
+    return t('staff.mis.heat.cellTitle', '{state} · {name}: {achieved} of {target}', {
+      state, name, achieved: misAmount(c.achieved, unit), target: c.target === null ? t('staff.mis.heat.noTarget', 'no target') : misAmount(c.target, unit),
+    });
+  }
+
+  protected notedBy(n: { enteredByName: string | null; enteredBy: string; onBehalf: boolean }): string {
+    const who = n.enteredByName || n.enteredBy;
+    return n.onBehalf ? t('staff.mis.notes.byOnBehalf', 'by {who}, for the owner', { who }) : t('staff.mis.notes.by', 'by {who}', { who });
+  }
+
+  /** The scorecard, the heat-map and the notes as an Excel workbook (what the page shows). */
+  protected async export(): Promise<void> {
+    const d = this.data();
+    if (!d) return;
+    const months = d.period.months.map(monthLabel);
+    const scorecard: ExportSheet = {
+      name: t('staff.mis.export.scorecardSheet', 'Scorecard'),
+      columns: [
+        t('staff.mis.column.goal', 'Goal'), t('staff.mis.column.indicator', 'Indicator'), t('staff.mis.column.owner', 'Owner'), t('staff.mis.column.unit', 'Unit'),
+        t('staff.mis.column.target', 'Target'), t('staff.mis.column.achieved', 'Achieved'), t('staff.mis.column.percent', '%'), t('staff.mis.column.rag', 'RAG'),
+        t('staff.mis.column.projected', 'Projected'), t('staff.mis.column.projectedPercent', 'Projected %'), t('staff.mis.column.projectedRag', 'Projected RAG'),
+        ...months,
+      ],
+      rows: d.rows.map((r) => [r.goalName, r.name, r.ownerName, r.unit === 'INR' ? '₹' : t('staff.mis.export.number', 'Number'), r.target, r.achieved, r.percent,
+        ragText(r.rag), r.projected, r.projectedPercent, ragText(r.projectedRag), ...r.trend.map((p) => p.achieved)]),
+    };
+    const heat = this.heat();
+    const heatSheet: ExportSheet = {
+      name: t('staff.mis.export.heatSheet', 'By state'),
+      columns: [t('staff.mis.column.state', 'State'), ...heat.indicators.map((i) => i.name)],
+      rows: heat.rows.map((r) => [r.state.name, ...r.cells.map((c) => (c ? (c.percent !== null ? `${c.percent}%` : c.achieved) : null))]),
+    };
+    const notes: ExportSheet = {
+      name: t('staff.mis.export.notesSheet', 'Notes'),
+      columns: [t('staff.mis.column.indicator', 'Indicator'), t('staff.mis.column.month', 'Month'), t('staff.mis.column.note', 'Note'),
+        t('staff.mis.column.action', 'Action'), t('staff.mis.column.enteredBy', 'Entered by')],
+      rows: this.notes().map(({ row, note }) => [row.name, monthLabel(note!.monthStart), note!.note, note!.action, this.notedBy(note!)]),
+    };
+    this.exporting.set(true);
+    try {
+      await this.tables.xlsx(`mis-${d.period.label.replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}`, [scorecard, heatSheet, notes]);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+}

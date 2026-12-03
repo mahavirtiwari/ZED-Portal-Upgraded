@@ -304,7 +304,8 @@ public sealed class TatDashboardTests : IDisposable
         Assert.Empty(SubUserPermissions.For((int)UserRole.MasterAdmin, [TatDashboardAccess.SubRole], PortalSystem.Consultancy).Where(p => p.Key == "tat-dashboard"));
         Assert.Contains(DashboardScreens.Screens, s => s.Key == "tat-dashboard" && s.Routes.Contains("/staff/tat-dashboard"));
         Assert.True(DashboardScreens.IsSetting("mis-edit"));
-        Assert.Empty(DashboardScreens.Screens.Single(s => s.Key == "mis-dashboard").Routes);
+        // 2026-12-03 (approved MIS module): the MIS dashboard has its page now.
+        Assert.Contains("/staff/mis-dashboard", DashboardScreens.Screens.Single(s => s.Key == "mis-dashboard").Routes);
     }
 
     // ------------------------------------------------------------------ the incentive TAT

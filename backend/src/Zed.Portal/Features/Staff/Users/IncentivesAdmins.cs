@@ -52,7 +52,7 @@ public static class IncentivesAdmins
     /// </summary>
     /// <remarks>2026-12-03: and the TAT dashboard, when the Admin gave it (TatDashboard/TatDashboardAccess; its catalogue entry needs
     /// the sign-in's pseudo sub-role TatDashboard).</remarks>
-    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations", "tat-dashboard" };
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations", "tat-dashboard", "mis-dashboard", "mis-targets" };
 
     /// <summary>The incentive screens of the Master Admins' catalogue on this system (none off the main portal).</summary>
     public static IReadOnlyList<SubUserPermission> Screens(PortalSystem system) =>
@@ -110,9 +110,10 @@ public static class IncentivesAdmins
 
     /// <summary>The pages of an Incentives Master Admin's sign-in (the menu and the "no access" page use them).</summary>
     /// <remarks>2026-12-03: with the TAT dashboard when the Admin gave it (<paramref name="tatDashboard"/>).</remarks>
-    public static IReadOnlyList<string> Routes(PortalSystem system, bool tatDashboard = false) =>
+    /// <remarks>2026-12-03 (approved MIS module): and the MIS pages the Admin gave it (<paramref name="mis"/>, <see cref="Mis.MisAccess.Routes"/>).</remarks>
+    public static IReadOnlyList<string> Routes(PortalSystem system, bool tatDashboard = false, IEnumerable<string>? mis = null) =>
         [DashboardRoute, .. SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system).SelectMany(p => p.Routes), DocumentsRoute, SubUsersRoute,
-         .. tatDashboard ? [TatDashboard.TatDashboardAccess.Route] : Array.Empty<string>()];
+         .. tatDashboard ? [TatDashboard.TatDashboardAccess.Route] : Array.Empty<string>(), .. mis ?? []];
 
     /// <summary>2026-11-26: its Documents page (every Operation Admin of it has it too, as the other owners' sub-users).</summary>
     public const string DocumentsRoute = "/staff/documents";
@@ -126,6 +127,9 @@ public static class IncentivesAdmins
         if (!subUser && SubUserPermissions.Under(path, SubUsersApi)) return true;
         // 2026-12-03: the TAT dashboard (its controller checks who has it).
         if (SubUserPermissions.Under(path, TatDashboard.TatDashboardAccess.Api)) return true;
+        // 2026-12-03 (approved MIS module): the MIS pages (the controllers check who has them).
+        if (SubUserPermissions.Under(path, Mis.MisAccess.DashboardApi) || SubUserPermissions.Under(path, Mis.MisAccess.TargetsApi)
+            || (!subUser && SubUserPermissions.Under(path, Mis.MisAccess.MyApi))) return true;
         if (system == PortalSystem.Main && AgencyTicks.IsMatch(path)) return true;
         return SubUserPermissions.Covers(SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system), path);
     }

@@ -24,16 +24,19 @@ export const FEEDBACK_GROUP = 'Feedback';
  * the three portals and Incentives. Incentives gathers the incentive mails of every portal (Financial Assistance, Technology
  * Upgradation, NEFT payment and every scheme the Admin adds); a portal's section leaves them out.
  */
-export type MailSection = AdminPortal | 'incentives' | 'feedback';
+export type MailSection = AdminPortal | 'incentives' | 'feedback' | 'mis';
 
-/** The sections of one group of mails (not a portal's list): Incentives (every portal's) and Feedback (main's). */
-function isGroupSection(section: MailSection): section is 'incentives' | 'feedback' {
-  return section === 'incentives' || section === 'feedback';
+/** 2026-12-03 (approved MIS module): the server's group of the MIS mails (EmailTemplatesController.Mis), a section of its own (main's). */
+export const MIS_GROUP = 'MIS';
+
+/** The sections of one group of mails (not a portal's list): Incentives (every portal's), Feedback and MIS (main's). */
+function isGroupSection(section: MailSection): section is 'incentives' | 'feedback' | 'mis' {
+  return section === 'incentives' || section === 'feedback' || section === 'mis';
 }
 
-/** The mails a portal's own list shows: not the incentive or feedback mails (they have sections of their own). */
+/** The mails a portal's own list shows: not the incentive, feedback or MIS mails (they have sections of their own). */
 function inPortalList(item: { group: string }): boolean {
-  return item.group !== INCENTIVE_GROUP && item.group !== FEEDBACK_GROUP;
+  return item.group !== INCENTIVE_GROUP && item.group !== FEEDBACK_GROUP && item.group !== MIS_GROUP;
 }
 
 function tabOf(item: { database: boolean }): MailTab {
@@ -145,6 +148,8 @@ const standardBodySample = (): string =>
         <h3 class="registration-title">{{ 'Email Templates' | t: 'staff.emailTemplates.title' }}</h3>
         @if (section() === 'feedback') {
           <p class="page-sub">{{ 'The feedback e-mails: the request of each step (with its link to answer), the ticket received and the reply to a ticket. Switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.feedbackSub' }}</p>
+        } @else if (section() === 'mis') {
+          <p class="page-sub">{{ 'The MIS e-mails (the monthly summary to the owners of the indicators): switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.misSub' }}</p>
         } @else if (section() === 'incentives') {
           <p class="page-sub">{{ 'The incentive e-mails of all portals (Financial Assistance, Technology Upgradation, NEFT payment and every incentive scheme added in Admin → Incentive Schemes): switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.incentivesSub' }}</p>
         } @else {
@@ -161,6 +166,7 @@ const standardBodySample = (): string =>
         }
         <button type="button" class="ps-tab ps-incentives" [class.on]="section() === 'incentives'" [attr.aria-pressed]="section() === 'incentives'" (click)="choose('incentives')">{{ 'Incentives' | t: 'staff.emailTemplates.section.incentives' }}</button>
         <button type="button" class="ps-tab" [class.on]="section() === 'feedback'" [attr.aria-pressed]="section() === 'feedback'" (click)="choose('feedback')">{{ 'Feedback' | t: 'staff.emailTemplates.section.feedback' }}</button>
+        <button type="button" class="ps-tab" [class.on]="section() === 'mis'" [attr.aria-pressed]="section() === 'mis'" (click)="choose('mis')">{{ 'MIS' | t: 'staff.emailTemplates.section.mis' }}</button>
       </div>
     }
     @if (error()) {
@@ -680,6 +686,10 @@ export class EmailTemplatesPage {
         // The feedback mails: every one is sent by the main portal (its feedback sweep and Admin → Feedback).
         const rows = await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url, { context: new HttpContext().set(ADMIN_PORTAL, 'main') }));
         this.items.set(rows.filter((r) => !r.database && r.group === FEEDBACK_GROUP).map((r) => ({ ...r, portal: 'main' as AdminPortal })));
+      } else if (this.section() === 'mis') {
+        // The MIS mails are main's (the monthly snapshot job sends them).
+        const rows = await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url, { context: new HttpContext().set(ADMIN_PORTAL, 'main') }));
+        this.items.set(rows.filter((r) => !r.database && r.group === MIS_GROUP).map((r) => ({ ...r, portal: 'main' as AdminPortal })));
       } else {
         const portal = this.portals.effective();
         this.items.set((await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url))).map((r) => ({ ...r, portal })));

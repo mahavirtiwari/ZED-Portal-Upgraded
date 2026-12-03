@@ -39,6 +39,8 @@ if (!check)
     builder.Services.AddHostedService<ProcedureJobWorker>();
     builder.Services.AddSingleton<FolderRenamer>();
     builder.Services.AddHostedService<FolderRenameWorker>();
+    builder.Services.AddSingleton<MisSnapshotRunner>();
+    builder.Services.AddHostedService<MisSnapshotWorker>();
 }
 
 var host = builder.Build();

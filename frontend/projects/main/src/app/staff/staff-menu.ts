@@ -20,13 +20,24 @@ export const StaffRole = {
 
 export const STAFF_ROLE_IDS: number[] = Object.values(StaffRole);
 
-export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE;
+export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE
+  | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE;
 
 /**
  * 2026-12-03 (approved TAT dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the TAT
  * dashboard (User Management; TatDashboardAccess.SubRole), and of its Operation Admins given the screen.
  */
 export const TAT_DASHBOARD_SUB_ROLE = 'TatDashboard';
+
+/**
+ * 2026-12-03 (approved MIS module): the pseudo sub-roles of the sign-in (MisAccess): a Master Admin or an Incentives Master Admin the
+ * Admin gave the MIS dashboard / the editing of its targets (and its Operation Admins given the screen), and an owner of indicators
+ * with a portal login ("My Targets", whatever its role; never an Operation Admin).
+ */
+export const MIS_DASHBOARD_SUB_ROLE = 'MisDashboard';
+export const MIS_EDIT_SUB_ROLE = 'MisEdit';
+export const MIS_OWNER_SUB_ROLE = 'MisOwner';
+export const MIS_MY_TARGETS_ROUTE = '/staff/mis-my-targets';
 
 /**
  * 2026-11-20 (incentive schemes, phase 2): the pseudo sub-role of an onsite verification agency (Users.AgencyKind 'SchemeOnsite'),
@@ -179,6 +190,15 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Admin, R.SuperAdmin] },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always; a Dashboard Admin given the screen; a
+  // Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.Admin, R.SuperAdmin] },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Administration).
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin] },
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  // An owner of indicators with a portal login: its own targets, values and notes.
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.Admin, R.StateCoordinator, R.MasterAdmin, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
 
   // Master admin: agencies, assessors and allocation
   // The live "Assessment" drop-down (Frontend/Shared/_Layout.cshtml, MasterAdmin), its labels and order; then the V4 additions.
@@ -290,6 +310,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Administration' },
   // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
   { label: 'Incentive TAT', route: '/staff/settings/tat/incentives', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-03 (approved MIS module): the MIS goals, indicators, owners and targets, the monthly snapshot and mail.
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.Admin], menu: 'Administration' },
   // New in V4: the partners calling ZED's APIs, with a switch per partner and per API.
   { label: 'API Integrations', route: '/staff/settings/api-integrations', roles: [R.Admin], menu: 'Administration' },
   // New in V4: where "Contact ZED" goes (the ZED website's contact page).
@@ -543,6 +565,9 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Rejection Reasons': () => t('staff.menu.item.rejectionReasonsLabel', 'Rejection Reasons'),
   'TAT (Turnaround Time)': () => t('staff.menu.item.tatTurnaroundTimeLabel', 'TAT (Turnaround Time)'),
   'TAT Dashboard': () => t('staff.menu.item.tatDashboardLabel', 'TAT Dashboard'),
+  'MIS Dashboard': () => t('staff.menu.item.misDashboardLabel', 'MIS Dashboard'),
+  'MIS Targets': () => t('staff.menu.item.misTargetsLabel', 'MIS Targets'),
+  'My Targets': () => t('staff.menu.item.myTargetsLabel', 'My Targets'),
   'Incentive TAT': () => t('staff.menu.item.incentiveTatLabel', 'Incentive TAT'),
   'API Integrations': () => t('staff.menu.item.apiIntegrationsLabel', 'API Integrations'),
   'Links': () => t('staff.menu.item.linksLabel', 'Links'),
@@ -718,8 +743,10 @@ export function menuScreenAllows(route: string, roleId: number, subRoles: readon
 const SUB_USER_ALWAYS_OPEN = ['/staff/documents', INCENTIVES_DASHBOARD_ROUTE];
 
 export function subUserAlwaysOpen(route: string | undefined, roleId: number, subRoles: readonly string[] = []): boolean {
+  // 2026-12-03 (approved MIS module): an owner's "My Targets" whatever screens the login was given (a Dashboard Admin's ticks, an
+  // Incentives Master Admin's pages); the sub-role is never given to an Operation Admin.
+  if (route === MIS_MY_TARGETS_ROUTE && subRoles.includes(MIS_OWNER_SUB_ROLE)) return true;
   // (2026-11-26: an Incentives Master Admin's Operation Admin too: its owner has a Documents page now.)
-  void subRoles;
   return !!route && roleId !== StaffRole.SuperAdmin && SUB_USER_ALWAYS_OPEN.includes(route);
 }
 
