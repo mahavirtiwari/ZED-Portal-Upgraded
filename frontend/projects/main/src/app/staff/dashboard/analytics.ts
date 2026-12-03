@@ -233,7 +233,7 @@ const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
         <div class="alert alert-danger" role="alert">{{ error() }} <button type="button" class="btn btn-link p-0 ms-1" (click)="load()">{{ 'Try Again' | t: 'staff.dashboard.analytics.tryAgainButton' }}</button></div>
       }
 
-      @if (data()) {
+      @if (data() && !assessor) {
         <div class="an-kpis" data-export="headline" [style.--n]="kpis().length">
           @for (k of kpis(); track k.label) {
             <div class="an-kpi" [style.--accent]="k.color">
@@ -362,12 +362,19 @@ export class StaffAnalytics {
     return analyticsWords(this.system);
   }
   /**
+   * 2026-12-03 (the user: "In assessor login, highlighted sections are not required"): an assessor (desktop and site, RoleId 3;
+   * the consultant / surveillance assessor in those builds) sees no date-basis switch, no headline tiles and no Export; the
+   * dates are registration dates (the default).
+   */
+  readonly assessor = inject(AuthService).currentUser()?.roleId === StaffRole.DesktopAssessor;
+  /**
    * The views (date bases, in the page's head) of the user: a Dashboard Admin those the Admin ticked on this portal
-   * (2026-11-07; the server checks them too), everybody else both.
+   * (2026-11-07; the server checks them too), an assessor the registration date only, everybody else both.
    */
   readonly views: AnalyticsView[] = (() => {
     const user = inject(AuthService).currentUser();
     const all: AnalyticsView[] = ['registered', 'certified'];
+    if (this.assessor) return ['registered'];
     if (user?.roleId !== 10 || !user.screens) return all;
     const mine = all.filter((v) => user.screens!.includes(`${this.system}:dash-${v}`));
     return mine.length ? mine : all;

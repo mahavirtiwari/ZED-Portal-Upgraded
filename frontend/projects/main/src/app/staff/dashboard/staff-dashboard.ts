@@ -195,9 +195,12 @@ export function cardText(label: string): string {
         <button type="button" class="btn btn-primary dash-refresh no-export" [disabled]="an.loading()" (click)="refresh()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg> {{ 'Refresh' | t: 'staff.dashboard.refreshButton' }}
         </button>
+        <!-- 2026-12-03: no Export for an assessor (as no date basis and no headline tiles: StaffAnalytics.assessor). -->
+        @if (!an.assessor) {
         <button type="button" class="btn btn-primary dash-export-btn no-export" [disabled]="!an.data() || exporting()" aria-haspopup="dialog" (click)="openExport()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></svg> {{ exporting() ? ('Exporting…' | t: 'staff.dashboard.exportingButton') : ('Export' | t: 'staff.dashboard.exportButton') }}
         </button>
+        }
       }
     </zed-page-head>
     @if (error()) {

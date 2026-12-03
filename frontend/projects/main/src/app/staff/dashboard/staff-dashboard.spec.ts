@@ -419,6 +419,37 @@ describe('StaffDashboardPage', () => {
     expect(text(el.querySelector('.an-status h5'))).toBe('Applications under your charge');
   });
 
+  // 2026-12-03 (the user: "In assessor login, highlighted sections are not required").
+  for (const system of ['main', 'consultancy', 'surveillance'] as PortalSystem[]) {
+    it(`${system}: an assessor sees no date-basis switch, no Export and no headline tiles; the dates are registration dates`, async () => {
+      await create(system, 3);
+      if (system === 'consultancy') http.expectOne('/api/staff/dashboard').flush({ SilverTotal: 2 });
+      const first = analyticsCall();
+      expect(first.request.params.get('view')).toBe('registered');
+      first.flush(analytics());
+      for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
+      await settle();
+
+      expect(el.querySelector('.dash-basis')).toBeNull();
+      expect(el.querySelector('.an-basis-tab')).toBeNull();
+      expect(el.querySelector('.dash-export-btn')).toBeNull();
+      expect([...el.querySelectorAll('zed-page-head .ph-actions .btn')].map(text)).toEqual(['Refresh']);
+      expect(el.querySelector('.an-kpis')).toBeNull();
+      // The rest stays: the filters (dates as registration dates), the level cards under the assessor's charge, the figures.
+      expect(text(el.querySelector('#an-range-label'))).toBe('Registered between');
+      expect(text(el.querySelector('.an-status h5'))).toBe('Applications under your charge');
+      expect(el.querySelectorAll('.an-status .app-card').length).toBeGreaterThan(0);
+      expect(el.querySelector('.an-trend')).not.toBeNull();
+
+      await choose('#an-from', '2026-01-01');
+      const dated = analyticsCall();
+      expect([dated.request.params.get('view'), dated.request.params.get('from')]).toEqual(['registered', '2026-01-01']);
+      dated.flush(analytics());
+      await settle();
+      expect(el.querySelector('.an-kpis')).toBeNull();
+    });
+  }
+
   it('Export: a pop-up with the filters, the sections and the format; Excel sends the loaded figures, CSV one table', async () => {
     await create('main');
     analyticsCall().flush(analytics());
