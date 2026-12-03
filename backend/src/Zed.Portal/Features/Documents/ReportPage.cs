@@ -117,7 +117,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
     public async Task<ReportPageView> AssessmentAsync(ISqlExecutor db, string recordId, string level, bool surveillance, bool draft, CancellationToken ct)
     {
         var sets = await DocumentRenderer.AssessmentSetsAsync(db, recordId, level, ct);
-        var data = AssessmentReportData.Parse(sets, surveillance);
+        var data = AssessmentReportData.Parse(sets, surveillance, await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct));
         var unit = data.Unit;
         var rejected = unit.Rejected;
         var certified = !draft && !rejected;
@@ -143,13 +143,14 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
 
         // ----- findings (the first assessment) and their results by section
         // Opportunities for Improvement are written at the remote / onsite step (none in surveillance, as the old report).
-        var findings = data.Sections.Select(s => new ReportPageSection(s.Code, s.Name, s.Exempted,
+        // 2026-12-03 (migration 0126): parameters and requirements by the number they are shown as (s.Number, r.Number).
+        var findings = data.Sections.Select(s => new ReportPageSection(s.Number, s.Name, s.Exempted,
             !surveillance && visit is not null && !s.Exempted && s.Ofi.Trim().Length > 0 ? s.Ofi.Trim() : null,
-            s.Requirements.Select(r => Finding(s.Code, r with { Conformance = Final(r) }, Checkpoints(r, checkpoints, level, surveillance, flow), caseRows, flow)).ToList())).ToList();
+            s.Requirements.Select(r => Finding(s.Number, r with { Conformance = Final(r) }, Checkpoints(r, checkpoints, level, surveillance, flow), caseRows, flow)).ToList())).ToList();
         var assessed = data.Sections.Where(s => !s.Exempted).SelectMany(s => s.Requirements).ToList();
         var conformed = assessed.Count(r => Is(Final(r), "Yes"));
         var ncs = assessed.Count(r => Is(Final(r), "No"));
-        var sectionResults = data.Sections.Select(s => new ReportPageSectionResult(s.Code, s.Name,
+        var sectionResults = data.Sections.Select(s => new ReportPageSectionResult(s.Number, s.Name,
             s.Requirements.Count(r => Is(Final(r), "Yes")), s.Requirements.Count, s.Exempted)).ToList();
 
         // ----- non-conformance rounds
@@ -160,7 +161,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 var (status, tone) = Is(r.Conformance, "Yes") ? ("Closed", "y") : Is(r.Conformance, "No") ? ("Not closed", "n")
                     : r.Conformance.Length > 0 ? (r.Conformance, "x") : ("Pending", "x");
                 var response = caseRows.Requirement(s.Code, r.RequirementCode, n.Round)?.Text("MsmeRemarks").Trim() is { Length: > 0 } m ? m : r.Row.Text("MsmeRemarks").Trim();
-                return new ReportPageNcItem($"{s.Code}.{r.RequirementCode}", RequirementText(r), r.Remarks, status, tone, response.Length > 0 ? response : null);
+                return new ReportPageNcItem(r.Number, RequirementText(r), r.Remarks, status, tone, response.Length > 0 ? response : null);
             })).ToList())).ToList();
         // NCs raised on App Forms answers ("Validation required" fields, migration 0080), in their rounds: a round raised only by
         // them has no requirement and was left out (2026-11-15). Main only (the surveillance portal has no App Forms checks).
@@ -271,7 +272,8 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
             row = (await DocumentRenderer.MilestoneSetsAsync(db, zedId, level, null, ct))[0].FirstOrDefault();
         }
         if (row is null) throw new DocumentNotAvailableException("No report data.");
-        var data = MilestoneReportData.Parse(sets, row, milestone.ToString(CultureInfo.InvariantCulture));
+        var data = MilestoneReportData.Parse(sets, row, milestone.ToString(CultureInfo.InvariantCulture),
+            await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct));   // db: ZED_CONSULTANT (its SP_REPORT_GET_DETAILS)
         var unit = data.Unit;
         var rejected = own && unit.Rejected;
         var levelName = LevelRegistry.NameOf(level);
@@ -304,7 +306,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
             foreach (var m in data.Requirements)
             {
                 if (m.Gaps.Count == 0 && m.Plan.Count == 0 && m.Technology.Count == 0 && m.Text("Intervention").Length == 0) continue;
-                gaps.Add(new ReportPageGap($"{m.Requirement.SectionCode}.{m.Requirement.RequirementCode}", RequirementText(m.Requirement),
+                gaps.Add(new ReportPageGap(m.Requirement.Number, RequirementText(m.Requirement),
                     m.Text("SaConformance"), m.Gaps, m.Plan, m.Text("EstimatedTimeInDays"), m.Technology, m.Text("Intervention")));
             }
             var days = data.Requirements.Sum(m => int.TryParse(m.Text("EstimatedTimeInDays").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : 0);
@@ -324,7 +326,7 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
                 .Select(m =>
                 {
                     var done = m.Text("IsProposedActivityCompleted" + suffix);
-                    return new ReportPageProgressItem($"{m.Requirement.SectionCode}.{m.Requirement.RequirementCode}", RequirementText(m.Requirement),
+                    return new ReportPageProgressItem(m.Requirement.Number, RequirementText(m.Requirement),
                         done, ToneOf(done), m.Text("ProgressReviewRemarks" + suffix), m.Text("ProgressReviewDate" + suffix));
                 }).ToList();
             var completed = items.Count(i => i.Tone == "y");

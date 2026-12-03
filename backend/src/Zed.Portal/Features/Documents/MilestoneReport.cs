@@ -29,8 +29,9 @@ public static class MilestoneReport
     private static readonly SKColor Milestone2 = new(0xB3, 0xE0, 0x79);
     private static readonly SKColor Milestone3 = new(0x45, 0xA5, 0xAD);
 
-    public static byte[] Render(ResultSets sets, Assets assets, ReportPhotos photos) =>
-        Render(sets, MilestoneReportData.Parse(sets), assets, photos);
+    /// <param name="numbers">2026-12-03: the Consultancy questionnaire's "Shown as" numbers (migration 0126); null = the codes.</param>
+    public static byte[] Render(ResultSets sets, Assets assets, ReportPhotos photos, Zed.Core.Assessment.ParameterNumbers.Map? numbers = null) =>
+        Render(sets, MilestoneReportData.Parse(sets, numbers), assets, photos);
 
     /// <summary>The PDF of <paramref name="data"/> (read from <paramref name="sets"/>, whose texts the fonts are subset to).</summary>
     public static byte[] Render(ResultSets sets, MilestoneReportData data, Assets assets, ReportPhotos photos)
@@ -97,7 +98,7 @@ public static class MilestoneReport
         foreach (var s in data.Sections)
         {
             pdf.Space(6);
-            pdf.Heading($"{s.Code}. {s.Name}");
+            pdf.Heading($"{s.Number}. {s.Name}");
             foreach (var r in data.Requirements.Where(r => r.Requirement.SectionCode == s.Code))
                 Requirement(pdf, milestone, r);
         }
@@ -170,7 +171,7 @@ public static class MilestoneReport
         }
 
         var table = new TableSpec(1.15f, 3.6f) { LabelColumn = true, FontSize = 8.5f };
-        table.Row(Cell.Of($"{r.SectionCode}.{r.RequirementCode}", center: true), new Cell(requirement));
+        table.Row(Cell.Of(r.Number, center: true), new Cell(requirement));
 
         static IEnumerable<CellItem> List(IReadOnlyList<string> bullets) => bullets.Select(b => (CellItem)new CellText(b, Bullet: "•"));
         CellText Title(string text, string date) => new(date.Length > 0 ? $"{text}   ({date})" : text, Bold: true);

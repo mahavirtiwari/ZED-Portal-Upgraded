@@ -387,6 +387,13 @@ public sealed partial class ConsultancySAController(
             response.isOwnerVideoSubmitted = await HasOwnerVideoAsync(zedId, certification, OwnerVideoMilestone, ct);
         // Handholding uses main's questionnaire, and so its videos.
         await AppRequirementVideos.FillAsync(db, HandholdingCheckpoints.Master, certification, response.allottedParameters, null, ct);
+        // 2026-12-03 (migration 0126): the Consultancy questionnaire's shown-as numbers, the lists in their order.
+        if (response.allottedParameters is { Count: > 0 } || response.inputParameters is { Count: > 0 })
+        {
+            var numbers = await AppParameterNumbers.LoadAsync(db, HandholdingCheckpoints.Master, certification, null, ct);
+            AppParameterNumbers.Apply(numbers, response.allottedParameters);
+            AppParameterNumbers.Apply(numbers, response.inputParameters);
+        }
         if (!dfo) await AttachCheckpointsAsync(response.allottedParameters, zedId, certification, ct);
         return new UnitAnswer(response, null);
     }

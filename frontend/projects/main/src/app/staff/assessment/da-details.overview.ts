@@ -1,6 +1,7 @@
 import { t } from '../../content/page-text';
 import { num, text } from './assessment-shared';
 import { DaDetails, NcRound, Row } from './assessment.api';
+import { paramNo, requirementNo } from '../../msme/shared/parameter-number';
 
 /**
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files', the new staff-14 series: 14a overview, 14c non-conformances):
@@ -68,18 +69,21 @@ export function ncTracker(d: DaDetails | null): TrackItem[] {
   if (!rounds.length) return [];
   const items: TrackItem[] = [];
   const keyOf = (r: Row) => `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`;
+  // 2026-12-03 (migration 0126): shown and sorted by the parameter's number on screen; the code stays the key.
+  const shown = new Map(d.ncRounds.flatMap((rd) => rd.requirements).map((r) => [keyOf(r), requirementNo(r, text(r, 'RequirementCode'))]));
+  const label = (key: string) => shown.get(key) ?? key;
   const keys = [...new Set(d.ncRounds.flatMap((rd) => rd.requirements.map(keyOf)))].sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true }));
+    label(a).localeCompare(label(b), undefined, { numeric: true }));
   for (const key of keys) {
     const desk = d.requirements.find((r) => keyOf(r) === key);
     const any = desk ?? d.ncRounds.flatMap((rd) => rd.requirements).find((r) => keyOf(r) === key) ?? {};
     const section = d.sections.find((s) => text(s, 'SectionCode') === text(any, 'SectionCode'));
     const name = text(any, 'RequirementName');
-    const code = text(any, 'SectionCode');
+    const code = paramNo(any);
     const group = section
       ? t('staff.daDetails.tracker.item.parameterNamed.label', 'Parameter {code} · {name}', { code, name: text(section, 'SectionName') })
       : t('staff.daDetails.tracker.item.parameter.label', 'Parameter {code}', { code });
-    const item = track(d, rounds, 'requirement', key, name ? `${key} ${name}` : key, group, (rd) => {
+    const item = track(d, rounds, 'requirement', key, name ? `${label(key)} ${name}` : label(key), group, (rd) => {
       const r = rd.requirements.find((x) => keyOf(x) === key);
       return { raised: !!r, decision: text(r, 'Conformance'), row: r ?? null };
     });

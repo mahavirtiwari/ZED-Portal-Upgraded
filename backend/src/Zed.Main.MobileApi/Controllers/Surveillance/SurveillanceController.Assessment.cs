@@ -28,6 +28,7 @@ public sealed partial class SurveillanceController
             new { ZedId = zedId, CertificationType = certificationType }, ct);
         var parameters = BuildParameters(sets, 0, withEvidences: true, withAssessorRemarks: false);
         await AppRequirementVideos.FillAsync(db, "dbo", certificationType, parameters, null, ct);
+        await AppParameterNumbers.FillAsync(db, "dbo", certificationType, parameters, null, ct);   // 2026-12-03 (migration 0126)
         return LegacyJson(new ParametersResponse { status = "1", parameters = parameters });
     }
 

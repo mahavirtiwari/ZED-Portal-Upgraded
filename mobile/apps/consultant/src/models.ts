@@ -5,6 +5,13 @@
 import type { BaseServiceResponse, PhotoData } from '@zed/shared';
 
 // Constants (database/Constants.java)
+/**
+ * 2026-12-03 (migration 0126): a parameter's number on screen: its "Shown as", else its code (e.g. 1 for the sector-specific
+ * Leadership parameter coded 26). Display only: the code is what the app sends back.
+ */
+export const parameterNo = (p: { shownAs?: string | null; parameterCode?: string | null } | null | undefined): string =>
+  p?.shownAs?.trim() || p?.parameterCode?.trim() || '';
+
 export const TO_START = 0;
 export const IN_PROGRESS = 1;
 export const COMPLETED = 2;
@@ -110,6 +117,8 @@ export type MSMEProfile = {
 export type ParametersDetails = {
   parameterId?: string | null;
   parameterCode?: string | null;
+  /** 2026-12-03 (migration 0126): the number the parameter is shown as (Admin: Masters → Parameters); absent = its code. */
+  shownAs?: string | null;
   parameterName?: string | null;
   assigneeName?: string | null;
   assigneeId?: string | null;
@@ -198,6 +207,8 @@ export const isProgressReviewValid = (r: RequirementDetails) =>
 export type AllottedParameters = {
   parameterId?: string | null;
   parameterCode?: string | null;
+  /** 2026-12-03 (migration 0126): the number the parameter is shown as (Admin: Masters → Parameters); absent = its code. */
+  shownAs?: string | null;
   parameterName?: string | null;
   parameterType?: string | null;
   requirements?: RequirementDetails[] | null;

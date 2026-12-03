@@ -116,7 +116,8 @@ export function CertificationRequirementsScreen() {
       <ScrollView contentContainerStyle={styles.page}>
         <Text style={styles.heading}>Certification Requirements</Text>
         {(details?.parameters ?? []).map((parameter, p) => {
-          const major = String(p + 1);
+          // 2026-12-03 (migration 0126): the parameter's "Shown as" number when the Admin set one, else its position as before.
+          const major = parameter.shownAs?.trim() || String(p + 1);
           return (
             <View key={`${parameter.id}-${p}`} style={styles.section} testID={`requirements-parameter-${p}`}>
               <Text style={styles.sectionHead}>{`${major}. ${parameter.label ?? ''}`}</Text>

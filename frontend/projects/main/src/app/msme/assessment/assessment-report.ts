@@ -12,6 +12,7 @@ import { ThreadMessage, hasContent, message } from '../shared/nc-thread';
 import { Crumb, PageHead } from '../shared/page-head';
 import { UnitFacts } from '../shared/unit-facts';
 import { levelName } from '../shared/levels';
+import { paramNo } from '../shared/parameter-number';
 
 export type AssessmentMode = 'basic-info' | 'non-conformances';
 
@@ -59,6 +60,8 @@ export class AssessmentReportView {
   ]);
 
   protected readonly loading = signal(false);
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   protected readonly error = signal('');
   protected readonly unit = signal<CertificationData | null>(null);
   protected readonly basic = signal<AssessmentReport | null>(null);

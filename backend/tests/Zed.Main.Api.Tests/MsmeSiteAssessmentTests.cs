@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Portal.Features.Msme;
 
@@ -285,6 +286,24 @@ public sealed class MsmeSiteAssessmentTests : IDisposable
         Assert.Empty(sections[1].GetProperty("requirements")[0].GetProperty("photos").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, r1.GetProperty("bullets").ValueKind);
         Assert.Empty(r1.GetProperty("milestone").EnumerateObject());
+    }
+
+    [Fact]
+    public async Task Parameters_carry_the_number_they_are_shown_as_and_come_in_that_order()
+    {
+        // 2026-12-03 (migration 0126): Leadership (code 1) shown as 3 comes after Swachh Workplace (code 2); the codes stay.
+        _host.Sql.Queries[ParameterNumbers.Sql("dbo")] = args => FakeSql.Arg(args, "SectionType") == "Silver" ? [new { SectionCode = "1", ShownAs = "3" }] : [];
+        var client = await SignInAsync();
+        var sections = (await client.GetFromJsonAsync<JsonElement>("/api/msme/site-assessment/Silver")).GetProperty("sections").EnumerateArray().ToList();
+        Assert.Equal(["Swachh Workplace", "Leadership"], sections.Select(s => s.GetProperty("sectionName").GetString()));
+        Assert.Equal(["2", "1"], sections.Select(s => s.GetProperty("sectionCode").GetString()));
+        Assert.Equal(JsonValueKind.Null, sections[0].GetProperty("shownAs").ValueKind);
+        Assert.Equal("3", sections[1].GetProperty("shownAs").GetString());
+        Assert.Equal(["1", "11"], sections[1].GetProperty("requirements").EnumerateArray().Select(r => r.GetProperty("requirementCode").GetString()));
+
+        // A handholding milestone reads the handholding questionnaire's own numbers (ZED_CONSULTANT, 0113).
+        await client.GetFromJsonAsync<JsonElement>("/api/msme/site-assessment/SilverMilestone2");
+        Assert.Contains(_host.Sql.Calls, c => c.Name == ParameterNumbers.Sql(HandholdingCheckpoints.Master));
     }
 
     [Fact]

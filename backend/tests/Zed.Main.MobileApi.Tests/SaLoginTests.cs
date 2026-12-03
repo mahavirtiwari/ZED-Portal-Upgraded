@@ -153,6 +153,26 @@ public sealed class SaLoginTests : IDisposable
     }
 
     [Fact]
+    public async Task The_parameters_carry_the_number_they_are_shown_as_and_come_in_that_order()
+    {
+        // 2026-12-03 (migration 0126): the sector-specific Leadership parameter coded 26 is shown as 1, before parameter 2; the
+        // app shows that number on the parameter band and posts the code back.
+        _meeting = false;
+        _t.Fake.Queries[Zed.Main.MobileApi.Controllers.SAController.AllocatedSectionsSql] = _ =>
+            [new { SectionId = 1, SectionName = "Safety", SectionCode = "2", IsAssessmentExcempted = "No", AssessorId = "ZEDAS0002" },
+             new { SectionId = 2, SectionName = "Leadership", SectionCode = "26", IsAssessmentExcempted = "No", AssessorId = (string?)null }];
+        _t.Fake.Queries[global::Zed.Core.Assessment.ParameterNumbers.Sql("dbo")] = args =>
+            FakeSql.Arg(args, "SectionType") == "Silver" ? [new { SectionCode = "26", ShownAs = "1" }] : [];
+        var e = await Login(Password);
+        var all = e.GetProperty("inputParameters");
+        Assert.Equal(["26", "2"], all.EnumerateArray().Select(p => p.GetProperty("parameterCode").GetString()));
+        Assert.Equal("1", all[0].GetProperty("shownAs").GetString());
+        Assert.False(all[1].TryGetProperty("shownAs", out _));
+        // A parameter without a number: no field (older apps never see it).
+        Assert.All(e.GetProperty("allottedParameters").EnumerateArray(), p => Assert.False(p.TryGetProperty("shownAs", out _)));
+    }
+
+    [Fact]
     public async Task Before_the_opening_meeting_the_lead_gets_every_parameter_with_its_assessor()
     {
         // 2026-12-02: re-allocation before the opening meeting; the app preloads the current assignees.

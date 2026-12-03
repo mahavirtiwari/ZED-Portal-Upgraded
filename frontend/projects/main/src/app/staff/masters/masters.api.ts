@@ -107,6 +107,11 @@ export interface Parameter {
   nicSectors?: string[] | null;
   /** 2026-11-16 (migrations 0092 / 0093): left out of new applications when they are paid; the ones already paid keep it. */
   disabled?: boolean;
+  /**
+   * 2026-12-03 (migration 0126): the number units, assessors and reports see for the parameter (e.g. 1 for a sector-specific
+   * parameter coded 26); null = its code. Display only: the code stays the parameter's key.
+   */
+  shownAs?: string | null;
 }
 
 /** The request context that sends a call to the given portal's API (none: the switch decides). */
@@ -206,12 +211,15 @@ export class MastersApi {
     return this.http.get<ParameterLevel[]>(`${this.base}/parameter-levels`);
   }
 
-  addParameter(sectionType: string, sectionCode: string, sectionName: string, description: string, nicSectors: string[] = [], inSurveillance?: boolean): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/parameters/${encodeURIComponent(sectionType)}`, { sectionCode, sectionName, description, nicSectors, inSurveillance });
+  /** <paramref name="shownAs"/>: empty = shown as its code. */
+  addParameter(sectionType: string, sectionCode: string, sectionName: string, description: string, nicSectors: string[] = [], inSurveillance?: boolean,
+    shownAs = ''): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/parameters/${encodeURIComponent(sectionType)}`, { sectionCode, sectionName, description, nicSectors, inSurveillance, shownAs });
   }
 
-  updateParameter(sectionType: string, id: number, sectionName: string, description: string, nicSectors: string[] = [], inSurveillance?: boolean): Observable<MessageResponse> {
-    return this.http.put<MessageResponse>(`${this.base}/parameters/${encodeURIComponent(sectionType)}/${id}`, { sectionName, description, nicSectors, inSurveillance });
+  updateParameter(sectionType: string, id: number, sectionName: string, description: string, nicSectors: string[] = [], inSurveillance?: boolean,
+    shownAs = ''): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`${this.base}/parameters/${encodeURIComponent(sectionType)}/${id}`, { sectionName, description, nicSectors, inSurveillance, shownAs });
   }
 
   setParameterDisabled(sectionType: string, id: number, disabled: boolean): Observable<MessageResponse> {

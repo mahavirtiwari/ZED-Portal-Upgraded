@@ -5,7 +5,7 @@ import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { actionsFor, checkpointOptions, checkpointProblem, conformanceOf, initialAnswers, PARTIAL, requirementCode, requirementResult, type RequirementState } from '../checkpoints';
 import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
-import { COMPLETED, IN_PROGRESS, NO, YES, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
+import { COMPLETED, IN_PROGRESS, NO, YES, parameterNo, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, C, Card, HeroHeader, Page, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
@@ -88,7 +88,7 @@ export function CheckpointFlowScreen() {
     );
   }
 
-  const code = requirementCode(parameter.parameterCode, reqIndex);
+  const code = requirementCode(parameterNo(parameter), reqIndex);
   const count = options.length;
   const option = options[step]!;
   const cp = option.checkpoint!;

@@ -227,6 +227,17 @@ describe('SiteAssessmentPage', () => {
     expect(text()).not.toContain('Vision displayed In local language');
   });
 
+  it('numbers a parameter by the number it is shown as, else its code (2026-12-03)', async () => {
+    // The sector-specific Leadership parameter coded 26 is shown as 1 (the server sends it first); its requirements 1.1, 1.2.
+    const data = assessment();
+    data.sections[0] = { ...data.sections[0], sectionCode: '26', shownAs: '1', requirements: [requirement('1'), requirement('2')] };
+    await open('Silver', data, '/api/msme/site-assessment/Silver');
+    await tab('Parameters');
+    expect(Array.from(el.querySelectorAll('.zp-nav-item .zp-num')).map((n) => n.textContent!.trim())).toEqual(['1', '2']);
+    expect(Array.from(el.querySelectorAll('.zp-code')).map((c) => c.textContent!.trim())).toEqual(['1.1', '1.2']);
+    expect(text()).not.toContain('26.1');
+  });
+
   it('has no assessor or agency controls and only links photos through the API', async () => {
     await open('Silver', assessment(), '/api/msme/site-assessment/Silver');
     for (const t of ['Basic Info', 'Site Tour', 'Parameters']) {

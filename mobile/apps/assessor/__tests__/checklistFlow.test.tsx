@@ -215,4 +215,23 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     // Back on the checklist: the parameter is green with a tick.
     expect(styleOf(r, 'param-1-header')).toContain(C.successBg);
   });
+
+  it('the parameter band shows the number the parameter is shown as, else its code, not the list position (2026-12-03)', async () => {
+    const a = answer();
+    // The sector-specific Leadership parameter coded 26 is shown as 1 (Admin: Masters, Parameters, Shown as); the server sorts it first.
+    const [one, two] = a.allottedParameters!;
+    two!.parameterCode = '26';
+    two!.shownAs = '1';
+    one!.parameterCode = '5';
+    a.allottedParameters = [two!, one!];
+    const r = render(await appWith(a));
+    expect(textOf(r, 'param-0-number')).toBe('1');
+    expect(textOf(r, 'param-1-number')).toBe('5');
+    // Its requirements are numbered from the shown number: 1.1, not 26.1.
+    // The first unfinished parameter starts open.
+    expect(texts(r)).toContain('1.1');
+    expect(texts(r)).not.toContain('26.1');
+    await press(r, 'param-1-header');
+    expect(texts(r)).toEqual(expect.arrayContaining(['5.1', '5.2']));
+  });
 });

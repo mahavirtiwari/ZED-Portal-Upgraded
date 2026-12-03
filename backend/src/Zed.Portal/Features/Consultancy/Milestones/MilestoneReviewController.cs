@@ -227,14 +227,16 @@ public sealed class MilestoneReviewController(
 
         var reqPhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, Master, level, log, ct);
-        var requirements = da[4].Select(r =>
+        // 2026-12-03 (migration 0126): the number each parameter is shown as (the Consultancy questionnaire's own Shown as).
+        var numbers = await ParameterNumbers.LoadAsync(db, Master, level, log, ct);
+        var requirements = numbers.Numbered(da[4].Select(r =>
         {
             var d = Pick(r, RequirementFields);
             d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
             d["Editable"] = RequirementEditable(r);
             d["Photos"] = Photos(reqPhotos.Where(p => SameText(p, "RequirementId", r, "RequirementId")), z, level, "src", "Photo");
             return d;
-        }).ToList();
+        }));
 
         var editableRequirementIds = da[4].Where(RequirementEditable).Select(r => r.Text("Id")).ToHashSet(StringComparer.Ordinal);
         var bulletsEditable = ctx.CanEdit && ctx.Milestone == MilestoneFields.BulletMilestone;
@@ -276,10 +278,10 @@ public sealed class MilestoneReviewController(
             ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId))
                 .Select(c => new CoConsultant(c.CoAssessorId!.Trim(), c.WebFinalSubmitStatus == 1, Display(c.WebFinalSubmitDate)?.ToString())).ToList(),
             Pick(sa[19], AllotmentFields),
-            Pick(da[3], SectionFields),
+            numbers.Numbered(Pick(da[3], SectionFields)),
             requirements,
-            Pick(da[5], OptionFields),
-            Pick(da[6], SubOptionFields),
+            numbers.Numbered(Pick(da[5], OptionFields)),
+            numbers.Numbered(Pick(da[6], SubOptionFields)),
             bullets,
             Trainings(sa[13]),
             Photos(sa[14], z, level, "src"),

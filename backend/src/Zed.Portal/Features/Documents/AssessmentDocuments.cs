@@ -512,8 +512,10 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         // The disclaimer states the level's validity (Administration → Certification Levels; main's, also for surveillance).
         var settings = await CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: surveillance);
 
+        // 2026-12-03 (migration 0126): parameters and requirements by the number they are shown as.
+        var numbers = await Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
         return AssessmentReport.Render(sets, new AssessmentReport.Assets(cover, header, about, badge, lastPage, map), photos, surveillance,
-            settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths);
+            settings?.ValidityMonths ?? DocumentLevels.DefaultValidityMonths, numbers);
     }
 
     /// <summary>
@@ -547,7 +549,8 @@ public sealed class DocumentRenderer(IWebHostEnvironment env, IOptions<PortalOpt
         using var map = Map("Consultancy/", zedId, level);
         using var photos = new ReportPhotos(_storage.Root, zedId);
 
-        var pdf = MilestoneReport.Render(sets, new MilestoneReport.Assets(cover, header, existing, desired, lastPage, map), photos);
+        var numbers = await Zed.Core.Assessment.ParameterNumbers.LoadAsync(consultancyDb, "dbo", level, log, ct);   // ZED_CONSULTANT's own questionnaire
+        var pdf = MilestoneReport.Render(sets, new MilestoneReport.Assets(cover, header, existing, desired, lastPage, map), photos, numbers);
         var relative = DocumentLevels.MilestoneReportPath(zedId, level, number, rejected);
         if (save && rejected) await _storage.WriteAsync(relative, pdf, ct);
         return new DocumentFile(relative, pdf);

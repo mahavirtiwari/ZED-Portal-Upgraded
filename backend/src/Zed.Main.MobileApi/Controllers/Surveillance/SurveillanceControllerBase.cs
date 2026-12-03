@@ -295,6 +295,7 @@ public abstract class SurveillanceControllerBase : LegacyMobileController
         }
         if (sets.Count > 2 && sets[2].Count > 0) res.parameters = BuildParameters(sets, 2, withEvidences: false, withAssessorRemarks: true);
         await AppRequirementVideos.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);
+        await AppParameterNumbers.FillAsync(Db, "dbo", certificationType, res.parameters, null, ct);   // 2026-12-03 (migration 0126)
         return LegacyJson(res);
     }
 

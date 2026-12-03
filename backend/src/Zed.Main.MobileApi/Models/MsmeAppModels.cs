@@ -275,6 +275,9 @@ public sealed class ParameterDetails
 {
     public int id { get; set; }
     public string? code { get; set; }
+    /// <summary>V4 (2026-12-03, migration 0126): the number the parameter is shown as (Masters → Parameters → Shown as); absent = its code.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? shownAs { get; set; }
     public string? label { get; set; }
     public List<RequirementDetails>? requirements { get; set; }
 }

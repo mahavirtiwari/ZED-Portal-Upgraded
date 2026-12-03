@@ -6,7 +6,7 @@
  */
 import { isNetworkAvailable, isSuccess, type BaseServiceResponse, type HandlerResult, type SyncJob } from '@zed/shared';
 import type { MsmeApp } from '../app/MsmeApp';
-import { allLevelCodes, Status, type CertificationType } from '../models';
+import { allLevelCodes, elementNo, Status, type CertificationType } from '../models';
 import {
   activeNc,
   certification,
@@ -132,7 +132,7 @@ export async function queueOutstanding(app: MsmeApp): Promise<number> {
       for (const e of nc.parameters ?? [])
         for (const r of e.requirements ?? [])
           if (r.status === Status.COMPLETED) {
-            await queueNcRequirement(app, cert, r.id, `${e.code}. ${e.label ?? ''}`, surveillance);
+            await queueNcRequirement(app, cert, r.id, `${elementNo(e)}. ${e.label ?? ''}`, surveillance);
             n++;
           }
     }

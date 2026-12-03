@@ -159,6 +159,8 @@ export type Requirement = {
 export type Element = {
   code: string;
   id: string;
+  /** 2026-12-03 (migration 0126): the number the parameter is shown as (Admin: Masters → Parameters); absent = its code. */
+  shownAs?: string | null;
   label?: string | null;
   infoText?: string | null;
   iButton?: string | null;
@@ -166,6 +168,13 @@ export type Element = {
   requirements?: Requirement[] | null;
   status?: Status | null;
 };
+
+/**
+ * 2026-12-03 (migration 0126): a parameter's number on screen: its "Shown as", else its code (e.g. 1 for the sector-specific
+ * Leadership parameter coded 26). Display only: the code and id are what the app sends back.
+ */
+export const elementNo = (e: { shownAs?: string | null; code?: string | null } | null | undefined): string =>
+  e?.shownAs?.trim() || e?.code?.trim() || '';
 
 /** Question.getStatus */
 export const requirementStatus = (r: Requirement): Status => r.status ?? Status.TO_START;

@@ -35,6 +35,7 @@ import { CheckpointAnswerRow, answerLabel } from '../assessment/cp-answer';
 import { Checkpoint, CheckpointAnswer, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 /** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
 export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
@@ -86,6 +87,8 @@ export class SaDetailsPage {
   private readonly assessment = inject(AssessmentApi);
   protected readonly surveillance = inject(ASSESSMENT_SYSTEM) === 'surveillance';
   protected readonly t = text;
+  /** 2026-12-03 (migration 0126): a parameter's number on screen (its "Shown as", else its code). */
+  protected readonly no = paramNo;
   protected readonly f = flag;
   protected readonly n = num;
   protected readonly tabTitle = saTabTitle;
@@ -104,7 +107,7 @@ export class SaDetailsPage {
     (this.data()?.requirements ?? []).map((r) => ({
       type: 'Requirement' as const,
       id: String(r['Id'] ?? ''),
-      label: `${r['SectionCode'] ?? ''}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
+      label: `${paramNo(r)}.${r['RequirementCode'] ?? ''} ${(r['RequirementName'] as string | undefined) ?? ''}`.trim(),
     })));
 
   protected observe(r: Record<string, unknown>): void {
@@ -338,7 +341,7 @@ export class SaDetailsPage {
       items.push({
         key: 'remarks',
         lead: noRemarks.length === 1 ? t('staff.remote.gate.remarksOne', '1 requirement needs the assessor remarks:') : t('staff.remote.gate.remarksMany', '{count} requirements need the assessor remarks:', { count: noRemarks.length }),
-        links: first.map((r) => ({ label: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}`, go: () => goTo(text(r, 'SectionCode')) })),
+        links: first.map((r) => ({ label: `${paramNo(r)}.${text(r, 'RequirementCode')}`, go: () => goTo(text(r, 'SectionCode')) })),
         more: noRemarks.length > first.length ? t('staff.remote.gate.more', 'and {count} more', { count: noRemarks.length - first.length }) : undefined,
       });
     }
@@ -409,7 +412,7 @@ export class SaDetailsPage {
       this.checkpointsOf(r).forEach((c, i) => {
         const a = c.site ?? c.desktop;
         if (!a || a.value === 'Yes') return;
-        out.push({ code: `${text(s, 'SectionCode')}.${text(r, 'RequirementCode')}.${i + 1}`, text: c.text || text(r, 'RequirementName'), answer: a.value, items: this.actionItems(a) });
+        out.push({ code: `${paramNo(s)}.${text(r, 'RequirementCode')}.${i + 1}`, text: c.text || text(r, 'RequirementName'), answer: a.value, items: this.actionItems(a) });
       });
     }
     return out;

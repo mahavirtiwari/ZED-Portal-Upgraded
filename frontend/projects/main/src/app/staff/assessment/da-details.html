@@ -301,7 +301,7 @@
                   @let st = navStatus(s);
                   @let pg = sectionProgress(s);
                   <button type="button" class="zp-nav-item" [class.active]="s === cur" [attr.data-v]="st" [attr.aria-current]="s === cur ? 'true' : null" [attr.data-section]="t(s, 'SectionCode')" (click)="selectSection(s)">
-                    <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                    <span class="zp-num">{{ no(s) }}</span>
                     <span class="zp-nav-body">
                       <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                       @if (previewMode()) {
@@ -323,7 +323,7 @@
                 <div class="zp-section" [attr.data-section]="t(s, 'SectionCode')">
                   <div class="zp-head">
                     <div class="zp-head-title">
-                      <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                      <span class="zp-num">{{ no(s) }}</span>
                       <h5>{{ t(s, 'SectionName') }}</h5>
                       @if (t(s, 'iButton')) {
                         <span class="zp-info" tabindex="0">
@@ -376,7 +376,7 @@
                     @let closed = closedReqs().has(t(r, 'Id'));
                     <article class="zp-req" [class.zp-closed]="closed" [attr.data-requirement]="t(r, 'Id')" [attr.data-v]="rst">
                       <div class="zp-req-title">
-                        <span class="zp-code">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}</span>
+                        <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.daDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" />
                         @if (!previewMode()) {
@@ -388,7 +388,7 @@
                           }
                           @if (qoMaster()) { <button type="button" class="btn btn-outline-primary btn-sm qo-add" (click)="observe(r)">{{ '+ Observation' | t: 'staff.daDetails.params.req.observationButton' }}</button> }
                         }
-                        <button type="button" class="zp-fold" [attr.aria-expanded]="!closed" [attr.aria-label]="closed ? ('Open {code}' | t: 'staff.daDetails.params.req.openAria' : { code: t(s, 'SectionCode') + '.' + t(r, 'RequirementCode') }) : ('Close {code}' | t: 'staff.daDetails.params.req.closeAria' : { code: t(s, 'SectionCode') + '.' + t(r, 'RequirementCode') })" (click)="toggleReq(t(r, 'Id'))">
+                        <button type="button" class="zp-fold" [attr.aria-expanded]="!closed" [attr.aria-label]="closed ? ('Open {code}' | t: 'staff.daDetails.params.req.openAria' : { code: no(s) + '.' + t(r, 'RequirementCode') }) : ('Close {code}' | t: 'staff.daDetails.params.req.closeAria' : { code: no(s) + '.' + t(r, 'RequirementCode') })" (click)="toggleReq(t(r, 'Id'))">
                           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
                         </button>
                         @if (closed) { <small class="zp-fold-sum">{{ '{checkpoints} checkpoints · {documents} documents' | t: 'staff.daDetails.params.req.foldNote' : { checkpoints: optionsOf(r, d.options).length, documents: evidencesOf(r, d.evidences).length } }}</small> }
@@ -746,7 +746,7 @@
                     @let st = rn.chip(s);
                     @let pg = rn.progress(s);
                     <button type="button" class="zp-nav-item" [class.active]="s === rcur" [attr.aria-current]="s === rcur ? 'true' : null" [attr.data-section]="t(s, 'SectionCode')" (click)="rn.select(s)">
-                      <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                      <span class="zp-num">{{ no(s) }}</span>
                       <span class="zp-nav-body">
                         <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                         <span class="zp-nav-meta">{{ pg.total === 1 ? ('{done} of {total} requirement' | t: 'staff.daDetails.params.nav.reqDoneOne.label' : { done: pg.done, total: pg.total }) : ('{done} of {total} requirements' | t: 'staff.daDetails.params.nav.reqDone.label' : { done: pg.done, total: pg.total }) }}</span>
@@ -764,7 +764,7 @@
                   <div class="zp-section" [attr.data-section]="t(s, 'SectionCode')">
                     <div class="zp-head">
                       <div class="zp-head-title">
-                        <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                        <span class="zp-num">{{ no(s) }}</span>
                         <h5>{{ t(s, 'SectionName') }}</h5>
                         @if (t(s, 'iButton')) {
                           <span class="zp-info" tabindex="0">
@@ -784,7 +784,7 @@
                       @let current = currentRoundEvidences(r, rd, nc);
                       <article class="zp-req" [attr.data-requirement]="t(r, 'Id')" [attr.data-v]="rst">
                         <div class="zp-req-title">
-                          <span class="zp-code">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}</span>
+                          <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                           <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.daDetails.params.req.fallback.label') }}</span>
                           <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" />
                           <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ chipText(rst) }}</span>
@@ -1084,7 +1084,7 @@
                 @for (s of sr.sections; track t(s, 'Id')) {
                   @for (r of noRows(requirementsOf(s, sr.requirements), 'Conformance'); track t(r, 'Id')) {
                     <tr>
-                      <th class="text-center" style="width: 60px">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}<zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" /></th>
+                      <th class="text-center" style="width: 60px">{{ no(s) }}.{{ t(r, 'RequirementCode') }}<zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(r, 'RequirementCode')" [compact]="true" /></th>
                       <td style="width: 50%">
                         @for (o of optionsOf(r, sr.options); track $index) {
                           <div>{{ t(o, 'OptionName') }}<ul>@for (so of subOptionsOf(o, sr.subOptions); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul></div>

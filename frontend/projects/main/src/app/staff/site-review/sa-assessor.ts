@@ -12,6 +12,7 @@ import { isMulti, items, shown } from '../remote/basic-info-rows';
 import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row } from '../remote/remote.api';
 import { ToastService } from '../toast';
 import { SaNcRound } from './site-review.api';
+import { paramNo } from '../../msme/shared/parameter-number';
 
 interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number }
 interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean; field?: BasicField; unit?: string; picked?: string[] }
@@ -139,7 +140,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
                   <thead><tr><th class="zm-no">{{ 'Code' | t: 'staff.remote.finalSubmit.column.code' }}</th><th>{{ 'Requirement' | t: 'staff.remote.finalSubmit.column.requirement' }}</th><th>{{ 'Assessor Remark' | t: 'staff.remote.finalSubmit.column.remark' }}</th></tr></thead>
                   <tbody>
                     @for (r of ncRequirements(); track $index) {
-                      <tr><td class="zm-no">{{ col(r, 'SectionCode') }}.{{ col(r, 'RequirementCode') }}</td><td>{{ col(r, 'RequirementName') }}</td><td>{{ col(r, 'SaAssessorRemarks') }}</td></tr>
+                      <tr><td class="zm-no">{{ paramNo(r) }}.{{ col(r, 'RequirementCode') }}</td><td>{{ col(r, 'RequirementName') }}</td><td>{{ col(r, 'SaAssessorRemarks') }}</td></tr>
                     }
                   </tbody>
                 </table>
@@ -179,6 +180,7 @@ export class SaAssessor {
   private readonly api = inject(RemoteApi);
   private readonly toast = inject(ToastService);
   protected readonly col = text;
+  protected readonly paramNo = paramNo;
 
   readonly busy = signal(false);
   protected readonly modalError = signal('');
@@ -235,7 +237,7 @@ export class SaAssessor {
     this.modalError.set('');
     const checkpoints = checkpointsOf(this.checkpoints(), r['Id']);
     if (checkpoints.length) {
-      this.checkpointEdit.set({ id: this.id(r['Id']), checkpoints, title: `${text(r, 'SectionCode')}.${text(r, 'RequirementCode')}` });
+      this.checkpointEdit.set({ id: this.id(r['Id']), checkpoints, title: `${paramNo(r)}.${text(r, 'RequirementCode')}` });
       return;
     }
     this.choice.set({ kind: 'conformance', id: this.id(r['Id']), title: t('staff.remote.choice.conformance.title', 'Conformance'),

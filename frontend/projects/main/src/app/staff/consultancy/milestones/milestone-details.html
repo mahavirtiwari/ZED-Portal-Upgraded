@@ -136,7 +136,7 @@
               <tbody>
                 @for (pl of d.sections; track $index) {
                   <tr>
-                    <td class="col-param" [attr.data-label]="'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle'"><b>{{ t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</b></td>
+                    <td class="col-param" [attr.data-label]="'Parameter' | t: 'staff.milestoneDetails.plan.parameterTitle'"><b>{{ t(pl, 'ShownAs') || t(pl, 'SectionsOrder') || t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</b></td>
                     @for (n of planMilestones(); track n) {
                       <td [attr.data-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n }">
                         <div>
@@ -306,7 +306,7 @@
                   @let st = pn.chip(s);
                   @let pg = pn.progress(s);
                   <button type="button" class="zp-nav-item" [class.active]="s === cur" [attr.aria-current]="s === cur ? 'true' : null" [attr.data-section]="t(s, 'SectionCode')" (click)="pn.select(s)">
-                    <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                    <span class="zp-num">{{ no(s) }}</span>
                     <span class="zp-nav-body">
                       <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                       <span class="zp-nav-meta">{{ pn.exempted(s) ? ('Exempted' | t: 'staff.milestoneDetails.parameters.exemptedTag') : (pg.total === 1 ? ('{done} of {total} requirement' | t: 'staff.milestoneDetails.parameters.progressTextOne' : { done: pg.done, total: pg.total }) : ('{done} of {total} requirements' | t: 'staff.milestoneDetails.parameters.progressText' : { done: pg.done, total: pg.total })) }}</span>
@@ -325,7 +325,7 @@
                 <div class="zp-section" [attr.data-section]="t(s, 'SectionCode')">
                   <div class="zp-head">
                     <div class="zp-head-title">
-                      <span class="zp-num">{{ t(s, 'SectionCode') }}</span>
+                      <span class="zp-num">{{ no(s) }}</span>
                       <h5>{{ t(s, 'SectionName') }}</h5>
                       @if (t(s, 'iButton')) {
                         <span class="zp-info" tabindex="0">
@@ -345,9 +345,9 @@
                     @let rst = pn.requirementStatus(r);
                     <article class="zp-req requirement" [attr.data-requirement]="t(r, 'Id')" [attr.data-v]="rst">
                       <div class="zp-req-title">
-                        <span class="zp-code">{{ t(s, 'SectionCode') }}.{{ t(r, 'RequirementCode') }}</span>
+                        <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.milestoneDetails.parameters.requirementFallback') }}</span>
-                        <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="t(s, 'SectionCode') + '.' + t(r, 'RequirementCode')" [compact]="true" />
+                        <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="no(s) + '.' + t(r, 'RequirementCode')" [compact]="true" />
                         <span class="zp-chip zp-req-status" [attr.data-v]="rst">{{ rst }}</span>
                       </div>
 
@@ -360,7 +360,7 @@
                             <div class="zp-checkpoints">
                               <div class="zp-label">{{ 'CHECKPOINTS' | t: 'staff.milestoneDetails.parameters.checkpointsLabel' }}</div>
                               @if (checkpointStage() === 'Baseline' && checkpointsToAnswer(r).length) {
-                                <zed-checkpoint-dialog [inline]="true" [title]="t(s, 'SectionCode') + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
+                                <zed-checkpoint-dialog [inline]="true" [title]="no(s) + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
                                   stage="Baseline" [busy]="busy()" [error]="checkpointErrorOf(r)" (saved)="saveCheckpoints($event, r)" />
                               } @else {
                                 @for (o of optionsOf(r); track $index) {
@@ -425,7 +425,7 @@
                               <div class="zp-block-body">
                                 @if (checkpointStage() === pr.stage && checkpointsToAnswer(r).length) {
                                   <div class="zp-label">{{ 'CHECKPOINTS' | t: 'staff.milestoneDetails.parameters.checkpointsLabel' }}</div>
-                                  <zed-checkpoint-dialog [inline]="true" [title]="t(s, 'SectionCode') + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
+                                  <zed-checkpoint-dialog [inline]="true" [title]="no(s) + '.' + t(r, 'RequirementCode')" [checkpoints]="checkpointsToAnswer(r)"
                                     [stage]="pr.stage" [busy]="busy()" [error]="checkpointErrorOf(r)" (saved)="saveCheckpoints($event, r)" />
                                 }
                                 @if (!isExempted) {

@@ -113,7 +113,10 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
           <tbody>
             @for (s of pager.page(); track s.id) {
               <tr [class.row-off]="s.disabled">
-                <td class="text-center code-cell" [attr.data-label]="'Code' | t: 'staff.parameters.column.code'"><span class="code-badge">{{ s.sectionCode }}</span></td>
+                <td class="text-center code-cell" [attr.data-label]="'Code' | t: 'staff.parameters.column.code'"><span class="code-badge">{{ s.sectionCode }}</span>
+                  <!-- 2026-12-03 (migration 0126): the number units, assessors and reports see instead of the code. -->
+                  @if (s.shownAs) { <span class="shown-as" [title]="'Units, assessors and reports see this parameter as {no}' | t: 'staff.parameters.row.shownAs.tooltip' : { no: s.shownAs }">{{ 'shown as {no}' | t: 'staff.parameters.row.shownAs.label' : { no: s.shownAs } }}</span> }
+                </td>
                 <td [attr.data-label]="'Parameter' | t: 'staff.parameters.column.parameter'">
                   <div class="param-name">{{ s.sectionName }} @if (s.disabled) { <span class="off-badge" [title]="onConsultancy ? ('Left out of handholding milestones paid from now on; the ones already paid keep it' | t: 'staff.parameters.consultancy.row.disabled.tooltip') : ('Left out of new applications; the ones already paid keep it' | t: 'staff.parameters.row.disabled.tooltip')">{{ 'Disabled' | t: 'staff.parameters.row.disabled.label' }}</span> }</div>
                   @if (s.description) {
@@ -174,6 +177,12 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                     @if (submitted() && !code.trim()) { <span class="help-block">{{ 'Parameter Code required.' | t: 'staff.parameters.form.code.error' }}</span> }
                     @else if (submitted() && !codeIsNumber()) { <span class="help-block">{{ 'The parameter code must be a number, e.g. 1.' | t: 'staff.parameters.form.code.number.error' }}</span> }
                   </div>
+                  <label for="shownAs">{{ 'Shown as' | t: 'staff.parameters.form.shownAs.label' }}</label>
+                  <div>
+                    <input id="shownAs" name="shownAs" class="form-control shown-input" maxlength="9" inputmode="numeric" [placeholder]="'e.g. 1' | t: 'staff.parameters.form.shownAs.placeholder'" [(ngModel)]="shownAs" />
+                    <small class="muted d-block mt-1">{{ 'The number units, assessors and reports see, e.g. 1 for a sector-specific parameter coded 26 (its requirements then 1.1, 1.2 ...). Empty: the code.' | t: 'staff.parameters.form.shownAs.note' }}</small>
+                    @if (submitted() && !isNumberOrEmpty(shownAs)) { <span class="help-block">{{ 'Shown as must be empty or a number, e.g. 1.' | t: 'staff.parameters.form.shownAs.error' }}</span> }
+                  </div>
                   <label for="sectionName">{{ 'Parameter Name' | t: 'staff.parameters.form.name.label' }}<span class="req">*</span></label>
                   <div>
                     <input id="sectionName" name="sectionName" class="form-control" maxlength="200" [(ngModel)]="name" />
@@ -222,6 +231,12 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
                 <div class="form-grid">
                   <label for="edit-name">{{ 'Parameter Name' | t: 'staff.parameters.form.name.label' }}<span class="req">*</span></label>
                   <input id="edit-name" name="editName" class="form-control" maxlength="200" [(ngModel)]="e.sectionName" />
+                  <label for="edit-shownAs">{{ 'Shown as' | t: 'staff.parameters.form.shownAs.label' }}</label>
+                  <div>
+                    <input id="edit-shownAs" name="editShownAs" class="form-control shown-input" maxlength="9" inputmode="numeric" [placeholder]="'Empty: {code}' | t: 'staff.parameters.editDialog.shownAs.placeholder' : { code: e.code }" [(ngModel)]="e.shownAs" />
+                    <small class="muted d-block mt-1">{{ 'The number units, assessors and reports see, e.g. 1 for a sector-specific parameter coded 26 (its requirements then 1.1, 1.2 ...). Empty: the code.' | t: 'staff.parameters.form.shownAs.note' }}</small>
+                    @if (!isNumberOrEmpty(e.shownAs)) { <span class="help-block">{{ 'Shown as must be empty or a number, e.g. 1.' | t: 'staff.parameters.form.shownAs.error' }}</span> }
+                  </div>
                   <label for="edit-description" class="top">{{ 'Description' | t: 'staff.parameters.form.description.label' }}</label>
                   <textarea id="edit-description" name="editDescription" rows="5" class="form-control" maxlength="1990" [(ngModel)]="e.description"></textarea>
                   <label for="edit-nicSectors" class="top">{{ 'NIC Sectors' | t: 'staff.parameters.form.sectors.label' }}</label>
@@ -289,6 +304,8 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
       display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 8px; border-radius: 18px;
       background: #eef6f6; color: #23474a; font-weight: 700; font-size: 14px;
     }
+    .shown-as { display: block; margin-top: 4px; font-size: 11px; font-weight: 600; color: #8a6100; }
+    .shown-input { max-width: 160px; }
     .param-name { font-weight: 700; color: #232527; font-size: 15px; margin-bottom: 4px; }
     .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .more { font-size: 13px; }
@@ -348,7 +365,7 @@ export class ParametersPage {
   protected readonly pager = new ClientPager<Parameter>(10);
   protected readonly adding = signal(false);
   protected readonly editing = signal<{
-    id: number; code: string; sectionName: string; description: string; nicSectors: string[]; inSurveillance: boolean;
+    id: number; code: string; sectionName: string; description: string; nicSectors: string[]; inSurveillance: boolean; shownAs: string;
   } | null>(null);
   /** The portal whose questionnaire the page shows (the switch recreates the page). */
   private readonly portal = inject(AdminPortalService).effective(QUESTIONNAIRE_PORTALS);
@@ -363,6 +380,8 @@ export class ParametersPage {
   protected readonly editError = signal('');
   protected readonly success = signal('');
   protected code = '';
+  /** 2026-12-03 (migration 0126): the number shown instead of the code (empty = the code). */
+  protected shownAs = '';
   protected name = '';
   protected description = '';
   /** A new parameter is assessed in surveillance unless unticked (the surveillance copies only these). */
@@ -444,7 +463,7 @@ export class ParametersPage {
   }
 
   protected openAdd(): void {
-    this.code = this.name = this.description = '';
+    this.code = this.name = this.description = this.shownAs = '';
     this.inSurveillance = true;
     this.nicSectors = [];
     this.submitted.set(false);
@@ -458,17 +477,22 @@ export class ParametersPage {
     return /^[0-9]{1,9}$/.test(this.code.trim());
   }
 
+  /** "Shown as" is empty or a number, like the code. */
+  protected isNumberOrEmpty(value: string): boolean {
+    return /^[0-9]{0,9}$/.test(value.trim());
+  }
+
   protected async add(): Promise<void> {
     this.submitted.set(true);
     this.addError.set('');
     this.success.set('');
-    if (!this.code.trim() || !this.name.trim() || !this.codeIsNumber()) {
+    if (!this.code.trim() || !this.name.trim() || !this.codeIsNumber() || !this.isNumberOrEmpty(this.shownAs)) {
       this.addError.set(t('staff.parameters.add.invalid.error', 'Please enter valid data.'));
       return;
     }
     this.saving.set(true);
     try {
-      this.success.set((await firstValueFrom(this.api.addParameter(this.sectionType(), this.code.trim(), this.name.trim(), this.description, this.nicSectors, this.onConsultancy ? undefined : this.inSurveillance))).message);
+      this.success.set((await firstValueFrom(this.api.addParameter(this.sectionType(), this.code.trim(), this.name.trim(), this.description, this.nicSectors, this.onConsultancy ? undefined : this.inSurveillance, this.shownAs.trim()))).message);
       this.adding.set(false);
       await this.load();
     } catch (err) {
@@ -481,7 +505,10 @@ export class ParametersPage {
   protected edit(p: Parameter): void {
     this.editError.set('');
     this.success.set('');
-    this.editing.set({ id: p.id, code: p.sectionCode, sectionName: p.sectionName, description: p.description ?? '', nicSectors: [...(p.nicSectors ?? [])], inSurveillance: !!p.inSurveillance });
+    this.editing.set({
+      id: p.id, code: p.sectionCode, sectionName: p.sectionName, description: p.description ?? '', nicSectors: [...(p.nicSectors ?? [])],
+      inSurveillance: !!p.inSurveillance, shownAs: p.shownAs ?? '',
+    });
   }
 
   /** The parameter whose Disable / Enable is being saved. */
@@ -505,13 +532,13 @@ export class ParametersPage {
   protected async update(): Promise<void> {
     const e = this.editing();
     if (!e) return;
-    if (!e.sectionName.trim()) {
+    if (!e.sectionName.trim() || !this.isNumberOrEmpty(e.shownAs)) {
       this.editError.set(t('staff.parameters.edit.invalid.error', 'Enter the valid data.'));
       return;
     }
     this.saving.set(true);
     try {
-      this.success.set((await firstValueFrom(this.api.updateParameter(this.sectionType(), e.id, e.sectionName.trim(), e.description, e.nicSectors, this.onConsultancy ? undefined : e.inSurveillance))).message);
+      this.success.set((await firstValueFrom(this.api.updateParameter(this.sectionType(), e.id, e.sectionName.trim(), e.description, e.nicSectors, this.onConsultancy ? undefined : e.inSurveillance, e.shownAs.trim()))).message);
       this.editing.set(null);
       await this.load();
     } catch (err) {

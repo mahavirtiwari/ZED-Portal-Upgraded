@@ -120,10 +120,10 @@
         }
         @for (sec of s.sections; track sec.code) {
           <div class="doc-section">
-            <h5>{{ sec.code }}. {{ sec.name }}</h5>
+            <h5>{{ no(sec) }}. {{ sec.name }}</h5>
             @for (req of sec.requirements; track req.code) {
               <div class="doc-req">
-                <div class="req-name">{{ req.code }} {{ req.name }}<zed-requirement-video [url]="req.videoUrl" [code]="req.code" /></div>
+                <div class="req-name">{{ no(sec) }}.{{ req.code }} {{ req.name }}<zed-requirement-video [url]="req.videoUrl" [code]="no(sec) + '.' + req.code" /></div>
                 @for (e of req.evidences; track e.id) {
                   <div class="doc-row doc-grid" [attr.data-evidence]="e.id" [class.can-upload]="editable() && s.basicInfoSaved">
                     <div class="doc-name">
@@ -232,11 +232,11 @@
           }
           @for (sec of n.sections; track sec.code) {
             <div class="doc-section">
-              <h5>{{ sec.code }}. {{ sec.name }}</h5>
+              <h5>{{ no(sec) }}. {{ sec.name }}</h5>
               @for (r of sec.requirements; track r.id) {
                 <div class="doc-row" [attr.data-nc]="'requirement-' + r.id">
                   <div class="doc-name">
-                    {{ r.code }} {{ r.name }}
+                    {{ no(sec) }}.{{ r.code }} {{ r.name }}
                     @if (r.assessorRemarks) { <span class="help"><b>{{ 'Assessor:' | t: 'msme.entry.nc.assessorLabel' }}</b> {{ r.assessorRemarks }}</span> }
                     @if (r.answered) {
                       <span class="doc-badge badge-ok">{{ 'Answered' | t: 'msme.entry.nc.answeredLabel' }}</span>

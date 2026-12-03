@@ -8,9 +8,11 @@ namespace Zed.Portal.Features.Staff.Masters;
 /// <summary>
 /// A column of a master's Excel sheet: its header, and how to fill it (the template's "How to fill" sheet). A key column
 /// may be <paramref name="Optional"/> (e.g. a region's district code: empty = the whole state). A column added later may be
-/// <paramref name="MayBeAbsent"/>: a file exported before it was added still uploads, the column read as empty.
+/// <paramref name="MayBeAbsent"/>: a file exported before it was added still uploads, the column read as empty, or with
+/// <paramref name="KeepWhenAbsent"/> (2026-12-03, a parameter's "Shown as") read as the master row's value, so an older file
+/// does not clear it.
 /// </summary>
-public sealed record SheetColumn(string Name, string Help, bool Optional = false, bool MayBeAbsent = false);
+public sealed record SheetColumn(string Name, string Help, bool Optional = false, bool MayBeAbsent = false, bool KeepWhenAbsent = false);
 
 /// <summary>
 /// The Excel sheet of a master: its columns (the first <paramref name="KeyColumns"/> identify a row) and how rows are
@@ -115,7 +117,11 @@ public static class MasterSheet
             if (spec.KeyForm is { } form)
                 for (var k = 0; k < spec.KeyColumns; k++) cells[k] = form(k, cells[k]);
             var key = Key(spec, cells);
-            var row = new SheetRowContext(i + 1, cells, masters.GetValueOrDefault(key));
+            var master = masters.GetValueOrDefault(key);
+            if (master is not null)
+                for (var c = 0; c < index.Length; c++)
+                    if (index[c] < 0 && spec.Columns[c].KeepWhenAbsent && c < master.Length) cells[c] = master[c];
+            var row = new SheetRowContext(i + 1, cells, master);
             for (var k = 0; k < spec.KeyColumns; k++)
                 if (cells[k].Length == 0 && !spec.Columns[k].Optional) row.Errors.Add($"{spec.Columns[k].Name} is required.");
             if (row.Errors.Count == 0 && seen.TryGetValue(key, out var first)) row.Errors.Add($"Row {first} has the same {KeyName(spec)}.");

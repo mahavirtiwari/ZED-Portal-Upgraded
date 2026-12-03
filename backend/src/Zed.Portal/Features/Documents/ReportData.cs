@@ -1,4 +1,5 @@
 using System.Globalization;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 
 namespace Zed.Portal.Features.Documents;
@@ -22,9 +23,23 @@ public sealed record ReportOption(string Code, string Name, IReadOnlyList<string
 
 /// <param name="Id">MsmeRequirements.Id (the checkpoint answers are keyed by it); 0 when the procedure did not give it.</param>
 public sealed record ReportRequirement(long Id, string SectionCode, string RequirementCode, string Name, string Conformance, string Remarks,
-    IReadOnlyList<ReportOption> Options, IDictionary<string, object?> Row);
+    IReadOnlyList<ReportOption> Options, IDictionary<string, object?> Row)
+{
+    /// <summary>2026-12-03 (migration 0126): the number the parameter is shown as; null = its code.</summary>
+    public string? ShownAs { get; init; }
 
-public sealed record ReportSection(string Code, string Name, bool Exempted, string Ofi, IReadOnlyList<ReportRequirement> Requirements);
+    /// <summary>The requirement's number on the report: {parameter's number}.{requirement code} (e.g. 1.2 for 26.2 shown as 1).</summary>
+    public string Number => $"{ShownAs ?? SectionCode}.{RequirementCode}";
+}
+
+public sealed record ReportSection(string Code, string Name, bool Exempted, string Ofi, IReadOnlyList<ReportRequirement> Requirements)
+{
+    /// <summary>2026-12-03 (migration 0126): the number the parameter is shown as; null = its code.</summary>
+    public string? ShownAs { get; init; }
+
+    /// <summary>The parameter's number on the report: its "Shown as", else its code.</summary>
+    public string Number => ShownAs ?? Code;
+}
 
 public sealed record ReportNcRound(int Round, IReadOnlyList<ReportProduct> Products, IReadOnlyList<ReportSection> Sections);
 
@@ -52,7 +67,8 @@ public sealed record AssessmentReportData(
     /// <summary>Opportunities for Improvement are a row of each section of a main Silver/Gold report.</summary>
     public bool Ofi => !Bronze && !Surveillance;
 
-    public static AssessmentReportData Parse(ResultSets sets, bool surveillance)
+    /// <param name="numbers">2026-12-03: the level's "Shown as" numbers (migration 0126); null = every parameter shown as its code.</param>
+    public static AssessmentReportData Parse(ResultSets sets, bool surveillance, ParameterNumbers.Map? numbers = null)
     {
         var row = sets[0].FirstOrDefault() ?? throw new DocumentNotAvailableException("No report data.");
         var unit = new ReportUnit(row);
@@ -73,14 +89,14 @@ public sealed record AssessmentReportData(
             var b = 10 + 7 * (n - 1);
             if (sets[b].Count == 0 && sets[b + 1].Count == 0) continue;
             rounds.Add(new ReportNcRound(n, ReadProducts(sets[b], bronze, photoBase, app, ncRound: true),
-                ReadSections(sets[b + 1], sets[b + 2], sets[b + 3], sets[b + 4], exemptions: false)));
+                ReadSections(sets[b + 1], sets[b + 2], sets[b + 3], sets[b + 4], exemptions: false, numbers)));
         }
 
         return new AssessmentReportData(unit, surveillance, location?.Text("Latitude") ?? "", location?.Text("Longitude") ?? "",
             DateLabelOf(row, bronze, unit.Rejected, surveillance), exterior,
             ReadProducts(sets[1], bronze, photoBase, app, ncRound: false),
             sets[2].Select(r => new ReportRawMaterial(r.Text("RawMaterialName"), r.Text("Percentage"), r.Text("CountryName"))).ToList(),
-            ReadSections(sets[3], sets[4], sets[5], sets[6], exemptions: true), rounds);
+            ReadSections(sets[3], sets[4], sets[5], sets[6], exemptions: true, numbers), rounds);
     }
 
     /// <summary>Last row of the summary table (and the page's date row).</summary>
@@ -111,19 +127,24 @@ public sealed record AssessmentReportData(
         return list;
     }
 
+    /// <param name="numbers">2026-12-03 (migration 0126): each parameter's "Shown as"; the sections are then in the order of
+    /// those numbers, as the legacy procedures sort by the code.</param>
     internal static List<ReportSection> ReadSections(
         IReadOnlyList<IDictionary<string, object?>> sections, IReadOnlyList<IDictionary<string, object?>> requirements,
-        IReadOnlyList<IDictionary<string, object?>> options, IReadOnlyList<IDictionary<string, object?>> subOptions, bool exemptions)
+        IReadOnlyList<IDictionary<string, object?>> options, IReadOnlyList<IDictionary<string, object?>> subOptions, bool exemptions,
+        ParameterNumbers.Map? numbers = null)
     {
         var list = new List<ReportSection>();
         foreach (var s in sections)
         {
             var code = s.Text("SectionCode");
+            var shownAs = numbers?.For(code);
             var exempted = exemptions && s.Text("IsAssessmentExcempted") == "Yes";
-            var items = exempted ? [] : requirements.Where(r => r.Text("SectionCode") == code).Select(r => Requirement(code, r, options, subOptions)).ToList();
-            list.Add(new ReportSection(code, s.Text("SectionName"), exempted, s.Text("OfiComments"), items));
+            var items = exempted ? [] : requirements.Where(r => r.Text("SectionCode") == code)
+                .Select(r => Requirement(code, r, options, subOptions) with { ShownAs = shownAs }).ToList();
+            list.Add(new ReportSection(code, s.Text("SectionName"), exempted, s.Text("OfiComments"), items) { ShownAs = shownAs });
         }
-        return list;
+        return numbers is { Count: > 0 } ? numbers.Sort(list, s => s.Code) : list;
     }
 
     internal static ReportRequirement Requirement(string code, IDictionary<string, object?> r,
@@ -155,21 +176,22 @@ public sealed record MilestoneReportData(
     ReportUnit Unit, string Milestone, string Latitude, string Longitude, IReadOnlyList<ReportPhotoRef> SitePhotos,
     ReportMeeting Opening, ReportMeeting Closing, IReadOnlyList<ReportSection> Sections, IReadOnlyList<ReportMilestoneRequirement> Requirements)
 {
-    public static MilestoneReportData Parse(ResultSets sets)
+    public static MilestoneReportData Parse(ResultSets sets, ParameterNumbers.Map? numbers = null)
     {
         var row = sets[0].FirstOrDefault() ?? throw new DocumentNotAvailableException("No report data.");
-        return Parse(sets, row);
+        return Parse(sets, row, null, numbers);
     }
 
     /// <param name="unitRow">The unit row (set 0); for an earlier milestone the procedure gives it only for the current one.</param>
     /// <param name="milestone">The milestone of the other sets, when the unit row is the current milestone's.</param>
-    public static MilestoneReportData Parse(ResultSets sets, IDictionary<string, object?> unitRow, string? milestone = null)
+    /// <param name="numbers">2026-12-03: the Consultancy questionnaire's "Shown as" numbers (migration 0126); null = the codes.</param>
+    public static MilestoneReportData Parse(ResultSets sets, IDictionary<string, object?> unitRow, string? milestone = null, ParameterNumbers.Map? numbers = null)
     {
         var unit = new ReportUnit(unitRow);
         var zedId = unit.ZedId;
         var location = sets[9].FirstOrDefault();
         var site = sets[8].Select(p => new ReportPhotoRef([p.Text("Photo"), PhotoPath(p, zedId)], p.Text("Name"))).ToList();
-        var sections = AssessmentReportData.ReadSections(sets[3], sets[4], sets[5], sets[6], exemptions: false);
+        var sections = AssessmentReportData.ReadSections(sets[3], sets[4], sets[5], sets[6], exemptions: false, numbers);
 
         IReadOnlyList<string> List(ReportRequirement r, string type) => sets[16]
             .Where(b => b.Text("ReqType") == type && b.Text("RequirementId") == r.Row.Text("Id"))

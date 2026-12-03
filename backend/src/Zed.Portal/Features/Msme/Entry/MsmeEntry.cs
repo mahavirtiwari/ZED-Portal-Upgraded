@@ -114,7 +114,11 @@ public sealed record EntryRequirement(string Code, string Name, IReadOnlyList<En
     public string? VideoUrl { get; init; }
 }
 
-public sealed record EntrySection(string Code, string Name, IReadOnlyList<EntryRequirement> Requirements);
+public sealed record EntrySection(string Code, string Name, IReadOnlyList<EntryRequirement> Requirements)
+{
+    /// <summary>2026-12-03 (migration 0126): the number the parameter is shown as (Masters → Parameters); null = its code.</summary>
+    public string? ShownAs { get; init; }
+}
 
 /// <param name="Answers">The standard answers saved (auditsConducted, domesticCustomers, ..., energySources as a list).</param>
 /// <param name="Custom">The answers to the Admin's own fields (V4AppFormValues).</param>
@@ -175,7 +179,11 @@ public sealed record EntryNcProduct(int Id, string? ProductName, string? Assesso
 
 public sealed record EntryNcRequirement(int Id, string Code, string Name, string? AssessorRemarks, bool Answered, string? Url);
 
-public sealed record EntryNcSection(string Code, string Name, IReadOnlyList<EntryNcRequirement> Requirements);
+public sealed record EntryNcSection(string Code, string Name, IReadOnlyList<EntryNcRequirement> Requirements)
+{
+    /// <summary>2026-12-03 (migration 0126): the number the parameter is shown as; null = its code.</summary>
+    public string? ShownAs { get; init; }
+}
 
 /// <summary>The open NC: what the assessor raised and what is answered so far.</summary>
 /// <param name="FormFields">V4 (migration 0080): NCs on the Admin's "Validation required" fields; answered in the ZED MSME app only.</param>

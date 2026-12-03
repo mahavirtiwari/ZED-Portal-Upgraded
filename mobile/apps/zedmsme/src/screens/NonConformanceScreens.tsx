@@ -35,6 +35,7 @@ import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
 import { OptionsList } from '../components/OptionsList';
 import {
+  elementNo,
   normalizeNcDetails,
   requirementStatus,
   setNcDetails,
@@ -261,7 +262,8 @@ export function NcDetailsScreen() {
     );
   }
   for (const element of nc.parameters ?? []) {
-    const major = element.code;
+    // 2026-12-03: the parameter's number on screen (its "Shown as", else its code); display only.
+    const major = elementNo(element);
     sections.push(
       <NcRow key={`e${element.id}`} title={`${major}. ${element.label}`}>
         <View>
