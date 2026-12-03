@@ -38,3 +38,10 @@ $zm-teal: var(--zt-dark, #24666b);
 
 // 2026-12-03: the total row under each assessor's attendance (same page).
 .table .uv-att-total th { background: #eef4f4; color: $zm-ink; font-weight: 700; font-size: 14px; border-top: 2px solid $zm-line; text-transform: none; }
+
+// 2026-12-03 (assessor UI check): the Assessment Plan table and the assessor's name above their attendance (were black bars).
+.zm-plan td { color: $zm-ink; font-size: 14px; overflow-wrap: anywhere; }
+.zm-plan .zm-no { width: 56px; font-weight: 700; }
+.zm-plan .zm-muted, .zm-att-h .zm-muted { margin-left: 6px; font-weight: 500; }
+.zm-att-h { margin: 18px 0 10px; color: $zm-ink; font-size: 16px; font-weight: 700; }
+.zm-att-h:first-child { margin-top: 0; }

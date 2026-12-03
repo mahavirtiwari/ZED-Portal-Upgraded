@@ -55,7 +55,7 @@
     <div class="tab-content uv-main">
       @if (tab() !== 1) {
         <div class="tab-title">
-          <div class="numberCircle">{{ tab() }}</div>
+          <div class="numberCircle">{{ tabNumber(tab()) }}</div>
           <h4>{{ tabTitle(tab()) }}</h4>
         </div>
       }
@@ -95,22 +95,37 @@
       <!-- ================================================= assessment plan -->
       @if (tab() === 2 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <div class="panel panel-default panel-black"><div class="panel-body">{{ 'Assessment Plan' | t: 'staff.saDetails.plan.heading' }}</div></div>
-          @for (pl of d.sections; track t(pl, 'Id')) {
-            <div class="panel panel-default panel-white m-0 mb-4">
-              <div class="panel-body">
-                <p class="sub-heading">{{ t(pl, 'SectionCode') }}. {{ t(pl, 'SectionName') }}</p>
+          <!-- 2026-12-03 (assessor UI check): the plan as a table with the teal head (was a black bar and a card per parameter). -->
+          <div class="table-responsive">
+            <table class="table table-zed zm-plan" data-plan>
+              <thead><tr>
+                <th class="zm-no">#</th>
+                <th>{{ 'Parameter' | t: 'staff.saDetails.plan.column.parameter' }}</th>
                 @if (!isQc()) {
-                  @if (t(pl, 'IsAssessmentExcempted') === 'Yes') {
-                    <small>{{ 'Exempted from Asssessment' | t: 'staff.saDetails.plan.exempted.text' }}</small>
-                  } @else {
-                    <small>{{ t(pl, 'AllotedAssessorId') }} {{ t(pl, 'AllotedAssessorName') }}</small>
-                  }
-                  <br /><small>{{ t(pl, 'AssessorRank') }}</small>
+                  <th>{{ 'Assessor' | t: 'staff.saDetails.plan.column.assessor' }}</th>
+                  <th>{{ 'Role' | t: 'staff.saDetails.plan.column.role' }}</th>
                 }
-              </div>
-            </div>
-          }
+              </tr></thead>
+              <tbody>
+                @for (pl of d.sections; track t(pl, 'Id')) {
+                  <tr>
+                    <td class="zm-no">{{ t(pl, 'SectionCode') }}</td>
+                    <td>{{ t(pl, 'SectionName') }}</td>
+                    @if (!isQc()) {
+                      @if (t(pl, 'IsAssessmentExcempted') === 'Yes') {
+                        <td colspan="2"><span class="uv-chip">{{ 'Exempted from assessment' | t: 'staff.saDetails.plan.exempted.text' }}</span></td>
+                      } @else {
+                        <td>{{ t(pl, 'AllotedAssessorName') }} @if (t(pl, 'AllotedAssessorId')) { <span class="zm-muted">{{ t(pl, 'AllotedAssessorId') }}</span> }</td>
+                        <td>{{ t(pl, 'AssessorRank') || '—' }}</td>
+                      }
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td [attr.colspan]="isQc() ? 2 : 4" class="zm-muted">{{ 'No parameters.' | t: 'staff.saDetails.params.empty' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
         </div>
       }
 
@@ -300,7 +315,6 @@
       <!-- ================================================= site tour -->
       @if (tab() === 5 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
-          <div class="panel panel-default panel-black"><div class="panel-body">{{ 'SITE TOUR' | t: 'staff.saDetails.tour.heading' }}</div></div>
           @if (d.siteTourSections?.length) {
             <!-- 2026-11-30 (the owner, option A): an onsite assessment's site tour, one card per Admin section in order. -->
             <zed-site-tour-cards [groups]="d.siteTourSections!" [photos]="d.siteTour" (open)="openImage($event)" />
@@ -768,7 +782,7 @@
       @if (tab() === 13) {
         <div class="tab-pane fade show active" role="tabpanel">
           @for (att of d.consultants; track $index) {
-            <div class="panel panel-default panel-black"><div class="panel-body">{{ t(att, 'AssessorName') || t(att, 'ConsultantId') }} ({{ t(att, 'ConsultantId') }}) - {{ t(att, 'AssessorType') }}</div></div>
+            <h5 class="zm-att-h">{{ t(att, 'AssessorName') || t(att, 'ConsultantId') }} <span class="zm-muted">{{ t(att, 'ConsultantId') }} · {{ t(att, 'AssessorType') }}</span></h5>
             @if (attendanceOf(att).length) {
               <div class="table-responsive">
               <table class="table table-zed">

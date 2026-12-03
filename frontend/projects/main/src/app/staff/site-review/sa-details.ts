@@ -260,6 +260,12 @@ export class SaDetailsPage {
   protected readonly isAdmin = computed(() => this.data()?.role === 'MasterAdmin');
   /** NC tabs of the old page: NC n when NcCount > n - 1. */
   protected readonly ncTabs = computed(() => (this.data()?.ncRounds ?? []).map((r) => r.ncCount).filter((nc) => num(this.msme(), 'NcCount') > nc - 1));
+  /** 2026-12-03 (assessor UI check): the tab's place in the row (Attendance read 13, its id): 1-7, the NC rounds, then Attendance. */
+  protected tabNumber(id: number): number {
+    if (id <= 7) return id;
+    const nc = this.ncTabs();
+    return id === 13 ? 8 + nc.length : 8 + Math.max(0, nc.indexOf(id - 7));
+  }
   /** NC tab shown (tabs 8..12 are NC1..NC5), 0 elsewhere. */
   protected readonly ncRoundNumber = computed(() => (this.tab() >= 8 && this.tab() <= 12 ? this.tab() - 7 : 0));
   /** Parameters of the NC round shown that have requirements in that round. */

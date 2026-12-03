@@ -224,7 +224,7 @@ describe('SaDetailsPage', () => {
     tab('Attendance');
     await settle();
     const text = el.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('R Sharma (SA1) - Lead Assessor');
+    expect(text).toContain('R Sharma SA1 · Lead Assessor');
     expect(el.querySelectorAll('[data-attendance-row]').length).toBe(1);
     expect(text).toContain('09:42 AM');
     expect(text).toContain('Not punched out');

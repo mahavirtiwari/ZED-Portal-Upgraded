@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10096,
+  "count": 10097,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -104720,9 +104720,9 @@
       ]
     },
     {
-      "key": "staff.saDetails.plan.exempted.text",
-      "standard": "Exempted from Asssessment",
-      "kind": "note",
+      "key": "staff.saDetails.plan.column.assessor",
+      "standard": "Assessor",
+      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -104732,9 +104732,33 @@
       ]
     },
     {
-      "key": "staff.saDetails.plan.heading",
-      "standard": "Assessment Plan",
-      "kind": "heading",
+      "key": "staff.saDetails.plan.column.parameter",
+      "standard": "Parameter",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.plan.column.role",
+      "standard": "Role",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.plan.exempted.text",
+      "standard": "Exempted from assessment",
+      "kind": "note",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -105945,18 +105969,6 @@
       "key": "staff.saDetails.thread.viewPictureAria",
       "standard": "View picture",
       "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.tour.heading",
-      "standard": "SITE TOUR",
-      "kind": "heading",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
