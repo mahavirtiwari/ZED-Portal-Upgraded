@@ -484,6 +484,28 @@ public sealed class SaRequest
     public DeviceInfo? deviceInfo { get; set; }
 }
 
+/// <summary>
+/// 2026-12-03: SA/Reports. Without <see cref="page"/> the answer is the whole list as before (the installed apps); with it, one
+/// page of the assessments filtered by <see cref="search"/>, <see cref="level"/> and the period, with the counts.
+/// </summary>
+public sealed class SaReportsRequest
+{
+    public string? saId { get; set; }
+    public DeviceInfo? deviceInfo { get; set; }
+    /// <summary>1-based page; absent: every report (at most 200), no counts.</summary>
+    public int? page { get; set; }
+    /// <summary>Rows per page: 20 when absent, 1 to 50.</summary>
+    public int? pageSize { get; set; }
+    /// <summary>Part of the unit's name or ZED ID.</summary>
+    public string? search { get; set; }
+    /// <summary>A level code (Silver, Gold, ZEDX ...); absent or "All": every level.</summary>
+    public string? level { get; set; }
+    /// <summary>thisMonth, last3Months, last12Months or all (default).</summary>
+    public string? period { get; set; }
+    /// <summary>yyyy-MM-dd: assessments from this date on (instead of <see cref="period"/>).</summary>
+    public string? fromDate { get; set; }
+}
+
 /// <summary>SA/Assessment: one of the assessor's units, opened as SA/Login opened it.</summary>
 public sealed class SaAssessmentRequest
 {
@@ -655,6 +677,32 @@ public sealed class SaReport
 public sealed class SaReportsResponse : ServiceResponse
 {
     public List<SaReport>? reports { get; set; }
+
+    // 2026-12-03: a paged request (SaReportsRequest.page) only; null for the whole list.
+
+    /// <summary>The assessments matching the search, the level and the period (all pages).</summary>
+    public int? total { get; set; }
+    /// <summary>Every assessment the assessor submitted, whatever the filters.</summary>
+    public int? allTotal { get; set; }
+    public int? page { get; set; }
+    public int? pageSize { get; set; }
+    /// <summary>Per level, the assessments matching the search and the period (the level filter left out); levels with none included.</summary>
+    public List<SaLevelCount>? levelCounts { get; set; }
+    /// <summary>Per month (yyyy-MM, newest first; null: no date), the assessments matching every filter.</summary>
+    public List<SaMonthCount>? monthCounts { get; set; }
+}
+
+public sealed class SaLevelCount
+{
+    public string? code { get; set; }
+    public string? name { get; set; }
+    public int count { get; set; }
+}
+
+public sealed class SaMonthCount
+{
+    public string? month { get; set; }
+    public int count { get; set; }
 }
 
 /// <summary>A site tour section of the unit (Admin → Site Tour Sections) and the photos of it the team has uploaded.</summary>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
@@ -14,18 +14,18 @@ import {
   labelOf,
   levelFilters,
   matches,
-  memberRole,
   nameOf,
   placeOf,
   progressOf,
   roleOf,
   toneOf,
   type AssessmentSummary,
-  type TeamMember,
 } from '../portfolio';
 import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll, type TabKey } from '../ui/zed';
 import { viewAssessment } from './assessmentActions';
 import { ClearDataSheet } from './ClearDataSheet';
+import { ReportsScreen } from './ReportsScreen';
+import { TeamList } from './TeamList';
 import { SchemeVisitsHomeCard } from './SchemeVisitScreens';
 import { BronzeCasesSection } from '../bronze/BronzeSurveillance';
 import { showExitAlert } from './common';
@@ -118,7 +118,7 @@ export function HomeScreen() {
       <View style={{ flex: 1 }}>
         {tab === 'home' ? <Dashboard stored={stored} onView={view} onClean={clean} onTab={setTab} refreshControl={refreshControl} /> : null}
         {tab === 'assessments' ? <AssessmentList stored={stored} onView={view} onClean={clean} refreshControl={refreshControl} /> : null}
-        {tab === 'reports' ? <Reports refreshControl={refreshControl} /> : null}
+        {tab === 'reports' ? <ReportsScreen refreshControl={refreshControl} /> : null}
         {tab === 'profile' ? <ProfileHome /> : null}
       </View>
       <BottomTabs active={tab} onChange={setTab} />
@@ -434,40 +434,6 @@ function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }
   );
 }
 
-/** The team of an assessment (popup and report cards): name, role, e-mail and phone. */
-function TeamList({ team }: { team: TeamMember[] }) {
-  const t = useT();
-  return (
-    <>
-      {team.map((m, i) => (
-        <View key={`${m.assessorId ?? i}`} style={[st.member, i > 0 && st.memberDivider]}>
-          <Avatar name={m.name ?? m.assessorId ?? '?'} size={44} />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <Text style={z.title}>{m.name ?? m.assessorId}</Text>
-            {memberRole(m, t) ? (
-              <View style={{ flexDirection: 'row', marginVertical: 3 }}>
-                <Badge label={memberRole(m, t)} tone="primary" small />
-              </View>
-            ) : null}
-            {m.email ? (
-              <Pressable style={z.rowCenter} onPress={() => Linking.openURL('mailto:' + m.email).catch(() => undefined)}>
-                <ZIcon name="mail" size={12} color={C.tSecondary} />
-                <Text style={st.memberText}>{m.email}</Text>
-              </Pressable>
-            ) : null}
-            {m.mobile ? (
-              <Pressable style={z.rowCenter} onPress={() => Linking.openURL('tel:' + m.mobile).catch(() => undefined)}>
-                <ZIcon name="phone" size={12} color={C.tSecondary} />
-                <Text style={st.memberText}>{m.mobile}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      ))}
-    </>
-  );
-}
-
 // ------------------------------------------------------------------ 06 Assessment list
 
 function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) {
@@ -509,67 +475,6 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
           <EmptyState icon="clipboard" headline={t('cases.emptyHeadline')} lines={[t('cases.emptyText')]} testID="list-empty" />
         ) : shown.length === 0 ? (
           <EmptyState icon="search" headline={t('cases.noMatchHeadline')} lines={[t('cases.noMatchText')]} testID="list-no-match" />
-        ) : null}
-      </ZScroll>
-    </View>
-  );
-}
-
-// ------------------------------------------------------------------ 15 Reports
-
-function Reports({ refreshControl }: { refreshControl: ListProps['refreshControl'] }) {
-  const app = useSa();
-  const t = useT();
-  const [query, setQuery] = useState('');
-  const all = app.reports;
-  const q = query.trim().toLowerCase();
-  const list = q ? all.filter(r => [r.enterpriseName, r.zedId, r.baseZedId, r.levelName].some(v => (v ?? '').toLowerCase().includes(q))) : all;
-
-  // 2026-12-03 (the user): assessors are not shown the report after the assessment; the tab lists the assessments they
-  // submitted, with their stage and team, and no report to open or download.
-  return (
-    <View style={{ flex: 1 }}>
-      <PlainHeader title={t('reports.title')} testID="reports-header" />
-      <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
-        <Text style={[z.muted, { marginBottom: 10 }]}>{t('reports.subtitle')}</Text>
-        <View style={[st.search, { marginBottom: 14 }]}>
-          <ZIcon name="search" size={18} color={C.tMuted} />
-          <ZedTextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('reports.search')}
-            placeholderTextColor={C.tMuted}
-            style={st.searchInput}
-            autoCapitalize="none"
-            testID="reports-search"
-          />
-        </View>
-        {list.map(r => (
-          <Card key={keyOf(r)} testID={`report-${r.zedId}`}>
-            <View style={z.rowBetween}>
-              <Text style={z.idText}>{r.baseZedId || r.zedId}</Text>
-              <Badge label={labelOf(r, t)} tone={toneOf(r.stage)} small />
-            </View>
-            <Text style={[z.h2, { marginTop: 6 }]}>{r.enterpriseName || r.baseZedId || r.zedId}</Text>
-            <View style={{ flexDirection: 'row', marginTop: 4 }}>
-              <LevelBadge certification={r.certificationType} name={r.levelName} small />
-            </View>
-            {r.assessmentDate ? (
-              <View style={[z.rowCenter, st.meta]}>
-                <ZIcon name="calendar" size={14} color={C.tSecondary} />
-                <Text style={st.metaText}>{t('reports.conducted', { Date: formatDate(r.assessmentDate) })}</Text>
-              </View>
-            ) : null}
-            {r.team?.length ? (
-              <View style={[st.memberDivider, { marginTop: 12, paddingTop: 10 }]}>
-                <Text style={st.overline}>{t('reports.teamHeading')}</Text>
-                <TeamList team={r.team} />
-              </View>
-            ) : null}
-          </Card>
-        ))}
-        {all.length === 0 ? (
-          <EmptyState icon="document" headline={t('reports.emptyHeadline')} lines={[t('reports.emptyText')]} testID="reports-empty" />
         ) : null}
       </ZScroll>
     </View>
@@ -675,9 +580,7 @@ const st = StyleSheet.create({
   cleanButton: { minWidth: 134 },
   updated: { alignSelf: 'center' },
   overline: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.8 },
-  member: { flexDirection: 'row', paddingVertical: 10 },
   memberDivider: { borderTopColor: C.divider, borderTopWidth: 1 },
-  memberText: { fontSize: 12, color: C.tSecondary, marginLeft: 6 },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderColor: C.primaryEdge, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
   /** 2026-12-02: no orange side line (the user removed it). */
   caseCard: {},

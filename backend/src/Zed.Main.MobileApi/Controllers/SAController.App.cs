@@ -130,16 +130,44 @@ public sealed partial class SAController
     /// <summary>
     /// The assessments the assessor has submitted (closing meeting done, status 13 on), the rejected and reset copies of a unit
     /// included, with whether the portal can draw the report (certified or rejected record) and its address there.
+    /// 2026-12-03: with <c>page</c>, one page (<see cref="ReportsPageAsync"/>); without it the whole list as before.
     /// </summary>
     [HttpPost]
     [DeviceBound(MobileApps.SiteAssessor, "saId", TokenRequired = true)]
-    public Task<IActionResult> Reports(SaRequest request, CancellationToken ct) => Guarded(nameof(Reports), async () =>
+    public Task<IActionResult> Reports(SaReportsRequest request, CancellationToken ct) => Guarded(nameof(Reports), async () =>
     {
         if (await AssessorRefusalAsync(nameof(Reports), request.saId, ct) is { } refused) return refused;
         var saId = request.saId!.Trim();
+        if (request.page is not null) return LegacyJson(await ReportsPageAsync(saId, request, ct));
         var rows = await RowsAsync(SaAppData.ReportsSql, saId, null, ct);
         return LegacyJson(new SaReportsResponse { status = "1", reports = rows.Select(r => SaAppData.Report(r, saId)).ToList() });
     });
+
+    /// <summary>
+    /// 2026-12-03 (100+ assessments): one page of the reports in SQL (OFFSET / FETCH, newest assessment first) and, from one
+    /// grouped query, the counts per level (search and period) and per month (every filter) and the assessor's total.
+    /// </summary>
+    private async Task<SaReportsResponse> ReportsPageAsync(string saId, SaReportsRequest request, CancellationToken ct)
+    {
+        var q = SaAppData.ReportsQuery.Of(request, DateTime.Today);
+        var args = new
+        {
+            UserId = Ansi(saId),
+            q.Search,
+            Level = new DbString { Value = q.Level, IsAnsi = true, Length = 50 },
+            q.From,
+            Offset = (q.Page - 1) * q.PageSize,
+            q.PageSize,
+        };
+        var counts = await db.QuerySqlAsync<SaAppData.ReportCountRow>(SaAppData.ReportsCountsSql, args, ct);
+        var rows = await db.QuerySqlAsync<SaAppData.AssessmentRow>(SaAppData.ReportsPageSql, args, ct);
+        var response = SaAppData.ReportCounts(counts, q.Level);
+        response.status = "1";
+        response.page = q.Page;
+        response.pageSize = q.PageSize;
+        response.reports = rows.Select(r => SaAppData.Report(r, saId)).ToList();
+        return response;
+    }
 
     // ------------------------------------------------------------------ Helpers
 
@@ -310,6 +338,103 @@ public static class SaAppData
         ) AND C.CertificationStatus >= 13
         ORDER BY ISNULL(C.CertificationStatusDate, C.AssessmentDate) DESC;
         """;
+
+    // ------------------------------------------------------------------ 2026-12-03: Reports in pages
+
+    /// <summary>The records of <see cref="ReportsSql"/> (closing meeting done, rejected and reset copies included).</summary>
+    private static string ReportsWhere => "(C.Certification IN (" + SiteLevels + ") OR " + VisitCase + ") AND C.CertificationStatus >= 13";
+
+    /// <summary>A report's date: the assessment date (it does not move when the record is certified later), else the status date.</summary>
+    private const string ReportDate = "ISNULL(C.AssessmentDate, C.CertificationStatusDate)";
+
+    /// <summary>The period and the search (part of the ZED ID, the enterprise or the unit name; @Search is a LIKE pattern).</summary>
+    private const string ReportsFilter = "(@From IS NULL OR " + ReportDate + " >= @From) AND (@Search IS NULL OR C.ZedId LIKE @Search " +
+        "OR B.EnterpriseName LIKE @Search OR M.EnterpriseName LIKE @Search OR M.PUnitName LIKE @Search)";
+
+    /// <summary>One page of the reports matching the filters and the level, newest assessment first.</summary>
+    public static string ReportsPageSql => "SELECT" + Select + Nl +
+        "WHERE " + ReportsWhere + Nl +
+        "  AND " + ReportsFilter + Nl +
+        "  AND (@Level IS NULL OR C.Certification = @Level)" + Nl +
+        "ORDER BY " + ReportDate + " DESC, C.ZedId, C.Id" + Nl +
+        "OFFSET @Offset ROWS FETCH NEXT @PageSize ROWS ONLY" + Nl +
+        "OPTION (RECOMPILE);";
+
+    /// <summary>
+    /// Every report of the assessor by level and month (yyyy-MM of <see cref="ReportDate"/>): all of them (AllCount) and those
+    /// matching the period and the search (Count). The level filter is applied by <see cref="ReportCounts"/>.
+    /// </summary>
+    public static string ReportsCountsSql =>
+        "SELECT C.Certification, CONVERT(char(7), " + ReportDate + ", 126) AS Month, COUNT(*) AS AllCount," + Nl +
+        "       SUM(CASE WHEN " + ReportsFilter + " THEN 1 ELSE 0 END) AS Count" + Nl +
+        "FROM (SELECT Id FROM dbo.MsmeCertifications WHERE SiteAssessorId = @UserId" + Nl +
+        "      UNION SELECT Id FROM dbo.MsmeCertifications WHERE CoAssessorId = @UserId) X" + Nl +
+        "INNER JOIN dbo.MsmeCertifications C ON C.Id = X.Id" + Nl +
+        "CROSS APPLY (SELECT LEFT(C.ZedId, CHARINDEX('_', C.ZedId + '_') - 1) AS BaseZedId) K" + Nl +
+        "OUTER APPLY (SELECT TOP (1) EnterpriseName, PUnitName FROM dbo.Msme WHERE ZedId = K.BaseZedId) M" + Nl +
+        "OUTER APPLY (SELECT TOP (1) EnterpriseName FROM dbo.MsmeBasicInformation WHERE ZedId = K.BaseZedId) B" + Nl +
+        "WHERE " + ReportsWhere + Nl +
+        "GROUP BY C.Certification, CONVERT(char(7), " + ReportDate + ", 126)" + Nl +
+        "OPTION (RECOMPILE);";
+
+    private const string Nl = "\n";
+
+
+    public sealed class ReportCountRow
+    {
+        public string? Certification { get; init; }
+        public string? Month { get; init; }
+        public int AllCount { get; init; }
+        public int Count { get; init; }
+    }
+
+    /// <summary>The paging and filters of a paged SA/Reports, checked.</summary>
+    public sealed record ReportsQuery(int Page, int PageSize, string? Search, string? Level, DateTime? From)
+    {
+        public const int DefaultPageSize = 20;
+        public const int MaxPageSize = 50;
+
+        public static ReportsQuery Of(SaReportsRequest r, DateTime today)
+        {
+            var page = Math.Max(1, r.page ?? 1);
+            var size = r.pageSize is { } s ? Math.Clamp(s, 1, MaxPageSize) : DefaultPageSize;
+            var search = r.search?.Trim() is { Length: > 0 } text ? "%" + LikeEscape(text.Length > 100 ? text[..100] : text) + "%" : null;
+            var level = r.level?.Trim() is { Length: > 0 } l && !string.Equals(l, "All", StringComparison.OrdinalIgnoreCase) ? l : null;
+            DateTime? from = DateTime.TryParseExact(r.fromDate?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                ? d
+                : (r.period?.Trim().ToLowerInvariant()) switch
+                {
+                    "thismonth" => new DateTime(today.Year, today.Month, 1),
+                    "last3months" => today.AddMonths(-3),
+                    "last12months" => today.AddMonths(-12),
+                    _ => null,
+                };
+            return new ReportsQuery(page, size, search, level, from);
+        }
+
+        /// <summary>LIKE's wildcards as plain text ("_" is in the ZED IDs of rejected copies).</summary>
+        public static string LikeEscape(string text) => text.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+    }
+
+    /// <summary>The counts of a paged SA/Reports from the grouped rows: levels in the registry's order, months newest first.</summary>
+    public static SaReportsResponse ReportCounts(IReadOnlyList<ReportCountRow> rows, string? level)
+    {
+        var matching = rows.Where(r => level is null || Same(r.Certification, level)).ToList();
+        return new SaReportsResponse
+        {
+            total = matching.Sum(r => r.Count),
+            allTotal = rows.Sum(r => r.AllCount),
+            levelCounts = rows.GroupBy(r => r.Certification?.Trim() ?? "", StringComparer.OrdinalIgnoreCase)
+                .Where(g => g.Key.Length > 0)
+                .OrderBy(g => LevelRegistry.Find(g.Key)?.OrderNo ?? int.MaxValue).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new SaLevelCount { code = LevelRegistry.Canonical(g.Key) ?? g.Key, name = LevelName(g.Key), count = g.Sum(r => r.Count) })
+                .ToList(),
+            monthCounts = matching.Where(r => r.Count > 0).GroupBy(r => Clean(r.Month))
+                .OrderByDescending(g => g.Key ?? "", StringComparer.Ordinal)
+                .Select(g => new SaMonthCount { month = g.Key, count = g.Sum(r => r.Count) })
+                .ToList(),
+        };
+    }
 
     /// <summary>The assessor's Users row, for the checks of the reads.</summary>
     public const string AssessorSql =

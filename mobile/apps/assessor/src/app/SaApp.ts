@@ -1,5 +1,7 @@
 import {
   apiBase,
+  isNetworkAvailable,
+  isNetworkError,
   AppForms,
   AppSession,
   type BaseServiceResponse,
@@ -26,7 +28,19 @@ import { appText, setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO } from '../forms';
 import { EVIDENCE_ADDED, EVIDENCE_SITE_TOUR, normalizeDetails, type AssessmentDetails } from '../models';
-import { hasUnsentWork, type AppNotification, type AssessmentSummary, type AssessorProfile, type ReportLinkResponse, type ReportSummary } from '../portfolio';
+import { hasUnsentWork, type AppNotification, type AssessmentSummary, type AssessorProfile, type ReportLinkResponse, type ReportsResponse, type ReportSummary } from '../portfolio';
+import {
+  DEFAULT_REPORTS_QUERY,
+  emptyReportsView,
+  hasMoreReports,
+  isDefaultQuery,
+  localView,
+  mergeReports,
+  REPORTS_PAGE_SIZE,
+  reportsRequest,
+  type ReportsQuery,
+  type ReportsView,
+} from '../reports';
 import { SchemeVisits } from '../schemes/schemeVisits';
 import { randomUuid } from '../util/uuid';
 import { base64Decode, base64EncodeDefault } from '../util/base64';
@@ -34,7 +48,11 @@ import { base64Decode, base64EncodeDefault } from '../util/base64';
 /** ZedCache key of an assessor's profile and assessment list (redesign). */
 const ASSESSOR_KEY = 'sa.assessor.';
 const NOTIFICATIONS_KEY = 'sa.notifications.';
+/** 2026-12-03: the first page of the Reports list (no filter) and its counts: KeptReports; before, the whole list. */
 const REPORTS_KEY = 'sa.reports.';
+
+/** The Reports list kept per assessor for offline use (the unfiltered first page). */
+type KeptReports = Pick<ReportsView, 'items' | 'total' | 'allTotal' | 'levelCounts' | 'monthCounts'> & { paged: boolean };
 /** 2026-11-21: the Bronze surveillance cases kept per assessor, and which assessor opened a Bronze unit on this phone. */
 const BRONZE_CASES_KEY = 'sa.bronze.cases.';
 const BRONZE_OWNER_KEY = 'sa.bronze.owner.';
@@ -105,7 +123,12 @@ export class SaApp {
   private _assessments: AssessmentSummary[] = [];
   private _notifications: AppNotification[] = [];
   private _read = new Set<string>();
-  private _reports: ReportSummary[] = [];
+  /** 2026-12-03: the Reports tab (one page at a time), and the unfiltered first page kept for offline use. */
+  private _reportsView: ReportsView = emptyReportsView();
+  private _reportsKept: KeptReports | null = null;
+  /** The whole list of an older server that does not page (filtered on the phone). */
+  private _reportsWhole: ReportSummary[] | null = null;
+  private reportsSeq = 0;
   private listeners = new Set<() => void>();
   private revision = 0;
   private saving: Promise<unknown> = Promise.resolve();
@@ -391,7 +414,11 @@ export class SaApp {
   }
 
   get reports(): ReportSummary[] {
-    return this._reports;
+    return this._reportsView.items;
+  }
+
+  get reportsView(): ReportsView {
+    return this._reportsView;
   }
 
   /** SA/Notifications and SA/Reports; a failure keeps the last answer (kept per assessor for offline use). */
@@ -414,15 +441,112 @@ export class SaApp {
     this.touch();
   }
 
-  async refreshReports(): Promise<void> {
+  /** Pull to refresh: the first page again with the filters as they are. */
+  refreshReports(): Promise<void> {
+    return this.loadReports();
+  }
+
+  /**
+   * 2026-12-03: the first page of SA/Reports for the query (changed fields over the current ones). Offline, the kept first
+   * page filtered here; an answer to an older query is dropped. Never throws: `offline` / `failed` say what happened.
+   */
+  async loadReports(change: Partial<ReportsQuery> = {}): Promise<void> {
     const a = this._assessor;
     if (!a) return;
-    const r = await this.api.reports(a.assessorId);
-    if (r && String(r.status ?? '') === '1' && Array.isArray(r.reports)) {
-      this._reports = r.reports;
-      await this.cache.set(REPORTS_KEY + a.assessorId, this._reports);
-      this.touch();
+    const query = { ...this._reportsView.query, ...change };
+    const seq = ++this.reportsSeq;
+    this.setReportsView({ ...this._reportsView, query, loading: true, failed: false });
+    const r = await this.askReports(a.assessorId, query, 1);
+    if (seq !== this.reportsSeq) return;
+    if (r === 'offline' || r === 'failed') {
+      // A failure keeps what is shown; offline, the kept first page (or an older server's whole list) filtered here.
+      const local = r === 'offline' || this._reportsWhole ? this.offlineReports(query) : null;
+      this.setReportsView({ ...this._reportsView, ...(local ?? {}), query, page: 1, loading: false, offline: r === 'offline', failed: r === 'failed' });
+      return;
     }
+    if (typeof r.total !== 'number') {
+      // An older server: the whole list, filtered and counted here.
+      this._reportsWhole = r.reports ?? [];
+      this.setReportsView({ ...emptyReportsView(query), ...localView(this._reportsWhole, query), page: 1 });
+      if (isDefaultQuery(query)) await this.keepReports(a.assessorId, { ...localView(this._reportsWhole, query), paged: false });
+      return;
+    }
+    this._reportsWhole = null;
+    const view: ReportsView = {
+      ...emptyReportsView(query),
+      items: r.reports ?? [],
+      total: r.total,
+      allTotal: r.allTotal ?? r.total,
+      levelCounts: (r.levelCounts ?? []).filter(l => !!l.code).map(l => ({ code: l.code!, name: l.name, count: l.count ?? 0 })),
+      monthCounts: (r.monthCounts ?? []).map(m => ({ month: m.month ?? '', count: m.count ?? 0 })),
+      page: 1,
+      pageSize: r.pageSize ?? REPORTS_PAGE_SIZE,
+    };
+    this.setReportsView(view);
+    if (isDefaultQuery(query)) await this.keepReports(a.assessorId, { ...view, paged: true });
+  }
+
+  /** The next page of the current query, added below (nothing while loading, offline or when all are in). */
+  async loadMoreReports(): Promise<void> {
+    const a = this._assessor;
+    const v = this._reportsView;
+    if (!a || v.loading || v.offline || this._reportsWhole || !hasMoreReports(v)) return;
+    const seq = ++this.reportsSeq;
+    this.setReportsView({ ...v, loading: true, failed: false });
+    const r = await this.askReports(a.assessorId, v.query, v.page + 1, v.pageSize);
+    if (seq !== this.reportsSeq) return;
+    const now = this._reportsView;
+    if (r === 'offline' || r === 'failed') {
+      this.setReportsView({ ...now, loading: false, offline: r === 'offline', failed: r === 'failed' });
+      return;
+    }
+    this.setReportsView({
+      ...now,
+      items: mergeReports(now.items, r.reports ?? []),
+      total: typeof r.total === 'number' ? r.total : now.total,
+      monthCounts: r.monthCounts ? r.monthCounts.map(m => ({ month: m.month ?? '', count: m.count ?? 0 })) : now.monthCounts,
+      page: now.page + 1,
+      loading: false,
+    });
+  }
+
+  private async askReports(saId: string, query: ReportsQuery, page: number, pageSize = REPORTS_PAGE_SIZE): Promise<ReportsResponse | 'offline' | 'failed'> {
+    if (!(await isNetworkAvailable())) return 'offline';
+    try {
+      const r = await this.api.reports(saId, reportsRequest(saId, query, page, pageSize));
+      return r && String(r.status ?? '') === '1' && Array.isArray(r.reports) ? r : 'failed';
+    } catch (e) {
+      return isNetworkError(e) && (e as Error).name === 'NetworkError' ? 'offline' : 'failed';
+    }
+  }
+
+  /**
+   * The list without the server: an older server's whole list filtered here; else the kept first page filtered here, with
+   * the server's counts it was kept with where the query allows (the tiles for no search and period, the totals unfiltered).
+   */
+  private offlineReports(query: ReportsQuery): Pick<ReportsView, 'items' | 'total' | 'allTotal' | 'levelCounts' | 'monthCounts'> {
+    if (this._reportsWhole) return localView(this._reportsWhole, query);
+    const kept = this._reportsKept;
+    const local = localView(kept?.items ?? [], query);
+    if (!kept) return local;
+    const unfiltered = isDefaultQuery(query);
+    return {
+      items: local.items,
+      total: unfiltered ? kept.total : local.total,
+      allTotal: kept.allTotal,
+      levelCounts: isDefaultQuery({ ...query, level: 'All' }) ? kept.levelCounts : local.levelCounts,
+      monthCounts: unfiltered ? kept.monthCounts : local.monthCounts,
+    };
+  }
+
+  private setReportsView(view: ReportsView) {
+    this._reportsView = view;
+    this.touch();
+  }
+
+  private async keepReports(assessorId: string, kept: KeptReports) {
+    this._reportsKept = kept;
+    await this.cache.set(REPORTS_KEY + assessorId, kept);
   }
 
   /** The notifications and reports kept by the last sign-in of this assessor. */
@@ -430,7 +554,11 @@ export class SaApp {
     const n = await this.cache.get<{ list: AppNotification[]; read: string[] }>(NOTIFICATIONS_KEY + assessorId);
     this._notifications = n?.list ?? [];
     this._read = new Set(n?.read ?? []);
-    this._reports = (await this.cache.get<ReportSummary[]>(REPORTS_KEY + assessorId)) ?? [];
+    // 2026-12-03: the kept first page and its counts (before, the whole list as an array).
+    const kept = await this.cache.get<KeptReports | ReportSummary[]>(REPORTS_KEY + assessorId);
+    this._reportsKept = Array.isArray(kept) ? { ...localView(kept, DEFAULT_REPORTS_QUERY), paged: false } : (kept ?? null);
+    this._reportsWhole = null;
+    this._reportsView = { ...emptyReportsView(), ...(this._reportsKept ?? {}), page: this._reportsKept ? 1 : 0 };
     this._bronzeCases = (await this.cache.get<BronzeCase[]>(BRONZE_CASES_KEY + assessorId)) ?? [];
     // Another assessor's Bronze unit is not left open (its queue is sent when that assessor opens it again).
     if (this.bronze.loginId && (await this.bronzeOwner(this.bronze.loginId)) !== assessorId) this.bronze.resetUser();
@@ -617,7 +745,9 @@ export class SaApp {
     this._assessments = [];
     this._notifications = [];
     this._read = new Set();
-    this._reports = [];
+    this._reportsView = emptyReportsView();
+    this._reportsKept = null;
+    this._reportsWhole = null;
     this._bronzeCases = [];
     this.schemes.reset();
     this.session.clear();

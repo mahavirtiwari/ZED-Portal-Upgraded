@@ -563,6 +563,48 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.reports.emptyHeadline": "No reports yet",
   // Reports: no reports (Main)
   "app.assessor.reports.emptyText": "Reports of the assessments you submit appear here.",
+  // Reports: assessments submitted (one) (Main)
+  "app.assessor.reports.count.one": "{{Count}} assessment submitted",
+  // Reports: assessments submitted (several) (Main)
+  "app.assessor.reports.count.other": "{{Count}} assessments submitted",
+  // Reports: summary tile: all levels (Main)
+  "app.assessor.reports.tileAll": "All",
+  // Reports: level filter: all levels (Main)
+  "app.assessor.reports.levelAll": "All levels",
+  // Reports: period filter: this month (Main)
+  "app.assessor.reports.period.thisMonth": "This month",
+  // Reports: period filter: last 3 months (Main)
+  "app.assessor.reports.period.last3Months": "Last 3 months",
+  // Reports: period filter: last 12 months (Main)
+  "app.assessor.reports.period.last12Months": "Last 12 months",
+  // Reports: period filter: all (Main)
+  "app.assessor.reports.period.all": "All time",
+  // Reports: sort note (Main)
+  "app.assessor.reports.newestFirst": "Newest first",
+  // Reports: month heading of assessments without a date (Main)
+  "app.assessor.reports.noDate": "Date not recorded",
+  // Reports: row: second line (Main)
+  "app.assessor.reports.rowMeta": "{{ZedId}} · {{Date}} · {{Role}}",
+  // Reports: row details: status heading (Main)
+  "app.assessor.reports.statusHeading": "STATUS",
+  // Reports: row details: status date (Main)
+  "app.assessor.reports.updated": "Updated {{Date}}",
+  // Reports: row details: location heading (Main)
+  "app.assessor.reports.locationHeading": "LOCATION",
+  // Reports: shown of total (Main)
+  "app.assessor.reports.showing": "Showing {{Shown}} of {{Total}}",
+  // Reports: load more button (Main)
+  "app.assessor.reports.loadMore": "Load {{Count}} more",
+  // Reports: loading more (Main)
+  "app.assessor.reports.loading": "Loading assessments",
+  // Reports: offline note (Main)
+  "app.assessor.reports.offline": "You are offline. These are the assessments saved on this phone; connect to the internet to search or load more.",
+  // Reports: could not load (Main)
+  "app.assessor.reports.loadFailed": "The assessments could not be loaded. Pull down to try again.",
+  // Reports: no match for the filters (headline) (Main)
+  "app.assessor.reports.noMatchHeadline": "No matching assessments",
+  // Reports: no match for the filters (Main)
+  "app.assessor.reports.noMatchText": "Try another name, ZED ID, level or period.",
   // Profile: account section label (Main)
   "app.assessor.menu.account": "Account",
   // Profile: view profile row (Main)

@@ -120,8 +120,9 @@ export class SaApi {
     return this.retrofit.postJson<NotificationsResponse>(this.base + 'Notifications', this.body({ saId }));
   }
 
-  reports(saId: string) {
-    return this.retrofit.postJson<ReportsResponse>(this.base + 'Reports', this.body({ saId }));
+  /** 2026-12-03: with `paging` (reports.ts reportsRequest) one page of the filtered list and its counts; without, the whole list. */
+  reports(saId: string, paging?: { page: number; pageSize: number; search?: string; level?: string; period?: string }) {
+    return this.retrofit.postJson<ReportsResponse>(this.base + 'Reports', this.body({ ...paging, saId }));
   }
 
   submitAllocation(req: BaseServiceRequest & { allocatedParameters: ParametersDetails[] }) {

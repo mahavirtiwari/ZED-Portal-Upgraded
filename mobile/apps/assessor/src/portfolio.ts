@@ -119,7 +119,19 @@ export type ReportSummary = {
 /** The portal's SA/AppReportLink: the report page's address signed for 10 minutes; `stored`: an earlier milestone's PDF. */
 export type ReportLinkResponse = BaseServiceResponse & { url?: string | null; stored?: boolean | null };
 
-export type ReportsResponse = BaseServiceResponse & { reports?: ReportSummary[] | null };
+/**
+ * SA/Reports. 2026-12-03: asked with `page`, the server answers one page and the counts (an older server, or the call
+ * without `page`, answers the whole list and none of them).
+ */
+export type ReportsResponse = BaseServiceResponse & {
+  reports?: ReportSummary[] | null;
+  total?: number | null;
+  allTotal?: number | null;
+  page?: number | null;
+  pageSize?: number | null;
+  levelCounts?: Array<{ code?: string | null; name?: string | null; count?: number | null }> | null;
+  monthCounts?: Array<{ month?: string | null; count?: number | null }> | null;
+};
 
 /** The dashboard counts (as the server's): Upcoming = scheduled, Ongoing = in progress, Submitted = submitted, NC round or under review. */
 export function counts(list: Array<{ stage?: string | null }>) {
