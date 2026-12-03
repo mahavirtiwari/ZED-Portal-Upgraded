@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ALL_PORTALS, AdminPortal, PortalSwitchComponent } from '../admin-portal';
@@ -11,6 +12,8 @@ import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 
 export const TAT_API = '/api/staff/settings/tat';
+/** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, the Incentives Master Admin's (IncentiveTatController). */
+export const INCENTIVE_TAT_API = '/api/staff/incentives-tat';
 
 export interface TatStatus { code: string; name: string; track: string | null; final: boolean; systemText: string | null }
 export interface TatPoint { code: string; name: string; kind: 'status' | 'milestone'; track: string | null }
@@ -52,17 +55,23 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
   selector: 'zed-staff-tat',
   imports: [FormsModule, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, TextPipe],
   template: `
-    <zed-page-head [title]="'TAT (Turnaround Time)' | t: 'staff.tat.title'"
-      [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat' }]"
-      [subtitle]="'Days allowed per status and between statuses; the monitoring pages show the delayed cases from these.' | t: 'staff.tat.sub'" />
-    <zed-portal-switch [portals]="portals" [title]="'Module' | t: 'staff.tat.switch.label'" [labels]="modules()" />
+    @if (incentives) {
+      <zed-page-head [title]="'Incentive TAT (Turnaround Time)' | t: 'staff.tat.incentives.title'"
+        [crumbs]="[{ label: 'Incentives Dashboard' | t: 'staff.tat.incentives.crumb.dashboard', link: '/staff/incentives/dashboard' }, { label: 'Incentive TAT' | t: 'staff.tat.incentives.crumb.tat' }]"
+        [subtitle]="'Days allowed per incentive status and between statuses, per scheme; the TAT dashboard shows the delayed applications from these.' | t: 'staff.tat.incentives.sub'" />
+    } @else {
+      <zed-page-head [title]="'TAT (Turnaround Time)' | t: 'staff.tat.title'"
+        [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat' }]"
+        [subtitle]="'Days allowed per status and between statuses; the monitoring pages show the delayed cases from these.' | t: 'staff.tat.sub'" />
+      <zed-portal-switch [portals]="portals" [title]="'Module' | t: 'staff.tat.switch.label'" [labels]="modules()" />
+    }
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 
     @if (data(); as d) {
       <div class="zed-card tat-card">
         <div class="tat-head">
           <h3 class="tat-h">{{ 'Days allowed per status · {module}' | t: 'staff.tat.days.heading' : { module: d.module } }}</h3>
-          <zed-chip-filter [label]="'Level' | t: 'staff.tat.filter.level'" [chips]="levelChips()" [value]="level()" (valueChange)="pickLevel($event)" />
+          <zed-chip-filter [label]="incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.filter.level')" [chips]="levelChips()" [value]="level()" (valueChange)="pickLevel($event)" />
         </div>
         <div class="table-responsive">
           <table class="table table-zed tat-table">
@@ -100,7 +109,7 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
         </div>
         <div class="table-responsive">
           <table class="table table-zed tat-table">
-            <thead><tr><th>{{ 'Name' | t: 'staff.tat.relations.column.name' }}</th><th>{{ 'Level' | t: 'staff.tat.relations.column.level' }}</th><th>{{ 'From → To' | t: 'staff.tat.relations.column.fromTo' }}</th><th class="text-end">{{ 'Days' | t: 'staff.tat.relations.column.days' }}</th><th class="text-end">{{ 'Actions' | t: 'staff.tat.relations.column.actions' }}</th></tr></thead>
+            <thead><tr><th>{{ 'Name' | t: 'staff.tat.relations.column.name' }}</th><th>{{ incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.relations.column.level') }}</th><th>{{ 'From → To' | t: 'staff.tat.relations.column.fromTo' }}</th><th class="text-end">{{ 'Days' | t: 'staff.tat.relations.column.days' }}</th><th class="text-end">{{ 'Actions' | t: 'staff.tat.relations.column.actions' }}</th></tr></thead>
             <tbody>
               @for (r of d.relations; track r.id) {
                 <tr [attr.data-id]="r.id" [class.is-off]="!r.isActive">
@@ -133,9 +142,9 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
             <div class="modal-body">
               <label class="form-label" for="tatName">{{ 'Name' | t: 'staff.tat.dialog.name.label' }}<span class="req">*</span></label>
               <input id="tatName" class="form-control" maxlength="100" [placeholder]="'e.g. Allocation to desktop assessment' | t: 'staff.tat.dialog.name.placeholder'" [(ngModel)]="e.name" />
-              <label class="form-label mt-3" for="tatLevel">{{ 'Level' | t: 'staff.tat.dialog.level.label' }}</label>
+              <label class="form-label mt-3" for="tatLevel">{{ incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.dialog.level.label') }}</label>
               <select id="tatLevel" class="form-select" [(ngModel)]="e.certification">
-                <option value="">{{ 'All levels' | t: 'staff.tat.allLevels.label' }}</option>
+                <option value="">{{ allLevelsText() }}</option>
                 @for (l of data()?.levels ?? []; track l.code) { <option [value]="l.code">{{ l.name }}</option> }
               </select>
               <label class="form-label mt-3" for="tatFrom">{{ 'From' | t: 'staff.tat.dialog.from.label' }}<span class="req">*</span></label>
@@ -190,6 +199,9 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
 export class TatPage {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
+  /** 2026-12-03: the Incentives Master Admin's Incentive TAT (route data `tat: 'incentives'`): schemes for levels, no portal switch. */
+  protected readonly incentives = inject(ActivatedRoute, { optional: true })?.snapshot?.data?.['tat'] === 'incentives';
+  private readonly api = this.incentives ? INCENTIVE_TAT_API : TAT_API;
   protected readonly portals = ALL_PORTALS;
   protected readonly modules = computed(() => tatModules());
 
@@ -223,7 +235,7 @@ export class TatPage {
     this.busy.set(true);
     this.error.set('');
     try {
-      const d = await firstValueFrom(this.http.get<TatResponse>(TAT_API));
+      const d = await firstValueFrom(this.http.get<TatResponse>(this.api));
       this.data.set(d);
       if (!d.levels.some((l) => l.code === this.level())) this.level.set(d.levels[0]?.code ?? '');
       this.resetDraft();
@@ -260,7 +272,7 @@ export class TatPage {
       return;
     }
     const days = d.statuses.filter((s) => !s.final).map((s) => ({ status: s.code, days: draft[s.code] ?? null }));
-    await this.run(this.http.put<MessageResponse>(`${TAT_API}/days/${encodeURIComponent(this.level())}`, { days }), t('staff.tat.toast.tat', 'TAT'));
+    await this.run(this.http.put<MessageResponse>(`${this.api}/days/${encodeURIComponent(this.level())}`, { days }), t('staff.tat.toast.tat', 'TAT'));
   }
 
   protected add(): void {
@@ -290,13 +302,13 @@ export class TatPage {
       return;
     }
     const body = { name: e.name.trim(), certification: e.certification || null, fromStatus: e.fromStatus, toStatus: e.toStatus, days: Number(e.days), isActive: e.isActive };
-    const call = e.id ? this.http.put<MessageResponse>(`${TAT_API}/relations/${e.id}`, body) : this.http.post<MessageResponse>(`${TAT_API}/relations`, body);
+    const call = e.id ? this.http.put<MessageResponse>(`${this.api}/relations/${e.id}`, body) : this.http.post<MessageResponse>(`${this.api}/relations`, body);
     if (await this.run(call, t('staff.tat.toast.relation', 'Relation'), true)) this.editing.set(null);
   }
 
   protected async toggle(r: TatRelation): Promise<void> {
     const body = { name: r.name, certification: r.certification, fromStatus: r.fromStatus, toStatus: r.toStatus, days: r.days, isActive: !r.isActive };
-    await this.run(this.http.put<MessageResponse>(`${TAT_API}/relations/${r.id}`, body), t('staff.tat.toast.relation', 'Relation'));
+    await this.run(this.http.put<MessageResponse>(`${this.api}/relations/${r.id}`, body), t('staff.tat.toast.relation', 'Relation'));
   }
 
   protected confirmAsk(a: Ask): ConfirmAsk {
@@ -325,8 +337,8 @@ export class TatPage {
 
   protected async confirm(a: Ask): Promise<void> {
     const call = a.kind === 'delete'
-      ? this.http.delete<MessageResponse>(`${TAT_API}/relations/${a.relation.id}`)
-      : this.http.post<MessageResponse>(`${TAT_API}/relations/suggested`, null);
+      ? this.http.delete<MessageResponse>(`${this.api}/relations/${a.relation.id}`)
+      : this.http.post<MessageResponse>(`${this.api}/relations/suggested`, null);
     if (await this.run(call, t('staff.tat.toast.relations', 'Relations'), true)) this.ask.set(null);
   }
 
@@ -352,6 +364,10 @@ export class TatPage {
   }
 
   protected levelLabel(code: string | null): string {
-    return code ? (this.data()?.levels.find((l) => l.code === code)?.name ?? code) : t('staff.tat.allLevels.label', 'All levels');
+    return code ? (this.data()?.levels.find((l) => l.code === code)?.name ?? code) : this.allLevelsText();
+  }
+
+  protected allLevelsText(): string {
+    return this.incentives ? t('staff.tat.incentives.allSchemes', 'All schemes') : t('staff.tat.allLevels.label', 'All levels');
   }
 }

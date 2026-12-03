@@ -108,6 +108,10 @@ public static class SubUserPermissions
         new("scheme-onsite-agencies", "Incentive Verification Agencies", UserRole.MasterAdmin, Main, None,
             ["/staff/scheme-agencies", "/staff/scheme-onsite/agencies"], ["/api/staff/scheme-agencies", "/api/staff/scheme-onsite/agencies", IncentivesDashboard]),
         // 2026-11-26: technology upgradation moved to the incentive schemes (no Operation Admin tick on the consultancy portal).
+        // 2026-12-03 (approved TAT dashboard): the TAT dashboard, when the Admin gave it to the Master Admin / Incentives Master Admin
+        // (its sign-in then carries the pseudo sub-role TatDashboard; TatDashboard/TatDashboardAccess).
+        new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, Main, [TatDashboard.TatDashboardAccess.SubRole],
+            [TatDashboard.TatDashboardAccess.Route], [TatDashboard.TatDashboardAccess.Api]),
 
         // Agencies, consultant organisations and surveillance agencies
         new("monitoring", "Monitoring", UserRole.Agency, All, SiteOrDesktop,

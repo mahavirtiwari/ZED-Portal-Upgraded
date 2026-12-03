@@ -20,7 +20,13 @@ export const StaffRole = {
 
 export const STAFF_ROLE_IDS: number[] = Object.values(StaffRole);
 
-export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification';
+export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE;
+
+/**
+ * 2026-12-03 (approved TAT dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the TAT
+ * dashboard (User Management; TatDashboardAccess.SubRole), and of its Operation Admins given the screen.
+ */
+export const TAT_DASHBOARD_SUB_ROLE = 'TatDashboard';
 
 /**
  * 2026-11-20 (incentive schemes, phase 2): the pseudo sub-role of an onsite verification agency (Users.AgencyKind 'SchemeOnsite'),
@@ -169,6 +175,10 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // Customer History is reached from Registered MSMEs (each ZED ID links to its history), 2026-10-27.
   // A Dashboard Admin given History without Registered MSMEs (2026-11-07) still needs a way in; the menu shows it only then.
   { label: 'Customer History', route: '/staff/history', roles: [R.SuperAdmin], onlyWithout: '/staff/registered-msme' },
+  // 2026-12-03 (approved TAT dashboard): the Admin always; a Dashboard Admin given the screen; a Master Admin or an Incentives Master
+  // Admin the Admin gave it (and its Operation Admins given the screen).
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Admin, R.SuperAdmin] },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
 
   // Master admin: agencies, assessors and allocation
   // The live "Assessment" drop-down (Frontend/Shared/_Layout.cshtml, MasterAdmin), its labels and order; then the V4 additions.
@@ -214,6 +224,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // final QC (its assessors verify in the app).
   { label: 'Scheme Applications', route: '/staff/schemes-verify/applications', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   { label: 'Incentive Verification Agencies', route: '/staff/scheme-agencies', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
+  // 2026-12-03 (approved TAT dashboard): the days per incentive status and the relations, per scheme (the Incentives Master Admin's own).
+  { label: 'Incentive TAT', route: '/staff/incentives/tat', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   { label: 'Scheme Allotment', route: '/staff/schemes-verify/allotment', roles: [R.Agency], group: 'Schemes', agencyKinds: ['desktop'] },
   { label: 'Scheme QC', route: '/staff/schemes-verify/qc', roles: [R.Agency], group: 'Schemes', agencyKinds: ['desktop'] },
   { label: 'Scheme Verification', route: '/staff/schemes-verify/verification', roles: [R.DesktopAssessor], agencyKinds: ['desktop'] },
@@ -526,6 +538,8 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Observation Reasons': () => t('staff.menu.item.observationReasonsLabel', 'Observation Reasons'),
   'Rejection Reasons': () => t('staff.menu.item.rejectionReasonsLabel', 'Rejection Reasons'),
   'TAT (Turnaround Time)': () => t('staff.menu.item.tatTurnaroundTimeLabel', 'TAT (Turnaround Time)'),
+  'TAT Dashboard': () => t('staff.menu.item.tatDashboardLabel', 'TAT Dashboard'),
+  'Incentive TAT': () => t('staff.menu.item.incentiveTatLabel', 'Incentive TAT'),
   'API Integrations': () => t('staff.menu.item.apiIntegrationsLabel', 'API Integrations'),
   'Links': () => t('staff.menu.item.linksLabel', 'Links'),
   'Certification Levels': () => t('staff.menu.item.certificationLevelsLabel', 'Certification Levels'),

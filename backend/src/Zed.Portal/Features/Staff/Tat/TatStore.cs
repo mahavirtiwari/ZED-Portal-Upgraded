@@ -65,6 +65,7 @@ public static class TatStore
         {
             return (await db.QuerySqlAsync<StatusRow>(StatusDaysSql, null, ct))
                 .Where(r => !string.IsNullOrWhiteSpace(r.Certification) && !string.IsNullOrWhiteSpace(r.StatusCode) && r.Days > 0)
+                .Where(r => !TatCatalog.IsIncentiveCode(r.StatusCode))   // 0127: the incentive TAT shares the table (its own reader)
                 .Select(r => new TatStatusRule(r.Certification!.Trim(), r.StatusCode!.Trim(), r.Days)).ToList();
         }
         catch (DbException ex)
@@ -80,6 +81,7 @@ public static class TatStore
         {
             return (await db.QuerySqlAsync<RelationRow>(RelationsSql, null, ct))
                 .Where(r => !string.IsNullOrWhiteSpace(r.FromStatus) && !string.IsNullOrWhiteSpace(r.ToStatus))
+                .Where(r => !TatCatalog.IsIncentiveCode(r.FromStatus) && !TatCatalog.IsIncentiveCode(r.ToStatus))   // 0127: the incentive TAT's rows
                 .Select(r => new TatRelation(r.Id, r.Name?.Trim() ?? "", string.IsNullOrWhiteSpace(r.Certification) ? null : r.Certification.Trim(),
                     r.FromStatus!.Trim(), r.ToStatus!.Trim(), r.Days, r.IsActive, r.SortOrder)).ToList();
         }

@@ -181,6 +181,57 @@ describe('User management', () => {
       await settle();
     });
 
+    it('gives a Master Admin the TAT dashboard and the dashboards\' states, and edits them (2026-12-03)', async () => {
+      const dash = {
+        ...list,
+        types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true }],
+        states: [{ code: '9', name: 'UTTAR PRADESH' }, { code: '7', name: 'DELHI' }],
+        accounts: [{ userId: 'MASTER2', userName: 'Master North', roleId: 7, email: 'm@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true,
+          tatDashboard: true, dashboardStates: ['9'] }],
+      };
+      await create(AccountsPage);
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+
+      button('+ Add Login').click();
+      await settle();
+      const box = () => el.querySelector('[data-dashboards]') as HTMLElement;
+      expect(box()).not.toBeNull();
+      const tick = () => box().querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement;
+      expect(tick().checked).toBe(false);
+      tick().click();
+      const delhi = [...box().querySelectorAll('.acc-scope-states label')].find((l) => l.textContent!.trim() === 'DELHI')!;
+      (delhi.querySelector('input') as HTMLInputElement).click();
+      type('#acc-id', 'MASTER08');
+      type('#acc-name', 'Master TAT');
+      type('#acc-email', 't@zed.test');
+      type('#acc-mobile', '9876543210');
+      await settle();
+      submit();
+      await settle();
+      const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
+      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [] });
+      post.flush({ message: 'Master Admin login MASTER08 created.' });
+      await settle();
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+
+      // Edit: the stored tick and states; untick and save.
+      button('Edit').click();
+      await settle();
+      expect(tick().checked).toBe(true);
+      tick().click();
+      await settle();
+      submit();
+      await settle();
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MASTER2');
+      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'] });
+      put.flush({ message: 'Login updated.' });
+      await settle();
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+    });
+
     it('creates one Dashboard Admin with the screens ticked per portal (2026-11-07)', async () => {
       const dash = {
         ...list,

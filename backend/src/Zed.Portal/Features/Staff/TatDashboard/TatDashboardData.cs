@@ -1,0 +1,393 @@
+using System.Data.Common;
+using System.Globalization;
+using Microsoft.Extensions.Caching.Memory;
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Portal.Features.Documents;
+using Zed.Portal.Features.Incentives;
+using Zed.Portal.Features.Staff.Tat;
+
+namespace Zed.Portal.Features.Staff.TatDashboard;
+
+/// <summary>
+/// One case of the TAT dashboard: an open case with its owner and TAT now, or a case closed in the last 13 months with whether
+/// it closed within its end-to-end TAT (the trend).
+/// </summary>
+/// <param name="Module">Assessment, Handholding, Surveillance or Incentives.</param>
+/// <param name="Level">The level code (the scheme code of an incentive application).</param>
+/// <param name="Days">Days in the current status (open cases).</param>
+/// <param name="StatusTatDays">The days the Admin gave the current status at the case's level (null = none).</param>
+/// <param name="TatDays">The days of the case's TAT rule now (the status's, else the most delayed relation's); null = no TAT.</param>
+/// <param name="LateDays">How late against that rule (negative = days left); null = no TAT.</param>
+/// <param name="ClosedWithin">A closed case: within the end-to-end relation to its final status; null = no such relation.</param>
+public sealed record TatDashboardCase(
+    string Module, long Id, string ZedId, string? Unit, string? StateCode, string? StateName, string Level, string LevelName,
+    string Status, string StatusName, int StatusOrder, string OwnerType, string? OwnerId, string? OwnerName, DateTime? Started,
+    bool Open, double Days, int? StatusTatDays, int? TatDays, double? LateDays, DateTime? ClosedOn = null, bool? ClosedWithin = null)
+{
+    public bool Delayed => Open && LateDays > 0;
+    public bool Within => Open && LateDays <= 0;
+    public bool NoTat => Open && LateDays is null;
+    public bool WaitingOnMsme => Open && OwnerType == TatDashboardOwners.Msme;
+}
+
+/// <summary>The cases of every module and the modules that could not be read (their database not reachable from here).</summary>
+public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable);
+
+/// <summary>
+/// 2026-12-03 (approved TAT dashboard): reads the cases of the four modules, one set-based query per database (ZEDCS_V2_LIVE:
+/// Assessment and Incentives; ZED_CONSULTANT: Handholding; ZED_SURVEILLANCE: Surveillance, through the read-only connections of
+/// <see cref="SystemDatabases"/>), evaluates each case's TAT with that portal's own rules (<see cref="TatEvaluator"/>) and keeps the
+/// whole set for <see cref="Keep"/> (filters and the user's states apply on the kept set). The history, meetings, units and names are
+/// joined as GROUP BY derived tables: one scan each, whatever the number of cases (MsmeHistory has no index on ZedId).
+/// </summary>
+public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cache, ILogger<TatDashboardData> log)
+{
+    public const string Assessment = "Assessment";
+    public const string Handholding = "Handholding";
+    public const string Surveillance = "Surveillance";
+    public const string Incentives = TatCatalog.IncentivesModule;
+
+    public static readonly IReadOnlyList<string> Modules = [Assessment, Handholding, Surveillance, Incentives];
+
+    public static readonly TimeSpan Keep = TimeSpan.FromMinutes(3);
+    private const string CacheKey = "tat-dashboard:set";
+
+    /// <summary>The closed cases read back this far (the 12 months of the trend and the current one).</summary>
+    public const int ClosedMonths = 13;
+
+    /// <summary>A successful end of a case: the trend's "closed" (a rejection is not counted).</summary>
+    public static string DoneCode(string module) => module switch
+    {
+        Handholding => "100",
+        Incentives => SchemeApplications.Paid,
+        _ => "16",
+    };
+
+    private static readonly string[] HistoryColumns =
+    [
+        "ApplicationReceived", "BasicInfoStatus", "AgencyAlloted", "DocVerifiAllot", "DesktopVerification", "BronzeDesktopVerification",
+        "ScheduledOn", "Completed", "Nc1Raised", "NcClosed", "GetCertified", "CoAlloted", "AllocationCompleted", "BdsScheduledOn",
+        "HapScheduledOn", "SubmittedByConsultant",
+    ];
+
+    /// <summary>Distinct users with their name (the names of agencies, assessors, organisations and consultants).</summary>
+    private const string UserNames = "(SELECT UserId, MAX(UserName) AS UserName FROM dbo.Users WITH (NOLOCK) GROUP BY UserId)";
+
+    /// <summary>One row per unit: its plant state (code and name) and name.</summary>
+    private const string Units =
+        "(SELECT ZedId, MAX(CAST(StateId AS varchar(10))) AS StateCode, MAX(PStateName) AS StateName, MAX(EnterpriseName) AS UnitName " +
+        "FROM dbo.Msme WITH (NOLOCK) GROUP BY ZedId)";
+
+    /// <summary>
+    /// The cases of a portal (MsmeCertifications): the open ones (a timed status of the portal's TAT) and those that ended
+    /// (<see cref="DoneCode"/>) since @Since, with the latest date of each history line the TAT reads.
+    /// </summary>
+    public static string CasesSql(PortalSystem system)
+    {
+        var catalog = TatCatalog.For(system);
+        var open = string.Join(", ", catalog.Where(p => p.IsStatus && !p.Final).Select(p => p.Code));
+        var done = DoneCode(TatCatalog.ModuleOf(system));
+        var history = string.Join(", ", HistoryColumns.Select(c => $"MAX(CASE WHEN StatusType = '{c}' THEN CreatedDate END) AS {c}"));
+        var types = string.Join(", ", HistoryColumns.Select(c => $"'{c}'"));
+        return $"""
+            SELECT CAST(C.Id AS bigint) AS Id, C.ZedId, C.Certification, CAST(C.CertificationStatus AS int) AS CertificationStatus, C.CertificationStatusDate,
+                C.CreatedDate, C.CertificationBodyUserId, C.DesktopAssessorId, C.SiteAssessorId, CAST(C.NcCount AS int) AS NcCount,
+                CAST(CASE C.NcCount WHEN 1 THEN C.Nc1Status WHEN 2 THEN C.Nc2Status WHEN 3 THEN C.Nc3Status WHEN 4 THEN C.Nc4Status WHEN 5 THEN C.Nc5Status END AS int) AS NcRoundStatus,
+                M.StateCode, M.StateName, M.UnitName, UA.UserName AS AgencyName, UD.UserName AS DesktopAssessorName, US.UserName AS SiteAssessorName,
+                MT.OpenMeetingOn, MT.CloseMeetingOn, H.DistributedOn, {string.Join(", ", HistoryColumns.Select(c => "H." + c))}
+            FROM dbo.MsmeCertifications C WITH (NOLOCK)
+            LEFT JOIN (SELECT ZedId, CertificationType, {history}, MAX(CASE WHEN Descrip LIKE 'Sections allocation done%' THEN CreatedDate END) AS DistributedOn
+                       FROM dbo.MsmeHistory WITH (NOLOCK) WHERE StatusType IN ({types}) OR Descrip LIKE 'Sections allocation done%'
+                       GROUP BY ZedId, CertificationType) H ON H.ZedId = C.ZedId AND H.CertificationType = C.Certification
+            LEFT JOIN (SELECT ZedId, CertificationType, MAX(CASE WHEN MeetingType = 'Open Meeting' THEN CreatedDate END) AS OpenMeetingOn,
+                              MAX(CASE WHEN MeetingType = 'Close Meeting' THEN CreatedDate END) AS CloseMeetingOn
+                       FROM dbo.Meetings WITH (NOLOCK) GROUP BY ZedId, CertificationType) MT ON MT.ZedId = C.ZedId AND MT.CertificationType = C.Certification
+            LEFT JOIN {Units} M ON M.ZedId = C.ZedId
+            LEFT JOIN {UserNames} UA ON UA.UserId = C.CertificationBodyUserId
+            LEFT JOIN {UserNames} UD ON UD.UserId = C.DesktopAssessorId
+            LEFT JOIN {UserNames} US ON US.UserId = C.SiteAssessorId
+            WHERE C.CertificationStatus IN ({open}) OR (C.CertificationStatus = {done} AND C.CertificationStatusDate >= @Since);
+            """;
+    }
+
+    /// <summary>
+    /// The incentive applications (FinancialAssistance with a SchemeCode, not drafts): the open ones and those paid since @Since,
+    /// with their step dates and the latest history line of the application (staff steps write one per change of status).
+    /// </summary>
+    public const string IncentivesSql = $"""
+        SELECT CAST(F.Id AS bigint) AS Id, F.ZedId, F.SchemeCode, F.SchemeStatus, CAST(F.VerificationStatus AS int) AS VerificationStatus,
+            F.SubmittedOn, F.AllotmentDate, F.AssessorAcceptedOn, F.DecidedOn, F.OnsiteAllotmentDate, F.VisitStartedOn, F.VisitSubmittedOn,
+            F.ApproverDateOfReceiptOfPayment, F.CertificationBodyUserId, F.FinancialAssessorId, F.OnsiteAgencyId, F.OnsiteAssessorId,
+            H.LastHistoryOn, M.StateCode, M.StateName, M.UnitName, UA.UserName AS AgencyName, UO.UserName AS OfficerName,
+            OA.UserName AS OnsiteAgencyName, OO.UserName AS OnsiteOfficerName
+        FROM dbo.FinancialAssistance F WITH (NOLOCK)
+        LEFT JOIN (SELECT ZedId, CertificationType, MAX(CreatedDate) AS LastHistoryOn FROM dbo.MsmeHistory WITH (NOLOCK)
+                   WHERE CertificationType IN (SELECT SchemeCode FROM dbo.Incentives WHERE SchemeCode IS NOT NULL)
+                   GROUP BY ZedId, CertificationType) H ON H.ZedId = F.ZedId AND H.CertificationType = F.SchemeCode
+        LEFT JOIN {Units} M ON M.ZedId = F.ZedId
+        LEFT JOIN {UserNames} UA ON UA.UserId = F.CertificationBodyUserId
+        LEFT JOIN {UserNames} UO ON UO.UserId = F.FinancialAssessorId
+        LEFT JOIN {UserNames} OA ON OA.UserId = F.OnsiteAgencyId
+        LEFT JOIN {UserNames} OO ON OO.UserId = F.OnsiteAssessorId
+        WHERE F.SchemeCode IS NOT NULL AND ISNULL(F.SchemeStatus, 'Draft') NOT IN ('Draft', 'Rejected')
+          AND (ISNULL(F.VerificationStatus, 0) <> 6 OR ISNULL(F.ApproverDateOfReceiptOfPayment, F.DecidedOn) >= @Since);
+        """;
+
+    public sealed class CaseRow
+    {
+        public long Id { get; init; }
+        public string? ZedId { get; init; }
+        public string? Certification { get; init; }
+        public int? CertificationStatus { get; init; }
+        public DateTime? CertificationStatusDate { get; init; }
+        public DateTime? CreatedDate { get; init; }
+        public string? CertificationBodyUserId { get; init; }
+        public string? DesktopAssessorId { get; init; }
+        public string? SiteAssessorId { get; init; }
+        public int? NcCount { get; init; }
+        public int? NcRoundStatus { get; init; }
+        public string? StateCode { get; init; }
+        public string? StateName { get; init; }
+        public string? UnitName { get; init; }
+        public string? AgencyName { get; init; }
+        public string? DesktopAssessorName { get; init; }
+        public string? SiteAssessorName { get; init; }
+        public DateTime? OpenMeetingOn { get; init; }
+        public DateTime? CloseMeetingOn { get; init; }
+        public DateTime? DistributedOn { get; init; }
+        public DateTime? ApplicationReceived { get; init; }
+        public DateTime? BasicInfoStatus { get; init; }
+        public DateTime? AgencyAlloted { get; init; }
+        public DateTime? DocVerifiAllot { get; init; }
+        public DateTime? DesktopVerification { get; init; }
+        public DateTime? BronzeDesktopVerification { get; init; }
+        public DateTime? ScheduledOn { get; init; }
+        public DateTime? Completed { get; init; }
+        public DateTime? Nc1Raised { get; init; }
+        public DateTime? NcClosed { get; init; }
+        public DateTime? GetCertified { get; init; }
+        public DateTime? CoAlloted { get; init; }
+        public DateTime? AllocationCompleted { get; init; }
+        public DateTime? BdsScheduledOn { get; init; }
+        public DateTime? HapScheduledOn { get; init; }
+        public DateTime? SubmittedByConsultant { get; init; }
+
+        public IReadOnlyDictionary<string, DateTime?> Sources() => new Dictionary<string, DateTime?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ApplicationReceived"] = ApplicationReceived, ["BasicInfoStatus"] = BasicInfoStatus, ["AgencyAlloted"] = AgencyAlloted,
+            ["DocVerifiAllot"] = DocVerifiAllot, ["DesktopVerification"] = DesktopVerification, ["BronzeDesktopVerification"] = BronzeDesktopVerification,
+            ["ScheduledOn"] = ScheduledOn, ["Completed"] = Completed, ["Nc1Raised"] = Nc1Raised, ["NcClosed"] = NcClosed, ["GetCertified"] = GetCertified,
+            ["CoAlloted"] = CoAlloted, ["AllocationCompleted"] = AllocationCompleted, ["BdsScheduledOn"] = BdsScheduledOn,
+            ["HapScheduledOn"] = HapScheduledOn, ["SubmittedByConsultant"] = SubmittedByConsultant,
+            [TatCatalog.OpenMeeting] = OpenMeetingOn, [TatCatalog.CloseMeeting] = CloseMeetingOn, [TatCatalog.Distributed] = DistributedOn,
+        };
+    }
+
+    public sealed class IncentiveRow
+    {
+        public long Id { get; init; }
+        public string? ZedId { get; init; }
+        public string? SchemeCode { get; init; }
+        public string? SchemeStatus { get; init; }
+        public int? VerificationStatus { get; init; }
+        public DateTime? SubmittedOn { get; init; }
+        public DateTime? AllotmentDate { get; init; }
+        public DateTime? AssessorAcceptedOn { get; init; }
+        public DateTime? DecidedOn { get; init; }
+        public DateTime? OnsiteAllotmentDate { get; init; }
+        public DateTime? VisitStartedOn { get; init; }
+        public DateTime? VisitSubmittedOn { get; init; }
+        public DateTime? ApproverDateOfReceiptOfPayment { get; init; }
+        public string? CertificationBodyUserId { get; init; }
+        public string? FinancialAssessorId { get; init; }
+        public string? OnsiteAgencyId { get; init; }
+        public string? OnsiteAssessorId { get; init; }
+        public DateTime? LastHistoryOn { get; init; }
+        public string? StateCode { get; init; }
+        public string? StateName { get; init; }
+        public string? UnitName { get; init; }
+        public string? AgencyName { get; init; }
+        public string? OfficerName { get; init; }
+        public string? OnsiteAgencyName { get; init; }
+        public string? OnsiteOfficerName { get; init; }
+
+        public string Status => VerificationStatus == 6 ? SchemeApplications.Paid : SchemeStatus?.Trim() ?? SchemeApplications.Draft;
+    }
+
+    /// <summary>The kept set, read again once it is older than <see cref="Keep"/> (or when <paramref name="fresh"/>).</summary>
+    public async Task<TatDashboardSet> GetAsync(bool fresh, CancellationToken ct)
+    {
+        if (!fresh && cache.TryGetValue(CacheKey, out TatDashboardSet? kept) && kept is not null) return kept;
+        var set = await LoadAsync(DateTime.Now, ct);
+        cache.Set(CacheKey, set, Keep);
+        return set;
+    }
+
+    private async Task<TatDashboardSet> LoadAsync(DateTime now, CancellationToken ct)
+    {
+        var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
+        var main = services.GetRequiredService<ISqlExecutor>();
+        var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
+        var schemeNames = schemes.Where(s => !string.IsNullOrWhiteSpace(s.Code))
+            .GroupBy(s => s.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => string.IsNullOrWhiteSpace(g.First().Name) ? g.Key : g.First().Name.Trim(), StringComparer.OrdinalIgnoreCase);
+
+        var tasks = new[]
+        {
+            PortalAsync(main, PortalSystem.Main, since, now, ct),
+            PortalAsync(SystemDatabases.Open(services, PortalSystem.Consultancy), PortalSystem.Consultancy, since, now, ct),
+            PortalAsync(SystemDatabases.Open(services, PortalSystem.Surveillance), PortalSystem.Surveillance, since, now, ct),
+            IncentivesAsync(main, schemeNames, since, now, ct),
+        };
+        var results = await Task.WhenAll(tasks);
+        var cases = results.Where(r => r.Cases is not null).SelectMany(r => r.Cases!).ToList();
+        var unavailable = results.Where(r => r.Cases is null).Select(r => r.Module).ToList();
+        log.LogInformation("TAT dashboard read: {Cases} cases ({Unavailable} unavailable)", cases.Count, unavailable.Count == 0 ? "none" : string.Join(", ", unavailable));
+        return new TatDashboardSet(now, cases, unavailable);
+    }
+
+    private async Task<(string Module, List<TatDashboardCase>? Cases)> PortalAsync(ISqlExecutor? db, PortalSystem system, DateTime since, DateTime now,
+        CancellationToken ct)
+    {
+        var module = TatCatalog.ModuleOf(system);
+        if (db is null) return (module, null);
+        try
+        {
+            var rules = await TatStore.RulesAsync(db, log, ct);
+            var rows = await db.QuerySqlAsync<CaseRow>(CasesSql(system), new { Since = since }, ct);
+            return (module, rows.Select(r => FromCase(system, r, rules, now)).Where(c => c is not null).Select(c => c!).ToList());
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "TAT dashboard: the {Module} cases are not readable", module);
+            return (module, null);
+        }
+    }
+
+    private async Task<(string Module, List<TatDashboardCase>? Cases)> IncentivesAsync(ISqlExecutor db, IReadOnlyDictionary<string, string> names, DateTime since,
+        DateTime now, CancellationToken ct)
+    {
+        try
+        {
+            var rules = await IncentiveTatStore.RulesAsync(db, log, ct);
+            var rows = await db.QuerySqlAsync<IncentiveRow>(IncentivesSql, new { Since = since }, ct);
+            return (Incentives, rows.Select(r => FromIncentive(r, names, rules, now)).Where(c => c is not null).Select(c => c!).ToList());
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "TAT dashboard: the incentive applications are not readable (is migration 0105 applied?)");
+            return (Incentives, null);
+        }
+    }
+
+    // ------------------------------------------------------------------ one case
+
+    /// <summary>The dashboard's case of a MsmeCertifications row; null when its status is not timed nor a success.</summary>
+    public static TatDashboardCase? FromCase(PortalSystem system, CaseRow r, TatRules rules, DateTime now)
+    {
+        var module = TatCatalog.ModuleOf(system);
+        var status = r.CertificationStatus ?? 0;
+        var code = status.ToString(CultureInfo.InvariantCulture);
+        var point = TatCatalog.Find(system, code);
+        if (point is null || !point.IsStatus) return null;
+        var level = r.Certification?.Trim() ?? "";
+        var levelName = LevelRegistry.NameOf(level) + (system == PortalSystem.Consultancy && r.NcCount is > 0 ? $" · M{r.NcCount}" : "");
+        var sources = r.Sources();
+        var tatCase = TatEvaluator.BuildCase(system, level, status, r.CertificationStatusDate, sources);
+        var started = r.ApplicationReceived ?? (system == PortalSystem.Consultancy ? r.CertificationStatusDate : null) ?? r.CreatedDate;
+        var unit = (r.UnitName ?? "").Trim();
+
+        if (point.Final)
+        {
+            if (code != DoneCode(module)) return null;
+            var closedOn = r.CertificationStatusDate ?? tatCase.Reached.GetValueOrDefault(code);
+            return new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
+                code, point.Name, point.Order, "", null, null, started, false, 0, null, null, null, closedOn == default ? null : closedOn,
+                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn));
+        }
+
+        var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus);
+        var owner = system == PortalSystem.Consultancy ? TatDashboardOwners.Handholding(facts) : TatDashboardOwners.Assessment(system, facts);
+        if (owner is not { } o) return null;
+        // Since when: the status date, else the date the case reached the status, else the latest date known of the case.
+        var since = r.CertificationStatusDate;
+        if (since is null && tatCase.Reached.TryGetValue(code, out var reachedOn)) since = reachedOn;
+        if (since is null && tatCase.Reached.Count > 0) since = tatCase.Reached.Values.Max();
+        since ??= r.CreatedDate;
+        var ownerName = o.Id is null ? null
+            : string.Equals(o.Id, r.CertificationBodyUserId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.AgencyName
+            : string.Equals(o.Id, r.DesktopAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.DesktopAssessorName
+            : r.SiteAssessorName;
+        return Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now);
+    }
+
+    /// <summary>The dashboard's case of an incentive application; null for a draft or a rejected one.</summary>
+    public static TatDashboardCase? FromIncentive(IncentiveRow r, IReadOnlyDictionary<string, string> names, TatRules rules, DateTime now)
+    {
+        var point = TatCatalog.FindIncentive(r.Status);
+        if (point is null) return null;
+        var scheme = r.SchemeCode?.Trim() ?? "";
+        var schemeName = names.GetValueOrDefault(scheme) ?? scheme;
+        var unit = (r.UnitName ?? "").Trim();
+
+        var reached = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        void Reach(string code, DateTime? on) { if (on is { } d) reached[code] = d; }
+        Reach(SchemeApplications.Submitted, r.SubmittedOn);
+        Reach(SchemeApplications.WithAgency, r.AllotmentDate);
+        Reach(SchemeApplications.Verifying, r.AssessorAcceptedOn);
+        Reach(SchemeApplications.OnsiteWithAgency, r.OnsiteAllotmentDate);
+        Reach(SchemeApplications.OnsiteVisit, r.VisitStartedOn);
+        Reach(SchemeApplications.Qc, r.VisitSubmittedOn);
+        if (r.Status is SchemeApplications.Approved or SchemeApplications.Paid) Reach(SchemeApplications.Approved, r.DecidedOn);
+        Reach(SchemeApplications.Paid, r.ApproverDateOfReceiptOfPayment ?? (r.Status == SchemeApplications.Paid ? r.DecidedOn : null));
+
+        // No status date is kept: the latest of the step dates and the application's latest history line (one per change of status).
+        var latest = new[] { r.SubmittedOn, r.AllotmentDate, r.AssessorAcceptedOn, r.DecidedOn, r.OnsiteAllotmentDate, r.VisitStartedOn, r.VisitSubmittedOn,
+            r.ApproverDateOfReceiptOfPayment, r.LastHistoryOn }.Where(d => d is not null).Select(d => d!.Value).DefaultIfEmpty().Max();
+        DateTime? since = latest == default ? null : latest;
+        if (since is { } s && !reached.ContainsKey(point.Code)) reached[point.Code] = s;
+        var passed = point.Code == SchemeApplications.OnHold
+            ? reached.Keys.Where(k => k != point.Code).ToList()
+            : TatCatalog.Incentives.Where(p => !p.Final && p.Order < point.Order && p.Code != SchemeApplications.OnHold).Select(p => p.Code).ToList();
+        var tatCase = new TatCase(scheme, point.Code, since, reached, passed, point.Final);
+
+        if (point.Final)
+        {
+            var closedOn = reached.TryGetValue(point.Code, out var c) ? c : since;
+            return new TatDashboardCase(Incentives, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), scheme, schemeName,
+                point.Code, point.Name, point.Order, "", null, null, r.SubmittedOn, false, 0, null, null, null, closedOn, ClosedWithin(rules, tatCase, point.Code, closedOn));
+        }
+
+        if (TatDashboardOwners.Incentive(point.Code, r.CertificationBodyUserId, r.FinancialAssessorId, r.OnsiteAgencyId, r.OnsiteAssessorId) is not { } o) return null;
+        var ownerName = o.Id is null ? null
+            : string.Equals(o.Id, r.CertificationBodyUserId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.AgencyName
+            : string.Equals(o.Id, r.FinancialAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OfficerName
+            : string.Equals(o.Id, r.OnsiteAgencyId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OnsiteAgencyName
+            : r.OnsiteOfficerName;
+        return Open(Incentives, r.Id, r.ZedId, unit, r.StateCode, r.StateName, scheme, schemeName, point, o, ownerName, r.SubmittedOn, since, tatCase, rules, now);
+    }
+
+    private static TatDashboardCase Open(string module, long id, string? zedId, string unit, string? stateCode, string? stateName, string level, string levelName,
+        TatCatalog.Point point, TatDashboardOwners.Owner owner, string? ownerName, DateTime? started, DateTime? since, TatCase tatCase, TatRules rules, DateTime now)
+    {
+        var tat = TatEvaluator.Evaluate(tatCase with { StatusDate = since }, rules, now);
+        var days = since is { } s ? Math.Max(0, (now - s).TotalDays) : 0;
+        return new TatDashboardCase(module, id, zedId?.Trim() ?? "", unit.Length == 0 ? null : unit, stateCode?.Trim(), stateName?.Trim(), level, levelName,
+            point.Code, point.Name, point.Order, owner.Type, owner.Id, string.IsNullOrWhiteSpace(ownerName) ? null : ownerName.Trim(), started, true,
+            Math.Round(days, 1), rules.DaysFor(level, point.Code), tat.Primary?.Days, tat.Primary is { } p ? Math.Round(p.LateHours / 24, 2) : null);
+    }
+
+    /// <summary>
+    /// A closed case: within the active end-to-end relation to its final status (the one that started first, e.g. "Registration to
+    /// certification"); null when no such relation applies (the trend does not count the case).
+    /// </summary>
+    public static bool? ClosedWithin(TatRules rules, TatCase c, string finalCode, DateTime? closedOn)
+    {
+        if (closedOn is not { } end) return null;
+        var relation = rules.RelationsFor(c.Level)
+            .Where(r => string.Equals(r.ToStatus, finalCode, StringComparison.OrdinalIgnoreCase) && c.Reached.ContainsKey(r.FromStatus))
+            .OrderBy(r => c.Reached[r.FromStatus]).FirstOrDefault();
+        return relation is null ? null : end <= c.Reached[relation.FromStatus].AddDays(relation.Days);
+    }
+}

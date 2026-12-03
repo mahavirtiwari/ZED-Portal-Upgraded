@@ -23,6 +23,20 @@ public static class DashboardScreens
     /// failed payment. Not a screen: a permission, ticked per portal (the old Citizen Feedback and QC logins did not have them).
     /// </summary>
     public const string Edits = "edits";
+
+    /// <summary>
+    /// 2026-12-03 (approved TAT dashboard): the TAT dashboard of all modules (Assessment, Handholding, Surveillance, Incentives),
+    /// served by the main portal only; the Admin can also give it to a Master Admin or an Incentives Master Admin (dbo.Users.DashboardAccess,
+    /// migration 0127) and they to their Operation Admins.
+    /// </summary>
+    public const string TatDashboard = "tat-dashboard";
+
+    /// <summary>2026-12-03: the MIS dashboard (its page comes later: the key and label are reserved, no route yet).</summary>
+    public const string MisDashboard = "mis-dashboard";
+
+    /// <summary>2026-12-03: a permission of the MIS dashboard (edit its targets), not a screen.</summary>
+    public const string MisEdit = "mis-edit";
+
     private static readonly PortalSystem[] All = [PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance];
 
     /// <summary>The pages a unit's details open from (registered MSMEs, history).</summary>
@@ -54,6 +68,12 @@ public static class DashboardScreens
             ["/api/staff/history", .. UnitDetailApis], ["/staff/history", "/staff/msme-profile"]),
         // Staff documents (Admin → Documents/Videos), on every portal since 2026-11-08.
         new("documents", "Documents", "Modules", null, All, ["/api/staff/documents"], ["/staff/documents"]),
+        // 2026-12-03 (approved TAT dashboard): one page for the four modules, read from the main portal (it reads the other portals' databases).
+        new(TatDashboard, "TAT dashboard", "Dashboards", "Open, delayed and on-time cases of every module", [PortalSystem.Main],
+            ["/api/staff/tat-dashboard"], ["/staff/tat-dashboard"]),
+        // Reserved for the MIS dashboard (no page yet: nothing opens with it).
+        new(MisDashboard, "MIS dashboard", "Dashboards", "The page comes later", [PortalSystem.Main], [], []),
+        new(MisEdit, "Edit targets", "Permissions", "MIS dashboard targets", [PortalSystem.Main], [], []),
         new(Edits, "Can make changes", "Permissions", "Resend login details, deactivate an MSME, edit a profile, update a failed payment", All, [], []),
         new(HideNames, "Hide agency and assessor names", "Privacy", "As the QC login did", All, [], []),
     ];
@@ -74,7 +94,7 @@ public static class DashboardScreens
         !IsLimited(user) || Parse(user.Screens)!.Contains(KeyOf(system) + ":" + key);
 
     /// <summary>A permission or privacy setting, not a screen (it opens nothing by itself).</summary>
-    public static bool IsSetting(string key) => key is HideNames or Edits;
+    public static bool IsSetting(string key) => key is HideNames or Edits or MisEdit;
 
     /// <summary>A Dashboard Admin's changes (<see cref="Edits"/>): every Dashboard Admin with every screen (NULL), else ticked.</summary>
     public static bool MayEdit(ZedUser user, PortalSystem system) => user.RoleId == (int)UserRole.SuperAdmin && Has(user, system, Edits);

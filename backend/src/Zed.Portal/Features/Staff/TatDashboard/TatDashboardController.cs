@@ -1,0 +1,135 @@
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Dashboard;
+using Zed.Portal.Features.Staff.Neft;
+using Zed.Portal.Features.Staff.Users;
+
+namespace Zed.Portal.Features.Staff.TatDashboard;
+
+/// <summary>
+/// 2026-12-03 (approved TAT dashboard): the TAT dashboard of the four modules (Assessment, Handholding, Surveillance, Incentives),
+/// served by the main portal: one tile per module, where cases get stuck (per status), who holds them (per owner type, then per named
+/// owner), "Waiting on MSME" apart, the ageing past the TAT and the 12-month trend of cases closed within their TAT; every number opens
+/// its cases (<see cref="Cases"/>). Who may open it and which states it covers: <see cref="TatDashboardAccess"/>. The cases are read
+/// and kept for a few minutes by <see cref="TatDashboardData"/>; the filters and the user's states apply on the kept set.
+/// </summary>
+[Route(TatDashboardAccess.Api)]
+[StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
+[PortalSystems(PortalSystem.Main)]
+public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, ILogger<TatDashboardController> log) : StaffApiController
+{
+    public sealed record Option(string Code, string Name, string? Module = null);
+
+    public sealed record Options(IReadOnlyList<string> Modules, IReadOnlyList<Option> Levels, IReadOnlyList<Option> States, IReadOnlyList<string> Owners,
+        IReadOnlyList<string> AgeBuckets);
+
+    /// <param name="ScopeStates">The state names the user's dashboard covers; null = all India.</param>
+    /// <param name="Unavailable">Modules whose cases could not be read now (their database not reachable).</param>
+    public sealed record DashboardResponse(DateTime GeneratedAt, TatDashboardSummary.Summary Summary, Options Options, IReadOnlyList<string>? ScopeStates,
+        bool HideNames, IReadOnlyList<string> Unavailable);
+
+    /// <param name="OwnerName">Null when names are hidden (or the owner is a team or the unit).</param>
+    public sealed record CaseRow(string ZedId, string? Unit, string Module, string Level, string LevelName, string Status, string StatusName, string OwnerType,
+        string? OwnerName, double Days, int? TatDays, double? LateDays, DateTime? ClosedOn, bool? ClosedWithin);
+
+    public sealed record CasesResponse(IReadOnlyList<CaseRow> Rows, int Total, int Shown, bool HideNames);
+
+    [GeneratedRegex(@"^\d{4}-(0[1-9]|1[0-2])$")]
+    private static partial Regex MonthPattern();
+
+    /// <summary>GET api/staff/tat-dashboard?module=&amp;level=&amp;state=&amp;owner=&amp;from=&amp;to=&amp;fresh=</summary>
+    [HttpGet]
+    public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
+        [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] bool fresh, CancellationToken ct)
+    {
+        if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
+        if (Filter(module, level, state, owner, from, to, out var problem) is not { } f) return this.Problem400(problem!);
+        var scope = await ScopeAsync(ct);
+        var set = await data.GetAsync(fresh, ct);
+        var hide = TatDashboardAccess.HidesNames(CurrentUser);
+        var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope }, hide, set.GeneratedAt);
+        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope), ScopeNames(scope), hide, set.Unavailable);
+    }
+
+    /// <summary>
+    /// GET api/staff/tat-dashboard/cases?(the page's filters)&amp;kind=&amp;pickModule=&amp;status=&amp;ownerType=&amp;ownerId=&amp;age=&amp;month=:
+    /// the cases behind one number (most late first, at most <see cref="TatDashboardSummary.MaxRows"/>).
+    /// </summary>
+    [HttpGet("cases")]
+    public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
+        [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? kind, [FromQuery] string? pickModule,
+        [FromQuery] string? status, [FromQuery] string? ownerType, [FromQuery] string? ownerId, [FromQuery] string? age, [FromQuery] string? month,
+        CancellationToken ct)
+    {
+        if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
+        if (Filter(module, level, state, owner, from, to, out var problem) is not { } f) return this.Problem400(problem!);
+        var hide = TatDashboardAccess.HidesNames(CurrentUser);
+        if (Blank(kind) is { } k && !TatDashboardSummary.Kinds.Contains(k)) return this.Problem400("Invalid kind.");
+        if (Blank(pickModule) is { } pm && Module(pm) is null) return this.Problem400("Invalid module.");
+        if (Blank(ownerType) is { } ot && !TatDashboardOwners.Types.Contains(ot)) return this.Problem400("Invalid owner.");
+        if (Blank(age) is { } a && !TatDashboardSummary.AgeBuckets.Contains(a)) return this.Problem400("Invalid ageing.");
+        if (Blank(month) is { } m && !MonthPattern().IsMatch(m)) return this.Problem400("Invalid month.");
+        if (Blank(status) is { Length: > 30 } || Blank(ownerId) is { Length: > 50 }) return this.Problem400("Invalid filter.");
+        // Names hidden: no owner can be picked by its id either.
+        if (hide && Blank(ownerId) is not null) return this.Problem400("Invalid filter.");
+
+        var scope = await ScopeAsync(ct);
+        var set = await data.GetAsync(false, ct);
+        var pick = new TatDashboardPick(Blank(kind), Module(Blank(pickModule)), Blank(status), Blank(ownerType), Blank(ownerId), Blank(age), Blank(month));
+        var (rows, total) = TatDashboardSummary.Cases(set, f with { ScopeStates = scope }, pick);
+        return new CasesResponse(rows.Select(c => new CaseRow(c.ZedId, c.Unit, c.Module, c.Level, c.LevelName, c.Status, c.StatusName, c.OwnerType,
+            hide ? null : c.OwnerName, c.Days, c.TatDays, c.LateDays, c.ClosedOn, c.ClosedWithin)).ToList(), total, rows.Count, hide);
+    }
+
+    private ObjectResult Refused()
+    {
+        log.LogInformation("TAT dashboard refused to {UserId} (role {RoleId})", ActorId, CurrentUser.RoleId);
+        return new(new ProblemDetails { Title = IncentivesAdminFilter.NoAccess, Status = StatusCodes.Status403Forbidden }) { StatusCode = StatusCodes.Status403Forbidden };
+    }
+
+    private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+    private static string? Module(string? v) => v is null ? null : TatDashboardData.Modules.FirstOrDefault(m => string.Equals(m, v, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The page's filters checked; null with the problem when one is invalid.</summary>
+    internal static TatDashboardFilter? Filter(string? module, string? level, string? state, string? owner, DateOnly? from, DateOnly? to, out string? problem)
+    {
+        problem = null;
+        if (Blank(module) is { } m && Module(m) is null) { problem = "Invalid module."; return null; }
+        if (Blank(level) is { Length: > 50 }) { problem = "Invalid level."; return null; }
+        if (Blank(state) is { } s && NeftController.NormaliseState(s) is null) { problem = "Invalid state."; return null; }
+        if (Blank(owner) is { } o && !TatDashboardOwners.Types.Contains(o)) { problem = "Invalid owner."; return null; }
+        if (from is not null && to is not null && from > to) { problem = "The 'from' date is after the 'to' date."; return null; }
+        return new TatDashboardFilter(Module(Blank(module)), Blank(level), NeftController.NormaliseState(Blank(state)), Blank(owner), from, to, null);
+    }
+
+    /// <summary>The user's states (null = all India): the owner login's DashboardStates within its login scope.</summary>
+    private async Task<IReadOnlyList<string>?> ScopeAsync(CancellationToken ct)
+    {
+        if (CurrentUser.RoleId == (int)UserRole.Admin) return null;
+        var row = await TatDashboardAccess.ReadAsync(db, UserId, CurrentUser.RoleId, log, ct);
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        return TatDashboardAccess.States(CurrentUser.RoleId, row?.DashboardStates, scope.StateCodes);
+    }
+
+    private static string StateName(string code) => DashboardFilters.States.TryGetValue(code, out var n) ? n : code;
+
+    private static IReadOnlyList<string>? ScopeNames(IReadOnlyList<string>? scope) =>
+        scope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>The filters' choices: the modules, and the levels / schemes and states that have cases in the user's states.</summary>
+    private static Options OptionsOf(TatDashboardSet set, IReadOnlyList<string>? scope)
+    {
+        var mine = set.Cases.Where(new TatDashboardFilter(null, null, null, null, null, null, scope).Matches).ToList();
+        var levels = mine.GroupBy(c => (c.Module, Level: c.Level.ToUpperInvariant()))
+            .Select(g => new Option(g.First().Level, g.Key.Module == TatDashboardData.Incentives ? g.First().LevelName : LevelRegistry.NameOf(g.First().Level), g.Key.Module))
+            .Where(o => o.Code.Length > 0)
+            .OrderBy(o => TatDashboardData.Modules.ToList().IndexOf(o.Module!)).ThenBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var states = mine.Select(c => NeftController.NormaliseState(c.StateCode)).Where(c => c is not null).Select(c => c!).Distinct()
+            .Select(c => new Option(c, StateName(c))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return new Options(TatDashboardData.Modules, levels, states, TatDashboardOwners.Types, TatDashboardSummary.AgeBuckets);
+    }
+}

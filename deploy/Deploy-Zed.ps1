@@ -16,7 +16,7 @@
                     (Invoke-ZedDatabaseScripts -Apply -SkipFixes), installs the portals (and, with -IncludeMobile, the
                     mobile app hosts) whose files or settings changed (the others are left running), runs the smoke test
                     on all of them, and puts the files back by itself when the install or the test fails.
-    5. Verify       reads the databases: every migration of this release is there (0073-0126 by their objects and
+    5. Verify       reads the databases: every migration of this release is there (0073-0127 by their objects and
                     procedure texts), and the three portals answer over HTTPS.
   2026-11-19: migration 0102 (surveillance rounds go by round robin to another agency, never the certifying one; one
   agency login serves Bronze, Silver and Gold surveillance; blocked agencies are not offered on Allot Surveillance); 0103 (agency rejection reasons and automatic re-allotment); 0104 (My Documents with two records of a level).
@@ -226,6 +226,7 @@ try {
         @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0124 level open to a category'; Test = (Has-Col 'dbo.SectionTypes' 'OpenTo') }
         @{ Dbs = @('ZED_SURVEILLANCE'); Name = '0125 surveillance fee per round'; Test = (Has-Col 'dbo.AssessmentFee' 'SurveillanceNo') + ' AND ' + (Has-Text 'dbo.SP_MSME_GET_PAYMENT_DETAILS' '/*V4_0125*/') }
         @{ Dbs = @('ZEDCS_V2_LIVE', 'ZED_CONSULTANT', 'ZED_SURVEILLANCE'); Name = '0126 parameter shown as'; Test = (Has-Col 'dbo.Sections' 'ShownAs') }
+        @{ Dbs = @('ZEDCS_V2_LIVE'); Name = '0127 incentive TAT and TAT dashboard viewers'; Test = (Has-Col 'dbo.TatStatusDays' 'Module') + ' AND ' + (Has-Col 'dbo.TatRelations' 'Module') + ' AND ' + (Has-Col 'dbo.Users' 'DashboardAccess') + ' AND ' + (Has-Col 'dbo.Users' 'DashboardStates') }
     )
     foreach ($r in $release) {
         foreach ($d in $r.Dbs) { $checks += @{ Db = $d; Name = $r.Name; Sql = "SELECT CASE WHEN $($r.Test) THEN 1 ELSE 0 END" } }

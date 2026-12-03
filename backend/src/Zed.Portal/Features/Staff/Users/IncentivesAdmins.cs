@@ -50,7 +50,9 @@ public static class IncentivesAdmins
     /// Its screens: the incentive screens and (2026-11-26, the user: "Observation is missing", "same screen, as it is") the Quality
     /// Observations screen, which the main Master Admin keeps too.
     /// </summary>
-    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations" };
+    /// <remarks>2026-12-03: and the TAT dashboard, when the Admin gave it (TatDashboard/TatDashboardAccess; its catalogue entry needs
+    /// the sign-in's pseudo sub-role TatDashboard).</remarks>
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations", "tat-dashboard" };
 
     /// <summary>The incentive screens of the Master Admins' catalogue on this system (none off the main portal).</summary>
     public static IReadOnlyList<SubUserPermission> Screens(PortalSystem system) =>
@@ -107,8 +109,10 @@ public static class IncentivesAdmins
     }
 
     /// <summary>The pages of an Incentives Master Admin's sign-in (the menu and the "no access" page use them).</summary>
-    public static IReadOnlyList<string> Routes(PortalSystem system) =>
-        [DashboardRoute, .. SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system).SelectMany(p => p.Routes), DocumentsRoute, SubUsersRoute];
+    /// <remarks>2026-12-03: with its Incentive TAT page, and the TAT dashboard when the Admin gave it (<paramref name="tatDashboard"/>).</remarks>
+    public static IReadOnlyList<string> Routes(PortalSystem system, bool tatDashboard = false) =>
+        [DashboardRoute, .. SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system).SelectMany(p => p.Routes), DocumentsRoute, SubUsersRoute,
+         Tat.IncentiveTatController.PageRoute, .. tatDashboard ? [TatDashboard.TatDashboardAccess.Route] : Array.Empty<string>()];
 
     /// <summary>2026-11-26: its Documents page (every Operation Admin of it has it too, as the other owners' sub-users).</summary>
     public const string DocumentsRoute = "/staff/documents";
@@ -120,6 +124,9 @@ public static class IncentivesAdmins
         if (HttpMethods.IsPost(method) && path.Equals("/api/staff/export/xlsx", StringComparison.OrdinalIgnoreCase)) return true;
         if (HttpMethods.IsGet(method) && SubUserPermissions.Under(path, DashboardApi)) return true;
         if (!subUser && SubUserPermissions.Under(path, SubUsersApi)) return true;
+        // 2026-12-03: its Incentive TAT page (itself only) and the TAT dashboard (the controllers check who has them).
+        if (!subUser && SubUserPermissions.Under(path, Tat.IncentiveTatController.Api)) return true;
+        if (SubUserPermissions.Under(path, TatDashboard.TatDashboardAccess.Api)) return true;
         if (system == PortalSystem.Main && AgencyTicks.IsMatch(path)) return true;
         return SubUserPermissions.Covers(SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system), path);
     }

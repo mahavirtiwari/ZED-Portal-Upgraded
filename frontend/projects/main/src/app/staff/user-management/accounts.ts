@@ -41,6 +41,10 @@ interface AccountType {
   /** MSME DFO (2026-11-07): the districts among its states, and its NEFT lists. */
   hasDistricts?: boolean;
   hasNeftLists?: boolean;
+  /** 2026-12-03 (approved TAT dashboard): the Master Admin types on main: the "TAT dashboard" tick (Users.DashboardAccess). */
+  hasTatDashboard?: boolean;
+  /** 2026-12-03: the dashboards' states (Users.DashboardStates; none = all India), on main. */
+  hasDashboardStates?: boolean;
 }
 
 interface StateDistricts {
@@ -80,6 +84,9 @@ interface Account {
   screens?: string[] | null;
   /** MSME DFO: district codes among its states. */
   districts?: string[];
+  /** 2026-12-03: a Master Admin type given the TAT dashboard; the dashboards' states (empty = all India). */
+  tatDashboard?: boolean;
+  dashboardStates?: string[];
 }
 
 interface AccountsResponse {
@@ -104,6 +111,8 @@ interface AccountForm {
   /** MSME DFO: district codes, and its NEFT lists ('main' Financial Assistance, 'consultancy' Handholding). */
   districts: string[];
   neftLists: string[];
+  tatDashboard: boolean;
+  dashboardStates: string[];
 }
 
 const API = '/api/staff/accounts';
@@ -527,6 +536,32 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                     <p class="acc-scope-note">{{ st.hasDistricts ? ('One login: Financial Assistance on ZED Certification, Technology Upgradation on Handholding (a switch on its NEFT pages).' | t: 'staff.userManagement.form.dfoNote') : ('Both, every level and every state = no limit.' | t: 'staff.userManagement.form.noLimitNote') }}</p>
                   </section>
                 }
+                @if (dashboardType(); as dt) {
+                  <!-- 2026-12-03 (approved TAT dashboard): the TAT dashboard (Master Admin types) and the dashboards' states. -->
+                  <section class="acc-scope-box" aria-labelledby="acc-dash-head" data-dashboards>
+                    <div class="acc-scope-top">
+                      <h4 class="acc-section m-0" id="acc-dash-head"><span class="acc-num">{{ screensType() ? 5 : 4 }}</span>{{ 'Dashboards' | t: 'staff.userManagement.form.dashboardsTitle' }}</h4>
+                    </div>
+                    @if (dt.hasTatDashboard) {
+                      <div class="acc-scope-row">
+                        <span class="acc-scope-label">{{ 'TAT dashboard' | t: 'staff.userManagement.form.tatDashboardLabel' }}</span>
+                        <label class="acc-level" [class.on]="f.tatDashboard">
+                          <input type="checkbox" class="form-check-input" name="acc-tat-dashboard" [checked]="f.tatDashboard" (change)="patch('tatDashboard', !f.tatDashboard)" />
+                          {{ 'Can open the TAT dashboard' | t: 'staff.userManagement.form.tatDashboardTick' }}
+                        </label>
+                      </div>
+                    }
+                    @if (dt.hasDashboardStates) {
+                      <div class="acc-scope-row acc-scope-states">
+                        <span class="acc-scope-label">{{ 'Dashboard states' | t: 'staff.userManagement.form.dashboardStatesLabel' }}
+                          <small class="muted d-block">{{ 'None selected = all India' | t: 'staff.userManagement.form.dashboardStatesNote' }}</small></span>
+                        <zed-multi-select [label]="'Dashboard states' | t: 'staff.userManagement.form.dashboardStatesLabel'" inputId="acc-dash-states" [options]="stateOptions()" [value]="f.dashboardStates"
+                                          (valueChange)="patch('dashboardStates', $event)" />
+                      </div>
+                    }
+                    <p class="acc-scope-note">{{ "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT dashboard see the same." | t: 'staff.userManagement.form.dashboardsNote' }}</p>
+                  </section>
+                }
                 </div>
                 }
                 </div>
@@ -721,6 +756,11 @@ export class AccountsPage {
   /** The login types the pop-up offers for a new login (a Dashboard Admin only on the main portal). */
   protected readonly addableTypes = computed(() => (this.editing() ? this.types() : this.types().filter((t) => t.canAdd !== false)));
   protected readonly screensType = computed(() => !!this.types().find((x) => x.roleId === this.form()?.roleId)?.hasScreens);
+  /** 2026-12-03: the chosen type when it has the TAT dashboard tick or the dashboards' states. */
+  protected readonly dashboardType = computed(() => {
+    const type = this.types().find((x) => x.roleId === this.form()?.roleId);
+    return type?.hasTatDashboard || type?.hasDashboardStates ? type : null;
+  });
   /** The screens by portal, then by group (Dashboard tabs, Modules, Privacy). */
   protected readonly screenPortals = computed(() => {
     const byPortal = new Map<string, { portal: string; name: string; groups: { name: string; options: ScreenOption[] }[] }>();
@@ -868,7 +908,7 @@ export class AccountsPage {
     this.form.set({
       // One login type (the NEFT Admins page): chosen already.
       userId: '', roleId: this.filter() || (this.addableTypes().length === 1 ? this.addableTypes()[0].roleId : null), userName: '', email: '', mobileNo: '', stateCode: '', sectorActivity: 'Both', levels: this.allLevels(), states: [],
-      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'],
+      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [],
     });
   }
 
@@ -883,6 +923,7 @@ export class AccountsPage {
       screens: a.screens ? [...a.screens] : this.defaultScreens(),
       districts: [...(a.districts ?? [])],
       neftLists: a.roleId === 6 ? (a.screens?.filter((x) => x.endsWith(':neft')).map((x) => x.split(':')[0]) ?? ['main']) : [],
+      tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])],
     });
     void this.loadDistricts(a.states ?? []);
   }
@@ -933,7 +974,8 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    const { sectorActivity, levels, states, screens, districts, neftLists, ...details } = f;
+    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, ...details } = f;
+    const dash = this.dashboardType();
     const type = this.types().find((x) => x.roleId === f.roleId);
     const body = {
       ...details,
@@ -945,6 +987,8 @@ export class AccountsPage {
       ...(scope ? { sectorActivity, levels, states: scope.hasStateScope ? states : [] } : {}),
       ...(this.screensType() ? { screens } : {}),
       ...(dfo ? { districts, neftLists } : {}),
+      // 2026-12-03: the TAT dashboard tick and the dashboards' states (both sent: the API stores them together).
+      ...(dash ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),

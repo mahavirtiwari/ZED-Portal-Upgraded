@@ -283,4 +283,76 @@ public sealed class RowMappingDbTests
         }
         Assert.True(read > 0);
     }
+
+    /// <summary>
+    /// 2026-12-03 (approved TAT dashboard, migration 0127): the dashboard's cases of the three databases and the incentive applications
+    /// read and evaluated as the page does; the incentive TAT (days and a relation, the Module check constraint) and a Master Admin's
+    /// dashboard access saved and read back inside a transaction that is rolled back.
+    /// </summary>
+    [Fact]
+    public async Task The_tat_dashboard_rows_map_and_save()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        var since = DateTime.Today.AddMonths(-13);
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        var read = 0;
+        foreach (var (system, catalog) in new[]
+                 {
+                     (Zed.Core.Http.PortalSystem.Main, main),
+                     (Zed.Core.Http.PortalSystem.Consultancy, main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase)),
+                     (Zed.Core.Http.PortalSystem.Surveillance, main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase)),
+                 })
+        {
+            if (system != Zed.Core.Http.PortalSystem.Main && catalog == main) continue;
+            b.InitialCatalog = catalog;
+            var db = new SqlExecutor(b.ConnectionString);
+            IReadOnlyList<Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.CaseRow> rows;
+            try { rows = await db.QuerySqlAsync<Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.CaseRow>(Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.CasesSql(system), new { Since = since }); }
+            catch (Microsoft.Data.SqlClient.SqlException) when (system != Zed.Core.Http.PortalSystem.Main) { continue; }
+            var rules = await Zed.Portal.Features.Staff.Tat.TatStore.RulesAsync(db, log, default);
+            foreach (var r in rows) Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.FromCase(system, r, rules, DateTime.Now);
+            read += rows.Count;
+        }
+        Assert.True(read > 0);
+
+        b.InitialCatalog = main;
+        var mainDb = new SqlExecutor(b.ConnectionString);
+        var incentiveRules = await Zed.Portal.Features.Staff.Tat.IncentiveTatStore.RulesAsync(mainDb, log, default);
+        foreach (var r in await mainDb.QuerySqlAsync<Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.IncentiveRow>(
+                     Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.IncentivesSql, new { Since = since }))
+            Zed.Portal.Features.Staff.TatDashboard.TatDashboardData.FromIncentive(r, new Dictionary<string, string>(), incentiveRules, DateTime.Now);
+        await mainDb.QuerySqlAsync<Zed.Portal.Features.Staff.Users.StaffAccountsController.DashboardRow>(Zed.Portal.Features.Staff.Users.StaffAccountsController.DashboardsSql);
+
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Tat.IncentiveTatStore.SaveStatusDaySql,
+            new { Certification = "TESTSCHEME", StatusCode = "WithAgency", Days = 7, UpdatedBy = "TEST" }, tx);
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Tat.IncentiveTatStore.InsertRelationSql,
+            new { Name = "Test relation", Certification = (string?)null, FromStatus = "Submitted", ToStatus = "Paid", Days = 90, IsActive = true, UpdatedBy = "TEST" }, tx);
+        var days = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Tat.IncentiveTatStore.StatusRow>(conn, Zed.Portal.Features.Staff.Tat.IncentiveTatStore.StatusDaysSql, transaction: tx)).ToList();
+        Assert.Contains(days, d => d.Certification == "TESTSCHEME" && d.StatusCode == "WithAgency" && d.Days == 7);
+        var relations = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Tat.IncentiveTatStore.RelationRow>(conn, Zed.Portal.Features.Staff.Tat.IncentiveTatStore.RelationsSql, transaction: tx)).ToList();
+        Assert.Contains(relations, r => r.Name == "Test relation" && r.Days == 90 && r.IsActive);
+        // The assessment's readers keep their own rows only (the incentive rows are told apart by their codes).
+        var all = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Tat.IncentiveTatStore.StatusRow>(conn, Zed.Portal.Features.Staff.Tat.TatStore.StatusDaysSql, transaction: tx)).ToList();
+        Assert.All(all.Where(d => d.Certification == "TESTSCHEME"), d => Assert.True(Zed.Portal.Features.Staff.Tat.TatCatalog.IsIncentiveCode(d.StatusCode)));
+        // The Module column refuses anything but 'Incentives'.
+        await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => Dapper.SqlMapper.ExecuteAsync(conn,
+            "UPDATE dbo.TatStatusDays SET Module = 'Other' WHERE Certification = 'TESTSCHEME';", transaction: tx));
+
+        var master = await Dapper.SqlMapper.QueryFirstOrDefaultAsync<string?>(conn, "SELECT TOP (1) UserId FROM dbo.Users WHERE RoleId = 7 ORDER BY Id;", transaction: tx);
+        if (master is not null)
+        {
+            await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Users.StaffAccountsController.SaveDashboardsSql,
+                new { UserId = master, RoleId = 7, DashboardAccess = Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess.Stored, DashboardStates = "9,27" }, tx);
+            var access = await Dapper.SqlMapper.QuerySingleAsync<Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess.AccessRow>(conn,
+                Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess.AccessSql, new { UserId = master, RoleId = 7 }, tx);
+            Assert.True(Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess.HasTick(access.DashboardAccess));
+            Assert.Equal("9,27", access.DashboardStates);
+        }
+        await tx.RollbackAsync();
+    }
 }
