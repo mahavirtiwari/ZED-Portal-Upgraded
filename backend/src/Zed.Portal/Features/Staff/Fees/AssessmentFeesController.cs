@@ -51,8 +51,10 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
     /// <param name="GroupBy">"Certification" (one fee per level), or "MileStone" on Consultancy (Levels[].Certification is then the milestone).</param>
     /// <param name="Schedule">Consultancy: how units pay the three milestones.</param>
     /// <param name="Set">The fee set shown (migration 0112): its dates and whether it is past, in force or future.</param>
+    /// <param name="Round">Surveillance (migration 0125): the round whose own fees are shown; null = the fees for every round.</param>
+    /// <param name="Rounds">Surveillance: the rounds the page offers and every level's fee per round.</param>
     public sealed record FeesResponse(string EnterpriseType, IReadOnlyList<LevelFee> Levels, IReadOnlyList<FeeRow> Rows, string GroupBy = "Certification",
-        PaymentSchedule? Schedule = null, FeeSets.FeeSet? Set = null);
+        PaymentSchedule? Schedule = null, FeeSets.FeeSet? Set = null, int? Round = null, SurveillanceRounds? Rounds = null);
 
     /// <param name="PayAllAtMilestone1">Units starting handholding from <paramref name="From"/> pay all three milestones at milestone 1.</param>
     /// <param name="Prepared">The milestone-1 rows of that schedule exist (made when it is first switched on).</param>
@@ -70,8 +72,9 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
         _ => EnterpriseTypes,
     });
 
-    private FeesResponse Response(string type, List<FeeRow> rows, FeeSets.FeeSet set) =>
-        ByMilestone ? new FeesResponse(type, MilestoneSummary(rows), rows, "MileStone", ScheduleOf(rows), set) : new FeesResponse(type, Summary(rows), rows, Set: set);
+    private FeesResponse Response(string type, List<FeeRow> rows, FeeSets.FeeSet set, int? round = null, SurveillanceRounds? rounds = null) =>
+        ByMilestone ? new FeesResponse(type, MilestoneSummary(rows), rows, "MileStone", ScheduleOf(rows), set)
+            : new FeesResponse(type, Summary(rows), rows, Set: set, Round: round, Rounds: rounds);
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
 
@@ -134,15 +137,18 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
         return new MessageResponse($"The fee set from {from:dd-MM-yyyy} was deleted.");
     }
 
+    /// <param name="round">Surveillance (migration 0125): a round's own fees; none: the fees for every round.</param>
     [HttpGet("{enterpriseType}")]
-    public async Task<ActionResult<FeesResponse>> Get(string enterpriseType, [FromQuery] string? set, CancellationToken ct)
+    public async Task<ActionResult<FeesResponse>> Get(string enterpriseType, [FromQuery] string? set, CancellationToken ct, [FromQuery] int? round = null)
     {
         var type = Type(enterpriseType);
         if (type is null) return NotFound();
+        if (RoundError(round) is { } roundError) return roundError;
         var (fs, error) = await SetAsync(set, false, ct);
         if (error is not null) return error;
-        var rows = await LoadAsync(type, fs!, ct);
-        return Response(type, rows, fs!);
+        var all = await LoadAllAsync(type, fs!, ct);
+        var rows = OfRound(all, round);
+        return Response(type, rows, fs!, round, ByRound ? await RoundsAsync(all, ct) : null);
     }
 
     /// <param name="Level">Consultancy: the handholding level whose milestone fee changes (null: Silver and Gold alike).</param>
@@ -151,30 +157,34 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
 
     /// <summary>The rows as they would be saved, without saving (the page shows the computed amounts while editing).</summary>
     [HttpPost("{enterpriseType}/preview")]
-    public async Task<ActionResult<FeesResponse>> Preview(string enterpriseType, FeesRequest req, [FromQuery] string? set, CancellationToken ct)
+    public async Task<ActionResult<FeesResponse>> Preview(string enterpriseType, FeesRequest req, [FromQuery] string? set, CancellationToken ct, [FromQuery] int? round = null)
     {
         var type = Type(enterpriseType);
         if (type is null) return NotFound();
+        if (RoundError(round) is { } roundError) return roundError;
         var (fs, setError) = await SetAsync(set, false, ct);
         if (setError is not null) return setError;
-        var current = await LoadAsync(type, fs!, ct);
+        var current = await LoadAsync(type, fs!, ct, round);
         var (updated, error) = ByMilestone ? ApplyConsultancy(current, req) : Apply(type, current, req);
         if (error is not null) return this.Problem400(error);
-        return Response(type, updated!, fs!);
+        return Response(type, updated!, fs!, round);
     }
 
+    /// <param name="round">Surveillance: the round whose own fees change; none: the fees for every round.</param>
     [HttpPut("{enterpriseType}")]
-    public async Task<ActionResult<MessageResponse>> Update(string enterpriseType, FeesRequest req, [FromQuery] string? set, CancellationToken ct)
+    public async Task<ActionResult<MessageResponse>> Update(string enterpriseType, FeesRequest req, [FromQuery] string? set, CancellationToken ct, [FromQuery] int? round = null)
     {
         var type = Type(enterpriseType);
         if (type is null) return NotFound();
+        if (RoundError(round) is { } roundError) return roundError;
         var (fs, setError) = await SetAsync(set, true, ct);
         if (setError is not null) return setError;
-        var current = await LoadAsync(type, fs!, ct);
+        var current = await LoadAsync(type, fs!, ct, round);
         var (updated, error) = ByMilestone ? ApplyConsultancy(current, req) : Apply(type, current, req);
         if (error is not null) return this.Problem400(error);
         var changed = await WriteAsync(current, updated!, ct);
-        loggers.CreateLogger(AuditCategory).LogInformation("Assessment fees of {EnterpriseType} (fee set {Set}) saved by {Actor}: {Changed} row(s) changed", type, fs!.Key, UserId, changed);
+        loggers.CreateLogger(AuditCategory).LogInformation("Assessment fees of {EnterpriseType} (fee set {Set}, surveillance round {Round}) saved by {Actor}: {Changed} row(s) changed",
+            type, fs!.Key, round, UserId, changed);
         return new MessageResponse(changed == 0 ? "No changes to save." : "Data updated.");
     }
 
@@ -209,8 +219,9 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
         if (IsFullFee(type)) return this.Problem400(type == "Rejected" ? "Rejected units get no subsidy." : $"{type} fees have no subsidy.");
         var (fs, setError) = await SetAsync(set, true, ct);
         if (setError is not null) return setError;
-        var current = await LoadAsync(type, fs!, ct);
-        var (updated, error) = ByMilestone ? ApplyConsultancySubsidy(current, req) : ApplySubsidy(current, req);
+        // Surveillance (migration 0125): a share applies to every round alike (the rounds differ only in their fee).
+        var current = ByRound ? await LoadAllAsync(type, fs!, ct) : await LoadAsync(type, fs!, ct);
+        var (updated, error) = ByMilestone ? ApplyConsultancySubsidy(current, req) : ByRound ? ApplySubsidyEveryRound(current, req) : ApplySubsidy(current, req);
         if (error is not null) return this.Problem400(error);
         var changed = await WriteAsync(current, updated!, ct);
         // 2026-11-17 (the user): the Andhra Pradesh state fee rows take the share too (ZED_SURVEILLANCE has none). They have no
@@ -241,10 +252,13 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
     /// reward (Coupon IS NULL / IS NOT NULL); Rejected units one row at full fee. Every amount comes from <see cref="FeeCalculator"/>.
     /// </summary>
     [HttpPost("{enterpriseType}/add")]
-    public async Task<ActionResult<MessageResponse>> Add(string enterpriseType, AddRequest req, [FromQuery] string? set, CancellationToken ct)
+    public async Task<ActionResult<MessageResponse>> Add(string enterpriseType, AddRequest req, [FromQuery] string? set, CancellationToken ct, [FromQuery] int? round = null)
     {
         var type = Type(enterpriseType);
         if (type is null) return NotFound();
+        if (RoundError(round) is { } roundError) return roundError;
+        if (round is not null)
+            return this.Problem400("Please add the fees for every round first. A surveillance round then gets a fee of its own with Set Separate Fee.");
         var (fs, setError) = await SetAsync(set, true, ct);
         if (setError is not null) return setError;
         var group = ByMilestone
@@ -311,6 +325,167 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
             if (!levels.Contains(level)) levels.Add(level);
         }
         return ([.. HandholdingLevels.Where(levels.Contains)], null);
+    }
+
+    // ---- Surveillance: a fee per surveillance round (migration 0125) -------------------------------
+
+    /// <summary>
+    /// 2026-12-03 (the product owner: "At present there is 2 surveillance in the system and cost can vary for each
+    /// surveillance. Please make provision for the same in admin to configure"): Surveillance's AssessmentFee rows carry
+    /// SurveillanceNo, the round they are charged for (NULL: every round, the rows of today). ZED_SURVEILLANCE's
+    /// SP_MSME_GET_PAYMENT_DETAILS charges a unit the rows of the round open for its level (main's EnableSurveillance1) when
+    /// its type and level have rows of that round in the fee set in force, else the rows for every round.
+    /// </summary>
+    private bool ByRound => host.System == PortalSystem.Surveillance;
+
+    /// <summary>The highest round a fee can be set for (the column's CHECK constraint).</summary>
+    public const int MaxRound = 20;
+
+    /// <param name="Round">The round (1, 2, ...); 0 = the fees for every round.</param>
+    /// <param name="MsmePays">What a General unit without the joining reward pays (with GST).</param>
+    public sealed record RoundFee(int Round, string Certification, decimal? AssessmentFee, decimal? MsmePays);
+
+    /// <param name="Count">The level's surveillance rounds (Administration → Certification Levels, the surveillance schedule).</param>
+    public sealed record LevelRounds(string Certification, int Count);
+
+    /// <param name="Offered">The rounds the page offers (1 to the most any level has, or the highest with a fee).</param>
+    /// <param name="Fees">Every level's fee for every round (0) and of each round with a fee of its own, in the fee set shown.</param>
+    public sealed record SurveillanceRounds(IReadOnlyList<int> Offered, IReadOnlyList<LevelRounds> Levels, IReadOnlyList<RoundFee> Fees);
+
+    /// <param name="Certification">The level.</param>
+    /// <param name="Round">The surveillance round that gets a fee of its own.</param>
+    public sealed record RoundRequest(string? Certification, int? Round);
+
+    private ActionResult? RoundError(int? round) =>
+        round is null ? null : !ByRound ? NotFound() : round is < 1 or > MaxRound ? this.Problem400("Please choose a valid surveillance round.") : null;
+
+    /// <summary>"1st surveillance", "2nd surveillance", "3rd surveillance", "4th surveillance".</summary>
+    public static string RoundName(int round) =>
+        round + ((round % 100) is 11 or 12 or 13 ? "th" : (round % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" }) + " surveillance";
+
+    /// <summary>The rows of a round (null: the rows for every round).</summary>
+    public static List<FeeRow> OfRound(IEnumerable<FeeRow> rows, int? round) => rows.Where(r => r.SurveillanceNo == round).ToList();
+
+    /// <summary>Each level's fee for every round (0) and per round with rows of its own: its first General row without the reward.</summary>
+    public static List<RoundFee> RoundFees(IReadOnlyList<FeeRow> rows) =>
+        rows.GroupBy(r => (Round: r.SurveillanceNo ?? 0, Level: r.Certification?.Trim() ?? ""))
+            .Where(g => g.Key.Level.Length > 0)
+            .Select(g =>
+            {
+                var first = g.OrderBy(r => CategoryOf(r) == 0 && !r.IsCouponRow ? 0 : 1).ThenBy(r => r.Id).First();
+                var general = CategoryOf(first) == 0 && !first.IsCouponRow;
+                return new RoundFee(g.Key.Round, Canonical(g.Key.Level, Levels) ?? g.Key.Level, first.AssessmentFee, general ? first.ApplicantContributionAfterSubsidy : null);
+            })
+            .OrderBy(f => f.Round).ThenBy(f => Array.IndexOf(Levels, f.Certification) is var i && i >= 0 ? i : int.MaxValue).ThenBy(f => f.Certification, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    /// <summary>The rounds offered: 1 to the most rounds a level has (or the highest round with a fee), at most <see cref="MaxRound"/>.</summary>
+    public static List<int> OfferedRounds(IEnumerable<LevelRounds> levels, IEnumerable<FeeRow> rows)
+    {
+        var most = Math.Max(levels.Select(l => l.Count).DefaultIfEmpty(0).Max(), rows.Select(r => r.SurveillanceNo ?? 0).DefaultIfEmpty(0).Max());
+        return Enumerable.Range(1, Math.Clamp(most, 1, MaxRound)).ToList();
+    }
+
+    /// <summary>Every level's number of surveillance rounds (main's SectionTypes, read from this portal's connection).</summary>
+    private async Task<List<LevelRounds>> LevelRoundsAsync(CancellationToken ct) =>
+        (await CertLevels.CertificationLevels.AllAsync(db, loggers.CreateLogger<AssessmentFeesController>(), ct, fromOtherDatabase: true))
+            .Select(l => new LevelRounds(l.Code, Math.Clamp(l.Schedule.Count, 0, MaxRound))).ToList();
+
+    private async Task<SurveillanceRounds> RoundsAsync(IReadOnlyList<FeeRow> all, CancellationToken ct)
+    {
+        var levels = await LevelRoundsAsync(ct);
+        return new SurveillanceRounds(OfferedRounds(levels, all), levels, RoundFees(all));
+    }
+
+    /// <summary>
+    /// A surveillance round of a level gets a fee of its own: the level's rows for every round of the enterprise type in the
+    /// fee set (every subsidy category, with and without the joining reward) are copied with the round's number; the Admin
+    /// then changes the fee on the page (?round=). Until then the round is charged the fee for every round.
+    /// </summary>
+    [HttpPost("{enterpriseType}/rounds")]
+    public async Task<ActionResult<MessageResponse>> AddRound(string enterpriseType, RoundRequest req, [FromQuery] string? set, CancellationToken ct)
+    {
+        if (!ByRound) return NotFound();
+        var type = Type(enterpriseType);
+        if (type is null) return NotFound();
+        var level = Canonical(req.Certification, Levels);
+        if (level is null) return this.Problem400("Please select a valid certification level.");
+        if (req.Round is not { } round || round is < 1 or > MaxRound) return this.Problem400("Please choose a valid surveillance round.");
+        var name = Zed.Core.Data.LevelRegistry.NameOf(level);
+        if ((await LevelRoundsAsync(ct)).FirstOrDefault(l => Same(l.Certification, level)) is { } lr && round > lr.Count)
+            return this.Problem400(lr.Count == 1 ? $"{name} has one surveillance round." : $"{name} has {lr.Count} surveillance rounds.");
+        var (fs, setError) = await SetAsync(set, true, ct);
+        if (setError is not null) return setError;
+        var all = await LoadAllAsync(type, fs!, ct);
+        if (all.Any(r => r.SurveillanceNo == round && Same(r.Certification, level)))
+            return this.Problem400($"{type} {name} already has a fee of its own for the {RoundName(round)}: change it on this page.");
+        var common = all.Where(r => r.SurveillanceNo is null && Same(r.Certification, level)).ToList();
+        if (common.Count == 0) return this.Problem400($"{type} {name} has no fees yet. Please add the fees for every round first.");
+        var columns = await db.QuerySqlAsync<string>(FeeSets.ColumnsSql, null, ct);
+        await db.ExecuteSqlAsync(FeeSets.RoundCopySql(columns, common.Select(r => r.Id).ToList()), new { Round = round }, ct);
+        loggers.CreateLogger(AuditCategory).LogWarning("Fees of {EnterpriseType} {Level} for surveillance round {Round} (fee set {Set}) set apart by {Actor}: {Rows} row(s) copied from the fees for every round",
+            type, level, round, fs!.Key, UserId, common.Count);
+        return new MessageResponse($"The {RoundName(round)} of {type} {name} now has a fee of its own, the same as the fee for every round. Change it below.");
+    }
+
+    /// <summary>
+    /// A round goes back to the fee for every round: its own rows are deleted, unless a unit has already paid on one of them
+    /// (the payment points at the row it was charged).
+    /// </summary>
+    [HttpDelete("{enterpriseType}/rounds/{round:int}/{certification}")]
+    public async Task<ActionResult<MessageResponse>> DeleteRound(string enterpriseType, int round, string certification, [FromQuery] string? set, CancellationToken ct)
+    {
+        if (!ByRound) return NotFound();
+        var type = Type(enterpriseType);
+        if (type is null) return NotFound();
+        var level = Canonical(certification, Levels);
+        if (level is null) return this.Problem400("Please select a valid certification level.");
+        if (round is < 1 or > MaxRound) return this.Problem400("Please choose a valid surveillance round.");
+        var name = Zed.Core.Data.LevelRegistry.NameOf(level);
+        var (fs, setError) = await SetAsync(set, true, ct);
+        if (setError is not null) return setError;
+        var own = (await LoadAllAsync(type, fs!, ct)).Where(r => r.SurveillanceNo == round && Same(r.Certification, level)).Select(r => r.Id).ToList();
+        if (own.Count == 0) return this.Problem400($"The {RoundName(round)} of {type} {name} has no fee of its own.");
+        if ((await db.QuerySqlAsync<int>(RoundPaidSql(own), null, ct)).FirstOrDefault() > 0)
+            return this.Problem400($"Units have already paid the {RoundName(round)} fee of {type} {name}, so it is kept. Change its amount instead.");
+        await db.ExecuteSqlAsync(RoundDeleteSql(own), new { Round = round }, ct);
+        loggers.CreateLogger(AuditCategory).LogWarning("Fees of {EnterpriseType} {Level} for surveillance round {Round} (fee set {Set}) deleted by {Actor}: {Rows} row(s); the round pays the fee for every round",
+            type, level, round, fs!.Key, UserId, own.Count);
+        return new MessageResponse($"The {RoundName(round)} of {type} {name} pays the fee for every round again.");
+    }
+
+    private static string IdList(IReadOnlyList<int> ids) => string.Join(", ", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+
+    /// <summary>The payments made on any of the rows (ZED_SURVEILLANCE's payment records keep the row's Id as PaymentRefId).</summary>
+    internal static string RoundPaidSql(IReadOnlyList<int> ids) =>
+        $"SELECT (SELECT COUNT(*) FROM dbo.MsmePaymentInfo WHERE PaymentRefId IN ({IdList(ids)})) + " +
+        $"(SELECT COUNT(*) FROM dbo.PaymentGateWayTransactions WHERE TRY_CAST(PaymentRefId AS int) IN ({IdList(ids)}));";
+
+    internal static string RoundDeleteSql(IReadOnlyList<int> ids) =>
+        $"DELETE FROM dbo.AssessmentFee WHERE SurveillanceNo = @Round AND Id IN ({IdList(ids)});";
+
+    /// <summary>
+    /// Surveillance: a subsidy share for every round alike: the rows for every round as <see cref="ApplySubsidy"/>, then each
+    /// round with fees of its own (a round without the level is left as it is when only one level changes).
+    /// </summary>
+    public static (List<FeeRow>? Rows, string? Error) ApplySubsidyEveryRound(IReadOnlyList<FeeRow> current, SubsidyRequest req)
+    {
+        var (result, error) = ApplySubsidy(OfRound(current, null), req);
+        if (error is not null) return (null, error);
+        var level = Canonical(req.Certification, Levels);
+        foreach (var g in current.Where(r => r.SurveillanceNo is not null).GroupBy(r => r.SurveillanceNo).OrderBy(g => g.Key))
+        {
+            var rows = g.ToList();
+            if (!req.AllLevels && !rows.Any(r => Same(r.Certification, level!)))
+            {
+                result!.AddRange(rows);
+                continue;
+            }
+            var (updated, roundError) = ApplySubsidy(rows, req);
+            if (roundError is not null) return (null, roundError);
+            result!.AddRange(updated!);
+        }
+        return (result, null);
     }
 
     // ---- Consultancy: the payment schedule --------------------------------------------------------
@@ -556,10 +731,10 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
             await db.ExecuteSqlAsync(SaveSql(shareChanged), p, ct);
             changed++;
             audit.LogWarning(
-                "Assessment fee row {Id} ({EnterpriseType} {Certification} {MileStone}, system {System}, special category {SpecialCategory}, coupon row {CouponRow}) changed by {Actor}: " +
+                "Assessment fee row {Id} ({EnterpriseType} {Certification} {MileStone}, system {System}, surveillance round {Round}, special category {SpecialCategory}, coupon row {CouponRow}) changed by {Actor}: " +
                 "fee {OldFee} -> {NewFee}, coupon {OldCoupon} -> {NewCoupon}, subsidy {OldShare}% -> {NewShare}%, applicant contribution {OldContribution} -> {NewContribution}, " +
                 "net payable (TDS 2%) {OldNet2} -> {NewNet2}, net payable (TDS 10%) {OldNet10} -> {NewNet10}",
-                row.Id, row.EnterpriseTypee, row.Certification, row.MileStone, host.System, row.SpecialCategory, row.IsCouponRow, UserId,
+                row.Id, row.EnterpriseTypee, row.Certification, row.MileStone, host.System, row.SurveillanceNo, row.SpecialCategory, row.IsCouponRow, UserId,
                 before.AssessmentFee, row.AssessmentFee, before.Coupon, row.Coupon, before.SubsidyPercentage, row.SubsidyPercentage,
                 before.ApplicantContributionAfterSubsidy, row.ApplicantContributionAfterSubsidy,
                 before.NetPaybleTds15, row.NetPaybleTds15, before.NetPaybleTds75, row.NetPaybleTds75);
@@ -572,10 +747,14 @@ public sealed class AssessmentFeesController(ISqlExecutor db, PortalHost host, I
     private static string? Canonical(string? value, string[] allowed) =>
         allowed.FirstOrDefault(a => string.Equals(a, value?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The rows of a type in one fee set (the procedure returns every set's rows: SELECT *).</summary>
-    private async Task<List<FeeRow>> LoadAsync(string type, FeeSets.FeeSet set, CancellationToken ct) =>
+    /// <summary>The rows of a type in one fee set, every surveillance round's (the procedure returns every set's rows: SELECT *).</summary>
+    private async Task<List<FeeRow>> LoadAllAsync(string type, FeeSets.FeeSet set, CancellationToken ct) =>
         (await db.QueryProcMultipleAsync("SP_MASTER_GET_ASSESSMENT_FEE", new { MsmeType = type }, ct))[0]
             .Select(FeeRow.From).Where(r => r.Id > 0 && FeeSets.KeyOf(r.EffectiveFrom) == set.Key).OrderBy(r => r.Id).ToList();
+
+    /// <summary>The rows of a type in one fee set: those for every round, or Surveillance's rows of one round (migration 0125).</summary>
+    private async Task<List<FeeRow>> LoadAsync(string type, FeeSets.FeeSet set, CancellationToken ct, int? round = null) =>
+        OfRound(await LoadAllAsync(type, set, ct), round);
 
     /// <summary>Fee and coupon shown in the level inputs: those of the level's first row and first coupon row (as the old page bound them).</summary>
     private static List<LevelFee> Summary(IReadOnlyList<FeeRow> rows) =>
@@ -771,7 +950,7 @@ public sealed record FeeRow(
     decimal? Coupon, decimal? AssessmentFeeAfterCoupon, decimal? GstAfterCoupon, decimal? TotalAfterCoupon,
     decimal? SubsidyPer, decimal? GstAfterSubsidy, decimal? ApplicantContributionAfterSubsidy,
     decimal? Tds15, decimal? Tds75, decimal? NetPaybleTds15, decimal? NetPaybleTds75, string? MileStone = null,
-    bool? PayAllAtMilestone1 = null, DateOnly? PayAllFrom = null, DateOnly? EffectiveFrom = null, DateOnly? EffectiveTo = null)
+    bool? PayAllAtMilestone1 = null, DateOnly? PayAllFrom = null, DateOnly? EffectiveFrom = null, DateOnly? EffectiveTo = null, int? SurveillanceNo = null)
 {
     /// <summary>Rows with a coupon value are the coupon variants (the payment procedures pick them with Coupon IS NOT NULL).</summary>
     public bool IsCouponRow => Coupon is not null;
@@ -786,7 +965,9 @@ public sealed record FeeRow(
         Dec(r, "Tds15"), Dec(r, "Tds75"), Dec(r, "NetPaybleTds15"), Dec(r, "NetPaybleTds75"),
         r.Text("MileStone") is { Length: > 0 } m ? m : null,
         r.Text("PayAllAtMilestone1") is "1" or "True" or "true" ? true : null,
-        Date(r, "PayAllFrom"), Date(r, "EffectiveFrom"), Date(r, "EffectiveTo"));
+        Date(r, "PayAllFrom"), Date(r, "EffectiveFrom"), Date(r, "EffectiveTo"),
+        // Surveillance (migration 0125): the round the row is charged for; NULL (and the other portals): every round.
+        int.TryParse(r.Text("SurveillanceNo"), out var round) ? round : null);
 
     private static DateOnly? Date(IDictionary<string, object?> r, string column) =>
         r.TryGetValue(column, out var v) ? v switch

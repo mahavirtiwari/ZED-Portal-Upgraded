@@ -99,6 +99,23 @@ public static class FeeSets
     }
 
     /// <summary>
+    /// Surveillance (migration 0125): a round's own rows, copies of the given rows for every round (SurveillanceNo NULL) with
+    /// SurveillanceNo = @Round, in their fee set (same dates). The ids come from the server's own read (integers only).
+    /// </summary>
+    public static string RoundCopySql(IReadOnlyList<string> columns, IReadOnlyList<int> ids)
+    {
+        var copied = columns.Where(c => !string.Equals(c, "SurveillanceNo", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (copied.Count == 0 || copied.Any(c => !ColumnName.IsMatch(c)) || ids.Count == 0)
+            throw new InvalidOperationException("dbo.AssessmentFee has an unexpected column list.");
+        var list = string.Join(", ", copied.Select(c => "[" + c + "]"));
+        var idList = string.Join(", ", ids.Select(i => i.ToString(CultureInfo.InvariantCulture)));
+        return "SET XACT_ABORT ON; BEGIN TRANSACTION;\n" +
+               $"INSERT INTO dbo.AssessmentFee ({list}, EffectiveFrom, EffectiveTo, SurveillanceNo)\n" +
+               $"SELECT {list}, EffectiveFrom, EffectiveTo, @Round FROM dbo.AssessmentFee WHERE SurveillanceNo IS NULL AND Id IN ({idList}) ORDER BY Id;\n" +
+               "COMMIT;";
+    }
+
+    /// <summary>
     /// Removes a future set (none of its rows can have been charged): its rows go and the set before it runs on to the
     /// removed set's last day. One transaction; nothing changes once the set has started.
     /// </summary>

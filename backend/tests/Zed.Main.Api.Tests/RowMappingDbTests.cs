@@ -165,6 +165,49 @@ public sealed class RowMappingDbTests
     }
 
     /// <summary>
+    /// 2026-12-03 (migration 0125): the surveillance fee per round on ZED_TEST_SQL's ZED_SURVEILLANCE namesake, inside a
+    /// transaction that is rolled back: Set Separate Fee's copy, the rows read back with their round, a new fee set copying the
+    /// round, the paid check and the delete; the column refuses round 0.
+    /// </summary>
+    [Fact]
+    public async Task The_surveillance_round_fee_rows_copy_read_and_delete()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        b.InitialCatalog = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase);
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(b.ConnectionString);
+        try { await conn.OpenAsync(); }
+        catch (Microsoft.Data.SqlClient.SqlException) { return; }
+        if (await Dapper.SqlMapper.ExecuteScalarAsync<int?>(conn, "SELECT COL_LENGTH('dbo.AssessmentFee', 'SurveillanceNo');") is null) return;
+        await using var tx = conn.BeginTransaction();
+        var ids = (await Dapper.SqlMapper.QueryAsync<int>(conn,
+            "INSERT INTO dbo.AssessmentFee (EnterpriseTypee, Certification, SpecialCategory, IsActive, SubsidyPercentage, AssessmentFee, Coupon) OUTPUT inserted.Id " +
+            "VALUES ('V4TEST', 'Silver', 0, 1, 80, 20000, NULL), ('V4TEST', 'Silver', 0, 1, 80, 20000, 1000);", transaction: tx)).ToList();
+        var columns = (await Dapper.SqlMapper.QueryAsync<string>(conn, Zed.Portal.Features.Staff.Fees.FeeSets.ColumnsSql, transaction: tx)).ToList();
+        Assert.Contains("SurveillanceNo", columns);
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Fees.FeeSets.RoundCopySql(columns, ids).Replace("BEGIN TRANSACTION;", "").Replace("COMMIT;", ""),
+            new { Round = 2 }, tx);
+        var rows = (await Dapper.SqlMapper.QueryAsync(conn, "EXEC dbo.SP_MASTER_GET_ASSESSMENT_FEE @MsmeType = 'V4TEST';", transaction: tx))
+            .Select(r => Zed.Portal.Features.Staff.Fees.FeeRow.From((IDictionary<string, object?>)r)).ToList();
+        Assert.Equal([null, null, 2, 2], rows.Select(r => r.SurveillanceNo));
+        Assert.Equal([null, 1000m, null, 1000m], rows.Select(r => r.Coupon));
+        var own = rows.Where(r => r.SurveillanceNo == 2).Select(r => r.Id).ToList();
+
+        // A new fee set copies the column with the others.
+        var from = DateTime.Today.AddYears(50);
+        await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Fees.FeeSets.CopySql(columns).Replace("BEGIN TRANSACTION;", "").Replace("COMMIT;", ""),
+            new { From = from, Next = (DateTime?)null }, tx);
+        Assert.Equal(2, await Dapper.SqlMapper.ExecuteScalarAsync<int>(conn,
+            "SELECT COUNT(*) FROM dbo.AssessmentFee WHERE EnterpriseTypee = 'V4TEST' AND EffectiveFrom = @From AND SurveillanceNo = 2;", new { From = from }, tx));
+
+        Assert.Equal(0, (await Dapper.SqlMapper.QueryAsync<int>(conn, Zed.Portal.Features.Staff.Fees.AssessmentFeesController.RoundPaidSql(own), transaction: tx)).Single());
+        Assert.Equal(2, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.Fees.AssessmentFeesController.RoundDeleteSql(own), new { Round = 2 }, tx));
+        await Assert.ThrowsAsync<Microsoft.Data.SqlClient.SqlException>(() => Dapper.SqlMapper.ExecuteAsync(conn,
+            "UPDATE dbo.AssessmentFee SET SurveillanceNo = 0 WHERE Id = @Id;", new { Id = ids[0] }, tx));
+        await tx.RollbackAsync();
+    }
+
+    /// <summary>
     /// 2026-12-02: "My profile" (GET api/staff/profile/me) on the three databases (ZED_TEST_SQL's, and its ZED_CONSULTANT and
     /// ZED_SURVEILLANCE namesakes): the account row of users of every role there, with two sign-ins added inside a transaction that is
     /// rolled back (so the previous sign-in has a value), and the states / NIC sectors rows.

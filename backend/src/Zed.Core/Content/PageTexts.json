@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10125,
+  "count": 10150,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -58721,6 +58721,18 @@
       ]
     },
     {
+      "key": "staff.feeStructure.card.ownRound",
+      "standard": "Own fee for this round",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
       "key": "staff.feeStructure.card.pays",
       "standard": "MSME pays",
       "kind": "text",
@@ -58742,6 +58754,33 @@
       "placeholders": [
         "amount"
       ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.card.roundFee",
+      "standard": "{round}: ₹ {fee}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round",
+        "fee"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.card.sameAsEvery",
+      "standard": "Same as every round",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
       "files": [
         "staff/fees/fee-structure.ts"
       ]
@@ -59276,6 +59315,18 @@
       "key": "staff.feeStructure.edit.closeAria",
       "standard": "Close",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.edit.everyRound.note",
+      "standard": "Every surveillance round gets the same share.",
+      "kind": "note",
       "portal": "staff",
       "page": "feeStructure",
       "pageName": "Fee structure",
@@ -59945,6 +59996,284 @@
       "pageName": "Fee structure",
       "placeholders": [
         "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.addButton",
+      "standard": "Set Separate Fee",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.fewRounds.note",
+      "standard": "{level} has {count} surveillance rounds (Administration → Certification Levels).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "level",
+        "count"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.first",
+      "standard": "1st surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.inherits.note",
+      "standard": "Units in their {round} of {level} ({type}) pay the fee for every round: ₹ {fee} + GST. To charge them a different amount, set a separate fee: the fees for every round (each subsidy category and the joining reward) are copied for this round, and you change them here.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round",
+        "level",
+        "type",
+        "fee"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.noFees.note",
+      "standard": "No fees are set for {type} {level} yet. Add them under Every round first; a round can then get a fee of its own.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "type",
+        "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.oneRound.note",
+      "standard": "{level} has one surveillance round (Administration → Certification Levels).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.other",
+      "standard": "Surveillance {number}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.own.note",
+      "standard": "Units in their {round} of {level} pay this fee instead of the fee for every round.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round",
+        "level"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.remove.button",
+      "standard": "Use the Fee for Every Round",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.remove.message",
+      "standard": "Units in their {round} of {level} ({type}) then pay the fee for every round. The separate fee is deleted; once a unit has paid it, it is kept.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round",
+        "level",
+        "type"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.remove.title",
+      "standard": "Use the Fee for Every Round?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.removeButton",
+      "standard": "Use the Fee for Every Round",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.saveNote",
+      "standard": "What units pay changes only when you change the copied fee.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.second",
+      "standard": "2nd surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.third",
+      "standard": "3rd surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.round.title",
+      "standard": "Fee for the {round}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rounds.aria",
+      "standard": "Surveillance round",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rounds.every",
+      "standard": "Every round",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rounds.every.note",
+      "standard": "Units pay these fees in every surveillance round, unless a round of the level has a fee of its own.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rounds.label",
+      "standard": "Surveillance round",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [],
+      "files": [
+        "staff/fees/fee-structure.ts"
+      ]
+    },
+    {
+      "key": "staff.feeStructure.rounds.round.note",
+      "standard": "Fees of their own for units in their {round}. A level without one pays the fee for every round.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feeStructure",
+      "pageName": "Fee structure",
+      "placeholders": [
+        "round"
       ],
       "files": [
         "staff/fees/fee-structure.ts"

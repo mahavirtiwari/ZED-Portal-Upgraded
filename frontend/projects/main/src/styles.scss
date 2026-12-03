@@ -9,6 +9,8 @@
 @use 'styles/case-overview';
 // 2026-12-03: the Opening / Closing Meeting tabs of the site assessment details page.
 @use 'styles/meeting-card';
+// 2026-12-03: the surveillance fee per round on Admin → Master → Payments (migration 0125).
+@use 'styles/fee-rounds';
 
 body {
   font-family: 'Work Sans', sans-serif;

@@ -478,6 +478,21 @@ public sealed class FeesTests : IDisposable
         Assert.Single(_host.Sql.Calls, c => c.Name == FeeSets.DeleteSql);
     }
 
+    /// <summary>Migration 0125: a fee per surveillance round is the Surveillance portal's (its AssessmentFee.SurveillanceNo).</summary>
+    [Fact]
+    public async Task Surveillance_rounds_are_not_served_on_main()
+    {
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var fees = await admin.GetFromJsonAsync<JsonElement>("/api/staff/fees/Micro");
+        Assert.Equal(JsonValueKind.Null, fees.GetProperty("rounds").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/staff/fees/Micro?round=1")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync("/api/staff/fees/Micro/rounds", new { certification = "Bronze", round = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync("/api/staff/fees/Micro/rounds/1/Bronze")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync("/api/staff/fees/Micro?round=1",
+            new { levels = new[] { new { certification = "Bronze", assessmentFee = 1m, coupon = 0m } } })).StatusCode);
+        Assert.Empty(Updates());
+    }
+
     [Fact]
     public void Fee_set_status_follows_today()
     {

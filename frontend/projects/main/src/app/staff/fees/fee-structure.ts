@@ -6,7 +6,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
-import { ENTERPRISE_TYPES, FeeRow, FeeSet, FeesApi, LevelFee, OffCategory, MAIN_ENTERPRISE_TYPES, PaymentSchedule, isFullFee } from './fees.api';
+import { ENTERPRISE_TYPES, FeeRow, FeeSet, FeesApi, LevelFee, OffCategory, MAIN_ENTERPRISE_TYPES, PaymentSchedule, SurveillanceRounds, isFullFee } from './fees.api';
 import { ConfirmService } from '../confirm-dialog';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -77,6 +77,12 @@ interface LevelSummary {
   reward: number | null;
   subsidy: number | null;
   msmePays: number | null;
+  /** Surveillance, a round shown: the level has a fee of its own for it. */
+  own: boolean;
+  /** Surveillance, a round shown and no fee of its own: the fee for every round it pays (null: none). */
+  common: number | null;
+  /** Surveillance, every round shown: the rounds with a fee of their own. */
+  roundFees: { round: number; fee: number | null }[];
 }
 
 /** The Add fees form of a level (or milestone) without fees. */
@@ -208,6 +214,21 @@ interface SharePreview {
       </div>
     }
 
+    <!-- 2026-12-03 (migration 0125): Surveillance's fee per surveillance round. "Every round" is the fee charged unless a
+         round of a level has a fee of its own. -->
+    @if (surveillance && rounds(); as rs) {
+      <div class="fr-rounds" data-rounds>
+        <span class="fs-type-label">{{ 'Surveillance round' | t: 'staff.feeStructure.rounds.label' }}</span>
+        <div class="seg" role="group" [attr.aria-label]="'Surveillance round' | t: 'staff.feeStructure.rounds.aria'">
+          <button type="button" [class.active]="round() === null" [attr.aria-pressed]="round() === null" (click)="pickRound(null)">{{ 'Every round' | t: 'staff.feeStructure.rounds.every' }}</button>
+          @for (r of rs.offered; track r) {
+            <button type="button" [class.active]="round() === r" [attr.aria-pressed]="round() === r" [attr.data-round]="r" (click)="pickRound(r)">{{ roundName(r) }}</button>
+          }
+        </div>
+        <span class="muted fr-rounds-note">{{ roundNote() }}</span>
+      </div>
+    }
+
     <nav class="lv-cards" [class.three]="consultancy" [attr.aria-label]="consultancy ? ('Milestone' | t: 'staff.feeStructure.cards.milestoneAria') : ('Certification level' | t: 'staff.feeStructure.cards.levelAria')">
       @for (c of summary(); track c.code) {
         <button type="button" class="lv-card" [class.active]="level() === c.code" [class.is-unset]="!c.set" [attr.aria-pressed]="level() === c.code"
@@ -218,6 +239,13 @@ interface SharePreview {
             <span class="lv-line"><span>{{ 'Subsidy (General)' | t: 'staff.feeStructure.card.subsidy' }}</span><b>{{ (c.subsidy ?? 0) | number: '1.0-2' }}%</b></span>
             <span class="lv-line lv-pays"><span>{{ 'MSME pays' | t: 'staff.feeStructure.card.pays' }}</span><b>{{ c.msmePays === null ? '—' : '₹ ' + (c.msmePays | number: '1.2-2') }}</b></span>
             @if (c.reward !== null) { <span class="lv-reward">{{ 'Joining reward ₹ {amount}' | t: 'staff.feeStructure.card.reward' : { amount: (c.reward | number: '1.0-2') } }}</span> }
+            @if (c.own) { <span class="fr-tag fr-own">{{ 'Own fee for this round' | t: 'staff.feeStructure.card.ownRound' }}</span> }
+            @for (rf of c.roundFees; track rf.round) {
+              <span class="fr-tag">{{ '{round}: ₹ {fee}' | t: 'staff.feeStructure.card.roundFee' : { round: roundName(rf.round), fee: (rf.fee | number: '1.0-2') } }}</span>
+            }
+          } @else if (c.common !== null) {
+            <span class="lv-fee">₹ {{ c.common | number: '1.0-2' }} <small>{{ '+ GST' | t: 'staff.feeStructure.card.gst' }}</small></span>
+            <span class="fr-tag">{{ 'Same as every round' | t: 'staff.feeStructure.card.sameAsEvery' }}</span>
           } @else {
             <span class="lv-none">{{ 'No fee set for {type}' | t: 'staff.feeStructure.card.none' : { type: type() } }}</span>
           }
@@ -240,7 +268,7 @@ interface SharePreview {
 
     @if (fee(); as f) {
       <section class="zed-card" aria-labelledby="fs-rates">
-        <h5 class="fs-h" id="fs-rates">{{ consultancy ? ('Handholding Fee & Rates' | t: 'staff.feeStructure.rates.handholdingTitle') : ('Certification Fee & Rates' | t: 'staff.feeStructure.rates.title') }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span></h5>
+        <h5 class="fs-h" id="fs-rates">{{ consultancy ? ('Handholding Fee & Rates' | t: 'staff.feeStructure.rates.handholdingTitle') : ('Certification Fee & Rates' | t: 'staff.feeStructure.rates.title') }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span>@if (round(); as r) {<span class="zed-chip">{{ roundName(r) }}</span>}</h5>
         <p class="muted">{{ rateNote() }}</p>
         <div class="fs-rates">
           <div>
@@ -268,6 +296,12 @@ interface SharePreview {
           @if (feeChanged()) { <span class="unsaved me-auto">{{ 'Not saved yet.' | t: 'staff.feeStructure.rates.unsaved.note' }}</span> } @else { <span class="muted me-auto">{{ 'No unsaved changes.' | t: 'staff.feeStructure.rates.saved.note' }}</span> }
           <button type="button" class="btn btn-primary" [disabled]="busy() || !feeChanged() || readOnly()" (click)="saveFee()">{{ 'Save Fee' | t: 'staff.feeStructure.rates.saveButton' }}</button>
         </div>
+        @if (round(); as r) {
+          <div class="fr-own-bar" data-own-round>
+            <span class="muted me-auto">{{ 'Units in their {round} of {level} pay this fee instead of the fee for every round.' | t: 'staff.feeStructure.round.own.note' : { round: roundName(r), level: levelName(level()) } }}</span>
+            <button type="button" class="btn btn-outline-danger" [disabled]="busy() || readOnly()" (click)="removeRound()">{{ 'Use the Fee for Every Round' | t: 'staff.feeStructure.round.removeButton' }}</button>
+          </div>
+        }
       </section>
 
       <section class="zed-card" aria-labelledby="fs-structure">
@@ -386,6 +420,17 @@ interface SharePreview {
             </tbody>
           </table>
         </div>
+      </section>
+    } @else if (loaded() && round(); as r) {
+      <section class="zed-card" aria-labelledby="fs-round" data-round-card>
+        <h5 class="fs-h" id="fs-round">{{ 'Fee for the {round}' | t: 'staff.feeStructure.round.title' : { round: roundName(r) } }} <span class="zed-chip">{{ levelName(level()) }}</span><span class="zed-chip">{{ type() }}</span></h5>
+        <p class="muted">{{ roundCardNote(r) }}</p>
+        @if (canSeparate(r)) {
+          <div class="save-bar">
+            <span class="muted me-auto">{{ 'What units pay changes only when you change the copied fee.' | t: 'staff.feeStructure.round.saveNote' }}</span>
+            <button type="button" class="btn btn-primary" [disabled]="busy() || readOnly()" (click)="addRound(r)">{{ 'Set Separate Fee' | t: 'staff.feeStructure.round.addButton' }}</button>
+          </div>
+        }
       </section>
     } @else if (loaded()) {
       <section class="zed-card add-fees" aria-labelledby="fs-add">
@@ -698,12 +743,22 @@ export class FeeStructurePage {
       const f = this.levelFees().find((l) => l.certification === code
         && (!this.consultancy || (l.level ?? '').toLowerCase() === this.hhLevel().toLowerCase()));
       const general = this.rows().find((r) => this.inUnit(r, code) && (r.specialCategory ?? 0) === 0 && !r.isCouponRow);
+      const round = this.round();
+      const fees = (this.rounds()?.fees ?? []).filter((x) => x.certification.toLowerCase() === code.toLowerCase());
       return {
         code, set: !!f, fee: f?.assessmentFee ?? null, reward: f?.hasCouponRows && !this.rejected() ? f.coupon : null,
         subsidy: general?.subsidyPercentage ?? null, msmePays: general?.applicantContributionAfterSubsidy ?? null,
+        own: round !== null && !!f,
+        common: round !== null && !f ? (fees.find((x) => x.round === 0)?.assessmentFee ?? null) : null,
+        roundFees: round === null ? fees.filter((x) => x.round > 0).map((x) => ({ round: x.round, fee: x.assessmentFee })) : [],
       };
     }),
   );
+
+  /** Surveillance (migration 0125): the round whose own fees are shown (null: the fees for every round), and the rounds. */
+  protected readonly surveillance = this.portal === 'surveillance';
+  protected readonly round = signal<number | null>(null);
+  protected readonly rounds = signal<SurveillanceRounds | null>(null);
 
   protected readonly structure = computed<StructureRow[]>(() => {
     const of = this.rows().filter((r) => this.inUnit(r, this.level()));
@@ -845,7 +900,87 @@ export class FeeStructurePage {
     }
     return this.consultancy
       ? t('staff.feeStructure.edit.onlyMilestone.note', 'Only {level} {milestone} changes.', { level: this.hhName(this.hhLevel()), milestone: this.levelName(this.level()) })
-      : t('staff.feeStructure.edit.onlyLevel.note', 'Only {level} changes.', { level: this.levelName(this.level()) });
+      : t('staff.feeStructure.edit.onlyLevel.note', 'Only {level} changes.', { level: this.levelName(this.level()) })
+        + (this.surveillance ? ' ' + t('staff.feeStructure.edit.everyRound.note', 'Every surveillance round gets the same share.') : '');
+  }
+
+  /** A surveillance round as shown: "1st surveillance", "2nd surveillance", ... */
+  protected roundName(round: number): string {
+    switch (round) {
+      case 1: return t('staff.feeStructure.round.first', '1st surveillance');
+      case 2: return t('staff.feeStructure.round.second', '2nd surveillance');
+      case 3: return t('staff.feeStructure.round.third', '3rd surveillance');
+      default: return t('staff.feeStructure.round.other', 'Surveillance {number}', { number: round });
+    }
+  }
+
+  /** The line beside the round switch. */
+  protected roundNote(): string {
+    const round = this.round();
+    return round === null
+      ? t('staff.feeStructure.rounds.every.note', 'Units pay these fees in every surveillance round, unless a round of the level has a fee of its own.')
+      : t('staff.feeStructure.rounds.round.note', 'Fees of their own for units in their {round}. A level without one pays the fee for every round.', { round: this.roundName(round) });
+  }
+
+  /** The level's number of surveillance rounds (Administration → Certification Levels), if known. */
+  private roundCount(): number | null {
+    return this.rounds()?.levels.find((l) => l.certification.toLowerCase() === this.level().toLowerCase())?.count ?? null;
+  }
+
+  /** The fee for every round of the level shown (null: none set). */
+  private commonFee(): number | null {
+    return this.rounds()?.fees.find((x) => x.round === 0 && x.certification.toLowerCase() === this.level().toLowerCase())?.assessmentFee ?? null;
+  }
+
+  /** The level shown can get a fee of its own for the round: it has the round and fees for every round. */
+  protected canSeparate(round: number): boolean {
+    const count = this.roundCount();
+    return this.commonFee() !== null && (count === null || round <= count);
+  }
+
+  /** The card of a round without a fee of its own: what units pay now, or why it cannot have one. */
+  protected roundCardNote(round: number): string {
+    const level = this.levelName(this.level());
+    const type = this.type();
+    const count = this.roundCount();
+    if (count !== null && round > count) {
+      return count === 1
+        ? t('staff.feeStructure.round.oneRound.note', '{level} has one surveillance round (Administration → Certification Levels).', { level })
+        : t('staff.feeStructure.round.fewRounds.note', '{level} has {count} surveillance rounds (Administration → Certification Levels).', { level, count });
+    }
+    const fee = this.commonFee();
+    if (fee === null) {
+      return t('staff.feeStructure.round.noFees.note', 'No fees are set for {type} {level} yet. Add them under Every round first; a round can then get a fee of its own.', { type, level });
+    }
+    return t('staff.feeStructure.round.inherits.note',
+      'Units in their {round} of {level} ({type}) pay the fee for every round: ₹ {fee} + GST. To charge them a different amount, set a separate fee: the fees for every round (each subsidy category and the joining reward) are copied for this round, and you change them here.',
+      { round: this.roundName(round), level, type, fee: new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 }).format(fee) });
+  }
+
+  protected pickRound(round: number | null): void {
+    this.round.set(round);
+    this.success.set('');
+    this.add = FeeStructurePage.emptyAdd();
+    void this.load();
+  }
+
+  /** Set Separate Fee: the round of the level gets a copy of its fees for every round. */
+  protected async addRound(round: number): Promise<void> {
+    await this.run(() => this.api.addRound(this.type(), this.level(), round, this.setKey()));
+  }
+
+  /** The round of the level pays the fee for every round again. */
+  protected async removeRound(): Promise<void> {
+    const round = this.round();
+    if (round === null) return;
+    const names = { round: this.roundName(round), level: this.levelName(this.level()), type: this.type() };
+    if (!(await this.confirms.ask({
+      title: t('staff.feeStructure.round.remove.title', 'Use the Fee for Every Round?'),
+      message: t('staff.feeStructure.round.remove.message', 'Units in their {round} of {level} ({type}) then pay the fee for every round. The separate fee is deleted; once a unit has paid it, it is kept.', names),
+      confirmLabel: t('staff.feeStructure.round.remove.button', 'Use the Fee for Every Round'),
+      danger: true,
+    }))) return;
+    await this.run(() => this.api.removeRound(this.type(), this.level(), round, this.setKey()));
   }
 
   /** The GST column (and the phone card's label): "GST @ 18%" (in code, as "@" starts a block in a template). */
@@ -984,7 +1119,7 @@ export class FeeStructurePage {
     await this.run(() => this.api.save(this.type(), [{
       certification: f.certification, assessmentFee: this.feeInput, coupon: reward && !this.consultancy ? this.rewardInput : null,
       ...(this.consultancy ? { level: this.hhLevel() } : {}),
-    }], this.setKey()));
+    }], this.setKey(), this.round()));
   }
 
   protected offOf(category: number): OffCategory | undefined {
@@ -1159,15 +1294,17 @@ export class FeeStructurePage {
     try {
       void this.loadSwitches();
       void this.loadSets();
-      const res = await firstValueFrom(this.api.fees(this.type(), this.setKey()));
+      const res = await firstValueFrom(this.api.fees(this.type(), this.setKey(), this.round()));
       this.shownSet.set(res.set ?? null);
       this.levelFees.set(res.levels);
       this.rows.set(res.rows);
+      this.rounds.set(res.rounds ?? null);
       this.schedule.set(res.schedule ?? null);
       this.sched = { payAll: !!res.schedule?.payAllAtMilestone1, from: res.schedule?.from ?? '' };
       this.schedChanged.set(false);
+      // A surveillance round keeps the level shown (a level without a fee of its own for the round offers Set Separate Fee).
       if (!res.levels.some((l) => l.certification === this.level()) && res.levels.length && this.units().includes(res.levels[0].certification)
-        && !this.keepLevel) {
+        && !this.keepLevel && this.round() === null) {
         this.level.set(res.levels[0].certification);
       }
       this.keepLevel = false;

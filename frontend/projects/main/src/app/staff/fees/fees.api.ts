@@ -38,6 +38,8 @@ export interface FeeRow {
   payAllAtMilestone1?: boolean | null;
   /** Consultancy, on its milestone-1 pay-all rows: units starting from this day (yyyy-MM-dd) pay that way. */
   payAllFrom?: string | null;
+  /** Surveillance (migration 0125): the surveillance round the row is charged for; null: every round. */
+  surveillanceNo?: number | null;
 }
 
 export interface LevelFee {
@@ -71,6 +73,22 @@ export interface FeeSet {
   rows: number;
 }
 
+/** Surveillance: a level's fee for every round (round 0) or of a round with a fee of its own. */
+export interface RoundFee {
+  round: number;
+  certification: string;
+  assessmentFee: number | null;
+  /** What a General unit without the joining reward pays (with GST). */
+  msmePays: number | null;
+}
+
+/** Surveillance (migration 0125): the rounds offered, each level's number of rounds and every level's fee per round. */
+export interface SurveillanceRounds {
+  offered: number[];
+  levels: { certification: string; count: number }[];
+  fees: RoundFee[];
+}
+
 export interface FeesResponse {
   enterpriseType: string;
   levels: LevelFee[];
@@ -80,6 +98,9 @@ export interface FeesResponse {
   schedule?: PaymentSchedule | null;
   /** The fee set shown. */
   set?: FeeSet | null;
+  /** Surveillance: the round whose own fees are shown; null: the fees for every round. */
+  round?: number | null;
+  rounds?: SurveillanceRounds | null;
 }
 
 export interface LevelRequest {
@@ -127,21 +148,34 @@ export interface OffCategory {
 export class FeesApi {
   private readonly http = inject(HttpClient);
 
-  /** ?set= for a chosen fee set; none: the set in force today. */
-  private static params(set?: string | null): { params?: HttpParams } {
-    return set ? { params: new HttpParams().set('set', set) } : {};
+  /** ?set= for a chosen fee set (none: the set in force today); Surveillance ?round= for a round's own fees (none: every round). */
+  private static params(set?: string | null, round?: number | null): { params?: HttpParams } {
+    let params = new HttpParams();
+    if (set) params = params.set('set', set);
+    if (round) params = params.set('round', String(round));
+    return params.keys().length ? { params } : {};
   }
 
-  fees(type: string, set?: string | null): Observable<FeesResponse> {
-    return this.http.get<FeesResponse>(`/api/staff/fees/${encodeURIComponent(type)}`, FeesApi.params(set));
+  fees(type: string, set?: string | null, round?: number | null): Observable<FeesResponse> {
+    return this.http.get<FeesResponse>(`/api/staff/fees/${encodeURIComponent(type)}`, FeesApi.params(set, round));
   }
 
-  preview(type: string, levels: LevelRequest[], set?: string | null): Observable<FeesResponse> {
-    return this.http.post<FeesResponse>(`/api/staff/fees/${encodeURIComponent(type)}/preview`, { levels }, FeesApi.params(set));
+  preview(type: string, levels: LevelRequest[], set?: string | null, round?: number | null): Observable<FeesResponse> {
+    return this.http.post<FeesResponse>(`/api/staff/fees/${encodeURIComponent(type)}/preview`, { levels }, FeesApi.params(set, round));
   }
 
-  save(type: string, levels: LevelRequest[], set?: string | null): Observable<MessageResponse> {
-    return this.http.put<MessageResponse>(`/api/staff/fees/${encodeURIComponent(type)}`, { levels }, FeesApi.params(set));
+  save(type: string, levels: LevelRequest[], set?: string | null, round?: number | null): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`/api/staff/fees/${encodeURIComponent(type)}`, { levels }, FeesApi.params(set, round));
+  }
+
+  /** Surveillance: a round of a level gets a fee of its own (a copy of the level's fees for every round, changed afterwards). */
+  addRound(type: string, certification: string, round: number, set?: string | null): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`/api/staff/fees/${encodeURIComponent(type)}/rounds`, { certification, round }, FeesApi.params(set));
+  }
+
+  /** Surveillance: the round pays the fee for every round again (refused once a unit paid its own fee). */
+  removeRound(type: string, certification: string, round: number, set?: string | null): Observable<MessageResponse> {
+    return this.http.delete<MessageResponse>(`/api/staff/fees/${encodeURIComponent(type)}/rounds/${round}/${encodeURIComponent(certification)}`, FeesApi.params(set));
   }
 
   add(type: string, req: AddFeesRequest, set?: string | null): Observable<MessageResponse> {

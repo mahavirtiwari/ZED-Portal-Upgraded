@@ -589,3 +589,150 @@ describe('FeeStructurePage on Consultancy', () => {
     await settle();
   });
 });
+
+describe('FeeStructurePage on Surveillance (a fee per surveillance round, migration 0125)', () => {
+  let fixture: ComponentFixture<FeeStructurePage>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+
+  async function settle() {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const button = (text: string, root: ParentNode = el) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement;
+  const roundSwitch = () => el.querySelector('[data-rounds]') as HTMLElement;
+  const rounds = {
+    offered: [1, 2],
+    levels: [{ certification: 'Bronze', count: 1 }, { certification: 'Silver', count: 2 }, { certification: 'Gold', count: 2 }],
+    fees: [
+      { round: 0, certification: 'Silver', assessmentFee: 20000, msmePays: 4720 },
+      { round: 0, certification: 'Gold', assessmentFee: 25000, msmePays: 5900 },
+      { round: 2, certification: 'Silver', assessmentFee: 30000, msmePays: 7080 },
+    ],
+  };
+  const every: FeesResponse = {
+    enterpriseType: 'Micro',
+    levels: [
+      { certification: 'Silver', assessmentFee: 20000, coupon: null, hasCouponRows: false },
+      { certification: 'Gold', assessmentFee: 25000, coupon: null, hasCouponRows: false },
+    ],
+    rows: [row(1, 'Silver', 0, 80, 20000), row(2, 'Gold', 0, 80, 25000)],
+    round: null, rounds,
+  };
+  const second: FeesResponse = {
+    enterpriseType: 'Micro',
+    levels: [{ certification: 'Silver', assessmentFee: 30000, coupon: null, hasCouponRows: false }],
+    rows: [{ ...row(11, 'Silver', 0, 80, 30000), surveillanceNo: 2 }],
+    round: 2, rounds,
+  };
+
+  beforeEach(async () => {
+    sessionStorage.setItem('zed.adminPortal', 'surveillance');
+    await TestBed.configureTestingModule({
+      imports: [FeeStructurePage],
+      providers: [provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ level: 'Silver' }) } } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FeeStructurePage);
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    await settle();
+    http.expectOne('/api/staff/fees/Micro').flush(every);
+    await settle();
+  });
+
+  afterEach(() => {
+    flushSwitches(http);
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it("switches between the fee for every round and a round, and shows each level's round fees", async () => {
+    expect([...roundSwitch().querySelectorAll('button')].map((b) => b.textContent!.trim())).toEqual(['Every round', '1st surveillance', '2nd surveillance']);
+    expect(roundSwitch().textContent).toContain('unless a round of the level has a fee of its own');
+    // Every round: Silver's card names the 2nd surveillance's own fee.
+    expect(el.querySelector('button[data-level="Silver"]')!.textContent).toContain('2nd surveillance: ₹ 30,000');
+
+    button('2nd surveillance', roundSwitch()).click();
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=2').flush(second);
+    await settle();
+    expect(el.querySelector('button[data-level="Silver"]')!.textContent).toContain('Own fee for this round');
+    // Gold has no fee of its own for the 2nd surveillance: it pays the fee for every round.
+    expect(el.querySelector('button[data-level="Gold"]')!.textContent).toContain('25,000');
+    expect(el.querySelector('button[data-level="Gold"]')!.textContent).toContain('Same as every round');
+    expect(el.querySelector('section[aria-labelledby="fs-rates"] h5')!.textContent).toContain('2nd surveillance');
+    expect((el.querySelector('#fs-fee') as HTMLInputElement).value).toBe('30000');
+
+    // Saving changes the round's own fee (?round=2).
+    const fee = el.querySelector('#fs-fee') as HTMLInputElement;
+    fee.value = '32000';
+    fee.dispatchEvent(new Event('input'));
+    await settle();
+    button('Save Fee').click();
+    await settle();
+    const save = http.expectOne((r) => r.method === 'PUT' && r.urlWithParams === '/api/staff/fees/Micro?round=2');
+    expect(save.request.body).toEqual({ levels: [{ certification: 'Silver', assessmentFee: 32000, coupon: null }] });
+    save.flush({ message: 'Data updated.' });
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=2').flush(second);
+    await settle();
+  });
+
+  it('sets a separate fee for a round of a level, and goes back to the fee for every round', async () => {
+    button('1st surveillance', roundSwitch()).click();
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=1').flush({ ...second, levels: [], rows: [], round: 1 });
+    await settle();
+    const card = () => el.querySelector('[data-round-card]') as HTMLElement;
+    expect(card().textContent).toContain('Fee for the 1st surveillance');
+    expect(card().textContent).toContain('pay the fee for every round: ₹ 20,000 + GST');
+    expect(el.querySelector('section[aria-labelledby="fs-add"]')).toBeNull();
+    button('Set Separate Fee', card()).click();
+    await settle();
+    const add = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/fees/Micro/rounds');
+    expect(add.request.body).toEqual({ certification: 'Silver', round: 1 });
+    add.flush({ message: 'The 1st surveillance of Micro Silver now has a fee of its own.' });
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=1').flush({
+      ...second, round: 1, rows: [{ ...row(21, 'Silver', 0, 80, 20000), surveillanceNo: 1 }],
+      levels: [{ certification: 'Silver', assessmentFee: 20000, coupon: null, hasCouponRows: false }],
+    });
+    await settle();
+    expect(el.querySelector('.alert-success')!.textContent).toContain('fee of its own');
+
+    vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    button('Use the Fee for Every Round', el.querySelector('[data-own-round]')!).click();
+    await settle();
+    const remove = http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/staff/fees/Micro/rounds/1/Silver');
+    remove.flush({ message: 'The 1st surveillance of Micro Silver pays the fee for every round again.' });
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=1').flush({ ...second, levels: [], rows: [], round: 1 });
+    await settle();
+    expect(card()).not.toBeNull();
+  });
+
+  it('offers no separate fee for a round the level does not have, and says the share is for every round', async () => {
+    (el.querySelector('button[data-level="Bronze"]') as HTMLButtonElement).click();
+    await settle();
+    button('2nd surveillance', roundSwitch()).click();
+    await settle();
+    http.expectOne('/api/staff/fees/Micro?round=2').flush(second);
+    await settle();
+    const card = el.querySelector('[data-round-card]') as HTMLElement;
+    expect(card.textContent).toContain('Bronze has one surveillance round');
+    expect(button('Set Separate Fee', card)).toBeUndefined();
+
+    (el.querySelector('button[data-level="Silver"]') as HTMLButtonElement).click();
+    await settle();
+    (el.querySelector('section[aria-labelledby="fs-structure"] tbody button') as HTMLButtonElement).click();
+    await settle();
+    (el.querySelector('#fs-all') as HTMLInputElement).click();
+    await settle();
+    expect(el.querySelector('.modal')!.textContent).toContain('Every surveillance round gets the same share.');
+  });
+});
