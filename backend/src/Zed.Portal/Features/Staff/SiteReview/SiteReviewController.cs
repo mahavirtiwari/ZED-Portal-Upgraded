@@ -470,7 +470,8 @@ public sealed class SiteReviewController(
         var mainId = AssessmentInput.BaseZedId(zedId);
         var role = RoleText;
         ResultSets da, sa;
-        if (SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Main) is { } mainDb)
+        var mainDb = SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Main);
+        if (mainDb is not null)
         {
             var daTask = mainDb.QueryProcMultipleAsync("SP_ASSESSMENT_DA_DETAILS",
                 new { UserId, RoleId = role, ZedId = mainId, Certification = level, FromSurveillance = "Surveillance" }, ct);
@@ -495,7 +496,9 @@ public sealed class SiteReviewController(
         msme["AgencyName"] ??= Value(main, "UserName");
         var evidencePhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
-        var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
+        // 2026-12-03 (migration 0126): the original certification was answered on main's questionnaire, so its parameters
+        // carry main's "Shown as" numbers (through the main connection, else across databases), not the surveillance ones.
+        var numbers = await ParameterNumbers.LoadAsync(mainDb ?? db, mainDb is null ? OriginalNumbersMaster : "dbo", level, log, ct);
         return new OriginalResponse(
             mainId, level, msme,
             da[1].Select(p => Pick(p, ["Id", "ProductName", "Exported", "IsVerified", "AssessorRemarks", "IsSaVerified", "SaAssessorRemarks"]))
@@ -528,6 +531,9 @@ public sealed class SiteReviewController(
             MeetingOf(sa[3], sa[4], sa[8], zedId, level),
             Locations(da[9], ["Latitude", "Longitude", "SaLatitude", "SaLongitude"], sa[1], sa[5]));
     }
+
+    /// <summary>Main's questionnaire read from the surveillance database (no main connection configured).</summary>
+    internal const string OriginalNumbersMaster = "ZEDCS_V2_LIVE.dbo";
 
     /// <summary>Meeting link of the surveillance allotment (MsmeCertifications.MeetingLink) and the recording links (MeetingRecordingLinks, set 15).</summary>
     private static SurveillanceInfo SurveillanceOf(IDictionary<string, object?> main, ResultSets sa, bool qc, ParameterNumbers.Map numbers)

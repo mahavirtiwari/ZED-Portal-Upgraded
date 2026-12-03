@@ -9,7 +9,7 @@ import {
   stageOf,
   toggleAction,
 } from '../src/checkpoints';
-import { SUBMITTED, type BaselineDiagnosticStudyData, type RequirementDetails } from '../src/models';
+import { numberedParameter, SUBMITTED, type BaselineDiagnosticStudyData, type RequirementDetails } from '../src/models';
 
 /** 2026-11-16 (approved): checkpoints in the consultant app, and their actions in the Handholding Action Plan. */
 function requirement(): RequirementDetails {
@@ -79,5 +79,13 @@ describe('consultant checkpoints', () => {
     plan.parameters![0]!.status = SUBMITTED;
     expect(addActionsToPlan(plan, r, ['Something else'])).toBe(0);
     expect(addActionsToPlan(null, r, ['x'])).toBe(0);
+  });
+});
+
+describe('numberedParameter (2026-12-03, migration 0126)', () => {
+  it('names a parameter by its "Shown as", else its code, else just the name', () => {
+    expect(numberedParameter({ parameterName: 'Leadership', parameterCode: '26', shownAs: '1' })).toBe('1. Leadership');
+    expect(numberedParameter({ parameterName: 'Quality', parameterCode: '2' })).toBe('2. Quality');
+    expect(numberedParameter({ parameterName: 'Safety' })).toBe('Safety');
   });
 });

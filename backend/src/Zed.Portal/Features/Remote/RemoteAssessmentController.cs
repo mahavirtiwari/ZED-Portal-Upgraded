@@ -261,11 +261,21 @@ public sealed partial class RemoteAssessmentController(
 
     public sealed record SurveillanceFeeRow(decimal? AssessmentFee);
 
-    /// <summary>The surveillance fee of a unit's level and enterprise type (ZED_SURVEILLANCE AssessmentFee, the General row).</summary>
+    /// <summary>
+    /// The surveillance fee of a unit's level and enterprise type (ZED_SURVEILLANCE AssessmentFee, the General row). 2026-12-03
+    /// (migration 0125, fee per surveillance round): the fee of the unit's own round when the Admin set one, else the
+    /// every-round fee (SurveillanceNo NULL). The round is main's MsmeCertifications.EnableSurveillance1 for the unit's level
+    /// (0 or none = round 1), read as the payment procedures read it.
+    /// </summary>
     public const string SurveillanceFeeSql =
         "SELECT TOP (1) F.AssessmentFee FROM dbo.AssessmentFee F JOIN dbo.Msme M ON M.EnterpriseTypee = F.EnterpriseTypee " +
+        "OUTER APPLY (SELECT ISNULL((SELECT TOP (1) NULLIF(C.EnableSurveillance1, 0) FROM ZEDCS_V2_LIVE.dbo.MsmeCertifications C " +
+        "WHERE C.ZedId = @MainZedId AND C.Certification = @Level " +
+        "ORDER BY CASE WHEN ISNULL(C.EnableSurveillance1, 0) > 0 THEN 0 ELSE 1 END, C.Id DESC), 1) AS Round) R " +
         "WHERE M.ZedId = @ZedId AND F.Certification = @Level AND F.Coupon IS NULL AND ISNULL(F.SpecialCategory, 0) = 0 " +
-        "AND CAST(GETDATE() AS date) BETWEEN ISNULL(F.EffectiveFrom, '19000101') AND ISNULL(F.EffectiveTo, '99991231') ORDER BY F.Id;";
+        "AND CAST(GETDATE() AS date) BETWEEN ISNULL(F.EffectiveFrom, '19000101') AND ISNULL(F.EffectiveTo, '99991231') " +
+        "AND (F.SurveillanceNo IS NULL OR F.SurveillanceNo = R.Round) " +
+        "ORDER BY CASE WHEN F.SurveillanceNo IS NULL THEN 1 ELSE 0 END, F.Id;";
 
     public sealed record NcReview(int Round, bool Submitted);
 
@@ -390,7 +400,7 @@ public sealed partial class RemoteAssessmentController(
             SurveillanceCount = settings?.Schedule.Count ?? CertLevels.SurveillanceSchedule.Default.Count,
             LevelName = settings?.Name ?? level,
             SurveillanceFee = MeetingMode
-                ? (await db.QuerySqlAsync<SurveillanceFeeRow>(SurveillanceFeeSql, new { ZedId = zedId, Level = level }, ct)).FirstOrDefault()?.AssessmentFee
+                ? (await db.QuerySqlAsync<SurveillanceFeeRow>(SurveillanceFeeSql, new { ZedId = zedId, MainZedId = AssessmentInput.BaseZedId(zedId), Level = level }, ct)).FirstOrDefault()?.AssessmentFee
                 : null,
         };
     }

@@ -12,6 +12,13 @@ import type { BaseServiceResponse, PhotoData } from '@zed/shared';
 export const parameterNo = (p: { shownAs?: string | null; parameterCode?: string | null } | null | undefined): string =>
   p?.shownAs?.trim() || p?.parameterCode?.trim() || '';
 
+/** "{number}. {name}" for a parameter list (2026-12-03): its number on screen, else just the name. */
+export const numberedParameter = (p: { shownAs?: string | null; parameterCode?: string | null; parameterName?: string | null }): string => {
+  const no = parameterNo(p);
+  const name = p.parameterName ?? '';
+  return no ? `${no}. ${name}` : name;
+};
+
 export const TO_START = 0;
 export const IN_PROGRESS = 1;
 export const COMPLETED = 2;

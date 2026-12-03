@@ -6,6 +6,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Zed.Main.Api.Tests;
 using Zed.Portal.Features.Remote;
+using Zed.Portal.Features.Staff.Assessment;
 
 namespace Zed.Surveillance.Api.Tests;
 
@@ -124,10 +125,14 @@ public sealed class SurveillanceRemoteTests : IDisposable
         Assert.Equal(2, none.GetProperty("surveillanceCount").GetInt32());
 
         _host.Sql.Queries[RemoteAssessmentController.SurveillanceFeeSql] = args =>
-            FakeSql.Arg(args, "ZedId") == Zed && FakeSql.Arg(args, "Level") == "Silver" ? [new { AssessmentFee = 10000m }] : [];
+            FakeSql.Arg(args, "ZedId") == Zed && FakeSql.Arg(args, "MainZedId") == AssessmentInput.BaseZedId(Zed) && FakeSql.Arg(args, "Level") == "Silver"
+                ? [new { AssessmentFee = 10000m }] : [];
         var json = await (await Assessor()).GetFromJsonAsync<JsonElement>(Base);
         Assert.Equal(10000m, json.GetProperty("surveillanceFee").GetDecimal());
         Assert.Equal("Silver", json.GetProperty("levelName").GetString());
+        // 2026-12-03 (migration 0125): the fee of the unit's own surveillance round first, else the every-round fee.
+        Assert.Contains("F.SurveillanceNo = R.Round", RemoteAssessmentController.SurveillanceFeeSql);
+        Assert.Contains("ORDER BY CASE WHEN F.SurveillanceNo IS NULL THEN 1 ELSE 0 END", RemoteAssessmentController.SurveillanceFeeSql);
     }
 
     [Fact]

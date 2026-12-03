@@ -15,6 +15,7 @@ import {
   isLead,
   isOwnerVideoSubmitted,
   isSiteTourMilestone,
+  numberedParameter as numbered,
   Status,
   SUBMITTED,
   type AllottedParameters,
@@ -378,7 +379,7 @@ export function SubmitParametersScreen() {
               <SyncRow
                 key={`${p.parameterId}-${i}`}
                 icon="clipboard"
-                title={p.parameterName ?? ''}
+                title={numbered(p)}
                 subtitle={p.requirements ? t(p.requirements.length === 1 ? 'sync.param.questions.one' : 'sync.param.questions.other', { Count: p.requirements.length }) : t('sync.param.noQuestions')}
                 status="queued"
                 onPress={() => (pending.length > 0 ? ui.toast(t('sync.itemsAboveFirst'), { long: true }) : submitParam(p, true))}

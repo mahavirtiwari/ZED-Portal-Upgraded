@@ -37,7 +37,8 @@
   b { display: block; font-size: 13.5px; }
   small { display: block; font-size: 12.5px; color: #6f8487; }
 }
-.reg-note {
+// Deep for the same reason: the plant step's note is an Admin text box.
+:host ::ng-deep .reg-note {
   background: #eef8ee; border: 1px solid #cfe9d3; border-radius: 10px; padding: 14px 16px; font-size: 13.5px; margin-top: 14px;
   a { color: var(--zt-dark, #24666b); font-weight: 700; }
   p { margin: 0; }
@@ -92,7 +93,12 @@
 }
 
 // Udyam check: the two fields side by side (44px), the captcha under them.
-.reg-lead { margin: 0 0 18px; font-size: 13.5px; color: #3d5559; }
+// 2026-12-03 (the owner: "Put some space between highlighted part"): deep, because the Admin's wording (Admin → Texts) is drawn
+// inside <zed-text>'s own box, which this page's plain styles do not reach; the gap above the two fields then always shows.
+:host ::ng-deep .reg-lead {
+  margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: #3d5559;
+  p { margin: 0 0 6px; &:last-child { margin-bottom: 0; } }
+}
 .reg-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
 .reg-field {
   .input-title { display: block; font-size: 13px; font-weight: 700; color: #17373b; margin-bottom: 6px; }

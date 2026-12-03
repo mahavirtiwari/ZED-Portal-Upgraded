@@ -77,9 +77,18 @@ public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiCon
         return new NonConformanceReport(type, variant, ncCount, desktop, rounds, saEvidence);
     }
 
-    /// <summary>2026-12-03 (migration 0126): the number each parameter of the level is shown as ("BronzeSurveillance" → Bronze).</summary>
+    /// <summary>
+    /// 2026-12-03 (migration 0126): the number each parameter of the level is shown as ("BronzeSurveillance" → Bronze). A
+    /// surveillance type is answered from ZED_SURVEILLANCE by the procedures, so its numbers are the surveillance questionnaire's.
+    /// </summary>
     private Task<Zed.Core.Assessment.ParameterNumbers.Map> NumbersAsync(string type, CancellationToken ct) =>
-        Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, "dbo", type.Replace("Surveillance", "", StringComparison.Ordinal), null, ct);
+        Zed.Core.Assessment.ParameterNumbers.LoadAsync(db, NumbersMaster(type), type.Replace("Surveillance", "", StringComparison.Ordinal), null, ct);
+
+    /// <summary>The questionnaire whose "Shown as" numbers a report of this type uses.</summary>
+    internal static string NumbersMaster(string type) =>
+        type.Contains("Surveillance", StringComparison.OrdinalIgnoreCase) ? SurveillanceMaster : "dbo";
+
+    internal const string SurveillanceMaster = "ZED_SURVEILLANCE.dbo";
 
     /// <summary>The rows with their "ShownAs", the parameters in the order of those numbers.</summary>
     private static AssessmentReport Numbered(AssessmentReport r, Zed.Core.Assessment.ParameterNumbers.Map numbers) => r with

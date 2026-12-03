@@ -15,6 +15,7 @@ import {
   isProgressReviewValid,
   isSuggestionForTechnologyInterventionValid,
   NO,
+  numberedParameter as numbered,
   onRequirementUpdated,
   PARTIAL,
   Status,
@@ -91,7 +92,8 @@ function ParameterRow({ p, onPress, testID }: { p: AllottedParameters; onPress: 
         <ZIcon name="clipboard" size={20} color={idle ? C.tMuted : C.primary} />
       </View>
       <View style={styles.flex}>
-        <Text style={styles.paramName}>{p.parameterName ?? ''}</Text>
+        {/* 2026-12-03 (migration 0126): numbered like the assessor app, by the parameter's "Shown as", else its code. */}
+        <Text style={styles.paramName} testID={`${testID}-name`}>{numbered(p)}</Text>
         <View style={styles.paramMeta}>
           {badge ? <Badge label={t(badge.key)} tone={badge.tone} small testID={`${testID}-status`} /> : null}
           {review ? <Badge label={t('module.reviewNeeded')} tone="danger" small testID={`${testID}-review`} /> : null}

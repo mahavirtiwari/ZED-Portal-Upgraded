@@ -243,7 +243,8 @@ describe('Baseline diagnostic study (ParametersFragment, RequirementFragment)', 
     const app = await appWith(loginAnswer({ isOpenMeetingSubmitted: true }));
     const r = render(app, 'Module', { module: 'baselineDiagnostic' });
     expect(app.details!.baselineDiagnosticStudyData?.parameters).toHaveLength(2);
-    expect(texts(r)).toEqual(expect.arrayContaining(['PARAMETERS', 'Test Parameter Two', 'To Start', '1 Question(s)']));
+    // 2026-12-03 (migration 0126): numbered by the parameter's "Shown as", else its code, like the assessor app.
+    expect(texts(r)).toEqual(expect.arrayContaining(['PARAMETERS', '1. Test Parameter One', '2. Test Parameter Two', 'To Start', '1 Question(s)']));
     await act(async () => handler(r, 'module-param-1').props.onPress());
     expect(texts(r)).toEqual(expect.arrayContaining(['Requirement 1', 'The unit trains its test staff']));
     await act(async () => handler(r, 'req-proceed').props.onPress());
