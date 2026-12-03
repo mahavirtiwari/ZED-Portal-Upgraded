@@ -86,6 +86,11 @@ public static class PortalSetup
         services.AddScoped<Features.Incentives.Onsite.OnsiteAllotment>();
         // Corrections past their due date and applications whose certificate was suspended / withdrawn (main only).
         if (system == PortalSystem.Main) services.AddHostedService<Features.Incentives.Staff.SchemeSweepService>();
+        // 2026-12-03 (Feedback module): signed answer links, the module's mails, and the main-only sweep of step events.
+        services.AddSingleton<Features.Feedback.FeedbackLinks>();
+        services.AddScoped<Features.Feedback.FeedbackMailer>();
+        services.AddScoped<Features.Feedback.FeedbackSweep>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.Feedback.FeedbackSweepService>();
         // States of the LG Directory masters for every drop-down and check (2026-11-08).
         services.AddHostedService<Features.Staff.Masters.StateMasterRefresher>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Schemes.FaAutoAllotmentSweep>();

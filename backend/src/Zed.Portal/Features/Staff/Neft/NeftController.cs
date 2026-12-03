@@ -250,6 +250,8 @@ public sealed partial class NeftController(
                 if (string.IsNullOrWhiteSpace(details?.Text("EmailId")) && await Features.Incentives.Staff.SchemeCases.UnitAsync(db, zedId, ct) is { } unit)
                     details = new Dictionary<string, object?> { ["EmailId"] = unit.EmailId, ["EnterpriseName"] = unit.Name };
             }
+            // 2026-12-03 (Feedback module): the unit is asked how the incentive went (its request mail goes with the main sweep).
+            await Features.Feedback.FeedbackRecorder.IncentivePaidAsync(db, host.System, id, scheme, log, ct);
             await mailer.SendAsync<StaffNeftReimbursementEmail>(details?.Text("EmailId"),
                 schemeCode.Length > 0
                     ? $"Reimbursement towards {scheme}{(category.Length > 0 ? " on " + category : "")} - {zedId}"

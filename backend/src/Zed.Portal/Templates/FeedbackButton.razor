@@ -1,0 +1,10 @@
+@* 2026-12-03 (Feedback module): the link button and validity line of the feedback request mails (not a mail itself). *@
+<div style="text-align: center; padding: 24px 0;">
+    <a href="@Url" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #01A08D; text-decoration: none; border-radius: 4px; text-align: center;">Give feedback</a>
+</div>
+<p style="font-size: 13px; margin-bottom: 0;">It takes less than a minute and is optional. The link opens your feedback page without signing in and works for @Days days. You can also answer on your ZED dashboard or in the ZED MSME app.</p>
+
+@code {
+    [Parameter, EditorRequired] public string Url { get; set; } = "";
+    [Parameter] public int Days { get; set; }
+}
