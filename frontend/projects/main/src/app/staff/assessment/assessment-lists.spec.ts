@@ -459,10 +459,18 @@ describe('assessment list pages', () => {
     const cells = [...el.querySelectorAll('tbody tr td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
     // 2026-12-01 (4be7baa4): each date line starts with its part (DA / SA).
     expect(cells.some((c) => c.includes('DA') && c.includes('November 14, 2026'))).toBe(true);
-    expect(heads).toContain('Actions');
-    (el.querySelector('tbody tr .rm-btn') as HTMLButtonElement).click();
+    // 2026-12-03 (the user): no Assessment details, no actions column, no duplicates column or tile for an assessor.
+    expect(heads).not.toContain('Actions');
+    expect(heads).not.toContain('Dup.');
+    expect(el.querySelector('tbody tr .rm-btn')).toBeNull();
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed/counts').flush({ ...noCounts, total: 45, certifiedThisMonth: 1, surveillanceDue90: 0, duplicates: 3 });
     await settle(fixture);
-    expect([...el.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim())).toEqual(['Assessment details']);
+    expect([...el.querySelectorAll('.lc-item')].map((x) => x.textContent!).join(' ')).not.toContain('Duplicates flagged');
+    // The export has the page's columns only (no other assessors, surveillance due, duplicates or rejection reason).
+    const sheet = (fixture.componentInstance as unknown as { sheet(rows: object[]): { columns: string[]; rows: string[][] } }).sheet([row]);
+    expect(sheet.columns).toEqual(['ZED ID', 'Unit', 'District / State', 'Level', 'Phase', 'Mode', 'Completed as', 'Agency', 'Agency ID',
+      'DA allocated on', 'SA allocated on', 'DA completed on', 'SA completed on']);
+    expect(sheet.rows[0][9]).toBe('May 1, 2024');
     const page = fixture.componentInstance as unknown as { href(s: object, k: string): string; assessedOn(s: object, part: string): string };
     expect(page.href({ ...row, CertificationStatus: 16, Certification: 'Silver' }, 'details')).toBe('/staff/assessment/da-details/ZEDMSME000001/Silver');
     // A Silver unit's desktop line does not take the certification date (that comes after the site assessment).

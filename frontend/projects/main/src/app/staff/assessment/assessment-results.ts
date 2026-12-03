@@ -213,8 +213,9 @@ const EXPORT_LIMIT = 10_000;
                 <th>{{ 'Completed on' | t: 'staff.assessmentResults.column.completedOn' }}</th>
                 @if (!surveillance) { <th>{{ 'Surveillance due' | t: 'staff.assessmentResults.column.surveillanceDue' }}</th> }
               }
-              @if (!surveillance) { <th class="text-center" [title]="'Duplicates' | t: 'staff.assessmentResults.column.dupTooltip'">{{ 'Dup.' | t: 'staff.assessmentResults.column.dup' }}</th> }
-              <th class="text-end">{{ 'Actions' | t: 'staff.assessmentResults.column.actions' }}</th>
+              <!-- 2026-12-03 (the user): an assessor's Completed list has no duplicates column and no actions (no Assessment details). -->
+              @if (!surveillance && !isAssessor()) { <th class="text-center" [title]="'Duplicates' | t: 'staff.assessmentResults.column.dupTooltip'">{{ 'Dup.' | t: 'staff.assessmentResults.column.dup' }}</th> }
+              @if (!isAssessor()) { <th class="text-end">{{ 'Actions' | t: 'staff.assessmentResults.column.actions' }}</th> }
             </tr>
           } @else {
             <tr>
@@ -307,10 +308,12 @@ const EXPORT_LIMIT = 10_000;
                     </td>
                   }
                 }
-                @if (!surveillance) {
+                @if (!surveillance && !isAssessor()) {
                   <td class="text-center"><b class="rs-dupn" [class.rs-dup]="n(s, 'SameUdyamAddress') > 0">{{ col(s, 'SameUdyamAddress') || '0' }}</b></td>
                 }
-                <td class="text-end"><zed-row-menu [items]="menu(s)" [label]="'More actions for {id}' | t: 'staff.assessmentResults.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" /></td>
+                @if (!isAssessor()) {
+                  <td class="text-end"><zed-row-menu [items]="menu(s)" [label]="'More actions for {id}' | t: 'staff.assessmentResults.row.menuAria' : { id: col(s, 'ZedId') }" (picked)="act(s, $event)" /></td>
+                }
               </tr>
             } @else {
               <!-- As the old Rejected list: an open NC (NcStatus 2, status 4 or 14) marked. -->
@@ -465,8 +468,9 @@ export class AssessmentResultsPage {
       const list: ListCount[] = [{ label: t('staff.assessmentResults.count.completed', 'Completed'), value: total, tone: 'good', sub: parts }];
       if (!this.consultancy && !this.surveillance) {
         list.push({ label: t('staff.assessmentResults.count.certifiedThisMonth', 'Certified this month'), value: c?.certifiedThisMonth ?? 0 },
-          { label: t('staff.assessmentResults.count.surveillanceDue', 'Surveillance due in 90 days'), value: c?.surveillanceDue90 ?? 0, tone: 'warn' },
-          { label: t('staff.assessmentResults.count.duplicates', 'Duplicates flagged'), value: c?.duplicates ?? 0, tone: 'bad' });
+          { label: t('staff.assessmentResults.count.surveillanceDue', 'Surveillance due in 90 days'), value: c?.surveillanceDue90 ?? 0, tone: 'warn' });
+        // 2026-12-03 (the user): no "Duplicates flagged" for an assessor.
+        if (!this.isAssessor()) list.push({ label: t('staff.assessmentResults.count.duplicates', 'Duplicates flagged'), value: c?.duplicates ?? 0, tone: 'bad' });
       }
       return list;
     }
@@ -618,9 +622,8 @@ export class AssessmentResultsPage {
       items.push({ key: 'certificate', label: t('staff.assessmentResults.menu.certificate', 'Download certificate'), icon: 'download' },
         { key: 'report', label: t('staff.assessmentResults.menu.report', 'View report'), icon: 'file' });
     } else if (this.isAssessor()) {
-      // 2026-11-21 (Assessor UI audit): the assessor's own completed unit opens read-only (the list has only its units; the
-      // details API serves the desktop, site or co-assessor of the record).
-      items.push(details);
+      // 2026-12-03 (the user: "Assessment details should not be there in completed section"): no actions for an assessor.
+      return [];
     } else if (this.isAgency()) {
       const cs = num(s, 'CertificationStatus');
       // Surveillance (that portal's Completed.cshtml): SaDetails from status 9; main from 15.
@@ -775,6 +778,7 @@ export class AssessmentResultsPage {
     }
     const main = !this.surveillance;
     const mine = this.assessorView();
+    if (this.isAssessor()) return this.assessorSheet(rows, main, mine);
     return {
       name: 'Completed',
       columns: [t('staff.assessmentResults.export.column.zedId', 'ZED ID'), t('staff.assessmentResults.export.column.unit', 'Unit'), t('staff.assessmentResults.export.column.place', 'District / State'), t('staff.assessmentResults.export.column.level', 'Level'),
@@ -787,6 +791,26 @@ export class AssessmentResultsPage {
         col(s, 'AgencyName'), col(s, 'CertificationBodyUserId'), col(s, 'DesktopAssessorName'), col(s, 'SiteAssessorName'), col(s, 'CoAssessorName'), col(s, 'DocVerifiAllot'),
         col(s, 'SaAssessmentDate'), col(s, 'CertificationStatusDate'), ...(main ? [col(s, 'FirstSurveDueDate'), col(s, 'SameUdyamAddress')] : []), col(s, 'ReasonForRejection'),
         ...(mine ? [this.parts(s).map((p) => p.label).join(' + ')] : [])]),
+    };
+  }
+
+  /** 2026-12-03 (the user: "The export will only contain the page data"): an assessor's export has the columns its page shows. */
+  private assessorSheet(rows: Row[], main: boolean, mine: boolean) {
+    const col = text;
+    const da = (s: Row) => col(s, 'DeskAssessment') === 'D';
+    const sa = (s: Row) => col(s, 'SiteAssessment') === 'S';
+    return {
+      name: 'Completed',
+      columns: [t('staff.assessmentResults.export.column.zedId', 'ZED ID'), t('staff.assessmentResults.export.column.unit', 'Unit'), t('staff.assessmentResults.export.column.place', 'District / State'), t('staff.assessmentResults.export.column.level', 'Level'),
+        main ? t('staff.assessmentResults.export.column.phase', 'Phase') : t('staff.assessmentResults.export.column.surveillanceNo', 'Surveillance No'), t('staff.assessmentResults.export.column.mode', 'Mode'),
+        ...(mine ? [t('staff.assessmentResults.export.column.completedAs', 'Completed as')] : []),
+        t('staff.assessmentResults.export.column.agency', 'Agency'), t('staff.assessmentResults.export.column.agencyId', 'Agency ID'),
+        t('staff.assessmentResults.export.column.daAllocated', 'DA allocated on'), t('staff.assessmentResults.export.column.saAllocated', 'SA allocated on'),
+        t('staff.assessmentResults.export.column.daCompleted', 'DA completed on'), t('staff.assessmentResults.export.column.saCompleted', 'SA completed on')],
+      rows: rows.map((s) => [col(s, 'ZedId'), col(s, 'PUnitName'), place(s), col(s, 'Certification'), main ? col(s, 'CertificationPhase') : col(s, 'SurveillanceNo'), this.mode(s),
+        ...(mine ? [this.parts(s).map((p) => p.label).join(' + ')] : []),
+        col(s, 'AgencyName'), col(s, 'CertificationBodyUserId'),
+        da(s) ? col(s, 'DocVerifiAllot') : '', sa(s) ? col(s, 'ScheduledOn') : '', da(s) ? this.assessedOn(s, 'desk') : '', sa(s) ? this.assessedOn(s, 'site') : '']),
     };
   }
 }
