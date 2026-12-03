@@ -57,6 +57,9 @@ export const DESKTOP_SCHEME_SUB_ROLE = 'SchemeDesktop';
  */
 export const INCENTIVES_SUB_ROLE = 'IncentivesOnly';
 
+/** 2026-12-03 (Ratings module): a rated login's own card; every sub-user may open it (the API's SubUserPermissions.AlwaysReadable). */
+export const RATINGS_ME_ROUTE = '/staff/ratings/me';
+
 /** The Incentives Master Admin's home: the incentives dashboard. */
 export const INCENTIVES_DASHBOARD_ROUTE = '/staff/incentives/dashboard';
 
@@ -306,6 +309,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
   // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback, tickets and their settings (main only).
   { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use and the Admin's stars.
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-18: turnaround times per status and between statuses, per module (portal switch); the monitoring pages' delays.
   { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Administration' },
   // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
@@ -328,6 +333,13 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.StateCoordinator, R.Ministry, R.SuperAdmin, R.CitizenFeedback, R.QC], agencyKinds: EVERY_KIND },
   // New in V4: the owners' own logins (sub-users work as their owner on the screens it gives them).
   // 2026-11-16: the ZED team's quality observations, their dashboard and ranking; agencies reply there.
+  // 2026-12-03 (approved Ratings module): the login's own monthly rating card, and the supervisor's stars for its team (the API checks
+  // again: an agency, not its sub-users, rates its assessors / consultants / verification officers). An agency gets both in a Ratings
+  // drop-down; a login with one of them a plain link.
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], agencyKinds: ALL_KINDS },
+  // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], agencyKinds: WITH_INCENTIVES, onlyWithout: '/staff/settings/ratings' },
+  { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency], agencyKinds: ALL_KINDS },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency], agencyKinds: WITH_INCENTIVES },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: WITH_INCENTIVES },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency], agencyKinds: ALL_KINDS },
@@ -408,6 +420,13 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.StateCoordinator, R.Ministry, R.SuperAdmin, R.CitizenFeedback, R.QC], agencyKinds: EVERY_KIND },
   // New in V4: the owners' own logins (sub-users work as their owner on the screens it gives them).
   // 2026-11-16: the ZED team's quality observations, their dashboard and ranking; agencies reply there.
+  // 2026-12-03 (approved Ratings module): the login's own monthly rating card, and the supervisor's stars for its team (the API checks
+  // again: an agency, not its sub-users, rates its assessors / consultants / verification officers). An agency gets both in a Ratings
+  // drop-down; a login with one of them a plain link.
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
+  // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings' },
+  { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency], agencyKinds: WITH_INCENTIVES },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
@@ -483,6 +502,13 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.DesktopAssessor] },
   // New in V4: the owners' own logins (sub-users work as their owner on the screens it gives them).
   // 2026-11-16: the ZED team's quality observations, their dashboard and ranking; agencies reply there.
+  // 2026-12-03 (approved Ratings module): the login's own monthly rating card, and the supervisor's stars for its team (the API checks
+  // again: an agency, not its sub-users, rates its assessors / consultants / verification officers). An agency gets both in a Ratings
+  // drop-down; a login with one of them a plain link.
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
+  // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings' },
+  { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency] },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
@@ -599,6 +625,9 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Allot Surveillance (Site)': () => t('staff.menu.item.allotSurveillanceSiteLabel', 'Allot Surveillance (Site)'),
   'Surveillance Assessments': () => t('staff.menu.item.surveillanceAssessmentsLabel', 'Surveillance Assessments'),
   'Surveillance Assessments (Site)': () => t('staff.menu.item.surveillanceAssessmentsSiteLabel', 'Surveillance Assessments (Site)'),
+  'Ratings': () => t('staff.menu.item.ratingsLabel', 'Ratings'),
+  'My rating': () => t('staff.menu.item.myRatingLabel', 'My rating'),
+  'Rate my team': () => t('staff.menu.item.rateMyTeamLabel', 'Rate my team'),
   // The four incentive groups: the wording of the incentive pages (staff.incentives.group.*.label).
   ...Object.fromEntries(INCENTIVE_GROUPS.map((g) => [g.label, () => groupText(g.key).label])),
 };
@@ -613,6 +642,7 @@ const MENU_GROUP_TEXTS: Readonly<Record<string, () => string>> = {
   'Technology Upgradation': () => t('staff.menu.group.technologyUpgradationLabel', 'Technology Upgradation'),
   'Incentives': () => t('staff.menu.group.incentivesLabel', 'Incentives'),
   'Administration': () => t('staff.menu.group.administrationLabel', 'Administration'),
+  'Ratings': () => t('staff.menu.group.ratingsLabel', 'Ratings'),
   'Consultancy Monitoring': () => t('staff.menu.group.consultancyMonitoringLabel', 'Consultancy Monitoring'),
   'Consultancy': () => t('staff.menu.group.consultancyLabel', 'Consultancy'),
   'Surveillance Monitoring': () => t('staff.menu.group.surveillanceMonitoringLabel', 'Surveillance Monitoring'),
@@ -740,7 +770,8 @@ export function menuScreenAllows(route: string, roleId: number, subRoles: readon
  * (role 10), whose screens (Documents among them) are the Admin's ticks.
  */
 // 2026-11-26: and the incentives dashboard, an incentive verification agency's home (its sub-users' too).
-const SUB_USER_ALWAYS_OPEN = ['/staff/documents', INCENTIVES_DASHBOARD_ROUTE];
+// 2026-12-03: and My rating (an Operation Admin's own card; an agency sub-user sees its agency's).
+const SUB_USER_ALWAYS_OPEN = ['/staff/documents', INCENTIVES_DASHBOARD_ROUTE, RATINGS_ME_ROUTE];
 
 export function subUserAlwaysOpen(route: string | undefined, roleId: number, subRoles: readonly string[] = []): boolean {
   // 2026-12-03 (approved MIS module): an owner's "My Targets" whatever screens the login was given (a Dashboard Admin's ticks, an

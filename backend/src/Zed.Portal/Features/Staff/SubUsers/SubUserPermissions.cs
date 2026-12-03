@@ -203,6 +203,8 @@ public static class SubUserPermissions
             || Under(path, "/api/staff/documents")
             // 2026-12-02: "My profile" (the login's own account, read-only).
             || path.Equals("/api/staff/profile/me", StringComparison.OrdinalIgnoreCase)
+            // 2026-12-03 (Ratings): "My rating", the login's own rating card (an operation admin's own; an agency's staff see the agency's).
+            || path.Equals("/api/staff/ratings/me", StringComparison.OrdinalIgnoreCase)
             // 2026-11-26: an incentive verification agency's home (its own applications; the controller refuses the other agencies).
             || path.Equals(IncentivesDashboard, StringComparison.OrdinalIgnoreCase)
             // 2026-11-17: the header's bell; it lists only the screens the sub-user was given (AttentionController).

@@ -70,6 +70,13 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('../feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
   },
+  // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use, the Admin's stars (main).
+  {
+    path: 'ratings',
+    title: 'ZED | Ratings',
+    canActivate: [admin],
+    loadComponent: () => import('../ratings/admin-ratings').then((m) => m.AdminRatingsPage),
+  },
   {
     path: 'texts',
     title: 'ZED | Texts',

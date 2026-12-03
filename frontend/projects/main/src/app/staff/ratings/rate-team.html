@@ -1,0 +1,71 @@
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+@if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+
+@if (data(); as d) {
+  <div class="zed-card rt-card">
+    <div class="rt-toolbar">
+      <p class="rt-month">{{ 'Your rating for {month}. You can change it until the month ends.' | t: 'staff.ratings.rate.month' : { month: monthLabel() } }}</p>
+      @if (types().length > 1) {
+        <select class="form-select rt-type" [attr.aria-label]="'Type' | t: 'staff.ratings.rate.typeAria'" [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+          <option value="">{{ 'All' | t: 'staff.ratings.filter.all' }}</option>
+          @for (ty of types(); track ty) { <option [value]="ty">{{ typeName(ty) }}</option> }
+        </select>
+      }
+      <input type="search" class="form-control rt-search" [attr.aria-label]="'Search' | t: 'staff.ratings.rate.searchAria'"
+             [placeholder]="'Search by name, login or state' | t: 'staff.ratings.rate.searchPlaceholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="table-responsive">
+      <table class="table table-zed rt-table">
+        <thead>
+          <tr>
+            <th>{{ 'Name' | t: 'staff.ratings.col.name' }}</th>
+            <th>{{ 'State' | t: 'staff.ratings.col.state' }}</th>
+            <th class="num">{{ 'Rating so far' | t: 'staff.ratings.col.soFar' }}</th>
+            <th>{{ 'Your stars' | t: 'staff.ratings.col.stars' }}</th>
+            <th>{{ 'Comment' | t: 'staff.ratings.col.comment' }}</th>
+            <th>{{ 'Action' | t: 'staff.ratings.col.action' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of shown(); track key(m)) {
+            <tr [attr.data-member]="m.id">
+              <td>
+                <b>{{ m.name }}</b>
+                <span class="rt-sub">{{ m.id }} · {{ typeName(m.type) }}@if (m.type === 'OperationAdmin') { · {{ systemName(m.system) }} }</span>
+              </td>
+              <td>{{ m.stateName || '–' }}</td>
+              <td class="num">{{ score(m.overall) }}</td>
+              <td>
+                <div class="rt-stars" role="group" [attr.aria-label]="'Stars' | t: 'staff.ratings.rate.starsAria'">
+                  @for (n of stars; track n) {
+                    <button type="button" class="rt-star" [class.on]="draft(m).stars >= n" [attr.aria-label]="starAria(n)" [attr.aria-pressed]="draft(m).stars === n"
+                            (click)="setStars(m, n)">★</button>
+                  }
+                </div>
+                @if (m.ratedOn) { <span class="rt-sub">{{ 'Saved {date}' | t: 'staff.ratings.rate.savedOn' : { date: (m.ratedOn | indianTime) } }}</span> }
+              </td>
+              <td>
+                <textarea class="form-control rt-comment" rows="2" maxlength="500" [attr.aria-label]="'Comment' | t: 'staff.ratings.col.comment'"
+                          [ngModel]="draft(m).comment" (ngModelChange)="setComment(m, $event)"></textarea>
+              </td>
+              <td>
+                <div class="rt-actions">
+                  <button type="button" class="btn btn-primary rt-btn" [disabled]="!changed(m) || !!busy()" (click)="save(m)">{{ 'Save' | t: 'staff.ratings.rate.save' }}</button>
+                  <button type="button" class="btn btn-link rt-link" (click)="open(m)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="rt-none">{{ 'No one to rate.' | t: 'staff.ratings.rate.none' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else if (!error()) {
+  <p class="text-muted">{{ 'Loading…' | t: 'staff.ratings.loading' }}</p>
+}
+
+@if (opened(); as e) {
+  <zed-rating-drawer [entity]="e" [withComments]="admin()" (closed)="opened.set(null)" />
+}

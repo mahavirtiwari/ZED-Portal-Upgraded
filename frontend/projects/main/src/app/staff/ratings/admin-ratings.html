@@ -1,0 +1,167 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'Ratings' | t: 'staff.ratings.admin.title'"
+               [subtitle]="'Monthly ratings out of 5 from MSME feedback, performance and the supervisor, and how allotment uses them.' | t: 'staff.ratings.admin.sub'" [level]="1">
+  @if (tab() === 'leaderboard') {
+    <button type="button" class="btn btn-primary ra-btn" [disabled]="busy()" (click)="recalculate()">{{ 'Recalculate this month' | t: 'staff.ratings.admin.recalculate' }}</button>
+  }
+</zed-page-head>
+
+<div class="ra-tabs" role="tablist" [attr.aria-label]="'Rating sections' | t: 'staff.ratings.admin.tabsAria'">
+  <button type="button" role="tab" [class.active]="tab() === 'leaderboard'" [attr.aria-selected]="tab() === 'leaderboard'" (click)="show('leaderboard')">{{ 'Leaderboard' | t: 'staff.ratings.tab.leaderboard' }}</button>
+  <button type="button" role="tab" [class.active]="tab() === 'weights'" [attr.aria-selected]="tab() === 'weights'" (click)="show('weights')">{{ 'Weights and measures' | t: 'staff.ratings.tab.weights' }}</button>
+  <button type="button" role="tab" [class.active]="tab() === 'allotment'" [attr.aria-selected]="tab() === 'allotment'" (click)="show('allotment')">{{ 'Allotment use' | t: 'staff.ratings.tab.allotment' }}</button>
+  <button type="button" role="tab" [class.active]="tab() === 'rate'" [attr.aria-selected]="tab() === 'rate'" (click)="show('rate')">{{ 'Rate' | t: 'staff.ratings.tab.rate' }}</button>
+</div>
+
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+@if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+
+@switch (tab()) {
+  @case ('leaderboard') {
+    <div class="zed-card ra-card">
+      <div class="ra-filters">
+        <label>{{ 'Type' | t: 'staff.ratings.filter.type' }}
+          <select class="form-select" name="raType" [ngModel]="type()" (ngModelChange)="setFilter('type', $event)">
+            @for (ty of types; track ty) { <option [value]="ty">{{ typeName(ty) }}</option> }
+          </select>
+        </label>
+        <label>{{ 'Month' | t: 'staff.ratings.filter.month' }}
+          <select class="form-select" name="raMonth" [ngModel]="month()" (ngModelChange)="setFilter('month', $event)">
+            @for (m of months; track m) { <option [value]="m">{{ monthLabel(m) }}</option> }
+          </select>
+        </label>
+        <label>{{ 'State' | t: 'staff.ratings.filter.state' }}
+          <select class="form-select" name="raState" [ngModel]="state()" (ngModelChange)="setFilter('state', $event)">
+            <option value="">{{ 'All' | t: 'staff.ratings.filter.all' }}</option>
+            @for (s of board()?.states ?? []; track s) { <option [value]="s">{{ s }}</option> }
+          </select>
+        </label>
+        <button type="button" class="btn btn-primary ra-btn ra-export" [disabled]="!board()?.rows?.length" (click)="exportBoard()">{{ 'Export to Excel' | t: 'staff.ratings.admin.export' }}</button>
+      </div>
+      @if (board(); as b) {
+        <p class="ra-note">
+          @if (b.frozen) { {{ '{month} is final.' | t: 'staff.ratings.admin.monthFinal' : { month: monthLabel(b.month) } }} }
+          @else { {{ '{month} is provisional until it is frozen at the start of next month.' | t: 'staff.ratings.admin.monthOpen' : { month: monthLabel(b.month) } }} }
+        </p>
+        <div class="table-responsive">
+          <table class="table table-zed ra-table">
+            <thead>
+              <tr>
+                <th class="num">{{ 'Rank' | t: 'staff.ratings.col.rank' }}</th>
+                <th>{{ 'Name' | t: 'staff.ratings.col.name' }}</th>
+                <th>{{ 'State' | t: 'staff.ratings.col.state' }}</th>
+                <th class="num">{{ 'Overall' | t: 'staff.ratings.col.overall' }}</th>
+                <th class="num">{{ 'MSME feedback' | t: 'staff.ratings.source.feedback' }}</th>
+                <th class="num">{{ 'Performance' | t: 'staff.ratings.source.performance' }}</th>
+                <th class="num">{{ 'Supervisor rating' | t: 'staff.ratings.source.supervisor' }}</th>
+                <th>{{ 'Action' | t: 'staff.ratings.col.action' }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of b.rows; track r.system + r.id) {
+                <tr [attr.data-row]="r.id">
+                  <td class="num">{{ r.rank || '–' }}</td>
+                  <td><b>{{ r.name }}</b><span class="ra-sub">{{ rowName(r) }}</span></td>
+                  <td>{{ r.stateName || '–' }}</td>
+                  <td class="num ra-overall">@if (r.overall !== null) { {{ score(r.overall) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }</td>
+                  <td class="num">{{ score(r.feedback) }}@if (r.feedbackCount) { <span class="ra-sub">{{ '{count} answers' | t: 'staff.ratings.card.answers' : { count: r.feedbackCount } }}</span> }</td>
+                  <td class="num">{{ score(r.performance) }}</td>
+                  <td class="num">{{ score(r.supervisor) }}</td>
+                  <td><button type="button" class="btn btn-link ra-link" (click)="open(r)">{{ 'View card' | t: 'staff.ratings.rate.viewCard' }}</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="ra-none">{{ 'No rating for this month yet. Use Recalculate this month to work it out now.' | t: 'staff.ratings.admin.empty' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!error()) {
+        <p class="text-muted">{{ 'Loading…' | t: 'staff.ratings.loading' }}</p>
+      }
+    </div>
+  }
+
+  @case ('weights') {
+    <div class="zed-card ra-card">
+      <div class="ra-chips" role="group" [attr.aria-label]="'Type' | t: 'staff.ratings.filter.type'">
+        @for (ty of types; track ty) {
+          <button type="button" class="ra-chip" [class.on]="weightType() === ty" [attr.aria-pressed]="weightType() === ty" (click)="pickWeights(ty)">{{ typeName(ty) }}</button>
+        }
+      </div>
+      @if (editing(); as w) {
+        <div class="ra-grid">
+          <section>
+            <h5 class="ra-h">{{ 'Sources' | t: 'staff.ratings.weights.sourcesTitle' }}</h5>
+            <p class="ra-hint">{{ 'Weights are shares of the score. A source without data in a month is left out and the others count for more.' | t: 'staff.ratings.weights.sourcesHint' }}</p>
+            <div class="ra-wrow">
+              <label for="wFeedback">{{ 'MSME feedback' | t: 'staff.ratings.source.feedback' }}</label>
+              <input id="wFeedback" type="number" min="0" max="100" class="form-control" [ngModel]="w.feedback" (ngModelChange)="setSource('feedback', $event)" />
+              <span class="ra-share">{{ share(w.feedback, sourceSum()) }}</span>
+            </div>
+            <div class="ra-wrow">
+              <label for="wPerformance">{{ 'Performance' | t: 'staff.ratings.source.performance' }}</label>
+              <input id="wPerformance" type="number" min="0" max="100" class="form-control" [ngModel]="w.performance" (ngModelChange)="setSource('performance', $event)" />
+              <span class="ra-share">{{ share(w.performance, sourceSum()) }}</span>
+            </div>
+            <div class="ra-wrow">
+              <label for="wSupervisor">{{ 'Supervisor rating' | t: 'staff.ratings.source.supervisor' }}</label>
+              <input id="wSupervisor" type="number" min="0" max="100" class="form-control" [ngModel]="w.supervisor" (ngModelChange)="setSource('supervisor', $event)" />
+              <span class="ra-share">{{ share(w.supervisor, sourceSum()) }}</span>
+            </div>
+          </section>
+          <section>
+            <h5 class="ra-h">{{ 'Performance measures' | t: 'staff.ratings.card.measuresTitle' }}</h5>
+            <p class="ra-hint">{{ 'Each measure is a score from 0 to 5. Switch off a measure to leave it out.' | t: 'staff.ratings.weights.measuresHint' }}</p>
+            @for (m of w.measures; track m.key) {
+              <div class="ra-mrow" [attr.data-measure]="m.key">
+                <label class="ra-switch">
+                  <input type="checkbox" class="form-check-input" [ngModel]="m.enabled" (ngModelChange)="setMeasure(m, { enabled: $event })" />
+                  <span>{{ measureName(m.key) }}<small>{{ measureHint(m.key) }}</small></span>
+                </label>
+                <input type="number" min="0" max="100" class="form-control" [attr.aria-label]="'Weight of {measure}' | t: 'staff.ratings.weights.measureAria' : { measure: measureName(m.key) }"
+                       [disabled]="!m.enabled" [ngModel]="m.weight" (ngModelChange)="setMeasure(m, { weight: $event })" />
+                <span class="ra-share">{{ m.enabled ? share(m.weight, measureSum()) : '–' }}</span>
+              </div>
+            }
+          </section>
+        </div>
+        <div class="ra-actions">
+          <button type="button" class="btn btn-primary ra-btn" [disabled]="busy()" (click)="saveWeights()">{{ 'Save weights' | t: 'staff.ratings.weights.save' }}</button>
+        </div>
+      } @else if (!error()) {
+        <p class="text-muted">{{ 'Loading…' | t: 'staff.ratings.loading' }}</p>
+      }
+    </div>
+  }
+
+  @case ('allotment') {
+    <div class="zed-card ra-card">
+      <p class="ra-hint">{{ 'Off keeps the round robin exactly as it is. Skip passes over a turn whose rating is below the figure, unless everyone is below it. Weighted gives better rated ones more turns. Skipped turns are written in the case history.' | t: 'staff.ratings.allot.hint' }}</p>
+      @for (a of allot(); track a.kind) {
+        <div class="ra-allot" [attr.data-kind]="a.kind">
+          <h5 class="ra-h">{{ kindName(a.kind) }}</h5>
+          <div class="ra-modes" role="radiogroup" [attr.aria-label]="kindName(a.kind)">
+            <label><input type="radio" class="form-check-input" [name]="'mode-' + a.kind" value="off" [ngModel]="a.mode" (ngModelChange)="setAllot(a.kind, { mode: $event })" />
+              {{ 'Off' | t: 'staff.ratings.allot.off' }}</label>
+            <label><input type="radio" class="form-check-input" [name]="'mode-' + a.kind" value="skip" [ngModel]="a.mode" (ngModelChange)="setAllot(a.kind, { mode: $event })" />
+              {{ 'Skip below' | t: 'staff.ratings.allot.skip' }}</label>
+            <input type="number" min="0.5" max="5" step="0.1" class="form-control ra-threshold" [attr.aria-label]="'Rating to skip below' | t: 'staff.ratings.allot.thresholdAria'"
+                   [disabled]="a.mode !== 'skip'" [ngModel]="a.threshold" (ngModelChange)="setAllot(a.kind, { threshold: $event })" />
+            <label><input type="radio" class="form-check-input" [name]="'mode-' + a.kind" value="weighted" [ngModel]="a.mode" (ngModelChange)="setAllot(a.kind, { mode: $event })" />
+              {{ 'Weighted' | t: 'staff.ratings.allot.weighted' }}</label>
+            <button type="button" class="btn btn-primary ra-btn" [disabled]="busy()" (click)="saveAllot(a)">{{ 'Save' | t: 'staff.ratings.allot.save' }}</button>
+          </div>
+        </div>
+      } @empty {
+        @if (!error()) { <p class="text-muted">{{ 'Loading…' | t: 'staff.ratings.loading' }}</p> }
+      }
+    </div>
+  }
+
+  @case ('rate') {
+    <zed-rate-team [admin]="true" />
+  }
+}
+
+@if (opened(); as e) {
+  <zed-rating-drawer [entity]="e" [withComments]="true" (closed)="opened.set(null)" />
+}

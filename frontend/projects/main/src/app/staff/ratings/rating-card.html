@@ -1,0 +1,68 @@
+<div class="rc">
+  <div class="rc-box rc-top">
+    <div class="rc-score" data-overall>
+      @if (current()?.overall !== null && current()?.overall !== undefined) {
+        <b>{{ score(current()!.overall) }}</b><small>{{ 'out of 5' | t: 'staff.ratings.card.outOf' }}</small>
+      } @else {
+        <b class="rc-none">–</b><small>{{ 'Not enough data yet' | t: 'staff.ratings.card.noData' }}</small>
+      }
+    </div>
+    <div class="rc-meta">
+      @if (showName()) { <h4>{{ card().entity.name }}</h4><p class="rc-who">{{ who() }}</p> }
+      <p class="rc-month">
+        {{ monthLabel() }}
+        @if (current()?.frozen) {
+          <span class="rc-tag final">{{ 'Final' | t: 'staff.ratings.card.final' }}</span>
+        } @else {
+          <span class="rc-tag">{{ 'Provisional: this month is still running' | t: 'staff.ratings.card.provisional' }}</span>
+        }
+      </p>
+    </div>
+  </div>
+
+  <div class="rc-grid">
+    <div class="rc-box rc-card">
+      <h5>{{ 'Where the score comes from' | t: 'staff.ratings.card.sourcesTitle' }}</h5>
+      @for (s of sources(); track s.key) {
+        <div class="rc-row" [attr.data-source]="s.key">
+          <span class="rc-name">{{ s.name }}<small>{{ 'Weight {weight}%' | t: 'staff.ratings.card.weight' : { weight: s.weight } }}</small></span>
+          <span class="rc-track"><span class="rc-fill" [style.width.%]="s.width"></span></span>
+          <span class="rc-val">
+            @if (s.value !== null) { {{ score(s.value) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }
+            @if (s.note) { <small class="d-block">{{ s.note }}</small> }
+          </span>
+        </div>
+      }
+      <p class="rc-hint">{{ 'A source without data this month is left out and the others count for more.' | t: 'staff.ratings.card.renormalised' }}</p>
+    </div>
+
+    <div class="rc-box rc-card">
+      <h5>{{ 'Performance measures' | t: 'staff.ratings.card.measuresTitle' }}</h5>
+      @for (m of measures(); track m.key) {
+        <div class="rc-row" [attr.data-measure]="m.key">
+          <span class="rc-name">{{ measureName(m.key) }}<small>{{ measureHint(m.key) }}</small></span>
+          <span class="rc-track"><span class="rc-fill" [class.low]="m.score !== null && m.score < 2.5" [style.width.%]="m.width"></span></span>
+          <span class="rc-val">
+            @if (m.score !== null) { {{ score(m.score) }} } @else { <small>{{ 'Not enough data' | t: 'staff.ratings.card.sourceNoData' }}</small> }
+            @if (measureCount(m)) { <small class="d-block">{{ measureCount(m) }}</small> }
+          </span>
+        </div>
+      } @empty {
+        <p class="rc-hint">{{ 'No measure is switched on for this login.' | t: 'staff.ratings.card.noMeasures' }}</p>
+      }
+    </div>
+  </div>
+
+  <div class="rc-box rc-card">
+    <h5>{{ 'The last 12 months' | t: 'staff.ratings.card.trendTitle' }}</h5>
+    <div class="rc-cols" role="list">
+      @for (p of trend(); track p.month) {
+        <div class="rc-col" role="listitem" [attr.aria-label]="trendAria(p)">
+          <span class="rc-col-val">{{ score(p.overall) }}</span>
+          <span class="rc-col-bar"><span [class.open]="!p.frozen" [style.height.%]="p.height"></span></span>
+          <span class="rc-col-label">{{ p.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</div>

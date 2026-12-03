@@ -1,0 +1,223 @@
+using System.Data.Common;
+using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Data;
+using Zed.Core.Http;
+using Zed.Core.Security;
+using Zed.Portal.Features.Incentives.Agencies;
+
+namespace Zed.Portal.Features.Ratings;
+
+/// <summary>The months of an entity's card: the current (or chosen) month in full and the trend of 12 months before it.</summary>
+public sealed record RatingCard(RatingCard.EntityView Entity, string Month, RatingCard.MonthView? Current, IReadOnlyList<RatingCard.TrendPoint> Trend,
+    SourceWeights Weights)
+{
+    public sealed record EntityView(string Type, string System, string Id, string Name);
+
+    public sealed record MonthView(string Month, decimal? Overall, bool Frozen, decimal? Feedback, int FeedbackCount, decimal? Performance, decimal? Supervisor,
+        IReadOnlyList<MeasureResult> Measures, DateTime ComputedOn);
+
+    public sealed record TrendPoint(string Month, decimal? Overall, bool Frozen);
+
+    public static RatingCard From(RatedEntity e, DateTime month, IReadOnlyList<RatingScoreRow> rows, SourceWeights weights)
+    {
+        var current = rows.FirstOrDefault(r => r.RatingMonth == month);
+        var trend = Enumerable.Range(0, 12).Select(i => month.AddMonths(i - 11))
+            .Select(m => rows.FirstOrDefault(r => r.RatingMonth == m) is { } r ? new TrendPoint(RatingMath.MonthKey(m), r.Overall, r.Frozen) : new TrendPoint(RatingMath.MonthKey(m), null, false))
+            .ToList();
+        return new RatingCard(new EntityView(e.Type, e.System, e.Id, current?.EntityName ?? e.Name), RatingMath.MonthKey(month),
+            current is null ? null : View(current), trend, weights);
+    }
+
+    public static MonthView View(RatingScoreRow r) => new(RatingMath.MonthKey(r.RatingMonth), r.Overall, r.Frozen, r.FeedbackScore, r.FeedbackCount,
+        r.PerformanceScore, r.SupervisorScore, RatingStore.ParseMeasures(r.Measures), r.ComputedOn);
+}
+
+/// <summary>
+/// 2026-12-03 (Ratings, migration 0130): the rating card of the login ("My rating": agencies and organisations, assessors and
+/// consultants, verification officers, operation admins) and "Rate my team" (the Admin: agencies, organisations, incentive agencies
+/// and operation admins; an agency: its assessors or verification officers; an organisation: its consultants), on the three portals.
+/// The scores are main's tables (three-part names). Feedback stays anonymous: averages and counts only, never a comment here.
+/// </summary>
+[Route("api/staff/ratings")]
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
+public sealed class RatingsController(ISqlExecutor db, PortalHost host, IServiceProvider services, ILogger<RatingsController> log) : StaffApiController
+{
+    public const int MaxComment = 500;
+
+    /// <summary>The team of an agency or organisation: its active assessors / consultants (Users.CreatedBy).</summary>
+    public const string TeamSql = """
+        SELECT LTRIM(RTRIM(u.UserId)) AS UserId, u.UserName, u.RoleId, LTRIM(RTRIM(u.CreatedBy)) AS CreatedBy, CAST(NULL AS varchar(30)) AS AgencyKind, st.StateName
+        FROM dbo.Users u
+        OUTER APPLY (SELECT TOP (1) s.StateName FROM dbo.States s WHERE s.StateCode = u.StateCode) st
+        WHERE u.RoleId = 3 AND u.IsActive = 1 AND LTRIM(RTRIM(u.CreatedBy)) = @UserId AND NULLIF(LTRIM(u.UserId), '') IS NOT NULL
+        ORDER BY u.UserName;
+        """;
+
+    /// <summary>Main: whether an assessor login belongs to an incentive agency (a verification officer).</summary>
+    public const string OfficerSql = """
+        SELECT TOP (1) a.AgencyKind FROM dbo.Users u JOIN dbo.Users a ON a.UserId = u.CreatedBy AND a.RoleId = 2
+        WHERE u.UserId = @UserId AND u.RoleId = 3;
+        """;
+
+    public sealed record KindRow(string? AgencyKind);
+
+    private string System => RatingCatalog.SystemOf(host.System);
+
+    private static DateTime ThisMonth => RatingMath.MonthOf(DateTime.Now);
+
+    /// <summary>The rated entity of the login; null for a login that is not rated.</summary>
+    internal async Task<RatedEntity?> MeAsync(CancellationToken ct)
+    {
+        var user = CurrentUser;
+        switch (user.RoleId)
+        {
+            case (int)UserRole.Agency:
+            {
+                var type = host.System switch
+                {
+                    PortalSystem.Consultancy => RatingCatalog.ConsultantOrganisation,
+                    PortalSystem.Main when user.HasSubRole(IncentiveAgencies.DesktopSubRole) || user.HasSubRole(IncentiveAgencies.OnsiteSubRole) => RatingCatalog.IncentiveAgency,
+                    _ => RatingCatalog.AssessmentAgency,
+                };
+                return new RatedEntity(type, System, user.UserId.Trim(), user.UserName, null, null);
+            }
+            case (int)UserRole.DesktopAssessor:
+            {
+                var type = host.System switch
+                {
+                    PortalSystem.Consultancy => RatingCatalog.Consultant,
+                    PortalSystem.Surveillance => RatingCatalog.Assessor,
+                    _ => await IsOfficerAsync(user.UserId, ct) ? RatingCatalog.VerificationOfficer : RatingCatalog.Assessor,
+                };
+                return new RatedEntity(type, System, user.UserId.Trim(), user.UserName, null, null);
+            }
+            case (int)UserRole.MasterAdmin when user.IsSubUser:
+                return new RatedEntity(RatingCatalog.OperationAdmin, System, user.ActingUserId!.Trim(), user.ActingUserName ?? user.ActingUserId!, null, null);
+            default:
+                return null;
+        }
+    }
+
+    private async Task<bool> IsOfficerAsync(string userId, CancellationToken ct)
+    {
+        try
+        {
+            var kind = (await db.QuerySqlAsync<KindRow>(OfficerSql, new { UserId = userId.Trim() }, ct)).FirstOrDefault()?.AgencyKind;
+            return kind?.Trim().StartsWith("Scheme", StringComparison.OrdinalIgnoreCase) == true;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Ratings: the agency kind of {UserId} not read", userId);
+            return false;
+        }
+    }
+
+    /// <summary>The login's team (the entities it rates); empty for a login that rates no one.</summary>
+    internal async Task<IReadOnlyList<RatedEntity>> TeamAsync(CancellationToken ct)
+    {
+        var user = CurrentUser;
+        if (user.RoleId == (int)UserRole.Admin && host.System == PortalSystem.Main)
+            return (await services.GetRequiredService<RatingEngine>().EntitiesAsync(ct)).Where(e => RatingCatalog.AdminRates(e.Type))
+                .OrderBy(e => RatingCatalog.Types.ToList().IndexOf(e.Type)).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        if (user.RoleId != (int)UserRole.Agency || user.IsSubUser) return [];
+        var type = host.System switch
+        {
+            PortalSystem.Consultancy => RatingCatalog.Consultant,
+            PortalSystem.Main when user.HasSubRole(IncentiveAgencies.DesktopSubRole) || user.HasSubRole(IncentiveAgencies.OnsiteSubRole) => RatingCatalog.VerificationOfficer,
+            _ => RatingCatalog.Assessor,
+        };
+        var rows = await db.QuerySqlAsync<RatingEngine.UserRow>(TeamSql, new { UserId = user.UserId.Trim() }, ct);
+        return rows.Select(r => new RatedEntity(type, System, r.UserId.Trim(), string.IsNullOrWhiteSpace(r.UserName) ? r.UserId.Trim() : r.UserName.Trim(),
+            user.UserId.Trim(), r.StateName?.Trim())).ToList();
+    }
+
+    private async Task<RatingCard> CardAsync(RatedEntity e, DateTime month, CancellationToken ct)
+    {
+        var rows = await db.QuerySqlAsync<RatingScoreRow>(RatingStore.EntitySql, new { Type = e.Type, System = e.System, EntityId = e.Id, From = month.AddMonths(-11) }, ct);
+        var settings = await RatingStore.SettingsAsync(db, ct);
+        return RatingCard.From(e, month, rows.Where(r => r.RatingMonth <= month).ToList(), settings.SourcesOf(e.Type));
+    }
+
+    public sealed record MeResponse(bool Rated, RatingCard? Card);
+
+    /// <summary>GET api/staff/ratings/me?month=yyyy-MM — the login's own card (the current month when none is given).</summary>
+    [HttpGet("me")]
+    public async Task<ActionResult<MeResponse>> Me([FromQuery] string? month, CancellationToken ct)
+    {
+        if (await MeAsync(ct) is not { } me) return new MeResponse(false, null);
+        return new MeResponse(true, await CardAsync(me, RatingMath.ParseMonth(month) ?? ThisMonth, ct));
+    }
+
+    /// <summary>A member of the team with its current month: the overall so far and the stars the login gave.</summary>
+    public sealed record TeamMember(string Type, string System, string Id, string Name, string? StateName, decimal? Overall, bool Frozen, int? Stars,
+        string? Comment, DateTime? RatedOn, string? RatedByName);
+
+    public sealed record TeamResponse(string Month, IReadOnlyList<TeamMember> Members);
+
+    /// <summary>GET api/staff/ratings/team — "Rate my team" for the current month.</summary>
+    [HttpGet("team")]
+    public async Task<ActionResult<TeamResponse>> Team(CancellationToken ct)
+    {
+        var team = await TeamAsync(ct);
+        var month = ThisMonth;
+        if (team.Count == 0) return new TeamResponse(RatingMath.MonthKey(month), []);
+        var types = team.Select(e => e.Type).Distinct().ToArray();
+        var scores = (await db.QuerySqlAsync<RatingScoreRow>(RatingStore.TeamMonthSql, new { Month = month, Types = types }, ct))
+            .ToDictionary(r => Key(r.EntityType, r.EntitySystem, r.EntityId), StringComparer.OrdinalIgnoreCase);
+        var stars = (await db.QuerySqlAsync<RatingSupervisorRow>(RatingStore.SupervisorMonthSql, new { Month = month }, ct))
+            .ToDictionary(r => Key(r.EntityType, r.EntitySystem, r.EntityId), StringComparer.OrdinalIgnoreCase);
+        return new TeamResponse(RatingMath.MonthKey(month), team.Select(e =>
+        {
+            var k = Key(e.Type, e.System, e.Id);
+            var s = scores.GetValueOrDefault(k);
+            var st = stars.GetValueOrDefault(k);
+            return new TeamMember(e.Type, e.System, e.Id, e.Name, e.StateName, s?.Overall, s?.Frozen ?? false, st?.Stars, st?.Comment, st?.RatedOn, st?.RatedByName);
+        }).ToList());
+    }
+
+    private static string Key(string type, string system, string id) => $"{type}|{system}|{id.Trim()}";
+
+    public sealed record RateRequest(string? Type, string? System, string? Id, int Stars, string? Comment);
+
+    /// <summary>POST api/staff/ratings/team — the login's stars (1-5) and comment for a member of its team, this month.</summary>
+    [HttpPost("team")]
+    public async Task<IActionResult> Rate([FromBody] RateRequest req, CancellationToken ct)
+    {
+        if (req.Stars is < 1 or > 5) return this.Problem400("Please choose 1 to 5 stars.");
+        var comment = string.IsNullOrWhiteSpace(req.Comment) ? null : req.Comment.Trim();
+        if (comment is { Length: > MaxComment })
+            return this.Problem400("The comment can have at most 500 characters.");
+        if (Zed.Core.Feedback.FeedbackRules.HasEmoji(comment)) return this.Problem400(Zed.Core.Feedback.FeedbackRules.EmojiMessage);
+        var team = await TeamAsync(ct);
+        var member = team.FirstOrDefault(e => e.Type == req.Type && e.System == req.System && string.Equals(e.Id, req.Id?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (member is null) return this.Problem400("This person is not in your team.");
+        await RatingEngine.SaveSupervisorAsync(db, member, ThisMonth, req.Stars, comment, ActorId, ActorName, ct);
+        log.LogInformation("Ratings: {By} gave {Type} {Id} ({System}) {Stars} stars for {Month:yyyy-MM}", ActorId, member.Type, member.Id, member.System, req.Stars, ThisMonth);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// GET api/staff/ratings/card?type=&amp;system=&amp;id=&amp;month= — one card: the login's own, a member of its team, or any for the
+    /// Admin (main).
+    /// </summary>
+    [HttpGet("card")]
+    public async Task<ActionResult<RatingCard>> Card([FromQuery] string? type, [FromQuery] string? system, [FromQuery] string? id, [FromQuery] string? month,
+        CancellationToken ct)
+    {
+        if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
+        var target = new RatedEntity(type!, system!, id.Trim(), id.Trim(), null, null);
+        var allowed = CurrentUser.RoleId == (int)UserRole.Admin && host.System == PortalSystem.Main;
+        if (!allowed && await MeAsync(ct) is { } me && me.Type == type && me.System == system && string.Equals(me.Id, target.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            allowed = true;
+            target = me;
+        }
+        if (!allowed && (await TeamAsync(ct)).FirstOrDefault(e => e.Type == type && e.System == system && string.Equals(e.Id, target.Id, StringComparison.OrdinalIgnoreCase)) is { } m)
+        {
+            allowed = true;
+            target = m;
+        }
+        if (!allowed) return NotFound();
+        return await CardAsync(target, RatingMath.ParseMonth(month) ?? ThisMonth, ct);
+    }
+}

@@ -162,6 +162,44 @@ public sealed class HandholdingCoAllotmentTests : IDisposable
         Assert.Equal("CO_A", (await RunAsync())!.Organisation);
     }
 
+    // 2026-12-03 (Ratings): Admin -> Ratings -> Allotment use, handholding. Off (no setting, the default): the same pick and texts.
+    [Fact]
+    public async Task With_the_ratings_off_the_round_robin_reads_no_rating_and_writes_the_same_texts()
+    {
+        _answer = (false, null);
+        _offered.AddRange([("CO_A", "Alpha Consultants", 3, true), ("CO_C", "Gamma Partners", 9, true)]);
+        _lastRoundRobin = "CO_A";
+        _host.Sql.Queries[Zed.Portal.Features.Ratings.RatingAllotment.LastSql] = _ => [new { EntityId = "CO_C", Overall = 1.0m }];
+
+        Assert.Equal("CO_C", (await RunAsync())!.Organisation);
+        var mode = Assert.Single(Calls(Zed.Portal.Features.Ratings.RatingAllotment.ModeSql));
+        Assert.Equal("Ratings.Allot.handholding", FakeSql.Arg(mode.Args, "Key"));
+        Assert.Empty(Calls(Zed.Portal.Features.Ratings.RatingAllotment.LastSql));
+        Assert.Equal("Milestone 1 allotted by round robin to Gamma Partners (CO_C)", FakeSql.Arg(Assert.Single(Calls(HandholdingAutoAllotment.MarkSql)).Args, "Descrip"));
+        Assert.Equal("Milestone 1 allotted by round robin to Gamma Partners (CO_C)", FakeSql.Arg(Assert.Single(Calls(HandholdingAutoAllotment.HistorySql)).Args, "Descrip"));
+    }
+
+    [Fact]
+    public async Task With_skip_below_a_low_rated_organisation_s_turn_goes_to_the_next_with_a_note()
+    {
+        _answer = (false, null);
+        _offered.AddRange([("CO_A", "Alpha Consultants", 3, true), ("CO_C", "Gamma Partners", 9, true)]);
+        _lastRoundRobin = "CO_A";   // the plain turn is CO_C's
+        _host.Sql.Queries[Zed.Portal.Features.Ratings.RatingAllotment.ModeSql] = _ => ["skip:3.00"];
+        _host.Sql.Queries[Zed.Portal.Features.Ratings.RatingAllotment.LastSql] = _ => [new { EntityId = "CO_C", Overall = 2.5m }];
+
+        Assert.Equal("CO_A", (await RunAsync())!.Organisation);
+        Assert.Equal("CO_A", FakeSql.Arg(Assert.Single(Calls("SP_ASSESSMENT_ALLOT_TO_AGENCY")).Args, "CertificationBodyUserId"));
+        Assert.Equal("Milestone 1 allotted by round robin to Alpha Consultants (CO_A). Ratings: the turn of CO_C (rating 2.50) was skipped (below 3.00); allotted to CO_A",
+            FakeSql.Arg(Assert.Single(Calls(HandholdingAutoAllotment.HistorySql)).Args, "Descrip"));
+
+        // Every organisation below the rating: the plain turn stands, without a note.
+        _host.Sql.Calls.Clear();
+        _host.Sql.Queries[Zed.Portal.Features.Ratings.RatingAllotment.LastSql] = _ => [new { EntityId = "CO_C", Overall = 2.5m }, new { EntityId = "CO_A", Overall = 1.5m }];
+        Assert.Equal("CO_C", (await RunAsync())!.Organisation);
+        Assert.Equal("Milestone 1 allotted by round robin to Gamma Partners (CO_C)", FakeSql.Arg(Assert.Single(Calls(HandholdingAutoAllotment.HistorySql)).Args, "Descrip"));
+    }
+
     [Fact]
     public async Task A_named_organisation_that_cannot_be_allotted_any_more_falls_back_to_the_round_robin()
     {

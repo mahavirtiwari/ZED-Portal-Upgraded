@@ -55,11 +55,14 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
             zedId, schemeCode, ct);
 
     /// <summary>The next onsite agency of the rotation for the application (never one that rejected it), or null.</summary>
-    internal async Task<SchemeAllotment.AgencyOption?> NextAsync(SchemeCase c, CancellationToken ct)
+    internal async Task<SchemeAllotment.AgencyOption?> NextAsync(SchemeCase c, CancellationToken ct) => (await NextWithNoteAsync(c, ct)).Pick;
+
+    /// <summary><see cref="NextAsync"/> with the ratings (2026-12-03, Admin -> Ratings -> Allotment use, incentive) and the skip's note.</summary>
+    internal async Task<(SchemeAllotment.AgencyOption? Pick, string? Note)> NextWithNoteAsync(SchemeCase c, CancellationToken ct)
     {
         var skip = c.OnsiteRejected;
         var eligible = (await EligibleRowsAsync(c.ZedId, c.Code, ct)).Where(r => !skip.Contains(r.UserId!.Trim())).ToList();
-        if (eligible.Count == 0) return null;
+        if (eligible.Count == 0) return (null, null);
         long? lastId = null;
         try
         {
@@ -74,8 +77,10 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
         {
             log.LogWarning(ex, "Scheme {Code}: the last onsite allotment not read; starting from the first onsite agency", c.Code);
         }
-        var next = eligible.FirstOrDefault(r => lastId is null || r.Id > lastId) ?? eligible[0];
-        return new SchemeAllotment.AgencyOption(next.UserId!.Trim(), next.UserName?.Trim() ?? next.UserId!.Trim(), false);
+        var plain = eligible.FirstOrDefault(r => lastId is null || r.Id > lastId) ?? eligible[0];
+        var (next, note) = await Ratings.RatingAllotment.ApplyAsync(db, log, Ratings.RatingCatalog.AllotIncentive, Ratings.RatingCatalog.IncentiveAgency,
+            Ratings.RatingCatalog.Main, eligible, plain, r => r.UserId, "onsite:" + c.Id, ct);
+        return (new SchemeAllotment.AgencyOption(next.UserId!.Trim(), next.UserName?.Trim() ?? next.UserId!.Trim(), false), note);
     }
 
     /// <summary>Round robin for an <see cref="OnsiteAllot"/> application (no onsite agency); returns the agency or null.</summary>
@@ -99,14 +104,15 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
         {
             if (c.Status != OnsiteAllot || c.OnsiteAgency is not null) return null;
             if ((await store.FindAsync(c.Code, ct))?.Verification.AutoAllot == false) return null;
-            var next = await NextAsync(c, ct);
+            var (next, ratingNote) = await NextWithNoteAsync(c, ct);
             if (next is null)
             {
                 log.LogWarning("Scheme application {Id} ({Code}): no onsite agency for the unit's state and district; it waits for the Master Admin", c.Id, c.Code);
                 return null;
             }
-            if (!await SaveAllotmentAsync(c, next.UserId, RoundRobin, ct)) return null;
-            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application allotted for onsite verification to agency {next.UserId} by round robin", ct);
+            if (!await SaveAllotmentAsync(c, next.UserId, RoundRobin, ct, ratingNote)) return null;
+            await SchemeCases.HistoryAsync(db, log, c, $"Scheme application allotted for onsite verification to agency {next.UserId} by round robin" +
+                (ratingNote is null ? "" : ". " + ratingNote), ct);
             return next.UserId;
         }
         catch (DbException ex)
@@ -117,7 +123,7 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
     }
 
     /// <summary>Saves the onsite agency (round robin or the Master Admin), writes the allotment history and mails the agency.</summary>
-    internal async Task<bool> SaveAllotmentAsync(SchemeCase c, string agency, string type, CancellationToken ct)
+    internal async Task<bool> SaveAllotmentAsync(SchemeCase c, string agency, string type, CancellationToken ct, string? ratingNote = null)
     {
         c.OnsiteAgency = agency;
         c.OnsiteAssessor = null;
@@ -130,7 +136,7 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
             await db.ExecuteSqlAsync(HistorySql, new
             {
                 AgencyId = Ansi(agency, 50), ZedId = Ansi(c.ZedId, 50), SchemeCode = Ansi(c.Code, 50),
-                Descrip = Ansi($"Scheme application {c.Id}: onsite verification ({type})", 2000),
+                Descrip = Ansi($"Scheme application {c.Id}: onsite verification ({type})" + (ratingNote is null ? "" : ". " + ratingNote), 2000),
             }, ct);
         }
         catch (DbException ex)
