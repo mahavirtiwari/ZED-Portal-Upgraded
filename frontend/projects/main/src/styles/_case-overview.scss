@@ -143,9 +143,12 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-row.zb-raised .zb-no { background: #fbe0dc; color: #b8392f; }
 .zb-side { display: none; }
 .zb-muted { color: $zc-muted; font-size: 12.5px; }
-.zb-differs { display: inline-flex; align-items: center; margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase;
-  border-radius: 11px; padding: 2px 9px; background: #fdf2dc; color: #8a5505; }
-.zb-a .zb-differs { margin-right: 8px; }
+// 2026-12-03 (the user, assessor page): no "Differs" badge; lighter rows, answers and their Edit button on one line.
+.zb-row:not(.zb-heads):nth-child(even):not(.zb-raised) { background: #f8fbfb; }
+.zb-row:not(.zb-heads):hover:not(.zb-raised) { background: #f1f7f7; }
+.zb-a .zb-text { font-weight: 500; }
+.zb-a .zm-answer-edit { justify-content: space-between; flex-wrap: nowrap; }
+.zb-a .zm-answer-edit > .btn { flex: none; min-width: 64px; }
 .zb-empty { margin: 0; padding: 14px 18px; color: $zc-muted; font-size: 13px; border-top: 1px solid $zc-line; }
 .zb-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; margin: 0; }
 // (".zb-card" in front: the staff skin sizes every td; these small tables stay at 12.5px.)

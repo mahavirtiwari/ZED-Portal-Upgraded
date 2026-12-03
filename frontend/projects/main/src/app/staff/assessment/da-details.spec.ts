@@ -509,7 +509,7 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector<HTMLInputElement>('[data-q="siteExteriorPhotos"] input[value="Validate"]')).not.toBeNull();
   });
 
-  it('puts the site answers beside the desktop ones and marks and filters the differences (2026-12-02)', async () => {
+  it('puts the site answers beside the desktop ones, without a Differs badge (2026-12-02, 2026-12-03)', async () => {
     await open(details({
       msme: { ...details().msme, AssessmentFlow: 'DesktopOnsite', BasicInfoStatus: '13 Nov 2026', AssessmentDate: '18 Dec 2026',
         DomesticCustomers: 'Tata, Mahindra', SaDomesticCustomers: 'mahindra ,  tata', EnergySources: 'Solar, Electricity', SaEnergySources: 'Electricity',
@@ -521,17 +521,14 @@ describe('DaDetailsPage', () => {
     const heads = [...el.querySelectorAll('zed-basic-compare .zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim());
     expect(heads).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa')!.textContent).toContain('mahindra');
-    expect(el.querySelector('[data-q="domesticCustomers"] [data-differs]')).toBeNull();
-    expect(el.querySelector('[data-q="energySources"] .zb-sa [data-differs]')!.textContent!.trim()).toBe('Differs');
-    expect(el.querySelector('[data-q="rawMaterialsList"] [data-differs]')).toBeNull();
+    // 2026-12-03 (the user): no "Differs" badge and no Differences filter.
+    expect(el.querySelector('[data-differs]')).toBeNull();
+    expect(el.textContent).not.toContain('Differs');
+    expect(el.querySelector('[data-q="energySources"] .zb-sa')!.textContent).toContain('Electricity');
     expect([...el.querySelectorAll('[data-q="rawMaterialsList"] .zb-sa th')].map((h) => h.textContent!.trim())).toEqual(['Name of Raw Material', '% of raw material imported', 'Name of Country']);
     expect(el.querySelector('[data-basic-when]')!.textContent!.trim()).toBe('Desktop submitted 13 Nov 2026 · Site 18 Dec 2026');
-    const differs = el.querySelector<HTMLButtonElement>('[data-filter="differs"]')!;
-    expect(differs.textContent!.replace(/\s+/g, ' ').trim()).toBe('Differences 1');
-    differs.click();
-    await settle();
-    expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual(['energySources']);
-    // Needs attention still works next to it.
+    expect(el.querySelector('[data-filter="differs"]')).toBeNull();
+    // Needs attention still works.
     (el.querySelector<HTMLButtonElement>('.bi-chip:nth-child(2)'))!.click();
     await settle();
     expect([...el.querySelectorAll('zed-basic-compare .zb-row:not(.zb-heads)')].map((r) => r.getAttribute('data-q'))).toEqual([]);

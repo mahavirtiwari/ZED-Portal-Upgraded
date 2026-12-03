@@ -259,7 +259,6 @@
             <span class="bi-count">{{ '{count} items' | t: 'staff.remote.basic.count.label' : { count: rows.length } }}</span>
             <button type="button" class="bi-filter" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.remote.basic.chip.all' }} <span>{{ rows.length }}</span></button>
             <button type="button" class="bi-filter" [class.on]="basicFilter() === 'capture'" [attr.aria-pressed]="basicFilter() === 'capture'" (click)="basicFilter.set('capture')">{{ 'Not captured' | t: 'staff.remote.basic.chip.capture' }} <span>{{ basicCount().capture }}</span></button>
-            <button type="button" class="bi-filter" [class.on]="basicFilter() === 'differs'" [attr.aria-pressed]="basicFilter() === 'differs'" (click)="basicFilter.set('differs')">{{ 'Differs from unit' | t: 'staff.remote.basic.chip.differs' }} <span>{{ basicCount().differs }}</span></button>
           </div>
           <table class="table bi-cmp basic-info">
             <colgroup><col class="c-no" /><col class="c-q" /><col /><col /><col class="c-m" /><col class="c-a" /></colgroup>
@@ -269,7 +268,7 @@
                 @if (first || basicShown()[i - 1].group !== r.group) {
                   <tr class="bi-group"><td colspan="6">{{ r.group === 'photos' ? ('Photos' | t: 'staff.remote.basic.group.photos') : r.group === 'products' ? ('Products' | t: 'staff.remote.basic.group.products') : ('Business details' | t: 'staff.remote.basic.group.business') }}</td></tr>
                 }
-                <tr [class.bi-differs]="r.status === 'differs' || r.status === 'notValid'" [attr.data-basic]="r.field.key">
+                <tr [class.bi-differs]="r.status === 'notValid'" [attr.data-basic]="r.field.key">
                   <td class="bi-no">{{ r.no }}</td>
                   @switch (r.field.key) {
                     @case ('representativeSelfie') {

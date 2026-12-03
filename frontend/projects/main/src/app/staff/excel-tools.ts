@@ -162,7 +162,7 @@ export async function blobErrorMessage(err: unknown): Promise<string> {
   styles: `
     :host { display: contents; }
     .xl-btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-    .xl-icon { width: 16px; height: 16px; border-radius: 3px; background: #1e7a3c; color: #fff; font: 800 9px Arial, sans-serif; display: inline-grid; place-items: center; flex: none; }
+    .xl-icon { width: 16px; height: 16px; border-radius: 3px; background: #1e7a3c; color: #fff; font: 800 11px Arial, sans-serif; display: inline-grid; place-items: center; flex: none; }
     .xl-fail { flex-basis: 100%; text-align: right; }
     .xl-steps { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; font-size: 12.5px; }
     .xl-steps li { padding: 4px 12px; border-radius: 14px; background: #f2f4f4; color: #5f6f70; font-weight: 600; }

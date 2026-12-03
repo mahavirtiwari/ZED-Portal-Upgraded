@@ -91,11 +91,12 @@ describe('Remote assessment Basic Info (2026-12-01, option A: one comparison tab
     expect(el.querySelector('.bi-cmp td table')).toBeNull();
 
     expect(cells('outsourcedProcesses').slice(0, 5)).toEqual(['4', 'Processes outsourced (Admin)', 'Plating', 'Not captured', 'To capture']);
-    expect(cells('auditsConducted').slice(2, 5)).toEqual(['Yes', 'Yes', 'Same']);
-    expect(cells('monthlyManufacturingCapacityUnits').slice(2, 5)).toEqual(['Metric Ton', 'Number', 'Differs']);
-    expect(row('monthlyManufacturingCapacityUnits')!.classList).toContain('bi-differs');
+    // 2026-12-03 (the user): no Same / Differs marks.
+    expect(cells('auditsConducted').slice(2, 5)).toEqual(['Yes', 'Yes', '']);
+    expect(cells('monthlyManufacturingCapacityUnits').slice(2, 5)).toEqual(['Metric Ton', 'Number', '']);
+    expect(row('monthlyManufacturingCapacityUnits')!.classList).not.toContain('bi-differs');
     // Several answers compare as a set and show with ", ".
-    expect(cells('energySources').slice(2, 5)).toEqual(['Electricity, Diesel', 'Diesel, Electricity', 'Same']);
+    expect(cells('energySources').slice(2, 5)).toEqual(['Electricity, Diesel', 'Diesel, Electricity', '']);
     expect(cells('productDetailsList')[1]).toContain('Hex bolts');
     expect(cells('productDetailsList')[4]).toBe('Valid');
 
@@ -107,12 +108,10 @@ describe('Remote assessment Basic Info (2026-12-01, option A: one comparison tab
     expect(cells('rawMaterialImported')[3]).toBe('Not asked in the remote assessment');
   });
 
-  it('filters to the answers still to capture and those that differ', async () => {
+  it('filters to the answers still to capture (no Differs filter since 2026-12-03)', async () => {
     await create(details());
     const chip = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.bi-filter')].find((b) => b.textContent!.includes(label))!;
-    chip('Differs from unit').click();
-    await settle(fixture);
-    expect([...el.querySelectorAll('tr[data-basic]')].map((r) => r.getAttribute('data-basic'))).toEqual(['monthlyManufacturingCapacityUnits']);
+    expect(chip('Differs from unit')).toBeUndefined();
     chip('Not captured').click();
     await settle(fixture);
     expect([...el.querySelectorAll('tr[data-basic]')].map((r) => r.getAttribute('data-basic')))

@@ -9,7 +9,7 @@ import { TextPipe } from '../../content/page-text';
  * 2026-12-02 (the user approved the Basic information tab rebuilt from App Forms): only what the apps captured, in the App
  * Forms order and with the exact labels the ZED MSME app shows (the Admin's changes included, read from the server, never
  * hard-coded), the unit's desktop answer (msme.basicInfo) beside the site assessor's answer to the same field
- * (assessor.basicInfo), and "Differs" where they disagree. Used by the desktop and site review pages.
+ * (assessor.basicInfo). 2026-12-03 (the user): no "Differs" badge. Used by the desktop and site review pages.
  */
 
 export interface BasicField {
@@ -241,7 +241,6 @@ export class BasicCellTemplate {
             @if (showSa()) {
               <div class="zb-a zb-sa" role="cell">
                 <span class="zb-side">{{ 'Site (SA) · ZED SA app' | t: 'staff.basicCompare.column.site' }}</span>
-                @if (r.differs) { <span class="zb-differs" data-differs>{{ 'Differs' | t: 'staff.basicCompare.differsChip' }}</span> }
                 <ng-container [ngTemplateOutlet]="answer" [ngTemplateOutletContext]="{ $implicit: r, side: 'sa' }" />
               </div>
             }

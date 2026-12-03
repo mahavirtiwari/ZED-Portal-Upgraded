@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10164,
+  "count": 10160,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -38153,18 +38153,6 @@
       ]
     },
     {
-      "key": "staff.basicCompare.differsChip",
-      "standard": "Differs",
-      "kind": "text",
-      "portal": "staff",
-      "page": "basicCompare",
-      "pageName": "Basic compare",
-      "placeholders": [],
-      "files": [
-        "staff/case-overview/basic-compare.ts"
-      ]
-    },
-    {
       "key": "staff.basicCompare.empty",
       "standard": "No question matches this filter.",
       "kind": "note",
@@ -41404,18 +41392,6 @@
     {
       "key": "staff.daDetails.basic.chip.attention",
       "standard": "Needs attention",
-      "kind": "label",
-      "portal": "staff",
-      "page": "daDetails",
-      "pageName": "Da details",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-details.html"
-      ]
-    },
-    {
-      "key": "staff.daDetails.basic.chip.differs",
-      "standard": "Differences",
       "kind": "label",
       "portal": "staff",
       "page": "daDetails",
@@ -89364,6 +89340,18 @@
       ]
     },
     {
+      "key": "staff.pageTexts.loading",
+      "standard": "Loading wordings…",
+      "kind": "text",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
       "key": "staff.pageTexts.more",
       "standard": "The first {count} matches are shown. Refine the search to see the rest.",
       "kind": "note",
@@ -97086,18 +97074,6 @@
       ]
     },
     {
-      "key": "staff.remote.basic.chip.differs",
-      "standard": "Differs from unit",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.basic.column.action",
       "standard": "Action",
       "kind": "button",
@@ -97454,18 +97430,6 @@
       ]
     },
     {
-      "key": "staff.remote.basic.status.differs",
-      "standard": "Differs",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
       "key": "staff.remote.basic.status.notChecked",
       "standard": "Not checked",
       "kind": "label",
@@ -97480,18 +97444,6 @@
     {
       "key": "staff.remote.basic.status.notValid",
       "standard": "Not valid",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.ts"
-      ]
-    },
-    {
-      "key": "staff.remote.basic.status.same",
-      "standard": "Same",
       "kind": "label",
       "portal": "staff",
       "page": "remote",

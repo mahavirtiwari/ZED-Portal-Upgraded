@@ -69,7 +69,9 @@ const SEARCH_LIMIT = 300;
       </select>
       <label class="pt-changed"><input type="checkbox" [ngModel]="changedOnly()" (ngModelChange)="changedOnly.set($event)" />
         {{ 'Changed only' | t: 'staff.pageTexts.filter.changedOnly' }}</label>
-      <span class="pt-count">{{ '{count} wordings · {changed} changed' | t: 'staff.pageTexts.count' : { count: items().length, changed: changedCount() } }}</span>
+      <!-- 2026-12-03 (admin audit): the list is ~2.4 MB; say so while it loads instead of "0 wordings". -->
+      @if (busy() && !items().length) { <span class="pt-count" data-pt-loading>{{ 'Loading wordings…' | t: 'staff.pageTexts.loading' }}</span> }
+      @else { <span class="pt-count">{{ '{count} wordings · {changed} changed' | t: 'staff.pageTexts.count' : { count: items().length, changed: changedCount() } }}</span> }
     </div>
 
     @for (g of groups(); track g.id) {

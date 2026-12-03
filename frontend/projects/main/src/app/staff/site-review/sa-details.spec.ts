@@ -171,10 +171,8 @@ describe('SaDetailsPage', () => {
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
     expect(el.querySelector('.tab-pane zed-same-pan')).toBeNull();
-    // Same answer in another case: not a difference; another answer, and the product the site assessor added, are.
-    expect(el.querySelector('[data-q="auditsConducted"] [data-differs]')).toBeNull();
-    expect(el.querySelector('[data-q="domesticCustomers"] .zb-sa [data-differs]')).not.toBeNull();
-    expect(el.querySelector('[data-q="productDetailsList"] .zb-sa [data-differs]')).not.toBeNull();
+    // 2026-12-03 (the user): no "Differs" badge.
+    expect(el.querySelector('[data-differs]')).toBeNull();
     expect([...el.querySelectorAll('[data-q="productDetailsList"] .zb-sa tbody b')].map((b) => b.textContent!.trim())).toEqual(['Bolt', 'Nut']);
     expect(el.querySelector('[data-q="productDetailsList"] .zb-sa img')!.getAttribute('src')).toBe(FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/BasicInfo/6.jpg');
     // The site exterior photos and their site verdict and remarks, with Edit Remarks as before.

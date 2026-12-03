@@ -139,7 +139,7 @@
 
       <!-- ================================================= basic information -->
       <!-- 2026-12-02 (the user approved): built from App Forms: only what the apps captured, in their order and with their labels
-           (the Admin's changes included), the unit's desktop answer beside the site assessor's, "Differs" where they disagree; the
+           (the Admin's changes included), the unit's desktop answer beside the site assessor's (2026-12-03: no "Differs" badge); the
            photos keep their validation (Validate / Edit, remarks, "Raised in NC 1"); the representative selfie left this tab. -->
       @if (tab() === 2) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-2">
@@ -151,9 +151,6 @@
               <button type="button" class="bi-chip" [class.on]="basicFilter() === 'all'" [attr.aria-pressed]="basicFilter() === 'all'" (click)="basicFilter.set('all')">{{ 'All' | t: 'staff.daDetails.basic.chip.all' }} <span>{{ basicRowsAll().length }}</span></button>
               <button type="button" class="bi-chip" [class.on]="basicFilter() === 'attention'" [attr.aria-pressed]="basicFilter() === 'attention'" (click)="basicFilter.set('attention')">{{ 'Needs attention' | t: 'staff.daDetails.basic.chip.attention' }} <span>{{ basicAttentionCount() }}</span></button>
               <button type="button" class="bi-chip" [class.on]="basicFilter() === 'accepted'" [attr.aria-pressed]="basicFilter() === 'accepted'" (click)="basicFilter.set('accepted')">{{ 'Accepted' | t: 'staff.daDetails.basic.chip.accepted' }} <span>{{ basicRowsAll().length - basicAttentionCount() }}</span></button>
-              @if (showSiteColumn()) {
-                <button type="button" class="bi-chip" data-filter="differs" [class.on]="basicFilter() === 'differs'" [attr.aria-pressed]="basicFilter() === 'differs'" (click)="basicFilter.set('differs')">{{ 'Differences' | t: 'staff.daDetails.basic.chip.differs' }} <span>{{ basicDiffersCount() }}</span></button>
-              }
             </div>
             }
             <span class="zb-when" data-basic-when>{{ basicWhen() }}</span>

@@ -344,10 +344,9 @@ export class DaDetailsPage {
     return rows.map((r) => ({ ...r, raised: r.key === 'siteExteriorPhotos' ? seRaised || missing.siteExterior : r.key === 'productDetailsList' ? productRaised : false }));
   });
   protected readonly basicAttentionCount = computed(() => this.basicRowsAll().filter((r) => r.raised).length);
-  protected readonly basicDiffersCount = computed(() => this.basicRowsAll().filter((r) => r.differs).length);
   protected readonly basicRowsShown = computed(() => {
     const f = this.basicFilter();
-    return this.basicRowsAll().filter((r) => f === 'all' || (f === 'differs' ? r.differs : (f === 'attention') === !!r.raised));
+    return this.basicRowsAll().filter((r) => f === 'all' || (f === 'attention') === !!r.raised);
   });
   /** The App Forms section label ("Basic Information"). */
   protected readonly basicTitle = computed(() => this.basicInfo()?.forms.find((f) => f.form === MSME_FORM)?.section || t('staff.daDetails.basic.fallbackTitle', 'Basic Information'));
@@ -472,7 +471,7 @@ export class DaDetailsPage {
   }
 
   /** Basic information: All / Needs attention (not accepted) / Accepted / Differences (2026-12-02: the site answer differs). */
-  protected readonly basicFilter = signal<'all' | 'attention' | 'accepted' | 'differs'>('all');
+  protected readonly basicFilter = signal<'all' | 'attention' | 'accepted'>('all');
 
   /** Parameters tab: requirement cards closed by the user (all open at first). */
   protected readonly closedReqs = signal<ReadonlySet<string>>(new Set());

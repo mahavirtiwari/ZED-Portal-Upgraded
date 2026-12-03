@@ -158,7 +158,6 @@ export class RemoteAssessmentPage {
   protected readonly basicShown = computed(() => filtered(this.basicRows(), this.basicFilter()));
   protected readonly basicCount = computed(() => ({
     capture: filtered(this.basicRows(), 'capture').length,
-    differs: filtered(this.basicRows(), 'differs').length,
   }));
   protected readonly shownAnswer = shown;
   protected readonly multi = isMulti;
@@ -166,10 +165,11 @@ export class RemoteAssessmentPage {
   /** The Match column's chip (none for a row without one). */
   protected chipOf(s: BasicStatus): { label: string; tone: 'good' | 'warn' | '' } | null {
     switch (s) {
-      case 'same': return { label: t('staff.remote.basic.status.same', 'Same'), tone: 'good' };
+      // 2026-12-03 (the user): no Same / Differs marks on the assessor pages.
+      case 'same': return null;
       case 'captured': return { label: t('staff.remote.basic.status.captured', 'Captured'), tone: 'good' };
       case 'valid': return { label: t('staff.remote.basic.status.valid', 'Valid'), tone: 'good' };
-      case 'differs': return { label: t('staff.remote.basic.status.differs', 'Differs'), tone: 'warn' };
+      case 'differs': return null;
       case 'notValid': return { label: t('staff.remote.basic.status.notValid', 'Not valid'), tone: 'warn' };
       case 'capture': return { label: t('staff.remote.basic.status.capture', 'To capture'), tone: '' };
       case 'notChecked': return { label: t('staff.remote.basic.status.notChecked', 'Not checked'), tone: '' };
