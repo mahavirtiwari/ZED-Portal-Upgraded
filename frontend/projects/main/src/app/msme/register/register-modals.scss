@@ -39,7 +39,12 @@
 .reg-modal-title { font-size: 20px; font-weight: 700; color: #232527; margin: 0 0 8px; }
 :host ::ng-deep .reg-modal-note { text-align: left; font-size: 13px; padding: 8px 12px; margin-bottom: 14px; }
 .reg-modal-label { display: block; font-size: 13px; font-weight: 600; color: #4a5556; margin-bottom: 4px; }
-.reg-otp-sent { font-size: 14px; color: #5f6f70; margin: 0 0 16px; overflow-wrap: anywhere; strong { color: #232527; } }
+// 2026-12-03 (the owner: "increase the spacing slightly between text"): deep, as the Admin's wording is drawn inside <zed-text>'s
+// own box; roomier lines and a clear gap above the OTP boxes.
+:host ::ng-deep .reg-otp-sent {
+  font-size: 14px; line-height: 1.75; color: #5f6f70; margin: 0 0 22px; overflow-wrap: anywhere;
+  strong { color: #232527; } p { margin: 0 0 4px; &:last-child { margin-bottom: 0; } }
+}
 // One field, six boxes: monospace digits spaced to sit in the boxes drawn behind them.
 .reg-otp-input {
   width: 300px !important;
