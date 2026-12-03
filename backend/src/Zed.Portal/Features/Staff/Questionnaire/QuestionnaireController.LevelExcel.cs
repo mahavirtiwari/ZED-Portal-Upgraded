@@ -17,9 +17,9 @@ public sealed partial class QuestionnaireController
 {
     private const string LevelBase = "~/api/staff/questionnaire/{sectionType}/all-requirements/";
 
-    internal static SheetSpec LevelSheet(string type)
+    internal static SheetSpec LevelSheet(string type, bool askInApp = false)
     {
-        var inner = RequirementSheet(new Section(type, "P", "")).Columns;
+        var inner = RequirementSheet(new Section(type, "P", ""), askInApp).Columns;
         return new SheetSpec($"{type} requirements", $"requirements-{type.ToLowerInvariant()}-all-parameters",
             [new SheetColumn("Parameter", $"The parameter's code, e.g. 1 (as on the {type} Parameters page). The parameter must exist."), .. inner],
             3,
@@ -45,13 +45,13 @@ public sealed partial class QuestionnaireController
     }
 
     /// <summary>Every parameter's rows (the Parameter column first) and a validator that hands each row to its parameter's rules.</summary>
-    private async Task<(IEnumerable<string?[]> Current, Action<SheetRowContext> Validate)> LevelRulesAsync(string type, List<Section> sections, CancellationToken ct)
+    private async Task<(IEnumerable<string?[]> Current, Action<SheetRowContext> Validate)> LevelRulesAsync(string type, List<Section> sections, bool ask, CancellationToken ct)
     {
         var current = new List<string?[]>();
         var rules = new Dictionary<string, Action<SheetRowContext>>(StringComparer.OrdinalIgnoreCase);
         foreach (var s in sections)
         {
-            var (rows, validate) = SheetRules(await FullAsync(s, ct));
+            var (rows, validate) = SheetRules(await FullAsync(s, ct), ask);
             current.AddRange(rows.Select(r => (string?[])[s.Code, .. r]));
             rules[s.Code] = validate;
         }
@@ -77,15 +77,17 @@ public sealed partial class QuestionnaireController
     public async Task<ActionResult> LevelRequirementsExcel(string sectionType, CancellationToken ct)
     {
         if (await LevelAsync(sectionType, ct) is not { } level) return NotFound();
+        var ask = level.Sections.Count > 0 && await AskColumnAsync(level.Sections[0], ct);
         var rows = new List<string?[]>();
         foreach (var s in level.Sections)
-            rows.AddRange(SheetRows(await FullAsync(s, ct)).Select(r => (string?[])[s.Code, .. r]));
-        return MasterSheet.Export(LevelSheet(level.Type), rows);
+            rows.AddRange(SheetRows(await FullAsync(s, ct), ask).Select(r => (string?[])[s.Code, .. r]));
+        return MasterSheet.Export(LevelSheet(level.Type, ask), rows);
     }
 
     [HttpGet(LevelBase + "excel/template")]
     public async Task<ActionResult> LevelRequirementsTemplate(string sectionType, CancellationToken ct) =>
-        await LevelAsync(sectionType, ct) is { } level ? MasterSheet.Template(LevelSheet(level.Type)) : NotFound();
+        await LevelAsync(sectionType, ct) is { } level
+            ? MasterSheet.Template(LevelSheet(level.Type, level.Sections.Count > 0 && await AskColumnAsync(level.Sections[0], ct))) : NotFound();
 
     [HttpPost(LevelBase + "excel/check")]
     [RequestSizeLimit(MasterSheet.MaxFileBytes + 64 * 1024)]
@@ -94,8 +96,9 @@ public sealed partial class QuestionnaireController
     {
         if (await LevelAsync(sectionType, ct) is not { } level) return NotFound();
         if (level.Sections.Count == 0) return this.Problem400($"{level.Type} has no parameters yet. Please add them on the Parameters page first.");
-        if (await ExtrasAsync(level.Sections[0], ct) is null) return this.Problem400(NotReady);
-        return await MasterSheet.CheckAsync(this, LevelSheet(level.Type), file, () => LevelRulesAsync(level.Type, level.Sections, ct), ct);
+        if (await ExtrasAsync(level.Sections[0], ct) is not { } extras) return this.Problem400(NotReady);
+        return await MasterSheet.CheckAsync(this, LevelSheet(level.Type, extras.AskInAppReady), file,
+            () => LevelRulesAsync(level.Type, level.Sections, extras.AskInAppReady, ct), ct);
     }
 
     [HttpPost(LevelBase + "excel/apply")]
@@ -105,9 +108,10 @@ public sealed partial class QuestionnaireController
     {
         if (await LevelAsync(sectionType, ct) is not { } level) return NotFound();
         if (level.Sections.Count == 0) return this.Problem400($"{level.Type} has no parameters yet. Please add them on the Parameters page first.");
-        if (await ExtrasAsync(level.Sections[0], ct) is null) return this.Problem400(NotReady);
+        if (await ExtrasAsync(level.Sections[0], ct) is not { } extras) return this.Problem400(NotReady);
         var byCode = level.Sections.ToDictionary(s => s.Code, StringComparer.OrdinalIgnoreCase);
-        var result = await MasterSheet.ApplyAsync(this, LevelSheet(level.Type), file, () => LevelRulesAsync(level.Type, level.Sections, ct),
+        var result = await MasterSheet.ApplyAsync(this, LevelSheet(level.Type, extras.AskInAppReady), file,
+            () => LevelRulesAsync(level.Type, level.Sections, extras.AskInAppReady, ct),
             row => SaveSheetRowAsync(byCode[row.Cell(0)], SubRow(row), ct), ct);
         log.LogInformation("Requirements of every {Type} parameter uploaded from Excel by {Actor}", level.Type, UserId);
         return result;

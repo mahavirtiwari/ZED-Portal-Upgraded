@@ -113,8 +113,11 @@ public sealed partial class DesktopAssessmentController(
     public sealed record Permissions(
         bool CanAssess,              // the signed-in user is the accepted desktop assessor and the verification is open
         bool CanFinalSubmit,
-        bool CanWithdrawExemption,   // master admin: exemption Yes -> No of a Silver/Gold record at status 5, 6 or 8
-        Monitoring.ReviewActions Review); // agency / master-admin review actions open to the user now
+        bool CanWithdrawExemption,   // master admin: exemption Yes -> No at status 5, 6 or 8 of a case with a remote / onsite step (any level, 2026-12-03)
+        Monitoring.ReviewActions Review, // agency / master-admin review actions open to the user now
+        // 2026-12-03 (the owner: "applicable for all flow with Desktop + Onsite"): the desktop assessor may exempt a parameter from
+        // the remote / site assessment: before the first final submit, in a case whose flow has a step after the desktop.
+        bool CanExempt = false);
 
     /// <summary>Surveillance only: answers captured in the Bronze surveillance app, and where the original ZED assessment took place.</summary>
     public sealed record SurveillanceDetails(
@@ -210,6 +213,10 @@ public sealed partial class DesktopAssessmentController(
         // and Gold may now have any flow (migration 0078); on the surveillance portal the levels keep their old rule.
         var desktopOnly = surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly;   // 2026-11-27: the case's flow (0117)
         var evidences = Evidences(da[7], zedId, level, moved, system);
+        // 2026-12-03 (migration 0132): the documents the Admin does not ask from the unit in the ZED MSME app are labelled so.
+        if (system == PortalSystem.Main && await EvidenceAsk.LoadAsync(db, level, log, ct) is { Count: > 0 } notAsked)
+            foreach (var e in evidences)
+                if (notAsked.Contains(e.Text("SectionCode"), e.Text("RequirementCode"), e.Text("EvidenceName"))) e["NotAsked"] = true;
         // The procedure sends Silver's result sets for every level but Bronze, and (2026-11-15, migration 0079) for a Bronze
         // with a visit too: the screenshots are set 21 then, else set 10 (Bronze's sets).
         var visitSets = !bronze || da.Count > 21;
@@ -247,7 +254,8 @@ public sealed partial class DesktopAssessmentController(
             record.CanAssess(user),
             record.CanFinalSubmit(user),
             IsRole(UserRole.MasterAdmin) && !desktopOnly && status is 5 or 6 or 8,
-            Monitoring.ReviewRules.For(user, record, Monitoring.ReviewStage.Desktop));
+            Monitoring.ReviewRules.For(user, record, Monitoring.ReviewStage.Desktop),
+            record.CanAssess(user) && status <= 3 && !desktopOnly);
 
         // 2026-11-21 (Assessment Agency UI audit, item 1): the checkpoint texts of the record's level as well.
         // The checkpoints of every round: their requirement rows are the record's (da[4]) and its NC rounds' ones.
@@ -589,8 +597,10 @@ public sealed partial class DesktopAssessmentController(
 
     /// <summary>
     /// "Exempted from Remote/Site Assessment" of a section (ExemptedFromAssessment): the desktop assessor
-    /// before the first final submit, or the master admin withdrawing an exemption (Yes → No) of a
-    /// Silver/Gold record at status 5, 6 or 8, as on the old page.
+    /// before the first final submit, or the master admin withdrawing an exemption (Yes → No) at status 5, 6 or 8.
+    /// 2026-12-03 (the owner): every case whose flow has a remote or onsite step after the desktop (Desktop + Onsite,
+    /// Desktop + Remote), whatever its level; Bronze too (before, the withdrawal was Silver / Gold only). A Desktop-only case
+    /// has nothing to be exempted from.
     /// </summary>
     [HttpPost("sections/{id:long}/exemption")]
     [StaffRoles(UserRole.DesktopAssessor, UserRole.MasterAdmin)]
@@ -608,9 +618,10 @@ public sealed partial class DesktopAssessmentController(
         var section = await AssessmentRecords.ItemAsync(db, AssessmentRecords.SectionSql, id, zedId, level, ct);
         if (section is null || (section.NcCount ?? 0) != 0) return NotFound();
 
-        var allowed = IsRole(UserRole.MasterAdmin)
-            ? level != "Bronze" && record.Status is 5 or 6 or 8 && value == "No" && section.IsAssessmentExcempted == "Yes"
-            : record.CanAssess(user) && record.Status <= 3;
+        var desktopOnly = host.System == PortalSystem.Surveillance ? Zed.Core.Data.LevelRegistry.IsLegacyDesktop(level) : record.DesktopOnly;
+        var allowed = !desktopOnly && (IsRole(UserRole.MasterAdmin)
+            ? record.Status is 5 or 6 or 8 && value == "No" && section.IsAssessmentExcempted == "Yes"
+            : record.CanAssess(user) && record.Status <= 3);
         if (!allowed) return Forbidden("The exemption of this parameter cannot be changed now.");
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_PARAMETER",

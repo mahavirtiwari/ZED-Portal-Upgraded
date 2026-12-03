@@ -21,6 +21,11 @@ function type(el: HTMLElement, selector: string, value: string) {
   input.dispatchEvent(new Event('input'));
 }
 
+/** The ticks of evidence j of checkpoint i in the edit form. */
+function ticks(el: HTMLElement, i: number, j: number): HTMLInputElement[] {
+  return [...el.querySelectorAll('.cp')[i].querySelectorAll('.ev')[j].querySelectorAll<HTMLInputElement>('.tick input')];
+}
+
 function buttonByText(el: HTMLElement, text: string): HTMLButtonElement {
   return [...el.querySelectorAll('button')].find((b) => b.textContent!.replace(/\s+/g, ' ').trim() === text) as HTMLButtonElement;
 }
@@ -125,7 +130,7 @@ describe('RequirementsPage', () => {
     buttonByText(el, '+ Add checkpoint').click();
     await settle(fixture);
     type(el, '#cp-1', 'Communicated?');
-    (el.querySelectorAll('.cp .tick input')[1] as HTMLInputElement).click();
+    ticks(el, 1, 0)[0].click(); // the second checkpoint's empty evidence: Mandatory
     await settle(fixture);
     buttonByText(el, 'Save requirement').click();
     await settle(fixture);
@@ -134,7 +139,7 @@ describe('RequirementsPage', () => {
     expect(req.request.body).toEqual({
       requirementName: 'Roles are defined', purpose: 'Why', benefits: '', videoUrl: 'https://www.youtube.com/watch?v=xyz',
       checkpoints: [
-        { optionCode: null, text: 'Defined?', evidences: [{ evidenceName: 'Chart', mandatory: true, sampleFile: null, helpText: null, validationRequired: false }], actions: ['Prepare a chart'] },
+        { optionCode: null, text: 'Defined?', evidences: [{ evidenceName: 'Chart', mandatory: true, sampleFile: null, helpText: null, validationRequired: false, askInApp: true }], actions: ['Prepare a chart'] },
         { optionCode: null, text: 'Communicated?', evidences: [], actions: [] },
       ],
       generalEvidences: [],
@@ -164,16 +169,55 @@ describe('RequirementsPage', () => {
     expect(req.request.body.checkpoints[0]).toEqual({
       optionCode: '1', text: 'Are roles defined?', actions: ['Prepare a chart'],
       evidences: [
-        { evidenceName: 'Org chart', mandatory: true, sampleFile: 'sample_20261030_abcd1234.pdf', helpText: 'Signed', validationRequired: true },
-        { evidenceName: 'Photo', mandatory: false, sampleFile: null, helpText: null, validationRequired: false },
+        { evidenceName: 'Org chart', mandatory: true, sampleFile: 'sample_20261030_abcd1234.pdf', helpText: 'Signed', validationRequired: true, askInApp: true },
+        { evidenceName: 'Photo', mandatory: false, sampleFile: null, helpText: null, validationRequired: false, askInApp: true },
       ],
     });
     expect(req.request.body.videoUrl).toBe('https://youtu.be/abc123');
     expect(req.request.body.requirementName).toBe('Roles and responsibilities are defined');
-    expect(req.request.body.generalEvidences).toEqual([{ evidenceName: 'Old policy', mandatory: true, sampleFile: null, helpText: null, validationRequired: false }]);
+    expect(req.request.body.generalEvidences).toEqual([{ evidenceName: 'Old policy', mandatory: true, sampleFile: null, helpText: null, validationRequired: false, askInApp: true }]);
     req.flush({ message: 'Requirement P1.1 updated.' });
     await settle(fixture);
     http.expectOne(BASE).flush(response);
+  });
+
+  // 2026-12-03: "Validation required" on every evidence, and (main portal, migration 0132) "Ask in MSME app".
+  it('ticks Validation required and Ask in MSME app per evidence, and marks the evidences not asked in the app', async () => {
+    const r0 = response.requirements[0];
+    const withTick: RequirementsResponse = {
+      ...response, askInAppTick: true,
+      requirements: [{ ...r0, optionalEvidences: [{ ...r0.optionalEvidences[0], askInApp: false }] }, response.requirements[1]],
+    };
+    (fixture.componentInstance as unknown as { data: { set(v: RequirementsResponse): void } }).data.set(withTick);
+    await settle(fixture);
+    const chips = [...el.querySelectorAll('.tag-ev')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim());
+    expect(chips.find((c) => c.startsWith('Org chart'))).toContain('VALIDATION REQUIRED');
+    expect(chips.find((c) => c.startsWith('Photo'))).toContain('NOT ASKED IN APP');
+
+    (el.querySelector('.edit-requirement') as HTMLButtonElement).click();
+    await settle(fixture);
+    // Each evidence row: Mandatory, Validation required, Ask in MSME app.
+    const ask = ticks(el, 0, 0)[2];
+    const validation = ticks(el, 0, 1)[1];
+    expect(ask.checked).toBe(true);
+    expect(ticks(el, 0, 1)[2].checked).toBe(false);
+    ask.click();
+    validation.click();
+    await settle(fixture);
+    buttonByText(el, 'Update requirement').click();
+    await settle(fixture);
+    const req = http.expectOne(`${BASE}/11/checklist`);
+    expect(req.request.body.checkpoints[0].evidences.map((e: { askInApp: boolean; validationRequired: boolean }) => [e.validationRequired, e.askInApp]))
+      .toEqual([[true, false], [true, false]]);
+    req.flush({ message: 'Requirement P1.1 updated.' });
+    await settle(fixture);
+    http.expectOne(BASE).flush(response);
+  });
+
+  it('shows no Ask in MSME app tick without the main portal tick', async () => {
+    (el.querySelector('.edit-requirement') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(ticks(el, 0, 0).map((t) => t.closest('label')!.textContent!.trim())).toEqual(['Mandatory', 'Validation required']);
   });
 
   it('uploads a sample copy for an evidence', async () => {

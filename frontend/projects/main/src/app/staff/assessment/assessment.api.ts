@@ -106,6 +106,8 @@ export interface DaPermissions {
   canFinalSubmit: boolean;
   /** Master admin may withdraw an exemption (Yes → No). */
   canWithdrawExemption: boolean;
+  /** 2026-12-03: the desktop assessor may exempt a parameter (before the first final submit, a flow with a remote / onsite step). */
+  canExempt?: boolean;
   /** Agency / master-admin review actions open to the user (edit remarks, final submit, send back, reject). */
   review: ReviewActions;
 }

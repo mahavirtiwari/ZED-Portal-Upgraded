@@ -188,6 +188,49 @@ public sealed class RequirementChecklistTests : IDisposable
         Assert.Equal([("1", "1")], links); // "Old policy" (2) stays without a checkpoint
     }
 
+    /// <summary>
+    /// 2026-12-03: each evidence's "Validation required" and (main portal, migration 0132) "Ask in MSME app" ticks: shown, saved
+    /// (the unticked ones set again after the procedure re-inserts the rows) and in the Excel; before 0132 no tick, and an
+    /// unticked evidence is refused rather than lost.
+    /// </summary>
+    [Fact]
+    public async Task Evidence_ticks_validation_required_and_ask_in_msme_app_are_shown_saved_and_in_the_excel()
+    {
+        _host.Sql.Queries[QuestionnaireController.NotAskedSql] = _ => [new QuestionnaireController.NotAskedRow("1", "3")];
+        var admin = await Admin();
+        var body = await admin.GetFromJsonAsync<JsonElement>(Base);
+        Assert.True(body.GetProperty("askInAppTick").GetBoolean());
+        var r = body.GetProperty("requirements")[0];
+        Assert.True(r.GetProperty("mandatoryEvidences")[0].GetProperty("askInApp").GetBoolean());
+        Assert.False(r.GetProperty("optionalEvidences")[0].GetProperty("askInApp").GetBoolean());
+
+        var export = XlsxSheetReader.ReadFirstSheet(await (await admin.GetAsync(Base + "/excel")).Content.ReadAsStreamAsync());
+        Assert.Equal(["Validation required", "Ask in MSME app"], export[0][9..11]);
+        Assert.Equal(["Yes\nNo", "Yes\nNo"], export[1][9..11]); // Org chart is validated and asked; Photo neither
+
+        var saved = await admin.PutAsJsonAsync(Base + "/11/checklist", new
+        {
+            requirementName = "R",
+            checkpoints = new[] { Checkpoint("1", "Roles are defined?", [
+                new { evidenceName = "Photo", mandatory = false, validationRequired = false, askInApp = false },
+                new { evidenceName = "Org chart", mandatory = true, validationRequired = true, askInApp = true }]) },
+        });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        // Mandatory first: Org chart = 1, Photo = 2.
+        var update = Assert.Single(Calls(QuestionnaireController.NotAskedUpdateSql));
+        Assert.Equal(("1", "2"), (FakeSql.Arg(update.Args, "RequirementCode"), FakeSql.Arg(update.Args, "EvidenceCode")));
+
+        _host.Sql.Queries[QuestionnaireController.NotAskedSql] = _ => throw new MissingColumn();
+        Assert.False((await admin.GetFromJsonAsync<JsonElement>(Base)).GetProperty("askInAppTick").GetBoolean());
+        var refused = await admin.PutAsJsonAsync(Base + "/11/checklist", new
+        {
+            requirementName = "R",
+            checkpoints = new[] { Checkpoint("1", "Roles are defined?", [new { evidenceName = "Photo", mandatory = false, askInApp = false }]) },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("0132", await refused.ProblemTitle());
+    }
+
     [Fact]
     public async Task Sample_copies_are_pdf_image_or_office_files_and_can_be_downloaded()
     {

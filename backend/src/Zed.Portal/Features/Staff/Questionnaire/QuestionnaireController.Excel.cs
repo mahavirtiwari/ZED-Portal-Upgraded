@@ -14,7 +14,8 @@ namespace Zed.Portal.Features.Staff.Questionnaire;
 /// </summary>
 public sealed partial class QuestionnaireController
 {
-    internal static SheetSpec RequirementSheet(Section section) => new($"{section.Code} requirements", $"requirements-{section.Type.ToLowerInvariant()}-{section.Code.ToLowerInvariant()}",
+    /// <param name="askInApp">The "Ask in MSME app" column (main portal with migration 0132; 2026-12-03).</param>
+    internal static SheetSpec RequirementSheet(Section section, bool askInApp = false) => new($"{section.Code} requirements", $"requirements-{section.Type.ToLowerInvariant()}-{section.Code.ToLowerInvariant()}",
     [
         new("Requirement", "The requirement's number, e.g. 1 (for 1.1). A new requirement takes the next number after the last."),
         new("Checkpoint", "The checkpoint's number within the requirement, e.g. 1. A new checkpoint takes the next number after the requirement's last."),
@@ -26,20 +27,37 @@ public sealed partial class QuestionnaireController
         new("Action needed (if No / Partial)", $"The actions, one per line (each up to {ActionMax} characters, at most {MaxActions})."),
         // 2026-11-13: last, so files exported before still upload.
         new("Requirement text", $"The requirement itself (up to {RequirementNameMax} characters), on any of its rows. Empty = unchanged; required for a new requirement.", MayBeAbsent: true),
+        // 2026-12-03: after it, so older files still upload (and keep the stored values).
+        new(ValidationColumn, "Yes or No for each evidence, one per line in the same order: Yes = the desktop assessor validates it (a certificate) and " +
+            "the parameter can be exempted from the remote / site assessment. Empty = unchanged (No for a new evidence).", MayBeAbsent: true, KeepWhenAbsent: true),
+        .. (askInApp
+            ? new SheetColumn[] { new(AskColumn, "Yes or No for each evidence, one per line in the same order: No = not asked from the unit in the ZED MSME app " +
+                "(the assessor checks it). Empty = unchanged (Yes for a new evidence).", MayBeAbsent: true, KeepWhenAbsent: true) }
+            : []),
     ], 2, "Rows are matched by Requirement + Checkpoint: a new one is added, an existing one is updated. Nothing is deleted. Sample copies " +
         "and the evidences of a whole requirement (added before checkpoints) are kept and managed on the page.",
         (_, value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n.ToString(CultureInfo.InvariantCulture) : value);
+
+    private const string ValidationColumn = "Validation required";
+    private const string AskColumn = "Ask in MSME app";
+    private const int ValidationCell = 9;
+    private const int AskCell = 10;
+
+    /// <summary>The sheet has the "Ask in MSME app" column: the main portal's questionnaire with migration 0132.</summary>
+    private async Task<bool> AskColumnAsync(Section section, CancellationToken ct) =>
+        await NotAskedAsync(new { SectionType = section.Type, SectionCode = section.Code }, ct) is not null;
 
     [HttpGet("excel")]
     public async Task<ActionResult> RequirementsExcel(string sectionType, string sectionCode, CancellationToken ct)
     {
         if (await SectionAsync(sectionType, sectionCode, ct) is not { } section) return NotFound();
-        return MasterSheet.Export(RequirementSheet(section), SheetRows(await FullAsync(section, ct)));
+        var ask = await AskColumnAsync(section, ct);
+        return MasterSheet.Export(RequirementSheet(section, ask), SheetRows(await FullAsync(section, ct), ask));
     }
 
     [HttpGet("excel/template")]
     public async Task<ActionResult> RequirementsTemplate(string sectionType, string sectionCode, CancellationToken ct) =>
-        await SectionAsync(sectionType, sectionCode, ct) is { } section ? MasterSheet.Template(RequirementSheet(section)) : NotFound();
+        await SectionAsync(sectionType, sectionCode, ct) is { } section ? MasterSheet.Template(RequirementSheet(section, await AskColumnAsync(section, ct))) : NotFound();
 
     [HttpPost("excel/check")]
     [RequestSizeLimit(MasterSheet.MaxFileBytes + 64 * 1024)]
@@ -47,8 +65,9 @@ public sealed partial class QuestionnaireController
     public async Task<ActionResult<SheetCheck>> RequirementsCheck(string sectionType, string sectionCode, IFormFile? file, CancellationToken ct)
     {
         if (await SectionAsync(sectionType, sectionCode, ct) is not { } section) return NotFound();
-        if (await ExtrasAsync(section, ct) is null) return this.Problem400(NotReady);
-        return await MasterSheet.CheckAsync(this, RequirementSheet(section), file, async () => SheetRules(await FullAsync(section, ct)), ct);
+        if (await ExtrasAsync(section, ct) is not { } extras) return this.Problem400(NotReady);
+        var ask = extras.AskInAppReady;
+        return await MasterSheet.CheckAsync(this, RequirementSheet(section, ask), file, async () => SheetRules(await FullAsync(section, ct), ask), ct);
     }
 
     [HttpPost("excel/apply")]
@@ -57,8 +76,9 @@ public sealed partial class QuestionnaireController
     public async Task<ActionResult<SheetApplied>> RequirementsApply(string sectionType, string sectionCode, IFormFile? file, CancellationToken ct)
     {
         if (await SectionAsync(sectionType, sectionCode, ct) is not { } section) return NotFound();
-        if (await ExtrasAsync(section, ct) is null) return this.Problem400(NotReady);
-        var result = await MasterSheet.ApplyAsync(this, RequirementSheet(section), file, async () => SheetRules(await FullAsync(section, ct)),
+        if (await ExtrasAsync(section, ct) is not { } extras) return this.Problem400(NotReady);
+        var ask = extras.AskInAppReady;
+        var result = await MasterSheet.ApplyAsync(this, RequirementSheet(section, ask), file, async () => SheetRules(await FullAsync(section, ct), ask),
             row => SaveSheetRowAsync(section, row, ct), ct);
         log.LogInformation("Requirements of {Type}/{Code} uploaded from Excel by {Actor}", section.Type, section.Code, UserId);
         return result;
@@ -76,23 +96,44 @@ public sealed partial class QuestionnaireController
 
     private static bool IsMandatory(Requirement r, Evidence e) => r.MandatoryEvidences.Contains(e);
 
-    private static IEnumerable<string?[]> SheetRows(List<Requirement> requirements) =>
+    private static IEnumerable<string?[]> SheetRows(List<Requirement> requirements, bool ask = false) =>
         requirements.OrderBy(r => Order(Trim(r.RequirementCode))).SelectMany(r => r.Points.OrderBy(p => Order(Trim(p.OptionCode))).Select((p, i) =>
         {
             var evidences = EvidencesOf(r, Trim(p.OptionCode)).ToList();
-            return new string?[]
-            {
+            return (string?[])
+            [
                 Trim(r.RequirementCode), Trim(p.OptionCode), i == 0 ? r.Purpose ?? "" : "", i == 0 ? r.Benefits ?? "" : "", p.Name,
                 string.Join("\n", evidences.Select(e => e.EvidenceName)), string.Join("\n", evidences.Select(e => IsMandatory(r, e) ? "Yes" : "No")),
                 string.Join("\n", p.Actions ?? []), i == 0 ? r.RequirementName ?? "" : "",
-            };
+                string.Join("\n", evidences.Select(e => e.ValidationRequired ? "Yes" : "No")),
+                .. (ask ? new string?[] { string.Join("\n", evidences.Select(e => e.AskInApp ? "Yes" : "No")) } : []),
+            ];
         }));
 
     private static List<string> Lines(string cell) => cell.Split('\n', StringSplitOptions.TrimEntries).Where(l => l.Length > 0).ToList();
 
-    private static (IEnumerable<string?[]>, Action<SheetRowContext>) SheetRules(List<Requirement> requirements)
+    /// <summary>A cell of a column the sheet may not have (the parameter sheet without "Ask in MSME app").</summary>
+    private static string OptionalCell(SheetRowContext row, int i) => i < row.Cells.Length ? row.Cells[i] : "";
+
+    /// <summary>
+    /// A per-evidence Yes / No column (Validation required, Ask in MSME app): each line Yes or No, at most one per evidence.
+    /// Empty with the evidences unchanged = the stored lines.
+    /// </summary>
+    private static void CheckFlagColumn(SheetRowContext row, int cell, string name, int evidenceCount)
     {
-        var current = SheetRows(requirements).ToList();
+        if (cell >= row.Cells.Length) return;
+        var lines = Lines(row.Cells[cell]);
+        if (lines.Count > evidenceCount) { row.Errors.Add($"{name} has more lines than Evidence."); return; }
+        var values = lines.Select(l => MasterSheet.YesNo(l, null)).ToList();
+        if (values.Any(v => v is null)) { row.Errors.Add($"{name} must be Yes or No on each line."); return; }
+        row.Cells[cell] = values.Count == 0 && row.Current is { } current && cell < current.Length && row.Cells[5] == (current[5] ?? "")
+            ? current[cell] ?? ""
+            : string.Join("\n", values);
+    }
+
+    private static (IEnumerable<string?[]>, Action<SheetRowContext>) SheetRules(List<Requirement> requirements, bool ask = false)
+    {
+        var current = SheetRows(requirements, ask).ToList();
         var byCode = requirements.ToDictionary(r => Trim(r.RequirementCode));
         // The rows come in the file's order: new requirements and checkpoints must follow on from the last ones.
         var nextRequirement = requirements.Select(r => Order(Trim(r.RequirementCode))).Where(n => n < int.MaxValue).DefaultIfEmpty(0).Max() + 1;
@@ -131,6 +172,9 @@ public sealed partial class QuestionnaireController
             for (var c = 2; c <= 3; c++)
                 if (row.Cell(c).Length == 0) row.Cells[c] = row.Current?[c] ?? "";
             if (row.Cell(8).Length == 0) row.Cells[8] = row.Current?[8] ?? "";
+            CheckFlagColumn(row, ValidationCell, ValidationColumn, evidences.Count);
+            CheckFlagColumn(row, AskCell, AskColumn, evidences.Count);
+            if (row.Errors.Count > 0) return;
 
             var key = row.Cell(0);
             if (row.Cell(8).Length > 0) named.Add(key);
@@ -162,21 +206,27 @@ public sealed partial class QuestionnaireController
         var evidenceNames = Lines(row.Cell(5));
         var flags = Lines(row.Cell(6));
         var actions = Lines(row.Cell(7));
+        // 2026-12-03: Validation required and Ask in MSME app, one line per evidence; a missing line keeps the stored value.
+        var validation = Lines(OptionalCell(row, ValidationCell));
+        var ask = Lines(OptionalCell(row, AskCell));
+        bool Flag(List<string> lines, int i, bool stored) => i < lines.Count ? lines[i] == "Yes" : stored;
         string? Text(int c) => row.Cell(c).Length > 0 ? row.Cell(c) : null;
 
         if (requirement is null)
         {
-            var point = new PointIn(null, row.Cell(4), evidenceNames.Select((n, i) => new EvidenceIn(n, flags.ElementAtOrDefault(i) != "No", null, null, false)).ToList(), actions);
+            var point = new PointIn(null, row.Cell(4), evidenceNames.Select((n, i) =>
+                new EvidenceIn(n, flags.ElementAtOrDefault(i) != "No", null, null, Flag(validation, i, false), Flag(ask, i, true))).ToList(), actions);
             await AddChecklistAsync(section, new ChecklistIn(Text(2), Text(3), [point], [], RequirementName: Text(8)), ct);
             return null;
         }
         var input = ToInput(requirement);
         var old = input.Points.FirstOrDefault(p => p.OptionCode == row.Cell(1));
-        // An evidence of the same name keeps its sample copy, help text and validation.
+        // An evidence of the same name keeps its sample copy and help text, and its validation and app tick unless the row gives them.
         var evidences = evidenceNames.Select((n, i) =>
         {
             var same = old?.Evidences.FirstOrDefault(e => string.Equals(e.Name, n, StringComparison.OrdinalIgnoreCase));
-            return new EvidenceIn(n, flags.ElementAtOrDefault(i) != "No", same?.SampleFile, same?.HelpText, same?.ValidationRequired ?? false);
+            return new EvidenceIn(n, flags.ElementAtOrDefault(i) != "No", same?.SampleFile, same?.HelpText,
+                Flag(validation, i, same?.ValidationRequired ?? false), Flag(ask, i, same?.AskInApp ?? true));
         }).ToList();
         var updated = new PointIn(old?.OptionCode, row.Cell(4), evidences, actions);
         var points = old is null ? [.. input.Points, updated] : input.Points.Select(p => p == old ? updated : p).ToList();
@@ -189,7 +239,7 @@ public sealed partial class QuestionnaireController
 
     private static ChecklistIn ToInput(Requirement r)
     {
-        EvidenceIn In(Evidence e) => new(e.EvidenceName, IsMandatory(r, e), e.SampleFile, e.HelpText, e.ValidationRequired);
+        EvidenceIn In(Evidence e) => new(e.EvidenceName, IsMandatory(r, e), e.SampleFile, e.HelpText, e.ValidationRequired, e.AskInApp);
         return new ChecklistIn(r.Purpose, r.Benefits,
             r.Points.Select(p => new PointIn(Trim(p.OptionCode), p.Name, EvidencesOf(r, Trim(p.OptionCode)).Select(In).ToList(), [.. p.Actions ?? []])).ToList(),
             EvidencesOf(r, null).Select(In).ToList(), r.VideoUrl, r.RequirementName);
@@ -197,7 +247,7 @@ public sealed partial class QuestionnaireController
 
     private static ChecklistRequest ToRequest(ChecklistIn c)
     {
-        static ChecklistEvidence Out(EvidenceIn e) => new(e.Name, e.Mandatory, e.SampleFile, e.HelpText, e.ValidationRequired);
+        static ChecklistEvidence Out(EvidenceIn e) => new(e.Name, e.Mandatory, e.SampleFile, e.HelpText, e.ValidationRequired, e.AskInApp);
         return new ChecklistRequest(c.Purpose, c.Benefits,
             c.Points.Select(p => new ChecklistPoint(p.OptionCode, p.Text, p.Evidences.Select(Out).ToList(), [.. p.Actions])).ToList(),
             c.General.Select(Out).ToList(), c.VideoUrl, c.RequirementName);

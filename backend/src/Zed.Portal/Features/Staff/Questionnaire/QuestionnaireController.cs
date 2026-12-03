@@ -51,14 +51,16 @@ public sealed partial class QuestionnaireController(
         IReadOnlyList<string>? Actions = null);
     /// <param name="OptionCode">V4: the checkpoint the evidence belongs to; null = the whole requirement (added before V4).</param>
     /// <param name="SampleFile">V4: the sample copy the Admin uploaded (a file name), null = none.</param>
+    /// <param name="AskInApp">2026-12-03 (migration 0132, main only): asked from the unit in the ZED MSME app (false = not asked).</param>
     public sealed record Evidence(string EvidenceCode, string EvidenceName, string? HelpText, bool ValidationRequired,
-        string? OptionCode = null, string? SampleFile = null);
+        string? OptionCode = null, string? SampleFile = null, bool AskInApp = true);
     public sealed record Requirement(long Id, string RequirementCode, IReadOnlyList<Point> Points,
         IReadOnlyList<Evidence> MandatoryEvidences, IReadOnlyList<Evidence> OptionalEvidences, bool CanRemove,
         string? Purpose = null, string? Benefits = null, string? VideoUrl = null, string? RequirementName = null);
     /// <param name="ChecklistReady">False until migration 0034 is applied (purpose, benefits, checkpoints' evidence and actions).</param>
+    /// <param name="AskInAppTick">2026-12-03: the page shows each evidence's "Ask in MSME app" tick (main portal, migration 0132).</param>
     public sealed record RequirementsResponse(string SectionType, string SectionCode, string SectionName, IReadOnlyList<Requirement> Requirements,
-        bool ChecklistReady = true);
+        bool ChecklistReady = true, bool AskInAppTick = false);
 
     [HttpGet]
     public async Task<ActionResult<RequirementsResponse>> Get(string sectionType, string sectionCode, CancellationToken ct)
@@ -67,7 +69,8 @@ public sealed partial class QuestionnaireController(
         if (section is null) return NotFound();
         var requirements = await LoadAsync(section, ct);
         var extras = await ExtrasAsync(section, ct);
-        return new RequirementsResponse(section.Type, section.Code, section.Name, extras is null ? requirements : WithExtras(requirements, extras), extras is not null);
+        return new RequirementsResponse(section.Type, section.Code, section.Name, extras is null ? requirements : WithExtras(requirements, extras), extras is not null,
+            extras?.AskInAppReady == true);
     }
 
     public sealed record PointRequest(string? Name, List<string?>? Bullets);

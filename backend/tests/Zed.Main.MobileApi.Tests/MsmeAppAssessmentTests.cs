@@ -348,6 +348,39 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         Assert.Equal(("Bronze", "AGENCY2"), (FakeSql.Arg(allot.Args, "Certification"), FakeSql.Arg(allot.Args, "CertificationBodyUserId")));
     }
 
+    /// <summary>
+    /// 2026-12-03 (migration 0132): an evidence the Admin does not ask in the app is not listed, and the final submit does not wait for it
+    /// (the procedure still counts it); any other missing evidence still stops the submit.
+    /// </summary>
+    [Fact]
+    public async Task Evidences_not_asked_in_the_app_are_left_out_and_not_waited_for_at_final_submit()
+    {
+        Host.Sql.Procs["SP_APP_MSME_GET_QUESTIONS_BY_TYPE"] = _ => FakeSql.Sets(
+            [new { Id = 10, SectionCode = "1", SectionName = "Leadership" }],
+            [new { Id = 100, SectionCode = "1", RequirementCode = "A" }],
+            [],
+            [],
+            [
+                new { Id = 9000, SectionCode = "1", RequirementCode = "A", EvidenceCode = "1", EvidenceName = "Photo", EvidenceHelpText = "", ValidationRequired = false },
+                new { Id = 9001, SectionCode = "1", RequirementCode = "A", EvidenceCode = "2", EvidenceName = "Licence ", EvidenceHelpText = "", ValidationRequired = false },
+            ]);
+        Host.Sql.Queries[Zed.Core.Assessment.EvidenceAsk.HiddenSql] = args =>
+            FakeSql.Arg(args, "Level") == "Bronze" ? [new Zed.Core.Assessment.EvidenceAsk.HiddenRow("1", "A", "Licence")] : [];
+        var e = await Post("/Msme/GetParametersByType", Json($$"""{"userName":"{{ZedId}}","certificationType":"Bronze","version":"1.0.0"}"""));
+        Assert.Equal(["Photo"], e.GetProperty("parameters")[0].GetProperty("requirements")[0].GetProperty("evidences").EnumerateArray()
+            .Select(x => x.GetProperty("label").GetString()));
+
+        FinalSubmitProcs(0);
+        Host.Sql.Procs["SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT"] = _ => FakeSql.Sets([new { AllowFinalSubmit = 0, ErrorMessage = Zed.Core.Assessment.EvidenceAsk.NotSyncedMessage }]);
+        Host.Sql.Queries[Zed.Core.Assessment.EvidenceAsk.MissingSql] = _ => [new Zed.Core.Assessment.EvidenceAsk.MissingRow(1)];
+        AssertFail(await FinalSubmit(), Zed.Core.Assessment.EvidenceAsk.NotSyncedMessage);
+        Assert.Empty(CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+
+        Host.Sql.Queries[Zed.Core.Assessment.EvidenceAsk.MissingSql] = _ => [new Zed.Core.Assessment.EvidenceAsk.MissingRow(0)];
+        AssertOk(await FinalSubmit());
+        Assert.Single(CallsTo("SP_APP_MSME_FINAL_SUBMIT"));
+    }
+
     [Fact]
     public async Task FinalSubmit_submits_and_mails_a_confirmation_without_passwords()
     {

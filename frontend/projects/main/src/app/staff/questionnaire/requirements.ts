@@ -49,7 +49,7 @@ interface RequirementForm {
   general: EvidenceForm[];
 }
 
-const newEvidence = (): EvidenceForm => ({ evidenceName: '', mandatory: true, sampleFile: null, helpText: null, validationRequired: false });
+const newEvidence = (): EvidenceForm => ({ evidenceName: '', mandatory: true, sampleFile: null, helpText: null, validationRequired: false, askInApp: true });
 const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evidences: [newEvidence()], actions: [''], bullets: [] });
 
 /**
@@ -195,6 +195,10 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                             <input class="form-control" [name]="'ev-' + i + '-' + j" maxlength="2000" [(ngModel)]="e.evidenceName" [title]="e.evidenceName" [placeholder]="'Evidence' | t: 'staff.requirements.form.evidence.placeholder'"
                                    [attr.aria-label]="'Evidence {n} of checkpoint {checkpoint}' | t: 'staff.requirements.form.evidence.aria' : { n: j + 1, checkpoint: i + 1 }" />
                             <label class="tick"><input type="checkbox" class="form-check-input" [name]="'evm-' + i + '-' + j" [(ngModel)]="e.mandatory" /> {{ 'Mandatory' | t: 'staff.requirements.form.mandatory.label' }}</label>
+                            <label class="tick" [title]="'The desktop assessor validates it (a certificate); the parameter can then be exempted from the remote / site assessment' | t: 'staff.requirements.form.validation.hint'"><input type="checkbox" class="form-check-input" [name]="'evv-' + i + '-' + j" [(ngModel)]="e.validationRequired" /> {{ 'Validation required' | t: 'staff.requirements.form.validation.label' }}</label>
+                            @if (askInAppTick()) {
+                              <label class="tick" [title]="'Untick to keep it out of the ZED MSME app: the assessor checks it' | t: 'staff.requirements.form.askInApp.hint'"><input type="checkbox" class="form-check-input" [name]="'eva-' + i + '-' + j" [(ngModel)]="e.askInApp" /> {{ 'Ask in MSME app' | t: 'staff.requirements.form.askInApp.label' }}</label>
+                            }
                             <button type="button" class="btn btn-link x" [attr.aria-label]="'Remove evidence' | t: 'staff.requirements.form.removeEvidence.aria'" (click)="removeEvidence(c.evidences, j)">✕</button>
                           </div>
                           <div class="sample">
@@ -237,6 +241,10 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                       <div class="item">
                         <input class="form-control" [name]="'gev-' + j" maxlength="2000" [(ngModel)]="e.evidenceName" [title]="e.evidenceName" [attr.aria-label]="'Evidence {n} of the whole requirement' | t: 'staff.requirements.form.general.evidence.aria' : { n: j + 1 }" />
                         <label class="tick"><input type="checkbox" class="form-check-input" [name]="'gevm-' + j" [(ngModel)]="e.mandatory" /> {{ 'Mandatory' | t: 'staff.requirements.form.mandatory.label' }}</label>
+                        <label class="tick" [title]="'The desktop assessor validates it (a certificate); the parameter can then be exempted from the remote / site assessment' | t: 'staff.requirements.form.validation.hint'"><input type="checkbox" class="form-check-input" [name]="'gevv-' + j" [(ngModel)]="e.validationRequired" /> {{ 'Validation required' | t: 'staff.requirements.form.validation.label' }}</label>
+                        @if (askInAppTick()) {
+                          <label class="tick" [title]="'Untick to keep it out of the ZED MSME app: the assessor checks it' | t: 'staff.requirements.form.askInApp.hint'"><input type="checkbox" class="form-check-input" [name]="'geva-' + j" [(ngModel)]="e.askInApp" /> {{ 'Ask in MSME app' | t: 'staff.requirements.form.askInApp.label' }}</label>
+                        }
                         <button type="button" class="btn btn-link x" [attr.aria-label]="'Remove evidence' | t: 'staff.requirements.form.removeEvidence.aria'" (click)="removeEvidence(f.general, j)">✕</button>
                       </div>
                     }
@@ -290,6 +298,8 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                           @for (e of list; track $index) {
                             <span class="tag tag-ev">{{ e.evidenceName }}
                               @if (isMandatory(q, e)) { <span class="m">{{ 'MANDATORY' | t: 'staff.requirements.card.mandatory.chip' }}</span> }
+                              @if (e.validationRequired) { <span class="m">{{ 'VALIDATION REQUIRED' | t: 'staff.requirements.card.validation.chip' }}</span> }
+                              @if (askInAppTick() && e.askInApp === false) { <span class="m m-off">{{ 'NOT ASKED IN APP' | t: 'staff.requirements.card.notAsked.chip' }}</span> }
                               @if (e.sampleFile) { <a class="samp" [href]="api.sampleUrl(sectionType, sectionCode, e.sampleFile)" target="_blank" rel="noopener">{{ 'Sample copy' | t: 'staff.requirements.card.sample.link' }}</a> }
                             </span>
                           }
@@ -313,6 +323,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                       <span class="tag tag-ev">{{ e.evidenceName }}
                         @if (isMandatory(q, e)) { <span class="m">{{ 'MANDATORY' | t: 'staff.requirements.card.mandatory.chip' }}</span> }
                         @if (e.validationRequired) { <span class="m">{{ 'VALIDATION REQUIRED' | t: 'staff.requirements.card.validation.chip' }}</span> }
+                        @if (askInAppTick() && e.askInApp === false) { <span class="m m-off">{{ 'NOT ASKED IN APP' | t: 'staff.requirements.card.notAsked.chip' }}</span> }
                       </span>
                     }
                   </section>
@@ -389,6 +400,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .tag-ev { background: #e6f6ec; color: #17602f; }
     .tag-ac { background: #fdeef0; color: #8a2630; }
     .m { font-size: 11px; font-weight: 700; color: var(--zt-mid2, #2f7c83); background: #fff; border-radius: 4px; padding: 0 5px; }
+    .m.m-off { color: #8a5a00; background: #fff4dc; }
     .samp { font-size: 11.5px; font-weight: 700; color: var(--zt-mid2, #2f7c83); }
 
     /* The editor. */
@@ -410,6 +422,8 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .cp-body .side + .side { border-left: 1px dashed #dfe9ea; }
     .side h5 { margin: 0 0 8px; font-size: 13px; font-weight: 700; display: flex; gap: 6px; align-items: center; color: #23474a; }
     .ev { margin-bottom: 9px; }
+    .ev .item { flex-wrap: wrap; }
+    .ev .item .form-control { min-width: 220px; }
     .item { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
     .item .form-control { flex: 1 1 auto; min-width: 0; }
     .tick { font-size: 12px; color: #5f6f70; display: flex; gap: 4px; align-items: center; white-space: nowrap; margin: 0; font-weight: 600; }
@@ -458,6 +472,8 @@ export class RequirementsPage {
   protected readonly newCheckpoint = newCheckpoint;
 
   protected readonly data = signal<RequirementsResponse | null>(null);
+  /** 2026-12-03: the "Ask in MSME app" tick (main portal, migration 0132). */
+  protected readonly askInAppTick = computed(() => this.data()?.askInAppTick === true);
   protected readonly requirements = computed(() => this.data()?.requirements ?? []);
   /** The search box above the list (purpose, benefits, checkpoints, evidences and actions). */
   protected readonly search = signal('');
@@ -597,6 +613,7 @@ export class RequirementsPage {
     this.clearMessages();
     const evidence = (e: Evidence): EvidenceForm => ({
       evidenceName: e.evidenceName, mandatory: this.isMandatory(q, e), sampleFile: e.sampleFile ?? null, helpText: e.helpText, validationRequired: e.validationRequired,
+      askInApp: e.askInApp !== false,
     });
     this.form.set({
       id: q.id,
@@ -661,6 +678,7 @@ export class RequirementsPage {
   private request(f: RequirementForm): ChecklistRequest {
     const evidence = (e: EvidenceForm): ChecklistEvidence => ({
       evidenceName: e.evidenceName.trim(), mandatory: e.mandatory, sampleFile: e.sampleFile, helpText: e.helpText, validationRequired: e.validationRequired,
+      askInApp: e.askInApp,
     });
     return {
       requirementName: f.requirementName.trim(),

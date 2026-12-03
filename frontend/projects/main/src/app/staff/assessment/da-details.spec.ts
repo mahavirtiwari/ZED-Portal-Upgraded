@@ -597,6 +597,27 @@ describe('DaDetailsPage', () => {
     await settle();
   });
 
+  // 2026-12-03: a document the Admin does not ask in the ZED MSME app says so; the exemption choice follows the server's canExempt
+  // (a flow with a remote / onsite step, before the first final submit) instead of the status alone.
+  it('labels documents not asked from the unit and offers the exemption only when the server allows it', async () => {
+    await open(details({
+      evidences: [{ Id: 34, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Licence', ValidationRequired: false, Opened: false, FileUrl: null, Screenshots: [], NotAsked: true }],
+      permissions: { canAssess: true, canFinalSubmit: true, canWithdrawExemption: false, review: NO_REVIEW, canExempt: false },
+    }));
+    tab('Parameters');
+    await settle();
+    expect(el.querySelector('[data-evidence="34"] .zp-tag')!.textContent).toContain('Not asked from the unit');
+    expect(el.querySelector('input[value="Yes"].option-input.yes')).toBeNull();
+  });
+
+  it('offers the exemption to the desktop assessor when the server allows it', async () => {
+    await open(details({ permissions: { canAssess: true, canFinalSubmit: true, canWithdrawExemption: false, review: NO_REVIEW, canExempt: true } }));
+    tab('Parameters');
+    await settle();
+    expect(el.textContent).toContain('Exempted from Remote/Site Assessment');
+    expect(el.querySelectorAll('.zp-section-note input.option-input').length).toBe(2);
+  });
+
   it('lists the parameters with their status and shows the selected one', async () => {
     await open(details({
       sections: [

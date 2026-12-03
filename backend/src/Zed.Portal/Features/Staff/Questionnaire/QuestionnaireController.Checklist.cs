@@ -31,7 +31,12 @@ public sealed partial class QuestionnaireController
     public const long MaxSampleBytes = 2 * 1024 * 1024;
     internal const string SamplesFolder = "Uploads/EvidenceSamples";
 
-    public sealed record ChecklistEvidence(string? EvidenceName, bool Mandatory, string? SampleFile = null, string? HelpText = null, bool ValidationRequired = false);
+    /// <param name="ValidationRequired">The desktop assessor validates the evidence (a certificate: the unit may answer "not available");
+    /// a parameter with one gets the "Exempted from Remote/Site Assessment" choice. Editable on the page since 2026-12-03.</param>
+    /// <param name="AskInApp">2026-12-03 (migration 0132, ZED Certification only): the unit uploads it in the ZED MSME app; false =
+    /// not asked from the unit (the assessor checks it). Ignored on the Handholding and Surveillance questionnaires.</param>
+    public sealed record ChecklistEvidence(string? EvidenceName, bool Mandatory, string? SampleFile = null, string? HelpText = null, bool ValidationRequired = false,
+        bool AskInApp = true);
 
     /// <param name="OptionCode">The checkpoint being edited (Options.OptionCode); null = a new checkpoint.</param>
     public sealed record ChecklistPoint(string? OptionCode, string? Text, List<ChecklistEvidence>? Evidences, List<string?>? Actions);
@@ -53,11 +58,31 @@ public sealed partial class QuestionnaireController
     public sealed record OptionExtra(string? RequirementCode, string? OptionCode, string? ActionsNeeded);
     public sealed record EvidenceExtra(string? RequirementCode, string? EvidenceCode, string? OptionCode, string? SampleFile);
 
+    /// <summary>2026-12-03 (migration 0132, main only): the evidences of the parameter not asked in the ZED MSME app.</summary>
+    internal const string NotAskedSql =
+        "SELECT RequirementCode, EvidenceCode FROM dbo.Evidences WHERE SectionType = @SectionType AND SectionCode = @SectionCode AND AskInApp = 0;";
+    internal const string NotAskedUpdateSql =
+        "UPDATE dbo.Evidences SET AskInApp = 0 WHERE SectionType = @SectionType AND SectionCode = @SectionCode AND RequirementCode = @RequirementCode " +
+        "AND EvidenceCode = @EvidenceCode;";
+
+    public sealed record NotAskedRow(string? RequirementCode, string? EvidenceCode);
+
+    private const string AskInAppNotReady =
+        "\"Ask in MSME app\" cannot be saved yet. Please ask the administrator to apply database migration 0132, or keep every evidence ticked.";
+
     internal sealed record Extras(IReadOnlyList<RequirementExtra> Requirements, IReadOnlyList<OptionExtra> Options, IReadOnlyList<EvidenceExtra> Evidences)
     {
         /// <summary>The requirements' video tutorials (migration 0056); empty before it.</summary>
         public IReadOnlyList<RequirementVideo> Videos { get; init; } = [];
+
+        /// <summary>"RequirementCode|EvidenceCode" of the evidences not asked in the app (migration 0132, main only).</summary>
+        public IReadOnlySet<string> NotAsked { get; init; } = new HashSet<string>();
+
+        /// <summary>The "Ask in MSME app" tick can be shown and saved: the main questionnaire with migration 0132.</summary>
+        public bool AskInAppReady { get; init; }
     }
+
+    private static string AskKey(string? requirementCode, string? evidenceCode) => $"{Trim(requirementCode)}|{Trim(evidenceCode)}";
 
     internal const string VideoSql = "SELECT RequirementCode, VideoUrl FROM dbo.Requirements WHERE SectionType = @SectionType AND SectionCode = @SectionCode;";
     internal const string VideoUpdateSql =
@@ -69,12 +94,15 @@ public sealed partial class QuestionnaireController
     internal async Task<Extras?> ExtrasAsync(Section section, CancellationToken ct)
     {
         var args = new { SectionType = section.Type, SectionCode = section.Code };
+        var notAsked = await NotAskedAsync(args, ct);
         try
         {
             return new Extras(await db.QuerySqlAsync<RequirementExtra>(RequirementExtrasSql, args, ct),
                 await db.QuerySqlAsync<OptionExtra>(OptionExtrasSql, args, ct), await db.QuerySqlAsync<EvidenceExtra>(EvidenceExtrasSql, args, ct))
             {
                 Videos = await VideosAsync(args, ct),
+                NotAsked = notAsked ?? new HashSet<string>(),
+                AskInAppReady = notAsked is not null,
             };
         }
         catch (DbException ex)
@@ -83,6 +111,27 @@ public sealed partial class QuestionnaireController
             return null;
         }
     }
+
+    /// <summary>
+    /// The evidences not asked in the app (main portal only: the column is on ZEDCS_V2_LIVE); null on the other portals and
+    /// before migration 0132 (no tick then).
+    /// </summary>
+    private async Task<HashSet<string>?> NotAskedAsync(object args, CancellationToken ct)
+    {
+        if (!MainHost) return null;
+        try
+        {
+            return (await db.QuerySqlAsync<NotAskedRow>(NotAskedSql, args, ct)).Select(r => AskKey(r.RequirementCode, r.EvidenceCode)).ToHashSet();
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Evidence \"Ask in MSME app\" not readable (is migration 0132 applied?)");
+            return null;
+        }
+    }
+
+    /// <summary>The page runs on the main portal (the ZED Certification questionnaire); a host-less call (tests) counts as main.</summary>
+    private bool MainHost => HttpContext?.RequestServices.GetService<PortalHost>() is null or { System: PortalSystem.Main };
 
     /// <summary>The video tutorials; none (and a warning) before migration 0056, so the rest of the page still works.</summary>
     private async Task<IReadOnlyList<RequirementVideo>> VideosAsync(object args, CancellationToken ct)
@@ -108,7 +157,11 @@ public sealed partial class QuestionnaireController
         Evidence With(Evidence e)
         {
             var x = extras.Evidences.FirstOrDefault(v => Trim(v.RequirementCode) == code && Trim(v.EvidenceCode) == Trim(e.EvidenceCode));
-            return e with { OptionCode = Trim(x?.OptionCode) is { Length: > 0 } o ? o : null, SampleFile = Trim(x?.SampleFile) is { Length: > 0 } f ? f : null };
+            return e with
+            {
+                OptionCode = Trim(x?.OptionCode) is { Length: > 0 } o ? o : null, SampleFile = Trim(x?.SampleFile) is { Length: > 0 } f ? f : null,
+                AskInApp = !extras.NotAsked.Contains(AskKey(code, e.EvidenceCode)),
+            };
         }
         return r with
         {
@@ -138,7 +191,8 @@ public sealed partial class QuestionnaireController
         if (section is null) return NotFound();
         var (input, error) = ValidateChecklist(req);
         if (error is not null) return this.Problem400(error);
-        if (await ExtrasAsync(section, ct) is null) return this.Problem400(NotReady);
+        if (await ExtrasAsync(section, ct) is not { } extras) return this.Problem400(NotReady);
+        if (AskInAppProblem(input!, extras) is { } askError) return this.Problem400(askError);
         var code = await AddChecklistAsync(section, input!, ct);
         log.LogInformation("Requirement {Type}/{Code}.{Requirement} added ({Points} checkpoints) by {Actor}", section.Type, section.Code, code, input!.Points.Count, UserId);
         return new MessageResponse($"Requirement {section.Code}.{code} saved.");
@@ -156,7 +210,8 @@ public sealed partial class QuestionnaireController
         if (error is not null) return this.Problem400(error);
         if (input!.Points.FirstOrDefault(p => p.OptionCode is not null && requirement.Points.All(o => Trim(o.OptionCode) != p.OptionCode)) is { } unknown)
             return this.Problem400($"Checkpoint {unknown.OptionCode} is not a checkpoint of this requirement.");
-        if (await ExtrasAsync(section, ct) is null) return this.Problem400(NotReady);
+        if (await ExtrasAsync(section, ct) is not { } extras) return this.Problem400(NotReady);
+        if (AskInAppProblem(input, extras) is { } askError) return this.Problem400(askError);
         await UpdateChecklistAsync(section, requirement, input, ct);
         log.LogInformation("Requirement {Id} ({Type}/{Code}.{Requirement}) edited ({Points} checkpoints) by {Actor}",
             id, section.Type, section.Code, requirement.RequirementCode, input.Points.Count, UserId);
@@ -165,7 +220,7 @@ public sealed partial class QuestionnaireController
 
     // ---- validation ----------------------------------------------------------------------------
 
-    internal sealed record EvidenceIn(string Name, bool Mandatory, string? SampleFile, string? HelpText, bool ValidationRequired);
+    internal sealed record EvidenceIn(string Name, bool Mandatory, string? SampleFile, string? HelpText, bool ValidationRequired, bool AskInApp = true);
     internal sealed record PointIn(string? OptionCode, string Text, List<EvidenceIn> Evidences, List<string> Actions);
     internal sealed record ChecklistIn(string? Purpose, string? Benefits, List<PointIn> Points, List<EvidenceIn> General, string? VideoUrl = null,
         string? RequirementName = null);
@@ -230,10 +285,14 @@ public sealed partial class QuestionnaireController
             if (!StaffUserRules.TryText(e.HelpText, HelpTextMax, false, true, out var help)) return (null, $"{where}: the help text can be up to {HelpTextMax} characters.");
             var sample = Trim(e.SampleFile) is { Length: > 0 } s ? s : null;
             if (sample is not null && !IsSampleName(sample)) return (null, $"{where}: the sample copy of \"{name}\" is not valid. Please upload it again.");
-            result.Add(new EvidenceIn(name, e.Mandatory, sample, help, e.ValidationRequired));
+            result.Add(new EvidenceIn(name, e.Mandatory, sample, help, e.ValidationRequired, e.AskInApp));
         }
         return (result, null);
     }
+
+    /// <summary>An evidence left out of the app on the main questionnaire before migration 0132: refused rather than lost.</summary>
+    private string? AskInAppProblem(ChecklistIn input, Extras extras) =>
+        MainHost && !extras.AskInAppReady && input.Points.SelectMany(p => p.Evidences).Concat(input.General).Any(e => !e.AskInApp) ? AskInAppNotReady : null;
 
     /// <summary>A sample copy's name as <see cref="UploadSample"/> makes it (no folders, a known extension).</summary>
     internal static bool IsSampleName(string name) =>
@@ -352,6 +411,17 @@ public sealed partial class QuestionnaireController
             {
                 OptionCode = point, evidence.SampleFile, SectionType = section.Type, SectionCode = section.Code, RequirementCode = code,
                 EvidenceCode = (i + 1).ToString(CultureInfo.InvariantCulture),
+            }, ct);
+        }
+
+        // 2026-12-03 (migration 0132): the procedure re-inserted the rows (AskInApp NULL = asked); the unticked ones again, on main only.
+        if (!MainHost) return;
+        for (var i = 0; i < numbered.Count; i++)
+        {
+            if (numbered[i].Evidence.AskInApp) continue;
+            await db.ExecuteSqlAsync(NotAskedUpdateSql, new
+            {
+                SectionType = section.Type, SectionCode = section.Code, RequirementCode = code, EvidenceCode = (i + 1).ToString(CultureInfo.InvariantCulture),
             }, ct);
         }
     }

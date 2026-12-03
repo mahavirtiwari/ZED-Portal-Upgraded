@@ -1,5 +1,6 @@
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Forms;
 using Zed.Core.Http;
@@ -25,7 +26,19 @@ public sealed partial class MsmeController
         var parameters = BuildParameters(sets, 0, withEvidences: true, withAssessorRemarks: false);
         await AppRequirementVideos.FillAsync(db, "dbo", certificationType, parameters, log, ct);
         await AppParameterNumbers.FillAsync(db, "dbo", certificationType, parameters, log, ct);   // 2026-12-03 (migration 0126)
+        // 2026-12-03 (migration 0132): the evidences the Admin does not ask in the app (Questionnaire → "Ask in MSME app") are
+        // left out, so the app neither lists them nor waits for them before Final submit.
+        HideNotAsked(await EvidenceAsk.LoadAsync(db, certificationType, log, ct), parameters);
         return LegacyJson(new ParametersResponse { status = "1", parameters = parameters });
+    }
+
+    /// <summary>Removes the evidences not asked in the app (<see cref="EvidenceAsk"/>) from each requirement.</summary>
+    internal static void HideNotAsked(EvidenceAsk.Hidden hidden, List<ParameterDetails>? parameters)
+    {
+        if (hidden.Count == 0 || parameters is null) return;
+        foreach (var p in parameters)
+            foreach (var r in p.requirements ?? [])
+                r.evidences?.RemoveAll(e => hidden.Contains(p.code, r.code, e.label));
     }
 
     /// <summary>
@@ -358,7 +371,10 @@ public sealed partial class MsmeController
 
         var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct)).FirstRow(0);
         if (allow.Count == 0) return Fail(InvalidDetails);
-        if (allow.Text("AllowFinalSubmit") == "0") return Fail(allow.Text("ErrorMessage"));
+        // 2026-12-03 (migration 0132): an evidence not asked in the app is not waited for (the procedure counts every evidence).
+        if (allow.Text("AllowFinalSubmit") == "0" &&
+            !await EvidenceAsk.OnlyHiddenMissingAsync(db, request.userName, request.certificationType, allow.Text("ErrorMessage"), log, ct))
+            return Fail(allow.Text("ErrorMessage"));
         // V4 (migration 0080): an NC round is closed only once every NC on a Basic Information field is answered.
         if (await StageAsync(request.userName ?? "", request.certificationType, ct) is { NcOpen: true } open &&
             await HttpContext.RequestServices.GetRequiredService<AppFormChecks>().UnansweredAsync(PortalSystem.Main, request.userName ?? "",

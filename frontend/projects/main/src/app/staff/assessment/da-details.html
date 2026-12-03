@@ -348,7 +348,7 @@
 
                   @if (n(s, 'ValidationRequired') > 0 && !previewMode()) {
                     <h5 class="zp-section-note">
-                      @if (canChange(0) && status() <= 3) {
+                      @if (canChange(0) && perms().canExempt) {
                         <span>{{ 'Exempted from Remote/Site Assessment' | t: 'staff.daDetails.params.exempt.label' }}</span>
                         <label class="radio-label ms-2">
                           <input type="radio" class="option-input yes radio" [name]="'exempt' + t(s, 'Id')" value="Yes" [checked]="t(s, 'IsAssessmentExcempted') === 'Yes'" [disabled]="busy()" (change)="setExemption(s, 'Yes')" /> {{ 'Yes' | t: 'staff.daDetails.params.exempt.yes.label' }}&nbsp;
@@ -1168,6 +1168,7 @@
         } @else {
           <span class="zp-doc-name">{{ t(e, 'EvidenceName') }}</span>
         }
+        @if (f(e, 'NotAsked')) { <span class="zp-tag">{{ 'Not asked from the unit' | t: 'staff.daDetails.evidenceTable.notAsked.chip' }}</span> }
         @if (t(e, 'AssessorRemarks') && !previewMode()) { <div class="zp-ev-remarks">{{ 'Remarks: {remarks}' | t: 'staff.daDetails.evidenceTable.remarksText' : { remarks: t(e, 'AssessorRemarks') } }}</div> }
       </div>
     }

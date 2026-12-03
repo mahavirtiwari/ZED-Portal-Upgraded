@@ -564,19 +564,44 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Single(_host.Email.Sent);
     }
 
+    /// <summary>
+    /// 2026-12-03 (the owner: "applicable for all flow with Desktop + Onsite"): a parameter can be exempted in every case whose flow
+    /// has a remote or onsite step after the desktop, Bronze included; a Desktop-only case has nothing to be exempted from.
+    /// </summary>
     [Fact]
-    public async Task Master_admin_may_only_withdraw_an_exemption_of_a_silver_or_gold_record_under_review()
+    public async Task Exemption_is_for_cases_with_a_remote_or_onsite_step_on_every_level()
     {
-        var admin = await As("MADMIN");
-        // Bronze at status 3: not allowed for the master admin.
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
-
         var assessor = await As("ASSESSOR1");
-        Assert.Equal(HttpStatusCode.OK, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        // Bronze without a stored flow = Desktop only (the level's default).
+        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
+
+        _record = FlowRecord(3, "DesktopOnsite");
+        Assert.Equal(HttpStatusCode.OK, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await assessor.PostAsJsonAsync(Base + "/sections/99/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
         var call = DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_UPDATE_PARAMETER").Single();
         Assert.Equal("41", FakeSql.Arg(call.Args, "Id"));
+        Assert.Equal("Yes", FakeSql.Arg(call.Args, "IsAssessmentExcempted"));
+        Assert.True((await assessor.GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("canExempt").GetBoolean());
+
+        // The master admin only withdraws (Yes -> No), at status 5, 6 or 8; on Bronze too now.
+        var admin = await As("MADMIN");
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        _record = FlowRecord(5, "DesktopRemote");
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        // Past the first final submit the assessor cannot change it.
+        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+
+        _record = FlowRecord(5, "Desktop");
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
     }
+
+    private static object FlowRecord(int status, string flow) => new
+    {
+        ZedId = Zed, Certification = "Bronze", CertificationStatus = status, NcCount = 0, NcStatus = 0, Nc1Status = 0, Nc2Status = 0, Nc3Status = 0, Nc4Status = 0, Nc5Status = 0,
+        DesktopAssessorId = "ASSESSOR1", DesktopAccepted = true, DesktopReasonForRejection = (string?)null, CertificationBodyUserId = "AGENCY1",
+        SiteAssessorId = (string?)null, CoAssessorId = (string?)null, AssessmentFlow = flow,
+    };
 
     [Fact]
     public async Task Opening_a_document_is_recorded_for_the_assessor_with_its_cookie_identity()

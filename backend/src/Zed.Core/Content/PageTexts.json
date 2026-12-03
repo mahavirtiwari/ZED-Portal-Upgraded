@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10831,
+  "count": 10837,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -42934,6 +42934,18 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.ts"
+      ]
+    },
+    {
+      "key": "staff.daDetails.evidenceTable.notAsked.chip",
+      "standard": "Not asked from the unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
       ]
     },
     {
@@ -108315,6 +108327,18 @@
       ]
     },
     {
+      "key": "staff.requirements.card.notAsked.chip",
+      "standard": "NOT ASKED IN APP",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
       "key": "staff.requirements.card.notWritten.empty",
       "standard": "Not written yet",
       "kind": "note",
@@ -108683,6 +108707,30 @@
       "key": "staff.requirements.form.addEvidence.button",
       "standard": "+ Add evidence",
       "kind": "button",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.form.askInApp.hint",
+      "standard": "Untick to keep it out of the ZED MSME app: the assessor checks it",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.form.askInApp.label",
+      "standard": "Ask in MSME app",
+      "kind": "label",
       "portal": "staff",
       "page": "requirements",
       "pageName": "Requirements",
@@ -109118,6 +109166,30 @@
       "key": "staff.requirements.form.uploading.error",
       "standard": "Please wait until the sample copy is uploaded.",
       "kind": "message",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.form.validation.hint",
+      "standard": "The desktop assessor validates it (a certificate); the parameter can then be exempted from the remote / site assessment",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.form.validation.label",
+      "standard": "Validation required",
+      "kind": "label",
       "portal": "staff",
       "page": "requirements",
       "pageName": "Requirements",

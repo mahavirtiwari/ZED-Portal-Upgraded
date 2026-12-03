@@ -440,7 +440,8 @@ public sealed partial class MsmeEntryController(
         {
             var allow = (await db.QueryProcMultipleAsync("SP_APP_CHECK_DATA_SYNC_FINAL_SUBMIT", args, ct))[0].FirstOrDefault();
             if (allow is null) return this.Problem400(GenericError);
-            if (allow.Text("AllowFinalSubmit") == "0")
+            // 2026-12-03 (migration 0132): an evidence not asked in the app is not waited for.
+            if (allow.Text("AllowFinalSubmit") == "0" && !await EvidenceAsk.OnlyHiddenMissingAsync(db, ZedId, level, allow.Text("ErrorMessage"), log, ct))
                 return this.Problem400(allow.Text("ErrorMessage") is { Length: > 0 } m ? m : GenericError);
 
             // The procedure lists the files the assessor will open; only the first non-empty list is checked, as in the app.
@@ -501,6 +502,8 @@ public sealed partial class MsmeEntryController(
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
         // 2026-12-03 (migration 0126): the number each parameter is shown as, and the parameters in that order.
         var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
+        // 2026-12-03 (migration 0132): the evidences the Admin does not ask in the app are not shown to the unit either.
+        var hidden = await EvidenceAsk.LoadAsync(db, level, log, ct);
         static bool Same(IDictionary<string, object?> r, string column, string value) =>
             string.Equals(r.Text(column).Trim(), value, StringComparison.OrdinalIgnoreCase);
         return numbers.Sort(sets[0].Select(s =>
@@ -510,7 +513,8 @@ public sealed partial class MsmeEntryController(
             {
                 var requirement = r.Text("RequirementCode").Trim();
                 return new EntryRequirement(requirement, r.Text("RequirementName"), sets[4]
-                    .Where(e => Same(e, "SectionCode", section) && Same(e, "RequirementCode", requirement))
+                    .Where(e => Same(e, "SectionCode", section) && Same(e, "RequirementCode", requirement)
+                                && !hidden.Contains(section, requirement, e.Text("EvidenceName")))
                     .Select(e =>
                     {
                         var id = int.TryParse(e.Text("Id"), out var i) ? i : 0;

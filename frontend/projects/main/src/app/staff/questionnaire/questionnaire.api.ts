@@ -29,6 +29,8 @@ export interface Evidence {
   optionCode?: string | null;
   /** V4: the sample copy's file name, null = none. */
   sampleFile?: string | null;
+  /** 2026-12-03 (migration 0132, ZED Certification): asked from the unit in the ZED MSME app; false = not asked. */
+  askInApp?: boolean;
 }
 
 export interface Requirement {
@@ -53,6 +55,8 @@ export interface RequirementsResponse {
   requirements: Requirement[];
   /** False until database migration 0034 is applied (purpose, benefits and checkpoints cannot be saved). */
   checklistReady?: boolean;
+  /** 2026-12-03: each evidence has the "Ask in MSME app" tick (the main portal's questionnaire, migration 0132). */
+  askInAppTick?: boolean;
 }
 
 export interface ChecklistEvidence {
@@ -61,6 +65,8 @@ export interface ChecklistEvidence {
   sampleFile: string | null;
   helpText: string | null;
   validationRequired: boolean;
+  /** 2026-12-03: false = not asked from the unit in the ZED MSME app (main portal only; ignored elsewhere). */
+  askInApp: boolean;
 }
 
 export interface ChecklistPoint {
