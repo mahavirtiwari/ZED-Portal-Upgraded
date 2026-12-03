@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web login design for every user across all assessment flows</title>
+<style>
+  :root { --teal: #24666b; --teal-l: #e8f2f3; --ink: #1d3436; --mute: #5a6b6d; --line: #d5e2e3; --amber: #fff4dc; --amber-b: #e6b54a; --green: #e7f5ec; --green-b: #4c9a68; --red: #fbe9e7; --red-b: #c0392b; }
+  * { box-sizing: border-box; }
+  html { font-size: 14px; }
+  body { margin: 0; font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: var(--ink); background: #f4f7f7; line-height: 1.5; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 28px 60px; background: #fff; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--teal); }
+  h2 { font-size: 20px; margin: 36px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--teal); color: var(--teal); }
+  h3 { font-size: 16px; margin: 24px 0 8px; color: var(--ink); }
+  h4 { font-size: 14px; margin: 16px 0 6px; color: var(--teal); }
+  p, li { font-size: 14px; }
+  small, .small { font-size: 12px; color: var(--mute); }
+  .sub { color: var(--mute); font-size: 13px; margin: 0 0 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--mute); margin-bottom: 18px; }
+  .meta b { color: var(--ink); }
+  a { color: var(--teal); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; overflow-wrap: anywhere; word-break: normal; white-space: normal; }
+  thead th { background: var(--teal); color: #fff; font-weight: 600; }
+  tbody tr:nth-child(even) td { background: #fafcfc; }
+  td.role { font-weight: 600; background: var(--teal-l) !important; }
+  .matrix { font-size: 12px; }
+  .matrix th, .matrix td { padding: 5px 6px; }
+  .toc { columns: 2; column-gap: 32px; padding-left: 18px; margin: 6px 0 0; }
+  .toc li { font-size: 13px; break-inside: avoid; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 14px 0; break-inside: avoid-page; }
+  .card h3 { margin-top: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } .toc { columns: 1; } }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 4px 12px; font-size: 13px; }
+  .kv dt { font-weight: 600; color: var(--mute); }
+  .kv dd { margin: 0; }
+  /* step strips */
+  .strip { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 8px 0 14px; padding: 0; list-style: none; }
+  .strip li { position: relative; flex: 0 1 auto; min-width: 118px; max-width: 200px; padding: 6px 9px 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 12px; line-height: 1.35; }
+  .strip li b { display: block; font-size: 12px; color: var(--teal); }
+  .strip li .who { display: block; color: var(--mute); font-size: 11px; margin-top: 2px; }
+  .strip li.arrow { min-width: 0; border: 0; background: none; padding: 6px 0; color: var(--teal); font-weight: 700; font-size: 14px; align-self: center; }
+  .strip li.app { background: #f2f0fb; border-color: #c9c1ea; }
+  .strip li.web { background: var(--teal-l); border-color: #b7d3d5; }
+  .strip li.ok { background: var(--green); border-color: var(--green-b); }
+  .strip li.bad { background: var(--red); border-color: var(--red-b); }
+  .strip li.nc { background: var(--amber); border-color: var(--amber-b); }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin: 4px 0 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+  .tag.prog { background: var(--amber); border-color: var(--amber-b); color: #7a5300; }
+  .tag.conf { background: #eef1ff; border-color: #8c9be0; color: #2f3f8f; }
+  .tag.done { background: var(--green); border-color: var(--green-b); color: #22603a; }
+  .note { border-left: 4px solid var(--teal); background: var(--teal-l); padding: 8px 12px; margin: 10px 0; font-size: 13px; }
+  .warn { border-left: 4px solid var(--amber-b); background: var(--amber); padding: 8px 12px; margin: 10px 0; font-size: 13px; }
+  ol.menu, ul.tight { margin: 4px 0 8px; padding-left: 20px; }
+  ol.menu li, ul.tight li { font-size: 13px; margin: 1px 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 12px; background: #f1f5f5; padding: 0 3px; border-radius: 3px; overflow-wrap: anywhere; }
+  .appendix td, .appendix th { font-size: 12px; }
+  @media print {
+    @page { size: A4 landscape; margin: 12mm; }
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    h2 { break-after: avoid; }
+    h3, h4 { break-after: avoid; }
+    table, .strip, .card { break-inside: avoid; }
+    thead { display: table-header-group; }
+    thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .strip li, td.role, .tag, .note, .warn { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    a { color: var(--ink); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Web login design for every user across all assessment flows</h1>
+<p class="sub">ZED Portal V4 (zedv3): main portal (ZED Certification), Consultancy portal (Handholding) and Surveillance portal. What each web user sees and does, flow by flow.</p>
+<div class="meta">
+  <span><b>As of:</b> 3 December 2026</span>
+  <span><b>Source:</b> the code in <code>frontend/projects/main</code> (built three times, one per portal) and <code>backend/src</code></span>
+  <span><b>Markers:</b> <span class="tag done">in effect</span> <span class="tag prog">in progress</span> <span class="tag conf">to confirm</span></span>
+</div>
+
+<div class="note">This is a reference page, not a new design. It records what the code does today. Where the code does not settle a point, the text says <span class="tag conf">to confirm</span>. All labels quoted here are the standard wording; the Admin can change every one of them in Administration → Texts.</div>
+
+<h3>Contents</h3>
+<ol class="toc">
+  <li><a href="#portals">Portals, logins and home pages</a></li>
+  <li><a href="#flows">Assessment flows and status sequences</a></li>
+  <li><a href="#roles">Roles: menus, dashboards, lists, detail pages, actions</a></li>
+  <li><a href="#details">Detail pages and their tabs</a></li>
+  <li><a href="#actions">Actions by status (review rules)</a></li>
+  <li><a href="#matrix">Role × flow matrix</a></li>
+  <li><a href="#decisions">Decisions in effect, and one in progress</a></li>
+  <li><a href="#confirm">Points to confirm</a></li>
+  <li><a href="#appendix">Appendix: where this comes from</a></li>
+</ol>
+
+<!-- ============================================================ 1 -->
+<h2 id="portals">1. Portals, logins and home pages</h2>
+<p>Every staff role is a <code>Users.RoleId</code> value. Role 3 is used for every kind of assessor. Sub-roles say which work an agency or assessor does: <b>DesktopVerification</b>, <b>SiteVerification</b> and <b>FinancialVerification</b>.</p>
+<table>
+  <thead><tr><th style="width:20%">Login (what people call it)</th><th style="width:10%">RoleId / sub-role</th><th style="width:22%">Portals</th><th style="width:20%">Home page after sign-in</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td class="role">MSME applicant</td><td>5</td><td>Main</td><td>MSME dashboard</td><td>Basic information and documents are entered in the ZED MSME app only. The web shows them read-only.</td></tr>
+    <tr><td class="role">Admin</td><td>1</td><td>Main only (signing in on Consultancy or Surveillance is refused)</td><td>Dashboard (the Master Admin's)</td><td>Reaches the other two portals from main through a portal switch.</td></tr>
+    <tr><td class="role">Master Admin</td><td>7</td><td>Main, Consultancy, Surveillance (separate logins per portal)</td><td>Dashboard</td><td>Operation Admins are its sub-users. They see only the screens the Master Admin gave them.</td></tr>
+    <tr><td class="role">Incentives Master Admin</td><td>7 + screen access "incentives"</td><td>Main</td><td>Incentives dashboard</td><td>Owns the incentive screens only. It has no assessment-flow work.</td></tr>
+    <tr><td class="role">Assessment agency / Consultant Organisation (CO) / surveillance agency</td><td>2 + DesktopVerification and/or SiteVerification</td><td>Main (assessment agency), Consultancy (CO), Surveillance (surveillance agency)</td><td>Dashboard</td><td>Sub-users work as their agency on the screens it gives them.</td></tr>
+    <tr><td class="role">Assessor: desktop, site lead, co-assessor / consultant or expert / surveillance assessor</td><td>3 + DesktopVerification and/or SiteVerification</td><td>Main, Consultancy, Surveillance</td><td>Dashboard (cut down since 3 Dec 2026)</td><td>Lead or co-assessor is set per case at site allotment. It is not a separate role.</td></tr>
+    <tr><td class="role">Dashboard Admin</td><td>10 ("SuperAdmin")</td><td>Main, Consultancy, Surveillance</td><td>Dashboard</td><td>The Admin ticks its screens and dashboard views per portal (User Management).</td></tr>
+    <tr><td class="role">Ministry</td><td>8</td><td>All three</td><td>Dashboard</td><td>Read-only.</td></tr>
+    <tr><td class="role">Citizen Feedback</td><td>11</td><td>All three</td><td>Dashboard</td><td>Read-only.</td></tr>
+    <tr><td class="role">QC</td><td>17</td><td>All three</td><td>Dashboard</td><td>Read-only. This is not the agency's "quality check" step. <span class="tag conf">to confirm</span> what the QC login is used for today.</td></tr>
+    <tr><td class="role">NEFT Admin / MSME DFO</td><td>6</td><td>Main, Consultancy</td><td>Card home (Consultancy: NEFT new transactions)</td><td>Payments only. Not part of the assessment flows; listed for completeness.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 2 -->
+<h2 id="flows">2. Assessment flows and status sequences</h2>
+
+<h3>2.1 The five flows a level can have</h3>
+<p>The Admin picks a flow per certification level in Administration → Certification Levels (Certificate tab, "Assessment"). Since 27 Nov 2026 (migration 0117) <b>each case keeps the flow it started with</b>. The flow is stored on <code>MsmeCertifications.AssessmentFlow</code> when the MSME's documents are final-submitted (status 2). A later change to the level applies only to new applications.</p>
+<table>
+  <thead><tr><th style="width:15%">Flow (code)</th><th style="width:22%">Steps</th><th style="width:20%">Where NCs are raised</th><th style="width:20%">Default when not set</th><th>Certified at</th></tr></thead>
+  <tbody>
+    <tr><td><b>Desktop only</b> <code>Desktop</code></td><td>Desktop assessment</td><td>At the desktop (desktop NC rounds)</td><td>Bronze and any level marked as a desktop level</td><td>Status 6, with a desktop certificate number</td></tr>
+    <tr><td><b>Desktop + Onsite</b> <code>DesktopOnsite</code></td><td>Desktop, then onsite visit (ZED SA app)</td><td>Only at the onsite step (no NCs at the desktop)</td><td>Silver, Gold, ZED-X and other site levels</td><td>Status 16</td></tr>
+    <tr><td><b>Desktop + Remote</b> <code>DesktopRemote</code></td><td>Desktop, then remote assessment on the web</td><td>Only at the remote step</td><td>none</td><td>Status 16</td></tr>
+    <tr><td><b>Onsite only</b> <code>Onsite</code></td><td>Onsite visit; the desktop step is skipped</td><td>At the onsite step</td><td>none</td><td>Status 16</td></tr>
+    <tr><td><b>Remote only</b> <code>Remote</code></td><td>Remote assessment; the desktop step is skipped</td><td>At the remote step</td><td>none</td><td>Status 16</td></tr>
+  </tbody>
+</table>
+<p class="small">Surveillance has its own choice per level (Surveillance tab, "Mode of assessment": Remote or Onsite). Bronze surveillance is always a desktop verification.</p>
+
+<h3>2.2 Status numbers (MsmeCertifications.CertificationStatus)</h3>
+<table>
+  <thead><tr><th style="width:8%">No.</th><th style="width:30%">Main portal (ZED Certification)</th><th style="width:30%">Surveillance portal</th><th>Track</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Payment done, documents pending</td><td>Desktop assessment scheduled, not started (agency accepted)</td><td>none / desktop</td></tr>
+    <tr><td>2</td><td>Desktop assessment scheduled, not started</td><td>Desktop assessment started</td><td>desktop</td></tr>
+    <tr><td>3</td><td>Desktop assessment in progress</td><td>Desktop assessment in progress</td><td>desktop</td></tr>
+    <tr><td>4</td><td>Desktop assessment non-conformance</td><td>same</td><td>desktop</td></tr>
+    <tr><td>5</td><td>Desktop assessment quality check (agency)</td><td>same</td><td>desktop</td></tr>
+    <tr><td>6</td><td>Desktop assessment completed (desktop-only cases: certified)</td><td>same</td><td>desktop</td></tr>
+    <tr><td>7</td><td>Desktop assessment rejected (final)</td><td>same</td><td>desktop</td></tr>
+    <tr><td>8</td><td>Site assessment scheduled, not started</td><td>same</td><td>site</td></tr>
+    <tr><td>9</td><td>Parameters distributed (site assessment in progress)</td><td>same</td><td>site</td></tr>
+    <tr><td>13</td><td>Assessment submitted through mobile app</td><td>same</td><td>site</td></tr>
+    <tr><td>14</td><td>Site assessment non-conformance</td><td>same</td><td>site</td></tr>
+    <tr><td>15</td><td>Site assessment quality check (agency)</td><td>same</td><td>site</td></tr>
+    <tr><td>16</td><td>Certified (final)</td><td>Surveillance completed (final)</td><td>none</td></tr>
+    <tr><td>17</td><td>Site assessment rejected (final)</td><td>same</td><td>site</td></tr>
+    <tr><td>99</td><td>Rejected by the agency or the Master Admin (final)</td><td>same</td><td>none</td></tr>
+  </tbody>
+</table>
+<p class="small">Statuses 10 to 12 are not used by these flows. History milestones that sit between statuses (registration, documents submitted, allotted to agency, opening meeting, first NC raised, NCs closed) come from <code>MsmeHistory</code> and the app's meetings.</p>
+
+<div class="legend">
+  <span><i style="background:#f2f0fb;border-color:#c9c1ea"></i>done in a mobile app</span>
+  <span><i style="background:var(--teal-l);border-color:#b7d3d5"></i>done on the web</span>
+  <span><i style="background:var(--amber);border-color:var(--amber-b)"></i>NC loop</span>
+  <span><i style="background:var(--green);border-color:var(--green-b)"></i>certified / completed</span>
+  <span><i style="background:var(--red);border-color:var(--red-b)"></i>rejected</span>
+</div>
+
+<h3>2.3 Bronze, Desktop only</h3>
+<ul class="strip">
+  <li class="app"><b>1 · Paid, documents pending</b>MSME enters basic info and documents<span class="who">MSME, ZED MSME app</span></li><li class="arrow">→</li>
+  <li class="web"><b>Allot to agency</b>Automatic (PO + states + sectors), else Allot Assessment<span class="who">System / Master Admin</span></li><li class="arrow">→</li>
+  <li class="web"><b>2 · Scheduled</b>DA Allotment: Accept (pick a desktop assessor) or Reject with a reason<span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="web"><b>Accept / Reject</b>Desktop Verification list: Accept, or Reject with a reason<span class="who">Desktop assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>3 · In progress</b>Assess: validate, answer checkpoints, Final Submit<span class="who">Desktop assessor</span></li><li class="arrow">→</li>
+  <li class="nc"><b>4 · Desktop NC</b>MSME replies in the app; assessor reviews; up to the level's rounds<span class="who">MSME / desktop assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>5 · Quality check</b>Edit remarks, Final Submit (checklist) or Send Back<span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="ok"><b>6 · Certified at desktop</b>Certificate and report (live HTML page)<span class="who">System</span></li>
+</ul>
+<ul class="strip">
+  <li class="bad"><b>7 · Rejected at desktop</b>After the last NC round: agency Reject or Send Back; Master Admin Send Back if the rejection was automatic<span class="who">Agency / Master Admin</span></li>
+  <li class="bad"><b>99 · Rejected</b>Rejected by the agency or the Master Admin<span class="who">Agency / Master Admin</span></li>
+</ul>
+<p class="small">Any level whose flow is Desktop only follows this strip (Silver and Gold too, if the Admin sets it).</p>
+
+<h3>2.4 Silver / Gold / ZED-X: Desktop + Onsite (default site flow)</h3>
+<ul class="strip">
+  <li class="app"><b>1 · Paid, documents pending</b><span class="who">MSME, ZED MSME app</span></li><li class="arrow">→</li>
+  <li class="web"><b>2 · Allot to agency</b>The case's flow is fixed here<span class="who">System / Master Admin</span></li><li class="arrow">→</li>
+  <li class="web"><b>2 → 3 · Desktop</b>Agency allots, assessor accepts and assesses<span class="who">Agency / desktop assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>5 · Desktop QC</b>Agency Final Submit (no desktop NCs in this flow)<span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="web"><b>6 · Desktop completed</b>SA Allotment: Accept (lead and co-assessor, date) or Reject with a reason<span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="app"><b>8 · Scheduled</b>Lead distributes parameters<span class="who">Lead assessor, ZED SA app</span></li><li class="arrow">→</li>
+  <li class="app"><b>9 · In progress</b>Opening meeting, site tour, parameters, closing meeting<span class="who">Lead + co-assessor, ZED SA app</span></li><li class="arrow">→</li>
+  <li class="web"><b>13 · Submitted from app</b>"Review &amp; submit" on the web, Final Submit<span class="who">Lead assessor</span></li><li class="arrow">→</li>
+  <li class="nc"><b>14 · Site NC</b>MSME replies; "Review NC" on the web; next round or closed<span class="who">MSME / lead assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>15 · Site QC</b>Edit remarks / OFI comments, Final Submit (checklist) or Send Back<span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="ok"><b>16 · Certified</b><span class="who">System</span></li>
+</ul>
+<ul class="strip">
+  <li class="bad"><b>17 · Site rejected</b>After the last NC round: agency Reject or Send Back; Master Admin Send Back if automatic<span class="who">Agency / Master Admin</span></li>
+  <li class="bad"><b>99 · Rejected</b><span class="who">Agency / Master Admin</span></li>
+</ul>
+
+<h3>2.5 Desktop + Remote</h3>
+<p>Same as 2.4 up to status 6. The agency allots the site step in "Remote Assessment" mode. The lead assessor then does the whole site step on the web (Remote &amp; Onsite list → <b>Assess</b> → remote assessment page): meetings, basic info, site tour photos, parameters, products and site exterior, then Final Submit. All conforming goes to 15; any NC goes to 14 and the same NC loop. The co-assessor can view the page. The page accepts changes at status 9 or 13. <span class="tag conf">to confirm</span> which status a remote case shows between 8 and the first change on the web.</p>
+<ul class="strip">
+  <li class="web"><b>6 · Desktop completed</b><span class="who">Agency SA allotment (Remote)</span></li><li class="arrow">→</li>
+  <li class="web"><b>8 / 9 · Remote assessment</b>Assess on the web<span class="who">Lead assessor</span></li><li class="arrow">→</li>
+  <li class="nc"><b>14 · NC rounds</b><span class="who">MSME / lead assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>15 · Site QC</b><span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="ok"><b>16 · Certified</b></li>
+</ul>
+
+<h3>2.6 Remote only / Onsite only</h3>
+<p>There is no desktop step. Once the case has its agency, it moves straight to <b>status 6</b> with no desktop record (<code>SP_V4_SKIP_DESKTOP</code>). The list rows say "Onsite" or "Remote" so people can see what the case is waiting for. From status 6 the case follows the site part of 2.4 (onsite) or 2.5 (remote). Until the agency allots a site assessor, the case also shows on the Master Admin's Allot list as a re-allotment ("Allotted to agency · site assessor to be allotted").</p>
+
+<h3>2.7 NC rounds</h3>
+<table>
+  <thead><tr><th style="width:22%">Rule</th><th>What the code does</th></tr></thead>
+  <tbody>
+    <tr><td>Where NCs are raised</td><td>Desktop-only cases: at the desktop (status 4). Combined flows: only at the remote or onsite step (status 14); the desktop final submit raises none. Remote-only and Onsite-only: at the site step.</td></tr>
+    <tr><td>Rounds and days</td><td>Set per level by the Admin (Certification Levels): 1 to 5 rounds; days counted from the first NC. Defaults: 5 rounds; 30 days for a Desktop-only flow, 60 days for the others.</td></tr>
+    <tr><td>Who answers</td><td>The MSME replies to each round in the ZED MSME app (the web shows the NC history read-only). The assessor reviews the reply: desktop assessor on the desktop page, lead assessor via "Review NC" on the remote assessment page.</td></tr>
+    <tr><td>End of the rounds</td><td>After the last round the case goes to 7 (desktop) or 17 (site) with NcCount = rounds + 1. The NC closure job rejects automatically when the closure date passes (IsAutoReject). The agency can then Reject or Send Back; the Master Admin can Send Back an automatic rejection.</td></tr>
+    <tr><td>Master Admin controls</td><td>Assessment Monitoring, Non-conformance stage: <b>Extend NC final closure date</b> (0 to 30 days), <b>Step back to NC n-1</b>. On Surveillance, Extend is also offered on the Rejected stage.</td></tr>
+  </tbody>
+</table>
+
+<h3>2.8 Agency quality check and certification</h3>
+<p>Every assessment passes the allotted agency's quality check: status 5 for the desktop step, 15 for the site step. On the detail page the agency can edit remarks (and OFI comments and meeting remarks on the site page). <b>Final Submit</b> asks for the Admin's submission checklist (Administration → Submission Checklists). The agency can also <b>Send Back to Assessor</b> with remarks. Final Submit at 5 completes the desktop step: it certifies a desktop-only case (status 6) or moves the case on to site allotment. Final Submit at 15 certifies the case (status 16). Certificates are drawn PDFs; reports are live HTML pages with Download PDF.</p>
+
+<h3>2.9 Surveillance</h3>
+<p>Surveillance rounds go by round robin to an active agency other than the one that certified the unit, matched by state and sector. If no agency is eligible, the round waits for the Master Admin's Allot Surveillance. One agency login serves Bronze, Silver and Gold surveillance.</p>
+<h4>Bronze surveillance (desktop verification)</h4>
+<ul class="strip">
+  <li class="web"><b>Allot</b>Allot Surveillance: pick an assessor (the assessor does not need to accept); can be re-allotted until the assessor starts<span class="who">Surveillance agency</span></li><li class="arrow">→</li>
+  <li class="app"><b>1 → 3 · Capture</b>The unit's desktop assessor captures it in the ZED SA app (Bronze steps as today)<span class="who">Surveillance assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>Verify</b>"Surveillance Assessments" → desktop page, after the app's final submit<span class="who">Surveillance assessor</span></li><li class="arrow">→</li>
+  <li class="nc"><b>4 · NC</b><span class="who">MSME / assessor</span></li><li class="arrow">→</li>
+  <li class="web"><b>5 · QC</b><span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="ok"><b>Surveillance completed</b><span class="who">status 6 / 16, <span class="tag conf">to confirm</span></span></li>
+</ul>
+<h4>Silver / Gold surveillance (surveillance portal)</h4>
+<ul class="strip">
+  <li class="web"><b>Allot</b>Allot Surveillance (Site): one assessor and the external meeting link<span class="who">Surveillance agency</span></li><li class="arrow">→</li>
+  <li class="web"><b>Remote mode</b>Assess on the remote page: Instructions tab, "Click here to Join" (meeting link), recording links<span class="who">Surveillance assessor</span></li>
+  <li class="arrow">or</li>
+  <li class="app"><b>Onsite mode</b>Assessed in the assessor app; "Review &amp; submit" at 13, "Review NC" at 14 on the web<span class="who">Surveillance assessor</span></li><li class="arrow">→</li>
+  <li class="nc"><b>14 · NC</b></li><li class="arrow">→</li>
+  <li class="web"><b>15 · QC</b><span class="who">Agency</span></li><li class="arrow">→</li>
+  <li class="ok"><b>16 · Surveillance completed</b></li>
+</ul>
+<p class="small">The surveillance detail page shows the surveillance next to the original certification from main. The Master Admin also sees the original's blocks; QC does not load them.</p>
+
+<h3>2.10 Consultancy (handholding) milestones M1 to M3</h3>
+<p>Handholding goes towards Silver, Gold and ZED-X. Each milestone is one row per unit and level, and NcCount holds the milestone number. A Consultant Organisation (CO, RoleId 2) allots its consultants and experts (RoleId 3): one lead consultant, co-consultants and technical experts. At the M1 payment the unit says whether a CO assisted it: "yes" allots that CO, "no" allots by round robin on state and sector. M2 and M3 stay with the M1 CO.</p>
+<ul class="strip">
+  <li class="web"><b>1 · Milestone paid</b><span class="who">MSME (web or app)</span></li><li class="arrow">→</li>
+  <li class="web"><b>8 · Allotted to CO</b>Automatic, or Allot Consultancy<span class="who">System / Master Admin</span></li><li class="arrow">→</li>
+  <li class="web"><b>9 · Consultants allotted</b>Allot Consultancy: Accept (lead, co-consultants, experts, dates) or Reject with a reason<span class="who">CO</span></li><li class="arrow">→</li>
+  <li class="app"><b>Milestone work</b>Opening meeting, BDS / HAP (M1), progress review 1 (M2) / 2 (M3), site tour (M1, M3), owner video byte (M3), closing meeting<span class="who">Lead + co-consultants, ZED Consultant app</span></li><li class="arrow">→</li>
+  <li class="web"><b>13 · Submitted by consultant</b>Consultants' Final Submit on the milestone page<span class="who">Consultants</span></li><li class="arrow">→</li>
+  <li class="web"><b>15 · CO quality check</b>Edit Remarks, Final Submit, Send Back to Consultant, Reject<span class="who">CO</span></li><li class="arrow">→</li>
+  <li class="ok"><b>16 · Milestone completed</b><span class="who">Milestone report</span></li><li class="arrow">→</li>
+  <li class="ok"><b>100 · Accepted by MSME</b>Accept starts the next milestone<span class="who">MSME</span></li>
+</ul>
+<ul class="strip"><li class="bad"><b>99 · Milestone rejected</b><span class="who">CO</span></li></ul>
+<p class="small">The CO's Send Back returns the milestone to the consultants (status 13, sent back) with the remark shown on the page and in the app, and mails the lead and co-consultants. Consultancy has no NC rounds.</p>
+
+<!-- ============================================================ 3 -->
+<h2 id="roles">3. Roles: menus, dashboards, lists, detail pages, actions</h2>
+<p>Menus are listed in the order of the menu bar. "▾" marks a drop-down, and its entries are in brackets. Every staff menu starts with <b>Dashboard</b> (or Home). The dashboard's common parts on all three portals are: the filters (State, District, Certification, date range, More filters, Clear All), the status cards per level (Total applications, Assessment pending, NC raised, Certified, Rejected), the monthly or yearly trend, "Who is registering", and the top states, districts and sectors. The parts that change per role are noted below.</p>
+
+<!-- MSME -->
+<div class="card">
+  <h3>MSME applicant (main portal)</h3>
+  <dl class="kv">
+    <dt>Menu</dt><dd>Home · Certifications · Incentives · My Documents · Profile · Help. The user menu has View Profile, Edit History and Change Password.</dd>
+    <dt>Dashboard</dt><dd>Certification cards per level, My Incentives cards, handholding.</dd>
+    <dt>Detail page</dt><dd>Certification details: a header card with the status and the certificate and report downloads, the step tracker, the application timeline (NCs in one block), and a right rail with the next step and the actions. An app banner shows while a step is pending in the app.</dd>
+    <dt>Read-only pages</dt><dd>Basic information; Non-conformance history; Onsite/remote assessment information; for ZED-X and the levels the Admin added, the entry page shows what the app uploaded, read-only.</dd>
+    <dt>Actions</dt><dd>Pay (certification, surveillance, handholding milestones); accept handholding milestones; open reports and certificates. No data entry: basic information, documents and NC replies are done in the ZED MSME app.</dd>
+  </dl>
+</div>
+
+<!-- Desktop assessor -->
+<div class="card">
+  <h3>Assessor (RoleId 3), main portal: desktop assessor, site lead assessor, co-assessor</h3>
+  <dl class="kv">
+    <dt>Menu</dt><dd>
+      <ol class="menu">
+        <li>Dashboard</li>
+        <li>Desktop Verification <small>(DesktopVerification)</small></li>
+        <li>Non-Conformances</li>
+        <li>Remote &amp; Onsite <small>(SiteVerification)</small></li>
+        <li>Completed</li>
+        <li>Rejected Certification</li>
+        <li>Financial Assistance <small>(only with FinancialVerification)</small></li>
+        <li>Documents</li>
+      </ol></dd>
+    <dt>Dashboard</dt><dd><b>Since 3 Dec 2026:</b> no registration/certification date switch, no Export, no headline unit-count tiles. Dates are registration dates. The status cards are titled "Applications under your charge" and count only its own allotments. <b>Needs your attention:</b> Desktop assessments to accept · Desktop assessments to assess · NC replies to review · Site assessments due today or overdue · Site assessments to review.</dd>
+    <dt>Lists</dt><dd>
+      <b>Desktop Verification</b>: <b>Accept</b> or <b>Assess</b> on the row; View profile and <b>Reject</b> (reason in the pop-up) in the row menu.<br>
+      <b>Non-Conformances</b>: open NC rounds (desktop status 4, site status 14). <b>Assess</b> opens the desktop page for Bronze or a desktop case, and the site page otherwise.<br>
+      <b>Remote &amp; Onsite</b>: mode chips. Onsite rows: <b>View details</b> (SA details page) plus <b>Review &amp; submit</b> at 13 or <b>Review NC</b> at 14 (both open the remote assessment page). Remote rows: <b>Assess</b>. Every row has <b>Applicant profile</b>.<br>
+      <b>Completed</b>: the cases it completed, marked "Completed as" DA, SA or both. The row menu has <b>Assessment details</b> only.<br>
+      <b>Rejected Certification</b>.</dd>
+    <dt>Detail pages</dt><dd>Desktop assessment page (desktop assessor, editable while open), remote assessment page (lead editable, co-assessor view only), SA details page (read-only, with an "Open the site assessment" link for the case's assessors).</dd>
+    <dt>Actions</dt><dd>Accept or reject an allotment (with a reason); Validate photos, products and evidences; answer each checkpoint Yes, Partial or No (requirement conformance is worked out from them); exempt parameters from the site step; Final Submit with final remarks and the submission checklist; review NC replies and submit again; site: meetings, participants, punch in/out, photos, basic info compare, Final Submit.</dd>
+    <dt>Reports</dt><dd><b>Assessors do not get reports</b>: there is no Reports menu and no certificate or report link on Completed. The remote page's "View report" shows only in meeting mode (surveillance). <span class="tag conf">to confirm</span> whether that surveillance link should also be hidden.</dd>
+  </dl>
+  <div class="warn"><b>In progress (approved 3 Dec 2026):</b> one detail page per onsite case for the assessor: the View details page carries <b>Review &amp; submit</b>, <b>Review NC</b> and <b>Assess</b> as actions on it, in place of separate buttons that open the remote assessment page. <span class="tag prog">in progress</span></div>
+</div>
+
+<!-- Agency -->
+<div class="card">
+  <h3>Assessment agency (RoleId 2), main portal</h3>
+  <dl class="kv">
+    <dt>Menu</dt><dd>
+      <ol class="menu">
+        <li>Dashboard</li>
+        <li>Reports</li>
+        <li>Assessment ▾ (Monitoring · Completed · Rejected Certification)</li>
+        <li>Assessors</li>
+        <li>Allotment ▾ (DA Allotment <small>(DesktopVerification)</small> · SA Allotment <small>(SiteVerification)</small>)</li>
+        <li>Financial Assistance <small>(FinancialVerification only)</small></li>
+        <li>Expenditure (its monthly invoices)</li>
+        <li>Documents</li>
+        <li>Quality Observations</li>
+        <li>Sub-Users</li>
+      </ol></dd>
+    <dt>Dashboard</dt><dd>Full figures (date switch, headline tiles, Export). Status cards count its own allotments. <b>Needs your attention:</b> Desktop assessments awaiting an assessor · Site assessments awaiting an assessor · Assessments awaiting your review · NC replies awaiting review · Quality observations to answer.</dd>
+    <dt>Lists</dt><dd>
+      <b>DA Allotment</b>: <b>Accept</b> (allot a desktop assessor) or <b>Re-allot</b>, and <b>View details</b> on the row; View profile and <b>Reject</b> in the menu. View details opens the desktop page with an allotment banner that carries the same Accept and Reject.<br>
+      <b>SA Allotment</b>: <b>Accept</b> (lead and co-assessor, mode, date) or <b>Re-allot</b>, <b>View details</b>, View MSME profile, <b>Reject</b> (reason required).<br>
+      <b>Monitoring</b>: stage tiles (Scheduled not started · Assessment in progress · Quality check · Non-conformance · Rejected), Desktop / Site sub-tabs, delay chips from the Admin's TAT, Due column, Excel export. The row menu has Assessment details and View MSME profile.<br>
+      <b>Completed</b>: Assessment details and profile. <b>Rejected Certification</b>.</dd>
+    <dt>Rejecting an allotment</dt><dd>Pick a reason from Admin → Rejection Reasons, with optional remarks. The reason decides whether the case goes to the next agency by round robin or back to the Master Admin.</dd>
+    <dt>Detail pages</dt><dd>Desktop assessment page and SA details page, read-only except for the review actions in section 5.</dd>
+    <dt>Actions</dt><dd>At 5 and 15: edit remarks (plus OFI comments and meeting remarks on the site page), <b>Final Submit</b> with checklist, <b>Send Back to Assessor</b>. At 7 and 17: <b>Reject</b> and <b>Send Back</b>. Reply to the ZED team's quality observations.</dd>
+    <dt>Reports</dt><dd>The Reports menu (dynamic reports). No certificate or report link on its Completed list. <span class="tag conf">to confirm</span> whether the agency should download the assessment report.</dd>
+  </dl>
+</div>
+
+<!-- Master Admin -->
+<div class="card">
+  <h3>Master Admin (RoleId 7), main portal</h3>
+  <dl class="kv">
+    <dt>Menu</dt><dd>
+      <ol class="menu">
+        <li>Dashboard</li>
+        <li>Agencies ▾ (Assessment Agencies · Agency Level Allocation · Assessors · Password Reset Link · NEFT Admins)</li>
+        <li>Assessment ▾ (Payment Received · Allot Assessment · Assessment Monitoring · Assessment Completed · Rejected Certification · ZED ID History)</li>
+        <li>Expenditure</li>
+        <li>Documents</li>
+        <li>Quality Observations</li>
+        <li>Operation Admins</li>
+      </ol></dd>
+    <dt>Dashboard</dt><dd>Full figures with the date switch, headline tiles and Export. <b>Needs your attention:</b> Units awaiting allotment · Rejected, to re-allot · NC closures overdue · Quality observations open.</dd>
+    <dt>Lists</dt><dd>
+      <b>Allot Assessment</b>: tabs "To allot" and "To re-allot", a Waiting column, bulk allotment ("Allot N units", one agency). The pop-up offers only eligible agencies (state, sector, level, PO not used up). Re-allotment is only for stuck cases: rejected by the agency or assessor, no desktop assessor accepted within 72 hours, or rejected at site allotment.<br>
+      <b>Assessment Monitoring</b>: as the agency's, plus <b>Extend NC final closure date</b>, <b>Step back to NC n-1</b> (Non-conformance stage) and <b>Send back to agency</b> for re-allotment.<br>
+      <b>Assessment Completed</b>: Assessment details, profile, Pledge certificate, <b>Download certificate</b>, <b>View report</b>.</dd>
+    <dt>Detail pages</dt><dd>Desktop and SA details pages, read-only, with the quality observation panel (History-style side panel) and <b>+ Observation</b> on each requirement. Only the Master Admin raises observations.</dd>
+    <dt>Actions</dt><dd>Allot and re-allot; send back an automatic rejection (status 7 or 17); withdraw a parameter's "Exempted from Remote/Site Assessment" while the site assessment is scheduled; raise quality observations; expenditure (POs, invoices).</dd>
+  </dl>
+</div>
+
+<!-- Admin -->
+<div class="card">
+  <h3>Admin (RoleId 1), main portal only</h3>
+  <dl class="kv">
+    <dt>Menu</dt><dd>Dashboard · All settings · Master ▾ (Upload Image, Documents/Videos, Sectors, Payments, Expenditure Rates, Subsidy Regions, LG Directory) · Questionnaire ▾ (one entry per level, ESG Checklist) · Technology Upgradation ▾ (Categories, Technologies) · Incentives ▾ (four incentive groups, Main Dashboard Cards, Incentive Schemes) · User Management · Administration ▾ (Captcha Settings, Email Settings, Professional Verification, Payment Gateway and Invoices, Email Templates, Server Logs, Maintenance mode, Branding, Texts, App Forms, Site Tour Sections, Submission Checklists, Observation Reasons, Rejection Reasons, TAT, API Integrations, Links, Certification Levels) · Expenditure</dd>
+    <dt>Dashboard</dt><dd>The Master Admin's dashboard. No "Needs your attention" row (that row is only for Master Admin, agency and assessor).</dd>
+    <dt>What it sets for the flows</dt><dd>Level flow and surveillance mode, NC rounds and days, man-days (Certification Levels); questionnaires per level; App Forms; Site Tour Sections; Submission Checklists; Observation and Rejection Reasons; TAT per status; every page wording (Texts).</dd>
+    <dt>Other portals</dt><dd>Signing in as Admin on Consultancy or Surveillance is refused. The Admin works on them from main (portal switch, "used in" ticks).</dd>
+  </dl>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Dashboard Admin (RoleId 10)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Failed Transactions · Registered MSMEs · Financial Support · Reports · Customer History (only when Registered MSMEs is not given) · Incentive Submissions · Documents. Limited to the screens the Admin ticked.</dd>
+      <dt>Dashboard</dt><dd>Portal switch; the date views the Admin ticked per portal.</dd>
+      <dt>Detail pages</dt><dd>Desktop and SA details, read-only.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Incentives Master Admin (RoleId 7 + incentives)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Incentives Dashboard (home) · Schemes ▾ (Financial Assistance, Upload API Incentives, Scheme Applications, Incentive Verification Agencies) · Documents · Quality Observations · Operation Admins</dd>
+      <dt>Flows</dt><dd>None of the assessment flows. Listed so the matrix is complete.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Ministry (RoleId 8)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Main: Registered MSMEs · Reports · Documents. Consultancy: Registered MSME · Reports · Documents. Surveillance: Registered MSME · Reports · Documents.</dd>
+      <dt>Detail pages</dt><dd>Desktop and SA details, read-only.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Citizen Feedback (RoleId 11) and QC (RoleId 17)</h3>
+    <dl class="kv">
+      <dt>Citizen Feedback</dt><dd>Main: Registered MSMEs · Financial Support · Reports · Documents. Consultancy: Customer History · Documents. Surveillance: Registered MSME · Financial Support · Reports.</dd>
+      <dt>QC</dt><dd>Main: Registered MSMEs · Documents. Consultancy: Customer History · Documents. Surveillance: Customer History.</dd>
+      <dt>Detail pages</dt><dd>Desktop and SA details, read-only. On Surveillance, QC does not load the original certification.</dd>
+    </dl>
+  </div>
+</div>
+
+<h3>Consultancy portal</h3>
+<div class="grid2">
+  <div class="card">
+    <h3>Master Admin (Consultancy)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Allot Consultancy · Consultancy Monitoring ▾ (Consultant Organisations, Consultants, Payment Received, Monitoring, Consultancy Completed, Password Reset Link) · Old TU Applications (only while old ones remain) · Expenditure · Documents · Quality Observations · Operation Admins</dd>
+      <dt>Dashboard</dt><dd>Organisation and consultant count tiles; handholding cards by milestone. Attention row: units awaiting allotment, quality observations (no NC item).</dd>
+      <dt>Monitoring</dt><dd>Stages: Scheduled not started · Consultancy in progress · Quality check; one milestone or all. No NC or master-admin actions.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Consultant Organisation (RoleId 2)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Consultancy ▾ (Consultancy Completed, Allot Consultancy, Consultancy Monitoring) · Consultants/Experts · Reports · Old TU Applications (FinancialVerification, while old ones remain) · Expenditure · Documents · Quality Observations · Sub-Users</dd>
+      <dt>Allot Consultancy</dt><dd><b>Accept</b> or <b>Re-allot</b> (lead consultant, co-consultants, technical experts, one date range), <b>View details</b>, <b>Reject</b> with a Consultancy rejection reason and optional remarks.</dd>
+      <dt>Milestone page actions</dt><dd>At 15: <b>Edit Remarks</b> (the consultant's final comments), <b>Final Submit</b>, <b>Send Back to Consultant</b>, <b>Reject</b>.</dd>
+      <dt>Completed</dt><dd>View details plus each milestone's report (MileStone 1 Report, Progress Review 1, Progress Review 2).</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Consultant / Expert (RoleId 3)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Milestone 1 · Milestone 2 · Milestone 3 · Completed · Old TU Applications (FinancialVerification, while old ones remain) · Documents</dd>
+      <dt>Dashboard</dt><dd>Cut down as for every RoleId 3 (no date switch, tiles or Export). Attention: Milestones to review.</dd>
+      <dt>Milestone lists</dt><dd>BDS/HAP dates; <b>View details</b> opens the milestone page; the profile is in the row menu.</dd>
+      <dt>Actions</dt><dd>The milestone work and checkpoint answers are done in the ZED Consultant app. On the web: the edits the server allows (requirement remarks, bullet lists, training remarks) and the <b>consultants' Final Submit</b>. Site tour is lead only (M1, M3). No reports (empty row menu on Completed).</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Milestone page (both CO and consultants)</h3>
+    <p class="small">Tabs: Overview · Consultancy Plan · Attendance · Opening Meeting · Consultants Selfie · Basic Information · Site Tour (one card per Admin section with its own M1 / M3 switch, details in the right-hand panel) · Trainings · Parameters · Owner video bytes (M3) · Closing Meeting. The server decides what is editable per row and checks it again on every call.</p>
+  </div>
+</div>
+
+<h3>Surveillance portal</h3>
+<div class="grid2">
+  <div class="card">
+    <h3>Master Admin (Surveillance)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Allot Surveillance · Agencies ▾ (Assessment Agencies, Assessors) · Surveillance Monitoring ▾ (Surveillance Payment Received, Surveillance Monitoring, Surveillance Completed, Surveillance Rejected, Password Reset Link) · Quality Observations · Operation Admins · Documents</dd>
+      <dt>Allot Surveillance</dt><dd>Surveillance No and the auto-allotment date; the certifying agency is hidden from the list.</dd>
+      <dt>Monitoring</dt><dd>Extend NC final closure date (also on the Rejected stage); no send back to the agency.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Surveillance agency (RoleId 2)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Surveillance ▾ (Monitoring, Surveillance Completed, Surveillance Rejected) · Assessors · Allotment ▾ (Allot Surveillance <small>(Desktop)</small>, Allot Surveillance (Site) <small>(Site)</small>) · Reports · Quality Observations · Sub-Users · Documents</dd>
+      <dt>Actions</dt><dd>Allot (Bronze: assessor; Silver/Gold: assessor and meeting link); reject with a reason; QC at 5 and 15 as on main.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Surveillance assessor (RoleId 3)</h3>
+    <dl class="kv">
+      <dt>Menu</dt><dd>Dashboard · Surveillance Assessments <small>(Desktop)</small> · Completed · Non-Conformances · Surveillance Assessments (Site) <small>(Site)</small> · Surveillance Rejected · Documents</dd>
+      <dt>Actions</dt><dd>Bronze: capture in the ZED SA app, then verify on the desktop page. Silver/Gold remote: <b>Assess</b> on Onsite-stored rows (held on the meeting link). Onsite: <b>Review &amp; submit</b> at 13, <b>Review NC</b> at 14.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h3>Sub-users and Operation Admins</h3>
+    <p class="small">A sub-user gets its owner's menu, limited to the screens the owner gave it. The API checks the same screens. Documents (and the incentives dashboard for incentive logins) are always open to sub-users. The role label reads "Operation Admin" or "&lt;role&gt; Sub-User".</p>
+  </div>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="details">4. Detail pages and their tabs</h2>
+<table>
+  <thead><tr><th style="width:18%">Page (route)</th><th style="width:16%">Who opens it</th><th style="width:30%">Tabs</th><th>Editable by</th></tr></thead>
+  <tbody>
+    <tr><td><b>Desktop assessment details</b><br><code>/staff/assessment/da-details/:zedId/:level</code></td><td>Master Admin, agency, assessor, Dashboard Admin, Ministry, Citizen Feedback, QC</td><td>Assessment overview (with "Before you accept · N checks": same PAN, validate the photos) · Basic information · ESG compliance · Parameters · Non-conformances (one tab with a round switcher, by round or by requirement)</td><td>Desktop assessor while open (Validate, conformance, exemptions, Final Submit). Agency at 5 and 7 (review actions). Others read-only.</td></tr>
+    <tr><td><b>Site assessment details (SA details)</b><br><code>/staff/assessment/sa-details/:zedId/:level</code></td><td>Same roles</td><td>Assessment Overview · Assessment Plan · Opening Meeting · Basic Information · Site Tour · Parameters · Closing Meeting · NC1 to NC5 (one per round raised) · Attendance (punch-in/out with selfies and place)</td><td>Agency at 15 and 17 (remarks, OFI comments, meeting remarks, Final Submit, Send Back, Reject). Master Admin: withdraw an exemption, send back an automatic rejection, + Observation. Assessors: read-only, with "Open the site assessment".</td></tr>
+    <tr><td><b>Remote assessment</b><br><code>/staff/remote/:zedId/:level</code></td><td>Assessor with SiteVerification only</td><td>Assessment Overview · Opening Meeting · Basic Info · Site Tour · Parameters · Closing Meeting · Attendance, plus an "NC n" tab at status 14. Surveillance: Instructions first; the site tour is called "Assessment Evidence".</td><td>Lead assessor (changes at status 9 or 13; in an NC round only that round's rows). Co-assessor view only.</td></tr>
+    <tr><td><b>Milestone details</b> (Consultancy)<br><code>/staff/consultancy/milestones/:zedId/:level</code></td><td>Master Admin, CO, consultants</td><td>See the Consultancy cards above</td><td>Consultants (allowed edits, Final Submit); CO at 15</td></tr>
+    <tr><td><b>MSME profile</b> / <b>ZED ID History</b></td><td>Staff with the list that links to them</td><td>Profile, same-PAN units (side panel), history across the three portals</td><td>Read-only</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 5 -->
+<h2 id="actions">5. Actions by status (review rules)</h2>
+<p>The server enforces these rules (<code>ReviewRules</code>). The buttons show only when the server allows them. "Agency" means the allotted agency with the matching sub-role.</p>
+<table>
+  <thead><tr><th style="width:12%">Status</th><th style="width:22%">Assessor</th><th style="width:30%">Agency</th><th>Master Admin</th></tr></thead>
+  <tbody>
+    <tr><td>2 (allotted)</td><td>Accept, or Reject with a reason</td><td>Accept (allot an assessor), Re-allot, Reject with a reason</td><td>Allot / re-allot stuck cases</td></tr>
+    <tr><td>3 (in progress)</td><td>Assess: validate, answer checkpoints, Final Submit</td><td>Monitoring, read-only</td><td>Monitoring, read-only</td></tr>
+    <tr><td>4 (desktop NC)</td><td>Review the MSME's reply, submit again</td><td>Monitoring (NC replies awaiting review)</td><td>Extend NC closure date; Step back to NC n-1</td></tr>
+    <tr><td>5 (desktop QC)</td><td>none</td><td>Edit remarks · Final Submit (checklist) · Send Back to Assessor</td><td>none (read-only, + Observation)</td></tr>
+    <tr><td>6 (desktop done, or desktop-only certified)</td><td>none</td><td>SA Allotment: Accept (lead, co-assessor, mode, date) or Reject with a reason</td><td>Re-allot if the agency rejected the site allotment</td></tr>
+    <tr><td>7 (desktop rejected, desktop-only case)</td><td>none</td><td>Reject · Send Back (if not automatic)</td><td>Send Back if automatic</td></tr>
+    <tr><td>8 / 9 (site scheduled / in progress)</td><td>Onsite: in the ZED SA app. Remote: Assess on the web.</td><td>Monitoring (app steps as chips)</td><td>Withdraw an exemption (while scheduled)</td></tr>
+    <tr><td>13 (submitted from app)</td><td>Lead: Review &amp; submit, Final Submit</td><td>Monitoring</td><td>Monitoring</td></tr>
+    <tr><td>14 (site NC)</td><td>Lead: Review NC, Final Submit</td><td>Monitoring (NC replies awaiting review)</td><td>Extend NC closure date; Step back</td></tr>
+    <tr><td>15 (site QC)</td><td>none</td><td>Edit remarks / OFI comments / meeting remarks · Final Submit (checklist) · Send Back to Assessor</td><td>none (read-only, + Observation)</td></tr>
+    <tr><td>17 (site rejected)</td><td>none</td><td>Reject · Send Back</td><td>Send Back if automatic</td></tr>
+    <tr><td>16 / 6 (certified)</td><td>Completed: Assessment details only (no reports)</td><td>Completed: Assessment details, profile</td><td>Completed: certificate, report, pledge certificate</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 6 -->
+<h2 id="matrix">6. Role × flow matrix</h2>
+<h3>6.1 Certification flows (main portal)</h3>
+<p class="small">"—" means the role has nothing to do at that step. "View" means read-only access to the lists or detail pages.</p>
+<table class="matrix">
+  <thead><tr>
+    <th style="width:11%">Role</th>
+    <th>Payment and documents (1)</th>
+    <th>Allot to agency (2)</th>
+    <th>Desktop allotment and accept (2)</th>
+    <th>Desktop assessment (3)</th>
+    <th>Desktop NC (4, desktop-only)</th>
+    <th>Desktop QC (5)</th>
+    <th>Site allotment (6)</th>
+    <th>Site assessment (8, 9)</th>
+    <th>Review &amp; submit (13)</th>
+    <th>Site NC (14)</th>
+    <th>Site QC (15)</th>
+    <th>Outcome (6 / 16 / 7 / 17 / 99)</th>
+  </tr></thead>
+  <tbody>
+    <tr><td class="role">MSME</td><td>Pays on web or app; basic info and documents in the app</td><td>—</td><td>—</td><td>—</td><td>Replies in the app; web read-only</td><td>—</td><td>—</td><td>Hosts the visit / remote session</td><td>—</td><td>Replies in the app</td><td>—</td><td>Certificate and report page; surveillance payment</td></tr>
+    <tr><td class="role">Desktop assessor (3, DV)</td><td>—</td><td>—</td><td>Accept / Reject (reason)</td><td>Validate, checkpoints, exemptions, Final Submit</td><td>Reviews the reply, submits again</td><td>Sees any Send Back and corrects</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Completed (DA), no reports</td></tr>
+    <tr><td class="role">Site lead assessor (3, SV)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Onsite: ZED SA app. Remote: Assess on web.</td><td>Review &amp; submit, Final Submit</td><td>Review NC, Final Submit</td><td>Sees any Send Back and corrects</td><td>Completed (SA), no reports</td></tr>
+    <tr><td class="role">Co-assessor (3, SV)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>Assigned parameters in the app; remote page view only</td><td>View</td><td>View</td><td>—</td><td>Completed (SA)</td></tr>
+    <tr><td class="role">Agency (2)</td><td>—</td><td>Receives the case (auto or manual)</td><td>Accept (allot) / Re-allot / Reject (reason)</td><td>Monitoring</td><td>Monitoring</td><td>Remarks, Final Submit, Send Back</td><td>Accept (lead, co, mode, date) / Reject (reason)</td><td>Monitoring (app step chips)</td><td>Monitoring</td><td>Monitoring</td><td>Remarks, OFI, Final Submit, Send Back</td><td>7 / 17: Reject or Send Back; Completed list</td></tr>
+    <tr><td class="role">Master Admin (7)</td><td>Payment Received</td><td>Allot / bulk allot; re-allot stuck cases</td><td>Re-allot if rejected or not accepted in 72 h</td><td>Monitoring, + Observation</td><td>Extend closure date, Step back</td><td>View, + Observation</td><td>Re-allot if the agency rejected</td><td>Monitoring; withdraw exemption</td><td>View</td><td>Extend closure date, Step back</td><td>View, + Observation</td><td>Send back an automatic rejection; certificate, report, pledge</td></tr>
+    <tr><td class="role">Admin (1)</td><td colspan="12">Configures every step, not case work: level flow and NC rounds and days (Certification Levels), questionnaires, App Forms, Site Tour Sections, Submission Checklists, Rejection and Observation Reasons, TAT, Texts, email templates.</td></tr>
+    <tr><td class="role">Dashboard Admin (10)</td><td colspan="12">View only, on the screens the Admin ticked: dashboard, Registered MSMEs, Customer History, reports, detail pages.</td></tr>
+    <tr><td class="role">Ministry (8), Citizen Feedback (11), QC (17)</td><td colspan="12">View only: dashboard, their lists, detail pages read-only.</td></tr>
+    <tr><td class="role">Incentives Master Admin</td><td colspan="12">No part in the certification flows.</td></tr>
+  </tbody>
+</table>
+<p class="small">For Remote only and Onsite only, the desktop columns are skipped (the case goes from 2 straight to 6). For Desktop only, the site columns do not apply and the case is certified at 6.</p>
+
+<h3>6.2 Surveillance and handholding</h3>
+<table class="matrix">
+  <thead><tr>
+    <th style="width:13%">Role</th>
+    <th>Surveillance: allotment</th>
+    <th>Surveillance: assessment</th>
+    <th>Surveillance: NC and QC</th>
+    <th>Handholding: allotment (8 → 9)</th>
+    <th>Handholding: milestone work</th>
+    <th>Handholding: submit (13)</th>
+    <th>Handholding: CO check (15)</th>
+    <th>Handholding: outcome (16 / 100 / 99)</th>
+  </tr></thead>
+  <tbody>
+    <tr><td class="role">MSME</td><td>Pays surveillance fee</td><td>Hosts the session or visit</td><td>Replies to NCs in the app</td><td>Pays the milestone; says whether a CO assisted (M1)</td><td>Takes part</td><td>—</td><td>—</td><td>Accepts the milestone (100)</td></tr>
+    <tr><td class="role">Master Admin (portal's own)</td><td>Allot Surveillance (certifying agency hidden)</td><td>Monitoring</td><td>Extend closure date</td><td>Allot Consultancy (when round robin finds no CO)</td><td>Monitoring</td><td>Monitoring</td><td>View</td><td>Consultancy Completed</td></tr>
+    <tr><td class="role">Agency / CO (2)</td><td>Allot assessor (+ meeting link); reject with a reason</td><td>Monitoring</td><td>QC at 5 / 15: Final Submit, Send Back; Reject at 7 / 17</td><td>Accept (lead, co, experts, dates) / Re-allot / Reject (reason)</td><td>Monitoring</td><td>—</td><td>Edit Remarks, Final Submit, Send Back to Consultant, Reject</td><td>Completed with milestone reports</td></tr>
+    <tr><td class="role">Assessor / consultant (3)</td><td>— (Bronze: no accept needed)</td><td>Bronze: ZED SA app then verify on web. Silver/Gold: remote page or app + Review &amp; submit.</td><td>Review NC</td><td>—</td><td>ZED Consultant app (lead: site tour M1/M3, owner video M3)</td><td>Consultants' Final Submit</td><td>Sees any Send Back and corrects</td><td>Completed, no reports</td></tr>
+    <tr><td class="role">Ministry, Citizen Feedback, QC, Dashboard Admin</td><td colspan="8">View only (per portal menu).</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 7 -->
+<h2 id="decisions">7. Decisions in effect, and one in progress</h2>
+<table>
+  <thead><tr><th style="width:26%">Decision</th><th>What it means on the web</th><th style="width:12%">State</th></tr></thead>
+  <tbody>
+    <tr><td>One Admin, main portal only</td><td>The Admin of all three portals signs in on main and works on Consultancy and Surveillance through the portal switch and "used in" ticks. Admin sign-in on the other two portals is refused.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>No web data entry</td><td>Basic information, documents and NC replies are entered only in the ZED MSME app, for every level. The web shows them read-only (ZED-X and added levels included).</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>No masking of contacts on signed-in screens</td><td>Staff lists and pages show the SPOC's e-mail, mobile and PAN in full. Masks are only on public pages.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>Reports are live HTML pages</td><td>Assessment, surveillance and milestone reports are pages built from live data, with Download PDF and Print. Nothing is stored (earlier milestone PDFs and rejected-case reports stay). Certificates stay PDFs. E-mails carry a link.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>Checkpoint answers by assessor and consultant only</td><td>Only the assessor (web or ZED SA app) and the handholding consultant answer Yes, Partial or No. Partial counts as not conforming. Requirement conformance is worked out from the checkpoints. The MSME does not answer.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>Side panel, not pop-up</td><td>Lists and threads opened from staff pages (quality observations, same-PAN units, site tour section details) open in the History-style right-hand panel.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>All wording editable</td><td>Every label, heading, button and message is editable in Administration → Texts, grouped by page.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>Each case keeps its flow</td><td>The flow is fixed when the documents are final-submitted. The Admin may change a level's flow at any time; only new applications follow it.</td><td><span class="tag done">in effect</span></td></tr>
+    <tr><td>Cut-down assessor dashboard</td><td>RoleId 3 (all portals) has no date switch, no Export and no headline tiles.</td><td><span class="tag done">in effect</span> (3 Dec 2026)</td></tr>
+    <tr><td><b>One detail page per onsite case for the assessor</b></td><td>The assessor gets ONE page per onsite case: the View details page, with <b>Review &amp; submit</b>, <b>Review NC</b> and <b>Assess</b> as actions on it, instead of the list's separate buttons that open the remote assessment page.</td><td><span class="tag prog">in progress</span> (approved 3 Dec 2026)</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 8 -->
+<h2 id="confirm">8. Points to confirm</h2>
+<ul class="tight">
+  <li><b>QC login (RoleId 17):</b> the code gives it read-only access only. What is it used for, and should it have any action?</li>
+  <li><b>Agency reports:</b> the agency's Completed list has no certificate or report link (only the Master Admin's has). Should the agency download the report?</li>
+  <li><b>Surveillance "View report"</b> on the remote assessment page shows for the surveillance assessor (meeting mode). This conflicts with "assessors do not get reports".</li>
+  <li><b>Remote mode status steps:</b> which status a Desktop + Remote or Remote only case shows between allotment (8) and the first change on the web page (which opens at 9 or 13).</li>
+  <li><b>Bronze surveillance end status:</b> the surveillance catalogue names 16 "Surveillance completed". Confirm the status a Bronze (desktop) surveillance ends at.</li>
+  <li><b>Automatic rejection timing:</b> the NC closure job rejects when the closure date passes. Confirm how the date is counted from the Admin's NC days.</li>
+  <li><b>Consultant web edits:</b> confirm whether consultants give checkpoint answers on the web milestone page or only in the ZED Consultant app.</li>
+</ul>
+
+<!-- ============================================================ 9 -->
+<h2 id="appendix">Appendix: where this comes from</h2>
+<table class="appendix">
+  <thead><tr><th style="width:38%">File</th><th>Used for</th></tr></thead>
+  <tbody>
+    <tr><td><code>frontend/projects/main/src/app/staff/staff-menu.ts</code></td><td>StaffRole, STAFF_ROLE_IDS, MAIN_MENU, CONSULTANCY_MENU, SURVEILLANCE_MENU, home pages</td></tr>
+    <tr><td><code>backend/src/Zed.Core/Security/ZedAuthentication.cs</code></td><td>UserRole enum (RoleId values)</td></tr>
+    <tr><td><code>backend/src/Zed.Portal/Features/Staff/Tat/TatCatalog.cs</code></td><td>Status numbers and names per portal</td></tr>
+    <tr><td><code>database/migrations/0117_case_keeps_its_flow.sql</code>, <code>.../CertLevels/LevelFlows.cs</code>, <code>Zed.Core/Data/LevelRegistry.cs</code></td><td>The five flows, the case's own flow</td></tr>
+    <tr><td><code>.../Staff/SiteAssessment/AssessmentInputs.cs</code> (CaseSiteLevelAsync), <code>.../Documents/ReportPageCase.cs</code> (ReportPageFlow)</td><td>Site step by the case's flow; report flow label</td></tr>
+    <tr><td><code>.../Staff/Monitoring/ReviewRules.cs</code>, <code>staff/monitoring/review-actions.ts</code></td><td>Agency / Master Admin actions by status</td></tr>
+    <tr><td><code>.../Staff/Assessment/DesktopSkip.cs</code>, <code>SiteRejections.cs</code></td><td>Remote only / Onsite only; site-allotment rejections</td></tr>
+    <tr><td><code>staff/dashboard/analytics.ts</code>, <code>staff-dashboard.ts</code>, <code>.../Staff/Attention/AttentionController.cs</code></td><td>Dashboard sections per role; Needs your attention</td></tr>
+    <tr><td><code>staff/site-review/sa-details.ts/.html</code>, <code>staff/assessment/da-details.ts</code>, <code>staff/remote/remote-assessment.ts</code>, <code>staff/consultancy/milestones/milestone-details.ts</code></td><td>Detail pages and tabs</td></tr>
+    <tr><td><code>staff/assessment/da-verification.ts</code>, <code>non-conformances.ts</code>, <code>da-allotment.ts</code>, <code>allot.ts</code>, <code>assessment-results.ts</code>; <code>staff/site-assessment/remote-assessments.ts</code>, <code>sa-allotment.ts</code>, <code>co-allotment.ts</code>; <code>staff/monitoring/monitoring.ts</code></td><td>List pages and row actions</td></tr>
+    <tr><td><code>staff/settings/certification-levels.ts</code></td><td>NC rounds (1 to 5) and default days (30 / 60)</td></tr>
+    <tr><td><code>.../Staff/StaffAuthController.cs</code> (AdminOnMain)</td><td>Admin refused on Consultancy and Surveillance</td></tr>
+    <tr><td><code>msme/layout/msme-layout.ts</code>, <code>msme/certification/certification-details.ts</code></td><td>MSME menu, read-only entry</td></tr>
+  </tbody>
+</table>
+
+</div>
+</body>
+</html>
