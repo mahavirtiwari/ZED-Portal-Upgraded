@@ -651,7 +651,7 @@ public sealed class SaAppTests : IDisposable
             siteTourPhotos = new[]
             {
                 TourPhoto("t1", "3", "CNC line"), TourPhoto("t2", "safety & fire", null), TourPhoto("t3", null, "old app"),
-                TourPhoto("t4", "10", new string('x', 300)),
+                TourPhoto("t4", "10", new string('x', 100)),   // the longest remark allowed (EvidenceNames, 100)
             },
             siteTour = Array.Empty<object>(),
         });
@@ -660,9 +660,7 @@ public sealed class SaAppTests : IDisposable
         Assert.Equal("3. Production / Machine Shop - CNC line", rows.Rows[0]["Name"]);
         Assert.Equal("9. Safety & Fire", rows.Rows[1]["Name"]);
         Assert.Equal("old app", rows.Rows[2]["Name"]);
-        var cut = (string)rows.Rows[3]["Name"];
-        Assert.Equal(SiteTourSections.MaxName, cut.Length);
-        Assert.StartsWith("10. Environment & Housekeeping - xxx", cut);
+        Assert.Equal("10. Environment & Housekeeping - " + new string('x', 100), rows.Rows[3]["Name"]);
         Assert.True(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "SiteTour", "t1.jpg")));
     }
 
