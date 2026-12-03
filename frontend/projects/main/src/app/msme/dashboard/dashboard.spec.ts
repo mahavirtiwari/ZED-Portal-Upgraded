@@ -65,7 +65,11 @@ describe('DashboardPage', () => {
     window.scrollTo = () => undefined;
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // 2026-12-03 (Feedback module): the feedback band's own request (its spec: dash-feedback.spec.ts).
+    for (const r of http.match('/api/msme/feedback/pending')) r.flush([]);
+    http.verify();
+  });
 
   it('shows the unit, Bronze as the recommended next level and the others not started for a new MSME', async () => {
     await render({});

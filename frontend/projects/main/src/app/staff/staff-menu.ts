@@ -273,6 +273,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Observation Reasons', route: '/staff/settings/observation-reasons', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-19 (approved): the reasons an agency picks when it rejects a unit allotted to it (each portal's, main and surveillance).
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback, tickets and their settings (main only).
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-18: turnaround times per status and between statuses, per module (portal switch); the monitoring pages' delays.
   { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Administration' },
   // New in V4: the partners calling ZED's APIs, with a switch per partner and per API.
@@ -520,6 +522,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Maintenance mode': () => t('staff.menu.item.maintenanceModeLabel', 'Maintenance mode'),
   'Branding': () => t('staff.menu.item.brandingLabel', 'Branding'),
   'Texts': () => t('staff.menu.item.textsLabel', 'Texts'),
+  'Feedback': () => t('staff.menu.item.feedbackLabel', 'Feedback'),
   'App Forms': () => t('staff.menu.item.appFormsLabel', 'App Forms'),
   'Site Tour Sections': () => t('staff.menu.item.siteTourSectionsLabel', 'Site Tour Sections'),
   'Submission Checklists': () => t('staff.menu.item.submissionChecklistsLabel', 'Submission Checklists'),

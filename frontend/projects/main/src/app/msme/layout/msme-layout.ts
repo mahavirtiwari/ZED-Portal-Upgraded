@@ -56,6 +56,7 @@ import { TextPipe } from '../../content/page-text';
                 <ul class="dropdown-menu dropdown-menu-end" [class.show]="userMenuOpen()">
                   <li><a class="dropdown-item" routerLink="/msme/profile">{{ 'View Profile' | t: 'msme.layout.user.profileLink' }}</a></li>
                   <li><a class="dropdown-item" routerLink="/msme/edit-history">{{ 'Edit History' | t: 'msme.layout.user.historyLink' }}</a></li>
+                  <li><a class="dropdown-item" routerLink="/msme/feedback">{{ 'My Feedback' | t: 'msme.layout.user.feedbackLink' }}</a></li>
                   <li><a class="dropdown-item" routerLink="/msme/change-password">{{ 'Change Password' | t: 'msme.layout.user.passwordLink' }}</a></li>
                   <!-- A link like the others, so the old menu style (bold, same padding) applies. -->
                   <li><a class="dropdown-item" href="/msme/login" role="button" (click)="$event.preventDefault(); logout()">{{ 'Logout' | t: 'msme.layout.user.logoutButton' }}</a></li>
@@ -198,7 +199,7 @@ export function sectionOf(url: string): 'home' | 'certifications' | 'incentives'
   if (p.startsWith('/msme/dashboard')) return fragment === 'certifications' ? 'certifications' : fragment === 'incentives' ? 'incentives' : 'home';
   if (/^\/msme\/(certification|status|payment|surveillance-payment|entry|assessment|site-assessment)(\/|$)/.test(p)) return 'certifications';
   if (/^\/msme\/(financial-assistance|technology-upgradation|handholding)(\/|$)/.test(p)) return 'incentives';
-  if (/^\/msme\/(profile|edit-history|change-password)(\/|$)/.test(p)) return 'profile';
+  if (/^\/msme\/(profile|edit-history|change-password|feedback)(\/|$)/.test(p)) return 'profile';
   return 'other';
 }
 

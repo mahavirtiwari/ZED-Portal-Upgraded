@@ -16,13 +16,25 @@ type MailTab = 'portal' | 'database';
 
 /** The server's group of the incentive mails (EmailTemplatesController.Incentives). */
 export const INCENTIVE_GROUP = 'Incentives';
+/** 2026-12-03 (the Feedback module): the server's group of the feedback mails (EmailTemplatesController.Feedback), sent by main. */
+export const FEEDBACK_GROUP = 'Feedback';
 
 /**
  * 2026-11-21 (the user: "keep as separate section and in future new scheme emails will be listed there"): the page's sections,
  * the three portals and Incentives. Incentives gathers the incentive mails of every portal (Financial Assistance, Technology
  * Upgradation, NEFT payment and every scheme the Admin adds); a portal's section leaves them out.
  */
-export type MailSection = AdminPortal | 'incentives';
+export type MailSection = AdminPortal | 'incentives' | 'feedback';
+
+/** The sections of one group of mails (not a portal's list): Incentives (every portal's) and Feedback (main's). */
+function isGroupSection(section: MailSection): section is 'incentives' | 'feedback' {
+  return section === 'incentives' || section === 'feedback';
+}
+
+/** The mails a portal's own list shows: not the incentive or feedback mails (they have sections of their own). */
+function inPortalList(item: { group: string }): boolean {
+  return item.group !== INCENTIVE_GROUP && item.group !== FEEDBACK_GROUP;
+}
 
 function tabOf(item: { database: boolean }): MailTab {
   return item.database ? 'database' : 'portal';
@@ -131,7 +143,9 @@ const standardBodySample = (): string =>
     <div class="page-head">
       <div>
         <h3 class="registration-title">{{ 'Email Templates' | t: 'staff.emailTemplates.title' }}</h3>
-        @if (section() === 'incentives') {
+        @if (section() === 'feedback') {
+          <p class="page-sub">{{ 'The feedback e-mails: the request of each step (with its link to answer), the ticket received and the reply to a ticket. Switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.feedbackSub' }}</p>
+        } @else if (section() === 'incentives') {
           <p class="page-sub">{{ 'The incentive e-mails of all portals (Financial Assistance, Technology Upgradation, NEFT payment and every incentive scheme added in Admin → Incentive Schemes): switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.incentivesSub' }}</p>
         } @else {
           <p class="page-sub">{{ 'The e-mails of this portal and of its database procedures: switch one off, change its subject and text, or reset it.' | t: 'staff.emailTemplates.sub' }}</p>
@@ -146,6 +160,7 @@ const standardBodySample = (): string =>
           <button type="button" class="ps-tab" [class.on]="section() === p.key" [attr.aria-pressed]="section() === p.key" (click)="choose(p.key)">{{ p.name }}</button>
         }
         <button type="button" class="ps-tab ps-incentives" [class.on]="section() === 'incentives'" [attr.aria-pressed]="section() === 'incentives'" (click)="choose('incentives')">{{ 'Incentives' | t: 'staff.emailTemplates.section.incentives' }}</button>
+        <button type="button" class="ps-tab" [class.on]="section() === 'feedback'" [attr.aria-pressed]="section() === 'feedback'" (click)="choose('feedback')">{{ 'Feedback' | t: 'staff.emailTemplates.section.feedback' }}</button>
       </div>
     }
     @if (error()) {
@@ -163,7 +178,7 @@ const standardBodySample = (): string =>
     </div>
 
     <div class="zed-card list-card">
-      @if (section() !== 'incentives') {
+      @if (!groupSection()) {
       <div class="et-tabs" role="tablist">
         @for (t of tabs(); track t.key) {
           <button type="button" role="tab" class="et-tab" [class.active]="tab() === t.key" [attr.aria-selected]="tab() === t.key"
@@ -421,6 +436,7 @@ export class EmailTemplatesPage {
   protected readonly sectionPortals = ADMIN_PORTALS;
   /** The section shown: the Admin's chosen portal, or Incentives (all portals' incentive mails). */
   protected readonly section = signal<MailSection>(this.portals.effective());
+  protected readonly groupSection = computed(() => isGroupSection(this.section()));
 
   protected readonly tabs = computed(() => [
     { label: t('staff.emailTemplates.tab.portal', 'Portal mails'), key: 'portal' as MailTab },
@@ -430,7 +446,7 @@ export class EmailTemplatesPage {
   protected readonly tab = signal<MailTab>('portal');
   /** The section's mails and tab: Incentives shows its portal mails (no tabs); a portal's tab leaves the incentive mails out. */
   private readonly sectionRows = computed(() =>
-    this.section() === 'incentives' ? this.items() : this.items().filter((i) => i.group !== INCENTIVE_GROUP && tabOf(i) === this.tab()));
+    isGroupSection(this.section()) ? this.items() : this.items().filter((i) => inPortalList(i) && tabOf(i) === this.tab()));
   protected readonly search = signal('');
   protected readonly filters = computed<readonly { key: StatusFilter; label: string }[]>(() => [
     { key: 'all', label: t('staff.emailTemplates.filter.all', 'All') },
@@ -478,7 +494,7 @@ export class EmailTemplatesPage {
   }
 
   protected count(tab: MailTab): number {
-    return this.items().filter((t) => t.group !== INCENTIVE_GROUP && tabOf(t) === tab).length;
+    return this.items().filter((t) => inPortalList(t) && tabOf(t) === tab).length;
   }
 
   protected portalName(portal: AdminPortal | undefined): string {
@@ -488,7 +504,7 @@ export class EmailTemplatesPage {
   /** A portal (its settings: the portal switch's choice, kept for the other screens) or the Incentives section. */
   protected async choose(section: MailSection): Promise<void> {
     if (section === this.section()) return;
-    if (section !== 'incentives') this.portals.select(section);
+    if (!isGroupSection(section)) this.portals.select(section);
     this.section.set(section);
     this.tab.set('portal');
     this.error.set('');
@@ -499,7 +515,7 @@ export class EmailTemplatesPage {
 
   /** The request's portal: an incentive mail's own (its settings live there); otherwise the portal switch decides. */
   private opts(item: EmailTemplateItem): { context?: HttpContext } {
-    return item.portal && this.section() === 'incentives' ? { context: new HttpContext().set(ADMIN_PORTAL, item.portal) } : {};
+    return item.portal && isGroupSection(this.section()) ? { context: new HttpContext().set(ADMIN_PORTAL, item.portal) } : {};
   }
 
   protected braces(name: string): string {
@@ -660,6 +676,10 @@ export class EmailTemplatesPage {
           }
         }));
         this.items.set(lists.flat());
+      } else if (this.section() === 'feedback') {
+        // The feedback mails: every one is sent by the main portal (its feedback sweep and Admin → Feedback).
+        const rows = await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url, { context: new HttpContext().set(ADMIN_PORTAL, 'main') }));
+        this.items.set(rows.filter((r) => !r.database && r.group === FEEDBACK_GROUP).map((r) => ({ ...r, portal: 'main' as AdminPortal })));
       } else {
         const portal = this.portals.effective();
         this.items.set((await firstValueFrom(this.http.get<EmailTemplateItem[]>(EmailTemplatesPage.url))).map((r) => ({ ...r, portal })));

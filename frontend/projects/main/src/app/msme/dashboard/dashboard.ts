@@ -11,6 +11,7 @@ import { ApplyFlow, ApplyLevelVm, ApplyStep } from './apply-flow';
 import { isLegacyLevel, levelLogo, levelName } from '../shared/levels';
 import { PageHead } from '../shared/page-head';
 import { DashExtras } from './dash-extras';
+import { DashFeedback } from './dash-feedback';
 import { DashIcon } from './dash-icon';
 import { SchemeTile, SchemesDashboard, lockedNote } from '../incentive-schemes/incentive-schemes.api';
 import { IncentiveTile, IncentiveTileVm } from './incentive-tile';
@@ -161,7 +162,7 @@ const DESKTOP_STEPS: StepRule[] = [
  */
 @Component({
   selector: 'zed-msme-dashboard',
-  imports: [RouterLink, ApplyFlow, ContentTextComponent, PageHead, LevelCard, IncentiveTile, DashExtras, DashIcon, TextPipe],
+  imports: [RouterLink, ApplyFlow, ContentTextComponent, PageHead, LevelCard, IncentiveTile, DashExtras, DashFeedback, DashIcon, TextPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
