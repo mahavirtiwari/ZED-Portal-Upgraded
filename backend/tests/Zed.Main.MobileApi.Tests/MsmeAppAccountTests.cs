@@ -349,12 +349,36 @@ public sealed class MsmeAppAccountTests : MsmeAppTestBase
         var r = await Client.PostAsync("/Msme/GetMyDocuments", Json($$"""{"zedId":"{{ZedId}}"}"""));
         Assert.Equal("text/html", r.Content.Headers.ContentType!.MediaType);
         var e = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal("Guideline", e.GetProperty("Guidelines")[0].GetProperty("DocumentName").GetString());
+        // 2026-12-03: the Certification Requirements PDF of each open level first (the procedure's guidelines after them).
+        var guidelines = e.GetProperty("Guidelines").EnumerateArray().ToList();
+        Assert.Equal("Guideline", guidelines.Last().GetProperty("DocumentName").GetString());
+        Assert.Equal("Requirements/Bronze.pdf", guidelines[0].GetProperty("DocumentPath").GetString());
         Assert.Equal(JsonValueKind.Null, e.GetProperty("Certificates")[0].GetProperty("Bronze").ValueKind);
         Assert.Equal("https://x/r.pdf", e.GetProperty("PaymentReceipts")[0].GetProperty("BronzeReceipt").GetString());
         Assert.Equal("INV1", e.GetProperty("Table3")[0].GetProperty("TadaInvoiceNo").GetString());
         Assert.False(e.GetProperty("Table3")[0].TryGetProperty("Password", out _));
     }
+    /// <summary>
+    /// 2026-12-03 ("We are not able to download PDF file"): the app's Open PDF (built before this date) opens the first guideline
+    /// named "standard" or "model", so the level the unit is working towards comes first; later builds pick theirs by Level.
+    /// </summary>
+    [Fact]
+    public async Task GetMyDocuments_lists_the_requirements_PDF_of_the_level_the_unit_works_towards_first()
+    {
+        Host.Sql.Procs["SP_MSME_GET_MY_DOCUMENTS"] = _ => FakeSql.Sets(
+            [new { ZedId, DocumentName = "ZED Model and Standard", DocumentPath = "https://x/g.pdf", OrderNo = 1 }], [], [], []);
+        Host.Sql.Queries[Zed.Core.Content.RequirementPdfs.CertifiedSql] = _ =>
+            [new { Certification = "Bronze", Certified = true }, new { Certification = "Silver", Certified = false }];
+        var r = await Client.PostAsync("/Msme/GetMyDocuments", Json($$"""{"zedId":"{{ZedId}}"}"""));
+        var guidelines = JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement.GetProperty("Guidelines").EnumerateArray().ToList();
+        var first = guidelines[0];
+        Assert.Equal(("Requirements/Silver.pdf", "Silver"), (first.GetProperty("DocumentPath").GetString(), first.GetProperty("Level").GetString()));
+        Assert.Matches("(?i)standard|model", first.GetProperty("DocumentName").GetString());
+        Assert.Equal("ZED Standard - ZED Silver Certification Requirements", first.GetProperty("DocumentName").GetString());
+        Assert.Contains(guidelines, g => g.GetProperty("DocumentPath").GetString() == "Requirements/Bronze.pdf");
+        Assert.Equal("ZED Model and Standard", guidelines[^1].GetProperty("DocumentName").GetString());
+    }
+
     [Fact]
     public async Task GetMyDocuments_adds_the_ZED_X_certificate_once_certified()
     {

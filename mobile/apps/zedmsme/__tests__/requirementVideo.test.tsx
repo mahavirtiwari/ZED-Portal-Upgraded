@@ -1,7 +1,7 @@
 import React from 'react';
 import { Linking, ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { StackNavigator, UiHost, type SqlDb } from '@zed/shared';
+import { StackNavigator, UiHost, zedDevice, type SqlDb } from '@zed/shared';
 import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost, AppDrawerOverlay } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
@@ -166,5 +166,37 @@ describe('Requirement video (2026-11-08)', () => {
     await app.persist();
     const { app: again } = await signedInApp(dbs);
     expect(bronze(again).parameters![0]!.requirements![0]!.videoUrl).toBe(VIDEO);
+  });
+});
+
+describe('Certification Requirements Open PDF (2026-12-03)', () => {
+  it('opens the requirements PDF of the level on screen with the sign-in token', async () => {
+    const server = new FakeServer(req =>
+      req.url.endsWith('GetMyDocuments')
+        ? {
+            Guidelines: [
+              { DocumentName: 'ZED Standard - ZED Silver Certification Requirements', DocumentPath: 'Requirements/Silver.pdf', Level: 'Silver' },
+              { DocumentName: 'ZED Standard - ZED Bronze Certification Requirements', DocumentPath: 'Requirements/Bronze.pdf', Level: 'Bronze' },
+              { DocumentName: 'ZED Model and Standard', DocumentPath: 'https://zedv3.qci.org.in/Uploads/Documents/Guide.pdf' },
+            ],
+            Certificates: [],
+          }
+        : { status: '1' },
+    );
+    const used = { loginDb: await memoryDb(), mediaDb: await memoryDb() };
+    await writeLegacyLoginRow(used.loginDb, 'PW');
+    await writeLegacyPhotoRows(used.mediaDb);
+    const { app } = await makeApp(server, used);
+    await app.offlineLogin(ZED_ID, 'PW');
+    await app.session.signedIn(ZED_ID, 'h1.token');
+    const download = jest.spyOn(zedDevice(), 'downloadFile');
+    const r = render(app, 'CertificationRequirements', { certificationType: 'Bronze' });
+    await settle();
+    await act(async () => pressables(r, 'requirements-pdf')[0]!.props.onPress());
+    expect(download).toHaveBeenCalledWith(
+      'http://10.0.2.2:5106/Msme/AppDocument?path=' + encodeURIComponent('Requirements/Bronze.pdf'),
+      'Bronze.pdf',
+      'h1.token',
+    );
   });
 });

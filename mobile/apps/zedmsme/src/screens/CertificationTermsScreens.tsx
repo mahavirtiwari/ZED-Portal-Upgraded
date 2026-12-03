@@ -97,7 +97,12 @@ export function CertificationRequirementsScreen() {
     try {
       const r = await app.api.getMyDocuments(zedId);
       const guidelines = (r.Guidelines ?? []).filter(g => !!g.DocumentPath?.trim());
-      const doc = guidelines.find(g => /standard|model/i.test(g.DocumentName ?? '')) ?? guidelines[0];
+      // 2026-12-03: the portal lists the Certification Requirements PDF of each level (Level = the level's code); the one of
+      // the level on screen first, else (an older portal) the ZED Model and Standard among the guidelines.
+      const doc =
+        guidelines.find(g => g.Level?.toLowerCase() === type.toLowerCase()) ??
+        guidelines.find(g => /standard|model/i.test(g.DocumentName ?? '')) ??
+        guidelines[0];
       if (doc) {
         path = doc.DocumentPath!.trim();
         name = doc.DocumentName ?? name;

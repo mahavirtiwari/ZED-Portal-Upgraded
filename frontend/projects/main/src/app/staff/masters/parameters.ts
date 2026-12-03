@@ -8,6 +8,7 @@ import { MastersApi, Parameter, ParameterLevel } from './masters.api';
 import { MultiSelect, MultiSelectOption } from '../users/multi-select';
 import { ClientPager, PagerComponent } from '../pager';
 import { ExcelToolsComponent } from '../excel-tools';
+import { RequirementPdfs } from './requirement-pdfs';
 import { AdminPortalService, PortalSwitchComponent, QUESTIONNAIRE_PORTALS } from '../admin-portal';
 import { TextPipe, t } from '../../content/page-text';
 
@@ -28,7 +29,7 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
  */
 @Component({
   selector: 'zed-staff-parameters',
-  imports: [FormsModule, PagerComponent, MultiSelect, ExcelToolsComponent, PortalSwitchComponent, TextPipe],
+  imports: [FormsModule, PagerComponent, MultiSelect, ExcelToolsComponent, PortalSwitchComponent, TextPipe, RequirementPdfs],
   template: `
     <!-- 2026-11-08: the Admin edits Surveillance's questionnaire from here too; 2026-11-23: and Consultancy's. -->
     <zed-portal-switch [portals]="questionnairePortals" [title]="'Questionnaire of' | t: 'staff.parameters.portalSwitch.label'" />
@@ -49,6 +50,9 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
         <span class="xl-group xl-group-all"><span class="xl-group-label">{{ 'Requirements of all parameters' | t: 'staff.parameters.excel.requirements.label' }}</span>
           <zed-excel-tools [api]="'/api/staff/questionnaire/' + sectionType() + '/all-requirements'" [title]="'Requirements of all {level} parameters' | t: 'staff.parameters.excel.requirements.title' : { level: levelName() }"
                            [fileName]="'requirements-' + sectionType().toLowerCase() + '-all-parameters'" /></span>
+        @if (onMain) {
+          <button type="button" class="btn btn-outline-primary" [attr.aria-expanded]="showPdfs()" (click)="showPdfs.set(!showPdfs())">{{ 'Certification Requirements PDF' | t: 'staff.parameters.requirementPdfs.button' }}</button>
+        }
         <button type="button" class="btn btn-primary" (click)="openAdd()">{{ '+ Add parameter' | t: 'staff.parameters.add.button' }}</button>
       </div>
     </div>
@@ -156,6 +160,11 @@ type ParameterFilter = 'all' | 'surveillance' | 'notSurveillance' | 'sectors' | 
       </div>
       <zed-pager [pager]="pager" />
     </div>
+
+    <!-- 2026-12-03: the PDF of the ZED MSME app's Certification Requirements screen (ZED Certification only). -->
+    @if (onMain && showPdfs()) {
+      <zed-requirement-pdfs [level]="sectionType()" [levelName]="levelName()" [allLevels]="levels()" [sectorOptions]="sectorOptions()" />
+    }
 
     @if (adding()) {
       <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="add-parameter-title">
@@ -370,6 +379,8 @@ export class ParametersPage {
   /** The portal whose questionnaire the page shows (the switch recreates the page). */
   private readonly portal = inject(AdminPortalService).effective(QUESTIONNAIRE_PORTALS);
   protected readonly onMain = this.portal === 'main';
+  /** 2026-12-03: the Certification Requirements PDF panel (uploads and the designed PDF), opened from the page head. */
+  protected readonly showPdfs = signal(false);
   /** Consultancy's own questionnaire (migration 0113): no surveillance there. */
   protected readonly onConsultancy = this.portal === 'consultancy';
   protected readonly expanded = signal<ReadonlySet<number>>(new Set());

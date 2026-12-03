@@ -27,6 +27,7 @@ public sealed class MsmeAppFilesController(
     IDocumentAccessStore access,
     PledgeCertificateService pledges,
     AppTokens tokens,
+    IPortalSettings settings,
     ILogger<MsmeAppFilesController> log) : LegacyMobileController
 {
     public const string PledgePath = "pledge";
@@ -38,6 +39,10 @@ public sealed class MsmeAppFilesController(
         // 2026-11-14: a refused token says why, so the app signs out and a new sign-in works (MsmeAppToken).
         var (unit, check) = await MsmeAppToken.UnitAsync(Request, tokens, ct);
         if (unit is not { } zedId) return MsmeAppToken.Refused(this, check);
+
+        // 2026-12-03: the Certification Requirements PDF of a level (Requirements/{level}.pdf, listed first among the guidelines
+        // by GetMyDocuments): the Admin's upload for the unit's level and NIC sector, else drawn from the questionnaire.
+        if (RequirementPdfs.LevelOfPath(path) is { } requirementsLevel) return await RequirementsPdfAsync(zedId, requirementsLevel, ct);
 
         var requested = string.Equals(path?.Trim(), PledgePath, StringComparison.OrdinalIgnoreCase) ? null : MsmeFilePaths.FromLegacy(path);
         if (requested is null && !string.Equals(path?.Trim(), PledgePath, StringComparison.OrdinalIgnoreCase)) return NotFound();
@@ -61,5 +66,25 @@ public sealed class MsmeAppFilesController(
         Response.Headers.XContentTypeOptions = "nosniff";
         Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline") { FileNameStar = fileName }.ToString();
         return PhysicalFile(fullPath, ContentTypes.TryGetContentType(fileName, out var type) ? type : "application/octet-stream");
+    }
+
+    private async Task<IActionResult> RequirementsPdfAsync(string zedId, string level, CancellationToken ct)
+    {
+        var known = await Zed.Portal.Features.CertLevels.CertificationLevels.FindAsync(db, level, log, ct);
+        if (known is null) return NotFound();
+        var unit = await Zed.Core.Forms.AppFormUnit.ForAsync(db, zedId, known.Code, ct);
+        Response.Headers.XContentTypeOptions = "nosniff";
+        var upload = RequirementPdfs.Pick(await RequirementPdfs.LoadAsync(settings, ct), known.Code, unit.NicSector);
+        if (upload is not null && Staff.Questionnaire.RequirementPdfsController.FullPath(MsmeFilePaths.Root(env, portal.Value), upload) is { } full)
+        {
+            Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline") { FileNameStar = Staff.Questionnaire.RequirementPdfsController.SafeName(upload.Title) + ".pdf" }.ToString();
+            return PhysicalFile(full, "application/pdf");
+        }
+        if (upload is not null) log.LogWarning("Certification Requirements PDF {File} is missing from storage; drawing it for {ZedId}", upload.FileName, zedId);
+        var questionnaire = ActivatorUtilities.CreateInstance<Staff.Questionnaire.QuestionnaireController>(HttpContext.RequestServices);
+        questionnaire.ControllerContext = ControllerContext;
+        if (await questionnaire.DesignedPdfAsync(known.Code, unit.NicSector, ct) is not { } pdf) return NotFound();
+        Response.Headers.ContentDisposition = new ContentDispositionHeaderValue("inline") { FileNameStar = pdf.FileName }.ToString();
+        return File(pdf.Bytes, "application/pdf");
     }
 }

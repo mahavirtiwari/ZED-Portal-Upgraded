@@ -160,6 +160,11 @@ public sealed partial class MsmeController
         // Only the guidelines given to the MSMEs (Admin → Documents/Videos); a video opens from DocumentPath.
         var access = await HttpContext.RequestServices.GetRequiredService<Zed.Core.Content.IDocumentAccessStore>().AllAsync(ct);
         sets = Zed.Core.Content.MsmeGuidelines.ForMsme(sets, access, videoAsPath: true);
+        // 2026-12-03: the Certification Requirements PDF of each level first (Msme/AppDocument answers Requirements/{level}.pdf
+        // with the Admin's upload for the unit's level and sector, else the one drawn from the questionnaire).
+        var requirementPdfs = await Zed.Core.Content.RequirementPdfs.GuidelinesAsync(db, zedId, log, ct);
+        if (requirementPdfs.Count > 0)
+            sets = new ResultSets([[.. requirementPdfs, .. sets[0]], .. Enumerable.Range(1, Math.Max(0, sets.Count - 1)).Select(i => sets[i])]);
         if (sets.Count > 1) await ZedXAppStatus.AddCertificateAsync(db, zedId, sets[1].FirstOrDefault(), log, ct);
         // MSME KAWACH was removed (2026-11-06): no WASH or webinar certificate in the app's My Documents.
         if (sets.Count > 1)

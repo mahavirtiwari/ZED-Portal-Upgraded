@@ -20,6 +20,34 @@ public sealed class RowMappingDbTests
         [.. (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.MsmeCertifications WHERE CHARINDEX('_', ZedId) = 0 ORDER BY Id DESC;"))
             .Select(r => r.ZedId!.Trim())];
 
+    /// <summary>
+    /// 2026-12-03: the Certification Requirements PDF: the unit's certified levels (RequirementPdfs.CertifiedSql) and the designed
+    /// PDF drawn from the real questionnaire procedures and checkpoint columns.
+    /// </summary>
+    [Fact]
+    public async Task The_requirements_pdf_reads_the_real_questionnaire()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+            await db.QuerySqlAsync<Zed.Core.Content.RequirementPdfs.CertifiedRow>(Zed.Core.Content.RequirementPdfs.CertifiedSql, new { ZedId = zedId });
+        var controller = new Zed.Portal.Features.Staff.Questionnaire.QuestionnaireController(db,
+            new TestWebHost(Path.GetTempPath()), Microsoft.Extensions.Options.Options.Create(new Zed.Core.Http.PortalOptions()),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Portal.Features.Staff.Questionnaire.QuestionnaireController>.Instance);
+        var pdf = await controller.DesignedPdfAsync("Bronze", "10", default);
+        Assert.NotNull(pdf);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf.Value.Bytes, 0, 4));
+    }
+
+    private sealed class TestWebHost(string root) : Microsoft.AspNetCore.Hosting.IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = root;
+        public Microsoft.Extensions.FileProviders.IFileProvider WebRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+        public string ApplicationName { get; set; } = "test";
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+        public string ContentRootPath { get; set; } = root;
+        public string EnvironmentName { get; set; } = "Development";
+    }
+
     /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
     [Fact]
     public async Task A_procedure_without_a_result_set_reads_empty()

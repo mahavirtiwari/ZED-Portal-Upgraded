@@ -198,7 +198,8 @@ export type RegistrationRequest = {
 };
 
 /** GetMyDocuments (DocumentsResponse). */
-export type GuidelineDocument = { DocumentName?: string | null; DocumentPath?: string | null; OrderNo?: number | string | null };
+/** Level (2026-12-03): set on the Certification Requirements PDFs the portal lists first, the level's code (Bronze, ZEDX ...). */
+export type GuidelineDocument = { DocumentName?: string | null; DocumentPath?: string | null; OrderNo?: number | string | null; Level?: string | null };
 export type CertificateLinks = {
   Pledge?: string | null;
   Bronze?: string | null;

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10837,
+  "count": 10870,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -95502,6 +95502,18 @@
       ]
     },
     {
+      "key": "staff.parameters.requirementPdfs.button",
+      "standard": "Certification Requirements PDF",
+      "kind": "button",
+      "portal": "staff",
+      "page": "parameters",
+      "pageName": "Parameters",
+      "placeholders": [],
+      "files": [
+        "staff/masters/parameters.ts"
+      ]
+    },
+    {
       "key": "staff.parameters.row.allSectors.label",
       "standard": "All sectors",
       "kind": "label",
@@ -108204,6 +108216,394 @@
       "placeholders": [],
       "files": [
         "staff/reports/reports.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.column.actions",
+      "standard": "Actions",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.column.levels",
+      "standard": "Levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.column.sectors",
+      "standard": "NIC sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.column.title",
+      "standard": "Title",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.column.uploaded",
+      "standard": "Uploaded",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.designed.button",
+      "standard": "Download designed PDF ({level})",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.designed.sector.all",
+      "standard": "All NIC sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.designed.sector.label",
+      "standard": "Designed PDF for",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.empty",
+      "standard": "No PDF uploaded yet: every unit gets the designed PDF.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.file.required",
+      "standard": "Please choose the PDF file.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.cancel.button",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.file.label",
+      "standard": "PDF file (up to 20 MB)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.levels.label",
+      "standard": "Certification levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.levels.placeholder",
+      "standard": "Type to add a level",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.save.button",
+      "standard": "Save changes",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.sectors.label",
+      "standard": "NIC sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.sectors.note",
+      "standard": "None chosen: every sector.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.sectors.placeholder",
+      "standard": "Type to add a sector",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.title.label",
+      "standard": "Title",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.form.upload.button",
+      "standard": "Upload PDF",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.levels.required",
+      "standard": "Please choose at least one certification level.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.remove.button",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.remove.message",
+      "standard": "\"{name}\" is no longer opened by the app. Its units get the next matching PDF, or the designed one.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.remove.title",
+      "standard": "Remove this PDF?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.row.allSectors",
+      "standard": "All sectors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.row.edit",
+      "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.row.missing",
+      "standard": "File missing",
+      "kind": "text",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.row.remove",
+      "standard": "Remove",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.row.view",
+      "standard": "View",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.sub",
+      "standard": "Open PDF on the Certification Requirements screen of the ZED MSME app opens the newest PDF uploaded below for the level and NIC sector of the unit. Without one, the app gets the designed PDF drawn from the questionnaire: parameters, requirements, purpose, benefits, checkpoints, evidence and action items.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.title",
+      "standard": "Certification Requirements PDF (ZED MSME app)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
+      ]
+    },
+    {
+      "key": "staff.requirementPdfs.title.required",
+      "standard": "Please give the PDF a title.",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "requirementPdfs",
+      "pageName": "Requirement pdfs",
+      "placeholders": [],
+      "files": [
+        "staff/masters/requirement-pdfs.ts"
       ]
     },
     {
