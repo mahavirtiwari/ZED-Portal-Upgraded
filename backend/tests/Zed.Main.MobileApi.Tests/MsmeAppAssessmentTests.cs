@@ -441,7 +441,7 @@ public sealed class MsmeAppAssessmentTests : MsmeAppTestBase
         var actions = typeof(MsmeController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetCustomAttributes().Any(a => a is HttpPostAttribute or AcceptVerbsAttribute))
             .ToList();
-        Assert.Equal(24, actions.Count); // 2026-11-14: + GetFacilitatorAgencies; 2026-11-15: + SubmitNcFormField; 2026-12-01: + RenewToken
+        Assert.Equal(28, actions.Count); // 2026-11-14: + GetFacilitatorAgencies; 2026-11-15: + SubmitNcFormField; 2026-12-01: + RenewToken; 2026-12-03: + 4 feedback actions (MsmeController.Feedback)
         foreach (var action in actions.Where(a => !unbound.Contains(a.Name)))
         {
             var bound = action.GetCustomAttribute<DeviceBoundAttribute>();
