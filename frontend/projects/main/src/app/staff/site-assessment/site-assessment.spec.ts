@@ -223,8 +223,13 @@ describe('RemoteAssessmentsPage', () => {
     expect(rows[0].textContent).toContain('Onsite');
     // A router link (the router keeps '&' in a path segment).
     expect((rows[1].querySelector('a.assess') as HTMLAnchorElement).getAttribute('href')).toBe('/staff/remote/ZED&X/Gold');
-    expect(rows[2].querySelector('a')).toBeNull();
+    expect(rows[2].querySelector('a.assess')).toBeNull();
     expect(rows[2].textContent).toContain('Desktop');
+    // 2026-12-03 (the user: "Applicant profile is missing"): every row opens the unit's profile, on its own second row.
+    expect([...rows].map((r) => r.querySelector('a.ra-profile')?.getAttribute('href'))).toEqual([
+      '/staff/msme-profile/ZEDMSME000001', '/staff/msme-profile/ZED&X', '/staff/msme-profile/ZEDMSME000003',
+    ]);
+    expect(rows[0].querySelectorAll('.ra-row').length).toBe(2);
   });
 
   it('says what the list holds when it is empty', async () => {

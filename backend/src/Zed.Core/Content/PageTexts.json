@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10095,
+  "count": 10096,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -99956,6 +99956,18 @@
       "key": "staff.remoteAssessments.mode.remote.chip",
       "standard": "Remote",
       "kind": "label",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
+      "key": "staff.remoteAssessments.profileButton",
+      "standard": "Applicant profile",
+      "kind": "button",
       "portal": "staff",
       "page": "remoteAssessments",
       "pageName": "Remote assessments",

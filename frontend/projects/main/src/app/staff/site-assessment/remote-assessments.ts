@@ -132,6 +132,7 @@ import { NewTab } from '../new-tab';
                 <td><span [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
                 <td class="text-end text-nowrap">
                   <div class="ra-btns">
+                    <div class="ra-row">
                     @if (surveillance && s['OnsiteVisit']) {
                       <!-- 2026-11-14 (Onsite surveillance): assessed in the assessor app; reviewed here after its closing meeting. -->
                       @if (+(s['CertificationStatus'] ?? 0) === 13) {
@@ -156,6 +157,13 @@ import { NewTab } from '../new-tab';
                     } @else if (s['ModeOfAssessment'] === 'Remote Assessment') {
                       <a class="btn btn-primary assess" [routerLink]="remoteLink(s)" target="_blank" rel="noopener">{{ 'Assess' | t: 'staff.remoteAssessments.assessButton' }}</a>
                     }
+                    </div>
+                    <!-- 2026-12-03 (the user: "Applicant profile is missing"): the unit's profile on its own second row. -->
+                    @if (!surveillance) {
+                      <div class="ra-row">
+                        <a class="btn btn-outline-primary ra-profile" [routerLink]="['/staff/msme-profile', str(s['ZedId'])]" target="_blank" rel="noopener">{{ 'Applicant profile' | t: 'staff.remoteAssessments.profileButton' }}</a>
+                      </div>
+                    }
                   </div>
                 </td>
               </tr>
@@ -178,8 +186,9 @@ import { NewTab } from '../new-tab';
     .unit { min-width: 220px; }
     .ra-id { display: block; font-size: 12.5px; font-weight: 700; }
     .ra-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
-    /* 2026-12-03 (the user: "Put the icons in 2 rows"): the row's buttons stacked, one per row, same width. */
-    .ra-btns { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 150px; }
+    /* 2026-12-03 (the user: "Put the icons in 2 rows"): the actions on two rows, the assessment's buttons then the applicant profile. */
+    .ra-btns { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .ra-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
     .ra-btns .btn { white-space: nowrap; }
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the buttons keep the skin's 700 weight. */
     .ra-act { margin-right: 6px; }
