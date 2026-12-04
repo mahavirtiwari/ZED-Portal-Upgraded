@@ -64,7 +64,12 @@ describe('StaffDashboardPage', () => {
     await settle();
   }
 
-  afterEach(() => http.verify());
+  // 2026-12-04 (agency acceptance window): a Master Admin's dashboard also asks for the agencies' acceptance counts.
+  const acceptanceUrl = '/api/staff/monitoring/agency-acceptance/agencies';
+  afterEach(() => {
+    for (const r of http.match((x) => x.url === acceptanceUrl)) r.flush([]);
+    http.verify();
+  });
 
   const text = (e: Element | null) => e!.textContent!.replace(/\s+/g, ' ').trim();
   const analyticsCall = () => http.expectOne((r) => r.url === '/api/staff/dashboard/analytics');
@@ -409,6 +414,23 @@ describe('StaffDashboardPage', () => {
     again.flush({ total: 0, items: [] });
     await settle();
     expect(el.querySelector('zed-attention-row section')).toBeNull();
+  });
+
+  it('Agency acceptance: a Master Admin sees per agency the units not accepted in time, waiting and overdue (2026-12-04)', async () => {
+    await create('main', 7);
+    analyticsCall().flush(analytics());
+    for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
+    http.expectOne(acceptanceUrl).flush([
+      { agencyId: 'AG01', agencyName: 'Alpha Certifiers', lapsed: 3, waiting: 2, overdue: 1 },
+      { agencyId: 'AG02', agencyName: null, lapsed: 0, waiting: 1, overdue: 0 },
+    ]);
+    await settle();
+    const card = el.querySelector('[data-agency-acceptance]')!;
+    expect(text(card.querySelector('h2'))).toBe('Agency acceptance');
+    expect(text(card.querySelector('tr[data-agency="AG01"]'))).toBe('Alpha CertifiersAG01321');
+    expect(text(card.querySelector('tr[data-agency="AG02"] td'))).toBe('AG02AG02');
+    expect(card.querySelector('a')!.getAttribute('href')).toBe('/staff/monitoring?acceptance=1');
+    expect(card.classList.contains('no-export')).toBe(true);
   });
 
   it('an agency sees its level cards as "under your charge" (its own allotments; 2026-11-26)', async () => {

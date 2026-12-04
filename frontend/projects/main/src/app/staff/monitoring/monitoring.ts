@@ -26,6 +26,7 @@ import { cleanAddress } from '../address';
 import { dateSpan } from '../site-assessment/site-assessment.api';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
+import { AcceptanceWaiting } from './acceptance-drawer';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
 
@@ -58,7 +59,7 @@ const DEFAULT_STATUS = 3;
  */
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe],
+  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting],
   host: { class: 'list-v2 d-block' },
   templateUrl: './monitoring.html',
   styles: `

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10966,
+  "count": 11014,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -46546,6 +46546,78 @@
       ]
     },
     {
+      "key": "staff.dashboard.acceptance.column.agency",
+      "standard": "Agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.acceptance.column.lapsed",
+      "standard": "Not accepted in time (all time)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.acceptance.column.overdue",
+      "standard": "Overdue now",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.acceptance.column.waiting",
+      "standard": "Waiting now",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.acceptance.heading",
+      "standard": "Agency acceptance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.acceptance.link",
+      "standard": "Units waiting for agency acceptance →",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/agency-acceptance-card.ts"
+      ]
+    },
+    {
       "key": "staff.dashboard.analytics.aria",
       "standard": "ZED figures",
       "kind": "tooltip",
@@ -87798,6 +87870,374 @@
       ]
     },
     {
+      "key": "staff.monitoring.acceptance.button",
+      "standard": "Waiting for agency acceptance",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.chip.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.chip.older",
+      "standard": "Allotted before the start",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.chip.overdue",
+      "standard": "Overdue",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.chip.within",
+      "standard": "Within time",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.chips.label",
+      "standard": "Show",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.action",
+      "standard": "Action",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.agency",
+      "standard": "Agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.allotted",
+      "standard": "Allotted on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.level",
+      "standard": "Level / step",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.pending",
+      "standard": "Days pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.column.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.confirmButton",
+      "standard": "Yes, re-allot",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.confirmText",
+      "standard": "Take it back and re-allot?",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.due",
+      "standard": "Due by {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.empty",
+      "standard": "No unit is waiting for its agency.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.foot",
+      "standard": "Re-allot now takes the unit back from the agency as a rejection (\"Not accepted within the time limit\") and allots it by round robin, never to the same agency.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.older",
+      "standard": "Allotted before the start",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.pendingMany",
+      "standard": "{n} days of {days}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "n",
+        "days"
+      ],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.pendingOne",
+      "standard": "{n} day of {days}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "n",
+        "days"
+      ],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.reallotButton",
+      "standard": "Re-allot now",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.stage.desktop",
+      "standard": "Desktop assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.stage.site",
+      "standard": "Site assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.subAuto",
+      "standard": "Units the agency has not accepted or rejected yet. When the time lapses they are re-allotted automatically; units allotted before the start are re-allotted here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.subManual",
+      "standard": "Units the agency has not accepted or rejected yet. Automatic re-allotment is off: re-allot the overdue ones here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.title",
+      "standard": "Waiting for agency acceptance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.toast.title",
+      "standard": "Re-allot now",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.acceptance.within",
+      "standard": "Within time",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/acceptance-drawer.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.action.cancelButton",
       "standard": "Cancel",
       "kind": "button",
@@ -126380,6 +126820,160 @@
       "placeholders": [],
       "files": [
         "staff/users/surveillance-users.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.aria",
+      "standard": "Days to accept or reject: {level}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.auto",
+      "standard": "Re-allot automatically by round robin when the time lapses (never to the same agency)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.column.days",
+      "standard": "Days to accept or reject",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.column.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.heading",
+      "standard": "Agency acceptance window",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.notStarted",
+      "standard": "Not started: database migration 0136 is not applied.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.note",
+      "standard": "Calendar days an assessment agency has to accept a unit allotted to it (by allotting its assessor) or reject it. The agency is reminded after day 1 and on the last day.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.placeholder",
+      "standard": "{days} (default)",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.saveButton",
+      "standard": "Save acceptance window",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.started",
+      "standard": "Units allotted before {date} are not moved automatically: the Master Admin re-allots them from Monitoring.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.toast.range",
+      "standard": "{level}: enter 1 to {max} days, or leave it blank for {days}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "level",
+        "max",
+        "days"
+      ],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.acceptance.toast.title",
+      "standard": "Agency acceptance window",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-acceptance.ts"
       ]
     },
     {

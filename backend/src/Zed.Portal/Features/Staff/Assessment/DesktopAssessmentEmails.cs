@@ -35,7 +35,18 @@ public sealed class DesktopAssessmentEmails(
 {
     private const string Scheme = "“MSME Sustainable (ZED) Certification” Scheme";
 
-    public enum Kind { AllottedToAgency, AllottedToAssessor, RejectedByAgency, RejectedByAssessor, NcRaised }
+    /// <summary>2026-12-04 (agency acceptance window, <see cref="AgencyAcceptance"/>): AcceptReminder and AcceptLastDay to the agency,
+    /// NotAcceptedUnit to the unit and NotAcceptedTeam to the ZED team when the window lapsed.</summary>
+    public enum Kind { AllottedToAgency, AllottedToAssessor, RejectedByAgency, RejectedByAssessor, NcRaised, AcceptReminder, AcceptLastDay, NotAcceptedUnit, NotAcceptedTeam }
+
+    /// <summary>The acceptance window's details of a mail (<see cref="SendAcceptanceAsync"/>).</summary>
+    /// <param name="NewAgencyId">The agency the unit was re-allotted to; null when it waits for the Master Admin.</param>
+    /// <param name="TakenBackBy">The Master Admin who pressed "Re-allot now"; null when the window lapsed on its own.</param>
+    public sealed record AcceptanceMail(string AgencyId, string? AgencyName, DateTime AllottedOn, DateTime DueOn, int Days,
+        string? NewAgencyId, string? NewAgencyName, string? TakenBackBy);
+
+    /// <summary>The {{Placeholder}} fields of the acceptance window's mails (Admin → Email Templates).</summary>
+    public static readonly string[] AcceptancePlaceholders = ["ZedId", "Certification", "UnitName", "AgencyId", "AgencyName", "AllottedOn", "DueOn", "Days", "NewAgency"];
 
     public static DesktopAssessmentEmails Create(IServiceProvider sp) => ActivatorUtilities.CreateInstance<DesktopAssessmentEmails>(sp);
 
@@ -104,7 +115,63 @@ public sealed class DesktopAssessmentEmails(
     /// <summary>Email Templates key of each mail (Admin → Email Templates).</summary>
     public static string TemplateKey(Kind kind) => "DesktopAssessment." + kind;
 
-    private async Task SendAsync(Kind kind, string zedId, string certification, string to, string subject, string body, IReadOnlyList<string>? cc, CancellationToken ct)
+    /// <summary>
+    /// 2026-12-04: the acceptance window's mails (<see cref="AgencyAcceptance"/>): the reminders to the agency the unit is allotted to,
+    /// and after a lapse the unit's and the ZED team's (the Master Admin's inbox, "ZED team: allotment rejections"). Main and Surveillance.
+    /// </summary>
+    public async Task SendAcceptanceAsync(Kind kind, string zedId, string certification, AcceptanceMail info, CancellationToken ct)
+    {
+        try
+        {
+            var row = (await db.QueryProcMultipleAsync("SP_EMAIL_GET_DETAILS",
+                new { ZedId = AssessmentInput.Ansi(zedId, 100), Certification = AssessmentInput.Ansi(certification, 100) }, ct))[0].FirstOrDefault()
+                ?? new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+            var surveillance = host.System == PortalSystem.Surveillance;
+            var cc = surveillance ? await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct) : null;
+            var level = Zed.Core.Data.LevelRegistry.NameOf(certification);
+            var values = new Dictionary<string, object?>
+            {
+                ["ZedId"] = zedId, ["Certification"] = certification, ["UnitName"] = row.Text("EnterpriseName"), ["AgencyId"] = info.AgencyId,
+                ["AgencyName"] = info.AgencyName ?? info.AgencyId, ["AllottedOn"] = When(info.AllottedOn), ["DueOn"] = When(info.DueOn),
+                ["Days"] = info.Days, ["NewAgency"] = NewAgency(info),
+            };
+            switch (kind)
+            {
+                case Kind.AcceptReminder:
+                case Kind.AcceptLastDay:
+                    // The agency the unit is allotted to (the procedure's AgencyEmailId: the current one).
+                    await SendAsync(kind, zedId, certification, row.Text("AgencyEmailId"),
+                        (kind == Kind.AcceptLastDay ? "Last day to accept or reject the allocation of MSME" : "Reminder: accept or reject the allocation of MSME") +
+                        $" under {Scheme} - {zedId}", AcceptReminder(row, zedId, level, info, kind == Kind.AcceptLastDay), cc, ct, values);
+                    break;
+                case Kind.NotAcceptedUnit:
+                    await SendAsync(kind, zedId, certification, row.Text("EmailId"),
+                        $"Your ZED assessment is being allotted to another agency under {Scheme} - {zedId}", NotAcceptedUnit(row, zedId, level, info), cc, ct, values);
+                    break;
+                case Kind.NotAcceptedTeam:
+                    await SendAsync(kind, zedId, certification,
+                        await addresses.GetAsync(EmailAddresses.ZedTeamInbox, ct) ?? EmailAddresses.LegacyTeamInbox,
+                        $"Allocation not accepted within the time limit under {Scheme} - {zedId}", NotAcceptedTeam(row, zedId, level, info),
+                        await addresses.CopyAsync(EmailAddresses.RegistrationCc, ct), ct, values);
+                    break;
+                default:
+                    log.LogWarning("{Kind} is not an acceptance window mail ({ZedId})", kind, zedId);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Acceptance window step done for {ZedId} {Certification} but the {Kind} mail failed", zedId, certification, kind);
+        }
+    }
+
+    private static string When(DateTime d) => d.ToString("MMMM d, yyyy h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string NewAgency(AcceptanceMail info) => info.NewAgencyId is null ? ""
+        : string.IsNullOrWhiteSpace(info.NewAgencyName) ? info.NewAgencyId : $"{info.NewAgencyName.Trim()} ({info.NewAgencyId})";
+
+    private async Task SendAsync(Kind kind, string zedId, string certification, string to, string subject, string body, IReadOnlyList<string>? cc, CancellationToken ct,
+        IReadOnlyDictionary<string, object?>? values = null)
     {
         if (string.IsNullOrWhiteSpace(to)) return;
         RenderFragment content = b => b.AddMarkupContent(0, body);
@@ -112,8 +179,63 @@ public sealed class DesktopAssessmentEmails(
         {
             [nameof(EmailLayout.PublicBaseUrl)] = portal.Value.PublicBaseUrl,
             [nameof(EmailLayout.ChildContent)] = content,
-        }, new Dictionary<string, object?> { ["ZedId"] = zedId, ["Certification"] = certification });
+        }, values is not null ? new Dictionary<string, object?>(values) : new Dictionary<string, object?> { ["ZedId"] = zedId, ["Certification"] = certification });
         await email.SendAsync(new EmailMessage(to.Trim(), subject, html, EmailProfiles.Allocation, cc), ct);
+    }
+
+    private string AcceptReminder(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info, bool lastDay)
+    {
+        var sb = new StringBuilder();
+        P(sb, "Dear Madam/Sir,");
+        P(sb, lastDay
+            ? "Today is the last day for your agency to accept or reject the MSME unit allocated to you for ZED Assessment. The details are as follows:"
+            : "The MSME unit allocated to your agency for ZED Assessment has not been accepted or rejected yet. The details are as follows:");
+        Table(sb,
+            ("MSME ZED ID", zedId),
+            ("Unit Name", row.Text("EnterpriseName")),
+            ("Certification Level", level),
+            ("Allocated on", When(info.AllottedOn)),
+            ("Accept or reject by", When(info.DueOn)));
+        P(sb, $"Please log-in to your account to accept (by allotting an assessor) or reject this allocation within the time limit of {info.Days} day{(info.Days == 1 ? "" : "s")}. " +
+              "If it is not accepted or rejected by then, it will be taken back and allotted to another agency.");
+        Button(sb, StaffLogin, "Click here to Login");
+        P(sb, "In case of any query, please mail us at: zed.support@qcin.org. Please mention your Agency ID in all your correspondence.");
+        Closing(sb);
+        return sb.ToString();
+    }
+
+    private static string NotAcceptedUnit(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info)
+    {
+        var sb = new StringBuilder();
+        P(sb, "Dear Madam/Sir,");
+        P(sb, "Greetings of the day!");
+        P(sb, $"The assessment agency allocated for your ZED {level} assessment did not take it up within the time limit.");
+        P(sb, info.NewAgencyId is not null
+            ? "Your assessment has been allotted to another assessment agency, which will contact you shortly."
+            : "The ZED team will allot your assessment to another assessment agency shortly.");
+        Table(sb, ("Enterprise Name", row.Text("EnterpriseName")), ("ZED ID", zedId), ("Certification Level", level));
+        P(sb, "No action is needed from you. In case of any query, please mail us at: zed.support@qcin.org.");
+        Closing(sb);
+        return sb.ToString();
+    }
+
+    private static string NotAcceptedTeam(IDictionary<string, object?> row, string zedId, string level, AcceptanceMail info)
+    {
+        var sb = new StringBuilder();
+        P(sb, "Dear Madam/Sir,");
+        P(sb, "The allocation below was not accepted or rejected by the agency within the time limit and has been taken back from it. The details are as follows:");
+        var agency = string.IsNullOrWhiteSpace(info.AgencyName) ? info.AgencyId : $"{info.AgencyName.Trim()} ({info.AgencyId})";
+        Table(sb,
+            ("MSME ZED ID", zedId),
+            ("Unit Name", row.Text("EnterpriseName")),
+            ("Certification Level", level),
+            ("Registered Assessment Agency", agency),
+            ("Allocated on", When(info.AllottedOn)),
+            ("Time limit", $"{info.Days} day{(info.Days == 1 ? "" : "s")} (until {When(info.DueOn)})"),
+            ("Taken back", info.TakenBackBy is null ? "Automatically, when the time limit lapsed" : $"By {info.TakenBackBy}"),
+            ("Now", info.NewAgencyId is not null ? $"Re-allotted by round robin to {NewAgency(info)}" : "Waiting on the Allot list for the Master Admin"));
+        Closing(sb);
+        return sb.ToString();
     }
 
     /// <summary>Consultancy: the Consultant Organisation is told of the milestone allotted to it.</summary>

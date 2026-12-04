@@ -74,6 +74,9 @@ public static class PortalSetup
         services.AddScoped<Features.Staff.Schemes.FaAutoAllotment>();
         // 2026-11-19: an agency's rejection of an allotment with a reason; re-allotted by round robin when the reason says so.
         services.AddScoped<Features.Staff.Assessment.AgencyRejections>();
+        // 2026-12-04: the agency acceptance window (migration 0136): reminders and the re-allotment of units not accepted in time.
+        services.AddScoped<Features.Staff.Assessment.AgencyAcceptance>();
+        if (Features.Staff.Assessment.AgencyAcceptance.Supported(system)) services.AddHostedService<Features.Staff.Assessment.AgencyAcceptanceSweepService>();
         // 2026-11-20: incentive schemes the Admin defines (Features/Incentives, migration 0105).
         services.AddScoped<Features.Incentives.SchemeStore>();
         // 2026-12-03 (approved TAT dashboard): the cases of the four modules, kept for a few minutes.

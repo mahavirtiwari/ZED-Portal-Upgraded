@@ -5,6 +5,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { INCENTIVE_TAT_API, TAT_API, TatPage, TatResponse } from './tat';
 import { ToastService } from '../toast';
 import { SWITCHED_APIS } from '../admin-portal';
+import { ACCEPTANCE_API, AcceptanceSettings } from './tat-acceptance';
 
 /** 2026-11-18: Administration → TAT (Turnaround Time). */
 describe('TatPage', () => {
@@ -54,12 +55,54 @@ describe('TatPage', () => {
     await settle();
     http.expectOne(TAT_API).flush(data());
     await settle();
+    http.expectOne(ACCEPTANCE_API).flush(acceptance());
+    await settle();
   });
 
   afterEach(() => http.verify());
 
+  const acceptance = (): AcceptanceSettings => ({
+    autoReallot: true, startedOn: '2026-12-04T08:48:24', defaultDays: 3, maxDays: 30,
+    levels: [{ code: 'Bronze', name: 'Bronze', days: null }, { code: 'Silver', name: 'Silver', days: 5 }],
+  });
+
   it('is switched per portal (Assessment, Handholding, Surveillance)', () => {
     expect(SWITCHED_APIS.find((a) => a.prefix === TAT_API)?.portals).toEqual(['main', 'consultancy', 'surveillance']);
+  });
+
+  // 2026-12-04 (agency acceptance window): the days per level to accept or reject an allotment, and the automatic re-allotment switch.
+  it('shows and saves the agency acceptance window (blank = the default days)', async () => {
+    const card = el.querySelector('[data-acceptance-window]') as HTMLElement;
+    expect(card.textContent).toContain('Agency acceptance window');
+    expect(card.textContent).toContain('Units allotted before 4 Dec 2026');
+    const days = (code: string) => card.querySelector(`tr[data-level="${code}"] input`) as HTMLInputElement;
+    expect(days('Bronze').value).toBe('');
+    expect(days('Bronze').placeholder).toBe('3 (default)');
+    expect(days('Silver').value).toBe('5');
+    expect((card.querySelector('[data-auto-reallot]') as HTMLInputElement).checked).toBe(true);
+    const save = card.querySelector('[data-save-acceptance]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+
+    days('Bronze').value = '31';
+    days('Bronze').dispatchEvent(new Event('input'));
+    await settle();
+    save.click();
+    await settle();
+    http.expectNone(ACCEPTANCE_API);   // over the 30 days: refused before the call
+
+    days('Bronze').value = '2';
+    days('Bronze').dispatchEvent(new Event('input'));
+    const auto = card.querySelector('[data-auto-reallot]') as HTMLInputElement;
+    auto.click();
+    await settle();
+    save.click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === ACCEPTANCE_API);
+    expect(put.request.body).toEqual({ autoReallot: false, levels: [{ code: 'Bronze', days: 2 }, { code: 'Silver', days: 5 }] });
+    put.flush({ message: 'Agency acceptance window saved.' });
+    await settle();
+    http.expectOne(ACCEPTANCE_API).flush({ ...acceptance(), autoReallot: false });
+    await settle();
   });
 
   it('lists every status per level with its days; a final status takes none', async () => {

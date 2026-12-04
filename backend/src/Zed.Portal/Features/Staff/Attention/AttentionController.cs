@@ -113,6 +113,16 @@ public sealed class AttentionController(ISqlExecutor db, PortalHost host, IMemor
             if (nc is not null)
                 items.Add(new Item("nc-overdue", "NC closures overdue", nc.Count(r => ClosureDate(r) is { } d && d < now),
                     Monitoring, Query("status", "4"), "bad", "clock"));
+            // 2026-12-04 (agency acceptance window, migration 0136): units whose agency did not accept or reject them in time (the
+            // older ones are re-allotted by hand from Monitoring → "Waiting for agency acceptance"). As the sweep left the windows.
+            if (AgencyAcceptance.Supported(host.System)
+                && await HttpContext.RequestServices.GetRequiredService<AgencyAcceptance>().WaitingAsync(now, refresh: false, ct) is { } waiting)
+            {
+                var overdue = await ScopeFilter.ApplyAsync(HttpContext, waiting.Where(w => w.Window.Overdue(now)).ToList(),
+                    w => w.Row.ZedId, w => w.Row.Certification, ct);
+                items.Add(new Item("acceptance-overdue", "Not accepted by the agency in time", overdue.Count,
+                    Monitoring, Query("acceptance", "1"), "bad", "clock"));
+            }
         }
         await QualityOpenAsync(items, ct);
     }
