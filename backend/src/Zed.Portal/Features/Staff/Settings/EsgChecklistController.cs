@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
+using Zed.Core.Data;
 using Zed.Core.Forms;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -11,26 +12,33 @@ namespace Zed.Portal.Features.Staff.Settings;
 /// (GetEsgChecklist), with their options and the follow-up question shown on Yes or on No. Saved per system's database
 /// (dbo.V4EsgChecklist, migration 0022); Reset goes back to the standard checklist. Main and Surveillance only:
 /// Consultancy's apps have no ESG checklist. The answers already given keep their question texts.
+/// 2026-12-04 (the owner: "make the ESG Checklist Certification level / Sector / NIC Sector wise ... disable in place of
+/// remove"): each question can be limited to levels, sectors (Manufacturing / Services) and NIC sectors, and disabled; the
+/// apps get only the enabled questions of the unit's level and sectors (GetEsgChecklist, <see cref="EsgUnit"/>).
 /// </summary>
 [Route("api/staff/settings/esg-checklist")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
-public sealed class EsgChecklistController(EsgChecklists checklists, ILogger<EsgChecklistController> log) : StaffApiController
+public sealed class EsgChecklistController(EsgChecklists checklists, ISqlExecutor db, ILogger<EsgChecklistController> log) : StaffApiController
 {
-    public sealed record EsgChecklistResponse(EsgChecklistDefinition Checklist, bool Customised, string Version, string? UpdatedBy, DateTime? UpdatedOn);
+    /// <param name="Levels">The certification levels a question can be limited to (Administration → Certification Levels).</param>
+    public sealed record EsgChecklistResponse(EsgChecklistDefinition Checklist, bool Customised, string Version, string? UpdatedBy, DateTime? UpdatedOn,
+        IReadOnlyList<AppFormsController.LevelOption>? Levels = null);
 
     [HttpGet]
     public async Task<EsgChecklistResponse> Get(CancellationToken ct)
     {
         var c = await checklists.GetAsync(ct);
-        return new EsgChecklistResponse(c.Definition, c.Customised, c.Version, c.UpdatedBy, c.UpdatedOn);
+        var levels = (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Select(l => new AppFormsController.LevelOption(l.Code, l.Name)).ToList();
+        return new EsgChecklistResponse(c.Definition, c.Customised, c.Version, c.UpdatedBy, c.UpdatedOn, levels);
     }
 
     [HttpPut]
     public async Task<ActionResult<MessageResponse>> Save(EsgChecklistDefinition? req, CancellationToken ct)
     {
         var current = await checklists.GetAsync(ct);
-        var (checklist, error) = EsgChecklistRules.Check(req, current.Definition, EsgChecklistFormat.Standard);
+        var levels = (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Select(l => l.Code).ToList();
+        var (checklist, error) = EsgChecklistRules.Check(req, levels, current.Definition, EsgChecklistFormat.Standard);
         if (error is not null) return this.Problem400(error);
         try
         {

@@ -11,7 +11,74 @@ namespace Zed.Core.Forms;
 /// question, given the next free code on save). A top-level question is a single choice; its follow-ups are shown when
 /// the answer is <see cref="EsgFollowUp.ShowOn"/> (Yes or No: the answers have one "if yes" and one "if no" column).
 /// </summary>
-public sealed record EsgQuestion(int? Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<EsgFollowUp> FollowUps);
+/// <param name="Levels">2026-12-04: the certification levels it is asked for (level codes); null or empty = every level.</param>
+/// <param name="Sectors">2026-12-04: the sectors of the units it is asked of (Manufacturing, Services); null or empty = both.</param>
+/// <param name="NicSectors">2026-12-04: the NIC 2-digit sectors of the units it is asked of; null or empty = every NIC sector.</param>
+/// <param name="Disabled">
+/// 2026-12-04 (the owner: "keep option for disable in place of remove"): kept in the checklist at its place with its code,
+/// but not served to the apps; the answers already given keep it. Enabled again by the Admin.
+/// </param>
+public sealed record EsgQuestion(int? Id, string Question, IReadOnlyList<string> Options, IReadOnlyList<EsgFollowUp> FollowUps,
+    IReadOnlyList<string>? Levels = null, IReadOnlyList<string>? Sectors = null, IReadOnlyList<string>? NicSectors = null, bool Disabled = false)
+{
+    /// <summary>
+    /// Asked of this unit: enabled, and its level, sector and NIC sector among the question's (an empty list = all). No unit
+    /// (an app build that does not say who asks): every enabled question. A sector or NIC sector not known: that limit does
+    /// not apply (as the App Forms' fields).
+    /// </summary>
+    public bool AppliesTo(EsgUnit? unit) =>
+        !Disabled
+        && (unit is null
+            || ((Levels is not { Count: > 0 } || Levels.Contains(unit.Level, StringComparer.OrdinalIgnoreCase))
+                && (Sectors is not { Count: > 0 } || unit.Sector is null || Sectors.Contains(unit.Sector, StringComparer.OrdinalIgnoreCase))
+                && (NicSectors is not { Count: > 0 } || unit.NicSector is null || NicSectors.Contains(unit.NicSector, StringComparer.Ordinal))));
+}
+
+/// <summary>
+/// The unit the checklist is served to (2026-12-04): the level of the certification it fills it for (BronzeSurveillance
+/// counts as Bronze), its sector (Msme.Activity, Manufacturing or Services; else the type of its NIC sector in dbo.Sectors)
+/// and its NIC 2-digit sector (LEFT(Msme.TwoDigitActivity, 2)), from its registration / basic information.
+/// </summary>
+public sealed record EsgUnit(string Level, string? Sector, string? NicSector)
+{
+    public const string Sql =
+        "SELECT TOP 1 M.Activity, M.TwoDigitActivity, " +
+        "(SELECT TOP 1 S.SectorType FROM dbo.Sectors S WHERE LTRIM(RTRIM(S.SectorCode)) = LEFT(LTRIM(M.TwoDigitActivity), 2)) AS SectorType " +
+        "FROM dbo.Msme M WHERE M.ZedId = @ZedId;";
+
+    /// <summary>Manufacturing or Services as written in <see cref="EsgChecklistRules.Sectors"/>, or null.</summary>
+    public static string? SectorOf(string? value)
+    {
+        var v = value?.Trim() ?? "";
+        if (v.StartsWith("Manuf", StringComparison.OrdinalIgnoreCase)) return EsgChecklistRules.Sectors[0];
+        if (v.StartsWith("Serv", StringComparison.OrdinalIgnoreCase)) return EsgChecklistRules.Sectors[1];
+        return null;
+    }
+
+    /// <summary>The unit of a request; its sectors null when they cannot be read (then those limits do not apply).</summary>
+    public static async Task<EsgUnit> ForAsync(ISqlExecutor db, string zedId, string certificationType, ILogger log, CancellationToken ct)
+    {
+        EsgUnitRow? row = null;
+        try
+        {
+            row = (await db.QuerySqlAsync<EsgUnitRow>(Sql, new { ZedId = zedId }, ct)).FirstOrDefault();
+        }
+        catch (SqlException ex)
+        {
+            log.LogWarning(ex, "The sector of {ZedId} could not be read; the ESG checklist is served without the sector limits.", zedId);
+        }
+        return new EsgUnit(AppFormUnit.LevelOf(certificationType), SectorOf(row?.Activity) ?? SectorOf(row?.SectorType), AppFormUnit.SectorOf(row?.TwoDigitActivity));
+    }
+
+    /// <summary>The unit an app names (GetEsgChecklist?zedId=…&amp;certificationType=…), or null when it names none.</summary>
+    public static async Task<EsgUnit?> OfRequestAsync(ISqlExecutor db, string? zedId, string? certificationType, ILogger log, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(zedId) || string.IsNullOrWhiteSpace(certificationType) || zedId.Length > 50 || certificationType.Length > 50
+            ? null
+            : await ForAsync(db, zedId.Trim(), certificationType, log, ct);
+}
+
+/// <summary>A unit's registration as <see cref="EsgUnit.Sql"/> reads it.</summary>
+public sealed record EsgUnitRow(string? Activity, string? TwoDigitActivity, string? SectorType);
 
 /// <summary>A follow-up question: a single choice or a text box (<see cref="EsgChecklistRules.Types"/>).</summary>
 public sealed record EsgFollowUp(int? Id, string ShowOn, string Question, string Type, IReadOnlyList<string> Options);
@@ -19,7 +86,12 @@ public sealed record EsgFollowUp(int? Id, string ShowOn, string Question, string
 public sealed record EsgSection(string Title, IReadOnlyList<EsgQuestion> Questions);
 
 /// <summary>The checklist: always two sections, the ESG one and the Social / OHS one (the apps send them as two lists).</summary>
-public sealed record EsgChecklistDefinition(IReadOnlyList<EsgSection> Sections);
+public sealed record EsgChecklistDefinition(IReadOnlyList<EsgSection> Sections)
+{
+    /// <summary>The checklist as a unit gets it: both sections, with only the questions asked of it (<see cref="EsgQuestion.AppliesTo"/>).</summary>
+    public EsgChecklistDefinition For(EsgUnit? unit) =>
+        new(Sections.Select(s => s with { Questions = s.Questions.Where(q => q.AppliesTo(unit)).ToList() }).ToList());
+}
 
 /// <summary>The Admin's checklist as stored (dbo.V4EsgChecklist, migration 0022).</summary>
 public sealed record EsgChecklistRow(int Revision, string ChecklistJson, string? UpdatedBy, DateTime? UpdatedOn);
@@ -41,11 +113,19 @@ public static class EsgChecklistRules
     public const int MaxOptionLength = 50;
     public const int MaxTitleLength = 100;
 
+    /// <summary>The sectors a question can be limited to (dbo.Sectors.SectorType, Msme.Activity).</summary>
+    public static readonly string[] Sectors = ["Manufacturing", "Services"];
+
     /// <summary>
     /// Checks the Admin's checklist and gives the new questions their codes: the next after every code used so far
     /// (the saved and the standard checklist's too), so that a code never names two different questions.
     /// </summary>
-    public static (EsgChecklistDefinition? Checklist, string? Error) Check(EsgChecklistDefinition? input, params EsgChecklistDefinition[] earlier)
+    public static (EsgChecklistDefinition? Checklist, string? Error) Check(EsgChecklistDefinition? input, params EsgChecklistDefinition[] earlier) =>
+        Check(input, (IReadOnlyList<string>?)null, earlier);
+
+    /// <param name="levels">The certification level codes a question can be limited to (null: any code is taken as given).</param>
+    public static (EsgChecklistDefinition? Checklist, string? Error) Check(EsgChecklistDefinition? input, IReadOnlyList<string>? levels,
+        params EsgChecklistDefinition[] earlier)
     {
         if (input?.Sections is not { Count: 2 } sections) return (null, "The checklist has two sections: ESG and Social / OHS.");
         var used = new HashSet<int>();
@@ -91,7 +171,9 @@ public static class EsgChecklistRules
                     if (!TakeId(f.Id, used, ref next, out var fId)) return (null, $"{fWhere}: the code {f.Id} is used twice.");
                     followUps.Add(new EsgFollowUp(fId, showOn, fText, type, fOptions));
                 }
-                checkedQuestions.Add(new EsgQuestion(id, text, options!, followUps));
+                var (scope, scopeError) = CheckScope(q, where, levels);
+                if (scopeError is not null) return (null, scopeError);
+                checkedQuestions.Add(new EsgQuestion(id, text, options!, followUps, scope!.Value.Levels, scope.Value.Sectors, scope.Value.NicSectors, q.Disabled));
             }
             result.Add(new EsgSection(title, checkedQuestions));
         }
@@ -106,6 +188,31 @@ public static class EsgChecklistRules
         if (options.Distinct(StringComparer.OrdinalIgnoreCase).Count() != options.Count) return (null, $"{where}: the options must differ.");
         // The apps compare the answer with "Yes" / "No" as written.
         return (options.Select(o => ShowOnValues.FirstOrDefault(v => string.Equals(v, o, StringComparison.OrdinalIgnoreCase)) ?? o).ToList(), null);
+    }
+
+    /// <summary>The levels, sectors and NIC sectors of a question, trimmed, in their own spelling, sorted; or what is wrong.</summary>
+    private static ((IReadOnlyList<string> Levels, IReadOnlyList<string> Sectors, IReadOnlyList<string> NicSectors)? Scope, string? Error) CheckScope(
+        EsgQuestion q, string where, IReadOnlyList<string>? knownLevels)
+    {
+        static List<string> Clean(IReadOnlyList<string>? values) =>
+            (values ?? []).Select(v => v?.Trim() ?? "").Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var levels = Clean(q.Levels);
+        if (knownLevels is not null)
+        {
+            if (levels.FirstOrDefault(l => !knownLevels.Contains(l, StringComparer.OrdinalIgnoreCase)) is { } unknown)
+                return (null, $"{where}: unknown certification level {unknown}.");
+            // In the levels' own spelling (ZEDX, Bronze), as the apps send them.
+            levels = levels.Select(l => knownLevels.First(k => string.Equals(k, l, StringComparison.OrdinalIgnoreCase))).ToList();
+        }
+        if (levels.Any(l => l.Length > 50)) return (null, $"{where}: a certification level is longer than 50 characters.");
+        var sectors = Clean(q.Sectors);
+        if (sectors.FirstOrDefault(s => !Sectors.Contains(s, StringComparer.OrdinalIgnoreCase)) is { } badSector)
+            return (null, $"{where}: {badSector} is not a sector (Manufacturing or Services).");
+        sectors = Sectors.Where(s => sectors.Contains(s, StringComparer.OrdinalIgnoreCase)).ToList();
+        var nic = Clean(q.NicSectors);
+        if (nic.FirstOrDefault(c => c.Length != 2 || !c.All(char.IsAsciiDigit)) is { } badNic)
+            return (null, $"{where}: {badNic} is not a NIC 2-digit sector.");
+        return ((levels.Order(StringComparer.Ordinal).ToList(), sectors, nic.Order(StringComparer.Ordinal).ToList()), null);
     }
 
     private static bool TakeId(int? given, HashSet<int> used, ref int next, out int id)
@@ -268,10 +375,16 @@ public sealed class EsgChecklists(IEsgChecklistStore store, ILogger<EsgChecklist
     }
 
     /// <summary>The apps' JSON of the Admin's checklist, or null when there is none (the standard one or the old file applies).</summary>
-    public async Task<string?> SavedAppJsonAsync(CancellationToken ct = default)
+    public Task<string?> SavedAppJsonAsync(CancellationToken ct = default) => SavedAppJsonAsync(null, ct);
+
+    /// <summary>
+    /// The same for one unit (2026-12-04): only the enabled questions of its level, sector and NIC sector
+    /// (<see cref="EsgChecklistDefinition.For"/>); no unit: every enabled question. The disabled ones are never served.
+    /// </summary>
+    public async Task<string?> SavedAppJsonAsync(EsgUnit? unit, CancellationToken ct = default)
     {
         var c = await GetAsync(ct);
-        return c.Customised ? EsgChecklistFormat.ToAppJson(c.Definition, c.Version) : null;
+        return c.Customised ? EsgChecklistFormat.ToAppJson(c.Definition.For(unit), c.Version) : null;
     }
 
     /// <summary>The version the apps see: changes with every save, so an app holding an older form can tell.</summary>

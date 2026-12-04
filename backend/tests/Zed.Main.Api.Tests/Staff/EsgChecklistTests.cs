@@ -163,6 +163,68 @@ public sealed class EsgChecklistTests : IDisposable
         Assert.Equal(EsgChecklistFormat.ToStore(EsgChecklistFormat.Standard), EsgChecklistFormat.ToStore(EsgChecklistFormat.FromAppJson(json)));
     }
 
+    /// <summary>2026-12-04 (the owner): a question limited to levels / sectors / NIC sectors, or disabled, keeps its code and place.</summary>
+    [Fact]
+    public async Task Saves_the_levels_sectors_nic_sectors_and_the_disabled_tick()
+    {
+        var std = EsgChecklistFormat.Standard;
+        var first = std.Sections[0].Questions[0] with { Levels = ["gold", " Silver ", "Gold"], Sectors = ["services"], NicSectors = ["29", "24", ""] };
+        var second = std.Sections[0].Questions[1] with { Disabled = true };
+        var edited = new EsgChecklistDefinition([std.Sections[0] with { Questions = [first, second, .. std.Sections[0].Questions.Skip(2)] }, std.Sections[1]]);
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+
+        var r = (await admin.GetFromJsonAsync<EsgChecklistController.EsgChecklistResponse>(Url))!;
+        Assert.Equal(["Bronze", "Silver", "Gold"], r.Levels!.Select(l => l.Code));
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(Url, edited)).StatusCode);
+
+        var saved = Saved(Writes().Single()).Sections[0].Questions;
+        Assert.Equal((1, false), (saved[0].Id!.Value, saved[0].Disabled));
+        Assert.Equal(["Gold", "Silver"], saved[0].Levels!);
+        Assert.Equal(["Services"], saved[0].Sectors!);
+        Assert.Equal(["24", "29"], saved[0].NicSectors!);
+        Assert.Equal((2, true), (saved[1].Id!.Value, saved[1].Disabled));
+        Assert.Empty(saved[1].Levels!);
+        Assert.Equal(std.Sections[0].Questions.Count, saved.Count);
+    }
+
+    [Theory]
+    [InlineData("level", "unknown certification level Platinum")]
+    [InlineData("sector", "is not a sector")]
+    [InlineData("nic", "is not a NIC 2-digit sector")]
+    public async Task Refuses_an_unknown_level_sector_or_nic_sector(string change, string message)
+    {
+        var std = EsgChecklistFormat.Standard;
+        var q = std.Sections[0].Questions[0];
+        q = change switch
+        {
+            "level" => q with { Levels = ["Platinum"] },
+            "sector" => q with { Sectors = ["Trading"] },
+            _ => q with { NicSectors = ["241"] },
+        };
+        var body = new EsgChecklistDefinition([std.Sections[0] with { Questions = [q, .. std.Sections[0].Questions.Skip(1)] }, std.Sections[1]]);
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var r = await admin.PutAsJsonAsync(Url, body);
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains(message, await r.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(Writes());
+    }
+
+    [Fact]
+    public void A_unit_gets_only_the_enabled_questions_of_its_level_sector_and_nic_sector()
+    {
+        var q = new EsgQuestion(1, "Q?", ["Yes", "No"], [], ["Gold"], ["Manufacturing"], ["24"]);
+        Assert.True(q.AppliesTo(new EsgUnit("Gold", "Manufacturing", "24")));
+        Assert.False(q.AppliesTo(new EsgUnit("Silver", "Manufacturing", "24")));
+        Assert.False(q.AppliesTo(new EsgUnit("Gold", "Services", "24")));
+        Assert.False(q.AppliesTo(new EsgUnit("Gold", "Manufacturing", "29")));
+        // A sector not known: that limit does not apply; no unit at all: every enabled question.
+        Assert.True(q.AppliesTo(new EsgUnit("gold", null, null)));
+        Assert.True(q.AppliesTo(null));
+        Assert.False((q with { Disabled = true }).AppliesTo(null));
+        Assert.True(new EsgQuestion(2, "All?", ["Yes", "No"], []).AppliesTo(new EsgUnit("Bronze", "Services", "10")));
+        Assert.Equal(("Manufacturing", "Services", (string?)null), (EsgUnit.SectorOf(" manufacturing "), EsgUnit.SectorOf("Service"), EsgUnit.SectorOf("Trading")));
+    }
+
     private sealed class FollowUpComparer : IEqualityComparer<EsgFollowUp>
     {
         public bool Equals(EsgFollowUp? x, EsgFollowUp? y) =>

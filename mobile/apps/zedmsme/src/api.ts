@@ -504,9 +504,14 @@ export class MsmeApi {
     return this.http.postJson<ParametersResponse>(this.msme + 'GetParametersByType', this.req(username, { certificationType }));
   }
 
-  /** @GET("GetEsgChecklist") */
-  getEsgChecklist() {
-    return this.http.getJson<EsgResponse>(this.msme + 'GetEsgChecklist');
+  /**
+   * @GET("GetEsgChecklist"). 2026-12-04: with the unit's ZED ID and certification type the server leaves out the questions the
+   * Admin limited to other levels, sectors or NIC sectors (and, as for every call, the disabled ones).
+   */
+  getEsgChecklist(zedId?: string | null, certificationType?: string | null) {
+    const query = zedId && certificationType
+      ? `?zedId=${encodeURIComponent(zedId)}&certificationType=${encodeURIComponent(certificationType)}` : '';
+    return this.http.getJson<EsgResponse>(this.msme + 'GetEsgChecklist' + query);
   }
 
   submitEsgChecklist(request: EsgChecklistSubmitDataRequest) {
