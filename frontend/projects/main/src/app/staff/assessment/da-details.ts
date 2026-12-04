@@ -38,6 +38,7 @@ import { RoundState, TrackItem, aboveCapacity, basicMissing, ncTracker } from '.
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { DaAllotmentBanner } from './da-allotment-banner';
 import { cleanAddress } from '../address';
+import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
 
@@ -91,7 +92,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -196,7 +197,16 @@ export class DaDetailsPage {
     this.newTab.back();
   }
   protected readonly msme = computed<Row>(() => this.data()?.msme ?? {});
-  protected readonly perms = computed(() => this.data()?.permissions ?? { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW });
+  /**
+   * 2026-12-04 (one editing window per case): another window holding the case's edit lease makes this one read-only (the
+   * banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
+   */
+  protected readonly editGuard = pageEditGuard(() => void this.reload());
+  private readonly serverPerms = computed(() => this.data()?.permissions ?? { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW });
+  protected readonly perms = computed(() => {
+    const p = this.serverPerms();
+    return this.editGuard.editing() ? p : { ...p, canAssess: false, canFinalSubmit: false, canWithdrawExemption: false };
+  });
   protected readonly review = computed(() => this.perms().review ?? NO_REVIEW);
   protected readonly remarksTarget = signal<RemarksTarget | null>(null);
   protected readonly isAssessorRole = computed(() => this.data()?.role === 'DesktopAssessor');
@@ -1031,10 +1041,12 @@ export class DaDetailsPage {
       return;
     }
     this.loading.set(true);
+    this.editGuard.attach(this.api.da(zedId, level));
     try {
       const data = await firstValueFrom(this.api.details(zedId, level));
       if (request !== this.request) return;
       this.data.set(data);
+      this.editGuard.start(data.permissions.canAssess || data.permissions.canFinalSubmit);
       if (first) this.tab.set(1);
       if (first || !this.basicInfo()) void this.loadBasicInfo();
     } catch (err) {

@@ -38,6 +38,7 @@ import { Checkpoint, CheckpointAnswer, CheckpointValue, checkpointsOf } from '..
 import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { paramNo } from '../../msme/shared/parameter-number';
+import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
 
 /** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
 export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
@@ -76,7 +77,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, PunchFace],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, PunchFace, EditLeaseBanner],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -319,9 +320,14 @@ export class SaDetailsPage {
   /** The site assessment API's view of an onsite case for its assessor (permissions, NC round, fields); null for everybody else. */
   protected readonly assessor = signal<RemoteDetails | null>(null);
   /** The lead assessor assesses the first assessment (status 13: after the SA app's closing meeting). */
-  protected readonly canAssess = computed(() => !!this.assessor()?.permissions.canAssess && !this.assessor()?.nc);
+  /**
+   * 2026-12-04 (one editing window per case): the lead site assessor's window holds the case's edit lease; another window is
+   * read-only (the banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
+   */
+  protected readonly editGuard = pageEditGuard(() => void this.reload());
+  protected readonly canAssess = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !this.assessor()?.nc);
   /** The lead assessor reviews the NC round the unit has answered (status 14). */
-  protected readonly canAssessNc = computed(() => !!this.assessor()?.permissions.canAssess && !!this.assessor()?.nc?.submitted);
+  protected readonly canAssessNc = computed(() => !!this.assessor()?.permissions.canAssess && this.editGuard.editing() && !!this.assessor()?.nc?.submitted);
   /** A remote-mode case of the assessor: assessed on its own page (staff/remote). */
   protected readonly remoteCase = computed(() => this.perms().assessorOnCurrentPortal && !this.surveillance && text(this.msme(), 'ModeOfAssessment') === 'Remote Assessment');
   /** The Basic information answers the lead assessor can change (App Forms keys with their site column). */
@@ -443,14 +449,18 @@ export class SaDetailsPage {
   private async loadAssessor(d: SaDetails): Promise<void> {
     if (!d.permissions.assessorOnCurrentPortal || this.surveillance || text(d.msme, 'ModeOfAssessment') !== ONSITE_MODE) {
       this.assessor.set(null);
+      this.editGuard.start(false);
       return;
     }
     try {
+      this.editGuard.attach(this.remoteApi.base(d.zedId, d.certification));
       const a = await firstValueFrom(this.remoteApi.details(d.zedId, d.certification));
       if (this.data()?.zedId === d.zedId) this.assessor.set(a.onsiteReview ? a : null);
+      this.editGuard.start(!!a.onsiteReview && a.permissions.canAssess);
     } catch {
       // Not open any more (submitted) or not allowed: the page stays read-only.
       this.assessor.set(null);
+      this.editGuard.start(false);
     }
   }
 

@@ -33,6 +33,7 @@ import { NewTab } from '../../new-tab';
 import { MilestoneSiteTour } from './milestone-site-tour';
 import { paramNo } from '../../../msme/shared/parameter-number';
 import { PhotoMeta, PhotoName } from '../../photo-caption';
+import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../../edit-guard';
 
 // 2026-11-19 ("All page wording"): the wording below is read through getters (the Admin's, Texts → Page wording,
 // staff.milestoneDetails.*, or the standard one), so the page follows the Admin's wording; fields and codes stay as they are.
@@ -221,7 +222,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meeting
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -243,7 +244,17 @@ export class MilestoneDetailsPage {
   protected readonly progressReviews = PROGRESS_REVIEWS;
   protected readonly basicInfoSections = BASIC_INFO_SECTIONS;
 
-  protected readonly data = signal<MilestoneDetails | null>(null);
+  /**
+   * 2026-12-04 (one editing window per case): the window holding the milestone's edit lease edits; another window shows it
+   * read-only (no permission, no row editable; the banner offers "Edit here instead"); an answer changed in another window
+   * reloads the page (staff/edit-guard.ts).
+   */
+  protected readonly editGuard = pageEditGuard(() => void this.reload());
+  private readonly loaded = signal<MilestoneDetails | null>(null);
+  protected readonly data = computed<MilestoneDetails | null>(() => {
+    const d = this.loaded();
+    return d && !this.editGuard.editing() ? readOnly(d) : d;
+  });
 
   // 2026-11-16 (approved): the ZED team's quality observations (panel above the tabs, "+ Observation" on a requirement).
   protected readonly qoAbouts = ['Lead', 'Co', 'Agency'];
@@ -608,6 +619,9 @@ export class MilestoneDetailsPage {
     this.ticked.set([]);
     this.dialog.set(d);
     if (d === 'consultantSubmit' || d === 'coSubmit') void this.loadChecklist(d === 'coSubmit' ? 'co-qc' : 'consultant-submit');
+    // 2026-12-04: the CO's confirm step shows the milestone's summary (the consultant's comes with its check).
+    const m = this.data();
+    if (d === 'coSubmit' && m) this.api.coSummary(m.zedId, m.certification).subscribe({ error: () => undefined });
   }
 
   private async loadChecklist(code: 'co-qc' | 'consultant-submit'): Promise<void> {
@@ -765,22 +779,25 @@ export class MilestoneDetailsPage {
     const request = ++this.request;
     this.error.set('');
     if (!isZedId(zedId) || !level) {
-      this.data.set(null);
+      this.loaded.set(null);
       this.error.set(t('staff.milestoneDetails.invalidError', 'Invalid request.'));
       return;
     }
     this.loading.set(true);
+    this.editGuard.attach(this.api.base(zedId, level));
     try {
       const data = await firstValueFrom(this.api.details(zedId, level));
       if (request !== this.request) return;
-      this.data.set(data);
+      this.loaded.set(data);
+      const p = data.permissions;
+      this.editGuard.start(p.canEdit || p.canConsultantFinalSubmit || p.canCoFinalSubmit);
       if (first) {
         this.tab.set(1);
         this.pn.selected.set(null);
       }
     } catch (err) {
       if (request !== this.request) return;
-      this.data.set(null);
+      this.loaded.set(null);
       this.error.set(
         err instanceof HttpErrorResponse && err.status === 404
           ? t('staff.milestoneDetails.notFoundError', 'Milestone details are not available, or this unit is not allotted to you.')
@@ -790,4 +807,21 @@ export class MilestoneDetailsPage {
       if (request === this.request) this.loading.set(false);
     }
   }
+}
+
+/** 2026-12-04: the milestone as a read-only window shows it (another window holds the edit lease): nothing editable. */
+function readOnly(d: MilestoneDetails): MilestoneDetails {
+  const off = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(off);
+    if (v === null || typeof v !== 'object') return v;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = k === 'Editable' || k === 'editable' ? false : off(x);
+    return out;
+  };
+  const p = d.permissions;
+  return {
+    ...(off(d) as MilestoneDetails),
+    permissions: { ...p, canEdit: false, editableFields: [], canEditBullets: false, canConsultantFinalSubmit: false, canCoFinalSubmit: false,
+      canSendBack: false, canReject: false, canEditFinalComments: false },
+  };
 }

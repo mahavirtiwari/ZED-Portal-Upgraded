@@ -88,6 +88,8 @@ describe('DaDetailsPage: the agency preview before acceptance (2026-11-18)', () 
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     for (const r of http.match((req) => req.url.startsWith('/api/staff/app-form-values/'))) r.flush([]);
     flushBasicInfo(http);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 

@@ -65,7 +65,11 @@ public static class HandholdingCheckpoints
         if (decision is null) return new(problem, 0);
         if (fromWeb && enforceAppFloor && HandholdingAppAnswers.Problem(await HandholdingAppAnswers.LoadAsync(db, zedId, level, stage, log, ct), decision.Answers) is { } lower)
             return new(lower, 0);
-        await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct);
+        // 2026-12-04: the milestone page sends the versions it shows (the app does not: no guards); a checkpoint changed in
+        // another window since refuses the save (EditConflictException, nothing written).
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Handholding, requirementId,
+            decision.Answers.Select(a => a.Checkpoint), req.Answers ?? [], req.Version, withRequirement: false, ct);
+        await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct, guards: guards);
         if (!fromWeb) await HandholdingAppAnswers.SaveAsync(db, zedId, level, stage, decision, log, ct);
 
         var added = 0;

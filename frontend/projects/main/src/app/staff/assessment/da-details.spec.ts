@@ -88,6 +88,8 @@ describe('DaDetailsPage', () => {
     // The Basic information tab's "Additional information" panel (the Admin's fields of other forms).
     for (const r of http.match((req) => /\/api\/staff\/app-form-values\/[^/]+\/[^/]+$/.test(req.url))) r.flush([]);
     flushBasicInfo(http);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 
@@ -935,6 +937,8 @@ describe('DaDetailsPage (surveillance ESG tab)', () => {
     expect(el.querySelector('.tab-title h4')!.textContent!.trim()).toBe('ESG compliance');
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     flushBasicInfo(http);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 });

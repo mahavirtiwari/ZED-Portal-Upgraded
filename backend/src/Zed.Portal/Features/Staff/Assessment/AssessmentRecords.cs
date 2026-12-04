@@ -72,6 +72,8 @@ public static partial class AssessmentInput
 /// </summary>
 public sealed class CertificationRecord
 {
+    /// <summary>2026-12-04: MsmeCertifications.Id, the row that holds the case's edit lease (migration 0137).</summary>
+    public long Id { get; init; }
     public string? ZedId { get; init; }
     public string? Certification { get; init; }
     public int? CertificationStatus { get; init; }
@@ -158,7 +160,7 @@ public static class AssessmentRecords
     public const string CertificationSql =
         "SELECT TOP 1 ZedId, Certification, CertificationStatus, NcCount, NcStatus, Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status, " +
         "DesktopAssessorId, DesktopAccepted, DesktopReasonForRejection, CertificationBodyUserId, SiteAssessorId, CoAssessorId, IsAutoReject, " +
-        "DaCertificateNo, SaCertificateNo, CertificationPhase, AssessmentFlow " +
+        "DaCertificateNo, SaCertificateNo, CertificationPhase, CAST(Id AS bigint) AS Id, AssessmentFlow " +
         "FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification";
 
     /// <summary><see cref="CertificationSql"/> before migration 0117 (no MsmeCertifications.AssessmentFlow: the level's flow applies).</summary>
@@ -173,7 +175,7 @@ public static class AssessmentRecords
     internal const string CertificationSqlWithoutPhase =
         "SELECT TOP 1 ZedId, Certification, CertificationStatus, NcCount, NcStatus, Nc1Status, Nc2Status, Nc3Status, Nc4Status, Nc5Status, " +
         "DesktopAssessorId, DesktopAccepted, DesktopReasonForRejection, CertificationBodyUserId, SiteAssessorId, CoAssessorId, IsAutoReject, " +
-        "DaCertificateNo, SaCertificateNo " +
+        "DaCertificateNo, SaCertificateNo, CAST(Id AS bigint) AS Id " +
         "FROM MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification " +
         "ORDER BY CASE WHEN IdDisabled IS NULL THEN 0 ELSE 1 END, Id DESC";
 

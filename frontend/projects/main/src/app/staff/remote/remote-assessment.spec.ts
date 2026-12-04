@@ -86,6 +86,8 @@ describe('RemoteAssessmentPage', () => {
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     // 2026-11-28: the App Forms answers (Basic Information and the Remote Assessment form) under the basic information.
     for (const r of http.match((req) => req.url.startsWith('/api/staff/app-form-values/'))) r.flush([]);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
     vi.restoreAllMocks();
   });

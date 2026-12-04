@@ -339,6 +339,38 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.Equal(before, _host.Sql.Calls.Count(c => c.Name == "SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
     }
 
+    /// <summary>
+    /// 2026-12-04 (multi-window protection): a window without the case's edit lease is refused before anything is written, the
+    /// start of the assessment included; a stale version is refused with the reload message.
+    /// </summary>
+    [Fact]
+    public async Task A_window_without_the_edit_lease_or_with_a_stale_answer_changes_nothing()
+    {
+        _host.Sql.Executes[global::Zed.Core.Assessment.EditLease.ClaimSql(global::Zed.Core.Assessment.EditLease.Table.Case)] =
+            (_, args) => FakeSql.Arg(args, "Token") == TestHost.EditLeaseToken.ToString() ? 1 : 0;
+        var lead = await As("ASSESSOR1");
+        var lease = await (await lead.PostAsJsonAsync(Base + "/lease", new { token = TestHost.EditLeaseToken.ToString() })).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(lease.GetProperty("editing").GetBoolean());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));   // taking the lease does not start the assessment
+
+        var other = await As("ASSESSOR1");
+        other.DefaultRequestHeaders.Remove(global::Zed.Core.Assessment.EditLease.Header);
+        other.DefaultRequestHeaders.Add(global::Zed.Core.Assessment.EditLease.Header, Guid.NewGuid().ToString());
+        var refused = await other.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes" });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("lease", (await refused.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS"));
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
+        Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(Base + "/final-submit", new { checklist = AssessorTicks, comments = "x" })).StatusCode);
+        Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        _host.Sql.Executes[global::Zed.Core.Assessment.AnswerVersions.BatchStart] = (_, _) => throw global::Zed.Core.Assessment.EditConflictException.Stale();
+        var stale = await lead.PostAsJsonAsync(Base + "/requirements/51/conformance", new { conformance = "Yes", version = "OLD" });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(global::Zed.Core.Assessment.EditConflicts.StaleMessage, await stale.ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));   // the procedure runs inside the refused batch only
+    }
+
     /// <summary>2026-11-16 (approved): "Join meeting" by the lead assessor starts the assessment, so the unit's PROCEED opens.</summary>
     [Fact]
     public async Task Joining_the_meeting_starts_the_assessment_for_the_lead_only()

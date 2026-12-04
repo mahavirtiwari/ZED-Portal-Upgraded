@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11014,
+  "count": 11036,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -51038,6 +51038,270 @@
       "placeholders": [],
       "files": [
         "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.banner.takeOverButton",
+      "standard": "Edit here instead",
+      "kind": "button",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.banner.text",
+      "standard": "This case is open for editing in another window. This window is read-only.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.checkpointsLabel",
+      "standard": "Checkpoints",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.conformingText",
+      "standard": "conforming",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.evidencesText",
+      "standard": "evidences",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.ncLabel",
+      "standard": "Non-conformities",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.noText",
+      "standard": "No",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.notConformingText",
+      "standard": "not conforming",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.notVerifiedLabel",
+      "standard": "Not verified",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.note",
+      "standard": "If an answer changes before you submit, the submit is stopped and the new summary is shown.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.openText",
+      "standard": "not answered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomeApproved",
+      "standard": "Result: the milestone is approved.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomeCo",
+      "standard": "Result: the milestone goes to the CO for review.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomeLead",
+      "standard": "Result: your sections go to the lead consultant.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomeNc",
+      "standard": "Result: non-conformities will be raised to the MSME.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.outcomeQc",
+      "standard": "Result: no non-conformity; the case goes to the quality check.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.partialText",
+      "standard": "Partial",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.pendingText",
+      "standard": "pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.productsText",
+      "standard": "products",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.requirementsLabel",
+      "standard": "Requirements",
+      "kind": "label",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.title",
+      "standard": "Summary of what you submit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.editGuard.summary.yesText",
+      "standard": "Yes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "editGuard",
+      "pageName": "Edit guard",
+      "placeholders": [],
+      "files": [
+        "staff/edit-guard.ts"
       ]
     },
     {

@@ -40,12 +40,16 @@ public static class CheckpointAnswers
         /// (<see cref="SiteAppAnswers"/>): an app Partial / No cannot be made Yes there. Null elsewhere and without an app answer.
         /// </summary>
         public string? SiteApp { get; init; }
+        /// <summary>2026-12-04: the row's version (<see cref="AnswerVersions"/>): the web page sends it back with an answer.</summary>
+        public string? Version { get; init; }
     }
 
-    public sealed record AnswerRequest(long Id, string? Answer, List<string>? Actions, string? Remarks);
+    /// <param name="Version">2026-12-04: the checkpoint's version the web page shows (<see cref="AnswerVersions"/>); null (the apps) = not checked.</param>
+    public sealed record AnswerRequest(long Id, string? Answer, List<string>? Actions, string? Remarks, string? Version = null);
 
     /// <param name="Remarks">The requirement's remarks for the unit; when empty and not conforming, the answers are summarised.</param>
-    public sealed record SaveRequest(List<AnswerRequest>? Answers, string? Remarks);
+    /// <param name="Version">2026-12-04: the requirement row's version the web page shows; null = not checked.</param>
+    public sealed record SaveRequest(List<AnswerRequest>? Answers, string? Remarks, string? Version = null);
 
     /// <summary>What a valid save writes: each checkpoint's answer, the requirement's conformance and its remarks.</summary>
     public sealed record Decision(IReadOnlyList<(Checkpoint Checkpoint, Answer Answer)> Answers, string Conformance, string? Remarks);
@@ -76,7 +80,8 @@ public static class CheckpointAnswers
     /// </remarks>
     public static string CheckpointSql(string master) => Rows(
         "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(X.OptionCode)) AS OptionCode, X.OptionName, m.ActionsNeeded, " +
-        "X.DaAnswer, X.DaActions, X.DaRemarks, X.SaAnswer, X.SaActions, X.SaRemarks, X.HhAnswer, X.HhActions, X.HhRemarks, X.HhReview1, X.HhReview2",
+        "X.DaAnswer, X.DaActions, X.DaRemarks, X.SaAnswer, X.SaActions, X.SaRemarks, X.HhAnswer, X.HhActions, X.HhRemarks, X.HhReview1, X.HhReview2, " +
+        AnswerVersions.Hash(AnswerVersions.Kind.Checkpoint, "X") + " AS Version",
         "MsmeOptions",
         $"""
         OUTER APPLY (SELECT TOP 1 o.ActionsNeeded FROM {master}.Options o
@@ -125,6 +130,7 @@ public static class CheckpointAnswers
         public string? HhRemarks { get; init; }
         public string? HhReview1 { get; init; }
         public string? HhReview2 { get; init; }
+        public string? Version { get; init; }
     }
 
     public sealed class EvidenceRow
@@ -170,7 +176,7 @@ public static class CheckpointAnswers
             evidences.Where(e => e.RequirementRowId == r.RequirementRowId && e.OptionCode?.Trim() == code)
                 .Select(e => new Evidence(e.Id, e.EvidenceName?.Trim() ?? "", e.Mandatory, e.Uploaded, Normalise(e.IsVerified))).ToList(),
             Stored(r.DaAnswer, r.DaActions, r.DaRemarks), Stored(r.SaAnswer, r.SaActions, r.SaRemarks), Stored(r.HhAnswer, r.HhActions, r.HhRemarks),
-            Normalise(r.HhReview1), Normalise(r.HhReview2));
+            Normalise(r.HhReview1), Normalise(r.HhReview2)) { Version = r.Version };
     }
 
     private static Answer? Stored(string? value, string? actions, string? remarks) =>
@@ -336,11 +342,14 @@ public static class CheckpointAnswers
     /// Stores the answers and, with <paramref name="conformance"/>, the requirement's conformance, all or nothing: one batch in
     /// one transaction, so a failure leaves neither half of it.
     /// </summary>
+    /// <param name="guards">2026-12-04: the rows that must still have the versions the page showed (<see cref="AnswerVersions"/>),
+    /// checked first in the same transaction; a changed row throws <see cref="EditConflictException"/> and nothing is written.</param>
     public static async Task SaveAsync(ISqlExecutor db, string zedId, string level, Stage stage, Decision decision, string userId, CancellationToken ct,
-        Conformance? conformance = null)
+        Conformance? conformance = null, IReadOnlyList<AnswerVersions.Guard>? guards = null)
     {
         var sql = new System.Text.StringBuilder(SaveBatchStart).Append('\n');
         var p = new Dapper.DynamicParameters();
+        AnswerVersions.AppendGuards(sql, p, zedId, guards ?? []);
         p.Add("ZedId", Ansi(zedId));
         p.Add("Certification", Ansi(level));
         p.Add("AnsweredBy", Ansi(userId.Length <= 50 ? userId : userId[..50]));
@@ -361,11 +370,12 @@ public static class CheckpointAnswers
             foreach (var (k, v) in conformance.Args) p.Add("c" + k, v);
         }
         sql.Append("COMMIT;");
-        await db.ExecuteSqlAsync(sql.ToString(), p, ct);
+        await AnswerVersions.Run(() => db.ExecuteSqlAsync(sql.ToString(), p, ct));
     }
 
     /// <summary>Stores one checkpoint's answer (the requirement is not complete yet: its conformance is left as it is).</summary>
-    public static Task SaveOneAsync(ISqlExecutor db, string zedId, string level, Stage stage, Checkpoint checkpoint, Answer answer, string userId, CancellationToken ct)
+    public static Task<int> SaveOneAsync(ISqlExecutor db, string zedId, string level, Stage stage, Checkpoint checkpoint, Answer answer, string userId,
+        CancellationToken ct, IReadOnlyList<AnswerVersions.Guard>? guards = null)
     {
         var p = new Dapper.DynamicParameters();
         p.Add("ZedId", Ansi(zedId));
@@ -375,7 +385,30 @@ public static class CheckpointAnswers
         p.Add("Answer0", Ansi(answer.Value, 10));
         p.Add("Actions0", answer.Actions.Count == 0 ? null : string.Join("\n", answer.Actions));
         p.Add("Remarks0", answer.Remarks);
-        return db.ExecuteSqlAsync(UpdateSql(stage, 0), p, ct);
+        return AnswerVersions.ExecuteAsync(db, zedId, guards ?? [], UpdateSql(stage, 0), p, ct);
+    }
+
+    /// <summary>
+    /// 2026-12-04: the guards of a requirement's save from the web page: every checkpoint the save writes (the version the page
+    /// sent, else the one just read) and the requirement row (the page's version, else the one read now), as nothing may have
+    /// changed since. None when the request carries no version (the apps' saves are not checked).
+    /// </summary>
+    /// <param name="requirementKind"><see cref="AnswerVersions.Kind.Requirement"/>, or Handholding for a milestone's plan row.</param>
+    /// <param name="checkpoints">The checkpoints the save writes.</param>
+    /// <param name="withRequirement">The save writes the requirement row too (its conformance or remarks).</param>
+    public static async Task<List<AnswerVersions.Guard>> GuardsAsync(ISqlExecutor db, string zedId, AnswerVersions.Kind requirementKind, long requirementId,
+        IEnumerable<Checkpoint> checkpoints, IEnumerable<AnswerRequest> given, string? requirementVersion, bool withRequirement, CancellationToken ct)
+    {
+        var sent = given.Where(a => !string.IsNullOrWhiteSpace(a.Version)).GroupBy(a => a.Id).ToDictionary(g => g.Key, g => g.First().Version);
+        if (sent.Count == 0 && string.IsNullOrWhiteSpace(requirementVersion)) return [];
+        var guards = checkpoints.Select(c => AnswerVersions.GuardOf(AnswerVersions.Kind.Checkpoint, c.Id, sent.GetValueOrDefault(c.Id) ?? c.Version))
+            .OfType<AnswerVersions.Guard>().ToList();
+        if (!withRequirement) return guards;
+        var version = string.IsNullOrWhiteSpace(requirementVersion)
+            ? (await AnswerVersions.ItemAsync(db, requirementKind, requirementId, zedId, ct)).GetValueOrDefault(AnswerVersions.Key(requirementKind, requirementId))
+            : requirementVersion;
+        if (AnswerVersions.GuardOf(requirementKind, requirementId, version) is { } r) guards.Add(r);
+        return guards;
     }
 
     private static readonly HashSet<string> ConformanceProcedures = ["SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", "SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"];

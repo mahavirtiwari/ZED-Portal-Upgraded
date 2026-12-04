@@ -61,6 +61,19 @@ public sealed class TestHost : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>
+    /// 2026-12-04 (one editing window per case): every test client is one page window that holds the case's edit lease, so it
+    /// sends this token in X-Edit-Lease like the page does; a test of a second window sets another token on its client.
+    /// </summary>
+    public static readonly Guid EditLeaseToken = Guid.Parse("6f1c2a4e-0b7d-4c55-9a0e-1d2b3c4d5e6f");
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Remove(Zed.Core.Assessment.EditLease.Header);
+        client.DefaultRequestHeaders.Add(Zed.Core.Assessment.EditLease.Header, EditLeaseToken.ToString());
+    }
+
     /// <summary>Client that behaves like the Angular app: fetches the XSRF cookie and echoes it in a header.</summary>
     public async Task<HttpClient> CreateBrowserAsync()
     {
@@ -122,7 +135,18 @@ public sealed class FakeSql : ISqlExecutor
     public Task<IReadOnlyList<T>> QueryProcAsync<T>(string procedure, object? parameters = null, CancellationToken ct = default) => throw new NotSupportedException();
     public Task<ResultSets> QueryProcMultipleAsync(string procedure, object? parameters = null, CancellationToken ct = default) => Task.FromResult(Run(procedure, parameters));
     public Task<int> ExecuteProcAsync(string procedure, object? parameters = null, CancellationToken ct = default) { Run(procedure, parameters); return Task.FromResult(1); }
-    public Task<int> ExecuteSqlAsync(string sql, object? parameters = null, CancellationToken ct = default) { Run(sql, parameters); return Task.FromResult(1); }
+    public Task<int> ExecuteSqlAsync(string sql, object? parameters = null, CancellationToken ct = default)
+    {
+        Run(sql, parameters);
+        var match = Executes.FirstOrDefault(e => sql.StartsWith(e.Key, StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult(match.Value?.Invoke(sql, parameters) ?? 1);
+    }
+
+    /// <summary>
+    /// 2026-12-04: rows affected by inline SQL, keyed by the start of the statement (default 1); a function may throw (a guarded
+    /// save refused). Used for the edit lease (0 = another window holds it) and the stale-answer guards.
+    /// </summary>
+    public ConcurrentDictionary<string, Func<string, object?, int>> Executes { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Rows for inline SQL, keyed by the start of the statement; converted to T through JSON.</summary>
     public ConcurrentDictionary<string, Func<object?, IEnumerable<object>>> Queries { get; } = new(StringComparer.OrdinalIgnoreCase)
     {

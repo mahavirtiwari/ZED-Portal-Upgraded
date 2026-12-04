@@ -17,6 +17,8 @@
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.milestoneDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.milestoneDetails.refreshButton' }}</button>
 </zed-case-header>
+<!-- 2026-12-04: one editing window per case (staff/edit-guard.ts). -->
+<zed-edit-lease-banner [guard]="editGuard.guard()" />
 <zed-qo-panel #qo [drawer]="true" [(open)]="qoOpen" [zedId]="data()?.zedId ?? zedId()" [certification]="data()?.certification ?? certification()" [targets]="qoTargets()" [sections]="qoSections" [abouts]="qoAbouts" [(target)]="qoTarget" />
 <!-- 2026-11-17: the confirmation of a bullet's deletion. -->
 @if (bulletToDelete()) {
@@ -802,6 +804,7 @@
           <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'staff.milestoneDetails.closeAria'" (click)="dialog.set(null)"><img src="Images/svgicons/close.svg" alt="" /></button>
         </div>
         <div class="modal-body">
+          @if (dlg === 'consultantSubmit' || dlg === 'coSubmit') { <zed-submit-summary [summary]="editGuard.summary()" /> }
           @if (dlg === 'consultantSubmit' || dlg === 'sendBack' || dlg === 'meetingRemarks' || dlg === 'finalComments') {
             <label class="form-label" for="milestoneDialogText">{{ dlg === 'sendBack' ? ('Send Back Remarks' | t: 'staff.milestoneDetails.dialog.sendBackLabel') : dlg === 'meetingRemarks' || dlg === 'finalComments' ? ('Remarks' | t: 'staff.milestoneDetails.dialog.remarksLabel') : ('Final Comments' | t: 'staff.milestoneDetails.dialog.finalCommentsLabel') }}<span class="req">*</span></label>
             <textarea id="milestoneDialogText" class="form-control" maxlength="2000" rows="4" [ngModel]="dialogText()" (ngModelChange)="dialogText.set($event)"></textarea>

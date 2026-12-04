@@ -27,10 +27,16 @@ namespace Zed.Portal.Features.Consultancy.Milestones;
 /// only read; every write is checked against the unit, its current milestone, the user and the status; edits go
 /// through allow-listed, parameterised statements (<see cref="MilestoneFields"/>).
 /// </para>
+/// <para>
+/// 2026-12-04 (one case open in several windows; <see cref="EditConflicts"/>): every edit and decision needs the window's edit
+/// lease (<see cref="Lease"/>; a co-consultant's own lease on its allotment row, <see cref="MilestoneContext.LeaseSlot"/>), the
+/// checkpoint and plan-field saves send the versions of the details and the submits the digest of their confirm step's summary.
+/// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Consultancy)]
 [Route("api/consultancy/milestones/{zedId}/{certification}")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor, UserRole.SuperAdmin, UserRole.Ministry)]
+[EditConflicts]
 public sealed class MilestoneReviewController(
     ISqlExecutor db,
     IWebHostEnvironment env,
@@ -186,9 +192,16 @@ public sealed class MilestoneReviewController(
 
         /// <summary>2026-12-04 (the user): the lead's final submit waits for these co-consultants' web final submit (names, else ids).</summary>
         public IReadOnlyList<string> PendingCoConsultants { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-04: for a user who may edit, the version of each plan row ("R{id}") and checkpoint ("C{id}")
+        /// (<see cref="AnswerVersions"/>), sent back with a save.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
     }
 
-    public sealed record FieldRequest(string? Field, string? Value);
+    /// <param name="Version">2026-12-04: the plan row's version the page shows.</param>
+    public sealed record FieldRequest(string? Field, string? Value, string? Version = null);
 
     public sealed record BulletRequest(long RequirementId, string? ReqType, string? Text);
 
@@ -199,11 +212,13 @@ public sealed class MilestoneReviewController(
     public sealed record ConfirmRequest(bool Confirmed);
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the Admin's consultant final submit checklist.</param>
-    public sealed record ConsultantSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Digest">2026-12-04: the digest of the confirm step's summary (<see cref="CheckResponse.Summary"/>).</param>
+    public sealed record ConsultantSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null, string? Digest = null);
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the consultant organisation quality-check
     /// checklist (it replaced the fixed confirmation box; the box is asked only while the checklist has no item).</param>
-    public sealed record CoFinalSubmitRequest(bool Confirmed, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Digest">2026-12-04: the digest of the confirm step's summary (<see cref="CoSummary"/>).</param>
+    public sealed record CoFinalSubmitRequest(bool Confirmed, IReadOnlyList<string>? Checklist = null, string? Digest = null);
 
     private IPortalSettings Settings => HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
 
@@ -211,6 +226,9 @@ public sealed class MilestoneReviewController(
     {
         /// <summary>2026-12-04: every item still missing (<see cref="MilestoneCompleteness"/>, and the procedure's refusal), one per line.</summary>
         public IReadOnlyList<string> Missing { get; init; } = [];
+
+        /// <summary>2026-12-04: what the submit sends (the plan rows' checkpoint answers) and the digest, shown by the confirm step.</summary>
+        public SubmitSummary? Summary { get; init; }
     }
 
     // ================================================================== page
@@ -339,6 +357,7 @@ public sealed class MilestoneReviewController(
                 ? (await HandholdingAppAnswers.LoadAsync(db, z, level, s, log, ct)).Where(a => checkpoints.Any(c => c.Id == a.Key)).ToDictionary(a => a.Key, a => a.Value)
                 : new Dictionary<long, string>(),
             PendingCoConsultants = ctx.Party == MilestoneParty.Lead && ctx.CanConsultantFinalSubmit ? await PendingCoConsultantsAsync(ctx, ct) : [],
+            Versions = ctx.CanEdit ? await AnswerVersions.ReadAsync(db, z, level, true, ct) : new Dictionary<string, string>(),
         };
     }
 
@@ -382,7 +401,7 @@ public sealed class MilestoneReviewController(
     /// </summary>
     [HttpPost("requirements/{id:long}/checkpoints")]
     [StaffRoles(UserRole.Agency, UserRole.DesktopAssessor)]
-    public async Task<ActionResult<MessageResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
     {
         var (ctx, error) = await ForEdit(zedId, certification, ct);
         if (error is not null) return error;
@@ -399,7 +418,7 @@ public sealed class MilestoneReviewController(
         var added = result.Added;
         log.LogInformation("{UserId} ({Party}) answered the {Stage} checkpoints of requirement {Id} of {ZedId} {Level}; {Added} action plan item(s) added",
             UserId, ctx.Party, stage, id, ctx.ZedId, ctx.Level, added);
-        return new MessageResponse(HandholdingCheckpoints.Message(added));
+        return new SavedResponse(HandholdingCheckpoints.Message(added), await AnswerVersions.ReadAsync(db, ctx.ZedId, ctx.Level, true, ct, id));
     }
 
     /// <summary>GET .../files/consultancymobileapi/SaPhotos/{ZedId}/Silver/SiteTour/1.jpg (and .../OwnerVideo/{PhotoId}.mp4, video/mp4, seekable)</summary>
@@ -437,7 +456,7 @@ public sealed class MilestoneReviewController(
     /// <summary>One allow-listed column of a milestone plan row (MsmeRequirements).</summary>
     [HttpPost("requirements/{id:long}")]
     [StaffRoles(UserRole.Agency, UserRole.DesktopAssessor)]
-    public async Task<ActionResult<MessageResponse>> Requirement(string zedId, string certification, long id, FieldRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Requirement(string zedId, string certification, long id, FieldRequest req, CancellationToken ct)
     {
         var (ctx, error) = await ForEdit(zedId, certification, ct);
         if (error is not null) return error;
@@ -451,10 +470,17 @@ public sealed class MilestoneReviewController(
         if (row is null || row.NcCount != 1) return NotFound();
         if (!CanTouchSection(ctx, await OwnSectionsAsync(ctx, ct), row.SectionCode)) return Forbidden("This parameter is not allotted to you.");
 
-        await db.ExecuteSqlAsync(field.Sql, Args(ctx, id, value), ct);
+        // 2026-12-04: after the guard of the plan row's version the page sent, in one transaction.
+        var p = new Dapper.DynamicParameters();
+        p.Add("Value", AssessmentInput.Ansi(value, 5000));
+        p.Add("Id", id);
+        p.Add("ZedId", AssessmentInput.Ansi(ctx.ZedId));
+        p.Add("Certification", AssessmentInput.Ansi(ctx.Level));
+        await AnswerVersions.ExecuteAsync(db, ctx.ZedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Handholding, id, req.Version)),
+            field.Sql, p, ct);
         log.LogInformation("{UserId} ({Party}) set MsmeRequirements {Id}.{Column} of {ZedId} {Level} milestone {Milestone}",
             UserId, ctx.Party, id, field.Column, ctx.ZedId, ctx.Level, ctx.Milestone);
-        return new MessageResponse("Updated.");
+        return new SavedResponse("Updated.", await AnswerVersions.ReadAsync(db, ctx.ZedId, ctx.Level, true, ct, id));
     }
 
     /// <summary>Adds a bullet to a requirement's baseline diagnostic, action plan or technology intervention list (SP_CONSULTANCY_INSERT_BULLETS).</summary>
@@ -548,6 +574,7 @@ public sealed class MilestoneReviewController(
         var meeting = await Item(MilestoneFields.MeetingSql, id, ctx!, ct);
         if (meeting is null || meeting.NcCount != ctx!.Milestone) return NotFound();
         if (!MeetingEditor(ctx, meeting.MeetingType?.Trim())) return Forbidden("The meeting remarks cannot be edited in the current status.");
+        await RequireLease(ctx, ct);
 
         await db.ExecuteProcAsync("SP_MONITORING_RA_UPDATE_AGENCY_REMARKS", new
         {
@@ -609,7 +636,29 @@ public sealed class MilestoneReviewController(
         var (ctx, error) = await Context(zedId, certification, ct);
         if (error is not null) return error;
         if (!ctx!.CanConsultantFinalSubmit) return Forbidden("Final submit is not available for this milestone in its current status.");
-        return await CheckAsync(ctx, ct);
+        await RequireLease(ctx, ct);
+        return await CheckAsync(ctx, ct) with { Summary = await SummaryAsync(ctx, ct) };
+    }
+
+    /// <summary>
+    /// 2026-12-04: the summary of what a submit sends: the plan rows' checkpoint answers of the milestone (a co-consultant's own
+    /// sections only); the lead's submit goes to the CO's review, a co-consultant's to the lead, the CO's completes the milestone.
+    /// </summary>
+    private async Task<SubmitSummary> SummaryAsync(MilestoneContext ctx, CancellationToken ct)
+    {
+        var sections = ctx.Party == MilestoneParty.CoConsultant ? (await OwnSectionsAsync(ctx, ct)).ToHashSet(StringComparer.Ordinal) : null;
+        var outcome = ctx.Party switch { MilestoneParty.Co => "Approved", MilestoneParty.CoConsultant => "Lead", _ => "CO" };
+        return await SubmitSummaries.HandholdingAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, sections, outcome, log, ct);
+    }
+
+    /// <summary>2026-12-04: POST .../final-submit/summary — the CO's confirm step: the summary and digest of the milestone.</summary>
+    [HttpPost("final-submit/summary")]
+    [StaffRoles(UserRole.Agency)]
+    public async Task<ActionResult<SubmitSummary>> CoSummary(string zedId, string certification, CancellationToken ct)
+    {
+        var (ctx, error) = await ForDecision(zedId, certification, ct);
+        if (error is not null) return error;
+        return await SummaryAsync(ctx!, ct);
     }
 
     [HttpPost("consultant/final-submit")]
@@ -626,10 +675,13 @@ public sealed class MilestoneReviewController(
             var (ctx, error) = await Context(zedId, certification, ct);
             if (error is not null) return error;
             if (!ctx!.CanConsultantFinalSubmit) return Forbidden("Final submit is not available for this milestone in its current status.");
+            await RequireLease(ctx, ct);
             var (asked, unticked) = await SubmissionChecklists.CheckAsync(Settings, kind, null, req.Checklist, ct);
             if (unticked is not null) return this.Problem400(unticked);
             var check = await CheckAsync(ctx, ct);
             if (!check.Allowed) return this.Problem400(check.Message);
+            // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
+            if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await SummaryAsync(ctx, ct));
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new
             {
@@ -669,6 +721,8 @@ public sealed class MilestoneReviewController(
             (asked, var unticked) = await SubmissionChecklists.CheckAsync(Settings, kind, null, req.Checklist, ct);
             if (asked.Count == 0 && !req.Confirmed) return this.Problem400("Please confirm the review of the milestone before final submit.");
             if (unticked is not null) return this.Problem400(unticked);
+            // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
+            if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await SummaryAsync(ctx, ct));
             await db.ExecuteProcAsync("SP_MONITORING_RA_FINAL_SUBMIT", new
             {
                 UserId = AssessmentInput.Ansi(UserId),
@@ -785,18 +839,57 @@ public sealed class MilestoneReviewController(
         return (ctx, null);
     }
 
-    private async Task<(MilestoneContext? Ctx, ActionResult? Error)> ForEdit(string zedId, string certification, CancellationToken ct)
+    /// <summary>2026-12-04: also this window's edit lease (renewed), else 409 "lease".</summary>
+    private async Task<(MilestoneContext? Ctx, ActionResult? Error)> ForEdit(string zedId, string certification, CancellationToken ct, bool lease = true)
     {
         var (ctx, error) = await Context(zedId, certification, ct);
         if (error is not null) return (null, error);
-        return ctx!.CanEdit ? (ctx, null) : (null, Forbidden("The milestone cannot be edited in its current status."));
+        if (!ctx!.CanEdit) return (null, Forbidden("The milestone cannot be edited in its current status."));
+        if (lease) await RequireLease(ctx, ct);
+        return (ctx, null);
     }
 
+    /// <summary>2026-12-04: also this window's edit lease (renewed), else 409 "lease".</summary>
     private async Task<(MilestoneContext? Ctx, ActionResult? Error)> ForDecision(string zedId, string certification, CancellationToken ct)
     {
         var (ctx, error) = await Context(zedId, certification, ct);
         if (error is not null) return (null, error);
-        return ctx!.CoCanReview ? (ctx, null) : (null, Forbidden("This action is not available for the milestone in its current status."));
+        if (!ctx!.CoCanReview) return (null, Forbidden("This action is not available for the milestone in its current status."));
+        await RequireLease(ctx, ct);
+        return (ctx, null);
+    }
+
+    /// <summary>2026-12-04: this window must hold the user's edit lease of the milestone (<see cref="MilestoneContext.LeaseSlot"/>).</summary>
+    private async Task RequireLease(MilestoneContext ctx, CancellationToken ct)
+    {
+        if (ctx.LeaseSlot is not { } slot) throw EditConflictException.Lease();
+        await EditLease.RequireAsync(db, slot, UserId, Request, ct);
+    }
+
+    /// <summary>
+    /// 2026-12-04: POST .../lease — takes, renews or (<c>takeover</c>) takes over this window's edit lease (the lead consultant and
+    /// a co-consultant while they edit, the CO in its review). <c>editing</c> false = another window edits, this one is read-only.
+    /// </summary>
+    [HttpPost("lease")]
+    [StaffRoles(UserRole.Agency, UserRole.DesktopAssessor)]
+    public async Task<ActionResult<EditLease.LeaseResponse>> Lease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var (ctx, error) = await Context(zedId, certification, ct);
+        if (error is not null) return error;
+        if (!(ctx!.CanEdit || ctx.CanConsultantFinalSubmit) || ctx.LeaseSlot is not { } slot)
+            return Forbidden("The milestone cannot be edited in its current status.");
+        return await EditLease.RequestAsync(db, slot, UserId, req, ct);
+    }
+
+    /// <summary>2026-12-04: POST .../lease/release — the window closes: its lease ends now (only its own token's).</summary>
+    [HttpPost("lease/release")]
+    [StaffRoles(UserRole.Agency, UserRole.DesktopAssessor)]
+    public async Task<IActionResult> ReleaseLease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var (ctx, error) = await Context(zedId, certification, ct);
+        if (error is not null) return error;
+        if (ctx!.LeaseSlot is { } slot) await EditLease.ReleaseAsync(db, slot, req.Token, ct);
+        return NoContent();
     }
 
     private async Task<(MilestoneContext? Ctx, MilestoneItem? Bullet, ActionResult? Error)> ForBullet(string zedId, string certification, long id, CancellationToken ct)

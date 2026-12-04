@@ -3,6 +3,7 @@ import { provideRouter, withComponentInputBinding, withNavigationErrorHandler } 
 import { reloadOnStaleBuild } from './stale-build';
 import { provideZedHttp } from '@zed/shared';
 import { apiBaseInterceptor } from './api-base';
+import { editGuardInterceptor } from './staff/edit-guard';
 import { adminPortalInterceptor } from './staff/admin-portal';
 import { sessionExpiryInterceptor } from './session-expiry';
 import { MaintenanceService, maintenanceInterceptor } from './maintenance';
@@ -17,7 +18,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     // 2026-12-01: a screen whose script file is gone after a deployment loads in full instead of doing nothing (stale-build.ts).
     provideRouter(routes, withComponentInputBinding(), withNavigationErrorHandler((e) => { reloadOnStaleBuild(e); })),
-    provideZedHttp([adminPortalInterceptor, apiBaseInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
+    // 2026-12-04: the edit guard first (it reads the case's addresses before the base path is added; staff/edit-guard.ts).
+    provideZedHttp([editGuardInterceptor, adminPortalInterceptor, apiBaseInterceptor, sessionExpiryInterceptor, maintenanceInterceptor]),
     // 2026-11-15: Maintenance mode: whether this portal is down, without holding up the start.
     provideAppInitializer(() => {
       void inject(MaintenanceService).check();

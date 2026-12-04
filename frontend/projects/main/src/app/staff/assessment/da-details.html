@@ -13,6 +13,9 @@
   <button type="button" class="btn btn-primary uv-hb refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.daDetails.head.refreshButton' }}</button>
 </zed-case-header>
 
+<!-- 2026-12-04: one editing window per case (staff/edit-guard.ts). -->
+<zed-edit-lease-banner [guard]="editGuard.guard()" />
+
 @if (error()) {
   <div class="alert alert-danger" role="alert">
     {{ error() }}
@@ -1045,6 +1048,7 @@
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.daDetails.dialog.closeAria'" (click)="finalSubmitEdit.set(null)"></button>
         </div>
         <div class="modal-body">
+          <zed-submit-summary [summary]="editGuard.summary()" />
           @if (bronze && t(sr.photos[0], 'IsVerified') === 'No') {
             <table class="table table-striped">
               <thead><tr><th>{{ 'Site Exterior Photos' | t: 'staff.daDetails.finalSubmit.column.photos' }}</th><th>{{ 'Assessor Remarks' | t: 'staff.daDetails.finalSubmit.column.remarks' }}</th></tr></thead>

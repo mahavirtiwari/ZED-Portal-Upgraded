@@ -44,7 +44,7 @@ public sealed class MilestoneReviewTests : IDisposable
                 CertificationBodyUserId = Co, SiteAssessorId = Lead, CoAssessorId = CoConsultant + ",ZEDCC2000", TechExpert = "ZEDTE01" }]
             : [];
         q[MilestoneContext.CoConsultantsSql] = _ =>
-            [new { CoAssessorId = CoConsultant, WebFinalSubmitStatus = _coSubmitted }, new { CoAssessorId = "ZEDCC2000", WebFinalSubmitStatus = _otherCoSubmitted }];
+            [new { CoAssessorId = CoConsultant, WebFinalSubmitStatus = _coSubmitted, Id = 71L }, new { CoAssessorId = "ZEDCC2000", WebFinalSubmitStatus = _otherCoSubmitted, Id = 72L }];
         q[MilestoneContext.OwnSectionsSql] = args => FakeSql.Arg(args, "UserId") == CoConsultant ? [new { SectionCode = "2" }] : [];
         q[MilestoneContext.AllottedConsultantsSql] = _ => [new { AssessorId = Lead }, new { AssessorId = CoConsultant }, new { AssessorId = "ZEDCC2000" }];
         // Requirement 11 is in section 1, 12 in section 2 (the co-consultant's); 13 belongs to another unit.
@@ -142,8 +142,12 @@ public sealed class MilestoneReviewTests : IDisposable
         "SP_MONITORING_RA_UPDATE_AGENCY_REMARKS",
     ];
 
+    /// <summary>An answer UPDATE (not the edit lease's claim, 2026-12-04).</summary>
+    private static bool IsUpdate(string sql) =>
+        sql.StartsWith("UPDATE ", StringComparison.Ordinal) && !sql.Contains("EditLease", StringComparison.Ordinal);
+
     private bool NothingWritten() =>
-        !_host.Sql.Calls.Any(c => Writes.Contains(c.Name) || c.Name.StartsWith("UPDATE ", StringComparison.Ordinal));
+        !_host.Sql.Calls.Any(c => Writes.Contains(c.Name) || IsUpdate(c.Name));
 
     // ------------------------------------------------------------------ page
 
@@ -269,7 +273,7 @@ public sealed class MilestoneReviewTests : IDisposable
         var lead = await As(Lead);
         var res = await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "baselineremarks", value = "  New'; DROP TABLE Users;--  " });
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
-        var (sql, args) = _host.Sql.Calls.Single(c => c.Name.StartsWith("UPDATE ", StringComparison.Ordinal));
+        var (sql, args) = _host.Sql.Calls.Single(c => IsUpdate(c.Name));
         Assert.Equal(MilestoneFields.Requirements["BaselineRemarks"].Sql, sql);
         Assert.Equal("New'; DROP TABLE Users;--", FakeSql.Arg(args, "Value"));
         Assert.Equal("11", FakeSql.Arg(args, "Id"));
@@ -282,7 +286,7 @@ public sealed class MilestoneReviewTests : IDisposable
         // A requirement of another unit.
         Assert.Equal(HttpStatusCode.NotFound, (await lead.PostAsJsonAsync(Base + "/requirements/13", new { field = "Intervention", value = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "EstimatedTimeInDays", value = new string('9', 51) })).StatusCode);
-        Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith("UPDATE ", StringComparison.Ordinal));
+        Assert.Single(_host.Sql.Calls, c => IsUpdate(c.Name));
         Assert.Empty(CallsTo("SP_CONSULTANCY_UPDATE_COLUMN_VALUE"));
     }
 
@@ -309,7 +313,7 @@ public sealed class MilestoneReviewTests : IDisposable
 
         _coSubmitted = 1;
         Assert.Equal(HttpStatusCode.Forbidden, (await co.PostAsJsonAsync(Base + "/requirements/12", new { field = "Intervention", value = "y" })).StatusCode);
-        Assert.Equal(2, _host.Sql.Calls.Count(c => c.Name.StartsWith("UPDATE ", StringComparison.Ordinal)));
+        Assert.Equal(2, _host.Sql.Calls.Count(c => IsUpdate(c.Name)));
     }
 
     [Fact]
@@ -939,6 +943,110 @@ public sealed class MilestoneReviewTests : IDisposable
             Assert.Equal(HttpStatusCode.NotFound, (await lead.GetAsync(Base + "/files/" + path)).StatusCode);
         var stranger = await As(Prefix);
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync(Base + "/files/consultancymobileapi/SaPhotos/" + Zed + "/Silver/SiteTour/1.jpg")).StatusCode);
+    }
+
+    // ------------------------------------------------------------------ two windows (2026-12-04)
+
+    /// <summary>The lease columns per table and row, claimed by compare-and-set as EditLease.ClaimSql does.</summary>
+    private readonly Dictionary<(EditLease.Table, string), (string User, Guid Token)> _leases = [];
+
+    private void Leases()
+    {
+        foreach (var table in new[] { EditLease.Table.Case, EditLease.Table.CoConsultant })
+            _host.Sql.Executes[EditLease.ClaimSql(table)] = (_, args) =>
+            {
+                lock (_leases)
+                {
+                    var key = (table, FakeSql.Arg(args, "Id")!);
+                    var (user, token) = (FakeSql.Arg(args, "UserId")!, Guid.Parse(FakeSql.Arg(args, "Token")!));
+                    if (FakeSql.Arg(args, "Takeover") != "True" && _leases.TryGetValue(key, out var held) && held.Token != token && held.User == user) return 0;
+                    _leases[key] = (user, token);
+                    return 1;
+                }
+            };
+    }
+
+    private static async Task<HttpClient> InWindow(HttpClient client, string token)
+    {
+        client.DefaultRequestHeaders.Remove(EditLease.Header);
+        client.DefaultRequestHeaders.Add(EditLease.Header, token);
+        var r = await client.PostAsJsonAsync(Base + "/lease", new { token });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        return client;
+    }
+
+    private static async Task<JsonElement> Body(HttpResponseMessage r) => await r.Content.ReadFromJsonAsync<JsonElement>();
+
+    [Fact]
+    public async Task A_second_window_of_the_milestone_is_read_only_until_it_takes_over_and_a_co_consultant_has_its_own_lease()
+    {
+        Leases();
+        var first = await InWindow(await As(Lead), "11111111-1111-1111-1111-111111111111");
+        var second = await InWindow(await As(Lead), "22222222-2222-2222-2222-222222222222");
+        Assert.Equal((Lead, Guid.Parse("11111111-1111-1111-1111-111111111111")), _leases[(EditLease.Table.Case, "7")]);
+
+        var refused = await second.PostAsJsonAsync(Base + "/requirements/11", new { field = "BaselineRemarks", value = "x" });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(EditConflicts.Lease, (await Body(refused)).GetProperty("code").GetString());
+        Assert.True(NothingWritten());
+
+        var takeover = await Body(await second.PostAsJsonAsync(Base + "/lease", new { token = "22222222-2222-2222-2222-222222222222", takeover = true }));
+        Assert.True(takeover.GetProperty("editing").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await second.PostAsJsonAsync(Base + "/requirements/11", new { field = "BaselineRemarks", value = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await first.PostAsJsonAsync(Base + "/requirements/11", new { field = "BaselineRemarks", value = "y" })).StatusCode);
+
+        // The co-consultant's lease is on its own allotment row (AllotedCoAssessors 71), not the lead's case row.
+        var co = await InWindow(await As(CoConsultant), "33333333-3333-3333-3333-333333333333");
+        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/requirements/12", new { field = "Intervention", value = "x" })).StatusCode);
+        Assert.Equal(CoConsultant, _leases[(EditLease.Table.CoConsultant, "71")].User);
+        Assert.Equal(Lead, _leases[(EditLease.Table.Case, "7")].User);
+    }
+
+    [Fact]
+    public async Task A_plan_field_changed_in_another_window_is_refused()
+    {
+        _host.Sql.Executes[AnswerVersions.BatchStart] = (_, args) =>
+            FakeSql.Arg(args, "gV0") == "CURRENT" ? 1 : throw EditConflictException.Stale();
+        var lead = await As(Lead);
+        var stale = await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "BaselineRemarks", value = "x", version = "old" });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        var problem = await Body(stale);
+        Assert.Equal(EditConflicts.Stale, problem.GetProperty("code").GetString());
+        Assert.Equal(EditConflicts.StaleMessage, problem.GetProperty("title").GetString());
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11", new { field = "BaselineRemarks", value = "x", version = "current" })).StatusCode);
+        var (sql, args) = _host.Sql.Calls.Last(c => c.Name.StartsWith(AnswerVersions.BatchStart, StringComparison.Ordinal));
+        Assert.Contains(MilestoneFields.Requirements["BaselineRemarks"].Sql.TrimEnd(), sql);
+        Assert.Equal(("11", "x"), (FakeSql.Arg(args, "gId0"), FakeSql.Arg(args, "Value")));
+    }
+
+    [Fact]
+    public async Task The_consultants_submit_is_refused_when_the_plan_changed_after_its_summary()
+    {
+        var version = "A1";
+        _host.Sql.Queries[AnswerVersions.VersionsSql(handholding: true)] = _ => [new { Key = "R11", Version = version, Section = "1" }, new { Key = "R12", Version = "B1", Section = "2" }];
+        var lead = await As(Lead);
+        var check = await Body(await lead.PostAsync(Base + "/consultant/check", null));
+        var summary = check.GetProperty("summary");
+        Assert.Equal("CO", summary.GetProperty("outcome").GetString());
+        Assert.Equal(1, summary.GetProperty("round").GetInt32());
+
+        version = "A2";   // the co-consultant (or another window) changed requirement 11
+        var refused = await lead.PostAsJsonAsync(Base + "/consultant/final-submit", new { remarks = "done", checklist = ConsultantTicks, digest = summary.GetProperty("digest").GetString() });
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var now = (await Body(refused)).GetProperty("summary");
+        Assert.NotEqual(summary.GetProperty("digest").GetString(), now.GetProperty("digest").GetString());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/consultant/final-submit",
+            new { remarks = "done", checklist = ConsultantTicks, digest = now.GetProperty("digest").GetString() })).StatusCode);
+        Assert.Single(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        // A co-consultant's summary has its own sections only (section 2: requirement 12).
+        var co = await As(CoConsultant);
+        var mine = (await Body(await co.PostAsync(Base + "/consultant/check", null))).GetProperty("summary");
+        Assert.Equal("Lead", mine.GetProperty("outcome").GetString());
+        Assert.Equal(SubmitSummaries.Digest([new("R12", "B1")]), mine.GetProperty("digest").GetString());
     }
 
     [Fact]

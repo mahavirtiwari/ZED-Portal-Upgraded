@@ -141,7 +141,8 @@ export interface PhotoRequest {
 export class RemoteApi {
   private readonly http = inject(HttpClient);
 
-  private base(zedId: string, certification: string): string {
+  /** 2026-12-04: also the address of the case's edit guard (staff/edit-guard.ts). */
+  base(zedId: string, certification: string): string {
     return withApiBase(`/api/staff/remote/${encodeURIComponent(zedId)}/${encodeURIComponent(certification)}`);
   }
 
