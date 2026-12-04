@@ -98,6 +98,8 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
     [
         "UnitSpocName", "UnitSpocMobileNo", "UnitSpocEmailId",
         "Track", "StageDate", "Step", "SubmissionPending", "TatDue", "TatLateHours", "TatBucket", "TatLabel", "TatRule",
+        // 2026-12-04: the applicant's response to the open NC (MonitoringInsights.NcResponse).
+        "NcResponse", "NcResponseOn",
     ];
 
     /// <param name="Stages">2026-11-18: each stage's cases per sub-section and how many are delayed (null when not readable).</param>

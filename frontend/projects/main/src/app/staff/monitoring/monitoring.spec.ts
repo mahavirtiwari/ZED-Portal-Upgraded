@@ -343,6 +343,27 @@ describe('MonitoringPage', () => {
     expect(rowIds()).toEqual(['ZEDMSME000003']);
   });
 
+  it('non-conformance: applicant response chips, the row says submitted on or pending (2026-12-04)', async () => {
+    await setup();
+    await openNcTab(false, [
+      unit(1, { NcResponse: 'submitted', NcResponseOn: '2026-12-02T10:30:00' }),
+      unit(2, { NcResponse: 'pending' }),
+      unit(3, { NcResponse: 'pending' }),
+    ]);
+    expect(chip('Response submitted by applicant').textContent).toContain('1');
+    expect(chip('Response pending by applicant').textContent).toContain('2');
+    const first = [...el.querySelectorAll('tbody tr')].find((r) => r.textContent!.includes('ZEDMSME000001'))!;
+    expect(first.querySelector('.mo-resp')!.textContent).toContain('Response submitted on');
+    expect(first.querySelector('.mo-resp')!.classList).toContain('is-good');
+    chip('Response pending by applicant').click();
+    await settle();
+    expect(rowIds().sort()).toEqual(['ZEDMSME000002', 'ZEDMSME000003']);
+    expect(el.querySelector('tbody tr .mo-resp')!.textContent).toContain('Response pending');
+    chip('Response submitted by applicant').click();
+    await settle();
+    expect(rowIds()).toEqual(['ZEDMSME000001']);
+  });
+
   it('the date range follows the stage, is sent to the API and is cleared with Clear All', async () => {
     await setup();
     listRequest().flush({ units: [], counts, canManage: false, stages });

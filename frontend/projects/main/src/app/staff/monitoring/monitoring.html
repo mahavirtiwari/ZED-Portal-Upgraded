@@ -21,6 +21,9 @@
 @if (showSteps()) {
   <zed-chip-filter class="mo-chips" [label]="'Progress' | t: 'staff.monitoring.stepChip.label'" [chips]="stepFilter()" [value]="step()" (valueChange)="step.set($event)" />
 }
+@if (showNcResponse()) {
+  <zed-chip-filter class="mo-chips" [label]="'Applicant response' | t: 'staff.monitoring.ncResponse.label'" [chips]="ncResponseFilter()" [value]="ncResponse()" (valueChange)="ncResponse.set($event)" />
+}
 @if (showDelays()) {
   <zed-chip-filter class="mo-chips" [label]="'Delay' | t: 'staff.monitoring.delay.label'" [chips]="delayFilter()" [value]="delay()" (valueChange)="delay.set($event)" />
 }
@@ -173,7 +176,8 @@
             }
             @if (showDue()) {
               <td>@if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span>@if (s['TatRule']) { <small class="mo-rule">{{ s['TatRule'] }}</small> } }
-                @else { <small class="mo-rule">{{ 'No TAT set' | t: 'staff.monitoring.due.none' }}</small> }</td>
+                @else { <small class="mo-rule">{{ 'No TAT set' | t: 'staff.monitoring.due.none' }}</small> }
+                @if (responseChip(s); as rc) { <span class="mo-resp chip" [class]="'mo-resp chip ' + rc.cls">{{ rc.label }}</span> }</td>
             }
           }
           <td class="text-end mo-act"><zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.monitoring.row.menuAria' : { zedId: s['ZedId'] }" (picked)="act(s, $event)" /></td>

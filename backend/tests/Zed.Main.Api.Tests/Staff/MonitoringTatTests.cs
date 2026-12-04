@@ -157,6 +157,31 @@ public sealed class MonitoringTatTests : IDisposable
     }
 
     [Fact]
+    public async Task Open_ncs_say_whether_the_applicant_has_responded()
+    {
+        // 2026-12-04 (the user: "Add NC filters: Response Submitted by Applicant and Response Pending by Applicant").
+        _host.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets(
+        [
+            new Dictionary<string, object?> { ["Id"] = 20, ["ZedId"] = "ZEDN1", ["Certification"] = "Silver", ["CertificationStatus"] = 14, ["NcCount"] = 1, ["NcStatus"] = 2, ["EvidenceSubmissionDate"] = new DateTime(2026, 12, 2, 10, 30, 0), ["PUnitName"] = "N1" },
+            new Dictionary<string, object?> { ["Id"] = 21, ["ZedId"] = "ZEDN2", ["Certification"] = "Silver", ["CertificationStatus"] = 4, ["NcCount"] = 2, ["NcStatus"] = 1, ["EvidenceSubmissionDate"] = new DateTime(2026, 11, 20), ["PUnitName"] = "N2" },
+        ], [new { NotStarted = 0, InProgress = 0, Qc = 0, Nc = 2, Rj = 0 }]);
+        var client = await SignIn("ADMIN1");
+        var body = await client.GetFromJsonAsync<JsonElement>(Url + "?certification=Silver&status=4");
+
+        var answered = Unit(body, "ZEDN1");
+        Assert.Equal(MonitoringInsights.NcResponseSubmitted, answered.GetProperty("NcResponse").GetString());
+        Assert.Equal("2026-12-02T10:30:00", answered.GetProperty("NcResponseOn").GetString());
+        var waiting = Unit(body, "ZEDN2");
+        Assert.Equal(MonitoringInsights.NcResponsePending, waiting.GetProperty("NcResponse").GetString());
+        // The earlier submission's date is not the response to this round.
+        Assert.Equal(JsonValueKind.Null, waiting.GetProperty("NcResponseOn").ValueKind);
+
+        // Outside the NC stage there is nothing to say.
+        Assert.Equal((null, null), MonitoringInsights.NcResponse(PortalSystem.Main, 15, new Dictionary<string, object?> { ["NcStatus"] = 2 }));
+        Assert.Equal((null, null), MonitoringInsights.NcResponse(PortalSystem.Consultancy, 4, new Dictionary<string, object?> { ["NcStatus"] = 1 }));
+    }
+
+    [Fact]
     public async Task Site_assessments_in_progress_show_their_step_and_the_submission_pending_through_the_app()
     {
         var client = await SignIn("ADMIN1");

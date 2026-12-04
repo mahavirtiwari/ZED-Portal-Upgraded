@@ -247,7 +247,37 @@ public static class MonitoringInsights
         row["TatBucket"] = TatEvaluator.Bucket(primary?.LateHours);
         row["TatLabel"] = primary is null ? null : TatEvaluator.Label(primary.LateHours);
         row["TatRule"] = primary is null ? null : RuleName(system, primary);
+        var (response, on) = NcResponse(system, status, row);
+        row["NcResponse"] = response;
+        row["NcResponseOn"] = on;
     }
+
+    public const string NcResponseSubmitted = "submitted";
+    public const string NcResponsePending = "pending";
+
+    /// <summary>
+    /// 2026-12-04 (the user: "Add NC filters: Response Submitted by Applicant and Response Pending by Applicant"): an open NC
+    /// (status 4 or 14) is "submitted" once the applicant's final submit set MsmeCertifications.NcStatus to 2 (with
+    /// EvidenceSubmissionDate, SP_APP_MSME_FINAL_SUBMIT on main and surveillance), "pending" while the NC raised it at 1.
+    /// None on Consultancy (its NcCount is the milestone) and outside the NC stage.
+    /// </summary>
+    public static (string? Response, string? On) NcResponse(PortalSystem system, int status, IDictionary<string, object?> row)
+    {
+        if (system == PortalSystem.Consultancy || status is not (4 or 14)) return (null, null);
+        return Int(row, "NcStatus") switch
+        {
+            2 => (NcResponseSubmitted, Iso(row.TryGetValue("EvidenceSubmissionDate", out var v) ? AsDate(v) : null)),
+            1 => (NcResponsePending, null),
+            _ => (null, null),
+        };
+    }
+
+    private static DateTime? AsDate(object? v) => v switch
+    {
+        DateTime d => d,
+        string s when DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) => d,
+        _ => null,
+    };
 
     /// <summary>The relation's name, or "Days allowed in {status}" for the current status's rule.</summary>
     public static string RuleName(PortalSystem system, TatItem item) =>

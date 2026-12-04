@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10925,
+  "count": 10933,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -88142,6 +88142,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.export.column.ncResponse",
+      "standard": "Applicant response",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.export.column.subSection",
       "standard": "Sub-section",
       "kind": "label",
@@ -88477,6 +88489,92 @@
       "placeholders": [],
       "files": [
         "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.all.chip",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.label",
+      "standard": "Applicant response",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.pending.chip",
+      "standard": "Response pending by applicant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.pendingRow.chip",
+      "standard": "Response pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.submitted.chip",
+      "standard": "Response submitted by applicant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.submittedOn.chip",
+      "standard": "Response submitted on {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.ncResponse.submittedRow.chip",
+      "standard": "Response submitted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {

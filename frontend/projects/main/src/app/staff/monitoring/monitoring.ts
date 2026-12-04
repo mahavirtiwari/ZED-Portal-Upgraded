@@ -114,6 +114,7 @@ const DEFAULT_STATUS = 3;
     .mo-steps i { width: 14px; height: 1px; background: #c3cdce; }
     .mo-pend { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #c8473c; }
     .mo-rule { display: block; font-size: 11px; color: #6f8487; margin-top: 2px; }
+    .mo-resp { display: table; margin-top: 4px; white-space: normal; }
     tr.mo-d1 > td:first-child { box-shadow: inset 3px 0 0 #e0b02b; }
     tr.mo-d2 > td:first-child { box-shadow: inset 3px 0 0 #e0782b; }
     tr.mo-d3 > td:first-child, tr.mo-d4 > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
@@ -182,6 +183,8 @@ export class MonitoringPage {
   protected readonly to = signal('');
   protected readonly step = signal('');
   protected readonly delay = signal('');
+  /** 2026-12-04 (the user): Non-conformance: the applicant's response ('' all, 'submitted', 'pending'; the API's NcResponse). */
+  protected readonly ncResponse = signal('');
   protected readonly trackTabs = computed(() => trackTabs(this.system));
   protected readonly stepNames = computed(() => stepLabels(this.system));
   protected readonly stepOrder = STEP_ORDER;
@@ -250,11 +253,20 @@ export class MonitoringPage {
     const rows = this.trackRows();
     return [{ key: '', label: t('staff.monitoring.delay.all.chip', 'All'), count: rows.length }, ...delayChips().map((c) => ({ ...c, count: rows.filter((r) => r['TatBucket'] === c.key).length }))];
   });
-  protected readonly filtered = computed(() => !!(this.search() || this.certification() || this.agency() || this.modeFilter() || this.from() || this.to() || this.step() || this.delay()));
+  /** 2026-12-04 (the user: "Add NC filters: Response Submitted by Applicant and Response Pending by Applicant"). */
+  protected readonly showNcResponse = computed(() => !this.consultancy && this.status() === 4);
+  protected readonly ncResponseFilter = computed<FilterChip[]>(() => {
+    const rows = this.trackRows();
+    return [{ key: '', label: t('staff.monitoring.ncResponse.all.chip', 'All'), count: rows.length },
+      { key: 'submitted', label: t('staff.monitoring.ncResponse.submitted.chip', 'Response submitted by applicant'), count: rows.filter((r) => r['NcResponse'] === 'submitted').length },
+      { key: 'pending', label: t('staff.monitoring.ncResponse.pending.chip', 'Response pending by applicant'), count: rows.filter((r) => r['NcResponse'] === 'pending').length }];
+  });
+  protected readonly filtered = computed(() => !!(this.search() || this.certification() || this.agency() || this.modeFilter() || this.from() || this.to() || this.step() || this.delay() || this.ncResponse()));
   protected readonly shown = computed(() => {
     const step = this.showSteps() ? this.step() : '';
     const delay = this.showDelays() ? this.delay() : '';
-    const list = this.trackRows().filter((r) => (!step || this.inStep(r, step)) && (!delay || r['TatBucket'] === delay));
+    const response = this.showNcResponse() ? this.ncResponse() : '';
+    const list = this.trackRows().filter((r) => (!step || this.inStep(r, step)) && (!delay || r['TatBucket'] === delay) && (!response || r['NcResponse'] === response));
     const dir = this.dueSort();
     if (!dir) return list;
     return list.sort((a, b) => {
@@ -264,7 +276,7 @@ export class MonitoringPage {
   });
   protected readonly view = new PagedView(() => this.shown(), 10);
   /** The Due / Delay column: shown when a unit of the list has a due date or a TAT (2026-11-21, audit item 7). */
-  protected readonly showDue = computed(() => this.shown().some((r) => this.due(r) !== null));
+  protected readonly showDue = computed(() => this.shown().some((r) => this.due(r) !== null || this.responseChip(r) !== null));
   // The server says so with each list; until the first list, the role decides, as the old page's header did
   // (MasterAdmin: "Assessment Dates / NC Closure Date").
   protected readonly canManage = signal(inject(AuthService).currentUser()?.roleId === 7);
@@ -300,6 +312,7 @@ export class MonitoringPage {
     this.trackPick.set('');
     this.step.set('');
     this.delay.set('');
+    this.ncResponse.set('');
     this.from.set('');
     this.to.set('');
     void this.load();
@@ -309,6 +322,7 @@ export class MonitoringPage {
     this.trackPick.set(key);
     this.step.set('');
     this.delay.set('');
+    this.ncResponse.set('');
   }
 
   protected setRange(which: 'from' | 'to', value: string): void {
@@ -327,6 +341,7 @@ export class MonitoringPage {
     this.to.set('');
     this.step.set('');
     this.delay.set('');
+    this.ncResponse.set('');
     if (reload) void this.load();
   }
 
@@ -344,12 +359,14 @@ export class MonitoringPage {
       this.consultancy ? t('staff.monitoring.export.column.consultants', 'Consultants') : t('staff.monitoring.export.column.assessors', 'Assessors'),
       t('staff.monitoring.export.column.date', 'Date'), t('staff.monitoring.export.column.due', 'Due / Delay'), t('staff.monitoring.export.column.tatRule', 'TAT rule'),
       t('staff.monitoring.export.column.contact', 'Contact'), t('staff.monitoring.export.column.contactMobile', 'Contact mobile'),
-      t('staff.monitoring.export.column.contactEmail', 'Contact e-mail')];
+      t('staff.monitoring.export.column.contactEmail', 'Contact e-mail'),
+      ...(this.showNcResponse() ? [t('staff.monitoring.export.column.ncResponse', 'Applicant response')] : [])];
     const tabName = (r: Row) => this.trackTabs().find((x) => x.key === trackOf(r, this.system))?.label ?? '';
     const rows = this.shown().map((r) => [
       text(r, 'ZedId'), text(r, 'PUnitName'), this.levelName(text(r, 'Certification')), text(r, 'AgencyName'), text(r, 'CertificationBodyUserId'), tabName(r),
       text(r, 'ModeOfAssessment'), this.assessors(r).map((p) => [p.name, p.id].filter((x) => x).join(' ')).join(', '), shortDate(r['StageDate']) || text(r, 'SaAssessmentDate'),
       this.due(r)?.label ?? '', text(r, 'TatRule'), text(r, 'UnitSpocName'), text(r, 'UnitSpocMobileNo'), text(r, 'UnitSpocEmailId'),
+      ...(this.showNcResponse() ? [this.responseChip(r)?.label ?? ''] : []),
     ]);
     const status = this.status();
     const stage = this.tabs.some((x) => x.status === status) ? this.stageLabel(status!) : '';
@@ -458,6 +475,16 @@ export class MonitoringPage {
     if ((status === 4 || (this.surveillance && status === 7)) && r['NcFinalClosureDt']) return daysUntil(r['NcFinalClosureDt']);
     if (status === 2 && !this.consultancy && r['SaAssessmentDate']) return daysUntil(r['SaAssessmentDate']);
     return null;
+  }
+
+  /** The applicant's response to the open NC: submitted (with its date) or pending; none outside the NC stage. */
+  protected responseChip(r: Row): { label: string; cls: string } | null {
+    if (r['NcResponse'] === 'submitted') {
+      const on = shortDate(r['NcResponseOn']);
+      return { label: on ? t('staff.monitoring.ncResponse.submittedOn.chip', 'Response submitted on {date}', { date: on })
+        : t('staff.monitoring.ncResponse.submittedRow.chip', 'Response submitted'), cls: 'is-good' };
+    }
+    return r['NcResponse'] === 'pending' ? { label: t('staff.monitoring.ncResponse.pendingRow.chip', 'Response pending'), cls: 'is-warn' } : null;
   }
 
   protected due(r: Row): { label: string; cls: string } | null {
