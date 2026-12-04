@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11043,
+  "count": 11044,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -38316,6 +38316,18 @@
     {
       "key": "staff.assessors.chip.allTypes",
       "standard": "All types",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessors",
+      "pageName": "Assessors",
+      "placeholders": [],
+      "files": [
+        "staff/users/assessor-list.ts"
+      ]
+    },
+    {
+      "key": "staff.assessors.chip.typeNotSet",
+      "standard": "Type not set",
       "kind": "label",
       "portal": "staff",
       "page": "assessors",

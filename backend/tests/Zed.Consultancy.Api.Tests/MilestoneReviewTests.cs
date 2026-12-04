@@ -1023,6 +1023,7 @@ public sealed class MilestoneReviewTests : IDisposable
     [Fact]
     public async Task The_consultants_submit_is_refused_when_the_plan_changed_after_its_summary()
     {
+        _coSubmitted = 1;   // the lead waits for every co-consultant's web final submit (2026-12-04)
         var version = "A1";
         _host.Sql.Queries[AnswerVersions.VersionsSql(handholding: true)] = _ => [new { Key = "R11", Version = version, Section = "1" }, new { Key = "R12", Version = "B1", Section = "2" }];
         var lead = await As(Lead);
@@ -1042,7 +1043,8 @@ public sealed class MilestoneReviewTests : IDisposable
             new { remarks = "done", checklist = ConsultantTicks, digest = now.GetProperty("digest").GetString() })).StatusCode);
         Assert.Single(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
 
-        // A co-consultant's summary has its own sections only (section 2: requirement 12).
+        // A co-consultant's summary has its own sections only (section 2: requirement 12), before its own submit.
+        _coSubmitted = null;
         var co = await As(CoConsultant);
         var mine = (await Body(await co.PostAsync(Base + "/consultant/check", null))).GetProperty("summary");
         Assert.Equal("Lead", mine.GetProperty("outcome").GetString());
