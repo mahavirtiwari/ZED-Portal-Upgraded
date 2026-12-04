@@ -52,6 +52,10 @@ internal static class AllotmentAgencies
         // this check (its other levels already had it).
         if (host.System == PortalSystem.Main)
             disabled.UnionWith(await OutsideAreaAsync(db, zedId, log, ct));
+        // 2026-12-04 (agency acceptance window, migration 0136): never an agency that let the unit's level lapse (did not accept or
+        // reject it in time), in the Master Admin's list as in the automatic re-allotment.
+        if (AgencyAcceptance.Supported(host.System))
+            disabled.UnionWith(await AgencyAcceptance.LapsedAgenciesAsync(db, zedId, level, log, ct));
         // 2026-11-18 (expenditure monitoring): each agency's PO for the level; a used-up PO stops its allotment (main, Consultancy).
         var po = (await Expenditure.PoLimits.StatusAsync(db, host, null, level, log, ct))
             .ToDictionary(s => s.PartyId, StringComparer.OrdinalIgnoreCase);

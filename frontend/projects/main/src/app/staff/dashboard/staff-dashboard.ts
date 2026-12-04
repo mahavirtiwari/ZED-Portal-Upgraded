@@ -14,6 +14,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { AttentionRow } from './attention-row';
+import { AgencyAcceptanceCard } from './agency-acceptance-card';
 import { DashboardExportDialog } from './export-dialog';
 import { ExportChoice, ExportSection, KeyedSheet, exportName, flattenSheets, sharePercent } from './dashboard-export';
 import { TextPipe, t } from '../../content/page-text';
@@ -177,7 +178,7 @@ export function cardText(label: string): string {
 @Component({
   selector: 'zed-staff-dashboard',
   providers: [dashboardSystemProvider(['dash-registered', 'dash-certified'])],
-  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, DashboardExportDialog, TextPipe],
+  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, AgencyAcceptanceCard, DashboardExportDialog, TextPipe],
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
     <zed-dashboard-portal-switch [screens]="['dash-registered', 'dash-certified']" />
@@ -284,6 +285,8 @@ export function cardText(label: string): string {
     <!-- The attention row and the status cards sit inside the figures, below the totals; the cards follow the same filters. -->
     <zed-staff-analytics #figures (statusCards)="summary.set($event)">
       <zed-attention-row anAttention />
+      <!-- 2026-12-04 (agency acceptance window): the agencies' units not accepted in time, for the Master Admin. -->
+      <zed-agency-acceptance-card anAttention />
       <ng-container [ngTemplateOutlet]="statusCards" />
     </zed-staff-analytics>
     </div>

@@ -63,6 +63,11 @@ public sealed partial class EmailTemplatesController(
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.RejectedByAgency), "Allotment rejected by the agency", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.RejectedByAssessor), "Desktop verification rejected by the assessor", Staff, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
         (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.NcRaised), "Non-conformances raised", General, [PortalSystem.Main, PortalSystem.Surveillance], ["ZedId", "Certification"]),
+        // 2026-12-04 (agency acceptance window): the reminders to the agency and the mails when its time limit lapsed.
+        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.AcceptReminder), "Acceptance reminder to the agency (after day 1)", Staff, [PortalSystem.Main, PortalSystem.Surveillance], DesktopAssessmentEmails.AcceptancePlaceholders),
+        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.AcceptLastDay), "Acceptance reminder to the agency (last day)", Staff, [PortalSystem.Main, PortalSystem.Surveillance], DesktopAssessmentEmails.AcceptancePlaceholders),
+        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.NotAcceptedUnit), "Allotment not accepted in time (to the unit)", General, [PortalSystem.Main, PortalSystem.Surveillance], DesktopAssessmentEmails.AcceptancePlaceholders),
+        (DesktopAssessmentEmails.TemplateKey(DesktopAssessmentEmails.Kind.NotAcceptedTeam), "Allotment not accepted in time (to the ZED team)", Staff, [PortalSystem.Main, PortalSystem.Surveillance], DesktopAssessmentEmails.AcceptancePlaceholders),
         (SiteAllotmentEmails.OnsiteUnitKey, "Onsite assessment allotted (to the unit)", General, [PortalSystem.Main], ["ZedId"]),
         (SiteAllotmentEmails.OnsiteAssessorKey, "Onsite assessment allotted (to the assessors)", Staff, [PortalSystem.Main], ["ZedId"]),
         ("MsmeFinancialAssistanceEmail", "Financial assistance applied", App, [PortalSystem.Main], ["EnterpriseName", "ZedId", "PublicBaseUrl"]),
