@@ -49,10 +49,18 @@ public sealed class AdminFollowUpsTests : IDisposable
     }
 
     [Fact]
-    public void The_dashboard_filters_read_the_masters_and_keep_the_two_former_names()
+    public void The_dashboard_filters_read_the_masters_and_merge_the_two_former_names()
     {
         Assert.Equal("ANDHRA PRADESH", Zed.Portal.Features.Staff.Dashboard.DashboardFilters.States["28"]);
-        Assert.Contains("DAMAN AND DIU", Zed.Portal.Features.Staff.Dashboard.DashboardFilters.StateNames);
+        // 2026-12-05 (the product owner: "merge with new"): the former names are not offered; a registration under one is stored
+        // under the merged territory.
+        Assert.DoesNotContain("DAMAN AND DIU", Zed.Portal.Features.Staff.Dashboard.DashboardFilters.StateNames);
+        Assert.DoesNotContain("DADAR AND NAGAR HAVELI", Zed.Portal.Features.Staff.Dashboard.DashboardFilters.StateNames);
+        Assert.Contains("THE DADRA AND NAGAR HAVELI AND DAMAN AND DIU", Zed.Portal.Features.Staff.Dashboard.DashboardFilters.StateNames);
+        Assert.Equal("THE DADRA AND NAGAR HAVELI AND DAMAN AND DIU", Zed.Portal.Features.Staff.Masters.StateMaster.Canonical(" daman and diu "));
+        Assert.Equal("THE DADRA AND NAGAR HAVELI AND DAMAN AND DIU", Zed.Portal.Features.Staff.Masters.StateMaster.Canonical("DADAR AND NAGAR HAVELI"));
+        Assert.Equal("GOA", Zed.Portal.Features.Staff.Masters.StateMaster.Canonical("GOA"));
+        Assert.Null(Zed.Portal.Features.Staff.Masters.StateMaster.Canonical(null));
         Assert.Contains("WEST BENGAL", Zed.Portal.Features.Staff.Users.StaffUserRules.States);
         Assert.Equal(["Common", "Other", "Financial"], Zed.Portal.Features.Staff.Schemes.IncentiveMasterController.Types.Take(3));
     }

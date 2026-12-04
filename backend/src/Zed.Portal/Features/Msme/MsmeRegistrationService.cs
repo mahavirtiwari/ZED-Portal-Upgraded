@@ -229,7 +229,7 @@ public sealed class MsmeRegistrationService(
         {
             IpAddress = ip,
             RegistrationFrom = registrationFrom,
-            StateId = B("State_Id"), StateName = B("state_name"), DistrictId = B("District_Id"), DistrictName = B("DISTRICT_NAME"),
+            StateId = B("State_Id"), StateName = Staff.Masters.StateMaster.Canonical(B("state_name")), DistrictId = B("District_Id"), DistrictName = B("DISTRICT_NAME"),
             OwnerName = B("OwnerName"), EnterpriseName = B("EnterpriseName"),
             OrganisationType = B("OrganisationType"), OrganisationTypeName = B("OrganisationTypeName"),
             EnterpriseType = B("EnterpriseType"), EnterpriseTypee = B("EnterpriseTypee"),
@@ -237,7 +237,7 @@ public sealed class MsmeRegistrationService(
             MobileNo = s.MobileNo, EmailId = B("EmailId"), ApplicationId = B("ApplicationId"),
             PledgeEmailId = s.Email,
             PFlat = P("PFlat"), PBuilding = P("PBuilding"), PRoad = P("PRoad"), PArea = P("PArea"), PCity = P("PCity"),
-            PAddress = P("PAddress"), PPin = P("PPin"), PStateId = P("state_id"), PStateName = P("state_name"),
+            PAddress = P("PAddress"), PPin = P("PPin"), PStateId = P("state_id"), PStateName = Staff.Masters.StateMaster.Canonical(P("state_name")),
             PLgDistrictCode = P("LG_DT_Code"), PDistrictName = P("DISTRICT_NAME"), PPlantDetailId = P("PlantDetail_Id"),
             PlantIdNo = P("PlantIdNo"), UnitName = P("UnitName"), UnitIdNo = P("UnitIdNo"),
             Activity = A("Activity"), TwoDigitActivity = A("Two_DigitActivity"), FourDigitActivity = A("Four_DigitActivity"),

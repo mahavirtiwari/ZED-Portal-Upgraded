@@ -13,11 +13,10 @@ public static partial class DashboardFilters
     public static IReadOnlyDictionary<string, string> States => Masters.StateMaster.ByCode;
 
     /// <summary>
-    /// State drop-down of the home dashboard (value = Msme.PStateName, as in that page): the masters' names and the two
-    /// names of before the 2020 merger that older units still carry.
+    /// State drop-down of the home dashboard (value = Msme.PStateName, as in that page): the masters' names. 2026-12-05: the two
+    /// names of before the 2020 merger are no longer offered (merged into the territory; see StateMaster.Canonical).
     /// </summary>
-    public static IReadOnlySet<string> StateNames =>
-        new HashSet<string>(Masters.StateMaster.Names.Concat(Masters.StateMaster.FormerNames), StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlySet<string> StateNames => new HashSet<string>(Masters.StateMaster.Names, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The levels of the filters (ZEDX = ZED-X, migrations 0028 / 0029).</summary>
     public static string[] Certifications => [.. Zed.Core.Data.LevelRegistry.Codes];

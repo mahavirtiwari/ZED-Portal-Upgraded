@@ -27,8 +27,22 @@ public static class StateMaster
         new("9", "UTTAR PRADESH"), new("5", "UTTARAKHAND"), new("19", "WEST BENGAL"),
     ];
 
-    /// <summary>Names units registered before the merger of 2020 still carry (Msme.PStateName); offered by the home dashboard.</summary>
-    public static readonly IReadOnlyList<string> FormerNames = ["DADAR AND NAGAR HAVELI", "DAMAN AND DIU"];
+    /// <summary>
+    /// The names of the two union territories merged in 2020 (Udyam still sends them for some older registrations). 2026-12-05
+    /// (the product owner: "merge with new"): they are no longer offered by the filters, and a unit registering with one of them
+    /// is stored under the merged territory (<see cref="Canonical"/>).
+    /// </summary>
+    public static readonly IReadOnlyList<string> FormerNames =
+        ["DADAR AND NAGAR HAVELI", "DADRA AND NAGAR HAVELI", "DADRA & NAGAR HAVELI", "DAMAN AND DIU", "DAMAN & DIU"];
+
+    /// <summary>LGD code of The Dadra and Nagar Haveli and Daman and Diu.</summary>
+    public const string MergedTerritoryCode = "38";
+
+    /// <summary>The state name to store: a former name becomes the merged territory's name of the masters; others unchanged.</summary>
+    public static string? Canonical(string? name) =>
+        name is not null && FormerNames.Contains(name.Trim(), StringComparer.OrdinalIgnoreCase)
+            ? NameOf(MergedTerritoryCode) ?? "THE DADRA AND NAGAR HAVELI AND DAMAN AND DIU"
+            : name;
 
     internal const string Sql =
         "SELECT LTRIM(RTRIM(CAST(StateCode AS varchar(10)))) AS Code, UPPER(LTRIM(RTRIM(StateName))) AS Name FROM dbo.States " +
