@@ -222,6 +222,7 @@ describe('Registered mobile on the assessor page', () => {
     expect(panel.querySelector('.zed-card')).toBeTruthy();
     expect(panel.textContent).toContain('Samsung SM-A515F');
     expect(el.querySelectorAll('zed-assessor-mobile').length).toBe(1);
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     http.verify();
   });
 
@@ -232,6 +233,7 @@ describe('Registered mobile on the assessor page', () => {
     get.flush({ userId: 'ZEDAS0001', device: null, signIns: [] });
     await settle(fixture);
     expect(el.querySelector('aside.af-rail zed-assessor-mobile')).toBeTruthy();
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     http.verify();
   });
 
@@ -239,6 +241,7 @@ describe('Registered mobile on the assessor page', () => {
     const { http, el } = await open(StaffRole.Agency);
     expect(el.querySelector('zed-assessor-mobile')).toBeNull();
     http.expectNone(URL);
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     http.verify();
   });
 });
@@ -284,6 +287,7 @@ describe('Registered mobile of a surveillance assessor', () => {
     ([...dialog.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Close') as HTMLButtonElement).click();
     await settle(fixture);
     expect(el.querySelector('.modal')).toBeNull();
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     http.verify();
   });
 
@@ -294,6 +298,7 @@ describe('Registered mobile of a surveillance assessor', () => {
     http.expectNone(PHONES);
     // 2026-11-18: an agency's surveillance page also loads its own level-wise totals.
     http.match('/api/staff/surveillance-users/level-counts').forEach((r) => r.flush([]));
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     http.verify();
   });
 });

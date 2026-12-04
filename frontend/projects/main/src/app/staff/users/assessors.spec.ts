@@ -70,7 +70,11 @@ describe('AssessorFormPage', () => {
     await settle(fixture);
   }
 
-  afterEach(() => http.verify());
+  // 2026-12-04: the registered photo of the punch selfie face check loads with the form (face-photo.spec.ts covers it).
+  afterEach(() => {
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
+    http.verify();
+  });
 
   it('requires the professional lookup before creating and sends no identity fields', async () => {
     await create(StaffRole.Agency, null);
@@ -815,6 +819,22 @@ describe('AssessorListPage', () => {
     expect(second.querySelector('.as-contact')!.textContent!.trim()).toBe('Mobile not saved');
     expect(el.querySelector('tbody')!.textContent).not.toContain('ABCDE1234F');
     expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toEqual(['Assessor', 'Levels and modes', 'Allocated', 'Sector', 'Contact', 'Agency', 'Status', 'Actions']);
+    http.verify();
+  });
+
+  it('gives the assessors without a type their own chip (2026-12-04)', async () => {
+    const { fixture, http, el } = await create();
+    const a = (i: number, extra: Partial<AssessorRow>): AssessorRow => ({
+      RowNumber: i, Id: i, UserId: `ZEDAS000${i}`, UserName: `Assessor ${i}`, MobileNo: null, Email: null, Address: null, IdStatus: 'Active', IsActive: true,
+      AssessorType: 'Assessor', SectorActivity: 'Manufacturing', AgencyUserId: 'ZEDAA0001', AgencyUserName: 'Alpha Quality', ...extra,
+    });
+    http.expectOne((r) => r.url === '/api/staff/users/assessors').flush([a(1, {}), a(2, { AssessorType: 'BronzeAssessor' }), a(3, { AssessorType: null })]);
+    await settle(fixture);
+    const chips = () => [...el.querySelectorAll<HTMLButtonElement>('zed-chip-filter .cf-chip')];
+    expect(chips().map((t) => t.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['All types 3', 'Bronze Assessor 1', 'Assessor 1', 'Type not set 1']);
+    chips().find((t) => t.textContent!.includes('Type not set'))!.click();
+    await settle(fixture);
+    expect([...el.querySelectorAll('tbody tr')].map((r) => r.querySelector('.as-id')?.textContent?.trim())).toEqual(['ZEDAS0003']);
     http.verify();
   });
 
