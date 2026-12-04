@@ -28,7 +28,12 @@ describe('EsgChecklistPage', () => {
       ],
     },
     customised, version: customised ? '1.7.2' : '1.7', updatedBy: customised ? 'ADMIN1' : null, updatedOn: customised ? '2026-10-27T10:00:00' : null,
+    levels: [{ code: 'Bronze', name: 'Bronze' }, { code: 'Silver', name: 'Silver' }, { code: 'Gold', name: 'Gold' }],
   });
+  const sectors = '/api/staff/masters/sectors';
+  const nicMaster = [{ code: '24', name: 'Manufacture of basic metals' }, { code: '29', name: 'Manufacture of motor vehicles' }, { code: '10', name: 'Food', disabled: true }];
+  /** A saved question as the page sends it back: no limits, in use. */
+  const open4 = { levels: [], sectors: [], nicSectors: [], disabled: false };
 
   async function settle() {
     fixture.detectChanges();
@@ -56,6 +61,7 @@ describe('EsgChecklistPage', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     await settle();
+    http.expectOne(sectors).flush(nicMaster);
     http.expectOne(url).flush(r);
     await settle();
   }
@@ -97,11 +103,11 @@ describe('EsgChecklistPage', () => {
     await settle();
     const req = http.expectOne((r) => r.url === url && r.method === 'PUT');
     const [esg, social] = req.request.body.sections;
-    expect(esg.questions[0]).toEqual({ id: 1, question: 'Registered under the Factories Act?', options: ['Yes', 'No', 'Not Applicable'], followUps: [] });
+    expect(esg.questions[0]).toEqual({ id: 1, question: 'Registered under the Factories Act?', options: ['Yes', 'No', 'Not Applicable'], followUps: [], ...open4 });
     expect(esg.questions[1].followUps).toEqual([{ id: 3, showOn: 'Yes', question: 'If yes, have you acquired the Certificate?', type: 'text_box', options: [] }]);
     expect(social.questions[1]).toEqual({
       id: null, question: 'Is there a creche?', options: ['Yes', 'No'],
-      followUps: [{ id: null, showOn: 'No', question: 'If no, why?', type: 'text_box', options: [] }],
+      followUps: [{ id: null, showOn: 'No', question: 'If no, why?', type: 'text_box', options: [] }], ...open4,
     });
     req.flush({ message: 'ESG checklist saved.' });
     await settle();
@@ -114,21 +120,75 @@ describe('EsgChecklistPage', () => {
     expect(button('Save').disabled).toBe(true);
   });
 
-  it('moves and removes questions, and shows why the server refused', async () => {
+  it('moves questions and disables a saved one instead of removing it (2026-12-04)', async () => {
     await open();
-    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
     (el.querySelector('[aria-label="Move question 2 up"]') as HTMLButtonElement).click();
     await settle();
-    (el.querySelector('[aria-label="Remove question 2"]') as HTMLButtonElement).click();
+    // A saved question has no Remove: Disable keeps it greyed at its place.
+    expect(el.querySelector('[aria-label="Remove question 2"]')).toBeNull();
+    const inUse = el.querySelector('[aria-label="Question 2 in use"]') as HTMLButtonElement;
+    expect(inUse.getAttribute('role')).toBe('switch');
+    expect(inUse.getAttribute('aria-checked')).toBe('true');
+    expect(inUse.textContent!.trim()).toBe('Disable');
+    inUse.click();
     await settle();
-    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Remove Question 2?', danger: true }));
-    expect([...sections()[0].querySelectorAll('textarea')].map((t) => t.value)).toEqual(['Is COE and COO applicable to you?']);
-    // The last question of a section cannot be removed.
-    expect((el.querySelector('[aria-label="Remove question 1"]') as HTMLButtonElement).disabled).toBe(true);
+    const card = sections()[0].querySelectorAll('li.esg-q')[1];
+    expect(card.classList).toContain('is-off');
+    expect(card.querySelector('.off-chip')!.textContent!.trim()).toBe('Disabled');
+    expect(inUse.getAttribute('aria-checked')).toBe('false');
+    expect(inUse.textContent!.trim()).toBe('Enable');
+    expect([...sections()[0].querySelectorAll('textarea')].map((t) => t.value)).toEqual(['Is COE and COO applicable to you?', 'Are you registered under the Factories Act, 1948?']);
 
     button('Save').click();
     await settle();
-    expect(http.expectOne((r) => r.method === 'PUT').request.body.sections[0].questions.map((q: { id: number }) => q.id)).toEqual([2]);
+    const body = http.expectOne((r) => r.method === 'PUT').request.body;
+    expect(body.sections[0].questions.map((q: { id: number; disabled: boolean }) => [q.id, q.disabled])).toEqual([[2, false], [1, true]]);
+  });
+
+  it('removes only a question added since the last save', async () => {
+    await open();
+    button('+ Add question', sections()[0]).click();
+    await settle();
+    expect(el.querySelector('[aria-label="Remove question 1"]')).toBeNull();
+    (el.querySelector('[aria-label="Remove question 3"]') as HTMLButtonElement).click();
+    await settle();
+    expect(sections()[0].querySelectorAll('li.esg-q').length).toBe(2);
+  });
+
+  it('limits a question to levels, sectors and NIC sectors and shows what it applies to (2026-12-04)', async () => {
+    await open();
+    const summary = () => sections()[0].querySelectorAll('.scope-sum')[0].textContent!.trim();
+    expect(summary()).toBe('All levels · All sectors · All NIC sectors');
+    // The dropdowns: the levels from the API, Manufacturing / Services, the NIC sectors in use (Masters → Sectors).
+    const pick = async (id: string, label: string) => {
+      (el.querySelector('#' + id) as HTMLButtonElement).click();
+      await settle();
+      const option = [...(el.querySelector('#' + id)!.closest('.msd') as HTMLElement).querySelectorAll('label.option')].find((o) => o.textContent!.trim() === label)!;
+      (option.querySelector('input') as HTMLInputElement).click();
+      await settle();
+    };
+    expect(el.querySelector('#lv-0-0')!.textContent!.trim()).toBe('All levels');
+    await pick('lv-0-0', 'Gold');
+    await pick('sc-0-0', 'Manufacturing');
+    await pick('nic-0-0', '24 - Manufacture of basic metals');
+    expect([...(el.querySelector('#nic-0-0')!.closest('.msd') as HTMLElement).querySelectorAll('label.option')].map((o) => o.textContent!.trim()))
+      .toEqual(['24 - Manufacture of basic metals', '29 - Manufacture of motor vehicles']);
+    expect(summary()).toBe('Gold · Manufacturing · NIC 24');
+    expect(el.textContent).toContain('Not saved yet.');
+
+    button('Save').click();
+    await settle();
+    const q = http.expectOne((r) => r.method === 'PUT').request.body.sections[0].questions[0];
+    expect([q.levels, q.sectors, q.nicSectors, q.disabled]).toEqual([['Gold'], ['Manufacturing'], ['24'], false]);
+  });
+
+  it('reads the limits and the disabled tick of a saved question', async () => {
+    const r = checklist(true);
+    r.checklist.sections[0].questions[1] = { ...r.checklist.sections[0].questions[1], levels: ['Silver', 'Gold'], sectors: ['Services'], nicSectors: ['24', '29'], disabled: true };
+    await open(r);
+    expect(sections()[0].querySelectorAll('.scope-sum')[1].textContent!.trim()).toBe('Silver, Gold · Services · NIC 24, 29');
+    expect(sections()[0].querySelectorAll('li.esg-q')[1].classList).toContain('is-off');
+    expect(el.querySelector('[aria-label="Question 2 in use"]')!.textContent!.trim()).toBe('Enable');
   });
 
   it('shows a section at a time with the counts and the options as chips', async () => {
@@ -199,6 +259,7 @@ describe('EsgChecklistPage (one Admin)', () => {
     const main = (r: { url: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) => r.url === url && r.context.get(ADMIN_PORTAL) === null;
     const surv = (r: { url: string; context: { get: (t: typeof ADMIN_PORTAL) => string | null } }) => r.url === url && r.context.get(ADMIN_PORTAL) === 'surveillance';
     await settle();
+    http.expectOne('/api/staff/masters/sectors').flush([]);
     http.expectOne(main).flush(response([{ title: 'ESG', questions: [q(1, 'Factories Act?'), q(2, 'COE?')] }, { title: 'OHS', questions: [q(16, 'Wages?')] }]));
     await settle();
     http.expectOne(surv).flush(response([{ title: 'ESG', questions: [q(1, 'Factories Act?'), q(30, 'Surveillance only?')] }, { title: 'OHS', questions: [] }]));
@@ -214,6 +275,19 @@ describe('EsgChecklistPage (one Admin)', () => {
     const ticks = () => [...el.querySelectorAll('section.esg-section')][0].querySelectorAll('.used-in input');
     // 1: both; 2: main only; 30: surveillance only.
     expect([...ticks()].map((t) => (t as HTMLInputElement).checked)).toEqual([true, true, true, false, false, true]);
+
+    // 2026-12-04: a saved question unticked for both portals is not dropped: the Admin is asked to disable it instead.
+    (ticks()[0] as HTMLInputElement).click();
+    (ticks()[1] as HTMLInputElement).click();
+    await settle();
+    expect(el.textContent).toContain('Not used: tick one, or disable the question.');
+    ([...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Save') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('.alert-danger')!.textContent).toContain('Question 1 of "ESG" is not used anywhere');
+    http.expectNone((r) => r.method === 'PUT');
+    (ticks()[0] as HTMLInputElement).click();
+    (ticks()[1] as HTMLInputElement).click();
+    await settle();
 
     (ticks()[3] as HTMLInputElement).click(); // question 2 on surveillance too
     await settle();

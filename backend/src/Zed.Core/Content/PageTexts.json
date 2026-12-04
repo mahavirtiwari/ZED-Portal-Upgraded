@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10870,
+  "count": 10889,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -52177,6 +52177,21 @@
       ]
     },
     {
+      "key": "staff.esgChecklist.error.unused",
+      "standard": "Question {number} of \"{section}\" is not used anywhere: tick ZED Certification or Surveillance, or disable it.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "number",
+        "section"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
       "key": "staff.esgChecklist.followUp.branch",
       "standard": "If the answer is {answer}",
       "kind": "text",
@@ -52331,6 +52346,80 @@
       ]
     },
     {
+      "key": "staff.esgChecklist.question.disableButton",
+      "standard": "Disable",
+      "kind": "button",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.disableTooltip",
+      "standard": "The apps no longer ask it; answers already given keep it.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.disabledChip",
+      "standard": "Disabled",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.enableButton",
+      "standard": "Enable",
+      "kind": "button",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.enableTooltip",
+      "standard": "The apps ask it again.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.inUseAria",
+      "standard": "Question {number} in use",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
       "key": "staff.esgChecklist.question.label",
       "standard": "Question {number}",
       "kind": "label",
@@ -52471,8 +52560,32 @@
       ]
     },
     {
-      "key": "staff.esgChecklist.question.unused",
-      "standard": "Not used: it is removed when saved.",
+      "key": "staff.esgChecklist.question.removeNewTooltip",
+      "standard": "Not saved yet: remove it",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.unusedNew",
+      "standard": "Not used: it is not saved.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.question.unusedSaved",
+      "standard": "Not used: tick one, or disable the question.",
       "kind": "text",
       "portal": "staff",
       "page": "esgChecklist",
@@ -52528,44 +52641,6 @@
       "page": "esgChecklist",
       "pageName": "Esg checklist",
       "placeholders": [],
-      "files": [
-        "staff/settings/esg-checklist.ts"
-      ]
-    },
-    {
-      "key": "staff.esgChecklist.removeConfirm.button",
-      "standard": "Remove",
-      "kind": "button",
-      "portal": "staff",
-      "page": "esgChecklist",
-      "pageName": "Esg checklist",
-      "placeholders": [],
-      "files": [
-        "staff/settings/esg-checklist.ts"
-      ]
-    },
-    {
-      "key": "staff.esgChecklist.removeConfirm.message",
-      "standard": "Answers already given keep it.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "esgChecklist",
-      "pageName": "Esg checklist",
-      "placeholders": [],
-      "files": [
-        "staff/settings/esg-checklist.ts"
-      ]
-    },
-    {
-      "key": "staff.esgChecklist.removeConfirm.title",
-      "standard": "Remove Question {number}?",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "esgChecklist",
-      "pageName": "Esg checklist",
-      "placeholders": [
-        "number"
-      ],
       "files": [
         "staff/settings/esg-checklist.ts"
       ]
@@ -52634,6 +52709,170 @@
       "key": "staff.esgChecklist.saved",
       "standard": "All changes saved.",
       "kind": "message",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.allLevels",
+      "standard": "All levels",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.allNic",
+      "standard": "All NIC sectors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.allSectors",
+      "standard": "All sectors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.aria",
+      "standard": "Question {number} applies to",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.label",
+      "standard": "Applies to",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.levelCount",
+      "standard": "{count} levels",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.levels",
+      "standard": "Certification levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.manufacturing",
+      "standard": "Manufacturing",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.nicCodes",
+      "standard": "NIC {codes}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "codes"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.nicCount",
+      "standard": "{count} NIC sectors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.nicSectors",
+      "standard": "NIC sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.sectors",
+      "standard": "Sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "esgChecklist",
+      "pageName": "Esg checklist",
+      "placeholders": [],
+      "files": [
+        "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.esgChecklist.scope.services",
+      "standard": "Services",
+      "kind": "text",
       "portal": "staff",
       "page": "esgChecklist",
       "pageName": "Esg checklist",

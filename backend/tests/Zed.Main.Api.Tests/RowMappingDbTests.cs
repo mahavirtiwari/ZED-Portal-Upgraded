@@ -69,6 +69,24 @@ public sealed class RowMappingDbTests
                 Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql, new { ZedId = id, Certification = "Silver" });
     }
 
+    /// <summary>
+    /// 2026-12-04: the ESG checklist served to a unit: its sector, NIC sector (Msme) and the type of its NIC sector (dbo.Sectors).
+    /// The surveillance database has the same columns (ZED_TEST_SQL on ZEDV4CHK_ZED_SURVEILLANCE runs it there).
+    /// </summary>
+    [Fact]
+    public async Task The_esg_unit_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var ids = (await db.QuerySqlAsync<IdRow>("SELECT TOP (20) ZedId FROM dbo.Msme WHERE ZedId IS NOT NULL ORDER BY ZedId DESC;")).Select(r => r.ZedId!.Trim()).ToList();
+        Assert.NotEmpty(ids);
+        var read = 0;
+        foreach (var id in ids)
+            read += (await db.QuerySqlAsync<Zed.Core.Forms.EsgUnitRow>(Zed.Core.Forms.EsgUnit.Sql, new { ZedId = id })).Count;
+        Assert.True(read > 0);
+        var unit = await Zed.Core.Forms.EsgUnit.ForAsync(db, ids[0], "BronzeSurveillance", Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default);
+        Assert.Equal("Bronze", unit.Level);
+    }
+
     [Fact]
     public async Task The_same_pan_status_rows_map()
     {

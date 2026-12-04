@@ -205,6 +205,8 @@ export class MultiSelect {
   readonly placeholder = input('');
   /** 'dropdown': the button's text when every option is chosen ("(every state)"). */
   readonly allText = input('');
+  /** 'dropdown': the button's text when nothing is chosen (2026-12-04, ESG checklist: "All levels"); empty: "None selected". */
+  readonly noneText = input('');
 
   private readonly host = inject(ElementRef<HTMLElement>);
   protected readonly open = signal(false);
@@ -227,7 +229,7 @@ export class MultiSelect {
   protected readonly summary = computed(() => {
     const v = this.value();
     const n = this.options().length;
-    if (!v.length) return t('common.multiSelect.none', 'None selected');
+    if (!v.length) return this.noneText() || t('common.multiSelect.none', 'None selected');
     if (n && v.length === n)
       return t('common.multiSelect.countAll', '{count} of {total} selected ({all})', { count: v.length, total: n, all: this.allText() || t('common.multiSelect.allText', 'every option') });
     return v.length <= 2 ? t('common.multiSelect.countNamed', '{count} selected: {names}', { count: v.length, names: v.map((x) => this.labelOf(x)).join(', ') })

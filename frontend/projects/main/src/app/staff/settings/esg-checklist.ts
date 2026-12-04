@@ -6,6 +6,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ADMIN_PORTAL, AdminPortalService } from '../admin-portal';
 import { ConfirmService } from '../confirm-dialog';
 import { IndianTimePipe } from '../utc-time';
+import { MultiSelect, MultiSelectOption } from '../users/multi-select';
 import { TextPipe, t } from '../../content/page-text';
 
 /** Main saved, the surveillance portal did not: its message says which. */
@@ -26,6 +27,12 @@ export interface EsgQuestion {
   question: string;
   options: string[];
   followUps: EsgFollowUp[];
+  /** 2026-12-04: the level codes, sectors (Manufacturing / Services) and NIC 2-digit sectors it is asked of; empty or missing = all. */
+  levels?: string[] | null;
+  sectors?: string[] | null;
+  nicSectors?: string[] | null;
+  /** 2026-12-04: kept at its place, not asked in the apps (instead of removing it). */
+  disabled?: boolean;
 }
 
 export interface EsgSection {
@@ -39,6 +46,8 @@ export interface EsgChecklistResponse {
   version: string;
   updatedBy: string | null;
   updatedOn: string | null;
+  /** The certification levels a question can be limited to (Administration → Certification Levels). */
+  levels?: { code: string; name: string }[] | null;
 }
 
 /** A follow-up while it is edited: the options as one comma-separated text. */
@@ -59,6 +68,13 @@ interface QuestionDraft {
   /** The follow-up on Yes and on No (the answers have one "if yes" and one "if no" column). */
   yes: FollowUpDraft | null;
   no: FollowUpDraft | null;
+  /** Empty: every level / sector / NIC sector. */
+  levels: string[];
+  sectors: string[];
+  nicSectors: string[];
+  disabled: boolean;
+  /** Added since the last save: the only kind that can be removed (a mistake undone); a saved one is disabled instead. */
+  added: boolean;
 }
 
 interface SectionDraft {
@@ -79,10 +95,14 @@ const SHOW_ON = ['Yes', 'No'] as const;
  * "Used in" ticks. Save writes main's checklist with the questions ticked for ZED Certification and the surveillance
  * portal's (through its own API) with those ticked for Surveillance, under the same codes; a question only the surveillance
  * portal has is listed with its tick. If the surveillance portal cannot be reached, only main's checklist is shown and saved.</p>
+ * <p>2026-12-04 (the owner: "make the ESG Checklist Certification level / Sector / NIC Sector wise ... keep option for disable
+ * in place of remove"): each card has "Applies to" (levels, sectors, NIC sectors; none chosen = all) under "Used in", and a
+ * Disable / Enable switch instead of Remove: a disabled question stays greyed at its place and the apps do not ask it. Only a
+ * question added since the last save can still be removed.</p>
  */
 @Component({
   selector: 'zed-staff-esg-checklist',
-  imports: [FormsModule, IndianTimePipe, TextPipe],
+  imports: [FormsModule, IndianTimePipe, MultiSelect, TextPipe],
   template: `
     <div class="page-head">
       <div>
@@ -132,7 +152,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
             </div>
             <ol class="esg-list">
               @for (q of s.questions; track q; let qi = $index) {
-                <li class="esg-q">
+                <li class="esg-q" [class.is-off]="q.disabled">
                   <div class="q-head">
                     <span class="esg-no">{{ qi + 1 }}</span>
                     <label class="visually-hidden" [for]="'q-' + si + '-' + qi">{{ 'Question {number}' | t: 'staff.esgChecklist.question.label' : { number: qi + 1 } }}</label>
@@ -140,7 +160,13 @@ const SHOW_ON = ['Yes', 'No'] as const;
                     <div class="esg-tools">
                       <button type="button" class="btn btn-outline-primary btn-sm tool tool-move" [title]="'Move up' | t: 'staff.esgChecklist.question.moveUpTooltip'" [disabled]="qi === 0" (click)="move(s, qi, -1)" [attr.aria-label]="'Move question {number} up' | t: 'staff.esgChecklist.question.moveUpAria' : { number: qi + 1 }">&uarr;</button>
                       <button type="button" class="btn btn-outline-primary btn-sm tool tool-move" [title]="'Move down' | t: 'staff.esgChecklist.question.moveDownTooltip'" [disabled]="qi === s.questions.length - 1" (click)="move(s, qi, 1)" [attr.aria-label]="'Move question {number} down' | t: 'staff.esgChecklist.question.moveDownAria' : { number: qi + 1 }">&darr;</button>
-                      <button type="button" class="btn btn-outline-danger btn-sm tool" [title]="'Remove' | t: 'staff.esgChecklist.question.removeButton'" [disabled]="s.questions.length === 1" (click)="remove(s, qi)" [attr.aria-label]="'Remove question {number}' | t: 'staff.esgChecklist.question.removeAria' : { number: qi + 1 }">{{ 'Remove' | t: 'staff.esgChecklist.question.removeButton' }}</button>
+                      @if (q.disabled) { <span class="off-chip">{{ 'Disabled' | t: 'staff.esgChecklist.question.disabledChip' }}</span> }
+                      <button type="button" role="switch" class="btn btn-sm tool tool-switch" [class.btn-outline-danger]="!q.disabled" [class.btn-outline-primary]="q.disabled" [attr.aria-checked]="!q.disabled"
+                              [title]="q.disabled ? ('The apps ask it again.' | t: 'staff.esgChecklist.question.enableTooltip') : ('The apps no longer ask it; answers already given keep it.' | t: 'staff.esgChecklist.question.disableTooltip')"
+                              (click)="toggleDisabled(q)" [attr.aria-label]="'Question {number} in use' | t: 'staff.esgChecklist.question.inUseAria' : { number: qi + 1 }">{{ q.disabled ? ('Enable' | t: 'staff.esgChecklist.question.enableButton') : ('Disable' | t: 'staff.esgChecklist.question.disableButton') }}</button>
+                      @if (q.added) {
+                        <button type="button" class="btn btn-outline-danger btn-sm tool tool-remove" [title]="'Not saved yet: remove it' | t: 'staff.esgChecklist.question.removeNewTooltip'" [disabled]="s.questions.length === 1" (click)="remove(s, qi)" [attr.aria-label]="'Remove question {number}' | t: 'staff.esgChecklist.question.removeAria' : { number: qi + 1 }">{{ 'Remove' | t: 'staff.esgChecklist.question.removeButton' }}</button>
+                      }
                     </div>
                   </div>
 
@@ -150,9 +176,32 @@ const SHOW_ON = ['Yes', 'No'] as const;
                         <span class="esg-sub m-0">{{ 'Used in' | t: 'staff.esgChecklist.question.usedInLabel' }}</span>
                         <label class="form-check-label used"><input type="checkbox" class="form-check-input" [(ngModel)]="q.inMain" /> {{ 'ZED Certification' | t: 'staff.esgChecklist.question.usedInMain' }}</label>
                         <label class="form-check-label used"><input type="checkbox" class="form-check-input" [(ngModel)]="q.inSurveillance" /> {{ 'Surveillance' | t: 'staff.esgChecklist.question.usedInSurveillance' }}</label>
-                        @if (!q.inMain && !q.inSurveillance) { <span class="unused">{{ 'Not used: it is removed when saved.' | t: 'staff.esgChecklist.question.unused' }}</span> }
+                        @if (!q.inMain && !q.inSurveillance) {
+                          <span class="unused">{{ q.added ? ('Not used: it is not saved.' | t: 'staff.esgChecklist.question.unusedNew') : ('Not used: tick one, or disable the question.' | t: 'staff.esgChecklist.question.unusedSaved') }}</span>
+                        }
                       </div>
                     }
+                    <div class="applies" role="group" [attr.aria-label]="'Question {number} applies to' | t: 'staff.esgChecklist.scope.aria' : { number: qi + 1 }">
+                      <span class="esg-sub m-0">{{ 'Applies to' | t: 'staff.esgChecklist.scope.label' }}</span>
+                      <span class="scope-sum">{{ scopeSummary(q) }}</span>
+                      <div class="scope-grid">
+                        <div>
+                          <label class="scope-label" [for]="'lv-' + si + '-' + qi">{{ 'Certification levels' | t: 'staff.esgChecklist.scope.levels' }}</label>
+                          <zed-multi-select variant="dropdown" [inputId]="'lv-' + si + '-' + qi" [label]="'Certification levels' | t: 'staff.esgChecklist.scope.levels'" [noneText]="'All levels' | t: 'staff.esgChecklist.scope.allLevels'"
+                                            [options]="levelOptions()" [value]="q.levels" (valueChange)="setScope(q, 'levels', $event)" />
+                        </div>
+                        <div>
+                          <label class="scope-label" [for]="'sc-' + si + '-' + qi">{{ 'Sectors' | t: 'staff.esgChecklist.scope.sectors' }}</label>
+                          <zed-multi-select variant="dropdown" [inputId]="'sc-' + si + '-' + qi" [label]="'Sectors' | t: 'staff.esgChecklist.scope.sectors'" [noneText]="'All sectors' | t: 'staff.esgChecklist.scope.allSectors'"
+                                            [options]="sectorOptions()" [value]="q.sectors" (valueChange)="setScope(q, 'sectors', $event)" />
+                        </div>
+                        <div>
+                          <label class="scope-label" [for]="'nic-' + si + '-' + qi">{{ 'NIC sectors' | t: 'staff.esgChecklist.scope.nicSectors' }}</label>
+                          <zed-multi-select variant="dropdown" [inputId]="'nic-' + si + '-' + qi" [label]="'NIC sectors' | t: 'staff.esgChecklist.scope.nicSectors'" [noneText]="'All NIC sectors' | t: 'staff.esgChecklist.scope.allNic'"
+                                            [options]="nicOptions()" [value]="q.nicSectors" (valueChange)="setScope(q, 'nicSectors', $event)" />
+                        </div>
+                      </div>
+                    </div>
                     <div class="opt-row">
                       <label class="esg-sub" [for]="'o-' + si + '-' + qi">{{ 'Options' | t: 'staff.esgChecklist.question.optionsLabel' }} <small>{{ '(comma-separated)' | t: 'staff.esgChecklist.question.optionsNote' }}</small></label>
                       <input class="form-control" [id]="'o-' + si + '-' + qi" [placeholder]="'Yes, No, Not Applicable' | t: 'staff.esgChecklist.question.optionsPlaceholder'" [(ngModel)]="q.optionsText" />
@@ -255,10 +304,18 @@ const SHOW_ON = ['Yes', 'No'] as const;
     .follow-grid { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 8px; align-items: center; }
     .follow-grid .span-2 { grid-column: 1 / -1; }
     .add-q { margin-top: 2px; }
-    .used-in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; padding: 6px 10px; background: #f4fafa; border-radius: 8px; }
+    .used-in, .applies { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; padding: 6px 10px; background: #f4fafa; border-radius: 8px; }
     .used-in .used { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: #23474a; }
     .used-in .form-check-input { margin: 0; float: none; }
     .unused { font-size: 12.5px; font-weight: 600; color: #a8303a; }
+    .scope-sum { font-size: 13px; font-weight: 600; color: #23474a; }
+    .scope-grid { flex-basis: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin-bottom: 4px; }
+    .scope-label { display: block; margin: 2px 0 4px; font-size: 12.5px; font-weight: 600; color: #3b4b4c; }
+    /* A chosen NIC sector's name wraps in the button rather than being cut. */
+    :host ::ng-deep .scope-grid .msd-btn { height: auto; min-height: 40px; white-space: normal; }
+    .esg-q.is-off { background: #f4f6f6; border-style: dashed; }
+    .is-off .q-text, .is-off .q-body { opacity: .6; }
+    .off-chip { align-self: center; font-size: 12px; font-weight: 700; color: #6b4a00; background: #fdf1d6; border-radius: 12px; padding: 2px 10px; white-space: nowrap; }
 
     /* Save bar: stays at the bottom of the window while there are changes. */
     .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 12px 16px;
@@ -274,6 +331,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
       .esg-tools { margin-left: 42px; }
       .q-body { margin-left: 0; }
       .follow-grid { grid-template-columns: minmax(0, 1fr); }
+      .scope-grid { grid-template-columns: minmax(0, 1fr); }
     }
   `,
 })
@@ -306,9 +364,45 @@ export class EsgChecklistPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
+  /** What a question can be limited to: the levels (from the API), the sectors and the NIC sectors (Masters → Sectors). */
+  private readonly levels = signal<{ code: string; name: string }[]>([]);
+  protected readonly levelOptions = computed<MultiSelectOption[]>(() => this.levels().map((l) => ({ value: l.code, label: l.name })));
+  protected readonly sectorOptions = computed<MultiSelectOption[]>(() => [
+    { value: 'Manufacturing', label: t('staff.esgChecklist.scope.manufacturing', 'Manufacturing') },
+    { value: 'Services', label: t('staff.esgChecklist.scope.services', 'Services') },
+  ]);
+  protected readonly nicOptions = signal<MultiSelectOption[]>([]);
 
   constructor() {
     void this.load();
+    firstValueFrom(this.http.get<{ code: string; name: string; disabled?: boolean }[]>('/api/staff/masters/sectors'))
+      .then((list) => this.nicOptions.set(list.filter((x) => !x.disabled).map((x) => ({ value: x.code, label: `${x.code} - ${x.name}` }))))
+      .catch(() => undefined);
+  }
+
+  /** "All levels · Manufacturing · NIC 24, 29": what the card's question is limited to. */
+  protected scopeSummary(q: QuestionDraft): string {
+    const names = new Map(this.levels().map((l) => [l.code, l.name]));
+    const levels = !q.levels.length ? t('staff.esgChecklist.scope.allLevels', 'All levels')
+      : q.levels.length <= 3 ? q.levels.map((l) => names.get(l) ?? l).join(', ')
+      : t('staff.esgChecklist.scope.levelCount', '{count} levels', { count: q.levels.length });
+    const sectorNames = new Map(this.sectorOptions().map((o) => [o.value, o.label]));
+    const sectors = !q.sectors.length ? t('staff.esgChecklist.scope.allSectors', 'All sectors') : q.sectors.map((x) => sectorNames.get(x) ?? x).join(', ');
+    const nic = !q.nicSectors.length ? t('staff.esgChecklist.scope.allNic', 'All NIC sectors')
+      : q.nicSectors.length <= 4 ? t('staff.esgChecklist.scope.nicCodes', 'NIC {codes}', { codes: q.nicSectors.join(', ') })
+      : t('staff.esgChecklist.scope.nicCount', '{count} NIC sectors', { count: q.nicSectors.length });
+    return `${levels} · ${sectors} · ${nic}`;
+  }
+
+  protected setScope(q: QuestionDraft, what: 'levels' | 'sectors' | 'nicSectors', values: string[]): void {
+    q[what] = values;
+    this.changed();
+  }
+
+  /** Disable instead of remove: the question keeps its place and code; the apps stop asking it until it is enabled again. */
+  protected toggleDisabled(q: QuestionDraft): void {
+    q.disabled = !q.disabled;
+    this.changed();
   }
 
   protected follow(q: QuestionDraft, on: 'Yes' | 'No'): FollowUpDraft | null {
@@ -323,17 +417,16 @@ export class EsgChecklistPage {
   }
 
   protected add(s: SectionDraft): void {
-    s.questions.push({ id: null, question: '', optionsText: 'Yes, No, Not Applicable', yes: null, no: null, inMain: true, inSurveillance: this.withSurveillance() });
+    s.questions.push({
+      id: null, question: '', optionsText: 'Yes, No, Not Applicable', yes: null, no: null, inMain: true, inSurveillance: this.withSurveillance(),
+      levels: [], sectors: [], nicSectors: [], disabled: false, added: true,
+    });
     this.changed();
   }
 
-  protected async remove(s: SectionDraft, index: number): Promise<void> {
-    const ok = await this.confirms.ask({
-      title: t('staff.esgChecklist.removeConfirm.title', 'Remove Question {number}?', { number: index + 1 }),
-      message: t('staff.esgChecklist.removeConfirm.message', 'Answers already given keep it.'),
-      confirmLabel: t('staff.esgChecklist.removeConfirm.button', 'Remove'), danger: true,
-    });
-    if (!ok) return;
+  /** Only a question added since the last save (nothing was saved for it): a saved one is disabled instead. */
+  protected remove(s: SectionDraft, index: number): void {
+    if (!s.questions[index]?.added) return;
     s.questions.splice(index, 1);
     this.changed();
   }
@@ -345,6 +438,18 @@ export class EsgChecklistPage {
   }
 
   protected async save(): Promise<void> {
+    if (this.withSurveillance()) {
+      // A saved question is never dropped by unticking both portals: it is disabled instead (its answers keep their texts).
+      for (const s of this.sections()) {
+        const qi = s.questions.findIndex((q) => !q.added && !q.inMain && !q.inSurveillance);
+        if (qi >= 0) {
+          this.success.set('');
+          this.error.set(t('staff.esgChecklist.error.unused', 'Question {number} of "{section}" is not used anywhere: tick ZED Certification or Surveillance, or disable it.',
+            { number: qi + 1, section: s.title }));
+          return;
+        }
+      }
+    }
     if (!this.withSurveillance()) {
       await this.send(() => this.http.put<MessageResponse>(EsgChecklistPage.url, { sections: this.sections().map((x) => toSection(x)) }));
       return;
@@ -438,6 +543,7 @@ export class EsgChecklistPage {
       const surveillance = await this.loadSurveillance();
       this.withSurveillance.set(surveillance !== null);
       this.sections.set(merge(r.checklist.sections.map(toDraft), surveillance?.map(toDraft) ?? null));
+      this.levels.set(r.levels ?? []);
       this.customised.set(r.customised);
       this.updatedBy.set(r.updatedBy);
       this.updatedOn.set(r.updatedOn);
@@ -494,6 +600,7 @@ function toDraft(s: EsgSection): SectionDraft {
     title: s.title,
     questions: s.questions.map((q) => ({
       id: q.id, question: q.question, optionsText: q.options.join(', '), yes: follow(q, 'Yes'), no: follow(q, 'No'), inMain: true, inSurveillance: false,
+      levels: [...(q.levels ?? [])], sectors: [...(q.sectors ?? [])], nicSectors: [...(q.nicSectors ?? [])], disabled: !!q.disabled, added: false,
     })),
   };
 }
@@ -510,6 +617,10 @@ function toSection(s: SectionDraft, keep: (q: QuestionDraft) => boolean = () => 
         const f = on === 'Yes' ? q.yes : q.no;
         return f ? [{ id: f.id, showOn: on, question: f.question, type: f.type, options: f.type === 'single_choice' ? splitOptions(f.optionsText) : [] }] : [];
       }),
+      levels: q.levels,
+      sectors: q.sectors,
+      nicSectors: q.nicSectors,
+      disabled: q.disabled,
     })),
   };
 }

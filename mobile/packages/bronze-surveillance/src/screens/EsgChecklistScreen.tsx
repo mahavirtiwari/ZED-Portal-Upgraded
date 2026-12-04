@@ -39,7 +39,7 @@ export function EsgChecklistScreen() {
     }
     ui.showLoading();
     try {
-      const r = await app.api.getEsgChecklist();
+      const r = await app.api.getEsgChecklist(app.loginId, type);
       setEsg({ ...r, sections: r.sections ?? [] });
     } catch (e) {
       // The legacy screen stayed empty (and crashed on Proceed); show why instead.
@@ -48,7 +48,7 @@ export function EsgChecklistScreen() {
     } finally {
       ui.hideLoading();
     }
-  }, [app, ui]);
+  }, [app, ui, type]);
 
   useEffect(() => {
     fetchChecklist();
