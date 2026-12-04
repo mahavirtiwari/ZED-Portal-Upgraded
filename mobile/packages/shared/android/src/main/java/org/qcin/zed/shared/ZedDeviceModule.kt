@@ -370,6 +370,31 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         startViewer(target, "application/pdf")
     }
 
+    /** 2026-12-04: a downloaded suggested template (Word, Excel ...) opened in an app for its type. */
+    override fun openFile(path: String, fileName: String, mimeType: String) {
+        val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "file" }
+        val target = File(PhotoPipeline.sharedCacheDir(context), safeName)
+        target.createNewFile()
+        FileInputStream(File(path)).use { writeStreamToFile(it, target) }
+        startViewer(target, mimeType.ifBlank { "application/octet-stream" })
+    }
+
+    /** 2026-12-04: the NC requirement video, full screen inside the app (ZedVideoActivity: no download, share or link out). */
+    override fun playVideo(kind: String, src: String, title: String) {
+        if (!ZedVideoActivity.isAllowed(kind, src)) {
+            Toast.makeText(context, "The video could not be played.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val intent = Intent(context, ZedVideoActivity::class.java).apply {
+            putExtra(ZedVideoActivity.EXTRA_KIND, kind)
+            putExtra(ZedVideoActivity.EXTRA_SRC, src)
+            putExtra(ZedVideoActivity.EXTRA_TITLE, title)
+        }
+        val activity = reactApplicationContext.getCurrentActivity()
+        if (activity != null) activity.startActivity(intent)
+        else context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     private fun startViewer(file: File, mime: String) {
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {

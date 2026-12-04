@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10870,
+  "count": 10884,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -4891,7 +4891,8 @@
       "pageName": "Assessment",
       "placeholders": [],
       "files": [
-        "msme/assessment/assessment-report.html"
+        "msme/assessment/assessment-report.html",
+        "msme/assessment/nc-help.ts"
       ]
     },
     {
@@ -5313,6 +5314,176 @@
       "placeholders": [],
       "files": [
         "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.answerNo",
+      "standard": "No",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.answerPartial",
+      "standard": "Partial",
+      "kind": "text",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.aria",
+      "standard": "Help to close this non-conformance",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.downloadAria",
+      "standard": "Download {name}",
+      "kind": "tooltip",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.downloadButton",
+      "standard": "Download",
+      "kind": "button",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.heading",
+      "standard": "Help to close this NC",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.note",
+      "standard": "Use the help below, then close the NC in the ZED MSME app.",
+      "kind": "note",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/assessment-report.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.purposeLabel",
+      "standard": "Purpose:",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.remarkLabel",
+      "standard": "Assessor's remark",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.templateLabel",
+      "standard": "Suggested template",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.templatesLabel",
+      "standard": "Suggested templates",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.videoButton",
+      "standard": "Watch requirement video",
+      "kind": "button",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.videoTitle",
+      "standard": "Requirement video",
+      "kind": "heading",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.ts"
+      ]
+    },
+    {
+      "key": "msme.assessment.ncHelp.whatToDoLabel",
+      "standard": "What to do",
+      "kind": "label",
+      "portal": "msme",
+      "page": "assessment",
+      "pageName": "Assessment",
+      "placeholders": [],
+      "files": [
+        "msme/assessment/nc-help.html"
       ]
     },
     {

@@ -1,0 +1,29 @@
+// 2026-12-04: the help block of an NC requirement (portal teal; text at least 11px; long text wraps, never cut off).
+.nch { border: 1px solid #cfe5e7; border-radius: 8px; background: #f4fafa; overflow: hidden; }
+
+.nch-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 12px;
+  background: #e3f2f3; color: var(--zt-ink, #174a4e); border-bottom: 1px solid #cfe5e7; }
+.nch-head-text { flex: 1 1 260px; min-width: 0; }
+.nch-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--zt-mid2, #2f7c83); }
+.nch-name { font-size: 14px; font-weight: 700; line-height: 1.35; color: #123b3e; overflow-wrap: anywhere; }
+.nch-purpose { font-size: 13px; line-height: 1.4; margin-top: 2px; overflow-wrap: anywhere; }
+.nch-label-inline { font-weight: 700; }
+
+.nch-video-btn { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: normal; text-align: left; font-weight: 700; font-size: 13px; }
+
+.nch-cp { padding: 10px 12px; border-top: 1px solid #dcebec; background: #fff; }
+.nch-cp-top { display: flex; align-items: flex-start; gap: 8px; }
+.nch-cp-top .zp-chip { flex: 0 0 auto; margin-top: 1px; }
+.nch-cp-text { font-size: 13.5px; font-weight: 600; color: #1b2a2c; line-height: 1.4; overflow-wrap: anywhere; }
+
+.nch-part { margin: 8px 0 0 4px; }
+.nch-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--zt-ink, #174a4e); margin-bottom: 2px; }
+.nch-text { margin: 0; font-size: 13px; line-height: 1.45; color: #1b2a2c; white-space: pre-line; overflow-wrap: anywhere; }
+.nch-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.45; color: #1b2a2c; }
+.nch-list li { overflow-wrap: anywhere; }
+
+.nch-files { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.nch-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid #dcebec; border-radius: 6px; background: #f8fcfc; }
+.nch-file-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--zt-soft, #d9eef0); color: var(--zt-ink, #174a4e); }
+.nch-file-name { flex: 1 1 180px; min-width: 0; font-size: 13px; color: #1b2a2c; overflow-wrap: anywhere; }
+.nch-download { flex: 0 0 auto; font-size: 12.5px; padding: 3px 12px; }

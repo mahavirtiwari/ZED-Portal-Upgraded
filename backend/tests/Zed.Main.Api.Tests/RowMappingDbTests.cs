@@ -48,6 +48,54 @@ public sealed class RowMappingDbTests
         public string EnvironmentName { get; set; } = "Development";
     }
 
+    private sealed record DescribedColumn(string? Name, string? SystemTypeName);
+
+    /// <summary>
+    /// 2026-12-04: the help on the applicant's open NC (MsmeNcHelp) on main and ZED_SURVEILLANCE: the statements run for real units
+    /// and each column's declared type (sp_describe_first_result_set, read-only) is the row property's type, so the rows map even
+    /// on a database whose units have no NC round yet.
+    /// </summary>
+    [Fact]
+    public async Task The_nc_help_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        var surveillance = catalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) + ".dbo";
+        var ids = (await SomeZedIdsAsync(db)).Take(8).ToList();
+        foreach (var schema in new[] { "dbo", surveillance })
+        {
+            foreach (var level in new[] { "Silver", "Gold" })
+                foreach (var zedId in ids)
+                {
+                    var args = new { ZedId = zedId, Certification = level };
+                    await db.QuerySqlAsync<MsmeNcHelp.RequirementRow>(MsmeNcHelp.RequirementsSql(schema), args);
+                    await db.QuerySqlAsync<MsmeNcHelp.CheckpointRow>(MsmeNcHelp.CheckpointsSql(schema), args);
+                }
+            await db.QuerySqlAsync<MsmeNcHelp.SampleRow>(MsmeNcHelp.SamplesSql(schema), new { Certification = "Silver" });
+
+            foreach (var (sql, row) in new[]
+                     {
+                         (MsmeNcHelp.RequirementsSql(schema), typeof(MsmeNcHelp.RequirementRow)),
+                         (MsmeNcHelp.CheckpointsSql(schema), typeof(MsmeNcHelp.CheckpointRow)),
+                         (MsmeNcHelp.SamplesSql(schema), typeof(MsmeNcHelp.SampleRow)),
+                     })
+            {
+                var columns = await db.QuerySqlAsync<DescribedColumn>(
+                    "SELECT name AS Name, system_type_name AS SystemTypeName FROM sys.dm_exec_describe_first_result_set(@Sql, N'@ZedId varchar(50), @Certification varchar(50)', 0);",
+                    new { Sql = sql });
+                var properties = row.GetProperties();
+                Assert.Equal(properties.Length, columns.Count);
+                foreach (var c in columns)
+                {
+                    var p = properties.Single(x => x.Name == c.Name);
+                    var type = c.SystemTypeName!.Split('(')[0];
+                    var expected = type switch { "bigint" => typeof(long), "int" => typeof(int), "varchar" or "nvarchar" => typeof(string), _ => null };
+                    Assert.True(expected == p.PropertyType, $"{row.Name}.{c.Name}: column {c.SystemTypeName}, property {p.PropertyType.Name}");
+                }
+            }
+        }
+    }
+
     /// <summary>2026-12-02: a procedure that selects nothing (ZED_CONSULTANT's SP_INSERT_USER) reads as no result sets, not a 500.</summary>
     [Fact]
     public async Task A_procedure_without_a_result_set_reads_empty()

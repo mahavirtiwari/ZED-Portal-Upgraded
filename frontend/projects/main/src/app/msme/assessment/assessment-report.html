@@ -410,6 +410,11 @@
                             }
 
                             @let rcur = rn.active();
+                            @if (helpShown()) {
+                              <div class="col-sm-12 ar-pt20">
+                                <div class="ar-help-note" role="note">{{ 'Use the help below, then close the NC in the ZED MSME app.' | t: 'msme.assessment.ncHelp.note' }}</div>
+                              </div>
+                            }
                             <div class="col-sm-12 ar-pt20">
                               <div class="zp-layout zp-round">
                                 <nav class="zp-nav" [attr.aria-labelledby]="'arNcNavTitle' + r.number">
@@ -453,6 +458,9 @@
                                             @if (req.responded) { <span class="zp-chip zp-req-status" data-v="Yes">{{ 'Answered' | t: 'msme.assessment.nc.answeredChip' }}</span> } @else { <span class="zp-chip zp-req-status">{{ 'No response yet' | t: 'msme.assessment.nc.noResponseChip' }}</span> }
                                           </div>
                                           <div class="zp-req-body">
+                                            @if (helpFor(req); as h) {
+                                              <zed-msme-nc-help [help]="h" [sampleUrl]="sampleUrl" />
+                                            }
                                             <div class="zp-block zp-checkpoints">
                                               <div class="zp-block-head">{{ 'Checkpoints' | t: 'msme.assessment.checkpoints.heading' }}</div>
                                               @for (o of req.options; track $index) {

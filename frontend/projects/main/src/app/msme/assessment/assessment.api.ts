@@ -53,6 +53,50 @@ export interface NonConformanceReport {
   saEvidencePhotos: Row[];
 }
 
+/**
+ * 2026-12-04: the help on the open NC (api/msme/assessment/{type}/nc-help, MsmeNcHelp in Zed.Portal). Only what the Admin
+ * entered: no video, no purpose, no actions or no templates are left out. Bronze has none (no NC rounds).
+ */
+export interface NcHelpVideo {
+  /** 'youtube': youtube-nocookie.com's embed address; 'file': a video file; 'page': another https page (framed, no downloads). */
+  kind: 'youtube' | 'file' | 'page';
+  src: string;
+}
+
+export interface NcHelpTemplate {
+  /** The questionnaire evidence's id (the download endpoint's). */
+  id: number;
+  name: string;
+  /** pdf, jpg, png, docx, xlsx. */
+  fileType: string;
+  fileName: string;
+}
+
+export interface NcHelpCheckpoint {
+  optionCode: string;
+  text: string;
+  answer: 'No' | 'Partial';
+  remarks: string | null;
+  whatToDo: string[];
+  templates: NcHelpTemplate[];
+}
+
+export interface NcHelpRequirement {
+  sectionCode: string;
+  requirementCode: string;
+  requirementName: string | null;
+  purpose: string | null;
+  video: NcHelpVideo | null;
+  checkpoints: NcHelpCheckpoint[];
+}
+
+export interface NcHelpReport {
+  certification: string;
+  /** The open round (0: none); the help belongs to that round's tab. */
+  ncCount: number;
+  requirements: NcHelpRequirement[];
+}
+
 /** The values the API accepts (MsmeAssessment.Types in Zed.Main.Api). */
 export const ASSESSMENT_TYPES = [
   'Bronze', 'Silver', 'Gold', 'ZEDX', 'BronzeSurveillance', 'SilverSurveillance', 'GoldSurveillance', 'ZEDXSurveillance',
@@ -81,5 +125,14 @@ export class AssessmentApi {
 
   nonConformances(certification: string): Observable<NonConformanceReport> {
     return this.http.get<NonConformanceReport>(`/api/msme/assessment/${encodeURIComponent(certification)}/non-conformances`);
+  }
+
+  ncHelp(certification: string): Observable<NcHelpReport> {
+    return this.http.get<NcHelpReport>(`/api/msme/assessment/${encodeURIComponent(certification)}/nc-help`);
+  }
+
+  /** A suggested template of the open NC (served as a download). */
+  ncSampleUrl(certification: string, template: NcHelpTemplate): string {
+    return `/api/msme/assessment/${encodeURIComponent(certification)}/nc-help/samples/${encodeURIComponent(String(template.id))}`;
   }
 }

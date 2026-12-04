@@ -42,5 +42,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/zed_file_paths" />
         </provider>
+        <!-- 2026-12-04: the NC requirement video, full screen inside the app (no download, share or link out) -->
+        <activity
+            android:name="org.qcin.zed.shared.ZedVideoActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
     </application>
 </manifest>
