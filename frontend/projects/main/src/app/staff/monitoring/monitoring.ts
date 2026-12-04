@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
-import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
+import { ASSESSMENT_SYSTEM, caseAssessors } from '../assessment/assessment-shared';
 import { MonitoringApi, MonitoringCounts, Row, StageCount } from './monitoring.api';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { TableExport } from '../table-export';
@@ -85,6 +85,7 @@ const DEFAULT_STATUS = 3;
     .unit-cell { min-width: 190px; }
     .stack > div + div { margin-top: 6px; }
     .stack b { display: block; }
+    .mo-role { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6f8487; }
     .mo-dates { font-size: 13.5px; color: #17373b; }
     .mo-dates abbr, th abbr { text-decoration: underline dotted; cursor: help; }
     tr.mo-nc-open > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
@@ -457,11 +458,17 @@ export class MonitoringPage {
       : m === 'Onsite Assessment' ? t('staff.monitoring.mode.onsite.chip', 'Onsite') : t('staff.monitoring.mode.desktop.chip', 'Desktop');
   }
 
-  protected assessors(r: Row): { name: string; id: string }[] {
-    const roles = this.consultancy ? ['SiteAssessor', 'CoAssessor'] : ['DesktopAssessor', 'SiteAssessor', 'CoAssessor'];
-    const list = roles.map((p) => ({ name: text(r, p + 'Name'), id: text(r, p + 'Id') }));
-    if (this.consultancy) list.push({ name: text(r, 'TechExpertName'), id: text(r, 'TechExpert') });
-    return list.filter((p) => p.name || p.id);
+  /**
+   * The case's assessors. 2026-12-04 (Master Admin audit): main and surveillance say each one's role, and one person who is both
+   * the desktop and the site assessor shows once ("Desktop & site") instead of twice with nothing to tell the lines apart.
+   */
+  protected assessors(r: Row): { name: string; id: string; role?: string }[] {
+    if (this.consultancy) {
+      const list = ['SiteAssessor', 'CoAssessor'].map((p) => ({ name: text(r, p + 'Name'), id: text(r, p + 'Id') }));
+      list.push({ name: text(r, 'TechExpertName'), id: text(r, 'TechExpert') });
+      return list.filter((p) => p.name || p.id);
+    }
+    return caseAssessors(r);
   }
 
   /**

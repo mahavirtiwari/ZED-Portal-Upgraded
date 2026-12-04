@@ -8,6 +8,11 @@ import { ToastService } from '../toast';
 import { AuthService } from '@zed/shared';
 
 /** A date `days` from today in the procedures' "MMMM d, yyyy" form. */
+/** An element's text pieces (label, value) joined by one space. */
+function words(e: Element): string {
+  return [...e.querySelectorAll('*'), e].flatMap((x) => [...x.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim())).filter(Boolean).join(' ');
+}
+
 function inDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -558,9 +563,25 @@ describe('MonitoringPage per system', () => {
     await settle();
     const row = el.querySelector('tbody tr')!;
     expect(row.classList).toContain('mo-nc-open');
-    // The two dates are one line each, the allotment date first.
+    // The two dates are one line each, the allotment date first, each with what it is (2026-12-04).
     const cell = row.querySelectorAll('td')[5];
-    expect([...cell.querySelectorAll('div')].map((d) => d.textContent!.trim())).toEqual(['May 20, 2026', 'June 2, 2026']);
+    expect([...cell.querySelectorAll('div')].map(words)).toEqual(['Allotted 20 May 2026', 'Assessment 02 Jun 2026']);
+  });
+
+  it('labels each assessor and shows one person who is both desktop and site assessor once', async () => {
+    const { el, settle } = await create('surveillance');
+    list().flush({
+      units: [{ ZedId: 'ZEDMSME000001', Certification: 'Bronze', CertificationStatus: 9, DesktopAssessorName: 'Asha', DesktopAssessorId: 'ZEDAS1',
+                SiteAssessorName: 'Asha', SiteAssessorId: 'ZEDAS1', CoAssessorName: 'Ravi', CoAssessorId: 'ZEDAS2' },
+              { ZedId: 'ZEDMSME000002', Certification: 'Bronze', CertificationStatus: 9, DesktopAssessorName: 'Asha', DesktopAssessorId: 'ZEDAS1',
+                SiteAssessorName: 'Mira', SiteAssessorId: 'ZEDAS3' }],
+      counts,
+      canManage: true,
+    });
+    await settle();
+    const cells = [...el.querySelectorAll('td.mo-name')].map((c) => [...c.querySelectorAll(':scope > div')].map(words));
+    expect(cells).toContainEqual(['Desktop & site Asha ZEDAS1', 'Co-assessor Ravi ZEDAS2']);
+    expect(cells).toContainEqual(['Desktop Asha ZEDAS1', 'Site Mira ZEDAS3']);
   });
 
   it('surveillance: the master admin sees the assessment and NC closure dates only', async () => {
@@ -572,7 +593,7 @@ describe('MonitoringPage per system', () => {
     });
     await settle();
     const dates = [...el.querySelectorAll('tbody tr td')[5].querySelectorAll('div')].map((d) => d.textContent!.trim());
-    expect(dates).toEqual(['June 2, 2026', 'July 1, 2026']);
+    expect(dates).toEqual(['Assessment02 Jun 2026', 'NC closure by01 Jul 2026']);
   });
   it('consultancy: the stages split by milestone, all milestones first', async () => {
     const { el, settle, tile } = await create('consultancy');

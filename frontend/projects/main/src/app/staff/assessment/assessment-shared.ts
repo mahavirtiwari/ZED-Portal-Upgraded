@@ -7,6 +7,7 @@ import { Row } from './assessment.api';
 import { apiBasePath, withApiBase } from '../../api-base';
 import { ReportKind, reportRoute } from '../../report/report.api';
 import { onStates } from '../../msme/shared/states';
+import { t } from '../../content/page-text';
 
 /**
  * The system this build serves (PORTAL_SYSTEM), injectable so the assessment and monitoring pages can be tested
@@ -162,4 +163,19 @@ function staffRefusal(router: Router, url: string | undefined): UrlTree {
   return screen.startsWith('/staff/') && screen !== STAFF_NO_ACCESS_URL
     ? router.createUrlTree([STAFF_NO_ACCESS_URL], { queryParams: { screen, reason: 'role' } })
     : router.parseUrl('/staff');
+}
+
+/**
+ * A case's desktop, site and co-assessor, each with its role. 2026-12-04 (Master Admin audit): one person who is both the desktop
+ * and the site assessor shows once ("Desktop & site") instead of twice with nothing to tell the lines apart (Monitoring, Completed).
+ */
+export function caseAssessors(row: Row): { name: string; id: string; role: string }[] {
+  const desk = { name: text(row, 'DesktopAssessorName'), id: text(row, 'DesktopAssessorId'), role: t('staff.monitoring.assessorRole.desktop', 'Desktop') };
+  const site = { name: text(row, 'SiteAssessorName'), id: text(row, 'SiteAssessorId'), role: t('staff.monitoring.assessorRole.site', 'Site') };
+  const co = { name: text(row, 'CoAssessorName'), id: text(row, 'CoAssessorId'), role: t('staff.monitoring.assessorRole.co', 'Co-assessor') };
+  const has = (p: { name: string; id: string }) => !!(p.name || p.id);
+  if (has(desk) && has(site) && (desk.id || desk.name) === (site.id || site.name)) {
+    return [{ ...desk, role: t('staff.monitoring.assessorRole.both', 'Desktop & site') }, co].filter(has);
+  }
+  return [desk, site, co].filter(has);
 }

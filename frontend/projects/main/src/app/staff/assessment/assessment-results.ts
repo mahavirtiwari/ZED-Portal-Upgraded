@@ -5,7 +5,7 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { StaffRole } from '../staff-menu';
-import { ASSESSMENT_SYSTEM, STATES, milestoneReportUrl, num, reportPageHref, text, useLegacyPortal } from './assessment-shared';
+import { ASSESSMENT_SYSTEM, STATES, caseAssessors, milestoneReportUrl, num, reportPageHref, text, useLegacyPortal } from './assessment-shared';
 import { PagerComponent, ServerPager } from '../pager';
 import { AssessmentApi, ResultCounts, ResultsFilter, Row } from './assessment.api';
 import { withApiBase } from '../../api-base';
@@ -283,7 +283,7 @@ const EXPORT_LIMIT = 10_000;
                 }
                 @if (!isAssessor()) {
                   <td class="stack rs-name">
-                    @for (p of assessors(s); track $index) { <div><b>{{ p.name }}</b><small class="sub">{{ p.id }}</small></div> }
+                    @for (p of assessors(s); track $index) { <div>@if (!consultancy) { <small class="sub rs-role">{{ p.role }}</small> }<b>{{ p.name }}</b><small class="sub">{{ p.id }}</small></div> }
                   </td>
                 }
                 @if (isAssessor()) {
@@ -360,6 +360,7 @@ const EXPORT_LIMIT = 10_000;
     .rs-hb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .rs-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
     .rs-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }
+    .rs-role { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
     .unit-cell { min-width: 200px; }
     .stack > div + div { margin-top: 6px; }
     /* 2026-12-03 (assessor UI check): the dates and agency were the table's 16px beside 13.5px names; one size, a date on one line. */
@@ -583,10 +584,9 @@ export class AssessmentResultsPage {
     return ['REJECTED', 'SUSPENDED', 'WITHDRAWN', 'EXPIRED'].includes(phase.toUpperCase());
   }
 
-  protected assessors(s: Row): { name: string; id: string }[] {
-    return (['DesktopAssessor', 'SiteAssessor', 'CoAssessor'] as const)
-      .map((p) => ({ name: text(s, p + 'Name'), id: text(s, p + 'Id') }))
-      .filter((p) => p.name || p.id);
+  /** 2026-12-04 (Master Admin audit): each with its role; one desktop-and-site assessor once. */
+  protected assessors(s: Row): { name: string; id: string; role: string }[] {
+    return caseAssessors(s);
   }
 
   /** The surveillance due date within 90 days: "In N days" (or overdue). */

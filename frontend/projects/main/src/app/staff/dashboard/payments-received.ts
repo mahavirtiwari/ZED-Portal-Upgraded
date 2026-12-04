@@ -151,7 +151,7 @@ export function rupees(n: number): string {
                   @let ids = taxIds(t);
                   @for (id of ids; track $index) { <span>{{ id }}</span> } @empty { <span class="sub">{{ 'Not given' | t: 'staff.paymentsReceived.tax.empty' }}</span> }
                 </td>
-                <td class="sub pr-paid-on">{{ day(t['PaidOn']) }}</td>
+                <td class="pr-paid-on">{{ day(t['PaidOn']) }}</td>
                 <td class="num">
                   <b>{{ amount(t) }}</b>
                   @if (paymentType(t); as p) { <small class="sub" [class.pr-zero]="t['PaymentType'] === 'ZeroAmount'">{{ p }}</small> }
@@ -190,7 +190,8 @@ export function rupees(n: number): string {
     .unit-cell small { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; letter-spacing: .3px; }
     .list-card th.num, .list-card td.num { text-align: right !important; white-space: nowrap; }
     td small.sub, td .sub { display: block; font-size: 11.5px; font-weight: 500; color: #6f8487; }
-    .pr-table > tbody > tr > td.pr-paid-on { white-space: nowrap; font-size: 11.5px; color: #6f8487; }
+    /* 2026-12-04 (Master Admin audit): a plain cell (".sub" made it a block: top-aligned, with a stray border). */
+    .pr-table > tbody > tr > td.pr-paid-on { white-space: nowrap; font-size: 11.5px; font-weight: 500; color: #6f8487; }
     .pr-tax span { display: block; font-size: 11.5px; color: #6f8487; letter-spacing: .3px; white-space: nowrap; }
     .pr-zero { color: var(--zt-mid2, #2a8a8c) !important; font-weight: 700; }
     @media (max-width: 767.98px) {

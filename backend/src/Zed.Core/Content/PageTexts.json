@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11036,
+  "count": 11043,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -88562,6 +88562,54 @@
       ]
     },
     {
+      "key": "staff.monitoring.assessorRole.both",
+      "standard": "Desktop & site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.assessorRole.co",
+      "standard": "Co-assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.assessorRole.desktop",
+      "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.assessorRole.site",
+      "standard": "Site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.chooseStage.empty",
       "standard": "Choose a stage above to list its units.",
       "kind": "note",
@@ -89828,6 +89876,30 @@
       ]
     },
     {
+      "key": "staff.monitoring.row.allottedOn",
+      "standard": "Allotted",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.assessmentOn",
+      "standard": "Assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.bds.abbr",
       "standard": "BDS",
       "kind": "text",
@@ -89899,6 +89971,18 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.ncClosureBy",
+      "standard": "NC closure by",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
       "files": [
         "staff/monitoring/monitoring.html"
       ]

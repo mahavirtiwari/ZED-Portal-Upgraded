@@ -29,6 +29,8 @@ import { LevelCounts } from './level-counts';
 /** Which assessors the list shows: the status tiles, the type chips and the sector type / agency drop-downs. */
 type StatusFilter = 'all' | 'active' | 'blocked';
 type SectorFilter = '' | SectorActivity | 'none';
+/** The type chip of the assessors without an AssessorType. */
+const UNTYPED = 'none';
 
 /** Two letters for the round badge beside a name (first and last word). */
 export function initialsOf(name: string | null | undefined): string {
@@ -333,10 +335,11 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     /* 2026-11-27 (UI review: the table scrolled inside its card on a 1366px screen): fits from 1000px; the name column is
        wider and the sector chip column narrower. */
     .as-table.is-main { min-width: 1000px; table-layout: fixed; }
-    .as-table .c-who { width: 16%; }
+    .as-table .c-who { width: 15%; }
     .as-table .c-lv { width: 11.5%; }
     .as-table .c-alloc { width: 13%; }
-    .as-table .c-sec { width: 10%; }
+    /* 2026-12-04 (Master Admin audit): "Manufacturing" broke as "Manufacturin / g"; the chip keeps whole words. */
+    .as-table .c-sec { width: 11%; }
     .as-table .c-con { width: 14%; }
     .as-table .c-ag { width: 12%; }
     .as-table .c-st { width: 12.5%; }
@@ -355,8 +358,9 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     .as-under { margin: 6px 0 0 44px; }
     .lv-names { display: block; font-size: 13px; font-weight: 700; color: #17373b; margin-bottom: 2px; }
     .as-type { font-size: 12.5px; color: #3d5559; }
-    .as-pill { display: inline-block; max-width: 100%; padding: 4px 11px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700;
-      letter-spacing: 0.4px; white-space: normal; overflow-wrap: anywhere; }
+    .as-pill { display: inline-block; max-width: 100%; padding: 4px 8px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.2px; white-space: normal; overflow-wrap: normal; word-break: normal; }
+    .as-table td .as-pill { overflow-wrap: normal; }
     /* 2026-12-02 (the user: "over floating is still there"): chips, e-mails and names wrap inside their own column. */
     .as-table td { overflow-wrap: anywhere; }
     .as-table td > * { max-width: 100%; }
@@ -478,7 +482,10 @@ export class AssessorListPage {
   protected readonly typeChips = computed<FilterChip[]>(() => [
     { key: '', label: t('staff.assessors.chip.allTypes', 'All types'), count: this.rows().length },
     ...this.types().map((x) => ({ key: x.value, label: x.label, count: x.count })),
+    // 2026-12-04 (Master Admin audit): an assessor without a type was in "All types" and in no chip (12 = 3 + 8 + ?).
+    ...(this.untyped() ? [{ key: UNTYPED, label: t('staff.assessors.chip.typeNotSet', 'Type not set'), count: this.untyped() }] : []),
   ]);
+  private readonly untyped = computed(() => this.rows().filter((r) => !r.AssessorType).length);
 
   protected readonly sectorOptions = computed(() => {
     const rows = this.rows();
@@ -509,7 +516,7 @@ export class AssessorListPage {
     const agency = this.agency();
     return this.rows().filter((r) =>
       (status === 'all' || (status === 'active') === r.IsActive)
-      && (!level || r.AssessorType === level)
+      && (!level || (level === UNTYPED ? !r.AssessorType : r.AssessorType === level))
       && (!sector || (sector === 'none' ? !r.SectorActivity : r.SectorActivity === sector))
       && (!agency || r.AgencyUserId === agency),
     );

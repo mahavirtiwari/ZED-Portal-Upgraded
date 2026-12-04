@@ -150,7 +150,7 @@
           } @else {
             @if (track() !== 'desktop') { <td><span class="chip is-info">{{ mode(s) }}</span></td> }
             <td class="stack mo-name">
-              @for (p of assessors(s); track $index) { <div><b>{{ p.name }}</b><small class="sub">{{ p.id }}</small></div> }
+              @for (p of assessors(s); track $index) { <div>@if (p.role) { <small class="sub mo-role">{{ p.role }}</small> }<b>{{ p.name }}</b><small class="sub">{{ p.id }}</small></div> }
             </td>
             @if (main) {
               <!-- 2026-11-22 (the product owner): the units of the same PAN, clickable (the side panel marks the duplicates). -->
@@ -160,10 +160,11 @@
             }
             <td class="stack text-nowrap">
               <!-- Surveillance: the master admin's column has no allotment date (that portal's page). -->
-              @if (!surveillance || !canManage()) { <div>{{ s['DocVerifiAllot'] }}</div> }
-              <div>{{ s['SaAssessmentDate'] }}</div>
-              @if (canManage()) {
-                <div><b>{{ s['NcFinalClosureDt'] }}</b></div>
+              <!-- 2026-12-04 (Master Admin audit): each date says what it is, in the portal's "02 Dec 2026" form. -->
+              @if ((!surveillance || !canManage()) && s['DocVerifiAllot']) { <div><small class="sub">{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div> }
+              @if (s['SaAssessmentDate']) { <div><small class="sub">{{ 'Assessment' | t: 'staff.monitoring.row.assessmentOn' }}</small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</div> }
+              @if (canManage() && s['NcFinalClosureDt']) {
+                <div><small class="sub">{{ 'NC closure by' | t: 'staff.monitoring.row.ncClosureBy' }}</small><b>{{ shortDate(s['NcFinalClosureDt']) || s['NcFinalClosureDt'] }}</b></div>
               }
             </td>
             @if (showSteps()) {
