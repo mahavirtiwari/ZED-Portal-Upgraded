@@ -54,3 +54,7 @@
   table.table td { border-color: #d0dcdd; vertical-align: middle; }
   .row-data { border-radius: 8px; }
 }
+
+// 2026-12-04: the note above the open round's help (the NC is closed in the ZED MSME app).
+.ar-help-note { border: 1px solid #cfe5e7; border-left: 4px solid var(--zt-mid2, #2f7c83); border-radius: 8px; background: #f4fafa;
+  color: var(--zt-ink, #174a4e); font-size: 13.5px; font-weight: 600; padding: 8px 12px; overflow-wrap: anywhere; }

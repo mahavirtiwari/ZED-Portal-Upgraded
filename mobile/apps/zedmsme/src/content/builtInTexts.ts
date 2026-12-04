@@ -113,6 +113,36 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.report.signInAgain": "The report could not be opened with your current sign-in. Please sign out, sign in again and try once more.",
   // Non-conformances: what is a non-conformance (MainAndSurveillance)
   "app.msme.nc.whatIsNc": "<p>What is <b>Non-Conformance</b>?</p><p>Any deviation from the requirements of each parameter, as mentioned in the ZED Standard, will be a Non-Conformance (NC). The status of action taken by you on the NC(s) will be as follows:</p>",
+  // NC help: heading (Main)
+  "app.msme.nc.help.heading": "Help to close this NC",
+  // NC help: purpose label (Main)
+  "app.msme.nc.help.purposeLabel": "Purpose",
+  // NC help: watch requirement video button (Main)
+  "app.msme.nc.help.videoButton": "Watch requirement video",
+  // NC help: answer No (Main)
+  "app.msme.nc.help.answerNo": "No",
+  // NC help: answer Partial (Main)
+  "app.msme.nc.help.answerPartial": "Partial",
+  // NC help: assessor's remark label (Main)
+  "app.msme.nc.help.remarkLabel": "Assessor's remark",
+  // NC help: what to do label (Main)
+  "app.msme.nc.help.whatToDoLabel": "What to do",
+  // NC help: suggested template label (one) (Main)
+  "app.msme.nc.help.templateLabel": "Suggested template",
+  // NC help: suggested templates label (several) (Main)
+  "app.msme.nc.help.templatesLabel": "Suggested templates",
+  // NC help: template download button (Main)
+  "app.msme.nc.help.downloadButton": "Download",
+  // NC help: template download needs the internet (Main)
+  "app.msme.nc.help.downloadOffline": "Please connect to the internet to download the template.",
+  // NC help: template could not be downloaded (Main)
+  "app.msme.nc.help.downloadFailed": "The template could not be downloaded right now. Please try again.",
+  // NC help: template downloaded but not opened (Main)
+  "app.msme.nc.help.openFailed": "The template was downloaded, but no app on this phone can open it.",
+  // NC help: video needs the internet (Main)
+  "app.msme.nc.help.videoOffline": "Please connect to the internet to watch the video.",
+  // NC help: video needs a newer app (Main)
+  "app.msme.nc.help.updateApp": "Please update the ZED MSME app to watch this video.",
   // Offline: banner (MainAndSurveillance)
   "app.msme.offline.note": "You are offline, don’t forget to Sync your information once you are connected to Internet again.",
   // Offline: evidence not synced (MainAndSurveillance)

@@ -26,8 +26,32 @@ namespace Zed.Portal.Features.Msme;
 /// </para>
 /// </summary>
 [Route("api/msme/assessment")]
-public sealed class MsmeAssessmentReportController(ISqlExecutor db) : MsmeApiController
+public sealed class MsmeAssessmentReportController(
+    ISqlExecutor db,
+    IWebHostEnvironment env,
+    Microsoft.Extensions.Options.IOptions<PortalOptions> portal,
+    ILogger<MsmeAssessmentReportController> log) : MsmeApiController
 {
+    /// <summary>
+    /// 2026-12-04: the help on the open NC of the NC section (read-only: the unit closes the NC in the ZED MSME app): per requirement
+    /// its purpose and video, per checkpoint answered No / Partial the remark, what to do and the suggested templates (<see cref="MsmeNcHelp"/>).
+    /// </summary>
+    [HttpGet("{certification}/nc-help")]
+    public async Task<ActionResult<MsmeNcHelp.Report>> NcHelp(string certification, CancellationToken ct)
+    {
+        if (!MsmeAssessment.TryCertification(certification, out var type))
+            return this.Problem400("Invalid certification.");
+        return await MsmeNcHelp.LoadAsync(db, ZedId, type, log, ct);
+    }
+
+    /// <summary>A suggested template of the open NC (download); 404 for any evidence outside the unit's own open NC.</summary>
+    [HttpGet("{certification}/nc-help/samples/{evidenceId:long}")]
+    public async Task<IActionResult> NcHelpSample(string certification, long evidenceId, CancellationToken ct)
+    {
+        if (!MsmeAssessment.TryCertification(certification, out var type)) return NotFound();
+        return await MsmeNcHelp.SampleAsync(this, db, MsmeFilePaths.Root(env, portal.Value), ZedId, type, evidenceId, log, ct);
+    }
+
     [HttpGet("{certification}/basic-info")]
     public async Task<ActionResult<AssessmentReport>> BasicInfo(string certification, CancellationToken ct)
     {

@@ -5,7 +5,7 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { CertificationApi, CertificationData } from '../certification/certification.api';
-import { AssessmentApi, AssessmentReport, NonConformanceReport, Row, assessmentType } from './assessment.api';
+import { AssessmentApi, AssessmentReport, NcHelpReport, NcHelpRequirement, NcHelpTemplate, NonConformanceReport, Row, assessmentType } from './assessment.api';
 import { FileItem, NcRequirementView, NcSectionView, SectionView, basicInfoSections, nonConformanceRounds, photosOfType } from './assessment-view';
 import { ParameterNav } from '../shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../shared/nc-thread';
@@ -13,6 +13,7 @@ import { Crumb, PageHead } from '../shared/page-head';
 import { UnitFacts } from '../shared/unit-facts';
 import { levelName } from '../shared/levels';
 import { paramNo } from '../shared/parameter-number';
+import { NcHelpCard } from './nc-help';
 
 export type AssessmentMode = 'basic-info' | 'non-conformances';
 
@@ -29,7 +30,7 @@ type BasicTab = 'basicInfo' | 'esg' | 'elements';
  */
 @Component({
   selector: 'zed-msme-assessment-report',
-  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, TextPipe],
+  imports: [RouterLink, NgTemplateOutlet, PageHead, UnitFacts, TextPipe, NcHelpCard],
   templateUrl: './assessment-report.html',
   styleUrls: ['../shared/msme-page.scss', './assessment-report.scss'],
 })
@@ -66,6 +67,8 @@ export class AssessmentReportView {
   protected readonly unit = signal<CertificationData | null>(null);
   protected readonly basic = signal<AssessmentReport | null>(null);
   protected readonly nc = signal<NonConformanceReport | null>(null);
+  /** 2026-12-04: the help on the open NC round (purpose, video, what to do, suggested templates); null when none or not loaded. */
+  protected readonly ncHelp = signal<NcHelpReport | null>(null);
 
   protected readonly basicTab = signal<BasicTab>('basicInfo');
   protected readonly ncTab = signal(1);
@@ -107,6 +110,23 @@ export class AssessmentReportView {
   });
 
   protected readonly backLink = computed(() => ['/msme/certification', this.certification()]);
+
+  /** The help belongs to the open round's tab only (the round the unit is answering in the ZED MSME app). */
+  protected readonly helpShown = computed(() => {
+    const help = this.ncHelp();
+    return !!help && help.requirements.length > 0 && this.round()?.number === help.ncCount;
+  });
+
+  /** A template's download address (only the unit's own open NC is served). */
+  protected readonly sampleUrl = (template: NcHelpTemplate) => this.api.ncSampleUrl(this.type() ?? '', template);
+
+  /** The help on a requirement card of the open round, else null. */
+  protected helpFor(req: NcRequirementView): NcHelpRequirement | null {
+    if (!this.helpShown()) return null;
+    const sc = this.value(req.requirement['SectionCode']).trim();
+    const rc = this.value(req.requirement['RequirementCode']).trim();
+    return this.ncHelp()?.requirements.find((h) => h.sectionCode === sc && h.requirementCode === rc) ?? null;
+  }
 
   constructor() {
     effect(() => {
@@ -173,6 +193,7 @@ export class AssessmentReportView {
       this.loadedKey = key;
       this.basic.set(null);
       this.nc.set(null);
+      this.ncHelp.set(null);
       this.unit.set(null);
     }
     if (!type) {
@@ -189,9 +210,13 @@ export class AssessmentReportView {
         if (request !== this.request) return;
         this.basic.set(report);
       } else {
+        // The help is an extra: the page works without it (Bronze has none, no NC rounds).
+        const help = /^bronze/i.test(type) ? Promise.resolve(null) : firstValueFrom(this.api.ncHelp(type)).catch(() => null);
         const report = await firstValueFrom(this.api.nonConformances(type));
         if (request !== this.request) return;
         this.nc.set(report);
+        this.ncHelp.set(await help);
+        if (request !== this.request) return;
         if (!report.rounds.some((r) => r.number === this.ncTab())) this.ncTab.set(report.rounds[0]?.number ?? 1);
       }
       const u = await unit;
@@ -200,6 +225,7 @@ export class AssessmentReportView {
       if (request !== this.request) return;
       this.basic.set(null);
       this.nc.set(null);
+      this.ncHelp.set(null);
       this.error.set(apiErrorMessage(err));
     } finally {
       if (request === this.request) this.loading.set(false);

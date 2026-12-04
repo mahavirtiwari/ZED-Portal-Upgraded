@@ -173,6 +173,29 @@ export type ParametersResponse = BaseServiceResponse & { parameters?: Element[] 
 /** Msme/AppCertificationStatus: the status page's fields (SP_MSME_GET_DETAILS), null when a step is not reached. */
 export type CertificationStatusResponse = BaseServiceResponse & { certification?: string; steps?: Record<string, string | null> };
 export type RemoteAssessmentStatusResponse = BaseServiceResponse & { assementDate?: string | null; allowCalling?: boolean };
+/**
+ * 2026-12-04: Msme/AppNcHelp on the portal (sign-in token): the help on the open NC, as the web's NC section shows it. Only what
+ * the Admin entered (no video, purpose, actions or templates: left out); none for Bronze.
+ */
+export type NcHelpVideo = { kind: 'youtube' | 'file' | 'page'; src: string };
+export type NcHelpTemplate = { id: number; name: string; fileType: string; fileName: string };
+export type NcHelpCheckpoint = {
+  optionCode: string;
+  text: string;
+  answer: 'No' | 'Partial';
+  remarks?: string | null;
+  whatToDo: string[];
+  templates: NcHelpTemplate[];
+};
+export type NcHelpRequirement = {
+  sectionCode: string;
+  requirementCode: string;
+  requirementName?: string | null;
+  purpose?: string | null;
+  video?: NcHelpVideo | null;
+  checkpoints: NcHelpCheckpoint[];
+};
+export type NcHelpResponse = BaseServiceResponse & { help?: { certification: string; ncCount: number; requirements: NcHelpRequirement[] } | null };
 
 /** Msme/LookupUdyam: the fields of the Udyam record the app shows, and the plants and activities to choose from. */
 export type UdyamRecord = Record<string, string | null | undefined>;
@@ -434,6 +457,27 @@ export class MsmeApi {
     return this.http.getJson<ReportLinkResponse>(this.portalMsme + 'AppReportLink?certification=' + encodeURIComponent(certification), {
       keepSession: true,
     });
+  }
+
+  /**
+   * 2026-12-04: the help on the open NC of a level (Msme/AppNcHelp on the portal, sign-in token): `surveillance` for a
+   * surveillance round's NC. A refused token never signs the user out here (AppTokenRefusedError; renewed and asked again).
+   */
+  getNcHelp(certification: CertificationType, surveillance: boolean) {
+    return this.http.getJson<NcHelpResponse>(
+      this.portalMsme + 'AppNcHelp?certification=' + encodeURIComponent(certification) + '&surveillance=' + (surveillance ? 'true' : 'false'),
+      { keepSession: true },
+    );
+  }
+
+  /** 2026-12-04: a suggested template of the open NC (Msme/AppNcSample, downloaded with the sign-in token). */
+  ncSampleUrl(certification: CertificationType, surveillance: boolean, templateId: number) {
+    return (
+      this.portalMsme +
+      'AppNcSample?certification=' + encodeURIComponent(certification) +
+      '&surveillance=' + (surveillance ? 'true' : 'false') +
+      '&evidenceId=' + encodeURIComponent(String(templateId))
+    );
   }
 
   /**

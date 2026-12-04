@@ -132,6 +132,17 @@ export interface Spec extends TurboModule {
   openImage(path: string): void;
   /** Copies to cacheDir/SharedDocs/<fileName> and opens a PDF viewer (legacy openPdf). */
   openPdf(path: string, fileName: string): void;
+  /**
+   * 2026-12-04: copies a downloaded file to cacheDir/SharedDocs/<fileName> and opens it in an app for its type (a Word or
+   * Excel suggested template of an NC); a toast when the phone has none.
+   */
+  openFile(path: string, fileName: string, mimeType: string): void;
+  /**
+   * 2026-12-04: plays a video full screen inside the app (ZedVideoActivity), never as a download or a link out: `kind`
+   * "youtube" (`src` a youtube-nocookie.com embed address), "file" (a video file's https address, HTML5 player without a
+   * download control) or "page" (another https page, kept on its own site, downloads refused).
+   */
+  playVideo(kind: string, src: string, title: string): void;
 
   /** DatePickerDialog (new: the Admin's custom date fields); `yyyy-MM-dd` in and out, null when cancelled. */
   pickDate(initial: string | null): Promise<string | null>;

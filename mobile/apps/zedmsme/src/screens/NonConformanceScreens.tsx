@@ -34,6 +34,7 @@ import { icons } from '../assets/icons';
 import { useMsme } from '../app/context';
 import { useScreenCapture } from '../components/capture';
 import { OptionsList } from '../components/OptionsList';
+import { NcHelpCheckpoints, NcHelpHeader, useNcHelp, useNcHelpActions } from '../components/NcHelp';
 import {
   elementNo,
   normalizeNcDetails,
@@ -282,6 +283,8 @@ export function NcDetailsScreen() {
                       requirementId: r.id,
                       elementName: element.label ?? '',
                       elementCode: major,
+                      // 2026-12-04: the parameter's own code, to find the requirement's help (Msme/AppNcHelp).
+                      sectionCode: element.code,
                     })
                   }
                   testID={`nc-requirement-${r.id}`}
@@ -560,11 +563,17 @@ export function NcRequirementScreen() {
   const nav = useNavigation();
   const ui = useUi();
   const capturer = useScreenCapture('toast');
-  const { requirementId, elementName, elementCode } = useRoute<{ requirementId: string; elementName: string; elementCode: string }>().params;
-  const requirement: Requirement | undefined = details?.activeNcDetails?.parameters?.flatMap(e => e.requirements ?? []).find(r => r.id === requirementId);
+  const { requirementId, elementName, elementCode, sectionCode } = useRoute<{ requirementId: string; elementName: string; elementCode: string; sectionCode?: string }>().params;
+  const element = details?.activeNcDetails?.parameters?.find(e => (e.requirements ?? []).some(r => r.id === requirementId));
+  const requirement: Requirement | undefined = element?.requirements?.find(r => r.id === requirementId);
   const [remarks, setRemarks] = useState(requirement?.msmeRemarks ?? '');
   const [error, setError] = useState<string | undefined>();
   const [, rerender] = useState(0);
+  // 2026-12-04: the help on this NC (video at the top, the No / Partial checkpoints' remark, what to do and templates); not for
+  // Bronze, whose NC screen stays as it was (the options' video link).
+  const withHelp = !/^bronze/i.test(type);
+  const help = useNcHelp(app, type, surveillance, sectionCode ?? element?.code, requirement?.code);
+  const helpActions = useNcHelpActions(app, type, surveillance, `${elementCode}. ${elementName}`, help, withHelp ? requirement?.videoUrl : null);
   if (!requirement) return null;
 
   const submit = async () => {
@@ -586,14 +595,17 @@ export function NcRequirementScreen() {
 
   return (
     <NcFormFrame title={`${elementCode}. ${elementName}`} testID="nc-requirement">
+      <NcHelpHeader help={help} video={helpActions.video} onPlay={helpActions.play} />
+      {/* With the help, the video plays from its button above (inside the app), not from the options' link. */}
       <OptionsList
         options={requirement.options ?? []}
         major={elementCode}
         requirementIndex={Number(requirement.code) - 1}
-        videoUrl={requirement.videoUrl}
+        videoUrl={withHelp ? null : requirement.videoUrl}
         code={requirement.code}
       />
       <StaticText label="Assessor Remarks" value={requirement.assessorRemarks ?? ''} onViewMore={t => ui.alert('Assessor Remarks', t, [{ text: 'OK' }], false)} />
+      <NcHelpCheckpoints help={help} onDownload={helpActions.download} />
       <TextField label="MSME Remarks" value={remarks} onChange={v => (setRemarks(v), setError(undefined))} multiline error={error} testID="nc-remarks" />
       <PhotosField
         label="Photos"

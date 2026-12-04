@@ -1,0 +1,55 @@
+<section class="nch" [attr.aria-label]="'Help to close this non-conformance' | t: 'msme.assessment.ncHelp.aria'">
+  <div class="nch-head">
+    <div class="nch-head-text">
+      <div class="nch-kicker">{{ 'Help to close this NC' | t: 'msme.assessment.ncHelp.heading' }}</div>
+      @if (help().requirementName) { <div class="nch-name">{{ help().requirementName }}</div> }
+      @if (help().purpose) { <div class="nch-purpose"><span class="nch-label-inline">{{ 'Purpose:' | t: 'msme.assessment.ncHelp.purposeLabel' }}</span> {{ help().purpose }}</div> }
+    </div>
+    @if (video()) {
+      <button type="button" class="btn btn-primary nch-video-btn" (click)="playing.set(true)">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor" /></svg>
+        <span>{{ 'Watch requirement video' | t: 'msme.assessment.ncHelp.videoButton' }}</span>
+      </button>
+    }
+  </div>
+
+  @for (c of help().checkpoints; track c.optionCode) {
+    <div class="nch-cp" [attr.data-checkpoint]="c.optionCode">
+      <div class="nch-cp-top">
+        <span class="zp-chip" [attr.data-v]="c.answer">{{ c.answer === 'Partial' ? ('Partial' | t: 'msme.assessment.ncHelp.answerPartial') : ('No' | t: 'msme.assessment.ncHelp.answerNo') }}</span>
+        <span class="nch-cp-text">{{ c.text }}</span>
+      </div>
+      @if (c.remarks) {
+        <div class="nch-part">
+          <div class="nch-label">{{ "Assessor's remark" | t: 'msme.assessment.ncHelp.remarkLabel' }}</div>
+          <p class="nch-text">{{ c.remarks }}</p>
+        </div>
+      }
+      @if (c.whatToDo.length) {
+        <div class="nch-part">
+          <div class="nch-label">{{ 'What to do' | t: 'msme.assessment.ncHelp.whatToDoLabel' }}</div>
+          <ul class="nch-list">@for (a of c.whatToDo; track $index) { <li>{{ a }}</li> }</ul>
+        </div>
+      }
+      @if (c.templates.length) {
+        <div class="nch-part">
+          <div class="nch-label">{{ c.templates.length === 1 ? ('Suggested template' | t: 'msme.assessment.ncHelp.templateLabel') : ('Suggested templates' | t: 'msme.assessment.ncHelp.templatesLabel') }}</div>
+          <ul class="nch-files">
+            @for (tp of c.templates; track tp.id) {
+              <li class="nch-file">
+                <span class="nch-file-tag">{{ fileTag(tp) }}</span>
+                <span class="nch-file-name">{{ tp.name }}</span>
+                <a class="btn btn-primary nch-download" [href]="sampleUrl()(tp)" [attr.download]="tp.fileName"
+                   [attr.aria-label]="'Download {name}' | t: 'msme.assessment.ncHelp.downloadAria' : { name: tp.name }">{{ 'Download' | t: 'msme.assessment.ncHelp.downloadButton' }}</a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (playing() && video(); as v) {
+  <zed-msme-nc-video [video]="v" [title]="help().requirementName" (closed)="playing.set(false)" />
+}

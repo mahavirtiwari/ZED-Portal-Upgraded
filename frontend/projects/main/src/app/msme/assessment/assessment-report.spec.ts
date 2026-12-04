@@ -4,7 +4,8 @@ import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CertificationData } from '../certification/certification.api';
-import { AssessmentReport, NonConformanceReport, NonConformanceRound } from './assessment.api';
+import { AssessmentReport, NcHelpReport, NonConformanceReport, NonConformanceRound } from './assessment.api';
+import { playableVideo } from './nc-help';
 import { BasicInfoPage, NonConformancesPage } from './assessment-report';
 
 const F = (cert: string, source: string, path: string) => `/api/msme/assessment/${cert}/files/${source}/mobileapi/${path}`;
@@ -81,12 +82,18 @@ describe('Assessment pages (MSME, read-only)', () => {
     fixture.detectChanges();
   }
 
-  async function open<T>(page: Type<T>, route: string, api: string, body: object, cert: string) {
+  /** 2026-12-04: the NC pages also ask for the help on the open NC (not for Bronze); answered empty unless given. */
+  function flushHelp(cert: string, help?: NcHelpReport) {
+    for (const r of http.match(`/api/msme/assessment/${cert}/nc-help`)) r.flush(help ?? { certification: cert, ncCount: 0, requirements: [] });
+  }
+
+  async function open<T>(page: Type<T>, route: string, api: string, body: object, cert: string, help?: NcHelpReport) {
     const fixture = TestBed.createComponent(page);
     fixture.componentRef.setInput('certification', route);
     await settle(fixture);
     const req = http.expectOne(api);
     expect(req.request.method).toBe('GET');
+    flushHelp(cert, help);
     req.flush(body);
     http.expectOne(`/api/msme/certifications/${cert}`).flush(unit(cert));
     await settle(fixture);
@@ -207,6 +214,7 @@ describe('Assessment pages (MSME, read-only)', () => {
     const fixture = TestBed.createComponent(NonConformancesPage);
     fixture.componentRef.setInput('certification', 'Gold');
     await settle(fixture);
+    flushHelp('Gold');
     http.expectOne('/api/msme/assessment/Gold/non-conformances').flush(
       { title: 'No assessment details are available for this certification yet.' }, { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/msme/certifications/Gold').flush(unit('Gold'));
@@ -288,6 +296,70 @@ describe('Assessment pages (MSME, read-only)', () => {
     expect(Array.from(el.querySelectorAll<HTMLAnchorElement>('a.zp-doc')).map((a) => a.getAttribute('href')))
       .toEqual([F('Silver', 'nc1', 'Photos/Z/B/Evidences/N1.pdf')]);
     expectReadOnly(el);
+  });
+
+  it('Silver non-conformances: the open round shows the help (purpose, video, what to do, suggested templates), read-only', async () => {
+    const report: NonConformanceReport = {
+      certification: 'Silver', variant: 'sa', ncCount: 2, assessment: assessment('Silver'), rounds: [round(1, 'Silver'), round(2, 'Silver')], saEvidencePhotos: [],
+    };
+    const help: NcHelpReport = {
+      certification: 'Silver',
+      ncCount: 2,
+      requirements: [{
+        sectionCode: '1', requirementCode: '1', requirementName: 'Quality policy of the unit', purpose: 'Shows the commitment to quality.',
+        video: { kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' },
+        checkpoints: [
+          { optionCode: '1', text: 'Has a quality policy', answer: 'No', remarks: 'No policy on display.', whatToDo: ['Write the policy', 'Display it at the gate'],
+            templates: [{ id: 71, name: 'Quality policy', fileType: 'pdf', fileName: 'Quality policy.pdf' }] },
+          { optionCode: '2', text: 'Roles are assigned', answer: 'Partial', remarks: null, whatToDo: [], templates: [] },
+        ],
+      }],
+    };
+    const { fixture, el, text } = await open(NonConformancesPage, 'silver', '/api/msme/assessment/Silver/non-conformances', report, 'Silver', help);
+
+    // NC1 is not the open round: no help there.
+    expect(el.querySelector('zed-msme-nc-help')).toBeNull();
+    expect(text()).not.toContain('Use the help below');
+
+    tab(el, 'NC2').click();
+    await settle(fixture);
+    expect(text()).toContain('Use the help below, then close the NC in the ZED MSME app.');
+    const card = el.querySelector<HTMLElement>('zed-msme-nc-help')!;
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain('Quality policy of the unit');
+    expect(card.textContent).toContain('Shows the commitment to quality.');
+    const cps = Array.from(card.querySelectorAll<HTMLElement>('.nch-cp'));
+    expect(cps.map((c) => c.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['No', 'Partial']);
+    expect(cps[0].textContent).toContain('No policy on display.');
+    expect(Array.from(cps[0].querySelectorAll('.nch-list li')).map((l) => l.textContent!.trim())).toEqual(['Write the policy', 'Display it at the gate']);
+    expect(cps[0].textContent).toContain('Suggested template');
+    expect(cps[0].textContent).not.toContain('Suggested templates');
+    const download = cps[0].querySelector<HTMLAnchorElement>('a.nch-download')!;
+    expect(download.getAttribute('href')).toBe('/api/msme/assessment/Silver/nc-help/samples/71');
+    expect(download.getAttribute('download')).toBe('Quality policy.pdf');
+    // Only what the Admin entered: no remark, actions or templates on the second checkpoint.
+    expect(cps[1].querySelector('.nch-part')).toBeNull();
+
+    // The video plays inside the page (privacy-enhanced embed, sandboxed: no pop-ups, downloads or leaving the page).
+    expect(el.querySelector('iframe')).toBeNull();
+    card.querySelector<HTMLButtonElement>('.nch-video-btn')!.click();
+    await settle(fixture);
+    const frame = el.querySelector<HTMLIFrameElement>('.nch-video-modal iframe')!;
+    expect(frame.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1&autoplay=1');
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-presentation');
+    el.querySelector<HTMLButtonElement>('.nch-video-modal .btn-link')!.click();
+    await settle(fixture);
+    expect(el.querySelector('.nch-video-modal')).toBeNull();
+    expectReadOnly(el);
+  });
+
+  it('nc help videos: only addresses that can be played inside the page', () => {
+    expect(playableVideo({ kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ' })).not.toBeNull();
+    expect(playableVideo({ kind: 'youtube', src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })).toBeNull();
+    expect(playableVideo({ kind: 'file', src: 'https://cdn.example.org/v.mp4' })).not.toBeNull();
+    expect(playableVideo({ kind: 'page', src: 'http://example.org/v' })).toBeNull();
+    expect(playableVideo({ kind: 'page', src: 'javascript:alert(1)' })).toBeNull();
+    expect(playableVideo(null)).toBeNull();
   });
 
   it('non-conformances: the round lists its parameters with the answered count and shows the selected one', async () => {

@@ -72,6 +72,21 @@ switched off; docs/mobile/MSME-APP.md).
 | `app.msme.evidences.finalSubmit.confirm` | Evidences: final submit confirmation | DNT:89 `final_submit_confirmation_text`; `activity_evidences.xml` | | Main, Surveillance |
 | `app.msme.certification.readOnly` | Certification: read-only message | DNT:374 `certification_read_only_message`; `CertificationOptionsFragment.kt:79, :82` | | Main, Surveillance |
 | `app.msme.nc.whatIsNc` | Non-conformances: what is a non-conformance | DNT:231 `nc_text`; `NonConformancesActivity.kt:138` | | Main, Surveillance |
+| `app.msme.nc.help.heading` | NC help: heading | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.purposeLabel` | NC help: purpose label | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.videoButton` | NC help: watch requirement video button | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.answerNo` | NC help: answer No | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.answerPartial` | NC help: answer Partial | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.remarkLabel` | NC help: assessor's remark label | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.whatToDoLabel` | NC help: what to do label | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.templateLabel` | NC help: suggested template label (one) | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.templatesLabel` | NC help: suggested templates label (several) | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.downloadButton` | NC help: template download button | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.downloadOffline` | NC help: template download needs the internet | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.downloadFailed` | NC help: template could not be downloaded | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.openFailed` | NC help: template downloaded but not opened | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.videoOffline` | NC help: video needs the internet | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
+| `app.msme.nc.help.updateApp` | NC help: video needs a newer app | V4 2026-12-04 (NC help on the requirement screen; `src/components/NcHelp.tsx`, `NcRequirementScreen`) | | Main |
 | `app.msme.offline.note` | Offline: banner | DNT:225 `offline_note`; `activity_base.xml` | | Main, Surveillance |
 | `app.msme.offline.evidenceNote` | Offline: evidence not synced | DNT:226 `offline_note_2`; `utils/EvidenceListAdapter.kt:91` | | Main, Surveillance |
 
