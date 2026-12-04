@@ -53,7 +53,7 @@ button:not(:disabled):hover { text-decoration: underline; }
 .td-fill.split { background: linear-gradient(to left, var(--bad) var(--late, 0%), var(--ok) var(--late, 0%)); }
 .td-mark { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; background: var(--ink); }
 .td-bar-val { text-align: right; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.td-bar-val small { font-weight: 500; color: var(--mute); }
+.td-bar-val small { font-size: 11px; font-weight: 500; color: var(--mute); }
 .td-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .td-chip { border: 1px solid #b9cdcf; border-radius: 16px; background: #fff; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #3d5559; }
 .td-chip.on { background: var(--ok); border-color: var(--ok); color: #fff; }

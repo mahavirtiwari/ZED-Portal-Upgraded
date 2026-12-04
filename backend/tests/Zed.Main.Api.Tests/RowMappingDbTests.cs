@@ -90,6 +90,17 @@ public sealed class RowMappingDbTests
         Assert.NotEmpty(await db.QuerySqlAsync<SamePanUnits.StatusRow>(SamePanUnits.StatusSql, new { Ids = ids }));
     }
 
+    /// <summary>2026-12-04 (zedv3 server logs: "Incorrect syntax near the keyword 'By'" since 17 Nov): the submission checklists
+    /// ticked with a case, read with the column alias bracketed.</summary>
+    [Fact]
+    public async Task The_submission_checklist_records_read()
+    {
+        if (Db() is not { } db) return;
+        var row = (await db.QuerySqlAsync<IdRow>("SELECT TOP (1) ZedId FROM dbo.MsmeCertifications ORDER BY Id DESC;")).First();
+        await db.QuerySqlAsync<Zed.Core.Assessment.SubmissionChecklists.Record>(Zed.Core.Assessment.SubmissionChecklists.UnitSql,
+            new { ZedId = row.ZedId!.Trim(), Certification = "Silver" });
+    }
+
     [Fact]
     public async Task The_dashboard_path_and_certified_rows_map()
     {

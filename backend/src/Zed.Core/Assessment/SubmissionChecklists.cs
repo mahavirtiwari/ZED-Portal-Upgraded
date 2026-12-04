@@ -178,9 +178,9 @@ public static partial class SubmissionChecklists
         "QoCategory, QoRefLabel, QoAgencyId, QoBy, QoByName) " +
         "VALUES (@ZedId, @Certification, NULL, @Text, GETDATE(), 'SubmitChk', @Round, @Stage, @Checklist, @Role, @AgencyId, @By, @ByName);";
 
-    internal const string UnitSql =
+    public const string UnitSql =
         "SELECT CAST(Id AS bigint) AS Id, AssessorRemarks AS Text, CertificationStatusDate AS At, QoRound AS Round, QoStage AS Stage, " +
-        "QoCategory AS Checklist, QoRefLabel AS Role, QoBy AS By, QoByName AS ByName FROM dbo.AssessorComments " +
+        "QoCategory AS Checklist, QoRefLabel AS Role, QoBy AS [By], QoByName AS ByName FROM dbo.AssessorComments " +
         "WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'SubmitChk' ORDER BY Id DESC;";
 
     /// <summary>A recorded submission as the review pages show it.</summary>
