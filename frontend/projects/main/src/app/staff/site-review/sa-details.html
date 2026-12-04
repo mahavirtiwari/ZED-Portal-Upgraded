@@ -14,6 +14,9 @@
   }
 </zed-case-header>
 
+<!-- 2026-12-04: one editing window per case (staff/edit-guard.ts). -->
+<zed-edit-lease-banner [guard]="editGuard.guard()" />
+
 @if (error()) {
   <div class="alert alert-danger" role="alert">
     {{ error() }}
@@ -31,7 +34,7 @@
 @if (data(); as d) {
   <!-- 2026-12-03 (the product owner: "One page"): the assessor's actions are in the tabs below (no link to a second page). -->
   <zed-sa-assessor [zedId]="d.zedId" [certification]="d.certification" [remote]="assessor()" [ncRound]="assessor()?.nc ? (round(assessor()!.nc!.round) ?? null) : null"
-    [checkpoints]="d.checkpoints ?? []" (changed)="assessorChanged()" />
+    [checkpoints]="d.checkpoints ?? []" [summary]="editGuard.summary()" (changed)="assessorChanged()" />
 
   <!-- 2026-12-03 (the owner: "keep it check point wise"): a requirement's checkpoints, one row each: the checkpoint (no repeat of
        the requirement's name), the desktop answer with its action items, and the site answer (answered here by the lead assessor

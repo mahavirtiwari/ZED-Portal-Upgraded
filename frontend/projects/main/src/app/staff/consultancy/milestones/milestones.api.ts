@@ -5,6 +5,7 @@ import { Observable, map } from 'rxjs';
 import { Row } from '../../assessment/assessment.api';
 import { rebaseApiUrls, withApiBase } from '../../../api-base';
 import type { Checkpoint, CheckpointSaveRequest, CheckpointStage } from '../../assessment/checkpoint-dialog';
+import type { SubmitSummary } from '../../edit-guard';
 
 export type { Row };
 
@@ -157,7 +158,8 @@ export function milestoneLevel(value: string | null | undefined): string | null 
 export class MilestonesApi {
   private readonly http = inject(HttpClient);
 
-  private base(zedId: string, level: string): string {
+  /** 2026-12-04: also the address of the case's edit guard (staff/edit-guard.ts). */
+  base(zedId: string, level: string): string {
     return withApiBase(`/api/consultancy/milestones/${encodeURIComponent(zedId)}/${encodeURIComponent(level)}`);
   }
 
@@ -203,6 +205,11 @@ export class MilestonesApi {
     return this.http.post<MessageResponse>(`${this.base(zedId, level)}/consultant/final-submit`, { remarks, checklist });
   }
 
+
+  /** 2026-12-04: the CO's confirm step: the summary and digest of the milestone (the digest goes with the final submit). */
+  coSummary(zedId: string, level: string): Observable<SubmitSummary> {
+    return this.http.post<SubmitSummary>(`${this.base(zedId, level)}/final-submit/summary`, {});
+  }
 
   /** 2026-11-17: `checklist` = the ids of the ticked items of the consultant organisation quality-check checklist. */
   finalSubmit(zedId: string, level: string, checklist: string[] = []): Observable<MessageResponse> {

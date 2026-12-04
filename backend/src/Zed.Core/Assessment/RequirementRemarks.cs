@@ -40,7 +40,10 @@ public static class RequirementRemarks
     public static string ReadSql(bool site) =>
         $"SELECT {Column(site)} FROM dbo.MsmeRequirements WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification;";
 
-    /// <summary>Only the remarks (the conformance is the checkpoints').</summary>
+    /// <summary>
+    /// Only the remarks (the conformance is the checkpoints'). 2026-12-04: the web pages run it after a version guard
+    /// (<see cref="AnswerVersions.ExecuteAsync"/>) when they send the requirement's version.
+    /// </summary>
     public static string UpdateSql(bool site) =>
         $"UPDATE dbo.MsmeRequirements SET {Column(site)} = @Remarks WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification;";
 

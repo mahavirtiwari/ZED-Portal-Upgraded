@@ -9,6 +9,8 @@
     <button type="button" class="btn btn-ph refresh-link" (click)="refresh()">{{ 'Refresh' | t: 'staff.remote.refreshButton' }}</button>
   }
 </zed-page-head>
+<!-- 2026-12-04: one editing window per case (staff/edit-guard.ts). -->
+<zed-edit-lease-banner [guard]="editGuard.guard()" />
 @if (data()) {
   <zed-unit-facts [msme]="factsRow()" [udyam]="t(msme(), 'UdyogAadharNo')"
                   [extra]="factsExtra()" />
@@ -1026,6 +1028,7 @@
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="finalSubmit.set(null)"></button>
         </div>
         <div class="modal-body">
+          <zed-submit-summary [summary]="editGuard.summary()" />
           @if (f.check.raisesNc) {
             <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div>
           }

@@ -96,6 +96,8 @@ describe('SaDetailsPage', () => {
   afterEach(() => {
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     flushBasicInfo(http);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 
@@ -835,6 +837,8 @@ describe('SaDetailsPage (surveillance)', () => {
   afterEach(() => {
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     flushBasicInfo(http);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 

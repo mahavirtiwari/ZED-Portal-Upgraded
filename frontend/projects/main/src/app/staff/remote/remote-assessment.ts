@@ -36,6 +36,7 @@ import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel 
 import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
+import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
@@ -122,7 +123,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -255,7 +256,12 @@ export class RemoteAssessmentPage {
   /** The NC round's rows (products, site exterior photos, requirements with the MSME's answers). */
   protected readonly ncRound = signal<SaNcRound | null>(null);
   /** The first assessment's tabs: read-only during an NC round. */
-  protected readonly canAssess = computed(() => (this.data()?.permissions.canAssess ?? false) && !this.nc());
+  /**
+   * 2026-12-04 (one editing window per case): another window holding the case's edit lease makes this one read-only (the
+   * banner offers "Edit here instead"); an answer changed in another window reloads the page (staff/edit-guard.ts).
+   */
+  protected readonly editGuard = pageEditGuard(() => void this.load());
+  protected readonly canAssess = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !this.nc());
   /**
    * 2026-11-30 (the owner): a site assessment done onsite with the SA app is reviewed here, but its evidence stays as the app
    * recorded it: no meeting participants or photos added, uploaded or removed in any section. The conformance, remarks, comments
@@ -287,7 +293,7 @@ export class RemoteAssessmentPage {
   }
 
   /** The NC tab: the lead assessor, once the MSME has submitted the round. */
-  protected readonly canAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && !!this.nc()?.submitted);
+  protected readonly canAssessNc = computed(() => (this.data()?.permissions.canAssess ?? false) && this.editGuard.editing() && !!this.nc()?.submitted);
   /** NC tab: the round's parameters that have requirements in it. */
   protected readonly ncSections = computed(() => (this.ncRound()?.sections ?? []).filter((s) => this.ncRequirementsOf(s).length > 0));
   /** NC tab: the round's parameter list (status from the round's site conformance) and the selected parameter. */
@@ -453,6 +459,7 @@ export class RemoteAssessmentPage {
     this.loading.set(true);
     try {
       const first = this.data() === null;
+      this.editGuard.attach(this.api.base(this.zedId, this.certification));
       const details = await firstValueFrom(this.api.details(this.zedId, this.certification));
       // 2026-12-03 (the product owner: "One page"): an onsite case is assessed on its site assessment details page.
       if (first && details.onsiteReview && !details.usesMeetingLink && !this.surveillanceSystem) {
@@ -464,6 +471,7 @@ export class RemoteAssessmentPage {
         ? ((await firstValueFrom(this.siteReview.details(this.zedId, this.certification))).ncRounds ?? []).find((r) => r.ncCount === details.nc!.round) ?? null
         : null;
       this.data.set(details);
+      this.editGuard.start(details.permissions.canAssess);
       this.ncRound.set(round);
       if (first && this.meetingMode()) this.tab.set('instructions');
       if (first && details.nc) this.tab.set('nc');

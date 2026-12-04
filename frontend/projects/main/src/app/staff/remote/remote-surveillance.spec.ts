@@ -89,6 +89,8 @@ describe('RemoteAssessmentPage (surveillance meeting link)', () => {
     // The "to validate" panel (App Forms, migration 0080) asks for its checks.
     for (const r of http.match((req) => req.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 

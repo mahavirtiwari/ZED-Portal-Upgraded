@@ -46,10 +46,16 @@ namespace Zed.Portal.Features.Staff.Assessment;
 /// uploads are under <c>surveillancemobileapi</c> (<see cref="DaFiles"/>). Not served on Consultancy (no desktop
 /// assessment there).
 /// </para>
+/// <para>
+/// 2026-12-04 (one case open in several windows; <see cref="EditConflicts"/>): the assessor's changes and the final submit need the
+/// window's edit lease (<see cref="Lease"/>), the answer saves send the versions the page shows (<c>versions</c> of the details)
+/// and the final submit the digest of its confirm step's summary; a refusal is 409 with its <c>code</c>.
+/// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
 [Route("api/staff/assessment/da/{zedId}/{certification}")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.DesktopAssessor, UserRole.SuperAdmin, UserRole.Ministry, UserRole.CitizenFeedback, UserRole.QC)]
+[EditConflicts]
 public sealed partial class DesktopAssessmentController(
     ISqlExecutor db,
     IWebHostEnvironment env,
@@ -154,6 +160,12 @@ public sealed partial class DesktopAssessmentController(
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public AgencyAllotment? Allotment { get; init; }
+
+        /// <summary>
+        /// 2026-12-04: for the assessor who may change the case, the version of each answer row ("R{id}" requirement, "C{id}"
+        /// checkpoint, "P{id}" product, "E{id}" evidence; <see cref="AnswerVersions"/>), sent back with a save.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
     }
 
     // ======================================================================== read
@@ -262,6 +274,9 @@ public sealed partial class DesktopAssessmentController(
         var checkpoints = texts.AttachTo(await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct),
             da[4].Concat(rounds.SelectMany(r => r.Requirements.Select(x => (IDictionary<string, object?>)x))));
         var allotment = await AgencyAllotmentAsync(zedId, level, record, user, ct);
+        var versions = permissions.CanAssess || permissions.CanFinalSubmit
+            ? await AnswerVersions.ReadAsync(db, zedId, level, false, ct)
+            : new Dictionary<string, string>();
         return new DaDetailsResponse(
             zedId, level, user.RoleName, msme,
             Products(da[1], zedId, level, moved, system),
@@ -282,7 +297,7 @@ public sealed partial class DesktopAssessmentController(
                     da[esg + 1].FirstOrDefault() is { } fs ? Pick(fs, FinancialSupportFields) : null,
                     da[esg + 2].FirstOrDefault() is { } aq ? Pick(aq, AdditionalSupportFields) : null)
                 : null)
-        { Checkpoints = checkpoints, Allotment = allotment };
+        { Checkpoints = checkpoints, Allotment = allotment, Versions = versions };
     }
 
     private static bool SameUser(string? column, string userId) =>
@@ -360,13 +375,14 @@ public sealed partial class DesktopAssessmentController(
 
     // ======================================================================== desktop assessor actions
 
-    public sealed record ConformanceRequest(string? Conformance, string? Remarks);
+    /// <param name="Version">2026-12-04: the requirement's version the page shows (<see cref="DaDetailsResponse.Versions"/>).</param>
+    public sealed record ConformanceRequest(string? Conformance, string? Remarks, string? Version = null);
 
     /// <summary>Conformance of a requirement (UpdateConfirmance).</summary>
     [HttpPost("requirements/{id:long}/conformance")]
     [StaffRoles(UserRole.DesktopAssessor)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<MessageResponse>> Conformance(string zedId, string certification, long id, ConformanceRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Conformance(string zedId, string certification, long id, ConformanceRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
@@ -382,19 +398,27 @@ public sealed partial class DesktopAssessmentController(
 
         // As before only Id/Conformance/remark are passed: with the ZED ID the procedure would also reset
         // the certification status, which the old action never did.
-        await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_REQUIREMENT",
-            new { Id = id.ToString(CultureInfo.InvariantCulture), Conformance = conformance, AssessorRemark = remarks }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
+            "SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["Conformance"] = conformance, ["AssessorRemark"] = remarks,
+            }, ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
     /// <summary>One checkpoint's answer from its own row on the web page (2026-12-02).</summary>
-    public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks);
+    /// <param name="Version">2026-12-04: the checkpoint's version the page shows; <paramref name="RequirementVersion"/> its requirement's.</param>
+    public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks, string? Version = null, string? RequirementVersion = null);
 
     /// <param name="Conformance">The requirement's conformance once every checkpoint is answered (Yes / No), else null (Pending).</param>
-    public sealed record CheckpointOneResponse(string Message, string? Conformance);
+    public sealed record CheckpointOneResponse(string Message, string? Conformance)
+    {
+        /// <summary>2026-12-04: the new versions of the requirement and its checkpoints.</summary>
+        public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
+    }
 
     /// <summary>The assessor's remarks on a requirement, one point per line (2026-12-02).</summary>
-    public sealed record AssessorRemarksRequest(string? Remarks);
+    public sealed record AssessorRemarksRequest(string? Remarks, string? Version = null);
 
     /// <summary>
     /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
@@ -412,21 +436,26 @@ public sealed partial class DesktopAssessmentController(
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: false, ct);
-        var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, new(optionId, req.Answer, req.Actions, req.Remarks), CheckpointAnswers.Stage.Desktop, remarks);
+        CheckpointAnswers.AnswerRequest answer = new(optionId, req.Answer, req.Actions, req.Remarks, req.Version);
+        var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, answer, CheckpointAnswers.Stage.Desktop, remarks);
         if (problem is not null) return this.Problem400(problem);
         if (decision is null)
         {
-            await CheckpointAnswers.SaveOneAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, one!.Value.Checkpoint, one.Value.Answer, UserId, ct);
-            return new CheckpointOneResponse("Data Updated", null);
+            await CheckpointAnswers.SaveOneAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, one!.Value.Checkpoint, one.Value.Answer, UserId, ct,
+                AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Checkpoint, optionId, req.Version)));
+            return new CheckpointOneResponse("Data Updated", null) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
         }
+        // The last checkpoint: every checkpoint and the requirement row are written, so none of them may have changed since.
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Requirement, id, decision.Answers.Select(a => a.Checkpoint),
+            [answer], req.RequirementVersion, withRequirement: true, ct);
         await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, decision, UserId, ct,
             new("SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
             {
                 ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["Conformance"] = decision.Conformance, ["AssessorRemark"] = decision.Remarks,
-            }));
+            }), guards);
         log.LogInformation("Desktop assessor {UserId} answered the last checkpoint of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
-        return new CheckpointOneResponse("Data Updated", decision.Conformance);
+        return new CheckpointOneResponse("Data Updated", decision.Conformance) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
     }
 
     /// <summary>
@@ -436,15 +465,26 @@ public sealed partial class DesktopAssessmentController(
     [HttpPost("requirements/{id:long}/assessor-remarks")]
     [StaffRoles(UserRole.DesktopAssessor)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<MessageResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         var (value, problem) = RequirementRemarks.Normalise(req.Remarks);
         if (value is null) return this.Problem400(problem!);
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        await db.ExecuteSqlAsync(RequirementRemarks.UpdateSql(site: false), new { Id = id, ZedId = zedId, Certification = level, Remarks = value }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
+            RequirementRemarks.UpdateSql(site: false), RemarksArgs(id, zedId, level!, value), ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
+    }
+
+    internal static DynamicParameters RemarksArgs(long id, string zedId, string level, string remarks)
+    {
+        var p = new DynamicParameters();
+        p.Add("Id", id);
+        p.Add("ZedId", zedId);
+        p.Add("Certification", level);
+        p.Add("Remarks", remarks);
+        return p;
     }
 
     /// <summary>
@@ -465,7 +505,7 @@ public sealed partial class DesktopAssessmentController(
     [HttpPost("requirements/{id:long}/checkpoints")]
     [StaffRoles(UserRole.DesktopAssessor)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<MessageResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
@@ -474,34 +514,39 @@ public sealed partial class DesktopAssessmentController(
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Desktop);
         if (decision is null) return this.Problem400(problem!);
 
-        // The answers and the conformance in one transaction (as Conformance: Id / Conformance / remark only).
+        // The answers and the conformance in one transaction (as Conformance: Id / Conformance / remark only), after the guards
+        // of the versions the page sent (2026-12-04).
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Requirement, id, decision.Answers.Select(a => a.Checkpoint),
+            req.Answers ?? [], req.Version, withRequirement: true, ct);
         await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Desktop, decision, UserId, ct,
             new("SP_ASSESSMENT_DA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
             {
                 ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["Conformance"] = decision.Conformance, ["AssessorRemark"] = decision.Remarks,
-            }));
+            }), guards);
         log.LogInformation("Desktop assessor {UserId} answered the checkpoints of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
-        return new MessageResponse("Data Updated");
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
-    public sealed record ValidationRequest(string? IsVerified, string? Remarks);
+    /// <param name="Version">2026-12-04: the product's (or evidence's) version the page shows.</param>
+    public sealed record ValidationRequest(string? IsVerified, string? Remarks, string? Version = null);
 
     [HttpPost("products/{id:long}/validate")]
     [StaffRoles(UserRole.DesktopAssessor)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<MessageResponse>> ValidateProduct(string zedId, string certification, long id, ValidationRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> ValidateProduct(string zedId, string certification, long id, ValidationRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (Validation(req, out var verified, out var remarks) is { } message) return this.Problem400(message);
         if (!await InCurrentRound(AssessmentRecords.ProductSql, id, zedId, level!, record!, ct)) return NotFound();
 
-        await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_PRODUCT", new
-        {
-            Id = id.ToString(CultureInfo.InvariantCulture), ZedId = zedId, CertificationType = level, IsVerified = verified, AssessorRemarks = remarks,
-        }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Product, id, req.Version)),
+            "SP_ASSESSMENT_DA_UPDATE_PRODUCT", new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["CertificationType"] = level, ["IsVerified"] = verified, ["AssessorRemarks"] = remarks,
+            }, ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ItemAsync(db, AnswerVersions.Kind.Product, id, zedId, ct));
     }
 
     [HttpPost("site-exterior/validate")]
@@ -525,6 +570,8 @@ public sealed partial class DesktopAssessmentController(
         public string? SourceOfValidation { get; set; }
         public string? Remarks { get; set; }
         public List<IFormFile>? Files { get; set; }
+        /// <summary>2026-12-04: the evidence's version the page shows.</summary>
+        public string? Version { get; set; }
     }
 
     /// <summary>Validation of an evidence with optional screenshots (ValidateEvidence, multipart form).</summary>
@@ -534,7 +581,7 @@ public sealed partial class DesktopAssessmentController(
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(EvidenceUploads.MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = EvidenceUploads.MaxRequestBytes)]
-    public async Task<ActionResult<MessageResponse>> ValidateEvidence(string zedId, string certification, long id, [FromForm] EvidenceForm form, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> ValidateEvidence(string zedId, string certification, long id, [FromForm] EvidenceForm form, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
@@ -568,21 +615,25 @@ public sealed partial class DesktopAssessmentController(
         var saved = await EvidenceUploads.SaveAsync(StorageRoot, folder, checkedFiles, ct);
         try
         {
-            var p = new DynamicParameters();
-            p.Add("Id", id.ToString(CultureInfo.InvariantCulture));
-            p.Add("ZedId", zedId);
-            p.Add("CertificationType", level);
-            p.Add("IsVerified", verified);
-            p.Add("SourceOfValidation", source);
-            p.Add("Remark", remarks);
+            var p = new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture),
+                ["ZedId"] = zedId,
+                ["CertificationType"] = level,
+                ["IsVerified"] = verified,
+                ["SourceOfValidation"] = source,
+                ["Remark"] = remarks,
+            };
             if (saved.Count > 0)
             {
                 var table = new DataTable();
                 table.Columns.Add("FileName", typeof(string));
                 foreach (var (name, _) in saved) table.Rows.Add(name);
-                p.Add("Screenshots", table.AsTableValuedParameter("FileDetails"));
+                p["Screenshots"] = table.AsTableValuedParameter("FileDetails");
             }
-            await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_EVIDENCES", p, ct);
+            // 2026-12-04: after the guard of the version the page sent, in one transaction.
+            await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Evidence, id, form.Version)),
+                "SP_ASSESSMENT_DA_UPDATE_EVIDENCES", p, ct);
         }
         catch
         {
@@ -590,7 +641,7 @@ public sealed partial class DesktopAssessmentController(
             throw;
         }
         log.LogInformation("Assessor {UserId} validated evidence {Id} of {ZedId} {Certification} ({Files} files)", UserId, id, zedId, level, saved.Count);
-        return new MessageResponse("Data Updated");
+        return new SavedResponse("Data Updated", await AnswerVersions.ItemAsync(db, AnswerVersions.Kind.Evidence, id, zedId, ct));
     }
 
     public sealed record ExemptionRequest(string? IsAssessmentExcempted);
@@ -623,6 +674,8 @@ public sealed partial class DesktopAssessmentController(
             ? record.Status is 5 or 6 or 8 && value == "No" && section.IsAssessmentExcempted == "Yes"
             : record.CanAssess(user) && record.Status <= 3);
         if (!allowed) return Forbidden("The exemption of this parameter cannot be changed now.");
+        // 2026-12-04: the assessor's change needs this window's edit lease (the Master Admin's withdrawal is not an assessment edit).
+        if (!IsRole(UserRole.MasterAdmin)) await EditLease.RequireAsync(db, Slot(record), UserId, Request, ct);
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_PARAMETER",
             new { Id = id.ToString(CultureInfo.InvariantCulture), IsAssessmentExcempted = value }, ct);
@@ -652,7 +705,7 @@ public sealed partial class DesktopAssessmentController(
         string? level = null;
         ActionResult? error = Forbid();
         if (user.HasSubRole(SubRoles.DesktopVerification))
-            (level, _, error) = await ForAssessor(zedId, certification, ct);
+            (level, _, error) = await ForAssessor(zedId, certification, ct, lease: false);   // a time stamp, not an answer
         if (error is not null && req.Type == "Evidence" && user.HasSubRole(SubRoles.SiteVerification) &&
             await Remote.RemoteAssessmentController.LeadOfOpenAssessmentAsync(db, host.System, user.UserId, zedId, certification, ct) is { } remoteLevel)
             (level, error) = (remoteLevel, null);
@@ -679,6 +732,9 @@ public sealed partial class DesktopAssessmentController(
     {
         /// <summary>2026-11-17 (approved): the items of the Admin's assessor final submit checklist the pop-up asks (Desktop).</summary>
         public IReadOnlyList<Quality.SubmissionChecklistController.AskedItem> Checklist { get; init; } = [];
+
+        /// <summary>2026-12-04: what the submit sends (counts, NC or QC) and the digest of the answers, shown by the confirm step.</summary>
+        public SubmitSummary? Summary { get; init; }
     }
 
     /// <summary>Checks before the final-submit pop-up (ConfirmFinalSubmit).</summary>
@@ -693,11 +749,20 @@ public sealed partial class DesktopAssessmentController(
         var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
         var asked = await SubmissionChecklists.AskedAsync(HttpContext.RequestServices.GetRequiredService<IPortalSettings>(),
             SubmissionChecklists.AssessorSubmitKind, SubmissionChecklists.Desktop, ct);
-        return check with { Checklist = asked.Select(i => new Quality.SubmissionChecklistController.AskedItem(i.Id, i.Text)).ToList() };
+        return check with
+        {
+            Checklist = asked.Select(i => new Quality.SubmissionChecklistController.AskedItem(i.Id, i.Text)).ToList(),
+            Summary = await Summary(zedId, level!, record, check, ct),
+        };
     }
 
+    /// <summary>The summary of the round: NC when the procedure says the submit raises non-conformities, else QC (to the agency).</summary>
+    private Task<SubmitSummary> Summary(string zedId, string level, CertificationRecord record, FinalSubmitCheck check, CancellationToken ct) =>
+        SubmitSummaries.AssessmentAsync(db, zedId, level, record.Nc, site: false, check.RaisesNc ? "NC" : "QC", log, ct);
+
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the Admin's assessor final submit checklist (Desktop).</param>
-    public sealed record FinalSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Digest">2026-12-04: the digest of the confirm step's summary; refused (409 "digest", with the new summary) when the answers changed since.</param>
+    public sealed record FinalSubmitRequest(string? Remarks, IReadOnlyList<string>? Checklist = null, string? Digest = null);
 
     /// <summary>
     /// One desktop final submit at a time: SP_ASSESSMENT_DA_FINAL_SUBMIT reads and writes the status without locks, so a
@@ -733,6 +798,8 @@ public sealed partial class DesktopAssessmentController(
             // The old page sent "isNcRaised" from the browser; the procedure's own answer is used instead.
             check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
+            // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
+            if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, record, check, ct));
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_DA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = remarks }, ct);
         }
@@ -755,9 +822,11 @@ public sealed partial class DesktopAssessmentController(
 
     /// <summary>
     /// The record for a desktop-assessor change: 404 when the user may not see it, 403 when it is not the
-    /// user's accepted desktop assessment or the verification is closed.
+    /// user's accepted desktop assessment or the verification is closed. 2026-12-04: with <paramref name="lease"/>, this window
+    /// must hold the case's edit lease (renewed here); else 409 "lease" (<see cref="EditConflictException"/>).
     /// </summary>
-    private async Task<(string? Level, CertificationRecord? Record, ActionResult? Error)> ForAssessor(string zedId, string certification, CancellationToken ct)
+    private async Task<(string? Level, CertificationRecord? Record, ActionResult? Error)> ForAssessor(string zedId, string certification, CancellationToken ct,
+        bool lease = true)
     {
         var level = AssessmentInput.Level(certification);
         if (!AssessmentInput.IsId(zedId) || level is null) return (null, null, this.Problem400("Invalid request."));
@@ -765,7 +834,37 @@ public sealed partial class DesktopAssessmentController(
         var user = CurrentUser;
         if (record is null || !record.CanView(user)) return (level, null, NotFound());
         if (!record.CanAssess(user)) return (level, record, Forbidden("This assessment is not open for your desktop verification."));
+        if (lease) await EditLease.RequireAsync(db, Slot(record), UserId, Request, ct);
         return (level, record, null);
+    }
+
+    private static EditLease.Slot Slot(CertificationRecord record) => new(EditLease.Table.Case, record.Id);
+
+    /// <summary>
+    /// 2026-12-04: POST .../lease — takes, renews or (<c>takeover</c>) takes over this window's edit lease of the case. The page
+    /// calls it when it opens and about every minute; <c>editing</c> false = another window edits, this one is read-only.
+    /// </summary>
+    [HttpPost("lease")]
+    [StaffRoles(UserRole.DesktopAssessor)]
+    [SubRole(SubRoles.DesktopVerification)]
+    public async Task<ActionResult<EditLease.LeaseResponse>> Lease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var (_, record, error) = await ForAssessor(zedId, certification, ct, lease: false);
+        if (error is not null) return error;
+        return await EditLease.RequestAsync(db, Slot(record!), UserId, req, ct);
+    }
+
+    /// <summary>2026-12-04: POST .../lease/release — the window closes: its lease ends now (only its own token's).</summary>
+    [HttpPost("lease/release")]
+    [StaffRoles(UserRole.DesktopAssessor)]
+    public async Task<IActionResult> ReleaseLease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var level = AssessmentInput.Level(certification);
+        if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
+        var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
+        if (record is null || !record.CanView(CurrentUser)) return NotFound();
+        await EditLease.ReleaseAsync(db, Slot(record), req.Token, ct);
+        return NoContent();
     }
 
     /// <summary>

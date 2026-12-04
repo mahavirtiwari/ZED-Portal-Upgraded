@@ -78,6 +78,8 @@ describe('Remote assessment Basic Info (2026-12-01, option A: one comparison tab
     for (const r of http.match((req) => req.url.endsWith('/form-checks'))) r.flush({ applies: false, canCheck: false, round: 0, ncRound: false, items: [] });
     for (const r of http.match((req) => req.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
     for (const r of http.match((req) => req.url.startsWith('/api/staff/app-form-values/'))) r.flush([]);
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 

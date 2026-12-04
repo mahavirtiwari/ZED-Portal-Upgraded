@@ -13,6 +13,7 @@ import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row } from '../
 import { ToastService } from '../toast';
 import { SaNcRound } from './site-review.api';
 import { paramNo } from '../../msme/shared/parameter-number';
+import { SubmitSummary, SubmitSummaryPanel } from '../edit-guard';
 
 interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number }
 interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean; field?: BasicField; unit?: string; picked?: string[] }
@@ -28,7 +29,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-sa-assessor',
-  imports: [FormsModule, CheckpointDialog, SubmitChecklist, ContentTextComponent, TextPipe],
+  imports: [FormsModule, CheckpointDialog, SubmitChecklist, ContentTextComponent, TextPipe, SubmitSummaryPanel],
   template: `
     @if (checkpointEdit(); as e) {
       <zed-checkpoint-dialog [title]="e.title" [checkpoints]="e.checkpoints" stage="Site" [busy]="busy()" [error]="modalError()"
@@ -128,6 +129,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.remote.closeAria'" (click)="finalSubmit.set(null)"></button>
             </div>
             <div class="modal-body">
+              <zed-submit-summary [summary]="summary()" />
               @if (f.check.raisesNc) { <div class="alert alert-warning" role="status">{{ 'Non-conformance(s) will be raised for this unit.' | t: 'staff.remote.finalSubmit.ncWarning.text' }}</div> }
               @if (ncProducts().length) {
                 <table class="table table-zed zm-fs-table">
@@ -174,6 +176,8 @@ export class SaAssessor {
   readonly ncRound = input<SaNcRound | null>(null);
   /** The checkpoints of the unit's requirement rows (the page's details). */
   readonly checkpoints = input<Checkpoint[]>([]);
+  /** 2026-12-04: the confirm step's summary (the page's edit guard, staff/edit-guard.ts); its digest goes with the submit. */
+  readonly summary = input<SubmitSummary | null>(null);
   /** A change was saved: the page reloads. */
   readonly changed = output<void>();
 

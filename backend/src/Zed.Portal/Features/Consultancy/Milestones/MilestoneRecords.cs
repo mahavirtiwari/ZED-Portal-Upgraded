@@ -45,6 +45,8 @@ public sealed class MilestoneRecord
 
 public sealed class CoConsultantRow
 {
+    /// <summary>2026-12-04: AllotedCoAssessors.Id, the row that holds this co-consultant's edit lease (migration 0137).</summary>
+    public long Id { get; init; }
     public string? CoAssessorId { get; init; }
     public int? WebFinalSubmitStatus { get; init; }
     public DateTime? WebFinalSubmitDate { get; init; }
@@ -79,8 +81,8 @@ public sealed class MilestoneContext
         "ORDER BY NcCount DESC, Id DESC";
 
     public const string CoConsultantsSql =
-        "SELECT CoAssessorId, WebFinalSubmitStatus, WebFinalSubmitDate FROM AllotedCoAssessors " +
-        "WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount";
+        "SELECT CoAssessorId, WebFinalSubmitStatus, WebFinalSubmitDate, CAST(Id AS bigint) AS Id FROM AllotedCoAssessors " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND NcCount = @NcCount ORDER BY Id";
 
     /// <summary>Sections of the milestone allotted to a consultant (MsmeSections.AssessorId, equality, not LIKE).</summary>
     public const string OwnSectionsSql =
@@ -115,6 +117,19 @@ public sealed class MilestoneContext
     public bool CanConsultantFinalSubmit =>
         User.HasSubRole(SubRoles.SiteVerification) && Status == MilestoneStatus.InProgress &&
         (Party == MilestoneParty.Lead || (Party == MilestoneParty.CoConsultant && !CoSubmitted));
+
+    /// <summary>
+    /// 2026-12-04: the row holding the user's edit lease (migration 0137): the milestone row for the lead consultant and the CO
+    /// (never editing at the same time: status 9/13 against 15), the user's own AllotedCoAssessors row for a co-consultant (who
+    /// edits its sections while the lead edits the rest). Null for a viewer.
+    /// </summary>
+    public Zed.Core.Assessment.EditLease.Slot? LeaseSlot => Party switch
+    {
+        MilestoneParty.Lead or MilestoneParty.Co => new(Zed.Core.Assessment.EditLease.Table.Case, Record.Id),
+        MilestoneParty.CoConsultant when CoConsultants.FirstOrDefault(c => Same(c.CoAssessorId, User.UserId)) is { } own =>
+            new(Zed.Core.Assessment.EditLease.Table.CoConsultant, own.Id),
+        _ => null,
+    };
 
     public static bool Same(string? a, string? b) =>
         !string.IsNullOrWhiteSpace(a) && !string.IsNullOrWhiteSpace(b) &&

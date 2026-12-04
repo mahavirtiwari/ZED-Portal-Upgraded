@@ -59,11 +59,17 @@ namespace Zed.Portal.Features.Remote;
 /// SA/SaveCapturedPhoto (no sign-in, paths from the request: S9). "From Site Tour" passes the app photo's address in
 /// the form the surveillance SP_ASSESSMENT_RA_UPDATE_PHOTOS expects.
 /// </para>
+/// <para>
+/// 2026-12-04 (one case open in several windows; <see cref="EditConflicts"/>): every change of the lead assessor and the final
+/// submit need the window's edit lease (<see cref="Lease"/>, checked before the first-change side effect); the answer saves send
+/// the versions of the details (<c>versions</c>) and the final submit the digest of its confirm step's summary.
+/// </para>
 /// </summary>
 [Route("api/staff/remote/{zedId}/{certification}")]
 [PortalSystems(PortalSystem.Main, PortalSystem.Surveillance)]
 [StaffRoles(UserRole.DesktopAssessor)]
 [SubRole(SubRoles.SiteVerification)]
+[EditConflicts]
 public sealed partial class RemoteAssessmentController(
     ISqlExecutor db,
     IWebHostEnvironment env,
@@ -257,6 +263,12 @@ public sealed partial class RemoteAssessmentController(
 
         /// <summary>2026-12-01: the Basic Info tab's rows, as Admin → App Forms sets the unit's form (<see cref="BasicFieldsOf"/>).</summary>
         public IReadOnlyList<BasicField> BasicFields { get; init; } = [];
+
+        /// <summary>
+        /// 2026-12-04: for the lead assessor who may change the case, the version of each answer row of every round ("R{id}",
+        /// "C{id}", "P{id}", "E{id}"; <see cref="AnswerVersions"/>; the NC round rows of the site details too), sent back with a save.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
     }
 
     public sealed record SurveillanceFeeRow(decimal? AssessmentFee);
@@ -390,6 +402,7 @@ public sealed partial class RemoteAssessmentController(
                     .Where(r => r.Url is not null).Select(r => new RecordingLink(r.Id, r.Url!)).ToList()
                 : null,
             Checkpoints = checkpoints,
+            Versions = canAssess ? await AnswerVersions.ReadAsync(db, zedId, level!, false, ct) : new Dictionary<string, string>(),
             Attendance = attendance.Rows,
             AttendanceAssessors = attendance.Assessors,
             SiteTourSections = siteTourGroups,
@@ -490,10 +503,11 @@ public sealed partial class RemoteAssessmentController(
         return new MessageResponse("Data Updated");
     }
 
-    public sealed record ConformanceRequest(string? Conformance, string? Remarks);
+    /// <param name="Version">2026-12-04: the requirement's version the page shows (<see cref="RemoteDetails.Versions"/>).</param>
+    public sealed record ConformanceRequest(string? Conformance, string? Remarks, string? Version = null);
 
     [HttpPost("requirements/{id:long}/conformance")]
-    public async Task<ActionResult<MessageResponse>> Conformance(string zedId, string certification, long id, ConformanceRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Conformance(string zedId, string certification, long id, ConformanceRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
@@ -508,21 +522,27 @@ public sealed partial class RemoteAssessmentController(
         if ((await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct)).Count > 0)
             return this.Problem400("This requirement is answered checkpoint by checkpoint. Please reload the page.");
 
-        await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new
-        {
-            Id = id.ToString(CultureInfo.InvariantCulture), ZedId = zedId, Conformance = conformance, CertificationType = level, AssessorRemark = remarks,
-        }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
+            "SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["Conformance"] = conformance, ["CertificationType"] = level, ["AssessorRemark"] = remarks,
+            }, ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
     /// <summary>One checkpoint's answer from its own row on the web page (2026-12-02).</summary>
-    public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks);
+    /// <param name="Version">2026-12-04: the checkpoint's version the page shows; <paramref name="RequirementVersion"/> its requirement's.</param>
+    public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks, string? Version = null, string? RequirementVersion = null);
 
     /// <param name="Conformance">The requirement's site conformance once every checkpoint is answered (Yes / No), else null.</param>
-    public sealed record CheckpointOneResponse(string Message, string? Conformance);
+    public sealed record CheckpointOneResponse(string Message, string? Conformance)
+    {
+        /// <summary>2026-12-04: the new versions of the requirement and its checkpoints.</summary>
+        public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
+    }
 
     /// <summary>The lead assessor's remarks on a requirement, one point per line (2026-12-02).</summary>
-    public sealed record AssessorRemarksRequest(string? Remarks);
+    public sealed record AssessorRemarksRequest(string? Remarks, string? Version = null);
 
     /// <summary>
     /// 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform"): one checkpoint
@@ -537,35 +557,41 @@ public sealed partial class RemoteAssessmentController(
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: true, ct);
-        var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, new(optionId, req.Answer, req.Actions, req.Remarks), CheckpointAnswers.Stage.Site, remarks);
+        CheckpointAnswers.AnswerRequest answer = new(optionId, req.Answer, req.Actions, req.Remarks, req.Version);
+        var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, answer, CheckpointAnswers.Stage.Site, remarks);
         if (problem is not null) return this.Problem400(problem);
         if (decision is null)
         {
-            await CheckpointAnswers.SaveOneAsync(db, zedId, level!, CheckpointAnswers.Stage.Site, one!.Value.Checkpoint, one.Value.Answer, UserId, ct);
-            return new CheckpointOneResponse("Data Updated", null);
+            await CheckpointAnswers.SaveOneAsync(db, zedId, level!, CheckpointAnswers.Stage.Site, one!.Value.Checkpoint, one.Value.Answer, UserId, ct,
+                AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Checkpoint, optionId, req.Version)));
+            return new CheckpointOneResponse("Data Updated", null) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
         }
+        // The last checkpoint: every checkpoint and the requirement row are written, so none of them may have changed since.
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Requirement, id, decision.Answers.Select(a => a.Checkpoint),
+            [answer], req.RequirementVersion, withRequirement: true, ct);
         await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Site, decision, UserId, ct,
             new("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
             {
                 ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["Conformance"] = decision.Conformance,
                 ["CertificationType"] = level, ["AssessorRemark"] = decision.Remarks,
-            }));
+            }), guards);
         log.LogInformation("Site assessor {UserId} answered the last checkpoint of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
-        return new CheckpointOneResponse("Data Updated", decision.Conformance);
+        return new CheckpointOneResponse("Data Updated", decision.Conformance) { Versions = await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id) };
     }
 
     /// <summary>2026-12-02 (the user: "Make assessor comment in web as mandatory and in bullets"): the site remarks of a requirement.</summary>
     [HttpPost("requirements/{id:long}/assessor-remarks")]
-    public async Task<ActionResult<MessageResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> AssessorRemarks(string zedId, string certification, long id, AssessorRemarksRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
         var (value, problem) = RequirementRemarks.Normalise(req.Remarks);
         if (value is null) return this.Problem400(problem!);
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        await db.ExecuteSqlAsync(RequirementRemarks.UpdateSql(site: true), new { Id = id, ZedId = zedId, Certification = level, Remarks = value }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Requirement, id, req.Version)),
+            RequirementRemarks.UpdateSql(site: true), Staff.Assessment.DesktopAssessmentController.RemarksArgs(id, zedId, level!, value), ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
     /// <summary>2026-12-02: the final submit needs the site remarks on every decided requirement (not in an NC round's review).</summary>
@@ -581,7 +607,7 @@ public sealed partial class RemoteAssessmentController(
     /// every checkpoint is Yes) through the same procedure as <see cref="Conformance"/>.
     /// </summary>
     [HttpPost("requirements/{id:long}/checkpoints")]
-    public async Task<ActionResult<MessageResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> Checkpoints(string zedId, string certification, long id, CheckpointAnswers.SaveRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
@@ -590,22 +616,25 @@ public sealed partial class RemoteAssessmentController(
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
 
-        // The answers and the site conformance in one transaction.
+        // The answers and the site conformance in one transaction, after the guards of the versions the page sent (2026-12-04).
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Requirement, id, decision.Answers.Select(a => a.Checkpoint),
+            req.Answers ?? [], req.Version, withRequirement: true, ct);
         await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Site, decision, UserId, ct,
             new("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new Dictionary<string, object?>
             {
                 ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["Conformance"] = decision.Conformance,
                 ["CertificationType"] = level, ["AssessorRemark"] = decision.Remarks,
-            }));
+            }), guards);
         log.LogInformation("Site assessor {UserId} answered the checkpoints of requirement {Id} of {ZedId} {Level}: {Conformance}",
             UserId, id, zedId, level, decision.Conformance);
-        return new MessageResponse("Data Updated");
+        return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
-    public sealed record ValidationRequest(string? IsVerified, string? Remarks);
+    /// <param name="Version">2026-12-04: the product's version the page shows.</param>
+    public sealed record ValidationRequest(string? IsVerified, string? Remarks, string? Version = null);
 
     [HttpPost("products/{id:long}/validate")]
-    public async Task<ActionResult<MessageResponse>> ValidateProduct(string zedId, string certification, long id, ValidationRequest req, CancellationToken ct)
+    public async Task<ActionResult<SavedResponse>> ValidateProduct(string zedId, string certification, long id, ValidationRequest req, CancellationToken ct)
     {
         var (level, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true);
         if (error is not null) return error;
@@ -613,11 +642,12 @@ public sealed partial class RemoteAssessmentController(
         // SP_ASSESSMENT_RA_UPDATE_PRODUCT updates by Id alone.
         if (!await InCurrentRound(AssessmentRecords.ProductSql, id, zedId, level!, record!, ct)) return NotFound();
 
-        await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_PRODUCT", new
-        {
-            Id = id.ToString(CultureInfo.InvariantCulture), ZedId = zedId, CertificationType = level, IsVerified = verified, AssessorRemarks = remarks,
-        }, ct);
-        return new MessageResponse("Data Updated");
+        await AnswerVersions.ExecuteProcAsync(db, zedId, AnswerVersions.Of(AnswerVersions.GuardOf(AnswerVersions.Kind.Product, id, req.Version)),
+            "SP_ASSESSMENT_RA_UPDATE_PRODUCT", new Dictionary<string, object?>
+            {
+                ["Id"] = id.ToString(CultureInfo.InvariantCulture), ["ZedId"] = zedId, ["CertificationType"] = level, ["IsVerified"] = verified, ["AssessorRemarks"] = remarks,
+            }, ct);
+        return new SavedResponse("Data Updated", await AnswerVersions.ItemAsync(db, AnswerVersions.Kind.Product, id, zedId, ct));
     }
 
     [HttpPost("site-exterior/validate")]
@@ -936,6 +966,9 @@ public sealed partial class RemoteAssessmentController(
     {
         /// <summary>2026-11-17 (approved): the items of the Admin's assessor final submit checklist the pop-up asks.</summary>
         public IReadOnlyList<Staff.Quality.SubmissionChecklistController.AskedItem> Checklist { get; init; } = [];
+
+        /// <summary>2026-12-04: what the submit sends (counts, NC or QC) and the digest of the answers, shown by the confirm step.</summary>
+        public SubmitSummary? Summary { get; init; }
     }
 
     [HttpPost("final-submit/check")]
@@ -945,8 +978,16 @@ public sealed partial class RemoteAssessmentController(
         if (error is not null) return error;
         var check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, record!, ct), zedId, level!, record!, ct), zedId, level!, record!, ct);
         var (_, asked) = await ChecklistAsync(zedId, level!, record!, ct);
-        return check with { Checklist = asked.Select(i => new Staff.Quality.SubmissionChecklistController.AskedItem(i.Id, i.Text)).ToList() };
+        return check with
+        {
+            Checklist = asked.Select(i => new Staff.Quality.SubmissionChecklistController.AskedItem(i.Id, i.Text)).ToList(),
+            Summary = await Summary(zedId, level!, record!, check, ct),
+        };
     }
+
+    /// <summary>The summary of the round: NC when the procedure's check says the submit raises non-conformities, else QC (the agency).</summary>
+    private Task<SubmitSummary> Summary(string zedId, string level, RemoteRecord record, FinalSubmitCheck check, CancellationToken ct) =>
+        SubmitSummaries.AssessmentAsync(db, zedId, level, record.NcCount ?? 0, site: true, check.RaisesNc ? "NC" : "QC", log, ct);
 
     /// <summary>
     /// 2026-11-17 (approved): the assessor final submit checklist of this page: Remote, or Onsite for a unit reviewed here after the
@@ -962,7 +1003,8 @@ public sealed partial class RemoteAssessmentController(
     }
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the assessor final submit checklist.</param>
-    public sealed record FinalSubmitRequest(string? Comments, IReadOnlyList<string>? Checklist = null);
+    /// <param name="Digest">2026-12-04: the digest of the confirm step's summary; refused (409 "digest", with the new summary) when the answers changed since.</param>
+    public sealed record FinalSubmitRequest(string? Comments, IReadOnlyList<string>? Checklist = null, string? Digest = null);
 
     [HttpPost("final-submit")]
     public async Task<ActionResult<MessageResponse>> FinalSubmit(string zedId, string certification, FinalSubmitRequest req, CancellationToken ct)
@@ -983,10 +1025,14 @@ public sealed partial class RemoteAssessmentController(
             var now = await RecordAsync(zedId, level!, ct);
             if (now is null || !IsLead(now) || !IsOpen(now) || now.CertificationStatus != record!.CertificationStatus || now.NcCount != record.NcCount)
                 return this.Problem400("This assessment has already been submitted. Please reload the page.");
+            // 2026-12-04: still this window's lease, inside the lock.
+            await EditLease.RequireAsync(db, Slot(now), UserId, Request, ct);
 
             // The old FinalSubmit ran without these checks and took "NC raised" from the browser.
             check = await WithRemarks(await WithFormChecks(await Confirm(zedId, level!, now, ct), zedId, level!, now, ct), zedId, level!, now, ct);
             if (!check.Allowed) return this.Problem400(check.Message ?? "Please complete the assessment before final submit.");
+            // 2026-12-04: the answers are still the ones the confirm step summarised (else 409 "digest" with the new summary).
+            if (!string.IsNullOrWhiteSpace(req.Digest)) SubmitSummaries.Check(req.Digest, await Summary(zedId, level!, now, check, ct));
 
             await db.ExecuteProcAsync("SP_ASSESSMENT_RA_FINAL_SUBMIT", new { ZedId = zedId, CertificationType = level, AssessorRemarks = comments }, ct);
             after = await RecordAsync(zedId, level!, ct);
@@ -1122,9 +1168,11 @@ public sealed partial class RemoteAssessmentController(
     /// (SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS; the assessment lists then count the unit as under site assessment).
     /// In an NC round only <paramref name="roundWork"/> actions (the round's products, site exterior photos and requirements,
     /// and the final submit) are open, as on the old NC tabs; the first assessment's answers, meetings and photos stay as they are.
+    /// 2026-12-04: with <paramref name="lease"/> this window must hold the case's edit lease (renewed here), checked before the
+    /// first-change side effect; else 409 "lease" (<see cref="EditConflictException"/>).
     /// </summary>
     private async Task<(string? Level, RemoteRecord? Record, ActionResult? Error)> ForAssessor(string zedId, string certification, CancellationToken ct,
-        bool roundWork = false)
+        bool roundWork = false, bool lease = true)
     {
         var (level, record, error) = await ForViewer(zedId, certification, ct);
         if (error is not null) return (level, record, error);
@@ -1134,12 +1182,38 @@ public sealed partial class RemoteAssessmentController(
             : "This remote assessment is not open."));
         if (InNcRound(record!) && !roundWork)
             return (level, record, Forbidden("In an NC round only the NC answers can be assessed."));
+        if (!lease) return (level, record, null);   // the lease endpoint: no change is made
+        await EditLease.RequireAsync(db, Slot(record!), UserId, Request, ct);
         if (!MeetingMode && !OnsiteReview(record!) && record!.CertificationStatus == 9 && record.JoinRoomStatus != 1)
         {
             await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_JOIN_ROOM_STATUS", new { ZedId = zedId, CertificationType = level }, ct);
             log.LogInformation("Assessor {UserId} started the remote assessment of {ZedId} {Certification}", UserId, zedId, level);
         }
         return (level, record, null);
+    }
+
+    private static EditLease.Slot Slot(RemoteRecord record) => new(EditLease.Table.Case, record.Id);
+
+    /// <summary>
+    /// 2026-12-04: POST .../lease — takes, renews or (<c>takeover</c>) takes over this window's edit lease of the case (the lead
+    /// assessor of an open assessment or NC round). <c>editing</c> false = another window edits, this one is read-only.
+    /// </summary>
+    [HttpPost("lease")]
+    public async Task<ActionResult<EditLease.LeaseResponse>> Lease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var (_, record, error) = await ForAssessor(zedId, certification, ct, roundWork: true, lease: false);
+        if (error is not null) return error;
+        return await EditLease.RequestAsync(db, Slot(record!), UserId, req, ct);
+    }
+
+    /// <summary>2026-12-04: POST .../lease/release — the window closes: its lease ends now (only its own token's).</summary>
+    [HttpPost("lease/release")]
+    public async Task<IActionResult> ReleaseLease(string zedId, string certification, EditLease.LeaseRequest req, CancellationToken ct)
+    {
+        var (_, record, error) = await ForViewer(zedId, certification, ct);
+        if (error is not null) return error;
+        await EditLease.ReleaseAsync(db, Slot(record!), req.Token, ct);
+        return NoContent();
     }
 
     private bool ModeAllowed(RemoteRecord r) => ModeAllowed(r, host.System);

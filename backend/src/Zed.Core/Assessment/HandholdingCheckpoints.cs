@@ -60,7 +60,11 @@ public static class HandholdingCheckpoints
         var hasPhoto = photoInRequest || (await db.QuerySqlAsync<CountRow>(PhotoCountSql, args, ct)).FirstOrDefault()?.Total > 0;
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, stage, hasPhoto);
         if (decision is null) return new(problem, 0);
-        await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct);
+        // 2026-12-04: the milestone page sends the versions it shows (the app does not: no guards); a checkpoint changed in
+        // another window since refuses the save (EditConflictException, nothing written).
+        var guards = await CheckpointAnswers.GuardsAsync(db, zedId, AnswerVersions.Kind.Handholding, requirementId,
+            decision.Answers.Select(a => a.Checkpoint), req.Answers ?? [], req.Version, withRequirement: false, ct);
+        await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct, guards: guards);
 
         var added = 0;
         if (stage == CheckpointAnswers.Stage.Baseline)

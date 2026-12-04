@@ -108,6 +108,8 @@ describe('MilestoneDetailsPage', () => {
   afterEach(() => {
     // 2026-12-02: the overview's "Same PAN units" chip asks for the unit's PAN group.
     for (const r of http.match((q) => q.url.endsWith('/same-pan'))) r.flush({ pan: null, this: null, others: [] });
+    // 2026-12-04: the page's edit lease (staff/edit-guard.ts).
+    for (const r of http.match((req) => req.url.endsWith('/lease') || req.url.endsWith('/final-submit/summary'))) r.flush({ editing: true, token: 'x', heartbeatSeconds: 60 });
     http.verify();
   });
 

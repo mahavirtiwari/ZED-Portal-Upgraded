@@ -282,7 +282,8 @@ export class AssessmentApi {
   }
 
   // Review page
-  private da(zedId: string, certification: string): string {
+  /** 2026-12-04: also the address of the case's edit guard (staff/edit-guard.ts). */
+  da(zedId: string, certification: string): string {
     return `${this.base}/da/${encodeURIComponent(zedId)}/${encodeURIComponent(certification)}`;
   }
   /** The details being read now, by address (see {@link details}). */
