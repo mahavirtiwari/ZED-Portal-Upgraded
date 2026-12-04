@@ -39,6 +39,7 @@ public sealed partial class ConsultancySAController(
     LoginThrottle throttle,
     MobileStorage storage,
     IPortalSettings settings,
+    Microsoft.Extensions.Caching.Memory.IMemoryCache cache,
     ILogger<ConsultancySAController> log) : LegacyMobileController
 {
     /// <summary>Device records use the site assessor app's key: the consultant app is its fork.</summary>
@@ -65,6 +66,36 @@ public sealed partial class ConsultancySAController(
 
     /// <summary>SubmitSiteTour: the lead's app sent the site tour without the whole tour's photo list (an older app).</summary>
     public const string SiteTourNeedsUpdate = "Please update the ZED Consultant app to submit the site tour.";
+
+    // 2026-12-04 (security review): refusals of SA/SubmitPhotos, SA/SubmitAllocation and the parameter screens.
+    public const string PhotoSectionOwnCall = "Site tour photos and the Owner Video Byte are sent from their own screens.";
+    public const string UnknownPhotoSection = "These photos cannot be uploaded. Please update the ZED Consultant app.";
+    public const string PhotoOfAnotherRecord = "This photo is already on the server for another record. Please capture it again.";
+    public const string AllocationClosed = "Parameters can no longer be allocated for this milestone.";
+    public const string NotYourParameter = "This parameter is allotted to another consultant.";
+
+    /// <summary>
+    /// 2026-12-04 (security review): the folders (and photo types) SA/SubmitPhotos takes, as the ZED Consultant app sends them
+    /// (flows/submissions.ts: the parameter screens' evidences, the progress review selfie, the photos and attendance sheets of
+    /// the two trainings), and whether only the lead consultant sends it (Training on ZED). Any other name is refused: the site
+    /// tour and the Owner Video Byte have calls of their own (<see cref="OwnSectionCalls"/>), with their own checks.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, bool> PhotoSections = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["BaselineDiagnosticStudy"] = false,
+        ["HandholdingActionPlan"] = false,
+        ["SuggestionForTechnologyIntervention"] = false,
+        ["ProgressReview"] = false,
+        ["Progress Review"] = false,
+        ["Training on Handholding Implementation Plan"] = false,
+        ["Training on ZED"] = true,
+    };
+
+    /// <summary>The site tour's and the Owner Video Byte's folders and photo types: only SA/SubmitSiteTour and SA/SubmitOwnerVideo write them.</summary>
+    public static readonly IReadOnlySet<string> OwnSectionCalls = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "SiteTour", "SiteTourReplaced", "OwnerVideo", "OwnerPhoto", "OwnerVideoReplaced", "OwnerPhotoReplaced",
+    };
 
     /// <summary>
     /// Everyone allotted to the unit's current milestone of a certification, one row per person and role. The current
@@ -361,6 +392,29 @@ public sealed partial class ConsultancySAController(
                     .Select(r => Requirement(r, element.parameterCode, sets)).ToList();
         }
 
+        // 2026-12-04 (the user, as in ZED SA): allocated, the opening meeting not submitted: the lead may allocate again (also
+        // after Clear data of the allocation), so the lead gets every parameter with its current consultant (the app preloads
+        // them); co-consultants and later stages as before.
+        if (!dfo && response.allottedParameters is not null && response.userType == 1 && !response.isOpenMeetingSubmitted
+            && !string.IsNullOrWhiteSpace(requestedZedId) && certification.Length > 0)
+        {
+            var names = response.assessors?.Where(a => !string.IsNullOrEmpty(a.assessorId)).GroupBy(a => a.assessorId!.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().assessorName, StringComparer.OrdinalIgnoreCase)
+                ?? new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            response.inputParameters = (await db.QuerySqlAsync<AllocatedSectionRow>(AllocatedSectionsSql,
+                    new { ZedId = Ansi(requestedZedId.Trim()), Level = Ansi(certification.Trim()) }, ct))
+                .Select(r => new ParametersDetails
+                {
+                    parameterId = r.SectionId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    parameterName = r.SectionName,
+                    parameterType = "Mandatory",
+                    parameterCode = r.SectionCode,
+                    isExcemptedFromSa = string.Equals(r.IsAssessmentExcempted?.Trim(), "Yes", StringComparison.OrdinalIgnoreCase),
+                    assigneeId = string.IsNullOrWhiteSpace(r.AssessorId) ? null : r.AssessorId.Trim(),
+                    assigneeName = string.IsNullOrWhiteSpace(r.AssessorId) ? null : names.GetValueOrDefault(r.AssessorId.Trim()) ?? r.AssessorId.Trim(),
+                }).ToList();
+        }
+
         // V4: the NIC sector's name with its code (the procedure answers the code only); the apps show "25. Name".
         if (response.companyProfile.sectorName is { Length: > 0 } sectorCode && sectorCode.Trim().All(char.IsAsciiDigit)
             && (await db.QuerySqlAsync<string?>(SectorNameSql, new { Code = new DbString { Value = sectorCode.Trim(), IsAnsi = true, Length = 50 } }, ct))
@@ -543,22 +597,46 @@ public sealed partial class ConsultancySAController(
         }, ct);
     }
 
-    private async Task<bool> IsAllottedAsync(string? userId, string? zedId, string? certification, Role role, CancellationToken ct)
+    /// <summary>The roles (Lead, Co, Expert, Dfo) <paramref name="userId"/> has on the unit's current milestone, by exact id.</summary>
+    private async Task<IReadOnlySet<string>> RolesAsync(string? userId, string? zedId, string? certification, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(userId)
+            ? new HashSet<string>()
+            : (await AllotmentsAsync(zedId, certification, ct)).Where(a => Same(a.UserId, userId)).Select(a => a.Role).ToHashSet(StringComparer.Ordinal);
+
+    private static bool Has(IReadOnlySet<string> roles, Role role) => role switch
     {
-        if (string.IsNullOrWhiteSpace(userId)) return false;
-        var rows = (await AllotmentsAsync(zedId, certification, ct)).Where(a => Same(a.UserId, userId)).Select(a => a.Role).ToList();
-        return role switch
-        {
-            Role.Lead => rows.Contains("Lead"),
-            Role.Co => rows.Contains("Co"),
-            Role.TeamOrDfo => rows.Any(r => r is "Lead" or "Co" or "Dfo"),
-            _ => rows.Any(r => r is "Lead" or "Co"),
-        };
-    }
+        Role.Lead => roles.Contains("Lead"),
+        Role.Co => roles.Contains("Co"),
+        Role.TeamOrDfo => roles.Contains("Lead") || roles.Contains("Co") || roles.Contains("Dfo"),
+        _ => roles.Contains("Lead") || roles.Contains("Co"),
+    };
+
+    /// <summary>A co-consultant of the unit that is not also its lead (the roles of <see cref="RolesAsync"/>).</summary>
+    private static bool CoOnly(IReadOnlySet<string> roles) => roles.Contains("Co") && !roles.Contains("Lead");
+
+    private async Task<bool> IsAllottedAsync(string? userId, string? zedId, string? certification, Role role, CancellationToken ct) =>
+        Has(await RolesAsync(userId, zedId, certification, ct), role);
 
     /// <summary>Null when <paramref name="userId"/> may act on the unit; otherwise the refusal (logged).</summary>
     private async Task<IActionResult?> RefuseAsync(string action, string? userId, string? zedId, string? certification, Role role, CancellationToken ct) =>
         await IsAllottedAsync(userId, zedId, certification, role, ct) ? null : NotAllotted(action, userId, zedId);
+
+    /// <summary>
+    /// <see cref="RefuseAsync"/> for the team's milestone work, and 2026-12-04 (security review): a co-consultant's work ends with
+    /// its own final submit (its Meetings row 'Final Submit' of the current milestone, <see cref="MeetingRecordedSql"/>), refused
+    /// then with the consultancy text <see cref="FinalSubmitDone"/>. The lead's work ends with the closing meeting (stage checks).
+    /// </summary>
+    private async Task<IActionResult?> RefuseTeamWriteAsync(string action, string? userId, string? zedId, string? certification, Role role, CancellationToken ct)
+    {
+        var roles = await RolesAsync(userId, zedId, certification, ct);
+        if (!Has(roles, role)) return NotAllotted(action, userId, zedId);
+        if (CoOnly(roles) && await OwnMeetingRecordedAsync(zedId!, certification!, userId!, "Final Submit", ct))
+        {
+            log.LogInformation("Refused consultancy SA/{Action}: co-consultant {UserId} has made its final submit for {ZedId}", action, userId, zedId);
+            return Fail(FinalSubmitDone + zedId);
+        }
+        return null;
+    }
 
     private IActionResult NotAllotted(string action, string? userId, string? zedId)
     {
@@ -572,6 +650,13 @@ public sealed partial class ConsultancySAController(
         log.LogInformation("Consultancy SA/{Action} sent an empty list; refused as the old service did", action);
         return Fail(ErrorText);
     }
+
+    /// <summary>The consultant's meeting row of a type (Open Meeting, Close Meeting, Final Submit) of the unit's current milestone exists.</summary>
+    private async Task<bool> OwnMeetingRecordedAsync(string zedId, string certification, string assessorId, string meetingType, CancellationToken ct) =>
+        (await db.QuerySqlAsync<int>(MeetingRecordedSql, new
+        {
+            ZedId = Ansi(zedId.Trim()), Certification = Ansi(certification.Trim()), AssessorId = Ansi(assessorId.Trim()), MeetingType = Ansi(meetingType),
+        }, ct)).FirstOrDefault() == 1;
 
     private sealed record SaStatus(bool OpenMeetingSubmitted, bool AllParametersSyncedByLead, bool AllParametersSyncedByCo,
         bool FinalSubmissionDone, bool ClosingMeetingSubmitted);

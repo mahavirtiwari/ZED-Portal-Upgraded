@@ -66,7 +66,8 @@ describe('Opening and closing meeting (MeetingDataCollectionActivity)', () => {
     expect(toast).toHaveBeenLastCalledWith('Please enter the opening meeting remarks', ToastAndroid.SHORT);
     act(() => handler(r, 'meeting-comment', 'onChangeText').props.onChangeText('Scope explained to the unit'));
     await act(async () => handler(r, 'meeting-submit').props.onPress());
-    expect(toast).toHaveBeenLastCalledWith('Please add at least one participant from the unit (besides the assessors)', ToastAndroid.SHORT);
+    // 2026-12-04: longer than a toast shows whole (Android 12+), so it is in the snackbar.
+    expect(JSON.stringify(r.toJSON())).toContain('Please add at least one participant from the unit (besides the assessors)');
     expect(server.last('SubmitStartAssessment')).toBeUndefined();
 
     // A person of the unit: deletable, and the meeting goes with the assessors in front.

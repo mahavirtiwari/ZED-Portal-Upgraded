@@ -6,7 +6,7 @@ import { useT, type T } from '../content/texts';
 import { submitAllocation } from '../flows/submissions';
 import { openAssessment } from '../flows/login';
 import type { AssessorDetails, ParametersDetails } from '../models';
-import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, Sheet, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, Sheet, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
 /** The assessor's role under the name (AssessorDetails.userType: 1 lead, 2 co-assessor). */
 const roleOf = (a: AssessorDetails | undefined, t: T) => (a?.userType === '1' ? t('allocation.role.lead') : a?.userType === '2' ? t('allocation.role.co') : null);
@@ -43,6 +43,8 @@ export function AlertScreen() {
 
 /** AllocationActivity: the lead assessor allots each parameter to an assessor. */
 export function AllocationScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const t = useT();
@@ -166,7 +168,7 @@ export function AllocationScreen() {
   return (
     <Page testID="allocation">
       <HeroHeader title={t('allocation.title')} subtitle={app.zedId} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <Text style={styles.intro}>{t('allocation.intro')}</Text>
 
         <Card style={styles.counts}>

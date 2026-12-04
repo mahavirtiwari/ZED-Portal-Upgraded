@@ -426,6 +426,47 @@ public sealed class SaWriteTests : IDisposable
         Assert.Equal("Display it in the local language", Value(save.Args, "Actions1"));
     }
 
+    /// <summary>
+    /// 2026-12-04 (migration 0133): the app's own answers are kept (SaAppAnswer, SaAppConformance), the reference the onsite review
+    /// on the web is checked against (an app Partial / No cannot be made Yes there).
+    /// </summary>
+    [Fact]
+    public async Task The_apps_own_answers_are_kept_for_the_web_review()
+    {
+        Checkpoints();
+        AssertOk(await _t.Json("/SA/SubmitParameter", new
+        {
+            saId = Co, zedId = Zed, certificationType = "Silver",
+            allottedParameterObj = new
+            {
+                parameterId = "1", parameterCode = "A1",
+                requirements = new object[]
+                {
+                    new { id = 21, code = "R1", conformance = "True", comments = "", checkpointAnswers = new object[]
+                    {
+                        new { id = 501, answer = "Yes" },
+                        new { id = 502, answer = "Partial", actions = new[] { "Display it in the local language" } },
+                    } },
+                    // No checkpoints: the app's own Yes / No ("False" from older builds).
+                    new { id = 22, code = "R2", conformance = "False", comments = "Missing" },
+                },
+            },
+        }));
+        static string? Value(object? args, string name) =>
+            (args as Dapper.DynamicParameters)!.Get<object?>(name) switch { Dapper.DbString s => s.Value, var v => v?.ToString() };
+        var kept = Assert.Single(_t.Fake.Calls, c => c.Name.StartsWith(SiteAppAnswers.CheckpointUpdateSql(0), StringComparison.Ordinal));
+        Assert.Contains(SiteAppAnswers.CheckpointUpdateSql(1), kept.Name);
+        Assert.Contains(SiteAppAnswers.RequirementUpdateSql(1), kept.Name);
+        Assert.Equal(("501", "Yes", "502", "Partial"), (Value(kept.Args, "Id0"), Value(kept.Args, "Answer0"), Value(kept.Args, "Id1"), Value(kept.Args, "Answer1")));
+        // Requirement 21 follows its checkpoints (No); requirement 22 is the app's False.
+        Assert.Equal(("21", "No", "22", "No"),
+            (Value(kept.Args, "Requirement0"), Value(kept.Args, "Conformance0"), Value(kept.Args, "Requirement1"), Value(kept.Args, "Conformance1")));
+        Assert.Equal(("ZEDMSME000001", "Silver"), (Value(kept.Args, "ZedId"), Value(kept.Args, "Certification")));
+        // After the app's own save (the parameter, then the site answers).
+        var calls = _t.Fake.Calls.Select(c => c.Name).ToList();
+        Assert.True(calls.FindIndex(c => c.Contains("UPDATE dbo.MsmeOptions SET SaAnswer", StringComparison.Ordinal)) < calls.IndexOf(kept.Name));
+    }
+
     [Fact]
     public async Task Checkpoint_answers_follow_the_web_rules_and_an_old_app_is_asked_to_update()
     {

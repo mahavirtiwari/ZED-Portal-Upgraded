@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Linking, Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, zedDevice, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
@@ -21,12 +21,15 @@ import {
   placeOf,
   roleOf,
   toneOf,
+  visitRange,
   type AssessmentSummary,
   type ReportSummary,
   type TeamMember,
 } from '../portfolio';
-import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll, type IconName, type TabKey } from '../ui/zed';
+import { Avatar, Badge, BottomTabs, C, Card, Chip, EmptyState, GradientFill, HeroHeader, LevelBadge, ListRow, Page, PlainHeader, ProgressBar, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll, type TabKey } from '../ui/zed';
+import { openMilestone } from './assessmentActions';
 import { ClearDataSheet } from './ClearDataSheet';
+import { CompletedCases } from './CompletedCases';
 import { showExitAlert } from './common';
 
 /**
@@ -61,11 +64,18 @@ export function useStored(app: SaApp, list: AssessmentSummary[], revision: numbe
 /** The phone's copy counts for the case's current milestone only (a copy of an earlier milestone is stale). */
 export const currentCopy = (a: AssessmentSummary, d: AssessmentDetails | undefined) => (d && (!a.milestone || d.milestone === a.milestone) ? d : undefined);
 
-/** The stage shown: the server's, "in progress" once work was done on the phone for a scheduled one. */
+/**
+ * The stage shown: the server's, "in progress" once the milestone was started on the phone for a scheduled one. 2026-12-04
+ * (the user: "I have started the assignment but still it's showing scheduled"): started = the lead allotted the parameters
+ * (a co-consultant only receives them), a punch-in recorded, or any section's work done.
+ */
+export const startedOnPhone = (copy: AssessmentDetails) =>
+  (copy.userType === 1 && !!copy.allottedParameters?.length) || !!copy.attendanceData?.attendanceList?.length || milestoneProgress(copy).worked > 0;
+
 export function stageOf(a: AssessmentSummary, d: AssessmentDetails | undefined): string {
   const stage = a.stage ?? 'scheduled';
   const copy = currentCopy(a, d);
-  return stage === 'scheduled' && copy && milestoneProgress(copy).worked > 0 ? 'inProgress' : stage;
+  return stage === 'scheduled' && copy && startedOnPhone(copy) ? 'inProgress' : stage;
 }
 
 export const statusLabel = (a: AssessmentSummary, d: AssessmentDetails | undefined, t?: T) => {
@@ -119,7 +129,10 @@ export function HomeScreen() {
     }
   };
 
-  const view = (a: AssessmentSummary) => nav.push('CaseDetail', { key: keyOf(a) });
+  // 2026-12-04 (the user: "When clicking on view, both the screens are visible. These screens are not required"): View
+  // opens the case's current milestone page straight away, as the assessor app opens its assessment; no case page between.
+  const view = (a: AssessmentSummary) =>
+    a.canOpen !== false || currentCopy(a, stored[a.zedId]) ? openMilestone(app, ui, nav, a) : ui.showAlert(t('caseDetail.cannotOpen'));
   const clear = (a: AssessmentSummary) => setClearing(a);
   const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />;
 
@@ -167,7 +180,7 @@ function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps
         <View style={z.rowBetween}>
           <View style={{ flex: 1 }}>
             <Text style={st.welcome}>{t('dashboard.welcome')}</Text>
-            <Text style={st.dashName} numberOfLines={1} testID="header-title">
+            <Text style={st.dashName} testID="header-title">
               {me?.name || me?.assessorId || ''}
             </Text>
             <Text style={st.heroMeta}>{[list.length ? roleOf(lead ? 1 : 2, t) : '', me?.assessorId].filter(Boolean).join(' · ')}</Text>
@@ -212,27 +225,9 @@ function Dashboard({ stored, onView, onClear, onTab, refreshControl }: ListProps
           <CaseCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClear={onClear} onTeam={setTeam} />
         ))}
         {list.length ? <Strip tone="danger" icon="info" text={t('home.samePhone')} /> : null}
-        <SectionLabel label={t('dashboard.quick.heading')} />
-        <View style={st.quick}>
-          <QuickAction icon="clipboard" label={t('dashboard.quick.cases')} onPress={() => onTab('assessments')} testID="quick-assessments" />
-          <QuickAction icon="document" label={t('dashboard.quick.reports')} onPress={() => onTab('reports')} testID="quick-reports" />
-          <QuickAction icon="bell" label={t('dashboard.quick.alerts')} onPress={() => nav.push('Notifications')} testID="quick-notifications" />
-          <QuickAction icon="help" label={t('dashboard.quick.help')} onPress={() => nav.push('Help')} testID="quick-help" />
-        </View>
       </ZScroll>
       {team ? <TeamPopup a={team} onClose={() => setTeam(null)} /> : null}
     </View>
-  );
-}
-
-function QuickAction({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
-  return (
-    <Pressable style={st.quickItem} onPress={onPress} testID={testID} accessibilityLabel={label}>
-      <View style={st.quickWell}>
-        <ZIcon name={icon} size={22} color={C.primary} />
-      </View>
-      <Text style={st.quickLabel}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -284,9 +279,9 @@ function CaseCard({
       <View style={[z.rowBetween, st.meta]}>
         <View style={z.rowCenter}>
           <ZIcon name="calendar" size={14} color={C.tSecondary} />
-          <Text style={st.metaText}>{formatRange(a.assessmentDate, a.assessmentEndDate)}</Text>
+          <Text style={st.metaText}>{visitRange(a)}</Text>
         </View>
-        {teamSize > 1 && onTeam ? (
+        {teamSize > 0 && onTeam ? (
           <Pressable style={st.teamChip} onPress={() => onTeam(a)} testID={`team-${id}`}>
             <ZIcon name="users" size={13} color={C.primaryDark} />
             <Text style={st.teamText}>{t('card.team', { Count: teamSize })}</Text>
@@ -314,7 +309,7 @@ function CaseCard({
 
 // ------------------------------------------------------------------ 04b Team popup
 
-function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }) {
+export function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }) {
   const t = useT();
   const team = a.team ?? [];
   return (
@@ -323,7 +318,10 @@ function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }
         <Text style={st.overline}>{t('team.heading')}</Text>
         <Text style={z.h2}>{nameOf(a)}</Text>
         <Text style={[z.sub, { marginBottom: 8 }]}>{t(team.length === 1 ? 'team.members.one' : 'team.members.other', { Count: team.length })}</Text>
-        <TeamList team={team} />
+        {/* 2026-12-04: a long team scrolls inside the popup. */}
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
+          <TeamList team={team} />
+        </ScrollView>
       </Sheet>
     </Modal>
   );
@@ -385,9 +383,25 @@ function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
     [list, stored, query, filter],
   );
   const filterLabel: Record<(typeof FILTERS)[number], string> = { Active: t('cases.filter.active'), Completed: t('cases.filter.completed'), All: t('cases.filter.all') };
+  const chips = (
+    <View style={st.filters}>
+      {FILTERS.map(f => (
+        <Chip key={f} label={filterLabel[f]} active={filter === f} onPress={() => setFilter(f)} testID={`filter-${f.toLowerCase()}`} />
+      ))}
+    </View>
+  );
+  const header = <PlainHeader title={t('cases.title')} subtitle={t('cases.subtitle', { Active: active.length, Completed: list.length - active.length })} testID="list-header" />;
+  // 2026-12-04 (approved): Completed comes from the server, 20 at a time, searched and filtered there (CompletedCases).
+  if (filter === 'Completed')
+    return (
+      <View style={{ flex: 1 }}>
+        {header}
+        <CompletedCases chips={chips} />
+      </View>
+    );
   return (
     <View style={{ flex: 1 }}>
-      <PlainHeader title={t('cases.title')} subtitle={t('cases.subtitle', { Active: active.length, Completed: list.length - active.length })} testID="list-header" />
+      {header}
       <ZScroll contentContainerStyle={z.screenPad} refreshControl={refreshControl} keyboardShouldPersistTaps="handled">
         <View style={st.search}>
           <ZIcon name="search" size={18} color={C.tMuted} />
@@ -401,11 +415,7 @@ function CaseList({ stored, onView, onClear, refreshControl }: ListProps) {
             testID="list-search"
           />
         </View>
-        <View style={st.filters}>
-          {FILTERS.map(f => (
-            <Chip key={f} label={filterLabel[f]} active={filter === f} onPress={() => setFilter(f)} testID={`filter-${f.toLowerCase()}`} />
-          ))}
-        </View>
+        {chips}
         {shown.map(a => (
           <CaseCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClear={onClear} detail />
         ))}
@@ -593,16 +603,12 @@ const st = StyleSheet.create({
   teamChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.primaryBg, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, gap: 4 },
   teamText: { color: C.primaryDark, fontSize: 11, fontWeight: '700' },
   cardActions: { flexDirection: 'row', justifyContent: 'space-between', borderTopColor: C.divider, borderTopWidth: 1, marginTop: 12, paddingTop: 12 },
-  quick: { flexDirection: 'row', justifyContent: 'space-around' },
-  quickItem: { alignItems: 'center', width: 76 },
-  quickWell: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
-  quickLabel: { fontSize: 11, color: C.tSecondary, marginTop: 6 },
   overline: { fontSize: 11, fontWeight: '700', color: C.tMuted, letterSpacing: 0.8 },
   member: { flexDirection: 'row', paddingVertical: 10 },
   memberDivider: { borderTopColor: C.divider, borderTopWidth: 1 },
   memberText: { fontSize: 12, color: C.tSecondary, marginLeft: 6 },
   search: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderColor: C.primaryEdge, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44 },
-  caseCard: { borderLeftWidth: 4, borderLeftColor: C.primary },
+  caseCard: {},
   searchInput: { flex: 1, marginLeft: 8, fontSize: 14, color: C.tPrimary },
   filters: { flexDirection: 'row', gap: 8, marginVertical: 14 },
   profileName: { color: C.tInverse, fontSize: 20, fontWeight: '700', marginTop: 10 },

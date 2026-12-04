@@ -56,7 +56,7 @@ export function SaFrame({
       {showToolbar ? (
         <View style={styles.toolbar}>
           <Image source={images.ic_launcher} style={styles.launcher} />
-          <Text style={styles.title} numberOfLines={1} testID="toolbar-title">
+          <Text style={styles.title} testID="toolbar-title">
             {title}
           </Text>
           {onHome ? (
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   large: { alignSelf: 'stretch', marginTop: 10, marginBottom: 10, marginLeft: 25, marginRight: 25 },
-  buttonText: { color: sa.white, fontSize: 15, textShadowColor: '#329378', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 1 },
+  buttonText: { color: sa.white, fontSize: 15, textShadowColor: '#329378', textShadowOffset: { width: 1, height: 1 }, textShadowRadius: 1, textAlign: 'center' },
   inverse: {
     backgroundColor: sa.white,
     borderRadius: 4,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     elevation: 2,
   },
-  inverseText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.5 },
+  inverseText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.5, textAlign: 'center' },
   tileWrap: { marginVertical: 5 },
   tileTitle: { color: sa.darkGrey, fontSize: 16, fontWeight: 'bold', marginBottom: 5 },
   tile: {

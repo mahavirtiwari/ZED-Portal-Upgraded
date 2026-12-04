@@ -17,7 +17,7 @@ import {
   type MultipartField,
   type RequestContext,
 } from '@zed/shared';
-import type { AssessmentsResponse, NotificationsResponse, ReportsResponse, SignInResponse } from './portfolio';
+import type { AssessmentsResponse, CompletedCasesResponse, CompletedQuery, NotificationsResponse, ReportsResponse, SignInResponse } from './portfolio';
 import type {
   AllottedParameters,
   Attendance,
@@ -48,6 +48,18 @@ export type LoginRequest = { password: string; version: string; zedId: string; a
 
 /** network/FileRepository FileUploadResponse */
 export type FileUploadResponse = BaseServiceResponse & { fileName?: string | null; filePath?: string | null };
+
+/**
+ * 2026-12-04: SA/CheckFace's answer: the punch selfie matched on the server with the registered photo. faceStatus Match, Mismatch,
+ * NoFace, MultipleFaces, NoReference or Error; retake true when the app asks for another selfie (the Admin's attempts not used up).
+ */
+export type FaceCheckResponse = BaseServiceResponse & {
+  faceStatus?: 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error' | null;
+  score?: number | null;
+  attempt?: number | null;
+  attemptsAllowed?: number | null;
+  retake?: boolean | null;
+};
 
 /**
  * The three hosts. In production and staging one site serves all three; on the developer PC each V4 project runs on
@@ -128,6 +140,14 @@ export class SaApi {
 
   reports(saId: string) {
     return this.retrofit.postJson<ReportsResponse>(this.base + 'Reports', this.body({ saId }));
+  }
+
+  /** 2026-12-04: one page (20) of the consultant's completed milestones, searched and filtered on the server. */
+  completedCases(saId: string, query: CompletedQuery) {
+    return this.retrofit.postJson<CompletedCasesResponse>(
+      this.base + 'CompletedCases',
+      this.body({ saId, offset: query.offset, search: query.search || null, year: query.year ?? null, level: query.level || null }),
+    );
   }
 
   login(request: Omit<LoginRequest, 'version'>) {
@@ -246,6 +266,8 @@ export class SaApi {
       { name: 'attendanceType', value: a.attendanceType },
     ];
     if (a.comments != null) fields.push({ name: 'comments', value: a.comments });
+    // 2026-12-04: the selfie of the punch after the face check's retakes (the server stores it with its own check).
+    if (a.faceAttempts != null) fields.push({ name: 'faceAttempts', value: String(a.faceAttempts) });
     if (a.selfie) {
       const meta = { ...a.selfie, photo: undefined };
       fields.push({ name: 'selfieMetadata', value: JSON.stringify(meta, (_k, v) => (v === null ? undefined : v)) });
@@ -253,6 +275,22 @@ export class SaApi {
     }
     fields.push(...contextFields(this.ctx()));
     return this.retrofit.postMultipart<BaseServiceResponse>(this.base + 'SubmitAttendance', fields);
+  }
+
+  /**
+   * 2026-12-04 (the user): SA/CheckFace, the punch selfie matched with the registered photo before the punch is submitted
+   * (multipart saId, zedId, certificationType, attempt and the selfie as `files`). Nothing is stored by it.
+   */
+  checkFace(selfie: NonNullable<Attendance['selfie']>, saId: string, zedId: string, certificationType: string, attempt: number) {
+    const fields: MultipartField[] = [
+      { name: 'saId', value: saId },
+      { name: 'zedId', value: zedId },
+      { name: 'certificationType', value: certificationType },
+      { name: 'attempt', value: String(attempt) },
+      { name: 'files', file: file(selfie) },
+      ...contextFields(this.ctx()),
+    ];
+    return this.retrofit.postMultipart<FaceCheckResponse>(this.base + 'CheckFace', fields);
   }
 
   // ----- technology upgradation (ConsultancyWebService, MobileApiWebService) -----

@@ -14,7 +14,8 @@ export const PHOTO_SAVE_FAILED = 'Failed to save the captured photo, please try 
 export const TIME_NOT_AUTOMATIC =
   'Your Date and Time settings are not set to Automatic Time zone. Please change and continue.';
 
-export type PhotoSource = 'camera' | 'gallery' | 'pdf';
+/** 'selfie' opens the camera on the front lens (2026-12-04: punch in / punch out). */
+export type PhotoSource = 'camera' | 'selfie' | 'gallery' | 'pdf';
 
 export type CaptureContext = {
   store: PhotoStore;
@@ -45,9 +46,9 @@ function checkAutoTime(ctx: CaptureContext) {
 /** Opens the camera, gallery or PDF picker; null when the user cancels. */
 export async function pickSource(source: PhotoSource): Promise<{ uri: string; tempPath: string | null; size: number } | null> {
   const device = zedDevice();
-  if (source === 'camera') {
+  if (source === 'camera' || source === 'selfie') {
     if (!(await ensureCameraPermission())) return null;
-    const r = await device.capturePhoto();
+    const r = source === 'selfie' ? await device.capturePhotoFront() : await device.capturePhoto();
     return r ? { uri: r.uri, tempPath: r.tempPath || null, size: -1 } : null;
   }
   const r = source === 'gallery' ? await device.pickImage() : await device.pickPdf();
@@ -64,30 +65,56 @@ export async function storeImage(
   tempPath: string | null,
   replacePhotoId: string | null = null,
 ): Promise<CaptureOutcome> {
-  if (ctx.associatedId == null) return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: false };
-  checkAutoTime(ctx);
   const device = zedDevice();
-  let processed;
   try {
-    processed = await device.processImage(uri, ctx.coords?.latitude ?? null, ctx.coords?.longitude ?? null);
-  } catch {
-    return { kind: 'cancelled' }; // the legacy code silently added nothing when the bitmap could not be made
+    if (ctx.associatedId == null) return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: false };
+    checkAutoTime(ctx);
+    let processed;
+    try {
+      processed = await device.processImage(uri, ctx.coords?.latitude ?? null, ctx.coords?.longitude ?? null);
+    } catch {
+      // Fixed 2026-12-04: the legacy code silently added nothing when the bitmap could not be made (a 50-200 MP photo
+      // out of memory, an unreadable gallery item), so the photo just "went missing". Now the user is told to retry.
+      return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: true };
+    }
+    if (!processed?.photoPath || !processed.base64) return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: true };
+    // Re-capture: INSERT OR REPLACE swaps the row of the same id in one step (the old row was deleted first, so a failed
+    // insert lost both photos).
+    const info: PhotoData = {
+      photoId: replacePhotoId ?? newPhotoId(ctx.loginId),
+      photo: processed.base64,
+      associatedId: ctx.associatedId,
+      photoPath: processed.photoPath,
+      timeStamp: processed.timeStamp,
+      latitude: ctx.coords?.latitude ?? null,
+      longitude: ctx.coords?.longitude ?? null,
+      isPdf: false,
+      status: PHOTO_DEFAULT,
+    };
+    try {
+      await ctx.store.insert(info);
+    } catch {
+      safeDelete(processed.photoPath);
+      return { kind: 'error', message: PHOTO_SAVE_FAILED, alert: true };
+    }
+    return { kind: 'added', photo: withoutBase64(info) };
+  } finally {
+    // The camera's full-size file (10-20 MB) is not kept, whatever happened.
+    if (tempPath) safeDelete(tempPath);
   }
-  if (replacePhotoId != null) await ctx.store.delete(replacePhotoId);
-  const info: PhotoData = {
-    photoId: replacePhotoId ?? newPhotoId(ctx.loginId),
-    photo: processed.base64,
-    associatedId: ctx.associatedId,
-    photoPath: processed.photoPath,
-    timeStamp: processed.timeStamp,
-    latitude: ctx.coords?.latitude ?? null,
-    longitude: ctx.coords?.longitude ?? null,
-    isPdf: false,
-    status: PHOTO_DEFAULT,
-  };
-  await ctx.store.insert(info);
-  if (tempPath) device.deleteFile(tempPath);
-  return { kind: 'added', photo: withoutBase64(info) };
+}
+
+function safeDelete(path: string) {
+  try {
+    zedDevice().deleteFile(path);
+  } catch {
+    // left for the clean-up of the cache
+  }
+}
+
+/** The native module refused a second camera / picker request while one is open (a double tap): nothing to show. */
+export function isRequestBusy(e: unknown): boolean {
+  return typeof e === 'object' && e != null && (e as { code?: unknown }).code === 'BUSY';
 }
 
 /** PhotoCaptureHelper.handlePickedPdf with PhotosHelper.copyPdf. */

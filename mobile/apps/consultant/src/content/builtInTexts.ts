@@ -50,7 +50,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // My profile: title (Consultancy)
   "app.consultant.profile.title": "My profile",
   // My profile: consultant ID (Consultancy)
-  "app.consultant.profile.consultantId": "Consultant/Expert ID",
+  "app.consultant.profile.consultantId": "User ID",
   // My profile: name (Consultancy)
   "app.consultant.profile.name": "Name",
   // My profile: e-mail (Consultancy)
@@ -75,6 +75,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.help.organisation": "Organisation",
   // Help & support: mobile row (Consultancy)
   "app.consultant.help.mobile": "Mobile",
+  // Help & support: organisation e-mail row (2026-12-04) (Consultancy)
+  "app.consultant.help.email": "Email",
   // Help & support: Connect ZED Team row (Consultancy)
   "app.consultant.help.connect": "Connect ZED Team",
   // Help & support: Connect ZED Team row (subtitle) (Consultancy)
@@ -115,6 +117,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.photo.locationObtained": "Location obtained successfully",
   // Photo capture: location permission missing (alert) (Consultancy)
   "app.consultant.photo.locationPermission": "Location permission needed to access current location",
+  // Photo capture: the photo could not be read or saved (alert) (Consultancy)
+  "app.consultant.photo.processFailed": "Failed to save the captured photo, please try again",
   // Update the app: Exit button (Consultancy)
   "app.consultant.actions.update.exit": "Exit",
   // Update the app: Play Store button (Consultancy)
@@ -160,7 +164,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Login: all permissions granted (toast) (Consultancy)
   "app.consultant.login.permissionsGranted": "All the permissions granted, please proceed with login.",
   // Login: ID or password missing (toast) (Consultancy)
-  "app.consultant.login.enterIdAndPassword": "Please enter your Consultant/Expert ID and password.",
+  "app.consultant.login.enterIdAndPassword": "Please enter your User ID and password.",
   // Login: signing in (loading) (Consultancy)
   "app.consultant.login.pleaseWait": "Please Wait...",
   // Login: app name (Consultancy)
@@ -170,7 +174,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Login: subtitle (Consultancy)
   "app.consultant.login.subtitle": "Use the credentials emailed to your registered ID.",
   // Login: consultant ID field (Consultancy)
-  "app.consultant.login.id": "Consultant/Expert ID",
+  "app.consultant.login.id": "User ID",
   // Login: password field (Consultancy)
   "app.consultant.login.password": "Password",
   // Login: show password (Consultancy)
@@ -184,25 +188,25 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Login: first-time sign-in note (title) (Consultancy)
   "app.consultant.login.firstTime.title": "First-time sign-in?",
   // Login: first-time sign-in note (Consultancy)
-  "app.consultant.login.firstTime.text": "Your Consultant/Expert ID and password are shared on your registered email by your consultant organisation.",
+  "app.consultant.login.firstTime.text": "Your User ID and password are shared on your registered email by your consultant organisation.",
   // Forgot password: title (Consultancy)
   "app.consultant.forgot.title": "Forgot password",
   // Forgot password: heading (Consultancy)
   "app.consultant.forgot.heading": "Reset your password",
   // Forgot password: explanation (Consultancy)
-  "app.consultant.forgot.intro": "Enter your Consultant/Expert ID or the email address registered with QCI. We'll send a secure link to set a new password.",
+  "app.consultant.forgot.intro": "Enter your User ID or the email address registered with QCI. We'll send a secure link to set a new password.",
   // Forgot password: ID or e-mail field (Consultancy)
-  "app.consultant.forgot.idOrEmail": "Consultant ID or registered email",
+  "app.consultant.forgot.idOrEmail": "User ID or registered email",
   // Forgot password: send button (Consultancy)
   "app.consultant.forgot.send": "Send reset link",
   // Forgot password: ID or e-mail missing (toast) (Consultancy)
-  "app.consultant.forgot.enterIdOrEmail": "Please enter your Consultant/Expert ID or registered e-mail address.",
+  "app.consultant.forgot.enterIdOrEmail": "Please enter your User ID or registered e-mail address.",
   // Forgot password: no network (toast) (Consultancy)
   "app.consultant.forgot.networkUnavailable": "Network Unavailable",
   // Forgot password: sending (loading) (Consultancy)
   "app.consultant.forgot.pleaseWait": "Please Wait...",
   // Forgot password: link sent (Consultancy)
-  "app.consultant.forgot.resetLinkSent": "If the Consultant/Expert ID or e-mail address belongs to an active consultant account, a link to set a new password has been sent to its registered e-mail address.",
+  "app.consultant.forgot.resetLinkSent": "If the User ID or e-mail address belongs to an active consultant account, a link to set a new password has been sent to its registered e-mail address.",
   // Forgot password: link not sent (toast) (Consultancy)
   "app.consultant.forgot.sendFailed": "Unable to send the reset link, please try again.",
   // Forgot password: no e-mail received (title) (Consultancy)
@@ -258,7 +262,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Case: ZED ID (Consultancy)
   "app.consultant.caseDetail.zedId": "ZED ID",
   // Case: certification level (Consultancy)
-  "app.consultant.caseDetail.level": "Certification level",
+  "app.consultant.caseDetail.level": "Certification Level Applied for",
   // Case: your role (Consultancy)
   "app.consultant.caseDetail.role": "Your role",
   // Case: visit dates (Consultancy)
@@ -279,6 +283,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.caseDetail.open": "Open {{Milestone}}",
   // Case: case cannot be opened (alert) (Consultancy)
   "app.consultant.caseDetail.cannotOpen": "This case cannot be opened now.",
+  // Case: completed date (completed case, 2026-12-04) (Consultancy)
+  "app.consultant.caseDetail.completedOn": "Completed on",
+  // Case: milestone (completed case, 2026-12-04) (Consultancy)
+  "app.consultant.caseDetail.milestone": "Milestone",
+  // Case: completed case is view only (2026-12-04) (Consultancy)
+  "app.consultant.caseDetail.readOnly": "This milestone is completed. Its details are view only.",
   // Milestone: progress (card label) (Consultancy)
   "app.consultant.milestone.progressHeading": "MILESTONE PROGRESS",
   // Milestone: sections completed (Consultancy)
@@ -304,7 +314,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Milestone: unit details: sector (Consultancy)
   "app.consultant.milestone.unit.sector": "Sector (NIC 2 digit)",
   // Milestone: unit details: certification level (Consultancy)
-  "app.consultant.milestone.unit.level": "Certification level",
+  "app.consultant.milestone.unit.level": "Certification Level Applied for",
   // Milestone: unit details: OSA / DA score (Consultancy)
   "app.consultant.milestone.unit.scores": "OSA / DA score",
   // Milestone: unit details: district, state, PIN (Consultancy)
@@ -319,6 +329,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.milestone.subtitle.parameterAllocation": "Assign parameters to the team",
   // Milestone: Parameter Allocation line (co-consultant) (Consultancy)
   "app.consultant.milestone.subtitle.parameterAllocationCo": "Parameters allotted to you",
+  // Milestone: Parameter Allocation line (lead, can re-allocate) (Consultancy)
+  "app.consultant.milestone.subtitle.parameterReallocation": "Tap to re-allocate before the Opening Meeting",
   // Milestone: Attendance line (Consultancy)
   "app.consultant.milestone.subtitle.attendance": "Punch-in / punch-out with selfie",
   // Milestone: Site Photos line (Consultancy)
@@ -334,7 +346,7 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   // Milestone: Basic Information line (Consultancy)
   "app.consultant.milestone.subtitle.basicInfo": "Lead only · unit details",
   // Milestone: Handholding Action Plan line (Consultancy)
-  "app.consultant.milestone.subtitle.handholdingActionPlan": "Optional · action plan per parameter",
+  "app.consultant.milestone.subtitle.handholdingActionPlan": "Mandatory · action plan per parameter",
   // Milestone: Technology Intervention line (Consultancy)
   "app.consultant.milestone.subtitle.technologyIntervention": "Optional · suggested technologies",
   // Milestone: Training on Handholding line (Consultancy)
@@ -363,6 +375,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.milestone.lock.waitingForLead": "Waiting for the Lead Consultant's allocation",
   // Milestone: section lock note, no punch-in today (Consultancy)
   "app.consultant.milestone.lock.punchIn": "Locked · punch in first",
+  // Milestone: section lock note, punched out (2026-12-04) (Consultancy)
+  "app.consultant.milestone.lock.punchedOut": "Locked · punched out, punch in again",
   // Milestone: section lock note, opening meeting not done (Consultancy)
   "app.consultant.milestone.lock.openingMeeting": "Locked · finish Opening Meeting",
   // Milestone: section already submitted (snackbar) (Consultancy)
@@ -395,8 +409,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.training.datePlaceholder": "Select training date",
   // Training: time field (Consultancy)
   "app.consultant.training.time": "Training time",
-  // Training: time placeholder (Consultancy)
-  "app.consultant.training.timePlaceholder": "Select training time",
+  // Training: time not taken yet (taken with the first photo) (Consultancy)
+  "app.consultant.training.timeAuto": "Taken with the first photo",
+  // Training: time is automatic (chip) (Consultancy)
+  "app.consultant.training.auto": "Auto",
+  // Training: capture box geo-tag note (Consultancy)
+  "app.consultant.training.geoTagged": "Geo-tagged and time-stamped automatically",
   // Training: attendance record section label (Consultancy)
   "app.consultant.training.attendanceRecord": "Attendance record",
   // Training: attendance sheet photo caption (Consultancy)
@@ -405,10 +423,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.training.photographs": "Training photograph",
   // Training: training photo caption (Consultancy)
   "app.consultant.training.session": "Training session",
-  // Training: capture photograph tile (Consultancy)
-  "app.consultant.training.capture": "Capture photograph",
-  // Training: capture another photograph tile (Consultancy)
-  "app.consultant.training.captureAnother": "Capture another photograph",
+  // Training: Capture button (camera, no photo yet) (Consultancy)
+  "app.consultant.training.capture": "Capture",
+  // Training: camera tile next to the photos (Consultancy)
+  "app.consultant.training.captureAnother": "Capture",
   // Training: delete photo button (spoken label) (Consultancy)
   "app.consultant.training.deletePhoto": "Delete photo",
   // Training: remarks section label (Consultancy)
@@ -443,16 +461,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.dashboard.next.seeAll": "See all",
   // Dashboard: ongoing cases section label (Consultancy)
   "app.consultant.dashboard.ongoingHeading": "Ongoing cases",
-  // Dashboard: quick actions section label (Consultancy)
-  "app.consultant.dashboard.quick.heading": "Quick actions",
-  // Dashboard: quick actions: cases (Consultancy)
-  "app.consultant.dashboard.quick.cases": "Cases",
-  // Dashboard: quick actions: reports (Consultancy)
-  "app.consultant.dashboard.quick.reports": "Reports",
-  // Dashboard: quick actions: notifications (Consultancy)
-  "app.consultant.dashboard.quick.alerts": "Alerts",
-  // Dashboard: quick actions: help (Consultancy)
-  "app.consultant.dashboard.quick.help": "Help",
   // Case card: team button (Consultancy)
   "app.consultant.card.team": "{{Count}} member team",
   // Case card: progress (dashboard) (Consultancy)
@@ -495,6 +503,34 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.cases.noMatchHeadline": "No matching cases",
   // Case list: no matching case (Consultancy)
   "app.consultant.cases.noMatchText": "Try another name or ZED ID, or another filter.",
+  // Completed cases: all years filter (Consultancy)
+  "app.consultant.completed.allYears": "All years",
+  // Completed cases: all levels filter (Consultancy)
+  "app.consultant.completed.allLevels": "All levels",
+  // Completed cases: month heading (Consultancy)
+  "app.consultant.completed.monthHeading": "{{Month}} {{Year}}",
+  // Completed cases: heading of cases without a completed date (Consultancy)
+  "app.consultant.completed.noDate": "Completed date not known",
+  // Completed cases: case: visit dates (Consultancy)
+  "app.consultant.completed.visit": "Visit {{Range}}",
+  // Completed cases: case: completed date (Consultancy)
+  "app.consultant.completed.completedOn": "Completed on {{Date}}",
+  // Completed cases: how many are shown (Consultancy)
+  "app.consultant.completed.shown": "Showing {{Shown}} of {{Total}} completed cases",
+  // Completed cases: load more button (Consultancy)
+  "app.consultant.completed.loadMore": "Load {{Count}} more",
+  // Completed cases: everything loaded (Consultancy)
+  "app.consultant.completed.allLoaded": "All completed cases are shown.",
+  // Completed cases: loading (Consultancy)
+  "app.consultant.completed.loading": "Loading the completed cases",
+  // Completed cases: none (headline) (Consultancy)
+  "app.consultant.completed.emptyHeadline": "No completed cases",
+  // Completed cases: none (Consultancy)
+  "app.consultant.completed.emptyText": "A milestone appears here once its closing meeting is done.",
+  // Completed cases: no network (Consultancy)
+  "app.consultant.completed.offline": "You are offline. Connect to the internet and tap Retry to load the completed cases.",
+  // Completed cases: could not be loaded (Consultancy)
+  "app.consultant.completed.failed": "The completed cases could not be loaded. Please tap Retry.",
   // Reports: title (Consultancy)
   "app.consultant.reports.title": "Reports",
   // Reports: subtitle (Consultancy)
@@ -559,6 +595,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.module.reviewNeeded": "Review Needed",
   // Milestone section: parameter question count (Consultancy)
   "app.consultant.module.questionCount": "{{Count}} Question(s)",
+  // Milestone section: milestone 4, nothing to submit (alert) (Consultancy)
+  "app.consultant.module.m4NothingToSubmit": "There is nothing to submit for this milestone yet.",
+  // Milestone section: Sync with no parameter completed (snackbar) (Consultancy)
+  "app.consultant.module.nothingCompleted": "Please complete at least one parameter before syncing.",
   // Progress review selfie: instruction (Consultancy)
   "app.consultant.progressSelfie.strip": "Take a selfie at the unit before the progress review.",
   // Progress review selfie: photo label (Consultancy)
@@ -675,6 +715,98 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.checkpoint.problem.actions": "{{Checkpoint}}: please tick the actions needed.",
   // Checkpoints: what is needed left empty (snackbar) (Consultancy)
   "app.consultant.checkpoint.problem.remarks": "{{Checkpoint}}: please write what is needed.",
+  // BDS checklist: summary, requirements decided (Consultancy)
+  "app.consultant.checklist.requirementsOf": "{{Done}} of {{Total}} requirements",
+  // BDS checklist: status Conforms (Consultancy)
+  "app.consultant.checklist.conforms": "Conforms",
+  // BDS checklist: status In progress (Consultancy)
+  "app.consultant.checklist.inProgress": "In progress",
+  // BDS checklist: status Gap identified (Consultancy)
+  "app.consultant.checklist.gap": "Gap identified",
+  // BDS checklist: status Pending (Consultancy)
+  "app.consultant.checklist.pending": "Pending",
+  // BDS checklist: summary, checkpoints answered (Consultancy)
+  "app.consultant.checklist.checkpoints": "Checkpoints: {{Answered}} of {{Total}} answered",
+  // BDS checklist: note above the parameters (Consultancy)
+  "app.consultant.checklist.note": "Tap a requirement to answer its checkpoints.",
+  // BDS checklist: parameter, gaps in it (Consultancy)
+  "app.consultant.checklist.gapCount": "{{Count}} gap(s)",
+  // BDS checklist: requirement, checkpoints answered (Consultancy)
+  "app.consultant.checklist.checkpointsOf": "{{Answered}} of {{Total}} checkpoints",
+  // BDS checklist: parameter, requirements decided (Consultancy)
+  "app.consultant.checklist.doneOf": "{{Done}}/{{Total}}",
+  // BDS checklist: requirement without a title (Consultancy)
+  "app.consultant.checklist.requirementFallback": "Requirement {{Number}}",
+  // BDS checkpoint: header (parameter and requirement) (Consultancy)
+  "app.consultant.cpflow.header": "{{Parameter}} · {{Code}}",
+  // BDS checkpoint: which checkpoint (Consultancy)
+  "app.consultant.cpflow.stepOf": "Checkpoint {{Number}} of {{Total}}",
+  // BDS checkpoint: requirement card title (Consultancy)
+  "app.consultant.cpflow.requirement": "Requirement {{Code}}",
+  // BDS checkpoint: checkpoint card title (Consultancy)
+  "app.consultant.cpflow.checkpoint": "CHECKPOINT {{Number}}",
+  // BDS checkpoint: evidence heading (Consultancy)
+  "app.consultant.cpflow.evidence": "EVIDENCE",
+  // BDS checkpoint: evidence required for Yes (Consultancy)
+  "app.consultant.cpflow.evidenceRequired": "Required for Yes",
+  // BDS checkpoint: evidence optional for Partial (Consultancy)
+  "app.consultant.cpflow.evidenceOptional": "Optional for Partial",
+  // BDS checkpoint: a listed evidence without a name (Consultancy)
+  "app.consultant.cpflow.evidenceNo": "Evidence {{Number}}",
+  // BDS checkpoint: evidence photos (no evidence listed by the Admin) (Consultancy)
+  "app.consultant.cpflow.freeEvidence": "Evidence photos ({{Count}} of {{Max}})",
+  // BDS checkpoint: capture an evidence photo (Consultancy)
+  "app.consultant.cpflow.capture": "Capture",
+  // BDS checkpoint: remove an evidence photo (spoken label) (Consultancy)
+  "app.consultant.cpflow.removePhoto": "Remove photo",
+  // BDS checkpoint: remove an evidence photo? (Consultancy)
+  "app.consultant.cpflow.removePhotoConfirm": "Remove this photo? You can capture another.",
+  // BDS checkpoint: remarks heading (Yes) (Consultancy)
+  "app.consultant.cpflow.remarks": "REMARKS",
+  // BDS checkpoint: gap identified heading (Partial, No) (Consultancy)
+  "app.consultant.cpflow.gapIdentified": "GAP IDENTIFIED",
+  // BDS checkpoint: remarks, type a point (Consultancy)
+  "app.consultant.cpflow.remarksPlaceholder": "Type a point or tap the microphone",
+  // BDS checkpoint: gap identified, type a point (Consultancy)
+  "app.consultant.cpflow.gapPlaceholder": "Type the gap or tap the microphone",
+  // BDS checkpoint: note under the gap identified (Consultancy)
+  "app.consultant.cpflow.hapNote": "Actions for this gap are planned in the Handholding Action Plan.",
+  // BDS checkpoint: Previous button (Consultancy)
+  "app.consultant.cpflow.previous": "Previous",
+  // BDS checkpoint: Save and next button (Consultancy)
+  "app.consultant.cpflow.saveNext": "Save and next",
+  // BDS checkpoint: Submit requirement button (last checkpoint) (Consultancy)
+  "app.consultant.cpflow.submitRequirement": "Submit requirement",
+  // BDS checkpoint: the requirement's automatic result (Consultancy)
+  "app.consultant.cpflow.result": "Requirement result (automatic)",
+  // BDS checkpoint: result reason, every checkpoint Yes (Consultancy)
+  "app.consultant.cpflow.reason.allYes": "Every checkpoint was answered Yes",
+  // BDS checkpoint: result reason, a checkpoint No (Consultancy)
+  "app.consultant.cpflow.reason.no": "Checkpoint {{Number}} was answered No",
+  // BDS checkpoint: result reason, a checkpoint Partial (Consultancy)
+  "app.consultant.cpflow.reason.partial": "Checkpoint {{Number}} was answered Partial",
+  // BDS checkpoint: result reason, checkpoints not answered (Consultancy)
+  "app.consultant.cpflow.reason.pending": "{{Count}} checkpoint(s) not answered yet",
+  // BDS checkpoint: error, no answer (Consultancy)
+  "app.consultant.cpflow.error.answer": "Please choose Yes, Partial or No.",
+  // BDS checkpoint: error, a listed evidence not captured for Yes (Consultancy)
+  "app.consultant.cpflow.error.evidence": "Please capture the evidence: {{Evidence}}.",
+  // BDS checkpoint: error, no evidence photo for Yes (Consultancy)
+  "app.consultant.cpflow.error.photo": "Please add at least one evidence photo.",
+  // BDS checkpoint: error, no remarks or gap identified (Consultancy)
+  "app.consultant.cpflow.error.remarks": "Please add at least one point.",
+  // BDS checkpoint: error, remarks too long (Consultancy)
+  "app.consultant.cpflow.error.remarksTooLong": "The points can be up to {{Max}} characters in all.",
+  // Progress review checkpoint: heading of the requirement's proposed activity answer (last checkpoint) (Consultancy)
+  "app.consultant.cpflow.proposed": "IS PROPOSED ACTIVITY COMPLETED?",
+  // Progress review checkpoint: note under the proposed activity answer (Consultancy)
+  "app.consultant.cpflow.proposedNote": "Yes or Partial needs at least one evidence photo in this requirement.",
+  // Progress review checkpoint: error, proposed activity not answered (Consultancy)
+  "app.consultant.cpflow.error.proposed": "Please answer whether the proposed activity is completed.",
+  // Progress review checkpoint: error, no photo for a completed or partly completed activity (Consultancy)
+  "app.consultant.cpflow.error.proposedPhoto": "Please add at least one evidence photo to a checkpoint (needed when the activity is completed or partly completed).",
+  // Progress review checkpoint: error, the requirement's points too long in all (Consultancy)
+  "app.consultant.cpflow.error.requirementRemarksTooLong": "The points of this requirement can be up to {{Max}} characters in all; please shorten them.",
   // Site tour: title (Consultancy)
   "app.consultant.siteTour.title": "Site Tour",
   // Site tour: sections covered (Consultancy)
@@ -903,6 +1035,40 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.sync.paramOffline": "Network not available",
   // Sync data: parameter sent (alert) (Consultancy)
   "app.consultant.sync.paramSubmitted": "Parameter submitted successfully",
+  // Sync data: month names in a sync time (comma separated) (Consultancy)
+  "app.consultant.sync.when.months": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+  // Sync data: time of day in a sync time (Consultancy)
+  "app.consultant.sync.when.time": "{{Hour}}:{{Minute}} {{AmPm}}",
+  // Sync data: before noon marker (Consultancy)
+  "app.consultant.sync.when.am": "AM",
+  // Sync data: after noon marker (Consultancy)
+  "app.consultant.sync.when.pm": "PM",
+  // Sync data: synced today (inside a sentence) (Consultancy)
+  "app.consultant.sync.when.today": "today, {{Time}}",
+  // Sync data: synced today (on its own) (Consultancy)
+  "app.consultant.sync.when.todayTitle": "Today, {{Time}}",
+  // Sync data: synced on another day (Consultancy)
+  "app.consultant.sync.when.date": "{{Day}} {{Month}} {{Year}}, {{Time}}",
+  // Sync data: queued punch in row (Consultancy)
+  "app.consultant.sync.row.punchIn": "Punch In",
+  // Sync data: queued punch out row (Consultancy)
+  "app.consultant.sync.row.punchOut": "Punch Out",
+  // Sync data: queued ZED training row (Consultancy)
+  "app.consultant.sync.row.zedTraining": "ZED Training",
+  // Sync data: queued handholding training row (Consultancy)
+  "app.consultant.sync.row.handholdingTraining": "Handholding Training",
+  // Sync data: one item not sent, in the list after Sync Now (Consultancy)
+  "app.consultant.sync.failedItem": "{{Item}}: {{Message}}",
+  // Sync data: item not sent for now, retried by itself (Consultancy)
+  "app.consultant.sync.retryLater": "Could not be sent right now; it will be tried again automatically.",
+  // Sync data: failed chip (Consultancy)
+  "app.consultant.sync.failedChip": "Failed",
+  // Sync data: items not sent note (one) (Consultancy)
+  "app.consultant.sync.someFailed.one": "{{Count}} item could not be sent. Tap it to try again, or use Sync Now.",
+  // Sync data: items not sent note (several) (Consultancy)
+  "app.consultant.sync.someFailed.other": "{{Count}} items could not be sent. Tap one to try again, or use Sync Now.",
+  // Sync data: Sync Now finished with items not sent (alert title) (Consultancy)
+  "app.consultant.sync.someFailed.title": "Some items were not sent",
   // Basic information: title (Consultancy)
   "app.consultant.basicInfo.title": "Basic Information",
   // Basic information: sections captured (Consultancy)
@@ -945,8 +1111,34 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.basicInfo.section.allCaptured": "All requirements captured for this section.",
   // Basic information section: requirements label (Consultancy)
   "app.consultant.basicInfo.section.requirements": "Requirements",
-  // Basic information section: proceed button (Consultancy)
-  "app.consultant.basicInfo.section.proceed": "Proceed",
+  // Basic information section: header subtitle (page name and ZED ID) (Consultancy)
+  "app.consultant.basicInfo.section.subtitle": "Basic Information · {{ZedId}}",
+  // Basic information section: every requirement mandatory (summary line) (Consultancy)
+  "app.consultant.basicInfo.section.mandatory": "Every requirement is mandatory.",
+  // Basic information section: save section button (Consultancy)
+  "app.consultant.basicInfo.section.save": "Save section",
+  // Basic information section: inputs filled in an energy source card (Consultancy)
+  "app.consultant.basicInfo.section.groupCount": "{{Filled}} of {{Count}}",
+  // Basic information section: requirement captured (check badge, read aloud) (Consultancy)
+  "app.consultant.basicInfo.section.captured": "Captured",
+  // Basic information section: text box placeholder (measures taken) (Consultancy)
+  "app.consultant.basicInfo.section.textPlaceholder": "Type here",
+  // Basic information section: unit chip, kilograms per month (Consultancy)
+  "app.consultant.basicInfo.unit.kgPerMonth": "Kg/Month",
+  // Basic information section: unit chip, kilograms (Consultancy)
+  "app.consultant.basicInfo.unit.kg": "Kg",
+  // Basic information section: unit chip, percent (Consultancy)
+  "app.consultant.basicInfo.unit.percent": "%",
+  // Basic information section: unit chip, litres (Consultancy)
+  "app.consultant.basicInfo.unit.litres": "Litres",
+  // Basic information section: unit chip, decibels (Consultancy)
+  "app.consultant.basicInfo.unit.decibel": "dB",
+  // Basic information section: unit chip, rupees in lakhs (Consultancy)
+  "app.consultant.basicInfo.unit.rupeesLakh": "Rs. lakh",
+  // Basic information section: unit chip, rupees (Consultancy)
+  "app.consultant.basicInfo.unit.rupees": "Rs.",
+  // Basic information section: unit chip, a count (No. of / Number of) (Consultancy)
+  "app.consultant.basicInfo.unit.count": "Nos.",
   // Owner Video Byte: title (Consultancy)
   "app.consultant.ownerVideo.title": "Owner Video Byte",
   // Owner Video Byte: subtitle (unit, milestone) (Consultancy)
@@ -1031,6 +1223,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.ownerVideo.tooLong": "The video can be at most 1 minute long. Please record or choose a shorter one.",
   // Owner Video Byte: video too large (alert) (Consultancy)
   "app.consultant.ownerVideo.tooLarge": "The video is too large to upload. Please record a shorter one.",
+  // Owner Video Byte: length of the video could not be read (alert) (Consultancy)
+  "app.consultant.ownerVideo.noDuration": "The length of this video could not be read. Please record it again or choose another video.",
+  // Owner Video Byte: copying the chosen video (loading) (Consultancy)
+  "app.consultant.ownerVideo.copying": "Copying the video, please wait...",
   // Owner Video Byte: attach: video missing (alert) (Consultancy)
   "app.consultant.ownerVideo.missing.video": "Please record the owner video.",
   // Owner Video Byte: attach: points not ticked (alert) (Consultancy)
@@ -1199,6 +1395,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.clearData.everything.typeToConfirm": "Type {{Word}} to confirm",
   // Clear data: remove everything: Remove everything button (Consultancy)
   "app.consultant.clearData.everything.remove": "Remove everything",
+  // Clear data: remove everything: the sections before the opening meeting stay (meeting submitted) (Consultancy)
+  "app.consultant.clearData.everything.keepsLocked": "The sections before the Opening Meeting stay: the meeting is submitted.",
   // Clear data: one section removed (toast) (Consultancy)
   "app.consultant.clearData.sectionsCleared.one": "1 section removed from the phone",
   // Clear data: sections removed (toast) (Consultancy)
@@ -1441,6 +1639,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.attendance.savedLocally": "Network unavailable, your data will be saved locally.",
   // Attendance: punch not sent, no reason given (alert) (Consultancy)
   "app.consultant.attendance.unknownError": "Unknown Error Occurred",
+  // Attendance: milestone 4 punch out while entries still wait to be sent (alert) (Consultancy)
+  "app.consultant.attendance.logoutPending": "Punched out. Some entries of this unit are still waiting to be sent, so the unit stays on this phone. Please open Sync Data when you are connected.",
+  // Attendance: punch not sent now, kept on the phone and sent later (alert) (Consultancy)
+  "app.consultant.attendance.queued": "The punch could not be sent now. It is saved on the phone and will be sent automatically.",
+  // Attendance: punch could not be kept on the phone (alert) (Consultancy)
+  "app.consultant.attendance.notSaved": "The punch could not be saved. Please try again.",
   // Attendance day log: caption above the title (Consultancy)
   "app.consultant.attendance.dayLog.caps": "ATTENDANCE LOG",
   // Attendance day log: title (day number, date) (Consultancy)
@@ -1503,6 +1707,16 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.punch.notPunchedOut": "You haven't punched out since last punch in",
   // Punch in / out pop-up: punch out without a punch in (snackbar) (Consultancy)
   "app.consultant.punch.notPunchedIn": "You haven't punched in since last punch out",
+  // Punch in / out pop-up: face check note under the selfie (Consultancy)
+  "app.consultant.punch.faceNote": "Your selfie is matched with your registered photo for attendance",
+  // Punch in / out pop-up: face check: selfie does not match (title) (Consultancy)
+  "app.consultant.punch.face.mismatchTitle": "Selfie does not match",
+  // Punch in / out pop-up: face check: selfie does not match, retake (with the attempt) (Consultancy)
+  "app.consultant.punch.face.mismatch": "Your selfie does not match your registered photo. Please retake it (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in / out pop-up: face check: no face or more than one face (title) (Consultancy)
+  "app.consultant.punch.face.unclearTitle": "Face not clear",
+  // Punch in / out pop-up: face check: no face or more than one face, retake (with the attempt) (Consultancy)
+  "app.consultant.punch.face.unclear": "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).",
   // Allocation status: title (Consultancy)
   "app.consultant.alert.title": "Parameter Allocation",
   // Allocation status: allocation from the lead still pending (Consultancy)
@@ -1515,10 +1729,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.allocation.title": "Parameter Allocation",
   // Parameter Allocation: no parameters received (toast) (Consultancy)
   "app.consultant.allocation.inputMissing": "Input Parameters missing",
-  // Parameter Allocation: two-day rule title (Consultancy)
-  "app.consultant.allocation.twoDayRule.title": "Two-day rule",
-  // Parameter Allocation: two-day rule text (Consultancy)
-  "app.consultant.allocation.twoDayRule.text": "Distribute parameters to your co-member at least 2 days before the milestone date — otherwise they cannot sign in for this milestone.",
   // Parameter Allocation: team section label (Consultancy)
   "app.consultant.allocation.team.label": "Team",
   // Parameter Allocation: team: your own row (ID · you) (Consultancy)
@@ -1583,6 +1793,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.allocation.picker.team": "Scheduled team",
   // Parameter Allocation: assignee picker: Assign button (Consultancy)
   "app.consultant.allocation.picker.assign": "Assign",
+  // Parameter Allocation: re-allocated (toast) (Consultancy)
+  "app.consultant.allocation.reallocated": "Parameters re-allocated",
+  // Parameter Allocation: re-allocate confirmation title (Consultancy)
+  "app.consultant.allocation.reallocateConfirm.title": "Re-allocate parameters?",
+  // Parameter Allocation: re-allocate confirmation (Consultancy)
+  "app.consultant.allocation.reallocateConfirm.text": "Co-consultants get the new allocation when they next open the unit online.",
+  // Parameter Allocation: re-allocate confirmation: re-allocate button (Consultancy)
+  "app.consultant.allocation.reallocateConfirm.button": "Re-allocate",
   // On-site screens: capture tile: title (Consultancy)
   "app.consultant.meeting.captureTile.title": "Capture photograph",
   // On-site screens: capture tile: geo-tag hint (Consultancy)
@@ -1659,6 +1877,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.sitePhotos.strip.mandatory": "Both site photos are mandatory.",
   // Site Photos: Proceed button (Consultancy)
   "app.consultant.sitePhotos.proceed": "Proceed",
+  // Site Photos: remove button on a captured photo (spoken label) (Consultancy)
+  "app.consultant.sitePhotos.removePhoto": "Remove photo",
+  // Site Photos: remove a captured photo? (Consultancy)
+  "app.consultant.sitePhotos.removeConfirm": "Remove this photo? You can capture it again.",
+  // Site Photos: photo removed (Consultancy)
+  "app.consultant.sitePhotos.removed": "Photo removed. Please capture it again.",
+  // Site Photos: hint under the captured photos (Consultancy)
+  "app.consultant.sitePhotos.tapToRetake": "Tap a photo to retake it, or × to remove it.",
   // Site Photos: no exterior photo (toast) (Consultancy)
   "app.consultant.sitePhotos.exteriorMissing": "Please capture site exterior photo",
   // Site Photos: no interior photo (toast) (Consultancy)
@@ -1669,32 +1895,14 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.meeting.title.open": "Opening Meeting",
   // Opening / Closing Meeting: title (closing) (Consultancy)
   "app.consultant.meeting.title.close": "Closing Meeting",
-  // Opening / Closing Meeting: auto-captured card label (Consultancy)
-  "app.consultant.meeting.autoCaptured": "AUTO-CAPTURED",
-  // Opening / Closing Meeting: auto-captured latitude and longitude (Consultancy)
-  "app.consultant.meeting.latLong": "Latitude : {{Latitude}}   Longitude : {{Longitude}}",
-  // Opening / Closing Meeting: before the photo, auto-capture note (Consultancy)
-  "app.consultant.meeting.autoCaptureNote": "Date, time and geo-location are captured automatically with the meeting photograph. Location must be on.",
   // Opening / Closing Meeting: participants section label (Consultancy)
   "app.consultant.meeting.participants.label": "Participants",
-  // Opening / Closing Meeting: participants note (closing) (Consultancy)
-  "app.consultant.meeting.participants.fromOpening": "Auto-added from the opening meeting",
-  // Opening / Closing Meeting: participants note (opening) (Consultancy)
-  "app.consultant.meeting.participants.fromTeam": "Auto-added from the scheduled team",
   // Opening / Closing Meeting: designation of an added co-consultant (Consultancy)
   "app.consultant.meeting.participants.designation.consultant": "Consultant",
   // Opening / Closing Meeting: Add participant button (Consultancy)
   "app.consultant.meeting.participants.add": "Add participant",
   // Opening / Closing Meeting: meeting photograph section label (Consultancy)
   "app.consultant.meeting.photo.label": "Meeting photograph",
-  // Opening / Closing Meeting: photo caption meeting name (opening) (Consultancy)
-  "app.consultant.meeting.photo.name.open": "Opening meeting",
-  // Opening / Closing Meeting: photo caption meeting name (closing) (Consultancy)
-  "app.consultant.meeting.photo.name.close": "Closing meeting",
-  // Opening / Closing Meeting: photo caption (meeting · time) (Consultancy)
-  "app.consultant.meeting.photo.caption": "{{Meeting}} · {{Time}}",
-  // Opening / Closing Meeting: photo caption, new photo still needed (Consultancy)
-  "app.consultant.meeting.photo.tapToCapture": "{{Meeting}} · tap to capture",
   // Opening / Closing Meeting: meeting remarks section label (Consultancy)
   "app.consultant.meeting.remarks.label": "Meeting remarks",
   // Opening / Closing Meeting: meeting remarks placeholder (Consultancy)
@@ -1721,6 +1929,32 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.meeting.submitted": "Submitted successfully",
   // Opening / Closing Meeting: not submitted (toast) (Consultancy)
   "app.consultant.meeting.failed": "Failed to submit data, Please try again",
+  // Opening / Closing Meeting: time label (Consultancy)
+  "app.consultant.meeting.time": "TIME",
+  // Opening / Closing Meeting: opening in progress (Consultancy)
+  "app.consultant.meeting.inProgress": "Meeting in progress",
+  // Opening / Closing Meeting: closing in progress (Consultancy)
+  "app.consultant.meeting.closeInProgress": "Closing in progress",
+  // Opening / Closing Meeting: participants added (Consultancy)
+  "app.consultant.meeting.added": "{{Count}} added",
+  // Opening / Closing Meeting: role of a consultant of the scheduled team (Consultancy)
+  "app.consultant.meeting.roleTeam": "{{Role}} · Team",
+  // Opening / Closing Meeting: role of a unit participant (Consultancy)
+  "app.consultant.meeting.roleUnit": "{{Role}} · Unit",
+  // Opening / Closing Meeting: no participants yet (Consultancy)
+  "app.consultant.meeting.noParticipants": "No participants added yet",
+  // Opening / Closing Meeting: Capture button (Consultancy)
+  "app.consultant.meeting.capture": "Capture",
+  // Opening / Closing Meeting: Retake button (Consultancy)
+  "app.consultant.meeting.retake": "Retake",
+  // Opening / Closing Meeting: photo captured chip (Consultancy)
+  "app.consultant.meeting.captured": "Captured",
+  // Opening / Closing Meeting: geo-tag note (Consultancy)
+  "app.consultant.meeting.geoTagged": "Geo-tagged automatically",
+  // Opening / Closing Meeting: opening meeting remarks not entered (toast) (Consultancy)
+  "app.consultant.meeting.remarksMissing": "Please enter the opening meeting remarks",
+  // Opening / Closing Meeting: no participant from the unit (toast) (Consultancy)
+  "app.consultant.meeting.unitParticipantMissing": "Please add at least one participant from the unit (besides the consultants)",
   // Login: signed in (toast) (Consultancy)
   "app.consultant.login.flow.successful": "Login Successful.",
   // Login: wrong ID or password, no server message (toast) (Consultancy)
@@ -1749,6 +1983,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.messages.networkSavedLocally": "Network not available, your data will be saved locally.",
   // Milestone: no punch-in today (snackbar) (Consultancy)
   "app.consultant.messages.attendanceAlert": "Please log the attendance today to proceed",
+  // Milestone: punched out, section opened (snackbar, 2026-12-04) (Consultancy)
+  "app.consultant.messages.punchedOut": "You have punched out. Please punch in again to continue.",
   // Milestone: opening meeting not done yet (snackbar) (Consultancy)
   "app.consultant.messages.openingMeetingPending": "Opening meeting is pending",
   // Closing meeting comments: no network, saved on the phone (alert) (Consultancy)
@@ -1775,6 +2011,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.clearData.section.note.siteTourRetake": "Sent: the Site Tour opens again. The photos you take replace the ones you sent once synced.",
   // Clear data: section note: other photos (Consultancy)
   "app.consultant.clearData.section.note.otherPhotos": "Taken for this case but not kept in any section.",
+  // Clear data: section note: a section before the opening meeting, locked once the meeting is submitted (Consultancy)
+  "app.consultant.clearData.section.note.lockedAfterMeeting": "Locked · opening meeting submitted",
   // Clear data: section detail: 1 parameter (Consultancy)
   "app.consultant.clearData.section.count.parameter.one": "{{Count}} parameter",
   // Clear data: section detail: parameters (count) (Consultancy)
@@ -1809,4 +2047,28 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.voice.failed": "Voice typing could not start, please try again.",
   // Voice typing: text cut to the box's limit (Consultancy)
   "app.consultant.voice.cut": "Only part of what you said was added: this box takes up to {{Max}} characters.",
+  // Photos field: Add button (Consultancy)
+  "app.consultant.photos.add": "Add",
+  // Photos field: Add button while the camera opens (Consultancy)
+  "app.consultant.photos.opening": "Opening…",
+  // Photos field: Capture time under a photo (Consultancy)
+  "app.consultant.photos.capturedOn": "Captured on {{Time}}",
+  // Photos field: Add menu: take photo (Consultancy)
+  "app.consultant.photos.takePhoto": "Take Photo",
+  // Photos field: Add menu: pick a photo (Consultancy)
+  "app.consultant.photos.pickPhoto": "Pick Photo from Gallery",
+  // Photos field: Add menu: pick a PDF (Consultancy)
+  "app.consultant.photos.pickPdf": "Pick PDF from Gallery",
+  // Photos field: Add menu: cancel (Consultancy)
+  "app.consultant.photos.cancel": "Cancel",
+  // Photos field: Add menu: title (Consultancy)
+  "app.consultant.photos.menuTitle": "Add document",
+  // Photos field: Add menu: subtitle (Consultancy)
+  "app.consultant.photos.menuSubtitle": "Choose how to add this evidence",
+  // Photos field: Add menu: camera hint (Consultancy)
+  "app.consultant.photos.hintCamera": "Use the camera now",
+  // Photos field: Add menu: gallery hint (Consultancy)
+  "app.consultant.photos.hintGallery": "JPG or PNG",
+  // Photos field: Add menu: PDF hint (Consultancy)
+  "app.consultant.photos.hintPdf": "One PDF file",
 };

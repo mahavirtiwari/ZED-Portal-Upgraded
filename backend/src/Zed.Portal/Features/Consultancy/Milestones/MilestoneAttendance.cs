@@ -16,7 +16,9 @@ namespace Zed.Portal.Features.Consultancy.Milestones;
 public static class MilestoneAttendance
 {
     internal const string Sql =
-        "SELECT A.ConsultantId, A.MileStoneNo, A.AttendanceType, A.[Timestamp] AS Stamp, A.CreatedDate, A.PhotoId " +
+        "SELECT A.ConsultantId, A.MileStoneNo, A.AttendanceType, A.[Timestamp] AS Stamp, A.CreatedDate, A.PhotoId, " +
+        // 2026-12-04: the punch selfie face check (migration 0134).
+        "A.FaceStatus, A.FaceScore, A.FaceAttempts " +
         "FROM dbo.ConsultantDailyAttendance A " +
         "WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.FinancialAssistanceId IS NULL ORDER BY A.CreatedDate, A.Id;";
 
@@ -31,6 +33,10 @@ public static class MilestoneAttendance
         public string? Stamp { get; init; }
         public DateTime? CreatedDate { get; init; }
         public string? PhotoId { get; init; }
+        /// <summary>2026-12-04 (migration 0134): Match, Mismatch, NoFace, MultipleFaces, NoReference, Error; null before the check existed.</summary>
+        public string? FaceStatus { get; init; }
+        public decimal? FaceScore { get; init; }
+        public int? FaceAttempts { get; init; }
     }
 
     public sealed class ConsultantName
@@ -62,6 +68,14 @@ public static class MilestoneAttendance
         return consultants;
     }
 
+    /// <summary>2026-12-04: a punch's face check as the page's {prefix}FaceStatus, {prefix}FaceScore, {prefix}FaceAttempts.</summary>
+    internal static void FaceFields(Dictionary<string, object?> row, string prefix, Punch? p)
+    {
+        row[prefix + "FaceStatus"] = string.IsNullOrWhiteSpace(p?.FaceStatus) ? null : p!.FaceStatus!.Trim();
+        row[prefix + "FaceScore"] = p?.FaceScore;
+        row[prefix + "FaceAttempts"] = p?.FaceAttempts;
+    }
+
     private static readonly string[] StampFormats =
         ["MMM dd, yyyy h:mm tt", "MMM d, yyyy h:mm tt", "MMM dd, yyyy hh:mm tt", "MMM d, yyyy hh:mm tt", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm"];
 
@@ -87,7 +101,8 @@ public static class MilestoneAttendance
     /// LogoutTime, NoOfHours / NoOfMinutes or null, LoginPhotoUrl, LogoutPhotoUrl), oldest first.
     /// </summary>
     /// <param name="photoUrl">The page's address of a selfie by its photo id (null when it cannot be served).</param>
-    public static List<Dictionary<string, object?>> Build(IReadOnlyList<Punch> punches, Func<string, string?> photoUrl)
+    /// <param name="faces">2026-12-04: the face check of each selfie (LoginFace* / LogoutFace*: status, score, attempts), for the Admin's review.</param>
+    public static List<Dictionary<string, object?>> Build(IReadOnlyList<Punch> punches, Func<string, string?> photoUrl, bool faces = false)
     {
         static string Key(string? id) => (id ?? "").Trim().ToUpperInvariant();
         string? Photo(Punch? p) => string.IsNullOrWhiteSpace(p?.PhotoId) ? null : photoUrl(p!.PhotoId!.Trim());
@@ -123,7 +138,7 @@ public static class MilestoneAttendance
                 foreach (var (inPunch, outPunch) in sessions)
                 {
                     var minutes = inPunch?.When is { } a && outPunch?.When is { } b && b >= a ? (int)(b - a).TotalMinutes : (int?)null;
-                    rows.Add(new()
+                    var row = new Dictionary<string, object?>
                     {
                         ["ConsultantId"] = id,
                         ["MileStoneNo"] = group.Key.Milestone,
@@ -135,7 +150,13 @@ public static class MilestoneAttendance
                         ["NoOfMinutes"] = minutes % 60,
                         ["LoginPhotoUrl"] = Photo(inPunch?.Punch),
                         ["LogoutPhotoUrl"] = Photo(outPunch?.Punch),
-                    });
+                    };
+                    if (faces)
+                    {
+                        FaceFields(row, "Login", inPunch?.Punch);
+                        FaceFields(row, "Logout", outPunch?.Punch);
+                    }
+                    rows.Add(row);
                 }
             }
         }

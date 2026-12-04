@@ -55,7 +55,8 @@ public sealed partial class ConsultancySAController
     private static readonly HashSet<string> Mp4ContentTypes = new(StringComparer.OrdinalIgnoreCase) { "video/mp4", "application/mp4" };
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Zed.Core.Http.RateLimitPolicies.MobileOwnerVideo)]
     [RequestSizeLimit(OwnerVideoRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = OwnerVideoRequestBytes)]
     public Task<IActionResult> SubmitOwnerVideo(SubmitOwnerVideoRequest request, IFormFile? Video, IFormFile? Photo, CancellationToken ct) =>

@@ -107,7 +107,12 @@ export function SiteTourScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const coords = useRef<Coordinates | null>(null);
 
-  const reload = () => app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR).then(setPhotos);
+  // 2026-12-04 (audit L6): a failed read leaves the list as it was (empty the first time), not a spinner for ever.
+  const reload = () =>
+    app.store
+      .evidencesOfType(app.userId, EVIDENCE_SITE_TOUR)
+      .then(setPhotos)
+      .catch(() => setPhotos(p => p ?? []));
 
   useEffect(() => {
     reload();
@@ -204,10 +209,10 @@ export function SiteTourScreen() {
                     <ZIcon name="edit" size={12} color={C.tInverse} strokeWidth={2.2} />
                   </Pressable>
                 </Pressable>
-                <Text style={styles.tileLabel} numberOfLines={1}>
+                <Text style={styles.tileLabel}>
                   {t('siteTour.section.photoNo', { No: n + 1 })}
                 </Text>
-                <Text style={styles.tileRemark} numberOfLines={2}>
+                <Text style={styles.tileRemark}>
                   {decodeTourComment(sections, photo.comment).remark}
                 </Text>
               </View>
@@ -276,10 +281,10 @@ export function SiteTourScreen() {
                 <ZIcon name={isOther ? 'image' : SECTION_ICONS[gi % SECTION_ICONS.length]!} size={20} color={C.primaryDark} />
               </View>
               <View style={styles.rowText}>
-                <Text style={styles.rowTitle} numberOfLines={2}>
+                <Text style={styles.rowTitle}>
                   {g.title}
                 </Text>
-                <Text style={[styles.rowSub, { color: countColor(count, g.min) }]} numberOfLines={1}>
+                <Text style={[styles.rowSub, { color: countColor(count, g.min) }]}>
                   {isOther ? counted(t, 'siteTour.other.row', count, { Count: count }) : counted(t, 'siteTour.row', g.max ?? 0, { Count: count, Max: g.max ?? 0, Min: g.min ?? '' })}
                 </Text>
               </View>
@@ -329,7 +334,11 @@ export function NewSitePhotoScreen() {
   };
 
   useEffect(() => {
-    app.store.evidencesOfType(app.userId, EVIDENCE_SITE_TOUR).then(setTour);
+    // 2026-12-04 (audit L6): a failed read counts no other photos (the save checks the section again).
+    app.store
+      .evidencesOfType(app.userId, EVIDENCE_SITE_TOUR)
+      .then(setTour)
+      .catch(() => setTour([]));
     (async () => {
       if (params.evidenceId) {
         const stored = await app.store.evidence(app.userId, params.evidenceId);
@@ -345,7 +354,7 @@ export function NewSitePhotoScreen() {
       setEvidence(newPhotoInformation(randomUuid));
       // A new photo: the camera opens at once.
       take();
-    })();
+    })().catch(() => setEvidence(e => e ?? newPhotoInformation(randomUuid)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -368,7 +377,18 @@ export function NewSitePhotoScreen() {
   const inSection = section ? (tourCounts(sections, others, !!app.details?.isSiteTourSubmitted)[section] ?? 0) : 0;
   const maxTotal = sections.reduce((n, s) => n + s.max, 0);
 
+  // 2026-12-04 (audit H5): a second tap while the first save runs does nothing (one photo, one pop).
+  const saving = useRef(false);
   const add = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await addOnce();
+    } finally {
+      saving.current = false;
+    }
+  };
+  const addOnce = async () => {
     if (!evidence?.photo?.trim()) return ui.showAlert(t('sitePhoto.photoRequired'));
     if (comment.trim() === '') {
       setCommentError(true);
@@ -406,7 +426,7 @@ export function NewSitePhotoScreen() {
               <Text style={[styles.flowChipText, { color: current ? C.tInverse : C.tSecondary }]}>{current ? index + 1 : '·'}</Text>
             </View>
             <View style={styles.pickerText}>
-              <Text style={styles.pickerTitle} numberOfLines={1}>
+              <Text style={styles.pickerTitle}>
                 {current?.title ?? t('sitePhoto.selectSection')}
               </Text>
               <Text style={styles.pickerSub}>{current ? t('sitePhoto.sectionCounts', { Count: inSection, Min: current.min, Max: current.max }) : t('sitePhoto.selectSectionHint')}</Text>

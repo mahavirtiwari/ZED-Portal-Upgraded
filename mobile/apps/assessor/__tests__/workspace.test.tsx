@@ -1,5 +1,5 @@
 import React from 'react';
-import { ToastAndroid } from 'react-native';
+import { Alert, ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost, zedDevice } from '@zed/shared';
 import { SCREENS } from '../App';
@@ -107,7 +107,20 @@ describe('Case screen WORKSPACE as design 07', () => {
     );
     await act(async () => handler(r, 'site-exterior').props.onPress());
     await act(async () => handler(r, 'site-exterior-2').props.onPress());
-    expect(texts(r)).toEqual(expect.arrayContaining(['2 of 2 photos captured', 'Section ready for submission.']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['2 of 2 photos captured', 'Section ready for submission.', 'Tap a photo to retake it, or × to remove it.']));
+
+    // 2026-12-04: a captured photo can be removed (after asking) and captured again.
+    const alert = jest.spyOn(Alert, 'alert');
+    await act(async () => handler(r, 'site-exterior-2-remove').props.onPress());
+    const [, message, buttons] = alert.mock.calls[alert.mock.calls.length - 1]!;
+    expect(message).toBe('Remove this photo? You can capture it again.');
+    await act(async () => (buttons as { text: string; onPress?: () => void }[]).find(b => b.text === 'Yes')!.onPress!());
+    alert.mockRestore();
+    expect(byTestId(r, 'site-exterior-2-image')).toHaveLength(0);
+    expect(byTestId(r, 'site-exterior-2-remove')).toHaveLength(0);
+    expect(texts(r)).toEqual(expect.arrayContaining(['1 of 2 photos captured', 'Capture']));
+    await act(async () => handler(r, 'site-exterior-2').props.onPress());
+    expect(texts(r)).toContain('2 of 2 photos captured');
     await act(async () => handler(r, 'site-images-proceed').props.onPress());
 
     // Back on the case screen: the photos are in this case's draft, Site Photos is done, the meeting is open.

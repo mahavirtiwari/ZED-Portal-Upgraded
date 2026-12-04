@@ -276,6 +276,10 @@
     </div>
   }
 </form>
+<!-- 2026-12-04 (the user): the registered photo of the punch selfie face check (the app's selfies are matched with it). -->
+@if (showsFacePhoto && !loading()) {
+  <zed-face-photo [userId]="userId" [editable]="editsFacePhoto()" />
+}
 <!-- 2026-11-20 (incentive schemes, Part C): the schemes the assessor verifies (its agency ticks them, within its own), saved on its own.
      2026-11-20 (the product owner): only an incentive verification agency (desktop / onsite) verifies schemes, so only its assessors have them.
      2026-11-26: only the agency's own mode's column. -->

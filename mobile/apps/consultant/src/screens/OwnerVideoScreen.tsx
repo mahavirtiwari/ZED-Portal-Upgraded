@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ensureCameraPermission,
@@ -106,21 +106,54 @@ export function OwnerVideoScreen() {
   }));
   const unit = d.companyProfile?.msmeName ?? app.zedId;
 
-  /** Every change is kept on the phone at once; a change after attaching needs attaching again. */
-  const save = async (next: OwnerVideo) => {
-    const kept: OwnerVideo = {
-      ...next,
-      status:
-        next.status === Status.COMPLETED
-          ? Status.COMPLETED
-          : Status.IN_PROGRESS,
-    };
-    setV(kept);
+  /** The latest state (a change builds on it, not on the render's copy: audit L3). */
+  const latest = useRef(v);
+  const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const persist = async (kept: OwnerVideo) => {
     d.ownerVideo = kept;
     await app.update();
   };
-  const change = (patch: Partial<OwnerVideo>) =>
-    save({ ...v, ...patch, status: Status.IN_PROGRESS });
+  /**
+   * Every change is kept on the phone; a change after attaching needs attaching again. 2026-12-04 (audit L3): typing in
+   * the name or designation is kept half a second after the last key (and when the screen closes), not on every key.
+   */
+  const save = async (
+    next: OwnerVideo | ((before: OwnerVideo) => OwnerVideo),
+    debounce = false,
+  ) => {
+    const base = typeof next === 'function' ? next(latest.current) : next;
+    const kept: OwnerVideo = {
+      ...base,
+      status:
+        base.status === Status.COMPLETED
+          ? Status.COMPLETED
+          : Status.IN_PROGRESS,
+    };
+    latest.current = kept;
+    setV(kept);
+    if (typing.current) clearTimeout(typing.current);
+    typing.current = null;
+    if (debounce) {
+      typing.current = setTimeout(() => {
+        typing.current = null;
+        persist(latest.current).catch(() => undefined);
+      }, 500);
+      return;
+    }
+    await persist(kept);
+  };
+  const change = (patch: Partial<OwnerVideo>, debounce = false) =>
+    save(before => ({ ...before, ...patch, status: Status.IN_PROGRESS }), debounce);
+  useEffect(
+    () => () => {
+      if (!typing.current) return;
+      clearTimeout(typing.current);
+      typing.current = null;
+      persist(latest.current).catch(() => undefined);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   /** A recorded or chosen video replaces the one before (its file goes). */
   const takeVideo = async (video: NativeVideo | null) => {
@@ -131,11 +164,13 @@ export function OwnerVideoScreen() {
     };
     if (video.mimeType && !/mp4/i.test(video.mimeType))
       return refuse(t('ownerVideo.notMp4'));
+    // 2026-12-04 (audit L3): a length that could not be read (0) is no proof of "at most a minute".
+    if (!(video.durationMs > 0)) return refuse(t('ownerVideo.noDuration'));
     if (video.durationMs > MAX_MS) return refuse(t('ownerVideo.tooLong'));
     if (video.size > OWNER_VIDEO_MAX_BYTES)
       return refuse(t('ownerVideo.tooLarge'));
-    if (v.videoPath && v.videoPath !== video.path)
-      zedDevice().deleteFile(v.videoPath);
+    const before = latest.current.videoPath;
+    if (before && before !== video.path) zedDevice().deleteFile(before);
     await change({
       videoId: app.saId + Date.now(),
       videoPath: video.path,
@@ -146,9 +181,11 @@ export function OwnerVideoScreen() {
     });
   };
 
+  const pointsTicked = () =>
+    (latest.current.covered ?? []).length >= OWNER_POINT_KEYS.length;
+
   const record = async () => {
-    if ((v.covered ?? []).length < OWNER_POINT_KEYS.length)
-      return ui.showAlert(t('ownerVideo.tickPointsFirst'));
+    if (!pointsTicked()) return ui.showAlert(t('ownerVideo.tickPointsFirst'));
     if (!(await ensureCameraPermission()))
       return ui.showAlert(t('ownerVideo.cameraPermission'));
     try {
@@ -158,16 +195,27 @@ export function OwnerVideoScreen() {
     }
   };
 
+  /**
+   * 2026-12-04 (audit L3): the gallery needs the points ticked too, and a wait shows while the chosen video is copied (the
+   * phone's picker gives no size before the copy, so the size is checked after it).
+   */
   const choose = async () => {
+    if (!pointsTicked()) return ui.showAlert(t('ownerVideo.tickPointsFirst'));
+    let video: NativeVideo | null = null;
     try {
-      await takeVideo(await zedDevice().pickVideo());
+      const picking = zedDevice().pickVideo();
+      ui.showLoading(t('ownerVideo.copying'));
+      video = await picking;
     } catch {
-      ui.toast(t('ownerVideo.openFailed'));
+      return ui.toast(t('ownerVideo.openFailed'));
+    } finally {
+      ui.hideLoading();
     }
+    await takeVideo(video);
   };
 
   const retake = async () => {
-    if (v.videoPath) zedDevice().deleteFile(v.videoPath);
+    if (latest.current.videoPath) zedDevice().deleteFile(latest.current.videoPath);
     await change({
       videoId: null,
       videoPath: null,
@@ -179,7 +227,7 @@ export function OwnerVideoScreen() {
   };
 
   const togglePoint = (i: number) => {
-    const covered = new Set(v.covered ?? []);
+    const covered = new Set(latest.current.covered ?? []);
     if (covered.has(i)) covered.delete(i);
     else covered.add(i);
     change({ covered: [...covered].sort() });
@@ -188,19 +236,19 @@ export function OwnerVideoScreen() {
   const capturePhoto = async () => {
     const photo = await capturer.capture('camera');
     if (!photo) return;
-    if (v.photo) await removePhoto(app.photos, v.photo);
+    if (latest.current.photo) await removePhoto(app.photos, latest.current.photo);
     await change({ photo: photo as ConsultantPhoto });
   };
 
   const deletePhoto = async () => {
-    if (v.photo) await removePhoto(app.photos, v.photo);
+    if (latest.current.photo) await removePhoto(app.photos, latest.current.photo);
     await change({ photo: null });
   };
 
   const attach = async () => {
-    const missing = ownerVideoMissing(v, t);
+    const missing = ownerVideoMissing(latest.current, t);
     if (missing) return ui.showAlert(missing);
-    await save({ ...v, status: Status.COMPLETED });
+    await save(before => ({ ...before, status: Status.COMPLETED }));
     ui.toast(t('ownerVideo.attached'));
     nav.pop();
   };
@@ -389,7 +437,7 @@ export function OwnerVideoScreen() {
         <Field
           icon="user"
           value={v.name ?? ''}
-          onChangeText={name => change({ name })}
+          onChangeText={name => change({ name }, true)}
           placeholder={t('ownerVideo.details.namePlaceholder')}
           maxLength={200}
           testID="owner-name"
@@ -398,7 +446,7 @@ export function OwnerVideoScreen() {
         <Field
           icon="award"
           value={v.designation ?? ''}
-          onChangeText={designation => change({ designation })}
+          onChangeText={designation => change({ designation }, true)}
           placeholder={t('ownerVideo.details.designationPlaceholder')}
           maxLength={200}
           testID="owner-designation"

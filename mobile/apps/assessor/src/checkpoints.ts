@@ -89,6 +89,8 @@ export function requirementState(q: RequirementDetails): RequirementState {
   const given = answers.filter(a => !!a.answer);
   if (given.length === 0) return 'pending';
   if (given.length < answers.length) return 'inProgress';
+  // 2026-12-04: answered on the phone but not decided yet (a photo or action missing): still to finish.
+  if (q.checkpointAnswers?.length && q.conformance !== conformanceOf(answers)) return 'inProgress';
   return given.every(a => a.answer === YES) ? 'conforms' : 'nc';
 }
 

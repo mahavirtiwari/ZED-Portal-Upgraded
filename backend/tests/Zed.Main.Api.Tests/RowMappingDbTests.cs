@@ -69,6 +69,19 @@ public sealed class RowMappingDbTests
                 Zed.Portal.Features.Staff.SiteReview.SiteReviewController.AppSitePhotosSql, new { ZedId = id, Certification = "Silver" });
     }
 
+    /// <summary>2026-12-04 (migration 0133): the ZED SA app's own answers, read as the onsite review reads them (SiteAppAnswers).</summary>
+    [Fact]
+    public async Task The_site_app_answer_rows_map()
+    {
+        if (Db() is not { } db) return;
+        foreach (var id in (await SomeZedIdsAsync(db)).Take(5))
+        {
+            var args = new { ZedId = id, Certification = "Silver" };
+            await db.QuerySqlAsync<Zed.Core.Assessment.SiteAppAnswers.Row>(Zed.Core.Assessment.SiteAppAnswers.CheckpointsSql, args);
+            await db.QuerySqlAsync<Zed.Core.Assessment.SiteAppAnswers.Row>(Zed.Core.Assessment.SiteAppAnswers.RequirementsSql, args);
+        }
+    }
+
     [Fact]
     public async Task The_same_pan_status_rows_map()
     {

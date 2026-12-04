@@ -1,13 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { isNetworkAvailable, isSuccess, useNavigation, useUi } from '@zed/shared';
+import { AppTexts, isNetworkAvailable, isStalled, isSuccess, useNavigation, useUi, type SyncJob } from '@zed/shared';
 import { useSa } from '../app/context';
 import type { SaApp } from '../app/SaApp';
+import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { textsOf, useT, type T } from '../content/texts';
 import { caseSections, CLOSE_MEETING, formatBytes, loadCaseData, OPEN_MEETING, OWNER_VIDEO, SELFIE, SITE_TOUR, type ClearSection } from '../clearData';
 import { PREFS } from '../db/stores';
-import { baseRequest, ownerVideoSeconds, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitOwnerVideo, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
+import { ownerVideoSeconds, selfieSyncAllowed, siteTourSubmitted, submitEndAssessment, submitOwnerVideo, submitSiteTour, syncOpenMeeting, syncSelfie } from '../flows/submissions';
 import {
   allowCloseMeetingSubmission,
   COMPLETED,
@@ -21,6 +22,7 @@ import {
   type AllottedParameters,
   type ServiceResponse,
 } from '../models';
+import { syncNow as sendQueued } from '../sync/queue';
 import { milestoneLabel } from '../portfolio';
 import { sectionsOf, tourCounts, tourMissingMessage } from '../siteTour';
 import { C, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
@@ -53,14 +55,29 @@ const readLastSynced = (app: SaApp): Date | null => {
   const t = v ? Date.parse(v) : NaN;
   return Number.isNaN(t) ? null : new Date(t);
 };
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** The design: "17 Feb 2026, 8:10 PM", "today, 6:42 PM". */
-export function syncedAt(at: Date, now = new Date()): string {
+/** The standard wording, for callers without the app's texts. */
+const standardT = textsOf(new AppTexts(null, BUILT_IN_TEXTS));
+
+/**
+ * The design: "17 Feb 2026, 8:10 PM", "today, 6:42 PM" ("Today, ..." with `capital`). 2026-12-04 (audit L2): the words,
+ * month names and AM / PM are Admin texts (`sync.when.*`).
+ */
+export function syncedAt(at: Date, now = new Date(), t: T = standardT, capital = false): string {
   const h = at.getHours() % 12 || 12;
-  const time = `${h}:${String(at.getMinutes()).padStart(2, '0')} ${at.getHours() < 12 ? 'AM' : 'PM'}`;
+  const months = t('sync.when.months').split(',').map(m => m.trim());
+  const time = t('sync.when.time', { Hour: h, Minute: String(at.getMinutes()).padStart(2, '0'), AmPm: at.getHours() < 12 ? t('sync.when.am') : t('sync.when.pm') });
   const sameDay = at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
-  return sameDay ? `today, ${time}` : `${at.getDate()} ${MONTHS[at.getMonth()]} ${at.getFullYear()}, ${time}`;
+  if (sameDay) return t(capital ? 'sync.when.todayTitle' : 'sync.when.today', { Time: time });
+  return t('sync.when.date', { Day: at.getDate(), Month: months[at.getMonth()] ?? String(at.getMonth() + 1), Year: at.getFullYear(), Time: time });
 }
+
+/** A queued attendance or training send's title (Admin → Texts `sync.row.*`). */
+const jobTitle = (t: T, job: SyncJob) =>
+  job.kind === 'attendance'
+    ? t(job.payload.type === 'LOGIN' ? 'sync.row.punchIn' : 'sync.row.punchOut')
+    : job.kind === 'training'
+      ? t(job.payload.handholding === true ? 'sync.row.handholdingTraining' : 'sync.row.zedTraining')
+      : job.label;
 
 /**
  * SubmitParametersActivity ("Sync Data"). 2026-12-01 (the approved designs, M2 "11 Sync Data" and M3 "14 Sync Data"): a
@@ -68,8 +85,13 @@ export function syncedAt(at: Date, now = new Date()): string {
  * the total to upload, the offline note, the phone warning and one Sync Now; then "All data synced" or "Nothing to sync".
  * The queue keeps the old order and rules: the opening meeting, the selfie, the site tour, the Owner Video Byte, the
  * completed allotted parameters (this app's milestone screens work on their own copies, so there are none in practice),
- * then the saved closing meeting once nothing else is left. Sync Now sends them in that order and stops at the first one
- * refused; tapping a queued item sends it alone, as its SYNC button did.
+ * then the saved closing meeting once nothing else is left. Sync Now sends them in that order; tapping a queued item sends
+ * it alone, as its SYNC button did.
+ * 2026-12-04 (audit M7): Sync Now goes on past an item that is refused (the items that need it are refused by their own
+ * checks) and says at the end what was not sent and why; the closing meeting goes only when everything else went. The
+ * queued attendance punches and trainings of the case are listed too (failed ones with their reason) and sent first, the
+ * failed ones tried again. A completed parameter is no longer sent to SA/SubmitParameter, which saves nothing on the
+ * server (its milestone screen sent it already); it is marked submitted on the phone.
  */
 export function SubmitParametersScreen() {
   const app = useSa();
@@ -84,6 +106,18 @@ export function SubmitParametersScreen() {
   const [sections, setSections] = useState<ClearSection[]>([]);
   const [tourPhotos, setTourPhotos] = useState(0);
   const [lastSynced, setLastSynced] = useState<Date | null>(() => readLastSynced(app));
+  const [jobs, setJobs] = useState<SyncJob[]>([]);
+  // 2026-12-04 (audit H5): one send at a time; a second tap while one runs does nothing.
+  const busy = useRef(false);
+  const once = async (work: () => Promise<unknown>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await work();
+    } finally {
+      busy.current = false;
+    }
+  };
 
   /** showPendingDataSubmissionOptions + showCloseMeetingOption */
   const load = useCallback(async () => {
@@ -100,15 +134,28 @@ export function SubmitParametersScreen() {
     setPending(rows);
   }, [app, d]);
 
+  // The case's queued punches and trainings (the opening meeting is its own row above), as the queue changes.
+  const loadJobs = useCallback(async () => {
+    const list = await app.queue.list(app.userId).catch(() => [] as SyncJob[]);
+    setJobs(list.filter(j => j.kind === 'attendance' || j.kind === 'training'));
+  }, [app]);
+
   useEffect(() => {
-    load();
-  }, [load]);
+    load().catch(() => setPending([]));
+    loadJobs();
+    return app.queue.subscribe(() => {
+      loadJobs();
+    });
+  }, [load, loadJobs, app]);
 
   const [closeRow, setCloseRow] = useState<PendingRow | null>(null);
   useEffect(() => {
     // Once nothing else is pending and no completed parameter is left, the saved closing meeting is offered.
     if (pending == null || pending.length > 0 || completed.length > 0) return setCloseRow(null);
-    app.store.meeting(app.userId, false).then(m => setCloseRow(m ? { kind: 'closeMeeting', finalComments: m.userType !== 1 } : null));
+    app.store
+      .meeting(app.userId, false)
+      .then(m => setCloseRow(m ? { kind: 'closeMeeting', finalComments: m.userType !== 1 } : null))
+      .catch(() => setCloseRow(null));
   }, [pending, completed, app, d]);
 
   const markSynced = () => {
@@ -125,14 +172,14 @@ export function SubmitParametersScreen() {
     if (alone) ui.toast(t('sync.submitted'));
     return true;
   };
-  /** A send refused or failed: says why; Sync Now stops there. */
-  const refuse = (message: string | null | undefined, long = true) => {
-    ui.toast(message ?? t('sync.failed'), { long });
-    return false;
-  };
-
-  /** Sends one queue item with its rules; false when it was not sent (Sync Now stops there). */
-  const syncRow = async (row: PendingRow, alone = true): Promise<boolean> => {
+  /** Sends one queue item with its rules; false when it was not sent. Sync Now passes `report` to collect why. */
+  const syncRow = async (row: PendingRow, alone = true, report?: (message: string) => void): Promise<boolean> => {
+    /** A send refused or failed: says why (Sync Now says it once at the end). */
+    const refuse = (message: string | null | undefined, long = true) => {
+      if (report) report(message ?? t('sync.failed'));
+      else ui.toast(message ?? t('sync.failed'), { long });
+      return false;
+    };
     if (!(await isNetworkAvailable())) return refuse(t('sync.offline'), false);
     if (row.kind === 'openMeeting') {
       ui.showLoading(t('sync.pleaseWait'));
@@ -162,6 +209,7 @@ export function SubmitParametersScreen() {
         const tourSections = sectionsOf(d);
         const missing = tourMissingMessage(app.texts, tourSections, tourCounts(tourSections, photos, false));
         if (missing) {
+          if (report) return refuse(missing);
           ui.showAlert(missing);
           return false;
         }
@@ -196,6 +244,7 @@ export function SubmitParametersScreen() {
     }
     // Closing meeting / final comments: only once every section is submitted.
     if (!allowCloseMeetingSubmission(d)) {
+      if (report) return refuse(t('sync.closeNeedsSections'));
       ui.alert(null, t('sync.closeNeedsSections'), [{ text: t('common.ok'), onPress: () => nav.pop() }], false);
       return false;
     }
@@ -237,25 +286,19 @@ export function SubmitParametersScreen() {
       ),
     );
 
-  /** submitParameter: one completed parameter; false when it was not sent. */
-  const submitParam = async (p: AllottedParameters, alone: boolean): Promise<boolean> => {
+  /**
+   * submitParameter: one completed parameter; false when it was not done. 2026-12-04 (audit M7): SA/SubmitParameter saves
+   * nothing on the consultancy server (ConsultancySAController.SubmitParameter), so it is no longer called; the parameter
+   * is marked submitted on the phone as its answer did.
+   */
+  const submitParam = async (p: AllottedParameters, alone: boolean, report?: (message: string) => void): Promise<boolean> => {
     if (!checkQuestionsData(p)) {
-      ui.showAlert(t('sync.paramMissingData', { Parameter: p.parameterName }));
+      const message = t('sync.paramMissingData', { Parameter: p.parameterName });
+      if (report) report(message);
+      else ui.showAlert(message);
       return false;
     }
-    if (!(await isNetworkAvailable())) return refuse(t('sync.paramOffline'));
     ui.showLoading(t('sync.pleaseWait'));
-    let r: ServiceResponse | null = null;
-    try {
-      r = await app.api.submitParameter({ ...baseRequest(app), allottedParameterObj: p });
-    } catch {
-      r = null;
-    }
-    if (!isSuccess(r)) {
-      ui.hideLoading();
-      ui.toast(failure(t, r), { long: true });
-      return false;
-    }
     const target = (d.allottedParameters ?? []).find(x => x?.parameterId?.toLowerCase() === p.parameterId?.toLowerCase());
     if (target) {
       target.status = SUBMITTED;
@@ -275,6 +318,7 @@ export function SubmitParametersScreen() {
   if (pending == null) return <Page>{header}</Page>;
 
   const rows = closeRow ? [...pending, closeRow] : pending;
+  const failedJobs = jobs.filter(j => j.status === 'failed').length;
   // Already on the server: shown as Synced, nothing to do.
   const synced = ([
     isLead(d) && d.isOpenMeetingSubmitted && !pending.some(r => r.kind === 'openMeeting') ? { kind: 'openMeeting' } : null,
@@ -282,7 +326,7 @@ export function SubmitParametersScreen() {
     d.isSiteTourSubmitted ? { kind: 'siteTour' } : null,
     isOwnerVideoSubmitted(d) ? { kind: 'ownerVideo' } : null,
   ] as Array<PendingRow | null>).filter((r): r is PendingRow => r != null);
-  const queued = rows.length + completed.length;
+  const queued = rows.length + completed.length + jobs.length;
   const nothing = queued === 0;
   const allSynced = nothing && synced.length > 0;
 
@@ -299,24 +343,63 @@ export function SubmitParametersScreen() {
   const queuedBytes = rows.reduce((n, r) => n + bytesOf(r.kind), 0);
   const syncedBytes = synced.reduce((n, r) => n + bytesOf(r.kind), 0);
   const items = (n: number) => t(n === 1 ? 'sync.items.one' : 'sync.items.other', { Count: n });
-  const lastLine = lastSynced ? t('sync.lastSynced', { When: syncedAt(lastSynced) }) : t('sync.neverSynced');
+  const lastLine = lastSynced ? t('sync.lastSynced', { When: syncedAt(lastSynced, new Date(), t) }) : t('sync.neverSynced');
 
-  /** Sync Now: every queued item in order, the Wi-Fi note once first when a large upload is in the queue. */
-  const syncNow = async () => {
-    if (!(await isNetworkAvailable())) return ui.toast(t('sync.offline'));
-    const heavy = rows.some(r => r.kind === 'ownerVideo') || (rows.some(r => r.kind === 'siteTour') && tourPhotos > 5);
-    const run = async (): Promise<boolean> => {
-      for (const row of pending) if (!(await syncRow(row, false))) return false;
-      for (const p of [...completed]) if (!(await submitParam(p, false))) return false;
-      // The saved closing meeting goes last, once the rest is on the server (it ends the milestone on this phone).
-      const close = await app.store.meeting(app.userId, false);
-      if (close) return syncRow({ kind: 'closeMeeting', finalComments: close.userType !== 1 }, false);
-      ui.toast(t('sync.allSyncedToast'));
-      return true;
-    };
-    if (heavy) await confirmWifi(run);
-    else await run();
-  };
+  /**
+   * Sync Now: the queued punches and trainings (failed ones tried again), then every item in order, going on past one
+   * refused; the Wi-Fi note once first when a large upload is in the queue. What was not sent is said once at the end.
+   */
+  const syncNow = () =>
+    once(async () => {
+      if (!(await isNetworkAvailable())) return ui.toast(t('sync.offline'));
+      const heavy = rows.some(r => r.kind === 'ownerVideo') || (rows.some(r => r.kind === 'siteTour') && tourPhotos > 5);
+      const run = async (): Promise<boolean> => {
+        const failures: string[] = [];
+        const report = (title: string) => (message: string) => failures.push(t('sync.failedItem', { Item: title, Message: message }));
+        if (jobs.length > 0) {
+          ui.showLoading(t('sync.pleaseWait'));
+          const summary = await sendQueued(app, { retryFailed: true, force: true }).catch(() => null);
+          ui.hideLoading();
+          for (const j of summary?.failed ?? []) failures.push(t('sync.failedItem', { Item: jobTitle(t, j), Message: j.lastError || t('sync.failed') }));
+          for (const j of summary?.retrying ?? []) failures.push(t('sync.failedItem', { Item: jobTitle(t, j), Message: t('sync.retryLater') }));
+          if (summary?.offline) failures.push(t('sync.offline'));
+          await loadJobs();
+        }
+        for (const row of pending) await syncRow(row, false, report(rowTitle(t, row)));
+        for (const p of [...completed]) await submitParam(p, false, report(numbered(p)));
+        // The saved closing meeting goes last, once the rest is on the server (it ends the milestone on this phone).
+        const close = failures.length === 0 ? await app.store.meeting(app.userId, false) : null;
+        if (close) {
+          const row: PendingRow = { kind: 'closeMeeting', finalComments: close.userType !== 1 };
+          if (await syncRow(row, false, report(rowTitle(t, row)))) return true;
+        }
+        if (failures.length > 0) {
+          ui.alert(t('sync.someFailed.title'), failures.join('\n\n'), [{ text: t('common.ok') }], true);
+          return false;
+        }
+        ui.toast(t('sync.allSyncedToast'));
+        return true;
+      };
+      if (heavy) await confirmWifi(run);
+      else await run();
+    });
+
+  /** A queued punch or training tapped: sent again on its own (a failed one too). */
+  const retryJob = (job: SyncJob) =>
+    once(async () => {
+      if (!(await isNetworkAvailable())) return ui.toast(t('sync.offline'));
+      await app.queue.retry(job.key);
+      ui.showLoading(t('sync.pleaseWait'));
+      const summary = await sendQueued(app, { force: true }).catch(() => null);
+      ui.hideLoading();
+      await loadJobs();
+      const failed = [...(summary?.failed ?? []), ...(summary?.retrying ?? [])].find(j => j.key === job.key);
+      if (failed) ui.toast(failed.lastError || t('sync.failed'), { long: true });
+      else if (summary?.sent.some(j => j.key === job.key)) {
+        markSynced();
+        ui.toast(t('sync.submitted'));
+      }
+    });
 
   return (
     <Page testID="submit-parameters">
@@ -343,7 +426,7 @@ export function SubmitParametersScreen() {
                   </View>
                   <View>
                     <Text style={styles.lastTitle}>{t('sync.noData.lastSynced')}</Text>
-                    <Text style={styles.lastText}>{syncedAt(lastSynced).replace(/^today/, 'Today')}</Text>
+                    <Text style={styles.lastText}>{syncedAt(lastSynced, new Date(), t, true)}</Text>
                   </View>
                 </View>
               ) : null}
@@ -371,10 +454,27 @@ export function SubmitParametersScreen() {
                 title={rowTitle(t, row)}
                 subtitle={detailOf(row.kind, false)}
                 status="queued"
-                onPress={() => syncRow(row)}
+                onPress={() => once(() => syncRow(row))}
                 testID={`sync-${row.kind}`}
               />
             ))}
+            {jobs.map(job => (
+              <SyncRow
+                key={job.key}
+                icon={job.kind === 'attendance' ? 'calendar' : 'users'}
+                title={jobTitle(t, job)}
+                subtitle={job.status === 'failed' || job.lastError ? job.lastError || t('sync.failed') : t('sync.detail.record')}
+                status={job.status === 'failed' && !isStalled(job) ? 'failed' : 'queued'}
+                onPress={() => retryJob(job)}
+                testID={`sync-job-${job.kind}`}
+              />
+            ))}
+            {failedJobs > 0 ? (
+              <View style={[styles.note, { backgroundColor: C.dangerBg }]} testID="sync-failed-note">
+                <ZIcon name="alert" size={18} color={C.danger} />
+                <Text style={[styles.noteText, { color: C.dangerText }]}>{t(failedJobs === 1 ? 'sync.someFailed.one' : 'sync.someFailed.other', { Count: failedJobs })}</Text>
+              </View>
+            ) : null}
             {completed.map((p, i) => (
               <SyncRow
                 key={`${p.parameterId}-${i}`}
@@ -382,7 +482,7 @@ export function SubmitParametersScreen() {
                 title={numbered(p)}
                 subtitle={p.requirements ? t(p.requirements.length === 1 ? 'sync.param.questions.one' : 'sync.param.questions.other', { Count: p.requirements.length }) : t('sync.param.noQuestions')}
                 status="queued"
-                onPress={() => (pending.length > 0 ? ui.toast(t('sync.itemsAboveFirst'), { long: true }) : submitParam(p, true))}
+                onPress={() => (pending.length > 0 ? ui.toast(t('sync.itemsAboveFirst'), { long: true }) : once(() => submitParam(p, true)))}
                 testID={`submit-param-${i}`}
               />
             ))}
@@ -435,12 +535,13 @@ function SyncRow({
   icon: IconName;
   title: string;
   subtitle: string;
-  status: 'queued' | 'synced';
+  status: 'queued' | 'synced' | 'failed';
   onPress?: () => void;
   testID: string;
 }) {
   const t = useT();
-  const queued = status === 'queued';
+  const queued = status !== 'synced';
+  const failed = status === 'failed';
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && onPress && { opacity: 0.85 }]}
@@ -455,8 +556,10 @@ function SyncRow({
         <Text style={styles.rowTitle}>{title}</Text>
         <Text style={styles.rowSub}>{subtitle}</Text>
       </View>
-      <View style={[styles.chip, { backgroundColor: queued ? C.warningBg : C.successBg }]}>
-        <Text style={[styles.chipText, { color: queued ? C.warningText : C.successText }]}>{queued ? t('sync.queued') : t('sync.synced')}</Text>
+      <View style={[styles.chip, { backgroundColor: failed ? C.dangerBg : queued ? C.warningBg : C.successBg }]}>
+        <Text style={[styles.chipText, { color: failed ? C.dangerText : queued ? C.warningText : C.successText }]}>
+          {failed ? t('sync.failedChip') : queued ? t('sync.queued') : t('sync.synced')}
+        </Text>
       </View>
     </Pressable>
   );

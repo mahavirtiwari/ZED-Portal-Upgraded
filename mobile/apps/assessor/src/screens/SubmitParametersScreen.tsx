@@ -20,7 +20,7 @@ import {
 } from '../flows/submissions';
 import { areAllParametersSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED, type AllottedParameters, type AssessmentDetails, type ServiceResponse } from '../models';
 import { sectionsOf, takesSiteTour, tourCounts, tourMissingMessage } from '../siteTour';
-import { C, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { C, HeroHeader, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { useSubmissionSuccess } from './FinalCommentsScreen';
 import { TickBox } from './ParametersScreens';
 
@@ -38,6 +38,8 @@ const failure = (t: T, r: { errorMessage?: string | null } | null) => (r?.errorM
 
 /** SubmitParametersActivity ("Sync Assessment"): what is saved on the phone, then the completed parameters. */
 export function SubmitParametersScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -222,7 +224,7 @@ export function SubmitParametersScreen() {
   return (
     <Page testID="submit-parameters">
       {header}
-      <ZScroll contentContainerStyle={z.screenPad}>
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <SectionLabel label={t('sync.sectionLabel')} />
         {nothing ? (
           <View testID="no-data">

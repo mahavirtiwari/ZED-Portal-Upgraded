@@ -17,7 +17,7 @@ import {
   type SqlDb,
 } from '@zed/shared';
 import { SaApi } from '../api';
-import { carryOverLocalWork, caseSections, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
+import { carryOverLocalWork, caseSections, clearableIds, hasUnsyncedWork, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
@@ -363,6 +363,11 @@ export class SaApp {
     const id = a.assessorId + zedId;
     await this.saving;
     const c = await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null);
+    // 2026-12-04: once the server has the opening meeting, the sections before it stay; everything else is cleared.
+    if (preMeetingLocked(c)) {
+      const ids = clearableIds(caseSections(c, textsOf(this.texts)));
+      return ids.length ? this.clearSections(zedId, ids) : true;
+    }
     if (!(await this.store.delete(id))) return false;
     await this.store.deleteAllEvidences(id);
     await removePhotos(this.photos, [...photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie), ...c.stored]);
@@ -393,6 +398,8 @@ export class SaApp {
 
   /** getAssessmentDetails(assessorId, zedId): reads the row and remembers the assessor and unit. */
   async loadDetails(saId: string, zedId: string): Promise<AssessmentDetails | null> {
+    // A queued send may be rewriting this case's row (forCase): read it once written.
+    await this.saving;
     const d = await this.store.load(saId + zedId);
     this._details = d ? normalizeDetails(d) : null;
     this.remember(saId, zedId);
@@ -418,6 +425,37 @@ export class SaApp {
     const snapshot = JSON.parse(JSON.stringify(data)) as AssessmentDetails;
     const p = this.saving.then(() => this.store.save(id, snapshot));
     this.saving = p.catch(() => undefined);
+    return p.then(() => undefined);
+  }
+
+  /**
+   * 2026-12-04 (audit H6): a queued send runs on its own case, whichever case is open. The open case is this app itself;
+   * another stored case is a stand-in for this app whose saId, zedId, userId and details are that case's, and whose
+   * update() rewrites that case's row (serialized with the open case's writes).
+   */
+  forCase(saId: string, zedId: string, details: AssessmentDetails): SaApp {
+    const id = saId + zedId;
+    if (this._details && this.userId === id) return this;
+    const view = Object.create(this) as SaApp;
+    Object.defineProperties(view, {
+      details: { get: () => details },
+      saId: { get: () => saId },
+      zedId: { get: () => zedId },
+      userId: { get: () => id },
+      certificationType: { get: () => details.certificationType ?? '' },
+      update: { value: () => this.saveCase(id, details) },
+    });
+    return view;
+  }
+
+  /** Rewrites a stored case's row (not the open one), after the writes already on their way. */
+  private saveCase(id: string, details: AssessmentDetails): Promise<void> {
+    // The case opened meanwhile: its row is the open copy's from now on.
+    if (this._details && this.userId === id) return this.update();
+    const snapshot = JSON.parse(JSON.stringify(details)) as AssessmentDetails;
+    const p = this.saving.then(() => this.store.save(id, snapshot));
+    this.saving = p.catch(() => undefined);
+    this.touch();
     return p.then(() => undefined);
   }
 

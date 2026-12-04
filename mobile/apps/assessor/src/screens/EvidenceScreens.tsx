@@ -324,10 +324,10 @@ export function SiteTourScreen() {
               <View style={styles.sectionBody}>
                 <View style={styles.sectionHead}>
                   <View style={styles.sectionTitles}>
-                    <Text style={styles.sectionTitle} numberOfLines={1}>
+                    <Text style={styles.sectionTitle}>
                       {g.title}
                     </Text>
-                    <Text style={styles.sectionHint} numberOfLines={1}>
+                    <Text style={styles.sectionHint}>
                       {g.hint}
                     </Text>
                   </View>
@@ -478,7 +478,7 @@ export function NewSitePhotoScreen() {
               <Text style={[styles.flowChipText, { color: current ? C.tInverse : C.tSecondary }]}>{current ? index + 1 : '·'}</Text>
             </View>
             <View style={styles.pickerText}>
-              <Text style={styles.pickerTitle} numberOfLines={1}>
+              <Text style={styles.pickerTitle}>
                 {current?.title ?? t('sitePhoto.selectSection')}
               </Text>
               <Text style={styles.pickerSub}>{current ? t('sitePhoto.sectionCount', { Captured: inSection, Min: current.min, Max: current.max }) : t('sitePhoto.selectSectionHint')}</Text>

@@ -39,13 +39,16 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
   }, [app, a.zedId]);
 
   const list = sections ?? [];
-  const chosen = list.filter(s => selected.includes(s.id));
+  // 2026-12-04: the sections before the opening meeting are listed locked once the server has the meeting (clearData.PRE_MEETING).
+  const selectable = list.filter(s => !s.locked);
+  const anyLocked = selectable.length < list.length;
+  const chosen = selectable.filter(s => selected.includes(s.id));
   const unsentChosen = chosen.filter(s => s.unsent);
-  const anyUnsent = list.some(s => s.unsent);
-  const allSelected = list.length > 0 && chosen.length === list.length;
+  const anyUnsent = selectable.some(s => s.unsent);
+  const allSelected = selectable.length > 0 && chosen.length === selectable.length;
 
   const toggle = (id: string) => setSelected(sel => (sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]));
-  const toggleAll = () => setSelected(allSelected ? [] : list.map(s => s.id));
+  const toggleAll = () => setSelected(allSelected ? [] : selectable.map(s => s.id));
   const back = () => {
     setStep('pick');
     setUnderstood(false);
@@ -111,14 +114,14 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
             ) : (
               <>
                 <View style={[z.rowBetween, { marginTop: 14, marginBottom: 8 }]}>
-                  <Text style={st.counter} testID="clear-count">{t('clearData.selectedCount', { Selected: chosen.length, Total: list.length })}</Text>
+                  <Text style={st.counter} testID="clear-count">{t('clearData.selectedCount', { Selected: chosen.length, Total: selectable.length })}</Text>
                   <Pressable onPress={toggleAll} hitSlop={8} accessibilityRole="button" testID="clear-select-all">
                     <Text style={st.link}>{allSelected ? t('clearData.clearSelection') : t('clearData.selectAll')}</Text>
                   </Pressable>
                 </View>
                 <ScrollView style={{ maxHeight: 340 }} nestedScrollEnabled>
                   {list.map(s => (
-                    <SectionRow key={s.id} t={t} s={s} on={selected.includes(s.id)} onPress={() => toggle(s.id)} />
+                    <SectionRow key={s.id} t={t} s={s} on={!s.locked && selected.includes(s.id)} onPress={() => toggle(s.id)} />
                   ))}
                 </ScrollView>
               </>
@@ -128,7 +131,7 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
               <ZButton title={t('common.cancel')} variant="ghost" onPress={onClose} style={{ flex: 1 }} testID="clear-cancel" />
               <ZButton title={t('clearData.clearSelected')} variant="danger" disabled={chosen.length === 0} onPress={() => setStep('confirm')} style={{ flex: 1.2 }} testID="clear-selected" />
             </View>
-            {list.length > 0 ? (
+            {selectable.length > 0 ? (
               <Pressable style={st.everything} onPress={() => setStep('everything')} accessibilityRole="button" testID="clear-everything">
                 <Text style={st.everythingText}>{t('clearData.everythingLink')}</Text>
               </Pressable>
@@ -137,16 +140,17 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
         ) : null}
 
         {step === 'confirm' ? (
-          <View testID="clear-confirm-step">
+          <View style={{ flexShrink: 1 }} testID="clear-confirm-step">
             <Text style={[z.title, { marginTop: 14 }]}>{chosen.length === 1 ? t('clearData.confirm.title.one') : t('clearData.confirm.title.other', { Count: chosen.length })}</Text>
-            <View style={{ marginTop: 8 }}>
+            {/* 2026-12-04: a long list of sections scrolls; the buttons stay on the screen. */}
+            <ScrollView style={{ marginTop: 8, flexGrow: 0, flexShrink: 1 }} nestedScrollEnabled>
               {chosen.map(s => (
                 <View key={s.id} style={[z.rowBetween, { paddingVertical: 4 }]}>
                   <Text style={[z.body, { flex: 1 }]}>{`• ${s.title}`}</Text>
                   {s.unsent ? <Badge label={t('clearData.unsyncedBadge')} tone="warning" small /> : null}
                 </View>
               ))}
-            </View>
+            </ScrollView>
             <Text style={[z.sub, { marginTop: 8 }]}>{t('clearData.confirm.text')}</Text>
             {unsentChosen.length ? (
               <>
@@ -175,6 +179,11 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
           <View testID="clear-everything-step">
             <Text style={[z.title, { marginTop: 14 }]}>{t('clearData.everything.title')}</Text>
             <Text style={[z.sub, { marginTop: 8 }]}>{t('clearData.everything.text')}</Text>
+            {anyLocked ? (
+              <Text style={[z.sub, { marginTop: 8 }]} testID="clear-everything-keeps-locked">
+                {t('clearData.everything.keepsLocked')}
+              </Text>
+            ) : null}
             {anyUnsent ? (
               <>
                 <Warning text={`${t('clearData.everything.notSynced')} ${t('clearData.unsyncedWarning')}`} testID="clear-everything-warning" />
@@ -211,16 +220,20 @@ export function ClearDataSheet({ a, onClose, onCleared }: { a: AssessmentSummary
 }
 
 function SectionRow({ t, s, on, onPress }: { t: T; s: ClearSection; on: boolean; onPress: () => void }) {
+  const locked = !!s.locked;
   return (
     <Pressable
-      style={[st.row, on && st.rowOn]}
-      onPress={onPress}
+      style={[st.row, on && st.rowOn, locked && st.rowLocked]}
+      onPress={locked ? undefined : onPress}
+      disabled={locked}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={`${s.title}, ${s.detail}${s.unsent ? `, ${t('clearData.row.unsyncedSpoken')}` : ''}`}
+      accessibilityState={{ checked: on, disabled: locked }}
+      accessibilityLabel={`${s.title}, ${s.detail}${s.unsent ? `, ${t('clearData.row.unsyncedSpoken')}` : ''}${locked && s.note ? `, ${s.note}` : ''}`}
       testID={`clear-row-${s.id}`}
     >
-      <View style={[st.box, on && st.boxOn]}>{on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.4} /> : null}</View>
+      <View style={[st.box, on && st.boxOn, locked && st.boxLocked]}>
+        {on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.4} /> : locked ? <ZIcon name="lock" size={12} color={C.tMuted} /> : null}
+      </View>
       <View style={{ marginLeft: 12 }}>
         <ZIcon name={s.icon} size={18} color={on ? C.primary : C.tMuted} />
       </View>
@@ -229,7 +242,11 @@ function SectionRow({ t, s, on, onPress }: { t: T; s: ClearSection; on: boolean;
         <Text style={st.rowDetail} testID={`clear-detail-${s.id}`}>
           {s.detail}
         </Text>
-        {s.note ? <Text style={st.rowNote}>{s.note}</Text> : null}
+        {s.note ? (
+          <Text style={st.rowNote} testID={locked ? `clear-locked-${s.id}` : undefined}>
+            {s.note}
+          </Text>
+        ) : null}
       </View>
       {s.unsent ? (
         <View style={{ marginLeft: 8 }}>
@@ -276,6 +293,8 @@ const st = StyleSheet.create({
     backgroundColor: C.surface,
   },
   rowOn: { backgroundColor: C.primaryBg, borderColor: C.primary, borderWidth: 1.4 },
+  rowLocked: { backgroundColor: C.muted, opacity: 0.75 },
+  boxLocked: { borderColor: C.border, backgroundColor: C.muted },
   box: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.6, borderColor: C.tMuted, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: C.primary, borderColor: C.primary },
   boxDanger: { backgroundColor: C.danger, borderColor: C.danger },

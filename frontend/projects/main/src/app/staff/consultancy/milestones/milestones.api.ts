@@ -143,6 +143,10 @@ export interface MilestoneDetails {
   siteTourSections?: MilestoneTourSection[];
   /** 2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), null while nothing has been sent. */
   ownerVideo?: MilestoneOwnerVideo | null;
+  /** 2026-12-04: the answers the ZED Consultant app gave per checkpoint id at this stage; the page can't raise Partial or No to Yes. */
+  appAnswers?: Record<string, 'Yes' | 'Partial' | 'No'>;
+  /** 2026-12-04: the lead's co-consultants who haven't done their web final submit yet ("Name (ID)"). */
+  pendingCoConsultants?: string[];
 }
 
 export const MILESTONE_LEVELS = ['Silver', 'Gold', 'ZEDX'] as const;
@@ -194,8 +198,8 @@ export class MilestonesApi {
     return this.http.post<MessageResponse>(`${this.base(zedId, level)}/meetings/${id}/remarks`, { remarks });
   }
 
-  consultantCheck(zedId: string, level: string): Observable<{ allowed: boolean; message: string }> {
-    return this.http.post<{ allowed: boolean; message: string }>(`${this.base(zedId, level)}/consultant/check`, {});
+  consultantCheck(zedId: string, level: string): Observable<{ allowed: boolean; message: string; missing?: string[] }> {
+    return this.http.post<{ allowed: boolean; message: string; missing?: string[] }>(`${this.base(zedId, level)}/consultant/check`, {});
   }
 
   /** 2026-11-17: `checklist` = the ids of the ticked items of the consultant final submit checklist. */

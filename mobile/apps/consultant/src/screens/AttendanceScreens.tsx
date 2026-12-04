@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   fileUri,
   findCurrentLocation,
   formatDate,
   isNetworkAvailable,
-  isNetworkError,
   isSuccess,
   removePhoto,
   useBackHandler,
@@ -15,6 +14,7 @@ import {
   type PhotoData,
 } from '@zed/shared';
 import { useSa } from '../app/context';
+import type { FaceCheckResponse } from '../api';
 import {
   addEntry,
   attendanceDays,
@@ -32,7 +32,7 @@ import { queueAttendance, submitAttendance } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
 import { isFourthMilestone, type Attendance } from '../models';
 import { useT, type T } from '../content/texts';
-import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { C, Card, GradientFill, HeroHeader, Page, SectionLabel, Sheet, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { base64Uri, ClockIcon, geoText, SubmitButton, TimePlaceCard } from './MeetingScreens';
 import { saDateOf } from './common';
 
@@ -102,6 +102,7 @@ function useAutoLocation(active: boolean) {
  */
 export function AttendanceScreen() {
   const t = useT();
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -115,6 +116,10 @@ export function AttendanceScreen() {
   const [openedAt, setOpenedAt] = useState(() => new Date());
   const [logDay, setLogDay] = useState<number | null>(null);
   const location = useAutoLocation(popup != null);
+  // 2026-12-04 (the user): the selfies this punch has taken (the server's face check asks for a retake up to the Admin's number)
+  // and the retake message of the last one.
+  const [faceTries, setFaceTries] = useState(0);
+  const [faceRetake, setFaceRetake] = useState<null | { unclear: boolean; attempt: number; of: number }>(null);
 
   const pairs = todayPairs(data);
   const open = openPairToday(data);
@@ -149,6 +154,31 @@ export function AttendanceScreen() {
     params.onResult?.(ok);
   };
 
+  /**
+   * 2026-12-04 (punch reliability): a punch that could not be sent now (no answer, an untagged timeout, a status "0" reply) is
+   * kept for the sync queue like an offline one, so every entry on the phone is sent or queued (the milestone sections unlock on
+   * the entries). When even that fails the entry is taken off again: the sections unlock only on a punch kept on the phone.
+   */
+  const keep = async (a: Attendance): Promise<boolean> => {
+    try {
+      await queueAttendance(app, a);
+      return true;
+    } catch {
+      const list = app.details!.attendanceData!.attendanceList;
+      const i = list.indexOf(a);
+      if (i >= 0 && !a.isSubmitted) list.splice(i, 1);
+      await app.update().catch(() => undefined);
+      return false;
+    }
+  };
+
+  /** The punch not sent now: kept (the Admin's wording, never the raw error such as "timeout"), or not saved at all. */
+  const notSent = async (a: Attendance, reason?: string | null) => {
+    const kept = await keep(a);
+    const text = kept ? t('attendance.queued') : t('attendance.notSaved');
+    ui.alert(t('attendance.alert.title'), reason ? `${reason}\n\n${text}` : text, [{ text: t('common.ok'), onPress: kept ? () => finish(false) : undefined }], false);
+  };
+
   /** submitData + handleSubmissionResponse */
   const submit = async (a: Attendance): Promise<boolean> => {
     const isLogout = a.attendanceType === 'LOGOUT';
@@ -156,17 +186,16 @@ export function AttendanceScreen() {
     let r;
     try {
       r = await submitAttendance(app, a);
-    } catch (e) {
+    } catch {
       ui.hideLoading();
-      // New: no answer -> the entry stays pending and is sent when the connection returns.
-      if (isNetworkError(e)) await queueAttendance(app, a);
-      ui.alert(t('attendance.alert.title'), isNetworkError(e) ? e.message : t('attendance.unknownError'), [{ text: t('common.ok') }], false);
+      // Any failure, not only a tagged network error: the entry is kept and sent by the sync queue.
+      await notSent(a);
       return false;
     }
     ui.hideLoading();
     await app.update();
     if (!isSuccess(r)) {
-      ui.alert(t('attendance.alert.title'), r.errorMessage ?? t('attendance.unknownError'), [{ text: t('common.ok') }], false);
+      await notSent(a, r.errorMessage);
       return false;
     }
     ui.alert(
@@ -178,6 +207,11 @@ export function AttendanceScreen() {
           onPress: async () => {
             // handleLogoutForTechUpgradation: in technology upgradation, punching out ends it on the phone.
             if (isLogout && app.details && isFourthMilestone(app.details)) {
+              // 2026-12-04 (audit M10): the case stays on the phone while any of its entries still wait to be sent.
+              if ((await app.queue.pendingCount(app.userId).catch(() => 1)) > 0) {
+                ui.alert(t('attendance.alert.title'), t('attendance.logoutPending'), [{ text: t('common.ok'), onPress: () => finish(true) }], false);
+                return;
+              }
               await app.deleteAssessorData();
               nav.reset([{ name: 'Login' }]);
               return;
@@ -205,6 +239,8 @@ export function AttendanceScreen() {
   const openPopup = (type: 'LOGIN' | 'LOGOUT') => {
     if (locked) return;
     setSelfie(null);
+    setFaceTries(0);
+    setFaceRetake(null);
     setOpenedAt(new Date());
     setPopup(type);
   };
@@ -214,26 +250,59 @@ export function AttendanceScreen() {
     if (selfie) removePhoto(app.photos, selfie).catch(() => undefined);
     setSelfie(null);
     setPopup(null);
+    setFaceTries(0);
+    setFaceRetake(null);
   };
 
   /** The selfie (one photo): capture, or retake (the old one is removed as the photo field's delete did). */
   const take = async () => {
-    const photo = await capturer.capture('camera');
+    const photo = await capturer.capture('selfie');
     if (!photo) return;
     if (selfie) await removePhoto(app.photos, selfie);
     setSelfie(photo);
     setOpenedAt(new Date());
   };
 
-  /** "Punch in & submit" / "Punch out & submit": only with the selfie. */
+  /** 2026-12-04: the selfie checked on the server before the punch; null offline or without an answer (the punch goes on). */
+  const checkFace = async (shot: PhotoData, attempt: number): Promise<FaceCheckResponse | null> => {
+    if (!(await isNetworkAvailable())) return null;
+    ui.showLoading();
+    try {
+      const r = await app.api.checkFace(shot, app.saId, app.zedId, app.certificationType, attempt);
+      return isSuccess(r) ? r : null;
+    } catch {
+      return null;
+    } finally {
+      ui.hideLoading();
+    }
+  };
+
+  /**
+   * "Punch in & submit" / "Punch out & submit": only with the selfie. 2026-12-04: the selfie is first matched with the registered
+   * photo; a mismatch (or no clear face) clears it and asks for a retake until the Admin's number of selfies, then the punch is
+   * recorded anyway (the server flags it for the Admin). Offline the punch is kept and checked by the server when it arrives.
+   */
   const done = async () => {
     if (!selfie) return ui.snackbar(t('punch.selfieRequired'));
+    const shot = selfie;
+    const attempt = faceTries + 1;
+    const check = await checkFace(shot, attempt);
+    if (check?.retake) {
+      setFaceTries(attempt);
+      setFaceRetake({ unclear: check.faceStatus !== 'Mismatch', attempt: attempt + 1, of: Math.max(check.attemptsAllowed ?? 0, attempt + 1) });
+      await removePhoto(app.photos, shot).catch(() => undefined);
+      setSelfie(null);
+      return;
+    }
     const type = nextPunch(data);
-    const a = newAttendance(selfie, null, type);
+    const a = newAttendance(shot, null, type);
+    if (check || faceTries > 0) a.faceAttempts = attempt;
     // addEntry's reason, shown in the Admin's wording.
     if (addEntry(data, a)) return ui.snackbar(type === 'LOGIN' ? t('punch.notPunchedOut') : t('punch.notPunchedIn'));
     setSelfie(null);
     setPopup(null);
+    setFaceTries(0);
+    setFaceRetake(null);
     await saveData(a);
   };
 
@@ -257,7 +326,8 @@ export function AttendanceScreen() {
   return (
     <Page testID="attendance">
       <HeroHeader title={t('attendance.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last card scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <Strip tone={status.tone} icon={status.icon} title={status.title} text={status.text} />
 
         <Card>
@@ -392,6 +462,9 @@ export function AttendanceScreen() {
 
       {popup ? (
         <Sheet testID="punch-sheet">
+          {/* 2026-12-04 (audit M9): on a short screen the popup scrolls instead of cutting off its buttons (the sheet keeps
+              clear of the navigation bar: Sheet pads by the bottom inset). */}
+          <ScrollView style={styles.popScroll} contentContainerStyle={styles.popScrollContent} keyboardShouldPersistTaps="handled" testID="punch-scroll">
           <View style={styles.popHead}>
             <View style={{ flex: 1 }}>
               <Text style={styles.caps}>{t('punch.caps')}</Text>
@@ -406,10 +479,22 @@ export function AttendanceScreen() {
           </View>
           <TimePlaceCard time={punchTime(openedAt)} place={place} />
           <PunchSelfie uri={selfieUri(selfie)} onPress={take} testID="attendance-selfie" />
+          {faceRetake ? (
+            <View style={styles.faceRetake} testID="punch-face-retake">
+              <Strip
+                tone="warning"
+                icon="camera"
+                title={faceRetake.unclear ? t('punch.face.unclearTitle') : t('punch.face.mismatchTitle')}
+                text={t(faceRetake.unclear ? 'punch.face.unclear' : 'punch.face.mismatch', { Attempt: faceRetake.attempt, Attempts: faceRetake.of })}
+              />
+            </View>
+          ) : null}
+          <Text style={[z.muted, styles.faceNote]} testID="punch-face-note">{t('punch.faceNote')}</Text>
           <View style={styles.popButtons}>
             <ZButton title={t('common.cancel')} variant="ghost" onPress={closePopup} style={styles.cancel} testID="punch-cancel" />
             <SubmitButton title={popup === 'LOGOUT' ? t('punch.submitOut') : t('punch.submitIn')} ready={!!selfie} onPress={done} style={{ flex: 1, marginLeft: 12 }} testID="punch-done" />
           </View>
+          </ScrollView>
         </Sheet>
       ) : null}
 
@@ -658,6 +743,8 @@ function DayLogSheet({ day, index, onClose }: { day: AttendanceDay; index: numbe
 }
 
 const styles = StyleSheet.create({
+  popScroll: { flexGrow: 0 },
+  popScrollContent: { paddingBottom: 4 },
   selfieWrap: { alignItems: 'center', paddingVertical: 8 },
   selfieRing: { width: 108, height: 108, borderRadius: 54, borderWidth: 3, borderColor: C.success, alignItems: 'center', justifyContent: 'center' },
   selfieImage: { width: 98, height: 98, borderRadius: 49 },
@@ -711,6 +798,8 @@ const styles = StyleSheet.create({
   popTitle: { fontSize: 20, fontWeight: '700', color: C.tPrimary },
   popSub: { fontSize: 12, color: C.tSecondary, marginTop: 4 },
   popButtons: { flexDirection: 'row', marginTop: 16 },
+  faceRetake: { marginTop: 12 },
+  faceNote: { marginTop: 10, textAlign: 'center' },
   cancel: { width: 140, minHeight: 52, borderRadius: 12 },
   shotBox: { alignItems: 'center', borderColor: C.primary, borderWidth: 1.5, borderRadius: 12, paddingVertical: 16, paddingHorizontal: 14 },
   shotBoxEmpty: { backgroundColor: C.primaryBg },

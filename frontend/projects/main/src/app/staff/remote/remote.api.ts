@@ -8,6 +8,16 @@ import type { Checkpoint, CheckpointSaveRequest } from '../assessment/checkpoint
 
 export type Row = Record<string, unknown>;
 
+/**
+ * 2026-12-04 (migration 0133): the ZED SA app's own conformance of a requirement without checkpoints was No, so the onsite
+ * review cannot make it Yes (the server refuses it too). The row's SaAppConformance, else that of the same requirement row (Id)
+ * in the site assessment API's requirements.
+ */
+export function appConformanceNo(r: Row, requirements?: readonly Row[]): boolean {
+  const app = (row: Row | undefined) => String(row?.['SaAppConformance'] ?? '').trim();
+  return (app(r) || app(requirements?.find((x) => String(x['Id']) === String(r['Id'])))) === 'No';
+}
+
 export interface RemotePhoto {
   id: number;
   name: string | null;

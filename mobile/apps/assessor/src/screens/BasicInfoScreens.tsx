@@ -38,7 +38,7 @@ import { basicInfoSubmitted, submitBasicInformation } from '../flows/submissions
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO, CAPACITY_UNITS, ENERGY_SOURCES, STANDARD_KEYS } from '../forms';
 import { useSaPhotoCapture } from '../photo/capture';
 import { DATA_ERROR, newBasicInformation, normalizeBasicInformation, Status, YES, type BasicInformation, type ProductDetails, type RawMaterialDetails } from '../models';
-import { C, HeroHeader, Page, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { C, HeroHeader, Page, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
 import { randomUuid } from '../util/uuid';
 
 const countryNames = () => (countries as Array<{ name?: string }>).map(c => c.name ?? '').filter(Boolean);
@@ -185,8 +185,10 @@ function TextBox({
           onBlur={() => setFocused(false)}
           testID={base.testID}
         />
-        {/* 2026-11-21: voice typing in the comment boxes. */}
-        {multiline ? <VoiceInputButton value={value} onChangeText={onChange} maxLength={limit} style={styles.voice} testID={base.testID} /> : null}
+        {/* 2026-11-21: voice typing in the comment boxes; 2026-12-04 (the product owner): in every text box that is not a number. */}
+        {!numeric && !decimal && !percentage ? (
+          <VoiceInputButton value={value} onChangeText={onChange} maxLength={limit} style={multiline ? styles.voice : styles.voiceLine} testID={base.testID} />
+        ) : null}
       </View>
       {multiline && limit ? <Text style={styles.counter}>{`${value.length}/${limit}`}</Text> : null}
     </Labelled>
@@ -228,7 +230,7 @@ function DropBox({ text, placeholder, onPress, error, calendar, locked, testID }
           <ZIcon name="calendar" size={18} color={C.primary} />
         </View>
       ) : null}
-      <Text style={[styles.dropText, !text && styles.placeholder]} numberOfLines={2} testID={testID}>
+      <Text style={[styles.dropText, !text && styles.placeholder]} testID={testID}>
         {text || placeholder}
       </Text>
       {calendar ? null : <ZIcon name={locked ? 'lock' : 'chevron-down'} size={locked ? 16 : 18} color={C.tMuted} />}
@@ -338,6 +340,124 @@ function CheckGroup({ options, value, onChange, ...base }: Base & { options: str
   );
 }
 
+/** 2026-12-04 (the product owner): customers / processes as points, 100 characters each, "Add more" for the next one. */
+export const BULLET_MAX = 100;
+export const BULLET_ITEMS = 15;
+const BULLET = '\u2022 ';
+/** The points of a stored answer: one per line, the bullet taken off (an older answer without bullets is one point). */
+export const bulletItems = (text: string): string[] =>
+  text
+    .split(/\r?\n/)
+    .map(l => l.replace(/^\s*[\u2022*-]\s*/, '').trim())
+    .filter(Boolean)
+    .flatMap(fitPoint);
+
+/**
+ * 2026-12-04 (ZED SA audit): an answer saved before the points (one long line) is split into points of at most BULLET_MAX
+ * characters, at commas or semicolons first, else between words, so every point can still be edited.
+ */
+function fitPoint(line: string): string[] {
+  if (line.length <= BULLET_MAX) return [line];
+  const pack = (pieces: string[], joiner: string) => {
+    const out: string[] = [];
+    for (const piece of pieces) {
+      const last = out[out.length - 1];
+      if (last != null && last.length + joiner.length + piece.length <= BULLET_MAX) out[out.length - 1] = last + joiner + piece;
+      else out.push(piece);
+    }
+    return out;
+  };
+  const chop = (word: string) => (word.length <= BULLET_MAX ? [word] : word.match(new RegExp(`.{1,${BULLET_MAX}}`, 'g')) ?? []);
+  const words = (piece: string) => (piece.length <= BULLET_MAX ? [piece] : pack(piece.split(/\s+/).flatMap(chop), ' '));
+  return pack(line.split(/\s*[,;]\s*/).filter(Boolean).flatMap(words), ', ');
+}
+
+/** The answer kept and sent: "• point" lines; empty points left out. */
+export const bulletText = (items: string[]): string =>
+  items
+    .map(i => i.trim())
+    .filter(Boolean)
+    .map(i => BULLET + i)
+    .join('\n');
+
+function BulletList({ value, onChange, ...base }: Base & { value: string; onChange: (v: string) => void }) {
+  const t = useT();
+  const [items, setItems] = useState<string[]>(() => {
+    const kept = bulletItems(value);
+    return kept.length ? kept : [''];
+  });
+  const sent = useRef(value);
+  // A value from outside (a draft opened again, the server's answer) replaces the points; our own changes do not.
+  useEffect(() => {
+    if (value === sent.current) return;
+    sent.current = value;
+    const kept = bulletItems(value);
+    setItems(kept.length ? kept : ['']);
+  }, [value]);
+  const update = (next: string[]) => {
+    setItems(next);
+    const text = bulletText(next);
+    sent.current = text;
+    onChange(text);
+  };
+  const id = (suffix: string) => (base.testID ? `${base.testID}-${suffix}` : undefined);
+  const canAdd = items.length < BULLET_ITEMS && items.every(i => i.trim());
+  return (
+    <Labelled {...base} testID={id('box')}>
+      {items.map((item, index) => (
+        <View key={index} style={styles.bulletRow}>
+          <Text style={styles.bulletDot}>{'\u2022'}</Text>
+          <View style={{ flex: 1 }}>
+            <View style={[styles.box, base.error != null && !item.trim() && styles.boxError]}>
+              <ZedTextInput
+                style={styles.input}
+                value={item}
+                onChangeText={v => update(items.map((x, i) => (i === index ? v.replace(/\r?\n/g, ' ') : x)))}
+                maxLength={BULLET_MAX}
+                autoCapitalize="words"
+                placeholder={t('basicInfo.bullet.placeholder')}
+                placeholderTextColor={C.tMuted}
+                testID={id(`item-${index}`)}
+              />
+              <VoiceInputButton
+                value={item}
+                onChangeText={v => update(items.map((x, i) => (i === index ? v : x)))}
+                maxLength={BULLET_MAX}
+                style={styles.voiceLine}
+                testID={id(`item-${index}`)}
+              />
+              {items.length > 1 ? (
+                <Pressable
+                  onPress={() => update(items.filter((_, i) => i !== index))}
+                  hitSlop={8}
+                  style={styles.bulletRemove}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('basicInfo.bullet.remove')}
+                  testID={id(`remove-${index}`)}
+                >
+                  <ZIcon name="close" size={16} color={C.danger} />
+                </Pressable>
+              ) : null}
+            </View>
+            <Text style={styles.counter}>{`${item.length}/${BULLET_MAX}`}</Text>
+          </View>
+        </View>
+      ))}
+      <Pressable
+        style={({ pressed }) => [styles.bulletAdd, !canAdd && { opacity: 0.5 }, pressed && { opacity: 0.85 }]}
+        onPress={() => update([...items, ''])}
+        disabled={!canAdd}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canAdd }}
+        testID={id('add')}
+      >
+        <ZIcon name="plus" size={16} color={C.primaryDark} strokeWidth={2.4} />
+        <Text style={styles.bulletAddText}>{t('basicInfo.bullet.addMore')}</Text>
+      </Pressable>
+    </Labelled>
+  );
+}
+
 /** MultiRow: the rows (edit / delete) and the outlined "+ Add" pill. */
 function RowList<T extends { id: string }>({
   rows,
@@ -357,7 +477,7 @@ function RowList<T extends { id: string }>({
           <View style={styles.rowIndex}>
             <Text style={styles.rowIndexText}>{index + 1}</Text>
           </View>
-          <Text style={styles.rowText} numberOfLines={2}>
+          <Text style={styles.rowText}>
             {rowText(row)}
           </Text>
           <Pressable onPress={() => onEdit(row)} hitSlop={8} style={styles.rowAction} accessibilityLabel="Edit" testID={base.testID ? `${base.testID}-edit-${index}` : undefined}>
@@ -457,7 +577,7 @@ export function BasicInformationScreen() {
   const rowsCapturer = useSaPhotoCapture();
   const ui = useUi();
   const nav = useNavigation();
-  const insets = useSafeAreaInsets();
+  const bottomInset = useBottomInset();
   const t = useT();
   const def = useForm(app);
   const d = app.details!;
@@ -677,7 +797,7 @@ export function BasicInformationScreen() {
       case 'internationalCustomers':
       case 'outsourcedProcesses':
         return (
-          <TextBox
+          <BulletList
             {...base}
             value={str(f.key)}
             onChange={v => setValue(f.key, v)}
@@ -777,7 +897,7 @@ export function BasicInformationScreen() {
         </View>
         {body}
       </ZScroll>
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]} testID="basic-bar">
+      <View style={[styles.bar, { paddingBottom: 12 + bottomInset }]} testID="basic-bar">
         <ZButton title={t('basicInfo.saveDraft')} variant="outline" onPress={() => onProceed(true)} style={styles.barButton} testID="basic-save" />
         <ZButton title={t('basicInfo.submitShort')} onPress={() => onProceed(false)} style={styles.barButton} testID="basic-submit" />
       </View>
@@ -933,6 +1053,12 @@ const styles = StyleSheet.create({
   boxLocked: { backgroundColor: C.bg },
   box: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, paddingHorizontal: 12 },
   voice: { alignSelf: 'flex-start', marginTop: 2, marginRight: -8 },
+  voiceLine: { marginRight: -8 },
+  bulletRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },
+  bulletDot: { width: 16, fontSize: 18, lineHeight: 44, color: C.primaryDark, fontWeight: '700' },
+  bulletRemove: { marginLeft: 8, padding: 4 },
+  bulletAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 40, borderRadius: 10, borderWidth: 1, borderColor: C.primaryDark, backgroundColor: C.surface, gap: 6, marginTop: 2 },
+  bulletAddText: { fontSize: 13, fontWeight: '700', color: C.primaryDark },
   boxFocused: { borderColor: C.primary },
   boxError: { borderColor: C.danger },
   input: { flex: 1, fontSize: 13, color: C.tPrimary, paddingVertical: 10 },

@@ -7,8 +7,9 @@ import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { openAssessment, signIn } from '../src/flows/login';
 import { milestoneProgress, milestoneSections } from '../src/milestone';
-import { counts, matches, milestoneLabel, milestonesOf, type AssessmentSummary } from '../src/portfolio';
+import { counts, matches, milestoneLabel, milestonesOf, visitRange, type AssessmentSummary } from '../src/portfolio';
 import { Status } from '../src/models';
+import { stageOf } from '../src/screens/HomeScreen';
 import { FakeServer, makeApp } from './helpers/harness';
 import { allocationAnswer, loginAnswer, SA_ID, tuAnswer, ZED_ID } from './helpers/fixtures';
 
@@ -146,17 +147,17 @@ describe('opening a case', () => {
 });
 
 describe('screens', () => {
-  // 2026-12-02 (the user): Help & support shows no e-mail and no FAQ; Connect ZED Team opens the Admin's link (help.connectLink).
-  it('Help shows the own consultant organisation without its e-mail, and Connect ZED Team opens the query page', async () => {
+  // 2026-12-02 (the user): no FAQ; Connect ZED Team opens the Admin's link (help.connectLink). 2026-12-04: the e-mail is shown again.
+  it('Help shows the own consultant organisation with its mobile and e-mail, and Connect ZED Team opens the query page', async () => {
     const { app } = await makeApp(server({ SignIn: signInAnswer({ profile: { assessorId: SA_ID, name: 'RN Lead Consultant', agencyName: 'Acme Agency', agencyEmail: 'help@acme.example', agencyMobile: '9810000000' } }) }));
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     try {
       const r = render(app, 'Help');
       expect(texts(r)).toEqual(expect.arrayContaining(['YOUR CONSULTANT ORGANISATION', 'Acme Agency', '9810000000', 'Connect ZED Team', 'Raise a query']));
-      expect(texts(r)).not.toContain('help@acme.example');
+      expect(texts(r)).toContain('help@acme.example');
       expect(texts(r)).not.toContain('FREQUENTLY ASKED');
-      expect(byTestId(r, 'help-email')).toHaveLength(0);
+      expect(byTestId(r, 'help-email')).toHaveLength(1);
       await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
       expect(openURL).toHaveBeenCalledWith(app.environment.baseUrl.replace(/\/+$/, '') + '/contact');
 
@@ -192,6 +193,11 @@ describe('screens', () => {
     expect(byTestId(r, 'view-' + ZED_ID)).toHaveLength(1);
     // Nothing of the unit on the phone yet: no "Clear data".
     expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(0);
+    // 2026-12-04: View opens the milestone page straight away (no case page between).
+    await act(async () => handler(r, 'view-' + ZED_ID).props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'case-detail')).toHaveLength(0);
+    expect(byTestId(r, 'assessment-options')).toHaveLength(1);
   });
 
   it('Reports opens the milestone report page by its signed link; a milestone stored as a PDF downloads as before (2026-11-15)', async () => {
@@ -313,6 +319,15 @@ describe('screens', () => {
 });
 
 describe('portfolio and milestone helpers', () => {
+  it('a scheduled case shows In Progress once started on the phone: the lead allocation, a punch-in or a section (2026-12-04)', () => {
+    const fresh = loginAnswer({ allottedParameters: null });
+    expect(stageOf(unit(), fresh)).toBe('scheduled');
+    expect(stageOf(unit(), loginAnswer())).toBe('inProgress');
+    // A co-consultant only receives the allotted parameters: not started by that.
+    expect(stageOf(unit(), loginAnswer({ userType: 2 }))).toBe('scheduled');
+    expect(stageOf(unit(), loginAnswer({ userType: 2, attendanceData: { attendanceList: [{ time: 'Thursday, December 3, 2026 at 6:11:00 PM', attendanceType: 'LOGIN' }] } as never }))).toBe('inProgress');
+  });
+
   it('counts, search, milestones and labels', () => {
     const list = [unit(), unit({ zedId: 'B', stage: 'inProgress' }), unit({ zedId: 'C', stage: 'closed' })];
     expect(counts(list)).toEqual({ total: 3, upcoming: 1, ongoing: 1, submitted: 0 });
@@ -363,8 +378,8 @@ describe('portfolio and milestone helpers', () => {
       'open-meeting',
       'site-tour',
       'training-on-zed',
-      'diagnostic-study',
       'basic-info',
+      'diagnostic-study',
       'handholding-action-plan',
       'technology-intervention',
       'training-on-handholding',
@@ -378,7 +393,7 @@ describe('portfolio and milestone helpers', () => {
       'Training on Handholding Implementation Plan',
       'Final Submission',
     ]);
-    expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['handholding-action-plan', 'technology-intervention']);
+    expect(milestoneSections(loginAnswer({ userType: 2 }), false).filter(s => !s.mandatory).map(s => s.id)).toEqual(['technology-intervention']);
     expect(milestoneSections(tuAnswer(), false).map(s => s.id)).toEqual(['attendance', 'site-photos', 'open-meeting', 'technology-upgradation']);
   });
 
@@ -431,5 +446,12 @@ describe('portfolio and milestone helpers', () => {
     expect(milestoneProgress(loginAnswer({ milestone: 2 }))).toMatchObject({ done: 1, total: 8, worked: 0 });
     expect(milestoneProgress(opened, false, { unsynced: false })).toMatchObject({ done: 4, total: 8, worked: 2 });
     expect(milestoneProgress(loginAnswer({ milestone: 2, userType: 2 }), false, { unsynced: false })).toMatchObject({ done: 0, total: 5, worked: 0 });
+  });
+});
+
+describe('the case card dates (2026-12-04)', () => {
+  it('shows the visit range chosen at the allotment, else the assessment date', () => {
+    expect(visitRange({ assessmentDate: '2026-11-16T09:00:00', visitFromDate: '2026-11-16T00:00:00', visitToDate: '2026-11-18T00:00:00' })).toBe('16 – 18 Nov 2026');
+    expect(visitRange({ assessmentDate: '2026-11-16T09:00:00' })).toBe('16 Nov 2026');
   });
 });

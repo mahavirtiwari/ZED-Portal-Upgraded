@@ -93,6 +93,42 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.meeting.noDesignation": "Please enter the Participant Designation",
   // Meeting: Cancel in the dialog (Main)
   "app.assessor.meeting.cancel": "Cancel",
+  // Photos: Remove button on a captured photo (Main)
+  "app.assessor.meeting.removePhoto": "Remove photo",
+  // Photos: remove a captured photo? (Main)
+  "app.assessor.meeting.removePhotoConfirm": "Remove this photo? You can capture it again.",
+  // Photos: photo removed (Main)
+  "app.assessor.meeting.photoRemoved": "Photo removed. Please capture it again.",
+  // Photos: hint under the captured photos (Main)
+  "app.assessor.meeting.tapToRetake": "Tap a photo to retake it, or × to remove it.",
+  // Site Photos: page title (Main)
+  "app.assessor.meeting.site.title": "Site Photos",
+  // Site Photos: banner title (Main)
+  "app.assessor.meeting.site.bannerTitle": "Site Exterior · 2 photos required",
+  // Site Photos: banner text (Main)
+  "app.assessor.meeting.site.bannerText": "Capture front view and approach.",
+  // Site Photos: geo-tag note (Main)
+  "app.assessor.meeting.site.geoTagged": "All photos geo-tagged automatically",
+  // Site Photos: first photo box (Main)
+  "app.assessor.meeting.site.photo1": "Photo 1",
+  // Site Photos: second photo box (Main)
+  "app.assessor.meeting.site.photo2": "Photo 2",
+  // Site Photos: first photo caption (Main)
+  "app.assessor.meeting.site.caption1": "Front Façade",
+  // Site Photos: second photo caption (Main)
+  "app.assessor.meeting.site.caption2": "Approach road",
+  // Site Photos: Capture box (Main)
+  "app.assessor.meeting.site.capture": "Capture",
+  // Site Photos: photos captured (Main)
+  "app.assessor.meeting.site.count": "{{Done}} of 2 photos captured",
+  // Site Photos: both photos taken (Main)
+  "app.assessor.meeting.site.ready": "Section ready for submission.",
+  // Site Photos: tip while photos are missing (Main)
+  "app.assessor.meeting.site.hint": "Ensure the unit name is visible in the frame.",
+  // Site Photos: Submit button (Main)
+  "app.assessor.meeting.site.submit": "Submit",
+  // Site Photos: Submit without both photos (Main)
+  "app.assessor.meeting.site.missing": "Please capture 2 site exterior photos",
   // Bronze surveillance: Home and list: section heading (Main)
   "app.assessor.bronze.home.title": "Bronze Surveillance",
   // Bronze surveillance: Home and list: section note (Main)
@@ -369,6 +405,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.help.agency": "Agency",
   // Help & support: mobile row (Main)
   "app.assessor.help.mobile": "Mobile",
+  // Help & support: agency e-mail row (2026-12-04) (Main)
+  "app.assessor.help.email": "Email",
   // Help & support: Connect ZED Team row (Main)
   "app.assessor.help.connect": "Connect ZED Team",
   // Help & support: Connect ZED Team row (subtitle) (Main)
@@ -663,6 +701,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.photo.failedLocation": "Failed to get your location",
   // Photos: location not found: try again button (Main)
   "app.assessor.photo.tryAgain": "Try Again",
+  // Photos: the photo could not be read or saved (alert) (Main)
+  "app.assessor.photo.processFailed": "Failed to save the captured photo, please try again",
   // Photos: date and time not automatic alert (Main)
   "app.assessor.autoTime.notAutomatic": "Your Date and Time settings are not set to Automatic Time zone. Please change and continue.",
   // Photos: date and time not automatic: OK button (Main)
@@ -951,6 +991,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.cpflow.error.evidence": "Please capture the evidence: {{Evidence}}.",
   // Checkpoint: error, no evidence photo for Yes (Main)
   "app.assessor.cpflow.error.photo": "Please add at least one evidence photo.",
+  // Checkpoint: remove an evidence photo (button) (Main)
+  "app.assessor.cpflow.removePhoto": "Remove photo",
+  // Checkpoint: remove an evidence photo? (Main)
+  "app.assessor.cpflow.removePhotoConfirm": "Remove this photo? You can capture another.",
   // Checkpoint: error, no remarks (Main)
   "app.assessor.cpflow.error.remarks": "Please add at least one remark.",
   // Checkpoint: error, no action point ticked (Main)
@@ -1237,6 +1281,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.basicInfo.addProduct": "Add product",
   // Basic Info: raw materials, add button (Main)
   "app.assessor.basicInfo.addMaterial": "Add material",
+  // Basic Info: points, Add more button (Main)
+  "app.assessor.basicInfo.bullet.addMore": "Add more",
+  // Basic Info: points, remove a point (Main)
+  "app.assessor.basicInfo.bullet.remove": "Remove point",
+  // Basic Info: points, box placeholder (Main)
+  "app.assessor.basicInfo.bullet.placeholder": "Type or speak (up to 100 characters)",
   // Basic Info: products, entry without a name (Main)
   "app.assessor.basicInfo.productFallback": "ProductDetails",
   // Basic Info: raw materials, entry without a name (Main)
@@ -1289,6 +1339,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.clearData.typeToConfirm": "Type {{Word}} to confirm",
   // Clear data: remove everything button (Main)
   "app.assessor.clearData.removeEverything": "Remove everything",
+  // Clear data: remove everything: the steps before the opening meeting stay (meeting submitted) (Main)
+  "app.assessor.clearData.everythingKeepsLocked": "The steps before the Opening Meeting stay: the meeting is submitted.",
   // Bottom tabs: Home (Main)
   "app.assessor.tabs.home": "Home",
   // Bottom tabs: Assessments (Main)
@@ -1413,6 +1465,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.attendance.submitted": "Data submitted successfully",
   // Attendance: no network, punch saved on the phone (alert) (Main)
   "app.assessor.attendance.offline": "Network unavailable, your data will be saved locally.",
+  // Attendance: punch not sent now, kept on the phone and sent later (alert) (Main)
+  "app.assessor.attendance.queued": "The punch could not be sent now. It is saved on the phone and will be sent automatically.",
+  // Attendance: punch could not be kept on the phone (alert) (Main)
+  "app.assessor.attendance.notSaved": "The punch could not be saved. Please try again.",
   // Attendance: pending entries sent (toast) (Main)
   "app.assessor.attendance.synced": "Data submitted",
   // Attendance log: sheet heading (Main)
@@ -1477,6 +1533,16 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.punch.notPunchedOut": "You haven't punched out since last punch in",
   // Punch in/out: punch out again without a punch in (toast) (Main)
   "app.assessor.punch.notPunchedIn": "You haven't punched in since last punch out",
+  // Punch in/out: face check note under the selfie (Main)
+  "app.assessor.punch.faceNote": "Your selfie is matched with your registered photo for attendance",
+  // Punch in/out: face check: selfie does not match (title) (Main)
+  "app.assessor.punch.face.mismatchTitle": "Selfie does not match",
+  // Punch in/out: face check: selfie does not match, retake (with the attempt) (Main)
+  "app.assessor.punch.face.mismatch": "Your selfie does not match your registered photo. Please retake it (attempt {{Attempt}} of {{Attempts}}).",
+  // Punch in/out: face check: no face or more than one face (title) (Main)
+  "app.assessor.punch.face.unclearTitle": "Face not clear",
+  // Punch in/out: face check: no face or more than one face, retake (with the attempt) (Main)
+  "app.assessor.punch.face.unclear": "Face not clear, please retake (attempt {{Attempt}} of {{Attempts}}).",
   // Case: unit profile missing (toast) (Main)
   "app.assessor.case.profileMissing": "MSME Profile Missing",
   // Case: assessment progress label (Main)
@@ -1689,6 +1755,8 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.clearData.section.otherPhotos": "Other photos",
   // Clear data: section: other photos (note) (Main)
   "app.assessor.clearData.section.otherPhotosNote": "Taken for this assessment but not kept in any step.",
+  // Clear data: section: a step before the opening meeting, locked once the meeting is submitted (note) (Main)
+  "app.assessor.clearData.section.lockedNote": "Locked · opening meeting submitted",
   // Clear data: what a section holds: one photo (Main)
   "app.assessor.clearData.section.count.photo.one": "{{Count}} photo",
   // Clear data: what a section holds: several photos (Main)
@@ -1753,4 +1821,28 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.voice.failed": "Voice typing could not start, please try again.",
   // Voice typing: text cut to the box's limit (Main)
   "app.assessor.voice.cut": "Only part of what you said was added: this box takes up to {{Max}} characters.",
+  // Photos field: Add button (Main)
+  "app.assessor.photos.add": "Add",
+  // Photos field: Add button while the camera opens (Main)
+  "app.assessor.photos.opening": "Opening…",
+  // Photos field: Capture time under a photo (Main)
+  "app.assessor.photos.capturedOn": "Captured on {{Time}}",
+  // Photos field: Add menu: take photo (Main)
+  "app.assessor.photos.takePhoto": "Take Photo",
+  // Photos field: Add menu: pick a photo (Main)
+  "app.assessor.photos.pickPhoto": "Pick Photo from Gallery",
+  // Photos field: Add menu: pick a PDF (Main)
+  "app.assessor.photos.pickPdf": "Pick PDF from Gallery",
+  // Photos field: Add menu: cancel (Main)
+  "app.assessor.photos.cancel": "Cancel",
+  // Photos field: Add menu: title (Main)
+  "app.assessor.photos.menuTitle": "Add document",
+  // Photos field: Add menu: subtitle (Main)
+  "app.assessor.photos.menuSubtitle": "Choose how to add this evidence",
+  // Photos field: Add menu: camera hint (Main)
+  "app.assessor.photos.hintCamera": "Use the camera now",
+  // Photos field: Add menu: gallery hint (Main)
+  "app.assessor.photos.hintGallery": "JPG or PNG",
+  // Photos field: Add menu: PDF hint (Main)
+  "app.assessor.photos.hintPdf": "One PDF file",
 };

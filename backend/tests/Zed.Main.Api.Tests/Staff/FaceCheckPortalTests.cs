@@ -1,0 +1,139 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using Zed.Core.Faces;
+using Zed.Portal.Features.Staff.Settings;
+using Zed.Portal.Features.Staff.SiteReview;
+using Zed.Portal.Features.Staff.Users;
+
+namespace Zed.Main.Api.Tests.Staff;
+
+/// <summary>
+/// 2026-12-04 (the user): the portal side of the punch selfie face check: Admin → Face Check (threshold, selfies per punch), the
+/// registered photo of an assessor (uploaded on the form, one face, its feature stored and copied to surveillance), and the face
+/// check of each punch on the attendance for the Admin and the Master Admin.
+/// </summary>
+public sealed class FaceCheckPortalTests : IDisposable
+{
+    private readonly TestHost _host = new();
+
+    public FaceCheckPortalTests() => UsersMastersLogin.Setup(_host);
+
+    public void Dispose() => _host.Dispose();
+
+    private static byte[] Asset(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "FaceAssets", name));
+
+    private static MultipartFormDataContent Upload(byte[] bytes, string name, string type)
+    {
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(type);
+        return new MultipartFormDataContent { { file, "file", name } };
+    }
+
+    // ---------------------------------------------------------------- Admin → Face Check
+
+    [Fact]
+    public async Task Only_the_Admin_sets_the_threshold_and_the_selfies_per_punch_within_their_ranges()
+    {
+        foreach (var user in new[] { "MASTER1", "AGENCY1" })
+        {
+            var other = await UsersMastersLogin.SignInAsync(_host, user);
+            Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.5, attempts = 2 })).StatusCode);
+        }
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var current = (await admin.GetFromJsonAsync<FaceCheckSettingsController.FaceCheckSettingsResponse>("/api/staff/settings/face-check"))!;
+        Assert.Equal((0.363, 3, 0.2, 0.9, 1, 5), (current.Threshold, current.Attempts, current.MinThreshold, current.MaxThreshold, current.MinAttempts, current.MaxAttempts));
+
+        Assert.StartsWith("Please enter a match threshold from 0.20 to 0.90",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.95, attempts = 2 })).ProblemTitle());
+        Assert.StartsWith("Please enter the selfies allowed per punch, from 1 to 5",
+            await (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4, attempts = 6 })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("MERGE dbo.V4Settings"));
+
+        (await admin.PutAsJsonAsync("/api/staff/settings/face-check", new { threshold = 0.4567, attempts = 2 })).EnsureSuccessStatusCode();
+        var merges = _host.Sql.Calls.Where(c => c.Name.StartsWith("MERGE dbo.V4Settings")).ToList();
+        Assert.Equal(2, merges.Count);
+        Assert.Equal((FaceCheckSettings.ThresholdKey, "0.457"), (FakeSql.Arg(merges[0].Args, "SettingKey"), FakeSql.Arg(merges[0].Args, "SettingValue")));
+        Assert.Equal((FaceCheckSettings.AttemptsKey, "2"), (FakeSql.Arg(merges[1].Args, "SettingKey"), FakeSql.Arg(merges[1].Args, "SettingValue")));
+    }
+
+    // ---------------------------------------------------------------- the registered photo
+
+    [Fact]
+    public async Task The_Master_Admin_uploads_a_photo_with_one_face_its_feature_is_stored_and_copied_to_surveillance()
+    {
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var r = await master.PutAsync("/api/staff/face-photos/ZEDAS0001", Upload(Asset("synth0.png"), "me.png", "image/png"));
+        r.EnsureSuccessStatusCode();
+        Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "FacePhotos", "Main", "ZEDAS0001.jpg")));
+        var save = Assert.Single(_host.Sql.Calls, c => c.Name == FacePhotos.SaveSql);
+        Assert.Equal("FacePhotos/Main/ZEDAS0001.jpg", FakeSql.Arg(save.Args, "FacePhotoPath"));
+        Assert.Equal(OpenCvFaceMatcher.FeatureLength * 4, ((byte[])save.Args!.GetType().GetProperty("FaceFeature")!.GetValue(save.Args)!).Length);
+        Assert.Single(_host.Sql.Calls, c => c.Name == FacePhotos.CopyToSurveillanceSql);
+    }
+
+    [Fact]
+    public async Task A_photo_without_a_face_or_not_an_image_is_refused()
+    {
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        using var noise = new OpenCvSharp.Mat(400, 400, OpenCvSharp.MatType.CV_8UC3);
+        OpenCvSharp.Cv2.Randu(noise, OpenCvSharp.Scalar.All(0), OpenCvSharp.Scalar.All(255));
+        var r = await master.PutAsync("/api/staff/face-photos/ZEDAS0001", Upload(noise.ImEncode(".png"), "noise.png", "image/png"));
+        Assert.Equal(StaffFacePhotosController.NoFaceMessage, await r.ProblemTitle());
+        r = await master.PutAsync("/api/staff/face-photos/ZEDAS0001", Upload("%PDF-1.4 x"u8.ToArray(), "a.pdf", "application/pdf"));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == FacePhotos.SaveSql);
+        Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "FacePhotos")));
+    }
+
+    [Fact]
+    public async Task The_photo_info_gives_the_portal_address_or_the_training_photo()
+    {
+        _host.Sql.Queries[FacePhotos.ReadSql] = _ =>
+        [
+            new { UserId = "ZEDAS0001", FacePhotoPath = "FacePhotos/Main/ZEDAS0001.jpg", FacePhotoSource = "Upload", FacePhotoDate = new DateTime(2026, 12, 4), HasFeature = true },
+        ];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var info = (await master.GetFromJsonAsync<StaffFacePhotosController.PhotoInfo>("/api/staff/face-photos/ZEDAS0001/info"))!;
+        Assert.StartsWith("/api/staff/face-photos/ZEDAS0001?v=", info.Url);
+        Assert.Equal("Upload", info.Source);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/face-photos/..%2Fx/info")).StatusCode);
+
+        Assert.Equal("https://training.zed.org.in/professional/x.jpg", FacePhotos.Url(new FacePhotos.PhotoRow
+        {
+            UserId = "A", FacePhotoPath = "https://training.zed.org.in/professional/x.jpg", FacePhotoSource = "Training", HasFeature = true,
+        }));
+        // A training photo without a usable face is not shown as the reference; any other address is never served.
+        Assert.Null(FacePhotos.Url(new FacePhotos.PhotoRow { UserId = "A", FacePhotoPath = "https://training.zed.org.in/p.jpg", HasFeature = false }));
+        Assert.Null(FacePhotos.Url(new FacePhotos.PhotoRow { UserId = "A", FacePhotoPath = "https://evil.test/p.jpg", HasFeature = true }));
+    }
+
+    [Fact]
+    public void Only_the_Admin_and_the_Master_Admin_review_the_face_check() =>
+        Assert.Equal([true, true, false, false, false], new[] { 1, 7, 2, 3, 10 }.Select(FacePhotos.Reviews));
+
+    // ---------------------------------------------------------------- the attendance
+
+    [Fact]
+    public void The_attendance_rows_carry_each_selfies_face_check_only_when_asked()
+    {
+        SiteAttendance.Punch P(string type, string stamp, string photo, string? status, decimal? score, int? attempts) => new()
+        {
+            ConsultantId = "SA1", AssessorName = "R Sharma", AttendanceType = type, Stamp = stamp, PhotoId = photo,
+            FaceStatus = status, FaceScore = score, FaceAttempts = attempts,
+        };
+        var punches = new[] { P("LOGIN", "Dec 04, 2026 9:00 AM", "a", "Mismatch", 0.12m, 3), P("LOGOUT", "Dec 04, 2026 5:00 PM", "b", null, null, null) };
+        var allotted = new[] { new Dictionary<string, object?> { ["ConsultantId"] = "SA1", ["AssessorType"] = "Lead Assessor" } };
+
+        var (plain, _) = SiteAttendance.Build(punches, allotted, "ZEDMSME000001", "Silver", "mobileapi");
+        Assert.DoesNotContain("LoginFaceStatus", plain[0].Keys);
+
+        var (rows, _) = SiteAttendance.Build(punches, allotted, "ZEDMSME000001", "Silver", "mobileapi", faces: true);
+        var row = Assert.Single(rows);
+        Assert.Equal(("Mismatch", (decimal?)0.12m, (int?)3), ((string?)row["LoginFaceStatus"], (decimal?)row["LoginFaceScore"], (int?)row["LoginFaceAttempts"]));
+        // A punch made before the face check existed has none.
+        Assert.Null(row["LogoutFaceStatus"]);
+        Assert.Null(row["LogoutFaceScore"]);
+        Assert.Null(row["LogoutFaceAttempts"]);
+    }
+}

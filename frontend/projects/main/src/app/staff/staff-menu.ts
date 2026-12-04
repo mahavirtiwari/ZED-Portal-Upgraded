@@ -296,6 +296,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Server Logs', route: '/staff/settings/server-logs', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-15: each portal and app up or down (main portal only).
   { label: 'Maintenance mode', route: '/staff/settings/maintenance', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-04: the punch selfie face check of the ZED SA and ZED Consultant apps (main portal only).
+  { label: 'Face Check', route: '/staff/settings/face-check', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-15: the logos and colour themes of each portal and app (main portal only).
   { label: 'Branding', route: '/staff/settings/branding', roles: [R.Admin], menu: 'Administration' },
   { label: 'Texts', route: '/staff/settings/texts', roles: [R.Admin], menu: 'Administration' },
@@ -581,6 +583,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Email Templates': () => t('staff.menu.item.emailTemplatesLabel', 'Email Templates'),
   'Server Logs': () => t('staff.menu.item.serverLogsLabel', 'Server Logs'),
   'Maintenance mode': () => t('staff.menu.item.maintenanceModeLabel', 'Maintenance mode'),
+  'Face Check': () => t('staff.menu.item.faceCheckLabel', 'Face Check'),
   'Branding': () => t('staff.menu.item.brandingLabel', 'Branding'),
   'Texts': () => t('staff.menu.item.textsLabel', 'Texts'),
   'Feedback': () => t('staff.menu.item.feedbackLabel', 'Feedback'),

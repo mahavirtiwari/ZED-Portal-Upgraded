@@ -8,7 +8,7 @@ import { clearMeetingDraft, newAssessmentRequest, sitePhotosDone } from '../flow
 import { areAllParametersCompletedOrSubmitted, COMPLETED, EVIDENCE_SITE_TOUR, IN_PROGRESS, isSaBasicInfoCompleted, isSaBasicInfoSubmitted, SUBMITTED } from '../models';
 import { formatDate, formatRange, labelOf, progressOf, softToneOf, toneOf } from '../portfolio';
 import { sectionsOf, takesSiteTour, tourCounts, tourShortfall } from '../siteTour';
-import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, Strip, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, levelOf, ListRow, Page, ProgressBar, SectionLabel, Strip, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
 import { checkAutoTime, MILLIS_PER_DAY, saDateOf } from './common';
@@ -19,6 +19,8 @@ import { checkAutoTime, MILLIS_PER_DAY, saDateOf } from './common';
  * allocation, the SA date, then today's punch-in for every step but Attendance, and each step's own rule.
  */
 export function AssessmentDetailScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const t = useT();
@@ -177,7 +179,7 @@ export function AssessmentDetailScreen() {
   return (
     <Page testID="assessment-options">
       <HeroHeader title={profile.msmeName ?? summary?.enterpriseName ?? app.zedId} subtitle={app.zedId} onBack={() => toHome()} />
-      <ZScroll contentContainerStyle={z.screenPad} testID="company-profile">
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} testID="company-profile">
         <Card>
           <View style={z.rowBetween}>
             <LevelBadge certification={d.certificationType} small />
@@ -315,7 +317,7 @@ export function AssessmentDetailScreen() {
               title={t('workspace.basicInfo.title')}
               subtitle={t('workspace.basicInfo.subtitle')}
               badge={isSaBasicInfoSubmitted(d) ? done : isSaBasicInfoCompleted(d) ? inProgress : null}
-              locked={allocationLock}
+              locked={isSaBasicInfoSubmitted(d) ? null : allocationLock ?? meetingLock}
               onPress={step(() => nav.push('BasicInformation'))}
               testID="option-basic-info"
             />

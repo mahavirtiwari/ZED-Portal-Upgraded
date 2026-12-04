@@ -463,6 +463,8 @@ public sealed class SubmitAttendanceRequest
     public string? comments { get; set; }
     /// <summary>JSON text of a <see cref="PhotoInformation"/>.</summary>
     public string? selfieMetadata { get; set; }
+    /// <summary>2026-12-04: the selfies the app checked (SA/CheckFace) before this punch; absent = not checked in the app (offline).</summary>
+    public int? faceAttempts { get; set; }
 }
 
 // ---------- SA app 2.0 (redesigned site assessor app): sign-in without a unit, dashboard reads ----------

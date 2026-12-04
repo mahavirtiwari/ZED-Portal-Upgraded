@@ -180,7 +180,8 @@ export function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: keyboard }}>
-      <ZScroll style={{ backgroundColor: C.bg }} contentContainerStyle={[st.login, { paddingTop: 12 + insets.top }]} keyboardShouldPersistTaps="handled" testID="login">
+      {/* 2026-12-04: the last strip scrolls clear of the phone's navigation bar. */}
+      <ZScroll style={{ backgroundColor: C.bg }} contentContainerStyle={[st.login, { paddingTop: 12 + insets.top, paddingBottom: 40 + (keyboard ? 0 : insets.bottom) }]} keyboardShouldPersistTaps="handled" testID="login">
         {/* The legacy sign-in page's illustration stays at the top of the page. */}
         <Image source={legacyImages.login_image} style={st.loginImage} resizeMode="contain" testID="login-image" />
         <BrandLogo fallback={images.zedMark} style={st.loginMark} testID="login-logo" />
@@ -207,7 +208,7 @@ export function LoginScreen() {
           <Pressable style={{ alignSelf: 'flex-end', marginBottom: 14 }} onPress={() => nav.push('ForgotPassword')} testID="login-forgot">
             <Text style={[st.link, theme && { color: theme.mid }]}>{t('login.forgot')}</Text>
           </Pressable>
-          <SubmitButton title={t('login.signIn')} ready={!!assessorId.trim() && !!password.trim()} onPress={onLogin} testID="login-button" />
+          <SubmitButton title={t('login.signIn')} ready onPress={onLogin} testID="login-button" />
         </Card>
         <Strip tone="primary" icon="mail" title={t('login.firstTime.title')} text={t('login.firstTime.text')} />
       </ZScroll>
@@ -228,6 +229,7 @@ export function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<string | null>(null);
   const keyboard = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
   const busy = useRef(false);
 
   useBackHandler(() => {
@@ -257,7 +259,8 @@ export function ForgotPasswordScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: keyboard }} testID="forgot-password">
       <HeroHeader title={t('forgot.title')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      {/* 2026-12-04: the help strip scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + (keyboard ? 0 : insets.bottom) }]} keyboardShouldPersistTaps="handled">
         <Text style={z.h2}>{t('forgot.heading')}</Text>
         <Text style={[z.sub, { marginTop: 6, marginBottom: 20 }]}>{t('forgot.intro')}</Text>
         <Field
@@ -273,7 +276,7 @@ export function ForgotPasswordScreen() {
           autoCorrect={false}
           testID="forgot-email"
         />
-        <SubmitButton title={t('forgot.send')} ready={!!email.trim()} onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
+        <SubmitButton title={t('forgot.send')} ready onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
         {sent ? <Strip tone="success" icon="check" text={sent} /> : null}
         <View style={{ height: 12 }} />
         <Pressable onPress={() => Linking.openURL('mailto:support@qcin.org').catch(() => undefined)}>

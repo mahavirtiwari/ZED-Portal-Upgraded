@@ -41,6 +41,8 @@ export type ClearSection = {
   unsent: boolean;
   /** What happens after clearing, when it matters. */
   note?: string;
+  /** 2026-12-04: shown but not tickable (a section before the opening meeting, once the server has the meeting). */
+  locked?: boolean;
   photos: number;
   bytes: number;
 };
@@ -103,6 +105,23 @@ const PHOTOS: [string, string] = ['clearData.section.count.photo.one', 'clearDat
 const SELFIES: [string, string] = ['clearData.section.count.selfie.one', 'clearData.section.count.selfie.other'];
 const VIDEOS: [string, string] = ['clearData.section.count.video.one', 'clearData.section.count.video.other'];
 const NONE: [string, string] = ['', ''];
+
+/**
+ * 2026-12-04 (the user: "The section before opening meeting can be cleared and capture again. After opening meeting it should
+ * be disabled"): the sections before the opening meeting on the milestone page (Parameter Allocation, Attendance, the site
+ * photos and the Opening Meeting) are cleared and done again until the meeting is held; once the server has it they are
+ * listed locked, planClear leaves them and "Remove everything" keeps them (SaApp.deleteStoredAssessment).
+ */
+export const PRE_MEETING: readonly string[] = [ALLOCATION, ATTENDANCE, OPEN_MEETING];
+
+/**
+ * The opening meeting is held and the server has it: submitted, and nothing of it waits on the phone (a meeting saved offline
+ * or its queued send can still be cleared and held again, as before; the server allows re-allocation until it has it too).
+ */
+export const preMeetingLocked = (c: CaseData) => !!c.details?.isOpenMeetingSubmitted && !c.openMeeting && !c.jobs.some(j => j.kind === 'openMeeting');
+
+/** The ids of the sections that can be cleared (the locked ones left out). */
+export const clearableIds = (sections: ClearSection[]) => sections.filter(s => !s.locked).map(s => s.id);
 
 /** Set on a row whose allocation was cleared: the next download takes the server's parameters and keeps the rest. */
 type Reloadable = AssessmentDetails & { reloadAllocation?: boolean };
@@ -340,6 +359,9 @@ export function caseSections(c: CaseData, t: T): ClearSection[] {
   const known = photosInUse(c);
   const other = c.stored.filter(p => !known.has(p.photoId));
   add(OTHER_PHOTOS, t('clearData.section.otherPhotos'), 'image', other, 0, NONE, other.some(p => p.status === PHOTO_TO_SUBMIT), t('clearData.section.note.otherPhotos'));
+  if (preMeetingLocked(c)) {
+    for (const s of out) if (PRE_MEETING.includes(s.id)) Object.assign(s, { locked: true, note: t('clearData.section.note.lockedAfterMeeting') });
+  }
   return out;
 }
 
@@ -365,6 +387,7 @@ export type ClearPlan = {
 export function planClear(c: CaseData, ids: string[]): ClearPlan {
   const d = c.details;
   const want = new Set(ids);
+  if (preMeetingLocked(c)) for (const id of PRE_MEETING) want.delete(id);
   const steps: Array<(d: AssessmentDetails) => void> = [];
   const filters: Array<(job: SyncJob) => boolean> = [];
   const plan: ClearPlan = {
@@ -425,6 +448,9 @@ export function planClear(c: CaseData, ids: string[]): ClearPlan {
         x.siteTourRedo = true;
       });
     }
+    steps.push(x => {
+      delete x.siteTourSent;
+    });
   }
   if (want.has(SELFIE) && c.selfie) {
     plan.selfie = true;
@@ -524,6 +550,7 @@ export function carryOverLocalWork(before: AssessmentDetails, fresh: AssessmentD
   if (before.openMeetingParticipants?.length) fresh.openMeetingParticipants = before.openMeetingParticipants;
   if (before.technologyUpgradationStatus === Status.SUBMITTED) fresh.technologyUpgradationStatus = before.technologyUpgradationStatus;
   if (before.siteTourRedo) fresh.siteTourRedo = true;
+  if (before.siteTourSent?.length && !fresh.isSiteTourSubmitted) fresh.siteTourSent = before.siteTourSent;
   for (const k of ['isOpenMeetingSubmitted', 'isSelfieSubmitted', 'isSiteTourSubmitted', 'isCloseMeetingSubmitted', 'isBasicInfoSubmitted'] as const) fresh[k] = !!fresh[k] || !!before[k];
   delete (fresh as Reloadable).reloadAllocation;
 }

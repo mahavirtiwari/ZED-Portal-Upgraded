@@ -89,16 +89,19 @@ export function milestoneSections(d: AssessmentDetails, sitePhotosDone: boolean,
   // 2026-12-01: the lead's only (milestones 1 and 3).
   if (isSiteTourMilestone(d) && lead) out.push({ id: 'site-tour', label: 'Site Tour', mandatory: true, ...done(!!d.isSiteTourSubmitted) });
   if (m1 && lead) out.push({ id: 'training-on-zed', label: 'Training on ZED', mandatory: true, status: stringStatus(d.zedTrainingInfo) });
+  // 2026-12-04 (the user): Basic Information above the Baseline Diagnostic Study.
+  if (lead && !m4 && !m2) out.push({ id: 'basic-info', label: 'Basic Information', mandatory: true, status: basicInfoStringStatus(d.saBasicInformation) });
   if (m1) {
     out.push({ id: 'diagnostic-study', label: 'Baseline Diagnostic Study', mandatory: true, status: stringStatus(d.baselineDiagnosticStudyData), module: 'baselineDiagnostic' });
   }
-  if (lead && !m4 && !m2) out.push({ id: 'basic-info', label: 'Basic Information', mandatory: true, status: basicInfoStringStatus(d.saBasicInformation) });
   if (m1) {
     out.push({
       id: 'handholding-action-plan',
       label: 'Handholding Action Plan',
-      mandatory: false,
-      status: stringStatus(d.handholdingActionPlanData),
+      // 2026-12-04 (the user): a mandatory section (models.allowCloseMeetingCapturing).
+      mandatory: true,
+      // 2026-12-04: finished on the consultancy web portal (and not started on the phone): shown done.
+      status: stringStatus(d.handholdingActionPlanData) ?? (d.handholdingActionPlanOnServer ? COMPLETED_TEXT : null),
       module: 'handholdingActionPlan',
     });
     out.push({

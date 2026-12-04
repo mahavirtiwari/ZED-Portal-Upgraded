@@ -155,8 +155,11 @@ export type CheckpointInfo = {
   review2Answer?: string | null;
 };
 
-/** One checkpoint's answer, sent with the baseline and the progress reviews. */
-export type CheckpointAnswer = { id: number; answer: string | null; actions: string[]; remarks: string | null };
+/**
+ * One checkpoint's answer, sent with the baseline and the progress reviews. photoIds (2026-12-04, BDS redesign; kept on the
+ * phone, the server skips it): which of the requirement's photos (capturedEvidences) were captured for this checkpoint.
+ */
+export type CheckpointAnswer = { id: number; answer: string | null; actions: string[]; remarks: string | null; photoIds?: string[] | null };
 
 export type Option = { id: number; code?: string | null; label?: string | null; subOptions?: Option[] | null; checkpoint?: CheckpointInfo | null };
 
@@ -254,9 +257,40 @@ export function onRequirementUpdated(p: AllottedParameters, module: ParametersMo
 }
 
 /** BaseParametersData (HomeMenuStatus with the screen's copy of the parameters). */
-export type BaseParametersData = HomeMenuStatus & { parameters: AllottedParameters[] };
+export type BaseParametersData = HomeMenuStatus & {
+  parameters: AllottedParameters[];
+  /**
+   * 2026-12-04 (audit M1): what a requirement page holds before its Save (by parameter and requirement), kept on every
+   * change so Back or a killed app loses nothing; it comes back when the page opens again and goes once it is saved.
+   * Kept beside the parameters, never sent.
+   */
+  drafts?: Record<string, RequirementDraft> | null;
+};
+
+/** A requirement page's entries before its Save (audit M1). */
+export type RequirementDraft = {
+  conformance?: string | null;
+  proposed?: string | null;
+  gaps?: string[];
+  planned?: string[];
+  estimated?: string;
+  suggested?: string[];
+  rationale?: string;
+  remarks?: string;
+  answers?: CheckpointAnswer[];
+};
 /** BaselineDiagnosticStudyData: also the consultant's selfie (progress review). */
 export type BaselineDiagnosticStudyData = BaseParametersData & { selfie?: ConsultantPhoto | null };
+
+/** The training screen's entries before its Submit (audit M1). */
+export type TrainingDraft = {
+  trainingTopic?: string | null;
+  trainingDate?: string | null;
+  trainingTime?: string | null;
+  remarks?: string | null;
+  trainingPhoto?: ConsultantPhoto[] | null;
+  attendanceSheet?: ConsultantPhoto[] | null;
+};
 
 /** ZedTrainingInfo (Training on ZED and Training on Handholding Implementation Plan). */
 export type ZedTrainingInfo = HomeMenuStatus & {
@@ -265,6 +299,11 @@ export type ZedTrainingInfo = HomeMenuStatus & {
   trainingTime?: string | null;
   remarks?: string | null;
   trainingPhoto?: ConsultantPhoto[] | null;
+  /**
+   * 2026-12-04 (audit M1): what the training screen holds before its Submit, kept on every change so Back or a killed app
+   * loses nothing; it comes back when the screen opens again and goes once the training is saved. Never sent.
+   */
+  draft?: TrainingDraft | null;
   attendanceSheet?: ConsultantPhoto[] | null;
 };
 
@@ -323,8 +362,12 @@ export function normalizeBasicInformation(b: BasicInformation): BasicInformation
 
 export const basicInfoGroups = (b: BasicInformation): BasicInfoParameter[] => BASIC_INFO_GROUPS.map(([key]) => b[key]);
 
-/** BasicInformation.getUpdatedStatus */
+/**
+ * BasicInformation.getUpdatedStatus. 2026-12-04 (audit L7): basic information already submitted stays submitted (its
+ * groups stay "completed", which turned it back into "completed" each time the list closed).
+ */
 export function updatedBasicInfoStatus(b: BasicInformation): Status {
+  if (b.status === Status.SUBMITTED) return b.status;
   const groups = basicInfoGroups(b);
   b.status = groups.every(g => g.status.status === Status.COMPLETED)
     ? Status.COMPLETED
@@ -351,6 +394,11 @@ export type Attendance = {
   time: string;
   attendanceType: AttendanceType;
   isSubmitted: boolean;
+  /**
+   * 2026-12-04: the selfie this punch took after the server's face check asked for retakes (1 = the first selfie); left out when the
+   * app could not check it (offline): the server checks the selfie on arrival either way and stores the result on the punch.
+   */
+  faceAttempts?: number;
 };
 
 export type AttendanceData = { attendanceList: Attendance[] };
@@ -392,10 +440,21 @@ export type AssessmentDetails = BaseServiceResponse & {
    * phone (Clear data) and is being taken again; when it is synced, it replaces the consultant's earlier photos on the server.
    */
   siteTourRedo?: boolean;
+  /**
+   * 2026-12-04 (audit M8): the site tour photos the server has already taken, chunk by chunk, while the site tour is being
+   * sent; a retry sends only the others. Cleared once the whole tour is sent.
+   */
+  siteTourSent?: string[] | null;
   /** V4 (2026-12-01): milestone 3's Owner Video Byte is on the server (SA/SubmitOwnerVideo). */
   isOwnerVideoSubmitted?: boolean;
   /** 2026-12-01: milestone 3's Owner Video Byte as captured on the phone (lead only), sent during Sync Data. */
   ownerVideo?: OwnerVideo | null;
+  /**
+   * 2026-12-04: milestone 1's Handholding Action Plan is finished on the server (on the consultancy web portal or sent from a
+   * phone): every requirement of the consultant's allotted parameters has an action (actionPlanFinishedOnServer), read on
+   * every online open.
+   */
+  handholdingActionPlanOnServer?: boolean;
 };
 
 /**
@@ -513,6 +572,26 @@ export function rememberPlanBase(d: AssessmentDetails): void {
 }
 
 /**
+ * 2026-12-04 (the user, as in ZED SA): the lead may allocate again until the opening meeting. On an online open, before the
+ * meeting, the server's allocation replaces the phone's when it differs: a parameter that stays keeps its work on the phone,
+ * a new one comes from the server, a moved one goes. The lead's list of every parameter with its consultant
+ * (`inputParameters`) is the server's. Answers whether the allocation changed.
+ */
+export function applyServerAllocation(d: AssessmentDetails, fresh: AssessmentDetails | null | undefined): boolean {
+  if (!fresh || d === fresh) return false;
+  const serverList = (fresh.allottedParameters ?? []).filter((p): p is AllottedParameters => !!p);
+  const phoneList = (d.allottedParameters ?? []).filter((p): p is AllottedParameters => !!p);
+  if (phoneList.length > 0 && serverList.length > 0) d.inputParameters = fresh.inputParameters ?? null;
+  if (d.isOpenMeetingSubmitted || fresh.isOpenMeetingSubmitted || serverList.length === 0 || phoneList.length === 0) return false;
+  const key = (p: AllottedParameters) => String(p.parameterCode ?? p.parameterId ?? '').trim();
+  const phone = new Map(phoneList.map(p => [key(p), p]));
+  const server = new Set(serverList.map(key));
+  if (phone.size === server.size && [...server].every(k => phone.has(k))) return false;
+  d.allottedParameters = serverList.map(p => phone.get(key(p)) ?? p);
+  return true;
+}
+
+/**
  * 2026-11-08: the Admin's requirement videos of a fresh SA/Login answer copied onto the consultancy kept on the phone (not
  * replaced while in progress), in the allotted parameters and the screens' copies of them: set, changed or removed for each
  * requirement the server sent; the answers stay.
@@ -573,8 +652,24 @@ export const isZedTrainingInfoSubmitted = (d: AssessmentDetails) => submitted(d.
 export const isZedTrainingInfoCompleted = (d: AssessmentDetails) => isZedTrainingInfoSubmitted(d) || completed(d.zedTrainingInfo);
 export const isBaselineDiagnosticStudySubmitted = (d: AssessmentDetails) => submitted(d.baselineDiagnosticStudyData);
 export const isBaselineDiagnosticStudyCompleted = (d: AssessmentDetails) => isBaselineDiagnosticStudySubmitted(d) || completed(d.baselineDiagnosticStudyData);
-/** The legacy checks of the two optional sections are switched off (always true). */
-export const isHandholdingActionPlanSubmitted = (_d: AssessmentDetails) => true;
+/**
+ * 2026-12-04 (the user: "This is optional in mobile app but the mandatory section"): the Handholding Action Plan of milestone 1
+ * holds the closing meeting and the final submission back, for the lead and a co-consultant (each plans its own parameters).
+ * The Suggestion for Technology Intervention stays optional (its legacy check switched off, always true).
+ */
+export const isHandholdingActionPlanSubmitted = (d: AssessmentDetails) => submitted(d.handholdingActionPlanData) || !!d.handholdingActionPlanOnServer;
+
+/**
+ * 2026-12-04 (the user: "Mandatory is in web. Not in mobile. Means consultant have to finish this either in web or mobile app
+ * before doing the closing meeting"): the plan of a fresh SA/Login answer is finished when every requirement of the allotted
+ * parameters has at least one action (MsmeRequirementBullets 'HandholdingActionPlan', the web's action list).
+ */
+export function actionPlanFinishedOnServer(fresh: AssessmentDetails | null | undefined): boolean {
+  if (!fresh) return false;
+  const reqs = (fresh.allottedParameters ?? []).flatMap(p => p?.requirements ?? []).filter((r): r is RequirementDetails => !!r);
+  return reqs.length > 0 && reqs.every(r => !empty(r.plannedActivities));
+}
+export const isHandholdingActionPlanCompleted = (d: AssessmentDetails) => isHandholdingActionPlanSubmitted(d) || completed(d.handholdingActionPlanData);
 export const isSuggestionForTechnologyInterventionSubmitted = (_d: AssessmentDetails) => true;
 export const isHandholdingTrainingSubmitted = (d: AssessmentDetails) => submitted(d.handholdingTraining);
 export const isHandholdingTrainingCompleted = (d: AssessmentDetails) => isHandholdingTrainingSubmitted(d) || completed(d.handholdingTraining);
@@ -591,9 +686,9 @@ export const needsHandholdingTraining = (d: AssessmentDetails) => d.milestone !=
 /** AssessmentDetails.allowCloseMeetingSubmission */
 export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
   if (isFirstMilestone(d)) {
-    const ok = isBaselineDiagnosticStudySubmitted(d) && isSuggestionForTechnologyInterventionSubmitted(d);
+    const ok = isBaselineDiagnosticStudySubmitted(d) && isHandholdingActionPlanSubmitted(d) && isSuggestionForTechnologyInterventionSubmitted(d);
     if (!isLead(d)) return ok;
-    return ok && d.isOpenMeetingSubmitted && isZedTrainingInfoSubmitted(d) && isSaBasicInfoSubmitted(d) && isHandholdingActionPlanSubmitted(d) && isHandholdingTrainingSubmitted(d);
+    return ok && d.isOpenMeetingSubmitted && isZedTrainingInfoSubmitted(d) && isSaBasicInfoSubmitted(d) && isHandholdingTrainingSubmitted(d);
   }
   const ok = isProgressReviewSubmitted(d);
   if (!isLead(d)) return ok;
@@ -610,7 +705,7 @@ export function allowCloseMeetingSubmission(d: AssessmentDetails): boolean {
 export function allowCloseMeetingCapturing(d: AssessmentDetails): boolean {
   if (isFirstMilestone(d)) {
     // ZED Training Info and Basic Info are not required for a co-consultant.
-    const ok = isBaselineDiagnosticStudyCompleted(d);
+    const ok = isBaselineDiagnosticStudyCompleted(d) && isHandholdingActionPlanCompleted(d);
     if (!isLead(d)) return ok;
     return ok && isZedTrainingInfoCompleted(d) && isSaBasicInfoCompleted(d) && isHandholdingTrainingCompleted(d);
   }

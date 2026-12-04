@@ -129,4 +129,76 @@ public sealed class CheckpointAnswersTests
         Assert.Null(RequirementRemarks.MissingMessage([]));
         Assert.Equal("Assessor remarks are needed for requirement 2.1. Please add them before the final submit.", RequirementRemarks.MissingMessage(["2.1"]));
     }
+
+    // 2026-12-04 (approved BDS redesign of the consultant app): the baseline's gap identified (remark) stands in for ticked actions.
+    [Fact]
+    public void Baseline_takes_the_gap_identified_instead_of_ticked_actions()
+    {
+        var list = new[] { Point(1, "1") };
+        Assert.Contains("please tick the actions needed", Decide(list, Answers(new AnswerRequest(1, "No", null, null)), Stage.Baseline).Problem);
+        var (decision, problem) = Decide(list, Answers(new AnswerRequest(1, "Partial", null, "No written policy")), Stage.Baseline);
+        Assert.Null(problem);
+        Assert.Equal((No, "No written policy"), (decision!.Conformance, decision.Answers[0].Answer.Remarks));
+        Assert.Empty(decision.Answers[0].Answer.Actions);
+        // The assessors still tick the actions.
+        Assert.Contains("please tick the actions needed", Decide(list, Answers(new AnswerRequest(1, "No", null, "x")), Stage.Desktop).Problem);
+        Assert.Contains("please tick the actions needed", Decide(list, Answers(new AnswerRequest(1, "No", null, "x")), Stage.Site).Problem);
+    }
+
+    // 2026-12-04 (the user): a checkpoint confirmed Yes at the baseline (or at review 1) is not asked at the later progress reviews.
+    [Fact]
+    public void A_checkpoint_confirmed_yes_is_not_asked_at_the_later_reviews()
+    {
+        var baselineYes = Point(1, "1") with { Baseline = new Answer(Yes, [], null) };
+        var baselineNo = Point(2, "2") with { Baseline = new Answer(No, ["Write it"], null) };
+        var review1Yes = Point(3, "3") with { Baseline = new Answer(Partial, [], "gap"), Review1 = Yes };
+        Assert.True(Carried(baselineYes, Stage.Review1));
+        Assert.False(Carried(baselineNo, Stage.Review1));
+        Assert.False(Carried(review1Yes, Stage.Review1));
+        Assert.True(Carried(baselineYes, Stage.Review2));
+        Assert.True(Carried(review1Yes, Stage.Review2));
+        Assert.False(Carried(baselineYes, Stage.Baseline));
+        Assert.False(Carried(baselineYes, Stage.Desktop));
+
+        // Review 1: only checkpoints 2 and 3 are asked; an answer sent for checkpoint 1 is ignored; the carried one counts as Yes.
+        var list = new[] { baselineYes, baselineNo, review1Yes };
+        Assert.Contains("Checkpoint 3: please choose", Decide(list, Answers(new AnswerRequest(2, "Yes", null, null)), Stage.Review1).Problem);
+        var (decision, problem) = Decide(list, Answers(new AnswerRequest(1, "No", null, null), new AnswerRequest(2, "Yes", null, null), new AnswerRequest(3, "Yes", null, null)), Stage.Review1);
+        Assert.Null(problem);
+        Assert.Equal([2L, 3L], decision!.Answers.Select(a => a.Checkpoint.Id));
+        Assert.Equal(Yes, decision.Conformance);
+        Assert.Equal(No, Decide(list, Answers(new AnswerRequest(2, "Partial", null, null), new AnswerRequest(3, "Yes", null, null)), Stage.Review1).Decision!.Conformance);
+
+        // Review 2: checkpoint 3 (Yes at review 1) is done too; only checkpoint 2 is asked.
+        var two = Decide(list, Answers(new AnswerRequest(2, "Yes", null, null)), Stage.Review2);
+        Assert.Equal([2L], two.Decision!.Answers.Select(a => a.Checkpoint.Id));
+        Assert.Equal(Yes, two.Decision.Conformance);
+        // Every checkpoint carried: nothing to write, the requirement conforms.
+        var none = Decide([baselineYes], Answers(), Stage.Review1);
+        Assert.Equal((0, Yes), (none.Decision!.Answers.Count, none.Decision.Conformance));
+
+        // The web's checkpoint-by-checkpoint save refuses a carried checkpoint and decides without it.
+        Assert.Contains("confirmed Yes at an earlier stage", DecideOne(list, new AnswerRequest(1, "No", null, null), Stage.Review1, null).Problem);
+        var stored = new[] { baselineYes, baselineNo with { Review1 = No } };
+        var one = DecideOne(stored, new AnswerRequest(2, "Yes", null, null), Stage.Review1, null);
+        Assert.Equal(Yes, one.Decision!.Conformance);
+    }
+    [Fact]
+    public void The_reviews_take_what_the_consultant_app_sends_the_answer_its_points_and_a_photo_for_a_listed_evidence()
+    {
+        // 2026-12-04: the app's progress review flow sends each open checkpoint's answer with its points (remarks) and no actions;
+        // a review stores the answer only and needs no actions or remarks, but a Yes still needs the photo of a mandatory evidence.
+        var gap = Point(2, "2") with { Baseline = new Answer(No, ["Write it"], null) };
+        var listed = Point(3, "3", null, new Evidence(7, "Register", true, false, null)) with { Baseline = new Answer(Partial, [], "gap") };
+        var points = "• Two staff not trained\n• Register incomplete";
+        var sent = Answers(new AnswerRequest(2, "Partial", [], points), new AnswerRequest(3, "Yes", [], "• Register seen"));
+        Assert.Contains("mandatory evidence", Decide([gap, listed], sent, Stage.Review1).Problem);
+        var (decision, problem) = Decide([gap, listed], sent, Stage.Review1, hasPhoto: true);
+        Assert.Null(problem);
+        Assert.Equal([2L, 3L], decision!.Answers.Select(a => a.Checkpoint.Id));
+        Assert.Empty(decision.Answers[0].Answer.Actions);
+        Assert.Equal(No, decision.Conformance);
+        // No remarks at all is fine at a review too (the app asks them; the server keeps the answer).
+        Assert.Null(Decide([gap], Answers(new AnswerRequest(2, "No", null, null)), Stage.Review2).Problem);
+    }
 }

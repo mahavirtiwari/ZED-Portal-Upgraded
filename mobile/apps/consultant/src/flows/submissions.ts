@@ -29,6 +29,7 @@ import {
   type SubmitAssessmentRequest,
   type ZedTrainingInfo,
 } from '../models';
+import { PREFS } from '../db/stores';
 import { afterTourSent, sectionsOf, tourList, withSection } from '../siteTour';
 import { randomUuid } from '../util/uuid';
 
@@ -42,6 +43,24 @@ export function newAssessmentRequest(app: SaApp): SubmitAssessmentRequest {
 
 /** Keys of the sync queue jobs (one per kind and consultancy). */
 export const jobKey = (app: SaApp, kind: string, id = '') => `${app.userId}:${kind}${id ? ':' + id : ''}`;
+
+/** 2026-12-04 (audit H6): a queued job names its own case, so it runs whichever case is open. */
+export const caseIds = (app: SaApp) => ({ saId: app.saId, zedId: app.zedId });
+
+/**
+ * 2026-12-04 (audit H1): the server's answer that this meeting is already recorded (a send repeated after its answer was
+ * lost): the work is on the server, so it counts as sent. Older servers answer these texts; current ones answer success.
+ * `close`: the lead's closing meeting; `final`: a co-consultant's final submit.
+ */
+const ALREADY_RECORDED: Record<'open' | 'close' | 'final', string[]> = {
+  open: ['MSME SA Open Meeting Submitted for the ZEDID'],
+  close: ['Closing Meeting Submitted for the ZEDID'],
+  final: ['Final Submission done for the ZEDID', 'MSME SA Final Submit done for the ZEDID'],
+};
+export function alreadyRecorded(r: BaseServiceResponse | null | undefined, kind: 'open' | 'close' | 'final'): boolean {
+  const message = (r?.errorMessage ?? '').trim().toLowerCase();
+  return !isSuccess(r) && message !== '' && ALREADY_RECORDED[kind].some(text => message.startsWith(text.toLowerCase()));
+}
 
 /** The standard wording, for callers without the app's texts. */
 const standard = textsOf(new AppTexts(null, BUILT_IN_TEXTS));
@@ -68,6 +87,53 @@ export async function openMeetingRequest(app: SaApp): Promise<SubmitAssessmentRe
   return (await app.store.meeting(app.userId, true)) ?? newAssessmentRequest(app);
 }
 
+/**
+ * 2026-12-04 (audit H4): the closing meeting's request, built afresh with the closing meeting's data only (never from the
+ * opening meeting's row, whose site photos and coordinates would be sent again with it).
+ */
+export const closeMeetingRequest = (app: SaApp): SubmitAssessmentRequest => newAssessmentRequest(app);
+
+/**
+ * 2026-12-04 (audit M1): what the meeting screen holds before it is submitted (participants, the meeting photo with its
+ * geo-tag, the remarks), kept on every change so Back or a killed app loses nothing. One draft at a time, for one case
+ * and meeting (the legacy app's meeting draft preference, which Clear data already removes with the opening meeting).
+ */
+export type MeetingDraft = {
+  saId: string;
+  zedId: string;
+  draftOf: 'open' | 'close';
+  participants?: Participant[] | null;
+  photo?: PhotoInformation | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  inputComment?: string | null;
+  /** The site exterior / interior photos taken before their Proceed (opening meeting only). */
+  sitePhotos?: PhotoInformation[] | null;
+  /** 2026-12-04: when the meeting screen was first opened (its time, as in ZED SA). */
+  startedAt?: string | null;
+};
+
+export function readMeetingDraft(app: SaApp, kind: 'open' | 'close'): MeetingDraft | null {
+  try {
+    const s = app.prefs.get(PREFS.meetingDraft, PREFS.meetingDraftKey);
+    const draft = s ? (JSON.parse(s) as MeetingDraft) : null;
+    return draft && draft.saId === app.saId && draft.zedId === app.zedId && draft.draftOf === kind ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the given parts of the case's meeting draft (the others kept as they were). */
+export function saveMeetingDraft(app: SaApp, draft: Omit<MeetingDraft, 'saId' | 'zedId'>) {
+  const kept = readMeetingDraft(app, draft.draftOf) ?? {};
+  app.prefs.set(PREFS.meetingDraft, PREFS.meetingDraftKey, JSON.stringify({ ...kept, ...draft, saId: app.saId, zedId: app.zedId }));
+}
+
+/** The meeting is saved or submitted: its draft goes. */
+export function clearMeetingDraft(app: SaApp, kind: 'open' | 'close') {
+  if (readMeetingDraft(app, kind)) app.prefs.remove(PREFS.meetingDraft, PREFS.meetingDraftKey);
+}
+
 /** SiteImagesCapturingActivity.proceed: both photos replace earlier ones in the saved row. */
 export async function saveSitePhotos(app: SaApp, request: SubmitAssessmentRequest, exterior: PhotoInformation, interior: PhotoInformation): Promise<boolean> {
   request.assessmentPhotos ??= [];
@@ -75,7 +141,10 @@ export async function saveSitePhotos(app: SaApp, request: SubmitAssessmentReques
   request.assessmentPhotos.push(exterior);
   removeIfPhotoExists(request, interior.name ?? '');
   request.assessmentPhotos.push(interior);
-  return app.store.saveMeeting(app.userId, request, true);
+  const saved = await app.store.saveMeeting(app.userId, request, true);
+  // Kept in the row now: no longer a draft.
+  if (saved && readMeetingDraft(app, 'open')?.sitePhotos) saveMeetingDraft(app, { draftOf: 'open', sitePhotos: null });
+  return saved;
 }
 
 /** The opening meeting; technology upgradation (fourth milestone) uses the consultancy web site's address. */
@@ -85,6 +154,7 @@ export function submitOpenMeeting(app: SaApp, request: SubmitAssessmentRequest) 
 
 /** openMeetingHandler on success: the row is cleared, the participants kept. */
 export async function openMeetingSubmitted(app: SaApp, participants: Participant[]) {
+  clearMeetingDraft(app, 'open');
   await app.store.clearMeeting(app.userId, true);
   await app.queue.remove(jobKey(app, 'openMeeting'));
   const d = app.details!;
@@ -97,6 +167,7 @@ export async function openMeetingSubmitted(app: SaApp, participants: Participant
 export async function saveOpenMeetingOffline(app: SaApp, request: SubmitAssessmentRequest, participants: Participant[]): Promise<boolean> {
   const saved = await app.store.saveMeeting(app.userId, request, true);
   if (saved) {
+    clearMeetingDraft(app, 'open');
     const d = app.details!;
     d.openMeetingParticipants = participants;
     d.isOpenMeetingSubmitted = true;
@@ -107,7 +178,7 @@ export async function saveOpenMeetingOffline(app: SaApp, request: SubmitAssessme
 }
 
 export function queueOpenMeeting(app: SaApp) {
-  return app.queue.enqueue({ kind: 'openMeeting', key: jobKey(app, 'openMeeting'), group: `sa:${app.userId}`, userId: app.userId, label: 'Opening Meeting' });
+  return app.queue.enqueue({ kind: 'openMeeting', key: jobKey(app, 'openMeeting'), group: `sa:${app.userId}`, userId: app.userId, label: 'Opening Meeting', payload: caseIds(app) });
 }
 
 /**
@@ -117,7 +188,8 @@ export function queueOpenMeeting(app: SaApp) {
 export async function syncOpenMeeting(app: SaApp): Promise<ServiceResponse | null> {
   const request = await app.store.meeting(app.userId, true);
   if (!request) return { status: '1' };
-  const r = await submitOpenMeeting(app, request);
+  const answer = await submitOpenMeeting(app, request);
+  const r: ServiceResponse | null = alreadyRecorded(answer, 'open') ? { ...answer, status: '1', errorMessage: null } : answer;
   if (isSuccess(r)) {
     await app.store.clearMeeting(app.userId, true);
     await app.queue.remove(jobKey(app, 'openMeeting'));
@@ -146,17 +218,28 @@ export async function syncSelfie(app: SaApp): Promise<ServiceResponse | null> {
 /**
  * SubmitParametersActivity.submitSitetourData: chunks of 3, stopping at the first refusal. 2026-11-28: every chunk carries
  * the whole tour (`siteTour`: each photo's id and section), so the server can refuse a tour short of a section at once.
+ * 2026-12-04 (audit M8): the photos of each chunk the server took are kept (`siteTourSent`), so a retry after a refusal or
+ * a lost connection sends only the others (the server also skips a photo it already has).
  */
 export async function submitSiteTour(app: SaApp, photos: PhotoInformation[]): Promise<ServiceResponse | null> {
   // V4: each photo's section goes as `section`, its remark alone as `comment`.
-  const sections = sectionsOf(app.details);
+  const d = app.details;
+  const sections = sectionsOf(d);
   const siteTour = tourList(photos, sections);
   // 2026-12-01: a site tour taken again after Clear data replaces the consultant's earlier photos on the server.
-  const replaceOwn = app.details?.siteTourRedo ? { replaceOwn: true } : null;
-  let response: ServiceResponse | null = null;
-  for (let i = 0; i < photos.length; i += 3) {
-    response = await app.api.submitSiteTour({ ...baseRequest(app), siteTourPhotos: photos.slice(i, i + 3).map(p => withSection(p, sections)), siteTour, ...replaceOwn });
+  const replaceOwn = d?.siteTourRedo ? { replaceOwn: true } : null;
+  const sent = new Set(d?.siteTourSent ?? []);
+  const rest = photos.filter(p => !p.photoId || !sent.has(p.photoId));
+  let response: ServiceResponse | null = rest.length === 0 && photos.length > 0 ? { status: '1' } : null;
+  for (let i = 0; i < rest.length; i += 3) {
+    const chunk = rest.slice(i, i + 3);
+    response = await app.api.submitSiteTour({ ...baseRequest(app), siteTourPhotos: chunk.map(p => withSection(p, sections)), siteTour, ...replaceOwn });
     if (!isSuccess(response)) break;
+    if (d) {
+      for (const p of chunk) if (p.photoId) sent.add(p.photoId);
+      d.siteTourSent = [...sent];
+      await app.update();
+    }
   }
   return response;
 }
@@ -167,6 +250,7 @@ export async function siteTourSubmitted(app: SaApp, photos: readonly PhotoInform
   afterTourSent(d, photos);
   d.isSiteTourSubmitted = true;
   delete d.siteTourRedo;
+  delete d.siteTourSent;
   await app.update();
 }
 
@@ -211,6 +295,7 @@ export async function saveCloseMeeting(app: SaApp, request: SubmitAssessmentRequ
   request.addedEvidences = null;
   const saved = await app.store.saveMeeting(app.userId, request, false);
   if (saved) {
+    clearMeetingDraft(app, 'close');
     app.details!.isCloseMeetingSubmitted = true;
     await app.update();
   }
@@ -224,7 +309,8 @@ export async function submitEndAssessment(app: SaApp, request: SubmitAssessmentR
     onEvidenceRefused(refusalMessage(refused, textsOf(app.texts)('messages.failedToSubmit')));
     return null;
   }
-  return app.api.submitEndAssessment(request);
+  const r = await app.api.submitEndAssessment(request);
+  return alreadyRecorded(r, request.userType === 2 ? 'final' : 'close') ? { ...r, status: '1', errorMessage: null } : r;
 }
 
 // ------------------------------------------------------------------ Basic information
@@ -290,7 +376,8 @@ export async function submitTraining(app: SaApp, info: ZedTrainingInfo, handhold
     return { response: null, error: failed };
   }
   try {
-    return { response: await app.api.submitTraining({ ...baseRequest(app), trainingInfo: info }, handholding) };
+    // The screen's draft (audit M1) stays on the phone.
+    return { response: await app.api.submitTraining({ ...baseRequest(app), trainingInfo: { ...info, draft: undefined } }, handholding) };
   } catch (e) {
     return { response: null, error: failureMessage(e, textsOf(app.texts)) };
   } finally {
@@ -305,7 +392,7 @@ export async function trainingSubmitted(app: SaApp, info: ZedTrainingInfo) {
 
 export function queueTraining(app: SaApp, handholding: boolean) {
   const kind = handholding ? 'handholdingTraining' : 'zedTraining';
-  return app.queue.enqueue({ kind: 'training', key: jobKey(app, kind), group: `sa:${app.userId}`, userId: app.userId, label: handholding ? 'Training on Handholding Implementation Plan' : 'Training on ZED', payload: { handholding } });
+  return app.queue.enqueue({ kind: 'training', key: jobKey(app, kind), group: `sa:${app.userId}`, userId: app.userId, label: handholding ? 'Training on Handholding Implementation Plan' : 'Training on ZED', payload: { handholding, ...caseIds(app) } });
 }
 
 // ------------------------------------------------------------------ Baseline diagnostic study, handholding action plan, technology intervention, progress review
@@ -378,10 +465,11 @@ export function queueAttendance(app: SaApp, a: Attendance) {
   return app.queue.enqueue({
     kind: 'attendance',
     key: jobKey(app, 'attendance', a.time),
-    group: `att:${app.userId}`,
+    // 2026-12-04 (audit H2): each punch its own group, so one refused punch never holds back the later ones.
+    group: `att:${app.userId}:${a.time}`,
     userId: app.userId,
     label: `Attendance ${a.attendanceType === 'LOGIN' ? 'Punch In' : 'Punch Out'}`,
-    payload: { time: a.time, type: a.attendanceType },
+    payload: { time: a.time, type: a.attendanceType, ...caseIds(app) },
   });
 }
 

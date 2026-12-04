@@ -12,13 +12,22 @@ using Zed.Main.MobileApi.Models.Consultancy;
 
 namespace Zed.Main.MobileApi.Controllers.Consultancy;
 
-/// <summary>The consultant app's writes. Every one checks the allotment first, then the old stage checks.</summary>
+/// <summary>
+/// The consultant app's writes. Every one checks the allotment first, then the old stage checks.
+/// <para>
+/// 2026-12-04 (security review): every write and upload needs the app token of the consultant (or DFO) named in it
+/// (<c>TokenRequired</c>: whatever <c>Mobile:AppTokens</c> says; only the ZED Consultant app 2.0, which sends the token on every
+/// JSON and multipart call, makes them); the lead-only screens of the app (opening meeting, site tour, Training on ZED, basic
+/// information, closing meeting, Owner Video Byte, allocation) are the lead's on the server too; a co-consultant writes only its
+/// own parameters and nothing after its own final submit; the role is taken from the allotment, never from the request's userType.
+/// </para>
+/// </summary>
 public sealed partial class ConsultancySAController
 {
     // ------------------------------------------------------------------ Actions also in the main SA app
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAllocation(SubmitAllocationRequest request, CancellationToken ct) => Guarded(nameof(SubmitAllocation), async () =>
     {
         // Only the lead consultant allots parameters, and only to the unit's lead or co-consultants.
@@ -36,6 +45,18 @@ public sealed partial class ConsultancySAController
         }
         if (list.Rows.Count == 0) return EmptyList(nameof(SubmitAllocation));
 
+        // 2026-12-04 (the user, as in ZED SA): allocated already (status 9): the lead may allocate again until the opening
+        // meeting of the milestone is submitted (also after Clear data of the allocation on the phone).
+        var status = (await db.QuerySqlAsync<int?>(AllocationStatusSql, new { ZedId = Ansi(request.zedId?.Trim()), Level = Ansi(request.certificationType?.Trim()) }, ct)).FirstOrDefault();
+        if (status == 9) return LegacyJson(await ReallocateAsync(request, list, ct));
+        // 2026-12-04 (security review): the legacy procedure sets the status to 9 whatever it was: only the first allocation
+        // (status 8) uses it; a milestone past its allocation (closing meeting submitted and later, 13 and up) is refused.
+        if (status != 8)
+        {
+            log.LogInformation("Consultancy SA/SubmitAllocation: {ZedId} {Level} at status {Status}; refused", request.zedId, request.certificationType, status);
+            return Fail(AllocationClosed);
+        }
+
         var args = new DynamicParameters();
         args.Add("ZedId", request.zedId);
         args.Add("CertificationType", request.certificationType);
@@ -43,12 +64,91 @@ public sealed partial class ConsultancySAController
         return LegacyJson(await ExecAsync("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR", args, ct));
     });
 
+    public const string ReallocateAfterMeeting = "Parameters cannot be re-allocated after the opening meeting";
+
+    /// <summary>The current milestone's row of the unit (SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR reads the same one).</summary>
+    private const string CurrentNcCount =
+        "(SELECT TOP (1) NcCount FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL)";
+
+    /// <summary>The unit's certification status for the level in its current milestone (8: to allocate, 9: allocated).</summary>
+    public const string AllocationStatusSql =
+        "SELECT TOP (1) CertificationStatus FROM dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Level " +
+        "AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL;";
+
+    /// <summary>Every parameter of the unit's level in the current milestone with its consultant (the lead's re-allocation).</summary>
+    public const string AllocatedSectionsSql =
+        "SELECT SectionId, SectionName, SectionCode, IsAssessmentExcempted, AssessorId FROM dbo.MsmeSections " +
+        "WHERE ZedId = @ZedId AND SectionType = @Level AND NcCount = " + CurrentNcCount + " ORDER BY SectionId;";
+
+    /// <summary>
+    /// The new allocation in one transaction, only while the milestone is still allocated (status 9), recorded in MsmeHistory as
+    /// the first allocation is. Answers the parameters changed.
+    /// </summary>
+    public const string ReallocateSql =
+        "SET XACT_ABORT ON;\nBEGIN TRAN;\n" +
+        "UPDATE S SET S.AssessorId = J.AssessorId FROM dbo.MsmeSections S " +
+        "INNER JOIN OPENJSON(@List) WITH (SectionId int '$.SectionId', SectionCode varchar(50) '$.SectionCode', AssessorId varchar(100) '$.AssessorId') J " +
+        "ON S.SectionId = J.SectionId AND S.SectionCode = J.SectionCode " +
+        "WHERE S.ZedId = @ZedId AND S.SectionType = @Level AND S.NcCount = " + CurrentNcCount + " " +
+        "AND EXISTS (SELECT 1 FROM dbo.MsmeCertifications C WHERE C.ZedId = @ZedId AND C.Certification = @Level AND C.CertificationStatus = 9 " +
+        "AND C.SiteAssessorId IS NOT NULL AND C.SaCertificateNo IS NULL);\n" +
+        "DECLARE @Changed int = @@ROWCOUNT;\n" +
+        "IF @Changed > 0 INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType) " +
+        "VALUES (@ZedId, 'Sections re-allocated by Lead consultant before the opening meeting', GETDATE(), @Level, NULL);\n" +
+        "COMMIT;\nSELECT @Changed;";
+
+    public sealed class AllocatedSectionRow
+    {
+        public int SectionId { get; init; }
+        public string? SectionName { get; init; }
+        public string? SectionCode { get; init; }
+        public string? IsAssessmentExcempted { get; init; }
+        public string? AssessorId { get; init; }
+    }
+
+    /// <summary>
+    /// 2026-12-04: the lead's new allocation before the opening meeting (the legacy procedure allocates once, at status 8, and
+    /// would set the status again). Refused once the opening meeting is submitted. Parameters carry no synced answers before
+    /// it (every parameter write needs the opening meeting), so nothing is checked for that.
+    /// </summary>
+    private async Task<ServiceResponse> ReallocateAsync(SubmitAllocationRequest request, DataTable list, CancellationToken ct)
+    {
+        var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
+        if (st.OpenMeetingSubmitted)
+        {
+            log.LogInformation("Consultancy SA/SubmitAllocation: re-allocation of {ZedId} refused, the opening meeting is submitted", request.zedId);
+            return ServiceResponse.Fail(ReallocateAfterMeeting);
+        }
+        var wanted = list.Rows.Cast<DataRow>().Select(r => new
+        {
+            SectionId = int.TryParse(Convert.ToString(r["SectionId"], System.Globalization.CultureInfo.InvariantCulture), out var id) ? id : 0,
+            SectionCode = Convert.ToString(r["SectionCode"], System.Globalization.CultureInfo.InvariantCulture)?.Trim(),
+            AssessorId = Convert.ToString(r["AssessorId"], System.Globalization.CultureInfo.InvariantCulture)?.Trim(),
+        }).ToList();
+        try
+        {
+            await db.QuerySqlAsync<int>(ReallocateSql, new
+            {
+                ZedId = Ansi(request.zedId?.Trim()),
+                Level = Ansi(request.certificationType?.Trim()),
+                List = new DbString { Value = System.Text.Json.JsonSerializer.Serialize(wanted), IsAnsi = false, Length = -1 },
+            }, ct);
+            log.LogInformation("Consultancy SA/SubmitAllocation: {ZedId} re-allocated by {SaId}", request.zedId, request.saId);
+            return new ServiceResponse { status = "1" };
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogError(ex, "Consultancy SA/SubmitAllocation: re-allocation of {ZedId} failed", request.zedId);
+            return ServiceResponse.Fail(ErrorText);
+        }
+    }
+
     /// <summary>Changed in the consultancy code: only the database row is saved (from <c>selfie</c>); no file.</summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitSelfie(SubmitSelfieImageRequest request, CancellationToken ct) => Guarded(nameof(SubmitSelfie), async () =>
     {
-        if (await RefuseAsync(nameof(SubmitSelfie), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
+        if (await RefuseTeamWriteAsync(nameof(SubmitSelfie), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
         if (request.selfie is not { } selfie) return Fail(ErrorText);
 
@@ -58,11 +158,13 @@ public sealed partial class ConsultancySAController
     });
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(RateLimitPolicies.MobileSiteTour)]
     public Task<IActionResult> SubmitSiteTour(SubmitSiteTourRequest request, CancellationToken ct) => Guarded(nameof(SubmitSiteTour), async () =>
     {
         var certification = RequireCertification(request.certificationType);
-        if (await RefuseAsync(nameof(SubmitSiteTour), request.saId, request.zedId, certification, Role.Team, ct) is { } refused) return refused;
+        // 2026-12-04 (security review): the site tour is the lead's only (the app's milestone sections since 2026-12-01).
+        if (await RefuseAsync(nameof(SubmitSiteTour), request.saId, request.zedId, certification, Role.Lead, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
         // 2026-12-03 (the owner): a site tour photo's remark (its name on the web) is at most 100 characters (EvidenceNames).
         if (EvidenceNames.Problem((request.siteTourPhotos ?? []).Select(p => p.comment)) is { } nameProblem)
@@ -77,17 +179,17 @@ public sealed partial class ConsultancySAController
         // takes at most its maximum of photos, the team's photos of the milestone already stored included.
         // 2026-11-28: at a site tour milestone (1, and 3 since 2026-12-01), the lead consultant's site tour is refused unless, with the team's photos
         // of the milestone already stored, every section has its minimum (as SA/SubmitSiteTour; the whole tour comes with every
-        // chunk). The co-consultant's photos join the team's without that rule.
+        // chunk). Co-consultants' photos stored before 2026-12-04 (when they could still send them) count with the team's.
         var zedId = request.zedId!.Trim();
         var sent = (request.siteTourPhotos ?? []).Where(p => !string.IsNullOrEmpty(p.photo)).ToList();
         var tour = SAController.SiteTourOf(sent.Select(p => (p.photoId, p.section)), request.siteTour?.Select(p => (p.photoId, p.section)));
         var milestone = await CurrentMilestoneAsync(zedId, certification, ct) ?? 0;
-        var lead = await IsAllottedAsync(request.saId, zedId, certification, Role.Lead, ct) && IsSiteTourMilestone(milestone);
-        var sections = lead || tour.Any(p => !string.IsNullOrWhiteSpace(p.Section)) ? await UnitSiteTourSectionsAsync(zedId, certification, ct) : [];
+        var fullTour = IsSiteTourMilestone(milestone);
+        var sections = fullTour || tour.Any(p => !string.IsNullOrWhiteSpace(p.Section)) ? await UnitSiteTourSectionsAsync(zedId, certification, ct) : [];
         foreach (var p in tour)
             if (!string.IsNullOrWhiteSpace(p.Section) && SiteTourSections.Find(sections, p.Section) is null)
                 return Fail(SAController.UnknownSiteTourSection);
-        if (lead && request.siteTour is null)
+        if (fullTour && request.siteTour is null)
         {
             log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} lead {SaId} sent the site tour without its photo list (older app)", zedId, request.saId);
             return Fail(SiteTourNeedsUpdate);
@@ -107,7 +209,7 @@ public sealed partial class ConsultancySAController
                 log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} section {Section} over its maximum of {Max}", zedId, over.Id, over.Max);
                 return Fail(SAController.TooManySiteTourPhotos(over));
             }
-            if (lead && SiteTourSections.SubmitShortfall(sections, counts) is { } shortfall)
+            if (fullTour && SiteTourSections.SubmitShortfall(sections, counts) is { } shortfall)
             {
                 log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} refused, sections short of their photos: {Sections}", zedId,
                     string.Join(", ", SiteTourSections.Missing(sections, counts).Select(s => s.Id)));
@@ -120,15 +222,30 @@ public sealed partial class ConsultancySAController
         if (replaced.Count > 0)
             log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} {SaId} took the site tour again; {Count} earlier photos replaced", zedId, request.saId, replaced.Count);
 
+        // 2026-12-04 (audit M8): a chunk sent again (its answer was lost, or a later chunk was refused) is not stored twice: the
+        // consultant's photos of the milestone already on the server are left out; a chunk of those alone is answered as saved.
+        var already = (await OwnSiteTourPhotosAsync(zedId, certification, milestone, request.saId ?? "", ct))
+            .Select(r => r.PhotoId).Where(id => !string.IsNullOrEmpty(id) && !replaced.Contains(id!)).Select(id => id!).ToHashSet(StringComparer.Ordinal);
+        var resent = 0;
         var photos = PhotoTable();
         foreach (var p in request.siteTourPhotos ?? [])
         {
             if (string.IsNullOrEmpty(p.photo)) continue;
+            if (!string.IsNullOrEmpty(p.photoId) && already.Contains(p.photoId))
+            {
+                resent++;
+                continue;
+            }
             var folder = storage.Folder("SaPhotos", request.zedId, certification, "SiteTour");
             await storage.SaveBase64Async(p.photo, folder, MobileStorage.FileName(p.photoId, ".jpg"), ct);
             var name = SiteTourSections.Find(sections, p.section) is { } section
                 ? SiteTourSections.Name(SiteTourSections.Label(sections, section), p.comment) : p.comment;
             AddPhoto(photos, p.photoId, name, p.timeStamp, p.latitude, p.longitude);
+        }
+        if (resent > 0)
+        {
+            log.LogInformation("Consultancy SA/SubmitSiteTour: {ZedId} {SaId} sent {Count} site tour photo(s) already stored; left out", zedId, request.saId, resent);
+            if (photos.Rows.Count == 0) return LegacyJson(new ServiceResponse { status = "1" });
         }
         return LegacyJson(await SavePhotosAsync(nameof(SubmitSiteTour), request.saId, request.zedId, request.certificationType, "SiteTour", photos, ct));
     });
@@ -138,10 +255,10 @@ public sealed partial class ConsultancySAController
     /// The milestone screens use SubmitBaselineDiagnostic and the three actions after it.
     /// </summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitParameter(SubmitParameterRequest request, CancellationToken ct) => Guarded(nameof(SubmitParameter), async () =>
     {
-        if (await RefuseAsync(nameof(SubmitParameter), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
+        if (await RefuseTeamWriteAsync(nameof(SubmitParameter), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
         // The old code walked the requirements before doing nothing, and failed when there were none.
         if (request.allottedParameterObj?.requirements is null) return Fail(ErrorText);
@@ -150,11 +267,14 @@ public sealed partial class ConsultancySAController
     });
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitOfiComments(SubmitOfiCommentsRequest request, CancellationToken ct) => Guarded(nameof(SubmitOfiComments), async () =>
     {
-        if (await RefuseAsync(nameof(SubmitOfiComments), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
+        if (await RefuseTeamWriteAsync(nameof(SubmitOfiComments), request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
+        // 2026-12-04 (security review): a co-consultant comments on its own parameters only.
+        if (await RefuseOthersParameterAsync(nameof(SubmitOfiComments), request.saId, request.zedId, request.certificationType, request.parameterCode, null, ct) is { } others)
+            return others;
 
         return LegacyJson(await ExecAsync("SP_APP_SA_SAVE_OFI_COMMENTS", new
         {
@@ -168,23 +288,30 @@ public sealed partial class ConsultancySAController
     });
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitStartAssessment(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitStartAssessment), async () =>
     {
         var certification = RequireCertification(request.certificationType);
-        if (await RefuseAsync(nameof(SubmitStartAssessment), request.saId, request.zedId, certification, Role.Team, ct) is { } refused) return refused;
+        // 2026-12-04 (security review): the opening meeting is the lead's (the app shows it to the lead only).
+        if (await RefuseAsync(nameof(SubmitStartAssessment), request.saId, request.zedId, certification, Role.Lead, ct) is { } refused) return refused;
+        // 2026-12-04: a retry (the app's queue sends the meeting again when the first answer was lost) succeeds when this
+        // consultant's opening meeting of the current milestone is already recorded; nothing is saved twice.
+        if (await MeetingRecordedAsync(nameof(SubmitStartAssessment), request, certification, "Open Meeting", ct)) return LegacyJson(new ServiceResponse { status = "1" });
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (st.OpenMeetingSubmitted) return Fail(OpenSubmitted + request.zedId);
+        // 2026-12-04: photo, remarks and a participant from the unit; the team always among the participants (ConsultancySAController.OpenMeeting.cs).
+        var team = await MeetingTeamAsync(request.zedId!, certification, ct);
+        if (CheckOpenMeeting(request, team, out var attended) is { } incomplete) return Fail(incomplete);
 
-        var participants = Participants(request.startParticipants);
+        var participants = Participants(attended);
         var photos = await SaveMeetingPhotosAsync(request, certification, ct);
         return LegacyJson(await SaveMeetingAsync(request, participants, photos, "Open Meeting", request.inputComment, ct));
     });
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitEndAssessment(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitEndAssessment), async () =>
     {
         var certification = RequireCertification(request.certificationType);
@@ -193,6 +320,10 @@ public sealed partial class ConsultancySAController
         var coConsultant = request.userType == 2;
         if (await RefuseAsync(nameof(SubmitEndAssessment), request.saId, request.zedId, certification, coConsultant ? Role.Co : Role.Lead, ct) is { } refused)
             return refused;
+        // 2026-12-04: a retried final submit (co-consultant) or closing meeting (lead) succeeds when this consultant's row of
+        // the current milestone is already recorded; nothing is saved twice.
+        if (await MeetingRecordedAsync(nameof(SubmitEndAssessment), request, certification, coConsultant ? "Final Submit" : "Close Meeting", ct))
+            return LegacyJson(new ServiceResponse { status = "1" });
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (coConsultant)
@@ -231,7 +362,7 @@ public sealed partial class ConsultancySAController
     });
 
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> CheckParameterSyncStatus(CheckParameterSyncStatusRequest request, CancellationToken ct) => Guarded(nameof(CheckParameterSyncStatus), async () =>
     {
         if (await RefuseAsync(nameof(CheckParameterSyncStatus), request.saId, request.zedId, request.certificationType, Role.TeamOrDfo, ct) is { } refused)
@@ -246,11 +377,12 @@ public sealed partial class ConsultancySAController
 
     /// <summary>Changed in the consultancy code: the handholding baseline figures (SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO).</summary>
     [HttpPost]
-    [DeviceBound(App, "saId", "userName")]
+    [DeviceBound(App, "saId", "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitBasicInformation(BasicInfoConsultancyRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInformation), async () =>
     {
         // The procedure does not record who sent the figures; the sender named in the request must be on the unit.
-        if (await RefuseAsync(nameof(SubmitBasicInformation), First(request.saId, request.userName), request.zedId, request.certificationType, Role.Team, ct) is { } refused)
+        // 2026-12-04 (security review): basic information is the lead's (the app shows it to the lead only).
+        if (await RefuseAsync(nameof(SubmitBasicInformation), First(request.saId, request.userName), request.zedId, request.certificationType, Role.Lead, ct) is { } refused)
             return refused;
         if (request.basicInformation is not { } info) return Fail("No data found.");
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
@@ -340,11 +472,11 @@ public sealed partial class ConsultancySAController
 
     /// <summary>The app names the consultant in saId (the old model read userName); either is taken.</summary>
     [HttpPost]
-    [DeviceBound(App, "saId", "userName")]
+    [DeviceBound(App, "saId", "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitBasicInfoPhotos(SubmitPhotosRequest request, CancellationToken ct) => Guarded(nameof(SubmitBasicInfoPhotos), async () =>
     {
         var certification = RequireCertification(request.certificationType);
-        if (await RefuseAsync(nameof(SubmitBasicInfoPhotos), First(request.saId, request.userName), request.zedId, certification, Role.Team, ct) is { } refused) return refused;
+        if (await RefuseAsync(nameof(SubmitBasicInfoPhotos), First(request.saId, request.userName), request.zedId, certification, Role.Lead, ct) is { } refused) return refused;
         if (request.photos is null) return Fail("No photos found.");
         if (await RequireOpenAsync(request.zedId, request.certificationType, null, ct) is { } stage) return stage;
 
@@ -359,19 +491,25 @@ public sealed partial class ConsultancySAController
 
     /// <summary>Changed in the consultancy code: files go to SaPhotos/{zed}/{cert}/{sectionName} ("SiteTour" when empty).</summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitEvidences(SubmitAssessmentRequest request, CancellationToken ct) => Guarded(nameof(SubmitEvidences), async () =>
     {
         var certification = RequireCertification(request.certificationType);
         var section = Section(string.IsNullOrEmpty(request.sectionName) ? "SiteTour" : request.sectionName);
-        var coConsultant = request.userType == 2;
-        if (await RefuseAsync(nameof(SubmitEvidences), request.saId, request.zedId, certification, coConsultant ? Role.Co : Role.Team, ct) is { } refused)
+        // 2026-12-04 (security review): the Owner Video Byte has its own call (SubmitOwnerVideo), which checks the milestone.
+        if (section.StartsWith("Owner", StringComparison.OrdinalIgnoreCase) && OwnSectionCalls.Contains(section))
+        {
+            log.LogInformation("Consultancy SA/SubmitEvidences: {ZedId} {SaId} sent section {Section}; refused", request.zedId, request.saId, section);
+            return Fail(PhotoSectionOwnCall);
+        }
+        // 2026-12-04 (security review): lead or co-consultant is read from the allotment, never from the userType sent. A
+        // co-consultant is refused once its own Final Submit is recorded (RefuseTeamWriteAsync).
+        if (await RefuseTeamWriteAsync(nameof(SubmitEvidences), request.saId, request.zedId, certification, Role.Team, ct) is { } refused)
             return refused;
 
         var st = await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct);
         if (st.ClosingMeetingSubmitted) return Fail(Closed + request.zedId);
         if (!st.OpenMeetingSubmitted) return Fail(OpenNotSubmitted + request.zedId);
-        if (coConsultant && st.FinalSubmissionDone) return Fail(FinalSubmitDone + request.zedId);
 
         if (request.addedEvidences is not { Count: > 0 } evidences) return LegacyJson(new ServiceResponse { status = "1" });
         // 2026-12-03 (the owner): an evidence name is at most 100 characters (EvidenceNames); nothing is stored otherwise.
@@ -396,51 +534,107 @@ public sealed partial class ConsultancySAController
     /// <summary>
     /// One multipart file (form part <c>FormFile</c>) with its details as form fields, saved as
     /// SaPhotos/{zed}/{cert}/{sectionName}/{photoId}.jpg (.pdf when isPdf) and recorded with PhotoType = sectionName.
-    /// The old action had no stage check; none is added.
+    /// 2026-12-04 (security review): only the sections the app sends here are taken (<see cref="PhotoSections"/>); the site
+    /// tour and the Owner Video Byte have their own calls, which check the milestone. The milestone must be open (the old
+    /// action had no stage check). A photo already recorded for another consultant is refused (its file is never
+    /// overwritten); the caller's own photo sent again for the same section is a retry: the file is replaced and nothing is
+    /// recorded twice.
     /// </summary>
     [HttpPost]
-    [DeviceBound(App, "userName")]
+    [DeviceBound(App, "userName", TokenRequired = true)]
     public Task<IActionResult> SubmitPhotos(SubmitFileUploadRequest request, IFormFile? FormFile, CancellationToken ct) => Guarded(nameof(SubmitPhotos), async () =>
     {
         var certification = RequireCertification(request.certificationType);
-        var section = Section(request.sectionName);
-        if (await RefuseAsync(nameof(SubmitPhotos), request.userName, request.zedId, certification, Role.TeamOrDfo, ct) is { } refused) return refused;
+        var sent = Section(request.sectionName);
+        if (OwnSectionCalls.Contains(sent))
+        {
+            log.LogInformation("Consultancy SA/SubmitPhotos: {ZedId} {User} sent section {Section}; refused", request.zedId, request.userName, sent);
+            return Fail(PhotoSectionOwnCall);
+        }
+        // The stored name as the app spells it (PhotoType and folder), whatever the case sent.
+        var section = PhotoSections.Keys.FirstOrDefault(k => string.Equals(k, sent, StringComparison.OrdinalIgnoreCase));
+        if (section is null)
+        {
+            log.LogInformation("Consultancy SA/SubmitPhotos: {ZedId} {User} sent unknown section {Section}; refused", request.zedId, request.userName, sent);
+            return Fail(UnknownPhotoSection);
+        }
+        // Training on ZED is the lead's; the milestone sections are the team's (a co-consultant until its own Final Submit).
+        if (await RefuseTeamWriteAsync(nameof(SubmitPhotos), request.userName, request.zedId, certification, PhotoSections[section] ? Role.Lead : Role.Team, ct) is { } refused)
+            return refused;
         if (FormFile is null) return LegacyJson(new FileUploadResponse { status = "0", errorMessage = "No photos found." });
+        if (await RequireOpenAsync(request.zedId, request.certificationType, request.userName, ct) is { } stage) return stage;
 
         var response = new FileUploadResponse { status = "1" };
         if (FormFile.Length > 0)
         {
             var fileName = MobileStorage.FileName(request.photoId, request.isPdf ? ".pdf" : ".jpg");
+            var retry = false;
+            foreach (var row in await PhotoOwnersAsync(request.zedId!, certification, request.photoId, ct))
+            {
+                if (!Same(row.AssessorId, request.userName))
+                {
+                    log.LogWarning("Consultancy SA/SubmitPhotos: {ZedId} {User} sent photo {PhotoId}, already recorded for {Owner}; refused",
+                        request.zedId, request.userName, request.photoId, row.AssessorId);
+                    return Fail(PhotoOfAnotherRecord);
+                }
+                if (string.Equals(row.PhotoType?.Trim(), section, StringComparison.OrdinalIgnoreCase)) retry = true;
+            }
+
             var folder = storage.Folder("SaPhotos", request.zedId, certification, section);
             await storage.SaveAsync(FormFile, folder, fileName, ct);
-
-            var photos = PhotoTable();
-            AddPhoto(photos, request.photoId, request.name, request.timeStamp, request.latitude, request.longitude);
             response.fileName = fileName;
             // Path.Combine on the old Windows server.
             response.filePath = string.Join('\\', MobileStorage.Segment(request.zedId), certification, section, fileName);
+            if (retry)
+            {
+                log.LogInformation("Consultancy SA/SubmitPhotos: {ZedId} {User} sent photo {PhotoId} again; file replaced, not recorded twice",
+                    request.zedId, request.userName, request.photoId);
+                return LegacyJson(response);
+            }
 
+            var photos = PhotoTable();
+            AddPhoto(photos, request.photoId, request.name, request.timeStamp, request.latitude, request.longitude);
             var saved = await SavePhotosAsync(nameof(SubmitPhotos), request.userName, request.zedId, request.certificationType, section, photos, ct);
             if (saved.status == "0") return LegacyJson(saved);
         }
         return LegacyJson(response);
     });
 
-    [HttpPost]
-    [DeviceBound(App, "saId")]
-    public Task<IActionResult> SubmitZedTrainingInfo(ZedTrainingInfoSubmissionRequest request, CancellationToken ct) =>
-        Guarded(nameof(SubmitZedTrainingInfo), () => SaveTrainingAsync(nameof(SubmitZedTrainingInfo), request, "ZedTraining", ct));
+    /// <summary>The consultants who already have this photo id on the unit (SubmitPhotos), with the section stored.</summary>
+    public const string PhotoOwnerSql =
+        "SELECT AssessorId, PhotoType FROM dbo.SaPhotos WHERE ZedId=@ZedId AND Certification=@Certification AND PhotoId=@PhotoId;";
 
-    [HttpPost]
-    [DeviceBound(App, "saId")]
-    public Task<IActionResult> SubmitHouseholdingTrainingInfo(ZedTrainingInfoSubmissionRequest request, CancellationToken ct) =>
-        Guarded(nameof(SubmitHouseholdingTrainingInfo), () => SaveTrainingAsync(nameof(SubmitHouseholdingTrainingInfo), request, "HouseholdingTraining", ct));
-
-    /// <summary>Old SubmitZedTrainingInfo helper. The old actions had their stage checks commented out; kept so.</summary>
-    private async Task<IActionResult> SaveTrainingAsync(string action, ZedTrainingInfoSubmissionRequest request, string trainingType, CancellationToken ct)
+    public sealed class PhotoOwnerRow
     {
-        if (await RefuseAsync(action, request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
+        public string? AssessorId { get; set; }
+        public string? PhotoType { get; set; }
+    }
+
+    private async Task<IReadOnlyList<PhotoOwnerRow>> PhotoOwnersAsync(string zedId, string certification, string? photoId, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(photoId) ? [] :
+        (await db.QuerySqlAsync<PhotoOwnerRow>(PhotoOwnerSql,
+            new { ZedId = Ansi(zedId.Trim()), Certification = Ansi(certification.Trim()), PhotoId = Ansi(photoId.Trim()) }, ct)).ToList();
+
+    [HttpPost]
+    [DeviceBound(App, "saId", TokenRequired = true)]
+    public Task<IActionResult> SubmitZedTrainingInfo(ZedTrainingInfoSubmissionRequest request, CancellationToken ct) =>
+        Guarded(nameof(SubmitZedTrainingInfo), () => SaveTrainingAsync(nameof(SubmitZedTrainingInfo), request, "ZedTraining", Role.Lead, ct));
+
+    [HttpPost]
+    [DeviceBound(App, "saId", TokenRequired = true)]
+    public Task<IActionResult> SubmitHouseholdingTrainingInfo(ZedTrainingInfoSubmissionRequest request, CancellationToken ct) =>
+        Guarded(nameof(SubmitHouseholdingTrainingInfo), () => SaveTrainingAsync(nameof(SubmitHouseholdingTrainingInfo), request, "HouseholdingTraining", Role.Team, ct));
+
+    /// <summary>
+    /// Old SubmitZedTrainingInfo helper. The old actions had their stage checks commented out; 2026-12-04 (security review):
+    /// the milestone must be open, Training on ZED is the lead's (the app shows it to the lead only) and training on the
+    /// handholding plan is the team's (a co-consultant until its own Final Submit).
+    /// </summary>
+    private async Task<IActionResult> SaveTrainingAsync(string action, ZedTrainingInfoSubmissionRequest request, string trainingType, Role role, CancellationToken ct)
+    {
+        if (await RefuseTeamWriteAsync(action, request.saId, request.zedId, request.certificationType, role, ct) is { } refused) return refused;
         if (request.trainingInfo is not { } info) return Fail("No data found.");
+        if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
 
         // Only the details are recorded; the files come through SubmitPhotos.
         var photos = PhotoTable();
@@ -465,7 +659,7 @@ public sealed partial class ConsultancySAController
 
     /// <summary>Gaps identified: conformance and remarks, bullets per requirement, photos from capturedEvidences.</summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitBaselineDiagnostic(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitBaselineDiagnostic), () => SaveParameterAsync(nameof(SubmitBaselineDiagnostic), request, "BaselineDiagnostic",
             r => (r.code, r.conformance), r => r.gapsIdentified, r => r.capturedEvidences, ct, checkpoints: true));
@@ -477,7 +671,7 @@ public sealed partial class ConsultancySAController
     /// added or removed since is kept (<see cref="MergePlan"/>). Without it (older apps) the app's plan replaces it, as before.
     /// </summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitHandholdingActionPlan(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitHandholdingActionPlan), () => SaveParameterAsync(nameof(SubmitHandholdingActionPlan), request, "HandholdingActionPlan",
             r => (r.code, r.estimatedTimeInDays), r => r.plannedActivities, r => [.. r.addedEvidences ?? [], .. r.capturedEvidences ?? []], ct,
@@ -554,17 +748,53 @@ public sealed partial class ConsultancySAController
 
     /// <summary>RequirementCode carries the rationale and Conformance the fixed text "Conformance"; photos from addedEvidences.</summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitTechnologyIntervention(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitTechnologyIntervention), () => SaveParameterAsync(nameof(SubmitTechnologyIntervention), request, "TechnologyIntervention",
             r => (r.technologyInterventionRationale, "Conformance"), r => r.suggestedTechnologyIntervention, r => r.addedEvidences, ct));
 
     /// <summary>Conformance carries isProposedActivityCompleted; no bullets; photos from capturedEvidences.</summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitProgressReview(SubmitParameterRequest request, CancellationToken ct) =>
         Guarded(nameof(SubmitProgressReview), () => SaveParameterAsync(nameof(SubmitProgressReview), request, "ProgressReview",
             r => (r.code, r.isProposedActivityCompleted), _ => null, r => r.capturedEvidences, ct, checkpoints: true));
+
+    /// <summary>The consultant each section row of a parameter is allotted to, at the unit's current milestone.</summary>
+    public const string ParameterOwnerSql =
+        "SELECT AssessorId FROM dbo.MsmeSections WHERE ZedId = @ZedId AND SectionType = @Level AND SectionCode = @Code AND NcCount = " + CurrentNcCount + ";";
+
+    /// <summary>The requirement rows of a parameter (every milestone: a plan requirement id names an earlier milestone's row).</summary>
+    public const string ParameterRequirementsSql =
+        "SELECT Id FROM dbo.MsmeRequirements WHERE ZedId = @ZedId AND SectionType = @Level AND SectionCode = @Code;";
+
+    /// <summary>
+    /// 2026-12-04 (security review): null for the lead (it may save any parameter, as today); for a co-consultant, refused
+    /// (<see cref="NotYourParameter"/>) unless the parameter is allotted to it at the current milestone (MsmeSections.AssessorId)
+    /// and every requirement id sent belongs to that parameter.
+    /// </summary>
+    private async Task<IActionResult?> RefuseOthersParameterAsync(string action, string? userId, string? zedId, string? certification, string? parameterCode,
+        IEnumerable<long>? requirementIds, CancellationToken ct)
+    {
+        if (!CoOnly(await RolesAsync(userId, zedId, certification, ct))) return null;
+        var code = parameterCode?.Trim() ?? "";
+        var args = new { ZedId = Ansi(zedId!.Trim()), Level = Ansi(certification!.Trim()), Code = Ansi(code) };
+        var owners = await db.QuerySqlAsync<string?>(ParameterOwnerSql, args, ct);
+        if (code.Length == 0 || !owners.Any(o => Same(o, userId)))
+        {
+            log.LogWarning("Consultancy SA/{Action}: co-consultant {User} sent parameter {Code} of {ZedId} {Level}, allotted to another consultant; refused",
+                action, userId, code, zedId, certification);
+            return Fail(NotYourParameter);
+        }
+        if (requirementIds is null) return null;
+        var ids = requirementIds.Where(i => i > 0).ToHashSet();
+        if (ids.Count == 0) return null;
+        var own = (await db.QuerySqlAsync<long>(ParameterRequirementsSql, args, ct)).ToHashSet();
+        if (ids.All(own.Contains)) return null;
+        log.LogWarning("Consultancy SA/{Action}: co-consultant {User} sent requirements of {ZedId} {Level} outside parameter {Code}; refused",
+            action, userId, zedId, certification, code);
+        return Fail(NotYourParameter);
+    }
 
     /// <summary>
     /// SP_APP_SA_SAVE_PARAMETER with @Phototype naming the milestone screen: @RequirementsList (DynamicRequirementsList1)
@@ -576,9 +806,14 @@ public sealed partial class ConsultancySAController
         Func<RequirementDetails, List<PhotoInformation>?> evidences, CancellationToken ct,
         Func<SubmitParameterRequest, IReadOnlyList<RequirementDetails>, CancellationToken, Task>? prepare = null, bool checkpoints = false)
     {
-        if (await RefuseAsync(action, request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
+        if (await RefuseTeamWriteAsync(action, request.saId, request.zedId, request.certificationType, Role.Team, ct) is { } refused) return refused;
         if (await RequireOpenAsync(request.zedId, request.certificationType, request.saId, ct) is { } stage) return stage;
         if (request.allottedParameterObj is not { requirements: { } requirements } parameter) return Fail(ErrorText);
+        // 2026-12-04 (security review): a co-consultant saves only the parameters allotted to it, and only their requirements
+        // (the lead saves any parameter, as ZED SA's SAController).
+        var requirementIds = requirements.SelectMany(r => r.planRequirementId is { } plan ? new[] { (long)r.id, plan } : [(long)r.id]);
+        if (await RefuseOthersParameterAsync(action, request.saId, request.zedId, request.certificationType, parameter.parameterCode, requirementIds, ct) is { } others)
+            return others;
         if (prepare is not null) await prepare(request, requirements, ct);
         if (checkpoints && await SaveCheckpointsAsync(request, requirements, ct) is { } problem) return Fail(problem);
 
@@ -614,13 +849,18 @@ public sealed partial class ConsultancySAController
     /// Daily attendance: the selfie is the multipart part <c>files</c>, its details the JSON text in <c>selfieMetadata</c>.
     /// Saved as Attendance/{zed}/{cert}/{photoId}.jpg (the portal reads .jpg; the old code kept the client's extension,
     /// finding #91). Used by consultants and by the TU verifier (the procedure links the row to the TU application).
+    /// 2026-12-04 (security review): once the closing meeting is submitted (for a co-consultant: once its own Final Submit is
+    /// recorded) only the punch-out of a day already punched in is taken; the app punches out after the closing meeting of the
+    /// same day. The TU verifier (DFO only) is not checked here: its visit is after the milestones.
     /// </summary>
     [HttpPost]
-    [DeviceBound(App, "saId")]
+    [DeviceBound(App, "saId", TokenRequired = true)]
     public Task<IActionResult> SubmitAttendance(SubmitAttendanceRequest request, IFormFile? files, CancellationToken ct) => Guarded(nameof(SubmitAttendance), async () =>
     {
         var certification = RequireCertification(request.certificationType);
-        if (await RefuseAsync(nameof(SubmitAttendance), request.saId, request.zedId, certification, Role.TeamOrDfo, ct) is { } refused) return refused;
+        var roles = await RolesAsync(request.saId, request.zedId, certification, ct);
+        if (!Has(roles, Role.TeamOrDfo)) return NotAllotted(nameof(SubmitAttendance), request.saId, request.zedId);
+        if (Has(roles, Role.Team) && await RefuseClosedAttendanceAsync(request, certification, CoOnly(roles), ct) is { } closed) return closed;
         if (files is null || files.Length <= 0) return Fail("Consultant selfie data not found.");
 
         PhotoInformation? selfie = null;
@@ -664,14 +904,74 @@ public sealed partial class ConsultancySAController
         // The procedure answers one row: Status, Message (read by position in the old code).
         if (sets.Count == 0 || sets[0].Count == 0) return Fail(ErrorText);
         var values = sets[0][0].Values.ToList();
-        return LegacyJson(new ServiceResponse
+        var answer = new ServiceResponse
         {
             status = values.Count > 0 ? Convert.ToString(values[0], System.Globalization.CultureInfo.InvariantCulture) : null,
             errorMessage = values.Count > 1 ? Convert.ToString(values[1], System.Globalization.CultureInfo.InvariantCulture) : null,
-        });
+        };
+        // 2026-12-04: the selfie's face check stored on the punch (never refuses it; see FaceChecks). The attempts are the higher
+        // of the app's number and the server's count of this consultant's CheckFace calls (security review), counted afresh after.
+        if (answer.status == "1")
+        {
+            var attempts = Math.Max(request.faceAttempts ?? 0, FaceChecksCounted(request.saId));
+            await FaceChecks.RecordPunchAsync(HttpContext, db, Zed.Core.Faces.FacePunch.ConsultantTable, files, storage.MaxFileBytes, request.zedId,
+                request.certificationType, request.saId?.Trim(), selfie.photoId, attempts > 0 ? attempts : request.faceAttempts, log, ct);
+            ResetFaceChecks(request.saId);
+        }
+        return LegacyJson(answer);
     });
 
+    /// <summary>1 when the consultant punched in (LOGIN) on the unit today.</summary>
+    public const string PunchedInTodaySql =
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.ConsultantDailyAttendance WHERE ZedId = @ZedId AND Certification = @Certification " +
+        "AND ConsultantId = @ConsultantId AND AttendanceType = 'LOGIN' AND CreatedDate >= CAST(GETDATE() AS date) " +
+        "AND CreatedDate < DATEADD(day, 1, CAST(GETDATE() AS date))) THEN 1 ELSE 0 END;";
+
+    /// <summary>
+    /// Null while the milestone is open for the consultant's attendance; after the closing meeting (a co-consultant: after its
+    /// own Final Submit) only a LOGOUT of a day already punched in is taken, anything else refused with the file's texts.
+    /// </summary>
+    private async Task<IActionResult?> RefuseClosedAttendanceAsync(SubmitAttendanceRequest request, string certification, bool coOnly, CancellationToken ct)
+    {
+        string? refusal = null;
+        if ((await CheckSaStatusAsync(request.zedId, request.certificationType, request.saId, ct)).ClosingMeetingSubmitted) refusal = Closed + request.zedId;
+        else if (coOnly && await OwnMeetingRecordedAsync(request.zedId!, certification, request.saId!, "Final Submit", ct)) refusal = FinalSubmitDone + request.zedId;
+        if (refusal is null) return null;
+
+        var punchOut = string.Equals(request.attendanceType?.Trim(), "LOGOUT", StringComparison.OrdinalIgnoreCase);
+        if (punchOut && (await db.QuerySqlAsync<int>(PunchedInTodaySql, new
+            {
+                ZedId = Ansi(request.zedId!.Trim()), Certification = Ansi(certification.Trim()), ConsultantId = Ansi(request.saId!.Trim()),
+            }, ct)).FirstOrDefault() == 1)
+            return null;
+        log.LogInformation("Consultancy SA/SubmitAttendance: {ZedId} {SaId} {Type} after the milestone's work ended; refused",
+            request.zedId, request.saId, request.attendanceType);
+        return Fail(refusal);
+    }
+
     // ------------------------------------------------------------------ Meeting helpers
+
+    /// <summary>
+    /// 1 when the consultant's meeting row of a type (Open Meeting, Close Meeting, Final Submit) is already recorded for the
+    /// unit's current milestone (the NcCount SP_SA_APP_INSERT_OPEN_MEETING writes: SiteAssessorId set, SaCertificateNo empty).
+    /// </summary>
+    public const string MeetingRecordedSql =
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM dbo.Meetings WHERE ZedId = @ZedId AND CertificationType = @Certification " +
+        "AND AssessorId = @AssessorId AND MeetingType = @MeetingType AND NcCount = (SELECT TOP (1) NcCount FROM dbo.MsmeCertifications " +
+        "WHERE ZedId = @ZedId AND Certification = @Certification AND SiteAssessorId IS NOT NULL AND SaCertificateNo IS NULL)) THEN 1 ELSE 0 END;";
+
+    private async Task<bool> MeetingRecordedAsync(string action, SubmitAssessmentRequest request, string certification, string meetingType, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(request.zedId) || string.IsNullOrWhiteSpace(request.saId)) return false;
+        var recorded = (await db.QuerySqlAsync<int>(MeetingRecordedSql, new
+        {
+            ZedId = Ansi(request.zedId.Trim()), Certification = Ansi(certification), AssessorId = Ansi(request.saId.Trim()), MeetingType = Ansi(meetingType),
+        }, ct)).FirstOrDefault() == 1;
+        if (recorded)
+            log.LogInformation("Consultancy SA/{Action}: {ZedId} {SaId} sent the {MeetingType} again; already recorded, answered as saved",
+                action, request.zedId, request.saId, meetingType);
+        return recorded;
+    }
 
     private async Task<DataTable> SaveMeetingPhotosAsync(SubmitAssessmentRequest request, string certification, CancellationToken ct)
     {

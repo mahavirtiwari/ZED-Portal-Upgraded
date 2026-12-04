@@ -5,16 +5,16 @@ import { Observable, firstValueFrom, tap } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { text } from '../assessment/assessment-shared';
-import { Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf } from '../assessment/checkpoint-dialog';
+import { Checkpoint, CheckpointDialog, CheckpointSaveRequest, checkpointsOf, withSiteApp } from '../assessment/checkpoint-dialog';
 import { CheckpointAnswerSave } from '../assessment/cp-answer';
 import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { isMulti, items, shown } from '../remote/basic-info-rows';
-import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row } from '../remote/remote.api';
+import { BasicField, FinalSubmitCheck, RemoteApi, RemoteDetails, Row, appConformanceNo } from '../remote/remote.api';
 import { ToastService } from '../toast';
 import { SaNcRound } from './site-review.api';
 import { paramNo } from '../../msme/shared/parameter-number';
 
-interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number }
+interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number; appNo?: boolean }
 interface TextEdit { kind: 'basicInfo' | 'ofi' | 'meeting'; id: number | null; column: string; title: string; value: string; yesNo: boolean; field?: BasicField; unit?: string; picked?: string[] }
 interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed: boolean; ticked: string[] }
 
@@ -48,8 +48,9 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
                 <div class="row mb-3">
                   <span class="col-sm-4">{{ c.kind === 'conformance' ? ('Conformance' | t: 'staff.remote.choice.conformance.label') : ('Verified' | t: 'staff.remote.choice.verified.label') }}</span>
                   <div class="col-sm-8">
-                    <label class="radio-label"><input type="radio" class="option-input yes radio" name="choice" value="Yes" [(ngModel)]="c.value" /> {{ 'Yes' | t: 'staff.remote.choice.yes.label' }}&nbsp;</label>
+                    <label class="radio-label"><input type="radio" class="option-input yes radio" name="choice" value="Yes" [disabled]="!!c.appNo" [(ngModel)]="c.value" /> {{ 'Yes' | t: 'staff.remote.choice.yes.label' }}&nbsp;</label>
                     <label class="radio-label"><input type="radio" class="option-input no radio" name="choice" value="No" [(ngModel)]="c.value" /> {{ 'No' | t: 'staff.remote.choice.no.label' }}</label>
+                    @if (c.appNo) { <div class="choice-app-locked" data-app-locked>{{ 'The ZED SA app conformance was No, so it cannot be changed to Yes.' | t: 'staff.remote.choice.appLocked.note' }}</div> }
                   </div>
                 </div>
                 <div class="row">
@@ -235,13 +236,14 @@ export class SaAssessor {
   /** A requirement: its checkpoints in the checkpoint pop-up, else the old Yes / No conformance (NC rounds, rows without checkpoints). */
   openConformance(r: Row): void {
     this.modalError.set('');
-    const checkpoints = checkpointsOf(this.checkpoints(), r['Id']);
+    // 2026-12-04: with the ZED SA app's own answers (an app Partial / No cannot be made Yes; the server refuses it too).
+    const checkpoints = withSiteApp(checkpointsOf(this.checkpoints(), r['Id']), this.remote()?.checkpoints);
     if (checkpoints.length) {
       this.checkpointEdit.set({ id: this.id(r['Id']), checkpoints, title: `${paramNo(r)}.${text(r, 'RequirementCode')}` });
       return;
     }
     this.choice.set({ kind: 'conformance', id: this.id(r['Id']), title: t('staff.remote.choice.conformance.title', 'Conformance'),
-      value: text(r, 'SaConformance'), remarks: text(r, 'SaAssessorRemarks'), max: 2000 });
+      value: text(r, 'SaConformance'), remarks: text(r, 'SaAssessorRemarks'), max: 2000, appNo: appConformanceNo(r, this.remote()?.requirements) });
   }
 
   protected async saveCheckpoints(body: CheckpointSaveRequest): Promise<void> {
@@ -258,6 +260,10 @@ export class SaAssessor {
     }
     if (c.value === 'No' && !c.remarks.trim()) {
       this.modalError.set(t('staff.remote.choice.remarksError', 'Please enter remarks.'));
+      return;
+    }
+    if (c.value === 'Yes' && c.appNo) {
+      this.modalError.set(t('staff.remote.choice.appLockedError', 'The ZED SA app conformance was No, so it cannot be changed to Yes.'));
       return;
     }
     const [z, l] = [this.zedId(), this.certification()];

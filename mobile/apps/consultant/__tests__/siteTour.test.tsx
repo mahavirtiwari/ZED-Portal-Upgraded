@@ -42,8 +42,9 @@ describe('site tour sections', () => {
   it('counts the team photos uploaded and this phone photos', () => {
     const local = [photo('[Forge shop] a', '1'), photo('[Gate] b', '2'), photo('no section', '3')];
     expect(tourCounts(admin, local, false)).toEqual({ gate: 2, forge: 1 });
-    // Once this phone's tour is submitted its photos are among the uploaded ones.
-    expect(tourCounts(admin, local, true)).toEqual({ gate: 1, forge: 0 });
+    // Once this phone's tour is submitted its photos are among the uploaded ones: the section has at least this phone's, even while
+    // `uploaded` is still the count from before they were sent (2026-12-04: the closing meeting found the sections empty).
+    expect(tourCounts(admin, local, true)).toEqual({ gate: 1, forge: 1 });
     expect(encodeTourComment(admin, 'forge', 'x')).toBe('[Forge shop] x');
     expect(encodeTourComment(admin, null, 'x')).toBe('x');
     expect(decodeTourComment(admin, '[Forge shop] x')).toEqual({ section: 'forge', remark: 'x' });

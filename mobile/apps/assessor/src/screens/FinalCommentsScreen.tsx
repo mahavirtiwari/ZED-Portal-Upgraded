@@ -6,7 +6,7 @@ import { isLatestEntryLogout } from '../attendance';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { areAllParametersSubmitted, type SubmitAssessmentRequest } from '../models';
-import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
+import { Avatar, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, useBottomInset, z, ZIcon, ZScroll } from '../ui/zed';
 import { base64Uri, geoText, SubmitButton } from './MeetingScreens';
 
 const COMMENT_MAX = 1000;
@@ -28,6 +28,8 @@ export function useSubmissionSuccess() {
 
 /** FinalCommentsActivity: the closing meeting's (or the assessor's final) comments, then SubmitEndAssessment. */
 export function FinalCommentsScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -132,7 +134,7 @@ export function FinalCommentsScreen() {
   return (
     <Page testID="final-comments">
       <HeroHeader title={params.finalSubmission ? t('finalComments.titleFinal') : t('finalComments.titleClosing')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
         {participants.length > 0 ? (
           <View>
             <SectionLabel label={t('finalComments.participants')} right={<Text style={z.muted}>{String(participants.length)}</Text>} />
@@ -156,7 +158,7 @@ export function FinalCommentsScreen() {
               <Text style={styles.photoDoneTitle}>{t('finalComments.photoCaptured')}</Text>
               <View style={[z.rowCenter, { marginTop: 3 }]}>
                 <ZIcon name="map-pin" size={12} color={C.tMuted} />
-                <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={1}>
+                <Text style={[z.muted, { marginLeft: 4, flex: 1 }]}>
                   {geo ? t('finalComments.geoTagged', { Location: geo }) : t('finalComments.geoTaggedAuto')}
                 </Text>
               </View>

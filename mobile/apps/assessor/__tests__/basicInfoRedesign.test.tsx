@@ -1,13 +1,13 @@
 import React from 'react';
 import { ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { StackNavigator, UiHost, type FormDefinition } from '@zed/shared';
+import { resetSpeechAvailabilityForTesting, setZedDeviceForTesting, StackNavigator, zedDevice, UiHost, type FormDefinition } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { ASSESSOR_BASIC_INFO, BUILT_IN_BASIC_INFO } from '../src/forms';
 import { newBasicInformation, Status } from '../src/models';
-import { isUnitValuePair, pairTitle } from '../src/screens/BasicInfoScreens';
+import { bulletItems, bulletText, isUnitValuePair, pairTitle } from '../src/screens/BasicInfoScreens';
 import { C } from '../src/ui/zed';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
@@ -176,5 +176,53 @@ describe('Basic Info redesign (2026-12-02)', () => {
     // Both answers of a pair stay separate fields.
     expect(app.details!.saBasicInformation!.monthlyManufacturingCapacityUnits).toBe('Number');
     expect(app.details!.saBasicInformation!.monthlyManufacturingCapacityValue).toBe('500');
+  });
+  it('keeps customers as points of up to 100 characters, with Add more, remove and a mic on each (2026-12-04)', async () => {
+    expect(bulletItems('Tata, Mahindra')).toEqual(['Tata, Mahindra']);
+    expect(bulletItems('• Tata\r\n• Mahindra\n')).toEqual(['Tata', 'Mahindra']);
+    expect(bulletText(['Tata', ' ', 'Mahindra '])).toBe('• Tata\n• Mahindra');
+
+    try {
+      const app = await appWith(serverForm());
+      resetSpeechAvailabilityForTesting();
+      setZedDeviceForTesting({ isSpeechAvailable: () => true, recognizeSpeech: async () => 'bajaj auto' } as never);
+      const r = render(app);
+      const box = (id: string) => r.root.findAll(n => n.props.testID === id && typeof n.props.onChangeText === 'function')[0]!;
+      expect(box('domestic-item-0').props.maxLength).toBe(100);
+      // Only one point: nothing to remove yet; Add more waits for it.
+      expect(byTestId(r, 'domestic-remove-0')).toHaveLength(0);
+      act(() => box('domestic-item-0').props.onChangeText('Tata Motors'));
+      await act(async () => handler(r, 'domestic-add').props.onPress());
+      act(() => box('domestic-item-1').props.onChangeText('Mahindra'));
+      expect(app.details!.saBasicInformation!.domesticCustomers).toBe('• Tata Motors\n• Mahindra');
+      expect(texts(r)).toEqual(expect.arrayContaining(['11/100', '8/100']));
+
+      // The mic of the second point adds the words heard to that point.
+      const mic = r.root.findAll(n => n.props.testID === 'domestic-item-1-voice' && typeof n.props.onPress === 'function');
+      expect(mic).toHaveLength(1);
+      await act(async () => mic[0]!.props.onPress());
+      expect(app.details!.saBasicInformation!.domesticCustomers).toBe('• Tata Motors\n• Mahindra bajaj auto');
+
+      await act(async () => handler(r, 'domestic-remove-0').props.onPress());
+      expect(app.details!.saBasicInformation!.domesticCustomers).toBe('• Mahindra bajaj auto');
+    } finally {
+      setZedDeviceForTesting(null);
+      resetSpeechAvailabilityForTesting();
+    }
+  });
+
+  it('has the mic in plain text boxes too, as the product name (2026-12-04)', async () => {
+    try {
+      const app = await appWith(serverForm());
+      resetSpeechAvailabilityForTesting();
+      const d = zedDevice();
+      setZedDeviceForTesting(Object.assign(Object.create(Object.getPrototypeOf(d)), d, { isSpeechAvailable: () => true, recognizeSpeech: async () => 'x' }));
+      const r = render(app);
+      await act(async () => handler(r, 'products-add').props.onPress());
+      expect(r.root.findAll(n => n.props.testID === 'product-name-voice' && typeof n.props.onPress === 'function')).toHaveLength(1);
+    } finally {
+      setZedDeviceForTesting(null);
+      resetSpeechAvailabilityForTesting();
+    }
   });
 });

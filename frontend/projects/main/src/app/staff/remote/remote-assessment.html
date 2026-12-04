@@ -554,7 +554,7 @@
                                 </div>
                                 @if (cp) {
                                   <zed-cp-answer [value]="cp.site?.value ?? null" [actions]="cp.actions" [stored]="cp.site?.actions ?? []" [remarks]="cp.site?.remarks ?? null"
-                                    [editable]="canAssess()" [busy]="busy()" (save)="answerCheckpoint(r, cp, $event)" />
+                                    [editable]="canAssess()" [busy]="busy()" [app]="cp.siteApp ?? null" (save)="answerCheckpoint(r, cp, $event)" />
                                 } @else if (a.site) {
                                   <span class="cp-chip" [attr.data-v]="a.site">{{ 'SA: {value}' | t: 'staff.remote.checkpoint.site.label' : { value: a.site } }}</span>
                                 }
@@ -914,8 +914,9 @@
             <div class="row mb-3">
               <span class="col-sm-4">{{ c.kind === 'conformance' ? ('Conformance' | t: 'staff.remote.choice.conformance.label') : ('Verified' | t: 'staff.remote.choice.verified.label') }}</span>
               <div class="col-sm-8">
-                <label class="radio-label"><input type="radio" class="option-input yes radio" name="choice" value="Yes" [(ngModel)]="c.value" /> {{ 'Yes' | t: 'staff.remote.choice.yes.label' }}&nbsp;</label>
+                <label class="radio-label"><input type="radio" class="option-input yes radio" name="choice" value="Yes" [disabled]="!!c.appNo" [(ngModel)]="c.value" /> {{ 'Yes' | t: 'staff.remote.choice.yes.label' }}&nbsp;</label>
                 <label class="radio-label"><input type="radio" class="option-input no radio" name="choice" value="No" [(ngModel)]="c.value" /> {{ 'No' | t: 'staff.remote.choice.no.label' }}</label>
+                @if (c.appNo) { <div class="choice-app-locked" data-app-locked>{{ 'The ZED SA app conformance was No, so it cannot be changed to Yes.' | t: 'staff.remote.choice.appLocked.note' }}</div> }
               </div>
             </div>
             <div class="row">

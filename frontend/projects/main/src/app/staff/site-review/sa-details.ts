@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormChecksPanel } from '../assessment/form-checks';
+import { PunchFace } from '../punch-face';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -33,7 +34,7 @@ import { NewTab } from '../new-tab';
 import { BasicField as RemoteBasicField, RemoteApi, RemoteDetails } from '../remote/remote.api';
 import { SaAssessor } from './sa-assessor';
 import { CheckpointAnswerRow, answerLabel } from '../assessment/cp-answer';
-import { Checkpoint, CheckpointAnswer, checkpointsOf } from '../assessment/checkpoint-dialog';
+import { Checkpoint, CheckpointAnswer, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel } from '../assessment/auto-conformance';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { paramNo } from '../../msme/shared/parameter-number';
@@ -75,7 +76,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, PunchFace],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -365,6 +366,11 @@ export class SaDetailsPage {
   /** The checkpoints of a requirement row (first assessment or NC round), with the desktop and site answers. */
   protected checkpointsOf(r: Row): Checkpoint[] {
     return checkpointsOf(this.data()?.checkpoints, r['Id']);
+  }
+
+  /** 2026-12-04 (migration 0133): the ZED SA app's own answer of a checkpoint, from the assessor's view (an app Partial / No keeps Yes closed). */
+  protected appAnswer(c: Checkpoint): CheckpointValue | null {
+    return this.assessor()?.checkpoints?.find((x) => x.id === c.id)?.siteApp ?? null;
   }
 
   /** The checkpoint's text, or '' when it only repeats the requirement's name (the name is in the requirement's title). */

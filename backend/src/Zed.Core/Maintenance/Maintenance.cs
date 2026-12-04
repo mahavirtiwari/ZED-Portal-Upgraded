@@ -74,7 +74,8 @@ public interface IMainSettings
 
 public sealed class MainSettings(PortalHost host, IPortalSettings own, IConfiguration config, ILogger<MainSettings> log) : IMainSettings
 {
-    private static readonly string[] Prefixes = ["Maintenance.", "Branding."];
+    // 2026-12-04: "FaceCheck." (the punch selfie face check: threshold and retakes, Admin → Settings → Face Check).
+    private static readonly string[] Prefixes = ["Maintenance.", "Branding.", "FaceCheck."];
     private static readonly TimeSpan Lifetime = TimeSpan.FromSeconds(30);
     private volatile Cached? cached;
 
@@ -96,9 +97,10 @@ public sealed class MainSettings(PortalHost host, IPortalSettings own, IConfigur
             await using var conn = new SqlConnection(cs);
             await conn.OpenAsync(ct);
             await using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT SettingKey, SettingValue FROM dbo.V4Settings WHERE SettingKey LIKE @a OR SettingKey LIKE @b;";
+            cmd.CommandText = "SELECT SettingKey, SettingValue FROM dbo.V4Settings WHERE SettingKey LIKE @a OR SettingKey LIKE @b OR SettingKey LIKE @c;";
             cmd.Parameters.AddWithValue("@a", Prefixes[0] + "%");
             cmd.Parameters.AddWithValue("@b", Prefixes[1] + "%");
+            cmd.Parameters.AddWithValue("@c", Prefixes[2] + "%");
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct)) values[r.GetString(0)] = r.IsDBNull(1) ? "" : r.GetString(1);
         }

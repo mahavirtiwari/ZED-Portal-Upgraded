@@ -404,6 +404,95 @@ public sealed class RemoteAssessmentTests : IDisposable
         Assert.False(Called("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
     }
 
+    /// <summary>An onsite unit reviewed on the web after the ZED SA app's closing meeting (status 13).</summary>
+    private const string OnsiteUnit = "/api/staff/remote/ZEDMSME000002/Silver";
+
+    /// <summary>
+    /// Requirement 51 with checkpoints 701 (site answer Yes) and 702 (site answer No), requirement 54 without checkpoints; the
+    /// ZED SA app's own answers (migration 0133) as given, for both units.
+    /// </summary>
+    private void AppAnswers(string? app701, string? app702, string? app54)
+    {
+        _onsiteStatus = 13;
+        _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmeRequirements"] = args =>
+            FakeSql.Arg(args, "ZedId") is Zed or "ZEDMSME000002" && FakeSql.Arg(args, "Id") is "51" or "54"
+                ? [new { Id = long.Parse(FakeSql.Arg(args, "Id")!), NcCount = 0 }] : [];
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql("dbo")] = args => FakeSql.Arg(args, "RequirementId") is null or "51"
+            ? [new { RequirementRowId = 51L, Id = 701L, OptionCode = "1", OptionName = "Policy on display", ActionsNeeded = "Display the policy", SaAnswer = "Yes" },
+               new { RequirementRowId = 51L, Id = 702L, OptionCode = "2", OptionName = "Staff trained", ActionsNeeded = "Train the staff", SaAnswer = "No", SaActions = "Train the staff" }]
+            : [];
+        _host.Sql.Queries[SiteAppAnswers.CheckpointsSql] = _ =>
+            new[] { (Id: 701L, Answer: app701), (Id: 702L, Answer: app702) }.Where(a => a.Answer is not null).Select(a => (object)new { a.Id, a.Answer });
+        _host.Sql.Queries[SiteAppAnswers.RequirementsSql] = _ => app54 is null ? [] : [new { Id = 54L, Answer = app54 }];
+    }
+
+    private bool Saved() => _host.Sql.Calls.Any(c => c.Name.StartsWith(CheckpointAnswers.SaveBatchStart, StringComparison.Ordinal) ||
+        c.Name == CheckpointAnswers.UpdateSql(CheckpointAnswers.Stage.Site, 0)) || Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT");
+
+    /// <summary>
+    /// 2026-12-04 (the product owner: "If yes selected then only he can change in web to partial or no. In case if partial or no
+    /// selected he can not make it yes."): the onsite review checks each change against the ZED SA app's own answer.
+    /// </summary>
+    [Fact]
+    public async Task The_onsite_review_lowers_an_app_yes_but_never_raises_an_app_partial_or_no_to_yes()
+    {
+        AppAnswers(app701: "Yes", app702: "No", app54: "No");
+        var lead = await As("ASSESSOR1");
+        var page = await lead.GetFromJsonAsync<JsonElement>(OnsiteUnit);
+        var shown = page.GetProperty("checkpoints").EnumerateArray().ToDictionary(c => c.GetProperty("id").GetInt64(), c => c.GetProperty("siteApp").GetString());
+        Assert.Equal(("Yes", "No"), (shown[701], shown[702]));
+
+        // App No: never Yes, on its row or in the dialog; Partial is allowed.
+        var refused = await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints/702", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("Checkpoint 2: the site assessor answered No in the ZED SA app, so it cannot be changed to Yes on the web. It can be Partial or No.",
+            await refused.ProblemTitle());
+        refused = await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints",
+            new { answers = new object[] { new { id = 701, answer = "Yes" }, new { id = 702, answer = "Yes" } } });
+        Assert.StartsWith("Checkpoint 2: the site assessor answered No", await refused.ProblemTitle());
+        Assert.False(Saved());
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints/702",
+            new { answer = "Partial", actions = new[] { "Train the staff" } })).StatusCode);
+
+        // App Yes: lowered to No, then back to Yes.
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints/701",
+            new { answer = "No", actions = new[] { "Display the policy" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints/701", new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints",
+            new { answers = new object[] { new { id = 701, answer = "Yes" }, new { id = 702, answer = "No", actions = new[] { "Train the staff" } } } })).StatusCode);
+
+        // A requirement without checkpoints: the app's No cannot be made Yes.
+        var requirement = await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/54/conformance", new { conformance = "Yes" });
+        Assert.Equal("The site assessor's conformance in the ZED SA app was No, so it cannot be changed to Yes on the web.", await requirement.ProblemTitle());
+        Assert.False(Called("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT"));
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/54/conformance", new { conformance = "No", remarks = "Missing" })).StatusCode);
+        Assert.Equal(("54", "No"), (FakeSql.Arg(Call("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT").Args, "Id"), FakeSql.Arg(Call("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT").Args, "Conformance")));
+    }
+
+    [Fact]
+    public async Task An_app_yes_requirement_is_lowered_and_raised_again_and_no_app_answer_leaves_the_web_free()
+    {
+        AppAnswers(app701: null, app702: null, app54: "Yes");
+        var lead = await As("ASSESSOR1");
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/54/conformance", new { conformance = "No", remarks = "Missing" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/54/conformance", new { conformance = "Yes" })).StatusCode);
+        // No app answer for checkpoint 702 (stored No): the web may answer Yes.
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(OnsiteUnit + "/requirements/51/checkpoints/702", new { answer = "Yes" })).StatusCode);
+    }
+
+    /// <summary>A remote assessment has no ZED SA app stage: nothing is read and nothing is restricted.</summary>
+    [Fact]
+    public async Task A_remote_assessment_is_not_restricted_by_app_answers()
+    {
+        AppAnswers(app701: "No", app702: "No", app54: "No");
+        var lead = await As("ASSESSOR1");
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/51/checkpoints/702", new { answer = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/54/conformance", new { conformance = "Yes" })).StatusCode);
+        var page = await lead.GetFromJsonAsync<JsonElement>(Base);
+        Assert.All(page.GetProperty("checkpoints").EnumerateArray(), c => Assert.Equal(JsonValueKind.Null, c.GetProperty("siteApp").ValueKind));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == SiteAppAnswers.CheckpointsSql || c.Name == SiteAppAnswers.RequirementsSql);
+    }
+
     [Fact]
     public async Task Conformance_product_and_site_exterior_are_checked()
     {

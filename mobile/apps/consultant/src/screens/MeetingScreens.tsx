@@ -1,16 +1,19 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
+import { formatDate, isNetworkAvailable, isNetworkError, isSuccess, useBrandTheme, useNavigation, useRoute, useUi, VoiceInputButton, ZedTextInput, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { PREFS } from '../db/stores';
 import {
+  closeMeetingRequest,
   newAssessmentRequest,
   newPhoto,
   openMeetingRequest,
   openMeetingSubmitted,
+  readMeetingDraft,
+  saveMeetingDraft,
   saveOpenMeetingOffline,
   saveSitePhotos,
   submitOpenMeeting,
@@ -25,9 +28,13 @@ import {
   type PhotoInformation,
   type SubmitAssessmentRequest,
 } from '../models';
-import { C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, Strip, useKeyboardHeight, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { C, Card, CharCounter, Field, HeroHeader, Page, Strip, useBottomInset, useKeyboardHeight, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
 
 const COMMENT_MAX = 500;
+/** A participant's name and designation: the server's columns (MeetingParticipants, 500 characters). */
+export const PARTICIPANT_MAX = 500;
+/** A participant's name compared case- and spacing-blind (the team rows), as in ZED SA. */
+export const nameKey = (name: string | null | undefined) => (name ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
 
 // ------------------------------------------------------------------ building blocks of the on-site screens (also used by Attendance, Training and Final Comments)
 
@@ -106,6 +113,8 @@ export function ShotTile({
   caption,
   onPress,
   corner,
+  onRemove,
+  removeLabel,
   style,
   testID,
 }: {
@@ -113,6 +122,9 @@ export function ShotTile({
   caption: string;
   onPress?: () => void;
   corner?: React.ReactNode;
+  /** 2026-12-04 (the user: "Remove option is not there. Make it like ZED SA"): the red × at the top left. */
+  onRemove?: () => void;
+  removeLabel?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
@@ -128,10 +140,20 @@ export function ShotTile({
           <ZIcon name="map-pin" size={14} color={C.tInverse} />
         </View>
       )}
+      {onRemove ? (
+        <Pressable
+          style={styles.shotRemove}
+          onPress={onRemove}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={removeLabel}
+          testID={testID ? `${testID}-remove` : undefined}
+        >
+          <ZIcon name="close" size={14} color={C.tInverse} />
+        </Pressable>
+      ) : null}
       <View style={styles.shotBar}>
-        <Text style={styles.shotBarText} numberOfLines={1}>
-          {caption}
-        </Text>
+        <Text style={styles.shotBarText}>{caption}</Text>
       </View>
     </Pressable>
   );
@@ -151,9 +173,7 @@ export function TimePlaceCard({ time, place }: { time: string; place: string }) 
       </View>
       <View style={[z.rowCenter, { marginTop: 10 }]}>
         <ZIcon name="map-pin" size={16} color={C.primaryDark} />
-        <Text style={[z.sub, { marginLeft: 10, flex: 1 }]} numberOfLines={1}>
-          {place}
-        </Text>
+        <Text style={[z.sub, { marginLeft: 10, flex: 1 }]}>{place}</Text>
       </View>
     </View>
   );
@@ -175,9 +195,7 @@ export function SelfieCard({ uri, geo, onPress, testID }: { uri: string | null; 
         {uri ? (
           <View style={[z.rowCenter, { marginTop: 6 }]}>
             <ZIcon name="map-pin" size={12} color={C.tMuted} />
-            <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={2}>
-              {geo ? t('meeting.selfie.geoTaggedAt', { Location: geo }) : t('meeting.selfie.geoTagged')}
-            </Text>
+            <Text style={[z.muted, { marginLeft: 4, flex: 1 }]}>{geo ? t('meeting.selfie.geoTaggedAt', { Location: geo }) : t('meeting.selfie.geoTagged')}</Text>
           </View>
         ) : (
           <Text style={[z.muted, { marginTop: 4 }]}>{t('meeting.selfie.requiredText')}</Text>
@@ -350,6 +368,7 @@ export function BulletComments({ b, placeholder, error, testID }: { b: ReturnTyp
 export function SiteImagesScreen() {
   const app = useSa();
   const t = useT();
+  const bottomInset = useBottomInset();
   const ui = useUi();
   const nav = useNavigation();
   const { capture } = useInlineCapture();
@@ -360,28 +379,62 @@ export function SiteImagesScreen() {
   useEffect(() => {
     // removePreference(ASSESSMENT_PREFS, ASSESSMENT_DATA)
     app.prefs.remove(PREFS.assessment, PREFS.assessmentData);
-    openMeetingRequest(app).then(r => {
-      const ext = requestPhoto(r, SITE_EXTERIOR_PHOTO);
-      const int = requestPhoto(r, SITE_INTERIOR_PHOTO);
-      if (ext) setExterior(ext);
-      if (int) setInterior(int);
-      setRequest(r);
-    });
+    openMeetingRequest(app)
+      .then(r => {
+        // 2026-12-04 (audit M1): a photo taken before a Back or a killed app (the draft) over the saved one.
+        const kept = readMeetingDraft(app, 'open')?.sitePhotos ?? [];
+        const ext = kept.find(p => p.name === SITE_EXTERIOR_PHOTO) ?? requestPhoto(r, SITE_EXTERIOR_PHOTO);
+        const int = kept.find(p => p.name === SITE_INTERIOR_PHOTO) ?? requestPhoto(r, SITE_INTERIOR_PHOTO);
+        if (ext) setExterior(ext);
+        if (int) setInterior(int);
+        setRequest(r);
+      })
+      // 2026-12-04 (audit L6): an unreadable saved row starts a new request instead of a page that never loads.
+      .catch(() => setRequest(newAssessmentRequest(app)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const take = async (which: 'exterior' | 'interior') => {
     const shot = await capture();
     if (!shot) return;
+    // 2026-12-04 (audit H4): each photo keeps the geo-tag of its own capture.
     const update = (p: PhotoInformation): PhotoInformation => ({
       ...p,
       photo: shot.base64,
       timeStamp: shot.timeStamp,
       name: which === 'exterior' ? SITE_EXTERIOR_PHOTO : SITE_INTERIOR_PHOTO,
+      ...(shot.coords ? { latitude: shot.coords.latitude, longitude: shot.coords.longitude } : null),
     });
     if (which === 'exterior') setExterior(update);
     else setInterior(update);
+    // 2026-12-04 (audit M1): kept at once (until Proceed puts it in the opening meeting's row).
+    const next = update(which === 'exterior' ? exterior : interior);
+    const other = which === 'exterior' ? interior : exterior;
+    saveMeetingDraft(app, { draftOf: 'open', sitePhotos: [next, ...(other.photo ? [other] : [])] });
   };
+
+  // 2026-12-04 (the user: "Remove option is not there. Make it like ZED SA mobile app"): a captured photo can be removed
+  // (after asking) and captured again; the draft keeps only the other photo.
+  const remove = (which: 'exterior' | 'interior') =>
+    ui.alert(
+      null,
+      t('sitePhotos.removeConfirm'),
+      [
+        { text: t('common.no'), style: 'cancel' },
+        {
+          text: t('common.yes'),
+          onPress: () => {
+            const clear = (p: PhotoInformation): PhotoInformation => ({ ...p, photo: null, timeStamp: null });
+            if (which === 'exterior') setExterior(clear);
+            else setInterior(clear);
+            const other = which === 'exterior' ? interior : exterior;
+            saveMeetingDraft(app, { draftOf: 'open', sitePhotos: other.photo ? [other] : [] });
+            ui.toast(t('sitePhotos.removed'));
+          },
+        },
+      ],
+      true,
+    );
 
   const proceed = async () => {
     if (!request) return;
@@ -400,7 +453,8 @@ export function SiteImagesScreen() {
   return (
     <Page testID="site-images">
       <HeroHeader title={t('sitePhotos.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the Proceed button scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <View style={styles.banner}>
           <ZIcon name="camera" size={22} color={C.primaryDark} />
           <View style={{ flex: 1, marginLeft: 14 }}>
@@ -420,6 +474,8 @@ export function SiteImagesScreen() {
                 uri={base64Uri(s.photo.photo)}
                 caption={s.photo.timeStamp ? t('sitePhotos.caption', { Label: s.label, Time: s.photo.timeStamp }) : s.label}
                 onPress={() => take(s.key)}
+                onRemove={() => remove(s.key)}
+                removeLabel={t('sitePhotos.removePhoto')}
                 style={styles.tile}
                 testID={`site-${s.key}`}
               />
@@ -428,6 +484,7 @@ export function SiteImagesScreen() {
             ),
           )}
         </View>
+        {done > 0 ? <Text style={styles.tileHint}>{t('sitePhotos.tapToRetake')}</Text> : null}
         <Strip
           tone={done === 2 ? 'success' : 'warning'}
           icon={done === 2 ? 'check' : 'camera'}
@@ -442,6 +499,7 @@ export function SiteImagesScreen() {
 
 /** MeetingDataCollectionActivity: opening (submitted here) or closing (continues to the final comments) meeting. */
 export function MeetingScreen() {
+  const bottomInset = useBottomInset(); // clear of the phone's navigation bar (the button is in the scroll, as in ZED SA).
   const app = useSa();
   const t = useT();
   const ui = useUi();
@@ -451,28 +509,81 @@ export function MeetingScreen() {
   // The photo's name kept with the request (data, not shown).
   const title = isClose ? 'Closing Meeting Photo' : 'Opening Meeting Photo';
   const d = app.details!;
-  // The opening meeting row (site photos, and anything saved before), or a new request.
-  const request = useRef<SubmitAssessmentRequest>(newAssessmentRequest(app));
+  const kind = isClose ? 'close' : 'open';
+  // The opening meeting row (site photos, and anything saved before), or a new request. 2026-12-04 (audit H4): the closing
+  // meeting starts from a new request with its own data only, never from the opening meeting's row.
+  const request = useRef<SubmitAssessmentRequest>(isClose ? closeMeetingRequest(app) : newAssessmentRequest(app));
   const currentRequest = () => request.current;
-  const [shownPhoto, setShownPhoto] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<PhotoInformation>(() => newPhoto());
-  const [coords, setCoords] = useState<Coordinates | null>(null);
+  // 2026-12-04 (audit M1): what was entered before Back or a killed app comes back.
+  const [draft] = useState(() => readMeetingDraft(app, kind));
+  const [shownPhoto, setShownPhoto] = useState<string | null>(() => draft?.photo?.photo ?? null);
+  const [photo, setPhoto] = useState<PhotoInformation>(() => draft?.photo ?? newPhoto());
+  const [coords, setCoords] = useState<Coordinates | null>(() => (draft?.latitude && draft.longitude ? { latitude: draft.latitude, longitude: draft.longitude } : null));
+  // 2026-12-04 (the user: "Follow the same design and rule as per ZED SA mobile app"): the scheduled team is always among the
+  // participants and cannot be deleted; the opening meeting also needs a participant from the unit and its remarks.
+  const teamRows = useMemo<Participant[]>(
+    () =>
+      (d.assessors ?? [])
+        .filter(a => a && (a.assessorName ?? '').trim())
+        .map(a => ({ name: a.assessorName, designation: a.userType === '1' ? t('portfolio.role.lead') : t('meeting.participants.designation.consultant') })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [d.assessors],
+  );
+  const teamKeys = useMemo(() => new Set(teamRows.map(a => nameKey(a.name))), [teamRows]);
+  const isTeam = (p: Participant) => teamKeys.has(nameKey(p.name));
   const [participants, setParticipants] = useState<Participant[]>(() => {
-    if (isClose && d.openMeetingParticipants?.length) return d.openMeetingParticipants.map(p => ({ name: p.name, designation: p.designation }));
-    return (d.assessors ?? []).filter(Boolean).map(a => ({ name: a.assessorName, designation: a.userType === '1' ? t('portfolio.role.lead') : t('meeting.participants.designation.consultant') }));
+    const kept = draft?.participants ?? (isClose && d.openMeetingParticipants?.length ? d.openMeetingParticipants.map(p => ({ name: p.name, designation: p.designation })) : []);
+    // Any team member missing (an older draft, or the opening meeting's list) is put back in front.
+    return [...teamRows.filter(a => !kept.some(p => nameKey(p.name) === nameKey(a.name))), ...kept];
+  });
+  const unitPresent = participants.some(p => !isTeam(p));
+  // 2026-12-04: the meeting's time, taken when its screen is first opened for the case and kept with its draft (ZED SA).
+  const [startedAt] = useState(() => {
+    const kept = draft?.startedAt ? Date.parse(draft.startedAt) : NaN;
+    if (!Number.isNaN(kept)) return new Date(kept);
+    const now = new Date();
+    saveMeetingDraft(app, { draftOf: kind, startedAt: now.toISOString() });
+    return now;
   });
   // Comments as "• point" lines, 500 characters in all as before.
-  const remarks = useBulletComment(COMMENT_MAX);
+  const remarks = useBulletComment(COMMENT_MAX, draft?.inputComment ?? '');
+  const busy = useRef(false);
 
   useEffect(() => {
-    openMeetingRequest(app).then(r => {
-      request.current = r;
-      // The saved photo of this meeting is shown (a new one is still needed to submit, as in the legacy screen).
-      setShownPhoto(requestPhoto(r, title)?.photo ?? null);
-      if (r.inputComment) remarks.setComment(r.inputComment);
-    });
+    if (isClose) return;
+    openMeetingRequest(app)
+      .then(r => {
+        request.current = r;
+        // The saved photo of this meeting is shown (a new one is still needed to submit, as in the legacy screen).
+        if (!draft?.photo?.photo) setShownPhoto(requestPhoto(r, title)?.photo ?? null);
+        if (r.inputComment && !draft?.inputComment) remarks.setComment(r.inputComment);
+      })
+      // 2026-12-04 (audit L6): an unreadable saved row leaves the new request in place.
+      .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 2026-12-04 (audit M1): the draft is kept half a second after each change.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const timer = setTimeout(
+      () =>
+        saveMeetingDraft(app, {
+          draftOf: kind,
+          participants,
+          photo: photo.photo ? photo : null,
+          latitude: coords?.latitude ?? null,
+          longitude: coords?.longitude ?? null,
+          inputComment: isClose ? null : remarks.comment,
+        }),
+      500,
+    );
+    return () => clearTimeout(timer);
+  }, [app, kind, isClose, participants, photo, coords, remarks.comment]);
   // showAlert of this screen also leaves it (for the offline message and a mocked location alike).
   const leave = (message: string) => ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'AssessmentOptions' }]) }], false);
   const { capture } = useInlineCapture({ onConnectionFailure: leave });
@@ -481,7 +592,7 @@ export function MeetingScreen() {
     const shot = await capture();
     if (!shot) return;
     setCoords(shot.coords);
-    setPhoto(p => ({ ...p, photo: shot.base64, timeStamp: shot.timeStamp, name: title }));
+    setPhoto(p => ({ ...p, photo: shot.base64, timeStamp: shot.timeStamp, name: title, latitude: shot.coords?.latitude ?? null, longitude: shot.coords?.longitude ?? null }));
     setShownPhoto(shot.base64);
   };
 
@@ -515,21 +626,32 @@ export function MeetingScreen() {
       ui.toast(isClose ? t('meeting.photoMissing.close') : t('meeting.photoMissing.open'));
       return false;
     }
-    // removeIfPhotoExists(name), then the new photo
-    request.assessmentPhotos = (request.assessmentPhotos ?? []).filter(p => !(p.name ?? '').includes(photo.name ?? ''));
-    request.assessmentPhotos.push(photo);
     if (!coords) {
       ui.toast(t('meeting.geotagMissing'));
       return false;
     }
     request.latitude = coords.latitude;
     request.longitude = coords.longitude;
+    // removeIfPhotoExists(name), then the new photo with the geo-tag of its capture. 2026-12-04 (audit H4): the other photos
+    // (the opening meeting's site photos) keep their own; only one saved without any takes the meeting's.
+    request.assessmentPhotos = (request.assessmentPhotos ?? []).filter(p => !(p.name ?? '').includes(photo.name ?? ''));
+    request.assessmentPhotos.push({ ...photo, latitude: photo.latitude || coords.latitude, longitude: photo.longitude || coords.longitude });
     for (const p of request.assessmentPhotos) {
-      p.latitude = request.latitude;
-      p.longitude = request.longitude;
+      if (!p.latitude || !p.longitude) {
+        p.latitude = coords.latitude;
+        p.longitude = coords.longitude;
+      }
     }
     if (participants.length === 0) {
       ui.toast(t('meeting.participantsMissing'));
+      return false;
+    }
+    if (!isClose && !comment.trim()) {
+      ui.toast(t('meeting.remarksMissing'));
+      return false;
+    }
+    if (!isClose && !unitPresent) {
+      ui.toast(t('meeting.unitParticipantMissing'));
       return false;
     }
     if (isClose) {
@@ -543,8 +665,8 @@ export function MeetingScreen() {
 
   const submitOpen = async () => {
     const request = currentRequest();
-    await app.store.saveMeeting(app.userId, request, true);
     if (!hasSitePhotos(request)) return ui.toast(t('meeting.sitePhotosMissing'));
+    await app.store.saveMeeting(app.userId, request, true);
     const offline = async () => {
       if (await saveOpenMeetingOffline(app, request, participants)) leave(t('meeting.savedLocally'));
       else ui.toast(t('meeting.networkUnavailable'));
@@ -570,83 +692,155 @@ export function MeetingScreen() {
     }
   };
 
-  const onSubmit = () => {
-    // The opening meeting's remarks, with a point still being typed (the closing meeting has none here).
-    const comment = isClose ? remarks.comment : remarks.final();
-    if (comment == null) return;
-    if (!prepare(comment)) return;
-    if (isClose) nav.push('FinalComments', { closeMeetingData: currentRequest() });
-    else submitOpen();
+  const onSubmit = async () => {
+    // 2026-12-04 (audit H5): a second tap while the first is being handled does nothing.
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      // The opening meeting's remarks, with a point still being typed (the closing meeting has none here).
+      const comment = isClose ? remarks.comment : remarks.final();
+      if (comment == null) return;
+      if (!prepare(comment)) return;
+      if (isClose) nav.push('FinalComments', { closeMeetingData: currentRequest() });
+      else await submitOpen();
+    } finally {
+      busy.current = false;
+    }
   };
 
   const captured = !!photo.photo;
   const full = participants.length >= 15;
-  const meetingName = isClose ? t('meeting.photo.name.close') : t('meeting.photo.name.open');
+  const geo = coords ? geoText(coords.latitude, coords.longitude) : null;
+  const ready = captured && participants.length > 0 && (isClose || (unitPresent && !!(remarks.comment.trim() || remarks.point.trim())));
 
   return (
     <Page testID="meeting">
       <HeroHeader title={isClose ? t('meeting.title.close') : t('meeting.title.open')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
-        {coords ? (
-          <Card testID="lat-long">
-            <Text style={styles.smallCaps}>{t('meeting.autoCaptured')}</Text>
-            <View style={[z.rowCenter, { marginTop: 8 }]}>
-              <ClockIcon size={16} color={C.primaryDark} />
-              <Text style={[styles.timeValue, { marginTop: 0, marginLeft: 8 }]} testID="meeting-time">
-                {photo.timeStamp ?? ''}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
+        <Card>
+          <View style={z.rowCenter}>
+            <ZIcon name="calendar" size={18} color={C.primaryDark} />
+            <View style={{ marginLeft: 10, flex: 1 }}>
+              <Text style={styles.smallCaps}>{t('meeting.time')}</Text>
+              <Text style={styles.timeValue} testID="meeting-time">
+                {formatDate(startedAt, 'dd MMM yyyy, hh:mm a')}
               </Text>
             </View>
-            <View style={[z.rowCenter, { marginTop: 6 }]}>
-              <ZIcon name="map-pin" size={16} color={C.primaryDark} />
-              <Text style={[z.sub, { marginLeft: 8, flex: 1 }]}>{t('meeting.latLong', { Latitude: coords.latitude, Longitude: coords.longitude })}</Text>
+          </View>
+          <View style={styles.cardDivider} />
+          <Text style={[styles.meetingState, { color: C.success }]} testID="meeting-state">
+            {isClose ? t('meeting.closeInProgress') : t('meeting.inProgress')}
+          </Text>
+        </Card>
+
+        <Card testID="participants-card">
+          <View style={styles.stepHead}>
+            <Text style={styles.stepTitle}>
+              {t('meeting.participants.label').toUpperCase()}
+              <Text style={styles.star}> *</Text>
+            </Text>
+            <Text style={styles.stepRight} testID="participants-count">
+              {t('meeting.added', { Count: participants.length })}
+            </Text>
+          </View>
+          {participants.length === 0 ? (
+            <Text style={[z.muted, { paddingVertical: 8 }]} testID="participants-empty">
+              {t('meeting.noParticipants')}
+            </Text>
+          ) : (
+            participants.map((p, i) => {
+              const team = isTeam(p);
+              return (
+                <View key={`${p.name}-${i}`} style={[styles.numbered, i < participants.length - 1 && styles.numberedDivider]}>
+                  <View style={styles.numberCircle}>
+                    <Text style={styles.numberText} testID={`participant-${i}-number`}>
+                      {String(i + 1)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, marginLeft: 12 }}>
+                    <Text style={styles.numberedName} testID={`participant-${i}`}>
+                      {p.name}
+                    </Text>
+                    <Text style={z.sub} testID={`participant-${i}-role`}>
+                      {team ? t('meeting.roleTeam', { Role: p.designation ?? '' }) : t('meeting.roleUnit', { Role: p.designation ?? '' })}
+                    </Text>
+                  </View>
+                  {team ? null : (
+                    <Pressable onPress={() => deleteParticipant(i)} hitSlop={8} style={styles.deleteTouch} accessibilityLabel={t('participant.deleteLabel')} testID={`participant-${i}-delete`}>
+                      <ZIcon name="close" size={16} color={C.danger} />
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })
+          )}
+          <Pressable
+            style={({ pressed }) => [styles.addButton, full && styles.addButtonOff, pressed && !full && { opacity: 0.85 }]}
+            onPress={full ? undefined : addParticipant}
+            disabled={full}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: full }}
+            testID="add-participant"
+          >
+            <ZIcon name="plus" size={16} color={C.tInverse} strokeWidth={2.4} />
+            <Text style={styles.addButtonText}>{t('meeting.participants.add')}</Text>
+          </Pressable>
+        </Card>
+
+        <Card testID="photo-card">
+          <View style={styles.stepHead}>
+            <Text style={styles.stepTitle}>
+              {t('meeting.photo.label').toUpperCase()}
+              <Text style={styles.star}> *</Text>
+            </Text>
+            {captured ? (
+              <View style={styles.capturedChip} testID="photo-captured">
+                <ZIcon name="check" size={12} color={C.successText} strokeWidth={2.4} />
+                <Text style={styles.capturedText}>{t('meeting.captured')}</Text>
+              </View>
+            ) : null}
+          </View>
+          {shownPhoto ? (
+            <>
+              <View style={styles.photoFrame}>
+                <Image source={{ uri: base64Uri(shownPhoto) }} style={StyleSheet.absoluteFill} resizeMode="cover" testID="meeting-photo-image" />
+                {captured ? (
+                  <View style={styles.photoChip} testID="lat-long">
+                    <ZIcon name="map-pin" size={12} color={C.tInverse} />
+                    <Text style={styles.photoChipText}>{[photo.timeStamp, geo].filter(Boolean).join(' · ')}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <ZButton title={t('meeting.retake')} variant="outline" icon="camera" onPress={takePhoto} style={{ marginTop: 12 }} testID="meeting-photo" />
+            </>
+          ) : (
+            <View style={styles.photoBox}>
+              <ZIcon name="camera" size={28} color={C.primaryDark} />
+              <Pressable style={({ pressed }) => [styles.captureButton, pressed && { opacity: 0.85 }]} onPress={takePhoto} accessibilityRole="button" testID="meeting-photo">
+                <Text style={styles.captureButtonText}>{t('meeting.capture')}</Text>
+              </Pressable>
+              <View style={[z.rowCenter, { marginTop: 10 }]}>
+                <ZIcon name="map-pin" size={12} color={C.tMuted} />
+                <Text style={[z.muted, { marginLeft: 4 }]}>{t('meeting.geoTagged')}</Text>
+              </View>
             </View>
-          </Card>
-        ) : (
-          <Strip icon="map-pin" text={t('meeting.autoCaptureNote')} />
-        )}
-
-        <SectionLabel
-          label={t('meeting.participants.label')}
-          right={<Text style={z.muted}>{isClose ? t('meeting.participants.fromOpening') : t('meeting.participants.fromTeam')}</Text>}
-        />
-        {participants.map((p, i) => (
-          <ParticipantRow key={`${p.name}-${i}`} p={p} index={i} onDelete={() => deleteParticipant(i)} />
-        ))}
-        <Pressable
-          style={({ pressed }) => [styles.addRow, full && styles.addRowOff, pressed && !full && { opacity: 0.85 }]}
-          onPress={full ? undefined : addParticipant}
-          disabled={full}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: full }}
-          testID="add-participant"
-        >
-          <ZIcon name="plus" size={18} color={full ? C.tMuted : C.primaryDark} />
-          <Text style={[styles.addRowText, full && { color: C.tMuted }]}>{t('meeting.participants.add')}</Text>
-        </Pressable>
-
-        <SectionLabel label={t('meeting.photo.label')} />
-        {shownPhoto ? (
-          <ShotTile
-            uri={base64Uri(shownPhoto)}
-            caption={captured && photo.timeStamp ? t('meeting.photo.caption', { Meeting: meetingName, Time: photo.timeStamp }) : t('meeting.photo.tapToCapture', { Meeting: meetingName })}
-            onPress={takePhoto}
-            style={styles.meetingShot}
-            testID="meeting-photo"
-          />
-        ) : (
-          <CaptureTile onPress={takePhoto} style={styles.meetingShot} testID="meeting-photo" />
-        )}
+          )}
+        </Card>
 
         {!isClose ? (
-          <View>
-            <SectionLabel label={t('meeting.remarks.label')} right={<CharCounter used={remarks.used} limit={COMMENT_MAX} />} />
+          <Card testID="remarks-card">
+            <View style={styles.stepHead}>
+              <Text style={styles.stepTitle}>
+                {t('meeting.remarks.label').toUpperCase()}
+                <Text style={styles.star}> *</Text>
+              </Text>
+              <CharCounter used={remarks.used} limit={COMMENT_MAX} />
+            </View>
             <BulletComments b={remarks} placeholder={t('meeting.remarks.placeholder')} testID="meeting-comment" />
-          </View>
+          </Card>
         ) : null}
+        <SubmitButton title={isClose ? t('meeting.proceed') : t('common.submit')} ready={ready} onPress={onSubmit} style={{ marginTop: 8 }} testID="meeting-submit" />
       </ZScroll>
-      <Footer>
-        <SubmitButton title={isClose ? t('meeting.proceed') : t('common.submit')} ready={captured && participants.length > 0} onPress={onSubmit} testID="meeting-submit" />
-      </Footer>
     </Page>
   );
 }
@@ -664,27 +858,40 @@ function ParticipantDialog({ onDone }: { onDone: (p: Participant | null) => void
   const [name, setName] = useState('');
   const [designation, setDesignation] = useState('');
   const [error, setError] = useState<{ name?: string; designation?: string }>({});
+  // 2026-12-04 (audit M5): trimmed, a blank entry refused; at most PARTICIPANT_MAX characters (the server's column).
   const add = () => {
-    if (name.length <= 0) return setError({ name: t('participant.nameMissing') });
-    if (designation.length <= 0) return setError({ designation: t('participant.designationMissing') });
-    onDone({ name, designation });
+    const n = name.trim();
+    const des = designation.trim();
+    if (n.length <= 0) return setError({ name: t('participant.nameMissing') });
+    if (des.length <= 0) return setError({ designation: t('participant.designationMissing') });
+    onDone({ name: n, designation: des });
   };
   return (
-    <View style={[styles.dialog, { paddingBottom: Math.max(insets.bottom, 18) }]} testID="participant-dialog">
-      <View style={styles.handle} />
+    <View style={styles.dialog} testID="participant-dialog">
       <View style={[z.rowBetween, styles.dialogHead]}>
         <Text style={styles.dialogTitle}>{t('participant.title')}</Text>
         <Pressable style={styles.close} onPress={() => onDone(null)} hitSlop={8} accessibilityLabel={t('common.close')} testID="participant-close">
           <ZIcon name="close" size={16} color={C.tSecondary} />
         </Pressable>
       </View>
-      <Field label={t('participant.name.label')} placeholder={t('participant.name.placeholder')} icon="user" value={name} onChangeText={setName} autoCapitalize="words" error={error.name} testID="participant-name" />
+      <Field
+        label={t('participant.name.label')}
+        placeholder={t('participant.name.placeholder')}
+        icon="user"
+        value={name}
+        onChangeText={setName}
+        maxLength={PARTICIPANT_MAX}
+        autoCapitalize="words"
+        error={error.name}
+        testID="participant-name"
+      />
       <Field
         label={t('participant.designation.label')}
         placeholder={t('participant.designation.placeholder')}
         icon="clipboard"
         value={designation}
         onChangeText={setDesignation}
+        maxLength={PARTICIPANT_MAX}
         autoCapitalize="words"
         error={error.designation}
         testID="participant-designation"
@@ -707,6 +914,7 @@ const styles = StyleSheet.create({
   captureTitle: { fontSize: 13, fontWeight: '700', color: C.primaryDark, marginTop: 8, textAlign: 'center' },
   shot: { borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: C.primaryBg },
   shotPin: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: C.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  shotRemove: { position: 'absolute', top: 8, left: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center' },
   shotBar: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: 30, backgroundColor: C.primaryDark, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6 },
   shotBarText: { fontSize: 11, fontWeight: '700', color: C.tInverse },
   smallCaps: { fontSize: 11, fontWeight: '700', color: C.tSecondary, letterSpacing: 0.5 },
@@ -737,14 +945,39 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: C.primaryBg, borderRadius: 12, padding: 16, marginBottom: 16 },
   bannerTitle: { fontSize: 13, fontWeight: '700', color: C.tPrimary, marginBottom: 2 },
   bannerGeo: { fontSize: 11, fontWeight: '600', color: C.primaryDark, marginLeft: 4 },
-  tiles: { flexDirection: 'row', gap: 12, marginBottom: 16 },
-  tile: { flex: 1, aspectRatio: 1 / 1.2 },
+  // 2026-12-04 (the user: "Please see the alignment"): both tiles the same size, captured or not (a fixed share of the
+  // row, not flex, so the capture tile's text never widens it).
+  tiles: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
+  tile: { width: '48%', aspectRatio: 1 / 1.2 },
+  tileHint: { fontSize: 12, color: C.tSecondary, marginTop: -6, marginBottom: 10 },
   addRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 12, backgroundColor: C.primaryBg, borderColor: C.border, borderWidth: 1, marginBottom: 8 },
   addRowOff: { backgroundColor: C.muted },
   addRowText: { fontSize: 14, fontWeight: '700', color: C.primaryDark, marginLeft: 8 },
-  meetingShot: { height: 132, marginBottom: 8 },
-  dialog: { marginTop: 'auto', backgroundColor: C.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 20, paddingTop: 10 },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: C.border, marginBottom: 12 },
+  // 2026-12-04: the meeting screen as in ZED SA.
+  cardDivider: { height: 1, backgroundColor: C.divider, marginVertical: 10 },
+  meetingState: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  stepHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8 },
+  stepTitle: { fontSize: 12, fontWeight: '800', color: C.tSecondary, letterSpacing: 0.5, flexShrink: 1 },
+  star: { color: C.danger },
+  stepRight: { fontSize: 12, fontWeight: '700', color: C.primaryDark },
+  numbered: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  numberedDivider: { borderBottomColor: C.divider, borderBottomWidth: 1 },
+  numberedName: { fontSize: 13, fontWeight: '600', color: C.tPrimary },
+  numberCircle: { width: 28, height: 28, borderRadius: 14, backgroundColor: C.primaryBg, alignItems: 'center', justifyContent: 'center' },
+  numberText: { fontSize: 13, fontWeight: '800', color: C.primaryDark },
+  addButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: 10, backgroundColor: C.primaryDark, marginTop: 12, gap: 6 },
+  addButtonOff: { backgroundColor: C.muted },
+  addButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse },
+  capturedChip: { flexDirection: 'row', alignItems: 'center', borderRadius: 11, backgroundColor: C.successBg, paddingHorizontal: 8, paddingVertical: 3, gap: 4 },
+  capturedText: { fontSize: 11, fontWeight: '800', color: C.successText },
+  photoBox: { borderRadius: 12, borderWidth: 1.5, borderColor: C.border, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', paddingVertical: 20, paddingHorizontal: 12 },
+  captureButton: { marginTop: 12, minWidth: 140, minHeight: 40, paddingHorizontal: 24, borderRadius: 10, backgroundColor: C.primaryDark, alignItems: 'center', justifyContent: 'center' },
+  captureButtonText: { fontSize: 14, fontWeight: '700', color: C.tInverse, textAlign: 'center' },
+  photoFrame: { height: 180, borderRadius: 12, overflow: 'hidden', backgroundColor: C.muted },
+  photoChip: { position: 'absolute', left: 8, bottom: 8, right: 8, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(15,23,42,0.72)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, gap: 4 },
+  photoChipText: { flexShrink: 1, fontSize: 11, fontWeight: '700', color: C.tInverse },
+  // 2026-12-04: in the middle of the screen, as in ZED SA.
+  dialog: { backgroundColor: C.surface, borderRadius: 16, padding: 18, margin: 20 },
   dialogHead: { paddingBottom: 12, marginBottom: 14, borderBottomColor: C.divider, borderBottomWidth: 1 },
   dialogTitle: { fontSize: 19, fontWeight: '700', color: C.tPrimary },
   close: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },

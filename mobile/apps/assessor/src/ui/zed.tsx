@@ -160,6 +160,16 @@ export function useKeyboardHeight(): number {
   return height;
 }
 
+/**
+ * 2026-12-04: room for the phone's navigation bar (the app draws under it) below a bottom bar or a page's last item; 0
+ * while the keyboard is open (the page then stops above the keyboard, see `Page`).
+ */
+export function useBottomInset(): number {
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  return keyboard ? 0 : insets.bottom;
+}
+
 /** Room left below the focused field when it is scrolled above the keyboard. */
 const FIELD_MARGIN = 24;
 
@@ -288,11 +298,11 @@ export function HeroHeader({
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }}>
-          <Text style={s.heroTitle} numberOfLines={1} testID="header-title">
+          <Text style={s.heroTitle} testID="header-title">
             {title}
           </Text>
           {subtitle ? (
-            <Text style={s.heroSub} numberOfLines={1} testID="header-subtitle">
+            <Text style={s.heroSub} testID="header-subtitle">
               {subtitle}
             </Text>
           ) : null}
@@ -716,8 +726,10 @@ export function DashedTile({ label, icon = 'camera', onPress, size = 96, testID 
 /** A centred modal sheet over a dim backdrop (team popup, punch-out, add evidence). */
 export function Sheet({ children, onClose, title, testID }: { children: React.ReactNode; onClose?: () => void; title?: string; testID?: string }) {
   const keyboard = useKeyboardHeight();
+  const insets = useSafeAreaInsets();
+  // 2026-12-04: clear of the status and navigation bars; a tall sheet stops at the screen and its list scrolls.
   return (
-    <View style={[s.backdrop, keyboard ? { paddingBottom: keyboard } : null]} testID={testID}>
+    <View style={[s.backdrop, { paddingTop: 20 + insets.top, paddingBottom: keyboard || 20 + insets.bottom }]} testID={testID}>
       <View style={s.sheet}>
         {title || onClose ? (
           <View style={s.sheetHead}>
@@ -807,7 +819,7 @@ const s = StyleSheet.create({
   dashed: { borderRadius: 12, borderWidth: 1.5, borderColor: C.border, borderStyle: 'dashed', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   dashedText: { fontSize: 11, color: C.tMuted, marginTop: 6, textAlign: 'center' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: C.surface, borderRadius: 16, padding: 18 },
+  sheet: { backgroundColor: C.surface, borderRadius: 16, padding: 18, maxHeight: '100%' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: C.tPrimary },
 });

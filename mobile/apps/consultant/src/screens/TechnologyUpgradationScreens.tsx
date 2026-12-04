@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isSuccess, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useNavigation, useUi, zedDevice, type Capturer, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -6,6 +6,7 @@ import type { SaApp } from '../app/SaApp';
 import { useT, type T } from '../content/texts';
 import { failureMessage, finalSubmitTechnologyUpgradation, refusalMessage, technologyUpgradationSubmitted } from '../flows/submissions';
 import { useSaPhotoCapture } from '../photo/capture';
+import { showFailureWithRetry, shownError } from './common';
 import {
   hasVerificationData,
   isAccepted,
@@ -21,7 +22,7 @@ import {
   type FinancialAssistanceDocument,
   type TechnologyDetails,
 } from '../models';
-import { Badge, C, Card, Field, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { Badge, C, Card, Field, HeroHeader, Page, SectionLabel, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 
 /** TechnologyDetails' getters: label and value when the value is there. */
 function technologyRows(x: TechnologyDetails, t: T): Array<[string, string]> {
@@ -69,22 +70,31 @@ export function TechnologyUpgradationScreen() {
   const d = app.details!;
   const cert = d.certificationType ?? '';
   const [data, setData] = useState<FinancialAssistanceDetailsResponse | null>(null);
+  // 2026-12-04 (audit M6): why the application could not be read (shown with Retry instead of a bare page).
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<TechnologyDetails | null>(null);
   const [, rerender] = useState(0);
   const refresh = () => rerender(x => x + 1);
+  const submitting = useRef(false);
+
+  const load = useCallback(async () => {
+    setLoadError(null);
+    ui.showLoading();
+    try {
+      const r = await app.api.financialAssistanceDetails(app.zedId);
+      // A refusal ({status:"0", errorMessage}) is not the application's tables.
+      const refusal = r && typeof r === 'object' && 'status' in r && String((r as { status?: unknown }).status) !== '1' ? (r as { errorMessage?: string | null }) : null;
+      if (!r || refusal) setLoadError(refusal?.errorMessage?.trim() ? refusal.errorMessage! : t('tu.loadFailed'));
+      else setData(r);
+    } catch (e) {
+      setLoadError(failureMessage(e, t));
+    } finally {
+      ui.hideLoading();
+    }
+  }, [app, ui, t]);
 
   useEffect(() => {
-    (async () => {
-      ui.showLoading();
-      try {
-        setData(await app.api.financialAssistanceDetails(app.zedId));
-      } catch (e) {
-        ui.showAlert(failureMessage(e, t));
-        ui.snackbar(t('tu.loadFailed'));
-      } finally {
-        ui.hideLoading();
-      }
-    })();
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -104,24 +114,51 @@ export function TechnologyUpgradationScreen() {
   });
 
   const header = <HeroHeader title={selected ? t('tu.details.title') : t('tu.title')} subtitle={app.zedId} onBack={goBack} />;
-  if (!data) return <Page testID="technology-upgradation">{header}</Page>;
+  if (!data) {
+    return (
+      <Page testID="technology-upgradation">
+        {header}
+        {loadError ? (
+          <ZScroll contentContainerStyle={z.screenPad}>
+            <Card testID="tu-load-error">
+              <Text style={styles.errorText}>{loadError}</Text>
+              <ZButton title={t('common.retry')} icon="sync" onPress={load} style={{ marginTop: 12 }} testID="tu-load-retry" />
+            </Card>
+          </ZScroll>
+        ) : null}
+      </Page>
+    );
+  }
 
-  const finalSubmit = async (details: CertificationDetails) => {
-    if (await app.store.meeting(app.userId, true)) {
-      ui.alert(t('tu.pendingMeeting.title'), t('tu.pendingMeeting.text'), [{ text: t('common.ok'), onPress: () => nav.push('SubmitParameters') }], false);
-      return;
-    }
-    ui.showLoading();
+  const finalSubmit = async (details: CertificationDetails): Promise<void> => {
+    // 2026-12-04 (audit H5): one final submission at a time.
+    if (submitting.current) return;
+    submitting.current = true;
     try {
-      const r = await finalSubmitTechnologyUpgradation(app, details);
+      if (await app.store.meeting(app.userId, true)) {
+        ui.alert(t('tu.pendingMeeting.title'), t('tu.pendingMeeting.text'), [{ text: t('common.ok'), onPress: () => nav.push('SubmitParameters') }], false);
+        return;
+      }
+      ui.showLoading();
+      let r;
+      try {
+        r = await finalSubmitTechnologyUpgradation(app, details);
+      } catch (e) {
+        ui.hideLoading();
+        // 2026-12-04 (audit M6): the reason, with Retry.
+        showFailureWithRetry(ui, t, failureMessage(e, t) === t('flow.noNetwork') ? t('flow.noNetwork') : shownError(e, t), () => finalSubmit(details));
+        return;
+      }
       ui.hideLoading();
       if (isSuccess(r)) {
         await technologyUpgradationSubmitted(app);
         ui.alert(t('tu.submitted.title'), t('tu.submitted.text'), [{ text: t('common.ok'), onPress: () => nav.replace('Attendance') }], false);
+      } else {
+        // 2026-12-04 (audit M6): a refusal said nothing before; now its message (or the Admin text), with Retry.
+        showFailureWithRetry(ui, t, refusalMessage(r, t('messages.failedToSubmit')), () => finalSubmit(details));
       }
-    } catch (e) {
-      ui.hideLoading();
-      ui.showAlert(failureMessage(e, t));
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -175,14 +212,16 @@ function TechnologiesList({
   onValidated: () => void;
 }) {
   const t = useT();
+  const bottomInset = useBottomInset();
   const items = tu.technologies(data, cert) ?? [];
   const certificate = tu.copyOfCertificate(data, cert);
   const cheque = tu.copyOfCancelledCheque(data, cert);
   const anyIncomplete = items.some(x => !x.isCompleted);
   const enabled = !anyIncomplete && (certificate == null || !!certificate.isValidateClicked) && (cheque == null || !!cheque.isValidateClicked);
   const done = items.filter(x => x.isCompleted).length;
+  // 2026-12-04: the last button scrolls clear of the phone's navigation bar.
   return (
-    <ZScroll contentContainerStyle={z.screenPad}>
+    <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
       <SectionLabel label={t('tu.list.technologies')} right={<Text style={z.muted}>{t('tu.list.completedCount', { Done: done, Total: items.length })}</Text>} />
       {items.map((x, i) => (
         <Card key={`${x.Id}-${i}`} onPress={() => onSelect(x)} style={styles.techRow} testID={`tu-tech-${i}`}>
@@ -271,6 +310,7 @@ function TechnologyDetailsView({
 }) {
   const ui = useUi();
   const t = useT();
+  const bottomInset = useBottomInset();
   const code = tech.TechnologyCode ?? '';
   const [amount, setAmount] = useState(tech.AmountPaid ?? '');
   const purchased = tu.purchasedTechnology(data, cert, code);
@@ -315,8 +355,9 @@ function TechnologyDetailsView({
   if (tech.AmountPaid != null) rows.push({ label: t('tu.details.amountPaid'), value: amount, onEdit: editAmount, testID: 'tu-amount' });
   if (tech.ModeOfPayment != null) rows.push({ label: t('tu.details.paymentMode'), value: tech.ModeOfPayment });
 
+  // 2026-12-04: the last button scrolls clear of the phone's navigation bar.
   return (
-    <ZScroll contentContainerStyle={z.screenPad}>
+    <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
       <Card>
         <Text style={styles.cardLabel}>{t('tu.details.cardLabel')}</Text>
         <Text style={styles.techTitle} testID="tu-tech-title">
@@ -451,10 +492,10 @@ function DocumentRow({ app, document, technologyCode, onValidated, testID }: { a
         )}
       </View>
       <View style={styles.flex}>
-        <Text style={styles.docName} numberOfLines={2}>
+        <Text style={styles.docName}>
           {document.Name ?? ''}
         </Text>
-        <Text style={styles.docDate} numberOfLines={1}>{t('tu.document.capturedAt', { Date: document.CreatedDate ?? '' })}</Text>
+        <Text style={styles.docDate}>{t('tu.document.capturedAt', { Date: document.CreatedDate ?? '' })}</Text>
         {document.isValidateClicked ? (
           <View style={styles.docBadge}>
             <Badge label={t('tu.document.validated')} tone="success" small />
@@ -591,6 +632,7 @@ function RejectCommentDialog({ t, existing, onClose, onSubmit }: { t: T; existin
 }
 
 const styles = StyleSheet.create({
+  errorText: { fontSize: 14, color: C.tPrimary, lineHeight: 20 },
   flex: { flex: 1 },
   section: { marginTop: 12 },
   techRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: C.border },

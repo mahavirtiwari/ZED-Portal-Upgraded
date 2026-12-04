@@ -12,6 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBrandTheme } from '../../branding/AppBrandingContext';
 import { COMMENT_LENGTH, decimalFilter, NUMERIC_MAX_LENGTH, numericFilter, percentageFilter, REQUIRED } from '../../forms/validation';
 import { sharedIcons } from '../sharedIcons';
@@ -631,9 +632,11 @@ export function ZedDialog({
 }) {
   // The dialog sits above the keyboard, so the field being typed in and its message stay in sight.
   const keyboard = useKeyboardInset();
+  // 2026-12-04: clear of the status and navigation bars (the dialog is drawn edge to edge too).
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => (cancelable ? onClose() : undefined)}>
-      <View style={[styles.dialogScrim, keyboard ? { paddingBottom: keyboard + 16 } : null]}>
+      <View style={[styles.dialogScrim, { paddingTop: 16 + insets.top, paddingBottom: 16 + (keyboard || insets.bottom) }]}>
         <View style={styles.dialogCard} testID={testID}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: dimens.padding3 }}>
             <View style={styles.dialogHeader}>

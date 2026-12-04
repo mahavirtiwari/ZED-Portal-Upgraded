@@ -114,7 +114,8 @@ export type CheckpointInfo = {
 export type CheckpointEvidence = { name?: string | null; mandatory: boolean; uploaded: boolean; verified?: string | null };
 
 /** The site assessor's answer to one checkpoint (Option.id), sent with the parameter. */
-export type CheckpointAnswer = { id: number; answer: string | null; actions: string[]; remarks?: string | null };
+/** photoIds (2026-12-04, kept on the phone): the checkpoint's own photos when the Admin listed no evidence for it (up to 5). */
+export type CheckpointAnswer = { id: number; answer: string | null; actions: string[]; remarks?: string | null; photoIds?: string[] | null };
 
 export type RequirementDetails = {
   id: string;
@@ -243,6 +244,11 @@ export type Attendance = {
   time: string;
   attendanceType: AttendanceType;
   isSubmitted: boolean;
+  /**
+   * 2026-12-04: the selfie this punch took after the server's face check asked for retakes (1 = the first selfie); left out when the
+   * app could not check it (offline): the server checks the selfie on arrival either way and stores the result on the punch.
+   */
+  faceAttempts?: number;
 };
 
 export type AttendanceData = { attendanceList: Attendance[] };

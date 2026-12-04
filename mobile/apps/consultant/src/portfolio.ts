@@ -45,6 +45,9 @@ export type AssessmentSummary = {
   pincode?: string | null;
   assessmentDate?: string | null;
   assessmentEndDate?: string | null;
+  /** 2026-12-04: the visit's dates chosen at the allotment (BDS from / to); the card and case detail show them. */
+  visitFromDate?: string | null;
+  visitToDate?: string | null;
   modeOfAssessment?: string | null;
   certificationStatus?: number | null;
   statusDate?: string | null;
@@ -120,6 +123,49 @@ export type ReportSummary = {
 export type ReportLinkResponse = BaseServiceResponse & { url?: string | null; stored?: boolean | null };
 
 export type ReportsResponse = BaseServiceResponse & { reports?: ReportSummary[] | null };
+
+/**
+ * 2026-12-04 (approved): one completed milestone of the consultant (closing meeting done or later), as SA/CompletedCases
+ * answers it: the case's fields plus the milestone's name and its completed date. Read-only: never opened, no report.
+ */
+export type CompletedCase = AssessmentSummary & { milestoneLabel?: string | null; completedDate?: string | null };
+
+/** SA/CompletedCases: one page (20) of the completed milestones, the total and, on the first page, the years with any. */
+export type CompletedCasesResponse = BaseServiceResponse & {
+  total?: number | null;
+  offset?: number | null;
+  pageSize?: number | null;
+  hasMore?: boolean | null;
+  years?: number[] | null;
+  cases?: CompletedCase[] | null;
+};
+
+/** The search and filters of the completed list (the server applies them); `offset` is where the page starts. */
+export type CompletedQuery = { offset: number; search?: string | null; year?: number | null; level?: string | null };
+
+/** The levels of the completed list's chips, as the server stores them. */
+export const COMPLETED_LEVELS = ['Bronze', 'Silver', 'Gold', 'ZEDX'] as const;
+
+/** Rows per page of the completed list (the server's page size). */
+export const COMPLETED_PAGE = 20;
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** The completed list grouped by the month of the completed date, in the server's order (newest first); `month` null: no date. */
+export function byCompletedMonth(list: CompletedCase[]): Array<{ key: string; month: string | null; year: number | null; cases: CompletedCase[] }> {
+  const groups: Array<{ key: string; month: string | null; year: number | null; cases: CompletedCase[] }> = [];
+  for (const c of list) {
+    const d = parseDate(c.completedDate);
+    const key = d ? `${d.getFullYear()}-${d.getMonth()}` : 'none';
+    let g = groups.find(x => x.key === key);
+    if (!g) {
+      g = { key, month: d ? (MONTH_NAMES[d.getMonth()] ?? null) : null, year: d ? d.getFullYear() : null, cases: [] };
+      groups.push(g);
+    }
+    g.cases.push(c);
+  }
+  return groups;
+}
 
 /** The dashboard counts (as the server's): Upcoming = scheduled, Ongoing = in progress or sent back, Submitted = submitted or under review. */
 export function counts(list: Array<{ stage?: string | null }>) {
@@ -238,3 +284,7 @@ export function matches(a: AssessmentSummary, query: string, level: string): boo
   if (!q) return true;
   return [a.enterpriseName, a.unitName, a.zedId, a.certificationType, a.levelName, a.district, a.state].some(v => (v ?? '').toLowerCase().includes(q));
 }
+
+/** The visit's dates as the card shows them: the allotment's range, else the assessment date. */
+export const visitRange = (a: { assessmentDate?: string | null; assessmentEndDate?: string | null; visitFromDate?: string | null; visitToDate?: string | null }) =>
+  a.visitFromDate ? formatRange(a.visitFromDate, a.visitToDate) : formatRange(a.assessmentDate, a.assessmentEndDate);

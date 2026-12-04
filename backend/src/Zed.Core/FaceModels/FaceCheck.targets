@@ -1,0 +1,21 @@
+<Project>
+  <!--
+    2026-12-04: the server face check of the punch selfie (Zed.Core/Faces/FaceMatcher.cs). Imported by the hosts that run it:
+    Zed.Main.MobileApi (the punches), Zed.Main.Api and Zed.Consultancy.Api (the registered photo's feature on upload).
+    - OpenCV's native library (OpenCvSharpExtern.dll, win-x64): published to runtimes\win-x64\native\ (framework-dependent
+      publish, no runtime identifier, as deploy\Publish-Zed.ps1 runs it); the video I/O library (ffmpeg, 30 MB) is not used
+      and is left out.
+    - The two ONNX models of this folder, copied to FaceModels\ in the output and publish folders (README.md: source, licences).
+  -->
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
+    <None Include="$(MSBuildThisFileDirectory)*.onnx" Link="FaceModels\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="ZedDropOpenCvVideoIo" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg'))" />
+      <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg'))" />
+      <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg'))" />
+    </ItemGroup>
+  </Target>
+</Project>

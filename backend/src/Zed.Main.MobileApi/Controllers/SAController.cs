@@ -633,11 +633,16 @@ public sealed partial class SAController(
         // One row: Status, Message.
         if (sets.Count == 0 || sets[0].Count == 0) return Fail(ErrorText);
         var values = sets[0][0].Values.ToList();
-        return LegacyJson(new ServiceResponse
+        var answer = new ServiceResponse
         {
             status = values.Count > 0 ? Convert.ToString(values[0], System.Globalization.CultureInfo.InvariantCulture) : null,
             errorMessage = values.Count > 1 ? Convert.ToString(values[1], System.Globalization.CultureInfo.InvariantCulture) : null,
-        });
+        };
+        // 2026-12-04: the selfie's face check stored on the punch (never refuses it; see FaceChecks).
+        if (answer.status == "1")
+            await FaceChecks.RecordPunchAsync(HttpContext, db, Zed.Core.Faces.FacePunch.AssessorTable, files, storage.MaxFileBytes, request.zedId,
+                request.certificationType, request.saId?.Trim(), selfie.photoId, request.faceAttempts, log, ct);
+        return LegacyJson(answer);
     });
 
     [HttpPost]
@@ -798,6 +803,9 @@ public sealed partial class SAController(
                 await CheckpointAnswers.SaveAsync(db, request.zedId!, request.certificationType!, CheckpointAnswers.Stage.Site, decision, request.saId ?? "", ct);
             foreach (var (mine, checks) in checked_)
                 await SiteEvidenceChecks.SaveAsync(db, request.zedId!, mine, checks, request.saId ?? "", ct);
+            // 2026-12-04 (migration 0133): the app's own answers, which the onsite review on the web cannot raise to Yes.
+            await SiteAppAnswers.SaveAsync(db, request.zedId!, request.certificationType!, decisions.Values,
+                requirements.Select(r => ((long)r.id, decisions.GetValueOrDefault(r.id)?.Conformance ?? r.conformance)), log, ct);
         }
         return LegacyJson(result);
     });

@@ -6,7 +6,7 @@
  * the answer only. A Yes on a checkpoint with mandatory evidence needs a photo on the requirement (handholding keeps its
  * photos per requirement).
  */
-import { NO, PARTIAL, SUBMITTED, YES, type BaselineDiagnosticStudyData, type CheckpointAnswer, type Option, type RequirementDetails } from './models';
+import { isProgressReviewValid, NO, PARTIAL, SUBMITTED, YES, type BaselineDiagnosticStudyData, type CheckpointAnswer, type CheckpointInfo, type Option, type RequirementDetails } from './models';
 import { fillPlaceholders, htmlToPlain } from '@zed/shared';
 import { BUILT_IN_TEXTS } from './content/builtInTexts';
 import type { T } from './content/texts';
@@ -33,9 +33,46 @@ export function checkpointOptions(q: RequirementDetails): Option[] {
 
 export const hasCheckpoints = (q: RequirementDetails) => checkpointOptions(q).length > 0;
 
-/** The answers to start from: those saved in the requirement, else the server's answers of this stage. */
+/**
+ * 2026-12-04 (the user: "whatever is confirmed, means yes marked by the consultant during the baseline diagnostic study, it will
+ * not go to the next milestone"): a checkpoint answered Yes at the baseline is not asked at progress review 1, and one answered
+ * Yes at the baseline or at review 1 is not asked at review 2 (server: CheckpointAnswers.Carried). It stays done (counts as Yes).
+ */
+export function isCarried(c: CheckpointInfo, stage: CheckpointStage): boolean {
+  if (stage === 'review1') return c.baselineAnswer === YES;
+  if (stage === 'review2') return c.baselineAnswer === YES || c.review1Answer === YES;
+  return false;
+}
+
+/** The checkpoints asked at this stage (all at the baseline; at a review, those not confirmed Yes before). */
+export function stageOptions(q: RequirementDetails, stage: CheckpointStage): Option[] {
+  return checkpointOptions(q).filter(o => !isCarried(o.checkpoint!, stage));
+}
+
+/** A requirement with checkpoints, every one confirmed Yes before: it drops out of the progress review. */
+export const isCarriedRequirement = (q: RequirementDetails, stage: CheckpointStage) => hasCheckpoints(q) && stageOptions(q, stage).length === 0;
+
+/**
+ * The progress review's copy without the requirements confirmed before, and without the parameters left empty (a parameter
+ * already submitted is left alone). Returns whether anything was dropped.
+ */
+export function dropCarried(data: BaselineDiagnosticStudyData, stage: CheckpointStage): boolean {
+  if (stage === 'baseline') return false;
+  let dropped = false;
+  data.parameters = (data.parameters ?? []).filter(p => {
+    if (!p || p.status === SUBMITTED || p.requirements == null) return true;
+    const left = p.requirements.filter(q => !q || !isCarriedRequirement(q, stage));
+    if (left.length === p.requirements.length) return true;
+    dropped = true;
+    p.requirements = left;
+    return left.length > 0;
+  });
+  return dropped;
+}
+
+/** The answers to start from: those saved in the requirement, else the server's answers of this stage (its checkpoints only). */
 export function initialAnswers(q: RequirementDetails, stage: CheckpointStage): CheckpointAnswer[] {
-  return checkpointOptions(q).map(o => {
+  return stageOptions(q, stage).map(o => {
     const c = o.checkpoint!;
     const saved = q.checkpointAnswers?.find(a => a.id === c.id);
     if (saved) return { ...saved, actions: [...saved.actions] };
@@ -53,16 +90,18 @@ export function conformanceOf(answers: CheckpointAnswer[]): string | null {
 
 /** The first problem with the answers (the server's wording, Admin → Texts `checkpoint.problem.*`), or null. */
 export function checkpointProblem(q: RequirementDetails, answers: CheckpointAnswer[], stage: CheckpointStage, hasPhoto: boolean, t: T = standardT): string | null {
-  for (const o of checkpointOptions(q)) {
+  for (const o of stageOptions(q, stage)) {
     const c = o.checkpoint!;
     const name = t('checkpoint.problem.name', { Code: o.code ?? '' });
     const a = answers.find(x => x.id === c.id);
     if (!a?.answer) return t('checkpoint.problem.choose', { Checkpoint: name });
     if (a.answer === YES) {
       if (c.evidences.some(e => e.mandatory) && !hasPhoto) return t('checkpoint.problem.evidence', { Checkpoint: name });
-    } else if (stage === 'baseline') {
+    } else if (stage === 'baseline' && !(a.remarks ?? '').trim()) {
+      // 2026-12-04 (approved BDS redesign): the gap identified (the remark) stands in for ticked actions, which are planned in
+      // the Handholding Action Plan only; the server takes either.
       if (c.actions.length > 0 && a.actions.length === 0) return t('checkpoint.problem.actions', { Checkpoint: name });
-      if (c.actions.length === 0 && !(a.remarks ?? '').trim()) return t('checkpoint.problem.remarks', { Checkpoint: name });
+      if (c.actions.length === 0) return t('checkpoint.problem.remarks', { Checkpoint: name });
     }
   }
   return null;
@@ -113,4 +152,111 @@ export function addActionsToPlan(plan: BaselineDiagnosticStudyData | null, requi
   const base = new Set((target.plannedActivitiesBase ?? []).map(x => x.trim().toLowerCase()));
   target.plannedActivitiesBase = [...(target.plannedActivitiesBase ?? []), ...added.filter(a => !base.has(a.trim().toLowerCase()))];
   return added.length;
+}
+
+// ------------------------------------------------------------------ 2026-12-04 (approved redesign): the BDS checklist, as ZED SA's
+
+/** A requirement's state on the Baseline Diagnostic Study checklist (all Yes conforms; any Partial or No is a gap identified). */
+export type RequirementState = 'conforms' | 'gap' | 'inProgress' | 'pending';
+
+/** The answers of this stage match those saved in the requirement (its Submit requirement ran with them). */
+const savedWith = (q: RequirementDetails, answers: readonly CheckpointAnswer[]) =>
+  !!q.checkpointAnswers && answers.every(a => q.checkpointAnswers!.find(s => s.id === a.id)?.answer === a.answer);
+
+/**
+ * The state of a requirement on the checklist: its checkpoints' answers of the stage (saved, kept on the phone, else the
+ * server's); decided once the requirement was submitted with those answers (the baseline: its conformance; a progress review:
+ * the saved answers and "Is proposed activity completed" with its photo rule). Without checkpoints: its conformance (a
+ * progress review: its "Is proposed activity completed", Yes conforms).
+ */
+export function baselineState(q: RequirementDetails, answers?: CheckpointAnswer[], stage: CheckpointStage = 'baseline'): RequirementState {
+  const list = answers ?? initialAnswers(q, stage);
+  if (stageOptions(q, stage).length === 0) {
+    if (q.reviewNeeded) return 'inProgress';
+    if (stage !== 'baseline') {
+      if (!q.isProposedActivityCompleted) return 'pending';
+      if (!isProgressReviewValid(q)) return 'inProgress';
+      return q.isProposedActivityCompleted === YES ? 'conforms' : 'gap';
+    }
+    return q.conformance === YES ? 'conforms' : q.conformance ? 'gap' : 'pending';
+  }
+  const given = list.filter(a => !!a.answer);
+  if (given.length === 0) return 'pending';
+  const saved = stage === 'baseline' ? q.conformance === conformanceOf(list) : savedWith(q, list) && isProgressReviewValid(q);
+  if (given.length < list.length || q.reviewNeeded || !saved) return 'inProgress';
+  return given.every(a => a.answer === YES) ? 'conforms' : 'gap';
+}
+
+/** Checkpoints answered / in all at the stage (a requirement without any counts as one, answered once it has its answer). */
+export function baselineCounts(q: RequirementDetails, answers?: CheckpointAnswer[], stage: CheckpointStage = 'baseline'): { answered: number; total: number } {
+  if (stageOptions(q, stage).length === 0) return { answered: (stage === 'baseline' ? q.conformance : q.isProposedActivityCompleted) ? 1 : 0, total: 1 };
+  const list = answers ?? initialAnswers(q, stage);
+  return { answered: list.filter(a => !!a.answer).length, total: list.length };
+}
+
+/** A parameter's colour: every requirement conforms, any gap, some work done, or nothing yet. */
+export function parameterState(states: readonly RequirementState[]): RequirementState {
+  if (states.length > 0 && states.every(s => s === 'conforms')) return 'conforms';
+  if (states.some(s => s === 'gap')) return 'gap';
+  if (states.some(s => s !== 'pending')) return 'inProgress';
+  return 'pending';
+}
+
+/** The automatic result of a requirement and its reason (the first No, else the first Partial). */
+export function requirementResult(answers: readonly CheckpointAnswer[], t: T = standardT): { state: RequirementState; reason: string } {
+  const missing = answers.filter(a => !a.answer).length;
+  if (answers.length === 0 || missing === answers.length) return { state: 'pending', reason: t('cpflow.reason.pending', { Count: answers.length }) };
+  if (missing > 0) return { state: 'inProgress', reason: t('cpflow.reason.pending', { Count: missing }) };
+  const no = answers.findIndex(a => a.answer === NO);
+  if (no >= 0) return { state: 'gap', reason: t('cpflow.reason.no', { Number: no + 1 }) };
+  const partial = answers.findIndex(a => a.answer === PARTIAL);
+  if (partial >= 0) return { state: 'gap', reason: t('cpflow.reason.partial', { Number: partial + 1 }) };
+  return { state: 'conforms', reason: t('cpflow.reason.allYes') };
+}
+
+/** The code of a requirement on the checklist: "<parameter number>.<n>". */
+export const requirementCode = (parameterNo: string | null | undefined, index: number) => `${parameterNo ? parameterNo + '.' : ''}${index + 1}`;
+
+/** A remark's points ("• point" lines; a free-text remark of an older version gives one point per line). */
+export const remarkPoints = (remarks: string | null | undefined): string[] =>
+  (remarks ?? '')
+    .split('\n')
+    .map(l => l.replace(/^\s*[•\-*]\s*/, '').trim())
+    .filter(l => l !== '');
+
+/** The gaps identified of a requirement: the points of its Partial / No checkpoints, once each (the requirement's gap bullets). */
+export function gapPoints(answers: readonly CheckpointAnswer[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const a of answers)
+    if (a.answer === PARTIAL || a.answer === NO)
+      for (const p of remarkPoints(a.remarks)) {
+        const key = p.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(p);
+        }
+      }
+  return out;
+}
+
+/** Every checkpoint's points as "• point" lines, once each (a progress review's requirement remarks), or null. */
+export function allRemarks(answers: readonly CheckpointAnswer[]): string | null {
+  const seen = new Set<string>();
+  const text = answers
+    .flatMap(a => remarkPoints(a.remarks))
+    .filter(p => !seen.has(p.toLowerCase()) && !!seen.add(p.toLowerCase()))
+    .map(p => '• ' + p)
+    .join('\n');
+  return text === '' ? null : text;
+}
+
+/** The remarks of the Yes checkpoints as "• point" lines (the requirement's remarks), or null. */
+export function yesRemarks(answers: readonly CheckpointAnswer[]): string | null {
+  const text = answers
+    .filter(a => a.answer === YES)
+    .flatMap(a => remarkPoints(a.remarks))
+    .map(p => '• ' + p)
+    .join('\n');
+  return text === '' ? null : text;
 }

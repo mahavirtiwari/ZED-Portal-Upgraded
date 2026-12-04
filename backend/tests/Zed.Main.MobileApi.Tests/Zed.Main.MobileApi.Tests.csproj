@@ -26,4 +26,9 @@
     <ProjectReference Include="..\..\src\Zed.Main.MobileApi\Zed.Main.MobileApi.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 2026-12-04: drawn (generated) faces for the real face check engine test; no photos of real people. -->
+    <None Include="FaceAssets\*.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

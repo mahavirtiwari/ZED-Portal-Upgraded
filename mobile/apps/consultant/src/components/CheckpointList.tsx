@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { answerLabel, ANSWERS, checkpointOptions, type CheckpointStage } from '../checkpoints';
+import { answerLabel, ANSWERS, stageOptions, type CheckpointStage } from '../checkpoints';
 import { useT } from '../content/texts';
 import { NO, PARTIAL, YES, type CheckpointAnswer, type RequirementDetails } from '../models';
 import { Badge, C, Card, Field, SectionLabel, ZIcon } from '../ui/zed';
@@ -41,7 +41,8 @@ export function CheckpointList({
   return (
     <View testID="req-checkpoints">
       <SectionLabel label={t('checkpoint.title')} style={styles.label} />
-      {checkpointOptions(requirement).map(o => {
+      {/* 2026-12-04: at a progress review, the checkpoints confirmed Yes before are not shown. */}
+      {stageOptions(requirement, stage).map(o => {
         const c = o.checkpoint!;
         const a = answers.find(x => x.id === c.id);
         const missing = error && !a?.answer;

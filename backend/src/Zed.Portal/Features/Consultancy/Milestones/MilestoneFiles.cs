@@ -88,4 +88,27 @@ public static class MilestoneFiles
     }
 
     private static bool Eq(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 2026-12-04 (the user: a co-consultant sees only its own parameters and work): whether a file's photo id (the file name,
+    /// or its part after the last '_', as in "Site Exterior Photo_{PhotoId}.jpg") is the co-consultant's: its SaPhotos,
+    /// TrainingPhotos or attendance selfie, or a photo of a requirement of a parameter allotted to it at the milestone.
+    /// </summary>
+    public const string CoConsultantFileSql =
+        "SELECT CASE WHEN " +
+        "EXISTS (SELECT 1 FROM dbo.SaPhotos WHERE ZedId = @ZedId AND Certification = @Certification AND PhotoId IN (@Photo, @PhotoAfter) AND AssessorId = @UserId) " +
+        "OR EXISTS (SELECT 1 FROM dbo.TrainingPhotos WHERE ZedId = @ZedId AND Certification = @Certification AND PhotoId IN (@Photo, @PhotoAfter) AND AssessorId = @UserId) " +
+        "OR EXISTS (SELECT 1 FROM dbo.ConsultantDailyAttendance WHERE ZedId = @ZedId AND Certification = @Certification AND PhotoId IN (@Photo, @PhotoAfter) " +
+        "AND ConsultantId = @UserId) " +
+        "OR EXISTS (SELECT 1 FROM dbo.SaRequirementPhotos P JOIN dbo.MsmeRequirements R ON R.Id = P.RequirementId " +
+        "WHERE P.ZedId = @ZedId AND P.Certification = @Certification AND P.PhotoId IN (@Photo, @PhotoAfter) AND R.ZedId = @ZedId AND R.SectionType = @Certification " +
+        "AND EXISTS (SELECT 1 FROM dbo.MsmeSections S WHERE S.ZedId = @ZedId AND S.SectionType = @Certification AND S.NcCount = @Milestone " +
+        "AND LTRIM(RTRIM(S.SectionCode)) = LTRIM(RTRIM(R.SectionCode)) AND S.AssessorId = @UserId)) " +
+        "THEN 1 ELSE 0 END AS Allowed;";
+
+    /// <summary>The column of <see cref="CoConsultantFileSql"/> (CASE of int literals: int).</summary>
+    public sealed class AllowedRow
+    {
+        public int Allowed { get; init; }
+    }
 }

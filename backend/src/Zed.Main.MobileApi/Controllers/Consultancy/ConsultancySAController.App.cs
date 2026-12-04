@@ -324,14 +324,14 @@ public static class ConsultancyAppData
     public const int Milestones = 3;
 
     /// <summary>The handholding levels (as the consultant calls' upload paths).</summary>
-    private const string Levels = "'Bronze', 'Silver', 'Gold', 'ZEDX'";
+    internal const string Levels = "'Bronze', 'Silver', 'Gold', 'ZEDX'";
 
     /// <summary>
     /// The milestone rows the consultant is on: the lead (SiteAssessorId) or a co-consultant of that milestone
     /// (AllotedCoAssessors, NcCount = the milestone; a re-allotment renames the old rows, ZedId + '_del', so they drop out).
     /// The two are searched separately (UNION), so each can use an index; the per-unit look-ups seek by ZED ID.
     /// </summary>
-    private const string Mine = """
+    internal const string Mine = """
 
         FROM (SELECT Id FROM dbo.MsmeCertifications WHERE SiteAssessorId = @UserId
               UNION SELECT M.Id FROM dbo.AllotedCoAssessors A
@@ -345,7 +345,7 @@ public static class ConsultancyAppData
     /// milestone's open meeting is in, and the status of each of the unit's milestones (for the progress).
     /// </summary>
     private const string Select = """
-         C.ZedId, C.Certification, C.NcCount, C.CertificationStatus, C.CertificationStatusDate, C.AssessmentDate, C.SendBackStatus,
+         C.ZedId, C.Certification, C.NcCount, C.CertificationStatus, C.CertificationStatusDate, C.AssessmentDate, C.BdsFromDate, C.BdsToDate, C.SendBackStatus,
                C.SiteAssessorId, L.UserName AS LeadName, L.Email AS LeadEmail, L.MobileNo AS LeadMobile,
                ISNULL(B.EnterpriseName, M.EnterpriseName) AS EnterpriseName, M.PUnitName AS UnitName, M.PAddress AS Address,
                M.PDistrictName AS District, M.PStateName AS State, M.PPin AS Pincode, M.OwnerName, M.MobileNo AS UnitMobile,
@@ -425,6 +425,9 @@ public static class ConsultancyAppData
         public int? CertificationStatus { get; init; }
         public DateTime? CertificationStatusDate { get; init; }
         public DateTime? AssessmentDate { get; init; }
+        /// <summary>2026-12-04: the visit's dates the consultant organisation chose at the allotment (BDS from / to).</summary>
+        public DateTime? BdsFromDate { get; init; }
+        public DateTime? BdsToDate { get; init; }
         public int? SendBackStatus { get; init; }
         public string? SiteAssessorId { get; init; }
         public string? LeadName { get; init; }
@@ -564,6 +567,9 @@ public static class ConsultancyAppData
             state = Clean(r.State),
             pincode = Clean(r.Pincode),
             assessmentDate = Iso(r.AssessmentDate),
+            // 2026-12-04 (the product owner: "Show date range as selected during allocation").
+            visitFromDate = Iso(r.BdsFromDate),
+            visitToDate = Iso(r.BdsToDate),
             certificationStatus = r.Status,
             statusDate = Iso(r.CertificationStatusDate),
             stage = stage,

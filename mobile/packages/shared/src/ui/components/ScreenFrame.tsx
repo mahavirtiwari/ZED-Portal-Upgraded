@@ -5,6 +5,7 @@ import { headerDate } from '../../util/dates';
 import { BrandLogo, useBrandTheme } from '../../branding/AppBrandingContext';
 import { sharedIcons } from '../sharedIcons';
 import { colors, dimens } from '../theme';
+import { useKeyboardInset } from '../UiHost';
 import { GradientFill, Icon, type IconDefinition } from './Icon';
 
 export const OFFLINE_NOTE = 'You are offline, don’t forget to Sync your information once you are connected to Internet again.';
@@ -43,6 +44,7 @@ export function ScreenFrame({
   testID?: string;
 }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const offlineNote = useContext(OfflineNoteContext);
   // 2026-11-15: the Admin's theme (Admin → Settings → Branding) colours the header; none keeps the app's own.
   const theme = useBrandTheme();
@@ -74,7 +76,9 @@ export function ScreenFrame({
         </View>
       )}
       {backBar ? <BackBar zedId={backBar.zedId} onBack={backBar.onBack} /> : null}
-      <View style={[styles.content, { paddingBottom: insets.bottom }]}>{children}</View>
+      {/* 2026-12-04: the content stops above the open keyboard (edge to edge, nothing resizes for it), else above the
+          navigation bar, so the last field and the bottom bar can always be scrolled into sight. */}
+      <View style={[styles.content, { paddingBottom: keyboard || insets.bottom }]}>{children}</View>
     </View>
   );
 }

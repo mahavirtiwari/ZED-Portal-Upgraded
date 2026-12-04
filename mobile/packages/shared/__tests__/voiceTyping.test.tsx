@@ -109,9 +109,10 @@ describe('voice typing: the mic of a comment box', () => {
     const r = mount(<Box initial="abc" max={8} />, texts);
     await act(async () => mic(r)[0]!.props.onPress());
     expect(boxValue(r)).toBe('abc one');
-    expect(toast).toHaveBeenLastCalledWith('Only part of what you said was added: this box takes up to 8 characters.', ToastAndroid.LONG);
+    // 2026-12-04: longer than a toast shows whole (Android 12+), so it is in the snackbar.
+    expect(JSON.stringify(r.toJSON())).toContain('Only part of what you said was added: this box takes up to 8 characters.');
     await act(async () => mic(r)[0]!.props.onPress());
-    expect(toast).toHaveBeenLastCalledWith(expect.stringContaining('Voice typing is not available on this phone'), ToastAndroid.LONG);
+    expect(JSON.stringify(r.toJSON())).toContain('Voice typing is not available on this phone');
     await act(async () => mic(r)[0]!.props.onPress());
     expect(boxValue(r)).toBe('abc one');
     expect(fake.calls[0]).toEqual(['en-IN', 'Boliye']);

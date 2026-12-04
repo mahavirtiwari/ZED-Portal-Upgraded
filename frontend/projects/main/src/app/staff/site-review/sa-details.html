@@ -75,7 +75,7 @@
                 </dl>
               </div>
               <zed-cp-answer [value]="c.site?.value ?? null" [actions]="c.actions" [stored]="c.site?.actions ?? []" [remarks]="c.site?.remarks ?? null"
-                [editable]="editable" [busy]="!!sa()?.busy()" (save)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" />
+                [editable]="editable" [busy]="!!sa()?.busy()" [app]="appAnswer(c)" (save)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" />
             </div>
           </div>
         }
@@ -937,11 +937,16 @@
                       <td class="text-center">
                         {{ t(a, 'LoginTime') || ('Not punched in' | t: 'staff.saDetails.attendance.notIn.text') }}
                         @if (t(a, 'LoginPhotoUrl')) { <button type="button" class="btn btn-link p-0 ms-1" (click)="openImage(t(a, 'LoginPhotoUrl'))"><img [src]="t(a, 'LoginPhotoUrl')" [alt]="'Punch-in selfie' | t: 'staff.saDetails.attendance.inSelfie.alt'" width="44" height="44" /></button> }
+                        <!-- 2026-12-04: the selfie's face check (Admin and Master Admin only; the API sends it to them alone). -->
+                        <zed-punch-face [status]="t(a, 'LoginFaceStatus')" [score]="a['LoginFaceScore']" [attempts]="a['LoginFaceAttempts']" [selfieUrl]="t(a, 'LoginPhotoUrl')"
+                                        [referenceUrl]="t(att, 'ReferencePhotoUrl')" [subtitle]="(t(att, 'AssessorName') || t(att, 'ConsultantId')) + ' · ' + ('Punch-In' | t: 'staff.saDetails.attendance.column.punchIn') + ' ' + t(a, 'LoginTime') + ', ' + t(a, 'TimeStamps')" />
                         @if (placeUrl(a['LoginLocation'])) { <a class="ms-1" [href]="placeUrl(a['LoginLocation'])" target="_blank" rel="noopener" [title]="'Where the punch-in was made' | t: 'staff.saDetails.attendance.inMap.tooltip'">{{ 'Map' | t: 'staff.saDetails.attendance.mapLink' }}</a> }
                       </td>
                       <td class="text-center">
                         {{ t(a, 'LogoutTime') || ('Not punched out' | t: 'staff.saDetails.attendance.notOut.text') }}
                         @if (t(a, 'LogoutPhotoUrl')) { <button type="button" class="btn btn-link p-0 ms-1" (click)="openImage(t(a, 'LogoutPhotoUrl'))"><img [src]="t(a, 'LogoutPhotoUrl')" [alt]="'Punch-out selfie' | t: 'staff.saDetails.attendance.outSelfie.alt'" width="44" height="44" /></button> }
+                        <zed-punch-face [status]="t(a, 'LogoutFaceStatus')" [score]="a['LogoutFaceScore']" [attempts]="a['LogoutFaceAttempts']" [selfieUrl]="t(a, 'LogoutPhotoUrl')"
+                                        [referenceUrl]="t(att, 'ReferencePhotoUrl')" [subtitle]="(t(att, 'AssessorName') || t(att, 'ConsultantId')) + ' · ' + ('Punch-Out' | t: 'staff.saDetails.attendance.column.punchOut') + ' ' + t(a, 'LogoutTime') + ', ' + t(a, 'TimeStamps')" />
                         @if (placeUrl(a['LogoutLocation'])) { <a class="ms-1" [href]="placeUrl(a['LogoutLocation'])" target="_blank" rel="noopener" [title]="'Where the punch-out was made' | t: 'staff.saDetails.attendance.outMap.tooltip'">{{ 'Map' | t: 'staff.saDetails.attendance.mapLink' }}</a> }
                       </td>
                       <td class="text-center">{{ t(a, 'NoOfHours') ? ('{hours} h {minutes} m' | t: 'staff.saDetails.attendance.hoursMinutes.text' : { hours: t(a, 'NoOfHours'), minutes: t(a, 'NoOfMinutes') }) : t(a, 'NoOfMinutes') ? ('{minutes} m' | t: 'staff.saDetails.attendance.minutes.text' : { minutes: t(a, 'NoOfMinutes') }) : '-' }}</td>

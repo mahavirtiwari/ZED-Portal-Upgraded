@@ -46,10 +46,11 @@ public sealed class AppFormsTests : IDisposable
     private readonly MobileTestHost _host = new();
     private readonly FakeAppFormStore _store = new();
     private HttpClient? _client;
+    private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>? _factory;
 
     public void Dispose() => _host.Dispose();
 
-    private HttpClient Client(ISqlExecutor? sql = null, MobileTestHost? host = null) => _client ??= (host ?? _host).WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+    private HttpClient Client(ISqlExecutor? sql = null, MobileTestHost? host = null) => _client ??= (_factory = (host ?? _host).WithWebHostBuilder(b => b.ConfigureTestServices(s =>
     {
         if (sql is not null)
         {
@@ -58,11 +59,17 @@ public sealed class AppFormsTests : IDisposable
         }
         s.RemoveAll<IAppFormStore>();
         s.AddSingleton<IAppFormStore>(_store);
-    })).CreateClient();
+    }))).CreateClient();
 
-    private async Task<JsonElement> Post(string path, object body, ISqlExecutor? sql = null, MobileTestHost? host = null)
+    /// <param name="tokenFor">The consultant whose ZED Consultant app token is sent (2026-12-04: every consultancy write needs it).</param>
+    private async Task<JsonElement> Post(string path, object body, ISqlExecutor? sql = null, MobileTestHost? host = null, string? tokenFor = null)
     {
-        var r = await Client(sql, host).PostAsync(path, new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+        var client = Client(sql, host);
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
+        if (tokenFor is not null)
+            request.Headers.Add(global::Zed.Core.Mobile.AppTokens.Header,
+                await _factory!.Services.GetRequiredService<global::Zed.Core.Mobile.AppTokens>().IssueAsync(global::Zed.Core.Mobile.MobileApps.SiteAssessor, tokenFor, null));
+        var r = await client.SendAsync(request);
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
     }
 
@@ -370,12 +377,12 @@ public sealed class AppFormsTests : IDisposable
         };
         object Request() => new { saId = "ZEDCC0001", zedId = Zed, certificationType = "Silver", basicInformation = info, customFields = new { cf_plan = "Yes" } };
 
-        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host), ConsultancySAController.ErrorText);
+        AssertFail(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host, tokenFor: "ZEDCC0001"), ConsultancySAController.ErrorText);
         _store.Field(AppFormCatalogue.ConsultantBasicInfo, "financialPerformance.turnover", required: false);
         _store.Field(AppFormCatalogue.ConsultantBasicInfo, "financialPerformance.grossProfit", enabled: false);
         _store.Field(AppFormCatalogue.ConsultantBasicInfo, "cf_plan", custom: true, label: "Plan agreed?", type: AppFieldTypes.YesNo,
             section: "financialPerformance");
-        AssertOk(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host));
+        AssertOk(await Post("/SA/SubmitBasicInformation", Request(), t.Sql, t.Host, tokenFor: "ZEDCC0001"));
 
         var args = t.LastArgs("SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO");
         Assert.Equal("1", ConsultancyAppHost.Arg(args, "NumOfAccidents"));

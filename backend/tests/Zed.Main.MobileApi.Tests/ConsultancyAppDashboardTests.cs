@@ -577,9 +577,10 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
     public async Task Site_tour_photos_carry_their_section_in_the_stored_name()
     {
         OpenSiteTour();
+        _milestone = 2;   // no whole tour to complete (milestones 1 and 3)
         var e = await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver",
+            saId = Lead, zedId = Zed, certificationType = "Silver",
             siteTourPhotos = new[]
             {
                 TourPhoto("t1", "3", "CNC line"), TourPhoto("t2", "safety & fire", null), TourPhoto("t3", null, "old app"),
@@ -610,21 +611,49 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         Assert.Empty(_t.AllFiles());
 
         // Unit Entrance & Signage takes 2: one stored by the lead, one resent (counted once), one new is too many.
+        _milestone = 2;   // no whole tour to complete (milestones 1 and 3)
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [new { PhotoId = "l1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "t1", Name = "1. Unit Entrance & Signage - board" }];
-        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board") } }))
+        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new { saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board") } }))
             .GetProperty("status").GetString());
         AssertFail(await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board"), TourPhoto("t2", "1", "name board") },
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("t1", "entrance", "board"), TourPhoto("t2", "1", "name board") },
         }), "Site Tour: \"Unit Entrance & Signage\" takes at most 2 photos. Please remove the extra photos.");
+        Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
+    }
+
+    [Fact]
+    public async Task A_site_tour_chunk_sent_again_stores_only_the_photos_not_on_the_server_yet()
+    {
+        // 2026-12-04 (audit M8): the lead's chunk was stored but its answer lost; the app sends it again with one more.
+        OpenSiteTour();
+        _milestone = 2;   // no whole tour to complete (milestones 1 and 3)
+        _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = _ => [new { PhotoId = "c1", Name = "1. Unit Entrance & Signage - gate" }];
+        _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [new { PhotoId = "c1", Name = "1. Unit Entrance & Signage - gate" }];
+        var tour = new[] { new { photoId = "c1", section = "entrance" }, new { photoId = "c2", section = "entrance" } };
+        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate"), TourPhoto("c2", "entrance", "board") }, siteTour = tour,
+        })).GetProperty("status").GetString());
+        var rows = AssessorTestHost.Tvp(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS").Single().Args, "PhotoList")!.Rows;
+        Assert.Equal(["c2"], rows.Cast<System.Data.DataRow>().Select(r => r["PhotoId"]?.ToString()));
+        Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "SiteTour", "c1.jpg")));
+
+        // A chunk of photos all stored already: answered as saved, nothing stored.
+        _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = _ =>
+            [new { PhotoId = "c1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "c2", Name = "1. Unit Entrance & Signage - board" }];
+        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate"), TourPhoto("c2", "entrance", "board") }, siteTour = tour,
+        })).GetProperty("status").GetString());
         Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
     }
 
     [Fact]
     public async Task A_site_tour_taken_again_after_clear_data_replaces_the_consultants_own_earlier_photos()
     {
-        // 2026-12-01 ("Clear data ... not able to take new pictures"): the co-consultant's two synced photos fill Unit Entrance
-        // & Signage (max 2); the lead's photo of another section stays.
+        // 2026-12-01 ("Clear data ... not able to take new pictures"): the lead's two synced photos fill Unit Entrance
+        // & Signage (max 2); the photo of another section stays.
         OpenSiteTour();
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ =>
             [new { PhotoId = "old1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "old2", Name = "1. Unit Entrance & Signage - board" }, new { PhotoId = "l1", Name = "2. Raw Material Inward & Store" }];
@@ -632,29 +661,32 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
             [new { PhotoId = "old1", Name = "1. Unit Entrance & Signage - gate" }, new { PhotoId = "old2", Name = "1. Unit Entrance & Signage - board" }];
 
         // The case answer says which of the uploaded photos are the consultant's.
-        var d = await Call("/SA/Assessment", new { saId = Co, zedId = Zed, certificationType = "Silver" }, await TokenAsync(Co));
+        var d = await Call("/SA/Assessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }, await TokenAsync(Lead));
         var list = d.GetProperty("siteTourSections");
         Assert.Equal(2, list[0].GetProperty("uploaded").GetInt32());
         Assert.Equal(2, list[0].GetProperty("mine").GetInt32());
         Assert.Equal(0, list[1].GetProperty("mine").GetInt32());
-        Assert.Equal(Co, FakeSql.Arg(_t.CallsTo(ConsultancySAController.OwnSiteTourPhotosSql).Last().Args, "AssessorId"));
+        Assert.Equal(Lead, FakeSql.Arg(_t.CallsTo(ConsultancySAController.OwnSiteTourPhotosSql).Last().Args, "AssessorId"));
+
+        // The submissions below at milestone 2, where no whole tour is held to every section (milestones 1 and 3 are).
+        _milestone = 2;
 
         // A new photo on top of them is over the maximum ...
         var again = new { photoId = "new1", section = "entrance" };
         AssertFail(await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again },
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again },
         }), "Site Tour: \"Unit Entrance & Signage\" takes at most 2 photos. Please remove the extra photos.");
         Assert.Empty(_t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql));
 
         // ... unless the tour is taken again: the earlier two are set aside, then the new one stored.
         Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again }, replaceOwn = true,
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new1", "entrance", "gate") }, siteTour = new[] { again }, replaceOwn = true,
         })).GetProperty("status").GetString());
         var replaced = _t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql).Select(c => FakeSql.Arg(c.Args, "PhotoId")).ToList();
         Assert.Equal(["old1", "old2"], replaced);
-        Assert.All(_t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql), c => Assert.Equal(Co, FakeSql.Arg(c.Args, "AssessorId")));
+        Assert.All(_t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql), c => Assert.Equal(Lead, FakeSql.Arg(c.Args, "AssessorId")));
         Assert.Single(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
 
         // A photo of the new tour already stored (an earlier chunk) is not set aside.
@@ -662,7 +694,7 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
         _t.Fake.Queries[ConsultancySAController.OwnSiteTourPhotosSql] = _ => [new { PhotoId = "new1", Name = "1. Unit Entrance & Signage - gate" }];
         Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new2", "1", "board") },
+            saId = Lead, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("new2", "1", "board") },
             siteTour = new[] { again, new { photoId = "new2", section = "1" } }, replaceOwn = true,
         })).GetProperty("status").GetString());
         Assert.Equal(2, _t.CallsTo(ConsultancySAController.ReplaceSiteTourPhotoSql).Count());
@@ -697,10 +729,10 @@ public sealed class ConsultancyAppDashboardTests : IDisposable
             .SelectMany((s, i) => Enumerable.Range(0, s.Id is "entrance" or "inward" ? 0 : s.Min).Select(n => (object?)new { PhotoId = $"{s.Id}{n}", Name = $"{i + 1}. {s.Title}" })).ToList();
         Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", twoSections)).GetProperty("status").GetString());
 
-        // The co-consultant's own photos are not held to it.
+        // 2026-12-04 (security review): the site tour is the lead's only; a co-consultant's photos are refused.
         _t.Fake.Queries[ConsultancySAController.SiteTourPhotosSql] = _ => [];
-        Assert.Equal("1", (await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") } }))
-            .GetProperty("status").GetString());
+        AssertFail(await _t.Json("/SA/SubmitSiteTour", new { saId = Co, zedId = Zed, certificationType = "Silver", siteTourPhotos = new[] { TourPhoto("c1", "entrance", "gate") } }),
+            ConsultancySAController.NotAllocated + Zed);
 
         // Milestone 2 has no site tour to complete; milestone 3's is held to every section, as milestone 1's.
         _milestone = 2;

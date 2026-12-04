@@ -53,15 +53,15 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
       'option-open-meeting',
       'option-site-tour',
       'option-training-on-zed',
-      'option-diagnostic-study',
       'option-basic-info',
+      'option-diagnostic-study',
       'option-handholding-action-plan',
       'option-technology-intervention',
       'option-training-on-handholding',
       'option-closing-meeting',
       'option-sync-data',
     ]);
-    expect(texts(r)).toEqual(expect.arrayContaining(['In progress', 'Pending', 'Handholding Action Plan', 'Optional · action plan per parameter', '0 of 11 sections completed']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['In progress', 'Pending', 'Handholding Action Plan', 'Mandatory · action plan per parameter', '0 of 11 sections completed']));
     // The opening meeting is needed first for the sections.
     await act(async () => handler(r, 'option-diagnostic-study').props.onPress());
     expect(texts(r)).toContain('Opening meeting is pending');
@@ -73,11 +73,30 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
     expect(byTestId(r, 'site-images')).toHaveLength(1);
   });
 
-  it('without today\'s punch-in the attendance opens by itself and the sections ask for it', async () => {
+  it('without today\'s punch-in the milestone page stays (2026-12-04, as ZED SA): the sections ask for it, Attendance opens on tap', async () => {
     const app = await appWith(loginAnswer({ isOpenMeetingSubmitted: true }), false);
     const r = render(app, 'AssessmentOptions');
     await act(async () => undefined);
+    expect(byTestId(r, 'attendance')).toHaveLength(0);
+    expect(optionIds(r)).toContain('option-diagnostic-study');
+    expect(texts(r)).toContain('Locked · punch in first');
+    await act(async () => handler(r, 'option-diagnostic-study').props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'attendance')).toHaveLength(0);
+    expect(texts(r)).toContain('Please log the attendance today to proceed');
+    await act(async () => handler(r, 'option-attendance').props.onPress());
+    await act(async () => undefined);
     expect(byTestId(r, 'attendance')).toHaveLength(1);
+  });
+
+  it('after a punch out the sections lock again until the next punch in (2026-12-04)', async () => {
+    const app = await appWith(loginAnswer({ isOpenMeetingSubmitted: true }));
+    app.details!.attendanceData!.attendanceList.push(newAttendance(null, null, 'LOGOUT'));
+    const r = render(app, 'AssessmentOptions');
+    await act(async () => undefined);
+    expect(texts(r)).toContain('Locked · punched out, punch in again');
+    await act(async () => handler(r, 'option-site-photos').props.onPress());
+    expect(byTestId(r, 'site-images')).toHaveLength(0);
   });
 
   it('a co-consultant has no meetings, basic information or training on ZED, and the final submission', async () => {
@@ -215,11 +234,17 @@ describe('Milestone home (AssessmentOptionsActivity + CompanyProfileActivity)', 
 });
 
 describe('Milestone home: the unit (CompanyProfileActivity)', () => {
-  it('shows the BDS and HAP dates, the address and the SPOC contact, and the allocation done', async () => {
+  it('Scheduled shows the allotted date range (no BDS / HAP rows), the address with a red pin, and the allocation done', async () => {
     const app = await appWith();
     const r = render(app, 'CompanyProfile', { userType: 1, allottedParamsAvailable: true });
-    expect(texts(r)).toEqual(expect.arrayContaining(['BDS (From & To)', '10/24/2026 - 10/31/2026', 'HAP (From & To)', 'Plot 2, Test Road', 'Milestone 1', 'Parameter Allocation', 'Completed']));
+    expect(texts(r)).toEqual(expect.arrayContaining(['Scheduled', '24 – 31 Oct 2026', 'Plot 2, Test Road', 'Milestone 1', 'Parameter Allocation', 'Completed']));
+    // 2026-12-04 (the user): the BDS and HAP rows are gone.
+    expect(texts(r)).not.toContain('BDS (From & To)');
+    expect(texts(r)).not.toContain('HAP (From & To)');
+    expect(byTestId(r, 'profile-bds-date')).toHaveLength(0);
     expect(byTestId(r, 'profile-unit-address')).toHaveLength(1);
+    const pin = r.root.findAll(n => n.props.testID === 'profile-unit-address')[0]!.findAll(n => n.props.color === '#C42B2B');
+    expect(pin.length).toBeGreaterThan(0);
   });
 
   it('a lead consultant without allocated parameters is sent to the allocation by every section', async () => {
@@ -238,14 +263,15 @@ describe('Milestone home: the unit (CompanyProfileActivity)', () => {
   });
 });
 
-describe('Baseline diagnostic study (ParametersFragment, RequirementFragment)', () => {
+describe('Baseline diagnostic study (2026-12-04: the checklist; a requirement without checkpoints keeps its page)', () => {
   it('copies the parameters, validates a requirement and completes the parameter', async () => {
     const app = await appWith(loginAnswer({ isOpenMeetingSubmitted: true }));
     const r = render(app, 'Module', { module: 'baselineDiagnostic' });
     expect(app.details!.baselineDiagnosticStudyData?.parameters).toHaveLength(2);
     // 2026-12-03 (migration 0126): numbered by the parameter's "Shown as", else its code, like the assessor app.
-    expect(texts(r)).toEqual(expect.arrayContaining(['PARAMETERS', '1. Test Parameter One', '2. Test Parameter Two', 'To Start', '1 Question(s)']));
-    await act(async () => handler(r, 'module-param-1').props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['Test Parameter One', 'Test Parameter Two', '1', '2', 'Pending', '0 of 3 requirements']));
+    await act(async () => handler(r, 'module-param-1-header').props.onPress());
+    await act(async () => handler(r, 'module-param-1-req-0').props.onPress());
     expect(texts(r)).toEqual(expect.arrayContaining(['Requirement 1', 'The unit trains its test staff']));
     await act(async () => handler(r, 'req-proceed').props.onPress());
     expect(texts(r)).toContain('Missing/Invalid Data');
@@ -262,7 +288,8 @@ describe('Baseline diagnostic study (ParametersFragment, RequirementFragment)', 
     expect(param.requirements![0]).toMatchObject({ conformance: 'No', gapsIdentified: ['No training plan'], reviewNeeded: false });
     // The allotted parameters themselves are untouched.
     expect(app.details!.allottedParameters![1]!.status).toBe(0);
-    expect(texts(r)).toContain('Completed');
+    // Back on the checklist: the requirement's gap is counted.
+    expect(texts(r)).toEqual(expect.arrayContaining(['1 of 3 requirements', '1 gap(s)']));
   });
 });
 
@@ -273,10 +300,12 @@ describe('Basic information (nine groups)', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Occupational (Workplace) Safety', 'Financial Performance (Previous Financial Year)']));
     expect(byTestId(r, 'basic-footer-proceed')[0]?.props.accessibilityState).toMatchObject({ disabled: true });
     await act(async () => handler(r, 'basic-section-financialPerformance').props.onPress());
-    expect(app.details!.saBasicInformation!.financialPerformance.status.status).toBe(Status.IN_PROGRESS);
+    // 2026-12-04 (audit L7): opening a section keeps its status; a change marks it in progress.
+    expect(app.details!.saBasicInformation!.financialPerformance.status.status).toBe(Status.TO_START);
     await act(async () => handler(r, 'section-footer-proceed').props.onPress());
     expect(texts(r)).toContain('Required');
     act(() => handler(r, 'field-financialPerformance.turnover', 'onChangeText').props.onChangeText('120'));
+    expect(app.details!.saBasicInformation!.financialPerformance.status.status).toBe(Status.IN_PROGRESS);
     act(() => handler(r, 'field-financialPerformance.grossProfit', 'onChangeText').props.onChangeText('12'));
     await act(async () => handler(r, 'section-footer-proceed').props.onPress());
     expect(app.details!.saBasicInformation!.financialPerformance).toMatchObject({ turnover: '120', grossProfit: '12', status: { status: Status.COMPLETED } });
@@ -295,13 +324,12 @@ describe('Parameter Allocation (the approved designs)', () => {
     await act(async () => handler(r, 'picker-assign').props.onPress());
   }
 
-  it('shows the two-day rule, the team with their IDs and one split row per parameter; Save waits for an allotment', async () => {
+  it('shows (2026-12-04: no two-day rule) the team with their IDs and one split row per parameter; Save waits for an allotment', async () => {
     const app = await appWith(allocationAnswer());
     const r = render(app, 'Allocation');
     await act(async () => undefined);
     expect(texts(r)).toEqual(
       expect.arrayContaining([
-        'Two-day rule',
         'TEAM',
         'RN Lead Consultant',
         `${SA_ID} · you`,
@@ -396,18 +424,22 @@ describe('Sync Data (the approved designs)', () => {
     expect(app.prefs.get(PREFS.syncData, `last_synced_${app.userId}`)).toBeTruthy();
   });
 
-  it('Sync Now stops at the first refusal: the selfie waits for the opening meeting', async () => {
+  it('Sync Now goes past a refusal and lists what was not sent: the selfie waits for the opening meeting', async () => {
     const server = new FakeServer(req => (req.url.endsWith('SubmitStartAssessment') ? { status: '0', errorMessage: 'Refused' } : { status: '1' }));
     const { app } = await makeApp(server);
     await app.saveDetails(loginAnswer({ milestone: 2, isOpenMeetingSubmitted: true }), SA_ID, ZED_ID);
     await app.store.saveMeeting(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', userType: 1 }, true);
     await app.store.saveSelfie(app.userId, { saId: SA_ID, zedId: ZED_ID, certificationType: 'Silver', selfieImage: { photoId: 's1', photo: 'QUJD', name: 'selfie', type: 0 } });
-    const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => undefined);
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const r = render(app, 'SubmitParameters');
     await act(async () => undefined);
     await act(async () => handler(r, 'sync-now').props.onPress());
     await act(async () => undefined);
-    expect(toast).toHaveBeenCalledWith('Refused', expect.anything());
+    // 2026-12-04 (audit M7): one alert at the end with every item not sent and its reason.
+    const [title, message] = alert.mock.calls.at(-1)!;
+    expect(title).toBe('Some items were not sent');
+    expect(message).toContain('Opening Meeting: Refused');
+    expect(message).toContain('Selfie on Site: Please sync Opening Meeting data to sync Selfie');
     expect(server.last('SubmitSelfie')).toBeUndefined();
     expect(texts(r)).toContain('SYNC QUEUE');
   });

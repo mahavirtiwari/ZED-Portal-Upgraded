@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MilestoneDetailsPage } from './milestone-details';
+import { carriedCheckpoint, MilestoneDetailsPage } from './milestone-details';
 import { MilestoneDetails } from './milestones.api';
 
 const API = '/api/consultancy/milestones/ZEDMSME000836/Silver';
@@ -220,6 +220,22 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('.zp-checkpoints')).not.toBeNull();
   });
 
+  it("can't raise the ZED Consultant app's Partial or No to Yes (2026-12-04)", async () => {
+    const base = { requirementId: 11, actions: ['Write the policy'], evidences: [], desktop: null, site: null, baseline: null, review1: null, review2: null };
+    const checkpoints = [{ ...base, id: 801, optionCode: '1', text: 'Policy' }, { ...base, id: 802, optionCode: '2', text: 'Display' }];
+    const options = [{ SectionCode: '1', RequirementCode: '1', OptionCode: '1', OptionName: 'Policy' }];
+    await open(details({ options, checkpoints, checkpointStage: 'Baseline', appAnswers: { '801': 'Partial', '802': 'Yes' } }));
+    await tab('Parameters');
+    await expand('Leadership');
+    const yes1 = el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[value=Yes]')!;
+    expect(yes1.disabled).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('section[data-checkpoint="1"] input[value=No]')!.disabled).toBe(false);
+    expect(el.querySelector('section[data-checkpoint="1"] [data-app-locked]')!.textContent).toContain('Cannot be raised above the answer in the ZED Consultant app (Partial)');
+    // The app's Yes leaves every answer open.
+    expect(el.querySelector<HTMLInputElement>('section[data-checkpoint="2"] input[value=Yes]')!.disabled).toBe(false);
+    expect(el.querySelector('section[data-checkpoint="2"] [data-app-locked]')).toBeNull();
+  });
+
   it('adds and deletes bullets', async () => {
     await open(details());
     await tab('Parameters');
@@ -283,6 +299,27 @@ describe('MilestoneDetailsPage', () => {
     http.expectOne(API).flush(details({ status: 15, permissions: { ...details().permissions, canEdit: false, canConsultantFinalSubmit: false } }));
     await settle();
     expect(el.textContent).toContain('Milestone submitted');
+  });
+
+  it("lists everything missing, one per line, and names the co-consultants still to submit (2026-12-04)", async () => {
+    await open(details({ pendingCoConsultants: ['Ravi Kumar (ZEDCC2000)'] }));
+    await tab('Closing Meeting');
+    expect(el.querySelector('[data-waiting-co]')!.textContent).toContain('Waiting for the web final submit of: Ravi Kumar (ZEDCC2000)');
+    button('Final Submit')!.click();
+    await settle();
+    const message = 'Final submit is not possible yet. Please complete:\n• Closing meeting.\n• Web final submit of the co-consultant(s): Ravi Kumar (ZEDCC2000).';
+    http.expectOne(API + '/consultant/check').flush({ allowed: false, message, missing: ['Closing meeting.', 'Web final submit of the co-consultant(s): Ravi Kumar (ZEDCC2000).'] });
+    await settle();
+    const alert = el.querySelector<HTMLElement>('.alert-danger')!;
+    expect(alert.textContent).toContain('Closing meeting.');
+    expect(alert.style.whiteSpace).toBe('pre-line');
+    expect(el.querySelector('#milestoneDialogTitle')).toBeNull();
+  });
+
+  it('shows no waiting note once every co-consultant has submitted', async () => {
+    await open(details({ pendingCoConsultants: [] }));
+    await tab('Closing Meeting');
+    expect(el.querySelector('[data-waiting-co]')).toBeNull();
   });
 
   it('shows the CO decisions the server allows, Reject included (2026-11-16)', async () => {
@@ -549,5 +586,21 @@ describe('MilestoneDetailsPage', () => {
     http.expectOne(API).flush(details());
     await settle();
     expect(el.textContent).toContain('Remarks updated.');
+  });
+});
+
+// 2026-12-04 (the user): what was confirmed Yes before is not asked at the later progress reviews.
+describe('carriedCheckpoint', () => {
+  const point = (baseline: 'Yes' | 'Partial' | 'No' | null, review1: 'Yes' | 'Partial' | 'No' | null = null) =>
+    ({ id: 1, requirementId: 1, optionCode: '1', text: 'x', actions: [], evidences: [], desktop: null, site: null,
+      baseline: baseline ? { value: baseline, actions: [], remarks: null } : null, review1, review2: null }) as never;
+  it('hides a baseline Yes at review 1, and a baseline or review 1 Yes at review 2', () => {
+    expect(carriedCheckpoint(point('Yes'), 'Review1')).toBe(true);
+    expect(carriedCheckpoint(point('No', 'Yes'), 'Review1')).toBe(false);
+    expect(carriedCheckpoint(point('No', 'Yes'), 'Review2')).toBe(true);
+    expect(carriedCheckpoint(point('Yes'), 'Review2')).toBe(true);
+    expect(carriedCheckpoint(point('Partial', 'No'), 'Review2')).toBe(false);
+    expect(carriedCheckpoint(point('Yes'), 'Baseline')).toBe(false);
+    expect(carriedCheckpoint(point('Yes'), null)).toBe(false);
   });
 });

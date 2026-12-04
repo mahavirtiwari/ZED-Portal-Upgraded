@@ -28,6 +28,18 @@ public static class RateLimitPolicies
 
     /// <summary>New captcha pictures: 30 per minute per client IP.</summary>
     public const string Captcha = "captcha";
+
+    /// <summary>2026-12-04 (security review): mobile punch selfie face checks, 20 a minute per app user (per address without a token).</summary>
+    public const string MobileFaceCheck = "mobile-face-check";
+
+    /// <summary>2026-12-04 (security review): site tour photo uploads, 60 a minute per app user (per address without a token).</summary>
+    public const string MobileSiteTour = "mobile-site-tour";
+
+    /// <summary>2026-12-04 (security review): Owner Video Byte uploads, 5 a minute per app user (per address without a token).</summary>
+    public const string MobileOwnerVideo = "mobile-owner-video";
+
+    /// <summary>The mobile policies, answered with the apps' legacy failure text when refused (mobile Program.cs).</summary>
+    public static readonly IReadOnlySet<string> Mobile = new HashSet<string>(StringComparer.Ordinal) { MobileFaceCheck, MobileSiteTour, MobileOwnerVideo };
 }
 
 public static class ZedHostingExtensions
@@ -41,6 +53,22 @@ public static class ZedHostingExtensions
         ctx.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(ctx.User.Identity.Name)
             ? "u:" + ctx.User.Identity.Name + "|" + ctx.Request.Path.Value?.ToLowerInvariant()
             : "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+
+    /// <summary>A mobile limit a minute: <c>RateLimits:{policy}</c> when set (1 or more), else <paramref name="usual"/>.</summary>
+    private static int MobileLimit(IConfiguration config, string policy, int usual) =>
+        int.TryParse(config["RateLimits:" + policy], out var n) && n > 0 ? n : usual;
+
+    /// <summary>
+    /// The mobile rate limits' bucket: the app user of a readable X-Zed-App-Token (the filters check it is that user's after),
+    /// else the client address. Read here because the limiter runs before the controllers' filters.
+    /// </summary>
+    internal static string MobileUserPartition(HttpContext ctx)
+    {
+        var token = ctx.Request.Headers[Zed.Core.Mobile.AppTokens.Header].ToString();
+        if (token.Length > 0 && ctx.RequestServices.GetService<Zed.Core.Mobile.AppTokens>()?.Read(token) is { } read && !string.IsNullOrWhiteSpace(read.User))
+            return "u:" + read.App + ":" + read.User.Trim().ToUpperInvariant();
+        return "ip:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+    }
 
     /// <summary>Wiring shared by the Main, Consultancy and Surveillance APIs.</summary>
     public static IServiceCollection AddZedPlatform(
@@ -95,6 +123,11 @@ public static class ZedHostingExtensions
         // 2026-11-15: what the Admin sets on the main portal for every portal and app (maintenance, branding).
         services.AddSingleton<Zed.Core.Maintenance.IMainSettings, Zed.Core.Maintenance.MainSettings>();
         services.AddSingleton<Zed.Core.Maintenance.MaintenanceState>();
+        // 2026-12-04: the punch selfie face check (OpenCV on this server; the models load on first use, never at start-up).
+        services.AddSingleton<Zed.Core.Faces.IFaceMatcher>(sp => new Zed.Core.Faces.OpenCvFaceMatcher(Zed.Core.Faces.OpenCvFaceMatcher.DefaultFolder,
+            sp.GetRequiredService<ILogger<Zed.Core.Faces.OpenCvFaceMatcher>>()));
+        services.AddHttpClient(Zed.Core.Faces.FaceReferences.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(8));
+        services.AddSingleton<Zed.Core.Faces.FaceReferences>();
         services.AddScoped<Zed.Core.Maintenance.MaintenanceFilter>();
         services.AddSingleton<ICaptchaSettings, CaptchaSettings>();
         services.AddSingleton<EmailAddresses>();
@@ -150,6 +183,16 @@ public static class ZedHostingExtensions
             o.AddPolicy(RateLimitPolicies.Captcha, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+            // 2026-12-04 (security review): the consultant app's face checks and uploads, per app user (MobileUserPartition).
+            o.AddPolicy(RateLimitPolicies.MobileFaceCheck, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                MobileUserPartition(ctx),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "MobileFaceCheck", 20), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.MobileSiteTour, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                MobileUserPartition(ctx),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "MobileSiteTour", 60), Window = TimeSpan.FromMinutes(1) }));
+            o.AddPolicy(RateLimitPolicies.MobileOwnerVideo, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                MobileUserPartition(ctx),
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = MobileLimit(config, "MobileOwnerVideo", 5), Window = TimeSpan.FromMinutes(1) }));
         });
 
         services.Configure<ForwardedHeadersOptions>(o =>

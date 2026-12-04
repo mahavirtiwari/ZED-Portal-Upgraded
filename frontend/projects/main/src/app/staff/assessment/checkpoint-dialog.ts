@@ -38,6 +38,10 @@ export interface Checkpoint {
   baseline: CheckpointAnswer | null;
   review1: CheckpointValue | null;
   review2: CheckpointValue | null;
+  /** 2026-12-04 (migration 0133): the site assessor's own answer in the ZED SA app, on an onsite review (else null). */
+  siteApp?: CheckpointValue | null;
+  /** 2026-12-04 (migration 0135): the consultant's answer in the ZED Consultant app at this handholding stage (else null). */
+  consultantApp?: CheckpointValue | null;
 }
 
 export interface CheckpointSaveRequest {
@@ -48,6 +52,17 @@ export interface CheckpointSaveRequest {
 /** The checkpoints of one requirement row. */
 export function checkpointsOf(all: readonly Checkpoint[] | undefined, requirementId: unknown): Checkpoint[] {
   return (all ?? []).filter((c) => String(c.requirementId) === String(requirementId));
+}
+
+/** 2026-12-04: the ZED SA app answered Partial / No: the web review cannot make the checkpoint Yes (the server's SiteAppAnswers). */
+export function appLocksYes(c: Checkpoint): boolean {
+  return c.siteApp === 'Partial' || c.siteApp === 'No';
+}
+
+/** The checkpoints with the ZED SA app's answers of the site assessment API's view of the case (matched by id). */
+export function withSiteApp(list: Checkpoint[], from: readonly Checkpoint[] | undefined): Checkpoint[] {
+  const app = new Map((from ?? []).filter((c) => c.siteApp).map((c) => [c.id, c.siteApp]));
+  return app.size ? list.map((c) => (app.has(c.id) ? { ...c, siteApp: app.get(c.id) } : c)) : list;
 }
 
 /** The answer given at a stage. */
@@ -118,12 +133,20 @@ function valueCount(v: CheckpointValue, count: number): string {
                   <div class="cp-q"><b>{{ c.optionCode }}.</b> {{ c.text }}</div>
                   <div class="cp-seg" role="radiogroup" [attr.aria-label]="'Answer of checkpoint {code}' | t: 'staff.checkpointDialog.answerAria' : { code: c.optionCode }">
                     @for (v of values; track v) {
-                      <label class="cp-opt" [class.on]="e?.answer === v" [attr.data-v]="v">
-                        <input type="radio" [name]="'cp' + c.id" [value]="v" [checked]="e?.answer === v" (change)="set(i, { answer: v })" />{{ valueName(v) }}
+                      @let off = v === 'Yes' && locked(c);
+                      <label class="cp-opt" [class.on]="e?.answer === v" [class.off]="off" [attr.data-v]="v">
+                        <input type="radio" [name]="'cp' + c.id" [value]="v" [checked]="e?.answer === v" [disabled]="off" (change)="set(i, { answer: v })" />{{ valueName(v) }}
                       </label>
                     }
                   </div>
                 </div>
+                @if (locked(c)) {
+                  @if (handholding()) {
+                    <div class="cp-lock" data-app-locked>{{ 'Cannot be raised above the answer in the ZED Consultant app ({value}).' | t: 'staff.checkpointDialog.consultantAppLockedNote' : { value: valueName(c.consultantApp!) } }}</div>
+                  } @else {
+                    <div class="cp-lock" data-app-locked>{{ 'Answered {value} in the ZED SA app, so it cannot be changed to Yes.' | t: 'staff.checkpointDialog.appLockedNote' : { value: valueName(c.siteApp!) } }}</div>
+                  }
+                }
                 @for (p of prior(c); track p.label) {
                   <div class="cp-prior">{{ p.label }}: <span class="cp-chip" [attr.data-v]="p.value">{{ valueName(p.value) }}</span></div>
                 }
@@ -220,6 +243,8 @@ function valueCount(v: CheckpointValue, count: number): string {
     .cp-opt.on[data-v='Yes'] { background: #2e9e5b; color: #fff; }
     .cp-opt.on[data-v='Partial'] { background: #b88a00; color: #fff; }
     .cp-opt.on[data-v='No'] { background: #a8303a; color: #fff; }
+    .cp-opt.off { opacity: .45; cursor: not-allowed; }
+    .cp-lock { font-size: 12px; font-weight: 600; color: #8a5200; margin-top: 4px; }
     .cp-prior { font-size: 12px; color: #5f6f70; margin-top: 4px; }
     .cp-chip { font-size: 11.5px; font-weight: 700; border-radius: 10px; padding: 1px 8px; }
     .cp-chip[data-v='Yes'] { background: #e6f6ec; color: #1e7a3c; }
@@ -282,11 +307,21 @@ export class CheckpointDialog {
     });
   }
 
+  /**
+   * 2026-12-04: the site assessment's Yes is closed where the ZED SA app answered Partial / No; the consultant's web Yes is closed
+   * where the ZED Consultant app answered Partial / No at this handholding stage (the server's HandholdingAppAnswers).
+   */
+  protected locked(c: Checkpoint): boolean {
+    if (this.handholding()) return c.consultantApp === 'Partial' || c.consultantApp === 'No';
+    return this.stage() === 'Site' && appLocksYes(c);
+  }
+
   /** The answers given before this stage, for reference. */
   protected prior(c: Checkpoint): { label: string; value: CheckpointValue }[] {
     const stage = this.stage();
     const list: { label: string; value: CheckpointValue | null | undefined }[] =
-      stage === 'Site' ? [{ label: t('staff.checkpointDialog.prior.desktopLabel', 'Desktop assessor'), value: c.desktop?.value }]
+      stage === 'Site' ? [{ label: t('staff.checkpointDialog.prior.desktopLabel', 'Desktop assessor'), value: c.desktop?.value },
+        { label: t('staff.checkpointDialog.prior.appLabel', 'ZED SA app'), value: c.siteApp }]
         : stage === 'Review1' ? [{ label: stageName('Baseline'), value: c.baseline?.value }]
           : stage === 'Review2' ? [{ label: stageName('Baseline'), value: c.baseline?.value }, { label: stageName('Review1'), value: c.review1 }]
             : [];
@@ -333,6 +368,10 @@ export class CheckpointDialog {
       const e = this.edits()[i];
       const code = c.optionCode;
       if (!e?.answer) return t('staff.checkpointDialog.chooseError', 'Checkpoint {code}: please choose Yes, Partial or No.', { code });
+      if (e.answer === 'Yes' && this.locked(c) && this.handholding())
+        return t('staff.checkpointDialog.consultantAppLockedError', 'Checkpoint {code}: answered {value} in the ZED Consultant app, so it cannot be raised to Yes. It can be Partial or No.', { code, value: valueName(c.consultantApp!) });
+      if (e.answer === 'Yes' && this.locked(c))
+        return t('staff.checkpointDialog.appLockedError', 'Checkpoint {code}: answered {value} in the ZED SA app, so it cannot be changed to Yes.', { code, value: valueName(c.siteApp!) });
       if (e.answer === 'Yes' && assessment) {
         const missing = c.evidences.find((ev) => ev.mandatory && !ev.uploaded);
         if (missing) return t('staff.checkpointDialog.notUploadedError', 'Checkpoint {code}: Yes needs every mandatory evidence; "{evidence}" is not uploaded.', { code, evidence: missing.name });

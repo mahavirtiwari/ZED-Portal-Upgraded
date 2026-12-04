@@ -32,7 +32,8 @@
 }
 
 @if (notice(); as nt) {
-  <div class="alert alert-dismissible" [class.alert-success]="nt.ok" [class.alert-danger]="!nt.ok" role="status">
+  <!-- 2026-12-04: pre-line so the final submit check's list of what is missing shows one item per line. -->
+  <div class="alert alert-dismissible" [class.alert-success]="nt.ok" [class.alert-danger]="!nt.ok" role="status" style="white-space: pre-line">
     {{ nt.text }}
     <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.milestoneDetails.closeAria'" (click)="notice.set(null)"></button>
   </div>
@@ -183,11 +184,16 @@
                         @if (a['LoginPhotoUrl']) {
                           <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LoginPhotoUrl']))"><img class="selfie" [src]="a['LoginPhotoUrl']" [alt]="'Login Selfie' | t: 'staff.milestoneDetails.attendance.inSelfieAlt'" width="48" height="48" /></button>
                         } @else { <span class="muted">—</span> }
+                        <!-- 2026-12-04: the selfie's face check (Admin and Master Admin only; the API sends it to them alone). -->
+                        <zed-punch-face [status]="t(a, 'LoginFaceStatus')" [score]="a['LoginFaceScore']" [attempts]="a['LoginFaceAttempts']" [selfieUrl]="t(a, 'LoginPhotoUrl')"
+                                        [referenceUrl]="t(c, 'ReferencePhotoUrl')" [subtitle]="(t(c, 'AssessorName') || t(c, 'ConsultantId')) + ' · ' + ('Punch-In' | t: 'staff.milestoneDetails.attendance.column.in') + ' ' + t(a, 'LoginTime') + ', ' + attendanceDate(a)" />
                       </td>
                       <td [attr.data-label]="'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie'">
                         @if (a['LogoutPhotoUrl']) {
                           <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LogoutPhotoUrl']))"><img class="selfie" [src]="a['LogoutPhotoUrl']" [alt]="'Logout Selfie' | t: 'staff.milestoneDetails.attendance.outSelfieAlt'" width="48" height="48" /></button>
                         } @else { <span class="muted">—</span> }
+                        <zed-punch-face [status]="t(a, 'LogoutFaceStatus')" [score]="a['LogoutFaceScore']" [attempts]="a['LogoutFaceAttempts']" [selfieUrl]="t(a, 'LogoutPhotoUrl')"
+                                        [referenceUrl]="t(c, 'ReferencePhotoUrl')" [subtitle]="(t(c, 'AssessorName') || t(c, 'ConsultantId')) + ' · ' + ('Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out') + ' ' + t(a, 'LogoutTime') + ', ' + attendanceDate(a)" />
                       </td>
                     </tr>
                   }
@@ -540,6 +546,10 @@
                 <input type="button" [value]="'Reject' | t: 'staff.milestoneDetails.closing.rejectButton'" class="btn btn-danger" [disabled]="busy()" (click)="openDialog('reject')" />
               }
               @if (d.permissions.canConsultantFinalSubmit) {
+                <!-- 2026-12-04 (the user): the lead's final submit waits for every co-consultant's web final submit. -->
+                @if (d.pendingCoConsultants?.length) {
+                  <div class="w-100 text-end" data-waiting-co style="font-size: 13px">{{ 'Waiting for the web final submit of: {names}' | t: 'staff.milestoneDetails.closing.waitingCoNote' : { names: d.pendingCoConsultants!.join(', ') } }}</div>
+                }
                 <input type="button" [value]="'Final Submit' | t: 'staff.milestoneDetails.closing.finalSubmitButton'" class="btn btn-primary" [disabled]="busy()" (click)="openConsultantSubmit()" />
               }
               @if (d.permissions.canCoFinalSubmit) {

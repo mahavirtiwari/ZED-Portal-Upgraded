@@ -4,7 +4,7 @@ import { isNetworkAvailable, useNavigation, zedDevice } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { formatDateTime } from '../portfolio';
-import { C, Card, EmptyState, HeroHeader, images, ListRow, Page, SectionLabel, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { C, Card, EmptyState, HeroHeader, images, ListRow, Page, SectionLabel, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 
 /** The web portal of this build's environment (https://zedv3.qci.org.in in production), shown without https://. */
 export function webLogin(env: { baseUrl: string }): string {
@@ -20,6 +20,7 @@ export function NotificationsScreen() {
   const app = useSa();
   const nav = useNavigation();
   const t = useT();
+  const bottomInset = useBottomInset();
   const list = app.notifications;
 
   useEffect(() => {
@@ -37,7 +38,8 @@ export function NotificationsScreen() {
   return (
     <Page testID="notifications">
       <HeroHeader title={t('notifications.title')} onBack={() => nav.pop()} right={markRead} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last item scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         {list.map(n => {
           const unread = !app.isRead(n.id);
           return (
@@ -71,6 +73,7 @@ export function ViewProfileScreen() {
   const app = useSa();
   const nav = useNavigation();
   const t = useT();
+  const bottomInset = useBottomInset();
   const me = app.assessor;
   const rows: Array<[string, string | null | undefined]> = [
     [t('profile.consultantId'), me?.assessorId],
@@ -83,7 +86,8 @@ export function ViewProfileScreen() {
   return (
     <Page testID="view-profile">
       <HeroHeader title={t('profile.title')} subtitle={me?.assessorId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last item scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <Card>
           {rows
             .filter(([, v]) => !!v)
@@ -118,23 +122,29 @@ export function HelpScreen() {
   const app = useSa();
   const nav = useNavigation();
   const t = useT();
+  const bottomInset = useBottomInset();
   const me = app.assessor;
   const link = connectLink(t, app.environment.baseUrl);
   return (
     <Page testID="help">
       <HeroHeader title={t('help.title')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last item scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <SectionLabel label={t('help.organisationHeading')} />
         <Card style={{ paddingVertical: 4 }} testID="help-agency">
           <ListRow
             icon="users"
             title={me?.agencyName || me?.agencyId || t('help.notAvailable')}
             subtitle={t('help.organisation')}
-            last={!me?.agencyMobile && !link}
+            last={!me?.agencyMobile && !me?.agencyEmail && !link}
             testID="help-agency-name"
           />
           {me?.agencyMobile ? (
-            <ListRow icon="phone" title={me.agencyMobile} subtitle={t('help.mobile')} onPress={() => Linking.openURL('tel:' + me.agencyMobile).catch(() => undefined)} last={!link} testID="help-mobile" />
+            <ListRow icon="phone" title={me.agencyMobile} subtitle={t('help.mobile')} onPress={() => Linking.openURL('tel:' + me.agencyMobile).catch(() => undefined)} last={!me.agencyEmail && !link} testID="help-mobile" />
+          ) : null}
+          {/* 2026-12-04 (the product owner): the organisation's e-mail is shown again (it opens the mail app). */}
+          {me?.agencyEmail ? (
+            <ListRow icon="mail" title={me.agencyEmail} subtitle={t('help.email')} onPress={() => Linking.openURL('mailto:' + me.agencyEmail).catch(() => undefined)} last={!link} testID="help-email" />
           ) : null}
           {link ? (
             <ListRow icon="mail" title={t('help.connect')} subtitle={t('help.connectSubtitle')} onPress={() => Linking.openURL(link).catch(() => undefined)} last testID="help-connect" />
@@ -152,11 +162,13 @@ export function AboutScreen() {
   const nav = useNavigation();
   const info = zedDevice().getAppInfo();
   const t = useT();
+  const bottomInset = useBottomInset();
   const lead = app.assessments.some(a => a.userType === 1);
   return (
     <Page testID="about">
       <HeroHeader title={t('about.title')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last item scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <Image source={images.zedLogo} style={st.logo} resizeMode="contain" />
         <Text style={[z.sub, { textAlign: 'center' }]} testID="about-version">{t('about.version', { Version: info.versionName, Build: info.versionCode })}</Text>
         <SectionLabel label={t('about.whatIsZed.heading')} />

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@zed/shared';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSa } from '../app/context';
@@ -158,7 +158,7 @@ function Dashboard({ stored, onView, onClean, onTab, refreshControl }: ListProps
         <View style={z.rowBetween}>
           <View style={{ flex: 1 }}>
             <Text style={st.welcome}>{t('dashboard.welcome')}</Text>
-            <Text style={st.dashName} numberOfLines={1} testID="header-title">
+            <Text style={st.dashName} testID="header-title">
               {me?.name || me?.assessorId || ''}
             </Text>
             <Text style={st.heroMeta}>{[lead ? t('dashboard.roleLead') : list.length ? t('dashboard.roleAssessor') : '', me?.assessorId].filter(Boolean).join(' · ')}</Text>
@@ -206,7 +206,7 @@ function Dashboard({ stored, onView, onClean, onTab, refreshControl }: ListProps
         ) : null}
         {ongoing.length ? <DashLabel label={t('dashboard.ongoing')} /> : null}
         {ongoing.map(a => (
-          <OngoingCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} />
+          <OngoingCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} onTeam={setTeam} />
         ))}
         {/* 2026-11-20: the incentive scheme applications allotted to the assessor for onsite verification (V4, not in 04);
             2026-12-02: shown only when at least one is allotted (the user removed the empty card). Quick actions removed too. */}
@@ -327,10 +327,11 @@ function NextCard({ a, d, onView, onClean, onTeam }: { a: AssessmentSummary; d?:
 }
 
 /** 04 ONGOING ASSESSMENTS: the ZED ID, In Progress, the unit with its level, the progress, View / Clean data. */
-function OngoingCard({ a, d, onView, onClean }: { a: AssessmentSummary; d?: AssessmentDetails; onView: (a: AssessmentSummary) => void; onClean: (a: AssessmentSummary) => void }) {
+function OngoingCard({ a, d, onView, onClean, onTeam }: { a: AssessmentSummary; d?: AssessmentDetails; onView: (a: AssessmentSummary) => void; onClean: (a: AssessmentSummary) => void; onTeam: (a: AssessmentSummary) => void }) {
   const t = useT();
   const progress = progressOf(d);
   const pct = Math.round(progress.ratio * 100);
+  const teamSize = a.team?.length ?? 0;
   return (
     <Card style={st.dashCard} testID={`assessment-${a.zedId}`}>
       <View style={z.rowBetween}>
@@ -340,6 +341,22 @@ function OngoingCard({ a, d, onView, onClean }: { a: AssessmentSummary; d?: Asse
       <View style={[z.rowCenter, st.ongoingNameRow]}>
         <Text style={st.ongoingName}>{nameOf(a)}</Text>
         <LevelBadge certification={a.certificationType} name={a.levelName} small />
+      </View>
+      {/* 2026-12-04: the date range and the team, as on the Next assessment card. */}
+      <View style={[z.rowBetween, st.dateRow]}>
+        <View style={[z.rowCenter, { flexShrink: 1 }]}>
+          <ZIcon name="calendar" size={15} color={C.tSecondary} />
+          <Text style={st.metaText} testID={`range-${a.zedId}`}>
+            {formatRange(a.assessmentDate, a.assessmentEndDate)}
+          </Text>
+        </View>
+        {teamSize > 0 ? (
+          <Pressable style={st.teamChip} onPress={() => onTeam(a)} testID={`team-${a.zedId}`} accessibilityLabel="Assessment team">
+            <ZIcon name="users" size={13} color={C.primaryText} />
+            <Text style={st.teamText}>{t('card.teamSize', { Count: teamSize })}</Text>
+            <ZIcon name="chevron-right" size={12} color={C.primaryText} />
+          </Pressable>
+        ) : null}
       </View>
       <View style={st.progressWrap}>
         <ProgressBar value={progress.ratio} color={C.primary} />
@@ -391,7 +408,7 @@ function AssessmentCard({
           <ZIcon name="calendar" size={14} color={C.tSecondary} />
           <Text style={st.metaText}>{formatRange(a.assessmentDate, a.assessmentEndDate)}</Text>
         </View>
-        {teamSize > 1 && onTeam ? (
+        {teamSize > 0 && onTeam ? (
           <Pressable style={st.teamChip} onPress={() => onTeam(a)} testID={`team-${id}`}>
             <ZIcon name="users" size={13} color={C.primaryDark} />
             <Text style={st.teamText}>{t('card.teamSize', { Count: teamSize })}</Text>
@@ -428,7 +445,10 @@ function TeamPopup({ a, onClose }: { a: AssessmentSummary; onClose: () => void }
         <Text style={st.overline}>{t('team.heading')}</Text>
         <Text style={z.h2}>{nameOf(a)}</Text>
         <Text style={[z.sub, { marginBottom: 8 }]}>{t(team.length === 1 ? 'team.assigned.one' : 'team.assigned.other', { Count: team.length })}</Text>
-        <TeamList team={team} />
+        {/* 2026-12-04: a long team scrolls inside the sheet. */}
+        <ScrollView>
+          <TeamList team={team} />
+        </ScrollView>
       </Sheet>
     </Modal>
   );
@@ -441,6 +461,7 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
   const t = useT();
   const [query, setQuery] = useState('');
   const [level, setLevel] = useState('All');
+  const [team, setTeam] = useState<AssessmentSummary | null>(null);
   const list = app.assessments;
   const shown = useMemo(() => list.filter(a => matches(a, query, level)), [list, query, level]);
   // 2026-11-08: ZED-X too, and every level the Admin added that the allotted units have (labelled with its name).
@@ -467,8 +488,9 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
             <Chip key={l.code} label={l.label} active={level === l.code} onPress={() => setLevel(l.code)} testID={`filter-${l.code.toLowerCase()}`} />
           ))}
         </View>
+        {/* 2026-12-04 (the user: "check in assessment app also team is there or not"): the team chip on every card. */}
         {shown.map(a => (
-          <AssessmentCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} />
+          <AssessmentCard key={keyOf(a)} a={a} d={stored[a.zedId]} onView={onView} onClean={onClean} onTeam={setTeam} />
         ))}
         <BronzeCasesSection testID="bronze-cases-list" />
         {list.length === 0 && app.bronzeCases.length === 0 ? (
@@ -477,6 +499,7 @@ function AssessmentList({ stored, onView, onClean, refreshControl }: ListProps) 
           <EmptyState icon="search" headline={t('cases.noMatchHeadline')} lines={[t('cases.noMatchText')]} testID="list-no-match" />
         ) : null}
       </ZScroll>
+      {team ? <TeamPopup a={team} onClose={() => setTeam(null)} /> : null}
     </View>
   );
 }

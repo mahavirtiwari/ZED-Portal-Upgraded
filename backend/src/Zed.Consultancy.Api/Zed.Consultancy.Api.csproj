@@ -12,4 +12,7 @@
     <ProjectReference Include="..\Zed.Portal\Zed.Portal.csproj" />
   </ItemGroup>
 
+  <!-- 2026-12-04: the face check engine's native library and models (punch selfie). -->
+  <Import Project="..\Zed.Core\FaceModels\FaceCheck.targets" />
+
 </Project>

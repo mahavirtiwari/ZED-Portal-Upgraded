@@ -4,24 +4,28 @@ import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '
 import { useCallback } from 'react';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
-import { formatRange, keyOf, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type MilestoneInfo } from '../portfolio';
-import { Badge, C, Card, EmptyState, HeroHeader, LevelBadge, Page, ProgressBar, SectionLabel, Strip, SubmitButton, z, ZIcon, ZScroll } from '../ui/zed';
+import { formatDate, formatRange, keyOf, visitRange, labelOf, milestoneLabel, milestonesOf, nameOf, placeOf, roleOf, toneOf, type CompletedCase, type MilestoneInfo } from '../portfolio';
+import { Badge, C, Card, EmptyState, HeroHeader, LevelBadge, Page, ProgressBar, SectionLabel, Strip, SubmitButton, useBottomInset, z, ZIcon, ZScroll } from '../ui/zed';
 import { openMap, openMilestone } from './assessmentActions';
 import { caseProgress, currentCopy, stageOf, statusLabel, TeamList, useStored } from './HomeScreen';
 
 /**
  * 06 Case Detail (redesign): the unit and its milestones; the current milestone opens its page (the legacy company
  * profile + dashboard). Earlier milestones show as done, later ones locked, as the server lists them.
+ * 2026-12-04 (approved): a completed milestone of the Completed list (`completed`, as SA/CompletedCases answered it) shows
+ * read-only: no Open button, nothing on the phone is read or changed, and no report or PDF.
  */
 export function CaseDetailScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
-  const { params } = useRoute<{ key: string }>();
+  const bottomInset = useBottomInset();
+  const { params } = useRoute<{ key: string; completed?: CompletedCase }>();
   const [revision, setRevision] = useState(0);
-  const a = app.assessments.find(x => keyOf(x) === params.key) ?? null;
-  const list = React.useMemo(() => (a ? [a] : []), [a]);
+  const readOnly = !!params.completed;
+  const a = params.completed ?? app.assessments.find(x => keyOf(x) === params.key) ?? null;
+  const list = React.useMemo(() => (a && !readOnly ? [a] : []), [a, readOnly]);
   const stored = useStored(app, list, revision);
 
   useBackHandler(() => {
@@ -45,7 +49,7 @@ export function CaseDetailScreen() {
     );
   }
 
-  const d = stored[a.zedId];
+  const d = readOnly ? undefined : stored[a.zedId];
   const copy = currentCopy(a, d);
   const progress = caseProgress(copy);
   const milestones = milestonesOf(a);
@@ -79,13 +83,19 @@ export function CaseDetailScreen() {
     [t('caseDetail.zedId'), a.zedId],
     [t('caseDetail.level'), a.levelName || a.certificationType],
     [t('caseDetail.role'), roleOf(a.userType === 1 || a.role === 'Lead' ? 1 : 2, t)],
-    [t('caseDetail.visit'), formatRange(a.assessmentDate, a.assessmentEndDate)],
+    [t('caseDetail.visit'), visitRange(a)],
   ];
+  if (readOnly && params.completed) {
+    rows.splice(2, 0, [t('caseDetail.milestone'), [milestoneLabel(a.milestone, t), params.completed.milestoneLabel].filter(Boolean).join(' · ')]);
+    rows.push([t('caseDetail.completedOn'), formatDate(params.completed.completedDate)]);
+  }
 
   return (
     <Page testID="case-detail">
       <HeroHeader title={nameOf(a)} subtitle={a.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      {/* 2026-12-04: the last card scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
+        {readOnly ? <Strip tone="success" icon="check" text={t('caseDetail.readOnly')} /> : null}
         <Card>
           <Text style={st.overline}>{t('caseDetail.unitDetails')}</Text>
           {rows
@@ -120,11 +130,11 @@ export function CaseDetailScreen() {
           </>
         ) : null}
 
-        {d && d !== copy ? (
+        {!readOnly && d && d !== copy ? (
           <Strip tone="warning" icon="info" text={t('caseDetail.earlierMilestone')} />
         ) : null}
 
-        {current ? (
+        {current && !readOnly ? (
           <SubmitButton
             title={t('caseDetail.open', { Milestone: milestoneLabel(current, t) })}
             ready={canOpen}

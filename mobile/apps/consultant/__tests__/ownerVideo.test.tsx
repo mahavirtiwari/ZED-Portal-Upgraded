@@ -144,9 +144,28 @@ describe('Owner Video Byte (milestone 3, the approved designs 08 / 08a / 11a / 1
     });
   });
 
-  it('refuses a video over a minute and one that is not an MP4 (its file goes)', async () => {
+  it('refuses a video over a minute, one whose length is unknown and one that is not an MP4 (its file goes)', async () => {
     const app = await appAtMilestone3();
     const r = render(app, 'OwnerVideo');
+    // 2026-12-04 (audit L3): the gallery, like the camera, waits for the points to be ticked.
+    const pick = jest.spyOn(zedDevice(), 'pickVideo');
+    await act(async () => handler(r, 'owner-video-gallery').props.onPress());
+    expect(alert).toHaveBeenCalledWith(expect.anything(), TICK_POINTS_FIRST, expect.anything(), expect.anything());
+    expect(pick).not.toHaveBeenCalled();
+    for (let i = 0; i < OWNER_POINTS.length; i++)
+      await act(async () => handler(r, `owner-point-${i}`).props.onPress());
+
+    // A length that could not be read (0) does not pass as "at most a minute".
+    pick.mockResolvedValueOnce({ ...VIDEO, path: '/files/OwnerVideos/zero.mp4', durationMs: 0 });
+    await act(async () => handler(r, 'owner-video-gallery').props.onPress());
+    expect(alert).toHaveBeenCalledWith(
+      expect.anything(),
+      'The length of this video could not be read. Please record it again or choose another video.',
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(deletedFiles).toContain('/files/OwnerVideos/zero.mp4');
+
     jest
       .spyOn(zedDevice(), 'pickVideo')
       .mockResolvedValueOnce({
@@ -186,7 +205,11 @@ describe('Owner Video Byte (milestone 3, the approved designs 08 / 08a / 11a / 1
     const app = await appAtMilestone3(server);
     const r = render(app, 'OwnerVideo');
     jest.spyOn(zedDevice(), 'pickVideo').mockResolvedValue(VIDEO);
+    for (let i = 0; i < OWNER_POINTS.length; i++)
+      await act(async () => handler(r, `owner-point-${i}`).props.onPress());
     await act(async () => handler(r, 'owner-video-gallery').props.onPress());
+    // A point unticked after the video: Attach asks for it again.
+    await act(async () => handler(r, 'owner-point-0').props.onPress());
     await act(async () => handler(r, 'owner-video-attach').props.onPress());
     expect(alert).toHaveBeenCalledWith(
       expect.anything(),
@@ -194,8 +217,7 @@ describe('Owner Video Byte (milestone 3, the approved designs 08 / 08a / 11a / 1
       expect.anything(),
       expect.anything(),
     );
-    for (let i = 0; i < OWNER_POINTS.length; i++)
-      await act(async () => handler(r, `owner-point-${i}`).props.onPress());
+    await act(async () => handler(r, 'owner-point-0').props.onPress());
     await act(async () => handler(r, 'owner-video-attach').props.onPress());
     expect(alert).toHaveBeenCalledWith(
       expect.anything(),

@@ -177,6 +177,15 @@ public sealed class MilestoneReviewController(
 
         /// <summary>2026-12-01: milestone 3's owner video byte (the Owner video bytes tab), or null while nothing has been sent.</summary>
         public MilestoneOwnerVideo.Info? OwnerVideo { get; init; }
+
+        /// <summary>
+        /// 2026-12-04 (migration 0135): the ZED Consultant app's answers of <see cref="CheckpointStage"/> by checkpoint (MsmeOptions.Id):
+        /// the page cannot raise an app Partial / No to Yes (<see cref="HandholdingAppAnswers"/>). Empty when nothing is answered now.
+        /// </summary>
+        public IReadOnlyDictionary<long, string> AppAnswers { get; init; } = new Dictionary<long, string>();
+
+        /// <summary>2026-12-04 (the user): the lead's final submit waits for these co-consultants' web final submit (names, else ids).</summary>
+        public IReadOnlyList<string> PendingCoConsultants { get; init; } = [];
     }
 
     public sealed record FieldRequest(string? Field, string? Value);
@@ -198,7 +207,11 @@ public sealed class MilestoneReviewController(
 
     private IPortalSettings Settings => HttpContext.RequestServices.GetRequiredService<IPortalSettings>();
 
-    public sealed record CheckResponse(bool Allowed, string Message);
+    public sealed record CheckResponse(bool Allowed, string Message)
+    {
+        /// <summary>2026-12-04: every item still missing (<see cref="MilestoneCompleteness"/>, and the procedure's refusal), one per line.</summary>
+        public IReadOnlyList<string> Missing { get; init; } = [];
+    }
 
     // ================================================================== page
 
@@ -225,11 +238,19 @@ public sealed class MilestoneReviewController(
             : [];
         bool RequirementEditable(IDictionary<string, object?> r) => ctx.CanEdit && CanTouchSection(ctx, own, r.Text("SectionCode"));
 
+        // 2026-12-04 (the user: "Co-consultant can see only his parameter and assessment in his web login, while the lead assessor
+        // can see both"): a co-consultant gets the parameters allotted to it at this milestone and its own work only (its
+        // attendance, photos, trainings); the lead, the CO and the viewers get everything.
+        var co = ctx.Party == MilestoneParty.CoConsultant;
+        bool OwnSection(IDictionary<string, object?> r) => !co || CanTouchSection(ctx, own, r.Text("SectionCode"));
+        bool Mine(IDictionary<string, object?> r) => !co || MilestoneContext.Same(r.Text("AssessorId"), UserId);
+        var ownRequirementIds = da[4].Where(OwnSection).Select(r => r.Text("Id").Trim()).ToHashSet(StringComparer.Ordinal);
+
         var reqPhotos = sa[7];
         var videos = await RequirementVideos.LoadAsync(db, Master, level, log, ct);
         // 2026-12-03 (migration 0126): the number each parameter is shown as (the Consultancy questionnaire's own Shown as).
         var numbers = await ParameterNumbers.LoadAsync(db, Master, level, log, ct);
-        var requirements = numbers.Numbered(da[4].Select(r =>
+        var requirements = numbers.Numbered(da[4].Where(OwnSection).Select(r =>
         {
             var d = Pick(r, RequirementFields);
             d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
@@ -241,7 +262,7 @@ public sealed class MilestoneReviewController(
         var editableRequirementIds = da[4].Where(RequirementEditable).Select(r => r.Text("Id")).ToHashSet(StringComparer.Ordinal);
         var bulletsEditable = ctx.CanEdit && ctx.Milestone == MilestoneFields.BulletMilestone;
         var bullets = sa[18]
-            .Where(b => Long(b, "Id") is { } id && id != PlaceholderBulletId)
+            .Where(b => Long(b, "Id") is { } id && id != PlaceholderBulletId && (!co || ownRequirementIds.Contains(b.Text("RequirementId").Trim())))
             .Select(b => new Bullet(Long(b, "Id")!.Value, Str(b, "RequirementId"), Str(b, "ReqType"), Str(b, "BulletPoints"), Int(b, "NcCount"),
                 bulletsEditable && Int(b, "NcCount") == MilestoneFields.BulletMilestone && editableRequirementIds.Contains(b.Text("RequirementId").Trim())))
             .ToList();
@@ -256,16 +277,22 @@ public sealed class MilestoneReviewController(
 
         // 2026-11-21 (UI audit): the punches paired here (each punch-out with the latest punch-in before it), not the procedure's
         // n-th punch-in with n-th punch-out (MilestoneAttendance); the headings carry the consultants' names.
-        var attendance = MilestoneAttendance.Build(await MilestoneAttendance.ReadAsync(db, z, level, log, ct),
-            photoId => MilestoneFiles.Url(z, level, $"{MilestoneFiles.AttendanceFolder}/{z}/{level}/{photoId}.jpg"));
-        var attendanceConsultants = Pick(da[21], ["ConsultantId", "AssessorType"]);
+        // 2026-12-04: the Admin and the Master Admin also see the selfies' face check and the registered photos.
+        var faces = Staff.Users.FacePhotos.Reviews(CurrentUser.RoleId);
+        var punches = (await MilestoneAttendance.ReadAsync(db, z, level, log, ct)).Where(p => !co || MilestoneContext.Same(p.ConsultantId, UserId)).ToList();
+        var attendance = MilestoneAttendance.Build(punches,
+            photoId => MilestoneFiles.Url(z, level, $"{MilestoneFiles.AttendanceFolder}/{z}/{level}/{photoId}.jpg"), faces);
+        var attendanceConsultants = Pick(da[21].Where(r => !co || MilestoneContext.Same(r.Text("ConsultantId"), UserId)), ["ConsultantId", "AssessorType"]);
         foreach (var id in attendance.Select(a => a["ConsultantId"]?.ToString()).Distinct(StringComparer.OrdinalIgnoreCase))
             if (id is { Length: > 0 } && !attendanceConsultants.Any(c => string.Equals(c["ConsultantId"]?.ToString()?.Trim(), id, StringComparison.OrdinalIgnoreCase)))
                 attendanceConsultants.Add(new() { ["ConsultantId"] = id, ["AssessorType"] = "Consultant" });
         attendanceConsultants = await MilestoneAttendance.WithNamesAsync(db, attendanceConsultants, log, ct);
+        if (faces) await Staff.Users.FacePhotos.AttachAsync(db, attendanceConsultants, log, ct);
 
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, z, level, null, Master, log, ct);
-        var siteTour = await TourPhotosAsync(sa[6], z, level, ct);
+        var checkpoints = (await CheckpointAnswers.LoadAsync(db, z, level, null, Master, log, ct))
+            .Where(c => !co || ownRequirementIds.Contains(c.RequirementId.ToString(CultureInfo.InvariantCulture))).ToList();
+        var siteTour = await TourPhotosAsync(sa[6].Where(Mine).ToList(), z, level, ct);
+        var answerStage = ctx.CanEdit ? StageOf(ctx.Milestone) : null;
         var tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, z, level, ct);
         var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
         var permissions = new Permissions(
@@ -275,24 +302,25 @@ public sealed class MilestoneReviewController(
         return new MilestoneDetails(
             z, level, ctx.Milestone, ctx.Status, ctx.Party.ToString(), CurrentUser.RoleName,
             Pick(da[0], MilestoneRowFields),
-            ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId))
+            ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId) && (!co || MilestoneContext.Same(c.CoAssessorId, UserId)))
                 .Select(c => new CoConsultant(c.CoAssessorId!.Trim(), c.WebFinalSubmitStatus == 1, Display(c.WebFinalSubmitDate)?.ToString())).ToList(),
-            Staff.SiteReview.SectionAllotment.Clean(Pick(sa[19], AllotmentFields)),   // 2026-12-03: no "Exempted" for not allotted
-            numbers.Numbered(Pick(da[3], SectionFields)),
+            Staff.SiteReview.SectionAllotment.Clean(Pick(sa[19].Where(OwnSection), AllotmentFields)),   // 2026-12-03: no "Exempted" for not allotted
+            numbers.Numbered(Pick(da[3].Where(OwnSection), SectionFields)),
             requirements,
-            numbers.Numbered(Pick(da[5], OptionFields)),
-            numbers.Numbered(Pick(da[6], SubOptionFields)),
+            numbers.Numbered(Pick(da[5].Where(OwnSection), OptionFields)),
+            numbers.Numbered(Pick(da[6].Where(OwnSection), SubOptionFields)),
             bullets,
-            Trainings(sa[13]),
-            Photos(sa[14], z, level, "src"),
-            Trainings(sa[15]),
-            Photos(sa[16], z, level, "src"),
-            Pick(sa[17], BasicInfoFields),
-            Meetings(sa[1], sa[2], sa[5], z, level, MeetingEditor(ctx, OpenMeeting) ? ctx.Milestone : null),
-            Meetings(sa[3], sa[4], sa[8], z, level, MeetingEditor(ctx, CloseMeeting) ? ctx.Milestone : null),
-            Photos(sa[0], z, level, "src"),
+            Trainings(sa[13].Where(Mine)),
+            Photos(sa[14].Where(Mine), z, level, "src"),
+            Trainings(sa[15].Where(Mine)),
+            Photos(sa[16].Where(Mine), z, level, "src"),
+            co ? [] : Pick(sa[17], BasicInfoFields),   // the lead's (the unit's figures)
+            // The meetings are the lead's (their AssessorId); a co-consultant's own final submit is not among them.
+            Meetings(sa[1].Where(Mine), sa[2], sa[5], z, level, MeetingEditor(ctx, OpenMeeting) ? ctx.Milestone : null),
+            Meetings(sa[3].Where(Mine), sa[4], sa[8], z, level, MeetingEditor(ctx, CloseMeeting) ? ctx.Milestone : null),
+            Photos(sa[0].Where(Mine), z, level, "src"),
             siteTour,
-            Photos(sa[12], z, level, "PhotoPath", "src"),
+            Photos(sa[12].Where(Mine), z, level, "PhotoPath", "src"),
             attendance,
             attendanceConsultants,
             // The overview's locations: the consultants' per milestone (set 9) and the unit's ZED certification (set 22).
@@ -301,11 +329,16 @@ public sealed class MilestoneReviewController(
             permissions)
         {
             Checkpoints = checkpoints,
-            CheckpointStage = ctx.CanEdit && StageOf(ctx.Milestone) is { } stage ? stage.ToString() : null,
+            CheckpointStage = answerStage?.ToString(),
             SentBack = await MilestoneSendBack.ReadAsync(db, ctx.Record.Id, log, ct),
             SiteTourSections = tourSections.Zip(tourGroups, (s, g) =>
                 new TourSection(s.Id, g.Number, s.Title, s.Hint, s.Min, s.Max, s.Levels, s.NicSectors, g.PhotoIds)).ToList(),
-            OwnerVideo = await MilestoneOwnerVideo.ReadAsync(db, z, level, log, ct),
+            OwnerVideo = co ? null : await MilestoneOwnerVideo.ReadAsync(db, z, level, log, ct),
+            // 2026-12-04 (the user: "In consultant web login"): the consultants only; the CO's review is not limited.
+            AppAnswers = answerStage is { } s && ctx.Party != MilestoneParty.Co
+                ? (await HandholdingAppAnswers.LoadAsync(db, z, level, s, log, ct)).Where(a => checkpoints.Any(c => c.Id == a.Key)).ToDictionary(a => a.Key, a => a.Value)
+                : new Dictionary<long, string>(),
+            PendingCoConsultants = ctx.Party == MilestoneParty.Lead && ctx.CanConsultantFinalSubmit ? await PendingCoConsultantsAsync(ctx, ct) : [],
         };
     }
 
@@ -359,7 +392,9 @@ public sealed class MilestoneReviewController(
         if (!CanTouchSection(ctx, await OwnSectionsAsync(ctx, ct), row.SectionCode)) return Forbidden("This parameter is not allotted to you.");
 
         // 2026-11-16: shared with the consultant app (Zed.Core HandholdingCheckpoints).
-        var result = await HandholdingCheckpoints.SaveAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, id, req, UserId, log, ct);
+        // 2026-12-04 (fromWeb): an answer the ZED Consultant app gave Partial / No cannot be raised to Yes here (migration 0135).
+        var result = await HandholdingCheckpoints.SaveAsync(db, ctx.ZedId, ctx.Level, ctx.Milestone, id, req, UserId, log, ct, fromWeb: true,
+            enforceAppFloor: ctx.Party != MilestoneParty.Co);
         if (result.Problem is not null) return this.Problem400(result.Problem);
         var added = result.Added;
         log.LogInformation("{UserId} ({Party}) answered the {Stage} checkpoints of requirement {Id} of {ZedId} {Level}; {Added} action plan item(s) added",
@@ -375,6 +410,8 @@ public sealed class MilestoneReviewController(
         if (requested is null || !AssessmentInput.IsId(zedId) || !MilestoneFiles.BelongsTo(requested, zedId)) return NotFound();
         var (ctx, error) = await Context(zedId, certification, ct);
         if (error is not null || ctx is null) return NotFound();
+        // 2026-12-04: a co-consultant opens only its own files (its photos and selfies, its parameters' photos), as its page shows.
+        if (ctx.Party == MilestoneParty.CoConsultant && !await CoConsultantFileAsync(ctx, requested, ct)) return NotFound();
 
         // 2026-11-21 (UI audit: every consultant-app photo answered 404): the portal's storage root, then the consultant mobile
         // API's own folder (Consultancy:AppStorageRoot), where the app writes Attendance/… and SaPhotos/… (MilestoneFiles.Find).
@@ -795,6 +832,17 @@ public sealed class MilestoneReviewController(
     private static bool CanTouchSection(MilestoneContext ctx, IReadOnlySet<string> own, string? sectionCode) =>
         ctx.Party != MilestoneParty.CoConsultant || (sectionCode is not null && own.Contains(sectionCode.Trim()));
 
+    private async Task<IReadOnlySet<string>> AllottedCoConsultantsAsync(MilestoneContext ctx, CancellationToken ct)
+    {
+        var rows = await db.QuerySqlAsync<MilestoneContext.AssessorRow>(MilestoneContext.AllottedConsultantsSql, new
+        {
+            ZedId = AssessmentInput.Ansi(ctx.ZedId),
+            Certification = AssessmentInput.Ansi(ctx.Level),
+            NcCount = ctx.Milestone,
+        }, ct);
+        return rows.Where(r => !string.IsNullOrWhiteSpace(r.AssessorId)).Select(r => r.AssessorId!.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
     private async Task<IReadOnlySet<string>> OwnSectionsAsync(MilestoneContext ctx, CancellationToken ct)
     {
         if (ctx.Party != MilestoneParty.CoConsultant) return new HashSet<string>();
@@ -830,7 +878,81 @@ public sealed class MilestoneReviewController(
         var row = sets[0].FirstOrDefault();
         var allowed = row?.Text("AllowFinalSubmit") == "1";
         var message = row?.Text("ErrorMessage") is { Length: > 0 } m ? m : allowed ? "" : "Final submit is not possible yet. Please review the milestone.";
-        return new CheckResponse(allowed, message);
+
+        // 2026-12-04 (the user: "All sections are completed fully before the submission and all data should be there"): every
+        // section of the milestone for the user's role, listed in full; the procedure's refusal is kept unless an item repeats it.
+        var items = await CompletenessAsync(ctx, ct);
+        var lines = new List<string>();
+        if (!allowed && (MilestoneCompleteness.KindOf(message) is not { } kind || items.All(i => i.Kind != kind))) lines.Add(message);
+        lines.AddRange(items.Select(i => i.Text));
+        if (lines.Count == 0) return new CheckResponse(true, "");
+        if (items.Count > 0)
+            log.LogInformation("{UserId} ({Party}) web final submit of milestone {Milestone} of {ZedId} {Level} refused: {Count} item(s) missing",
+                UserId, ctx.Party, ctx.Milestone, ctx.ZedId, ctx.Level, items.Count);
+        return new CheckResponse(false, MilestoneCompleteness.Message(lines)) { Missing = lines };
+    }
+
+    /// <summary>What the user's part of the milestone still lacks on the server (<see cref="MilestoneCompleteness"/>).</summary>
+    private async Task<IReadOnlyList<MilestoneCompleteness.Item>> CompletenessAsync(MilestoneContext ctx, CancellationToken ct)
+    {
+        var lead = ctx.Party == MilestoneParty.Lead;
+        var args = new
+        {
+            ZedId = AssessmentInput.Ansi(ctx.ZedId),
+            Certification = AssessmentInput.Ansi(ctx.Level),
+            Milestone = ctx.Milestone,
+            UserId = AssessmentInput.Ansi(UserId),
+        };
+        var facts = (await db.QuerySqlAsync<MilestoneCompleteness.Facts>(MilestoneCompleteness.FactsSql, args, ct)).FirstOrDefault() ?? new();
+        var requirements = await db.QuerySqlAsync<MilestoneCompleteness.RequirementRow>(MilestoneCompleteness.RequirementsSql, args, ct);
+        IReadOnlyList<MilestoneCompleteness.BulletRow> bullets = ctx.Milestone == MilestoneFields.BulletMilestone && requirements.Count > 0
+            ? await db.QuerySqlAsync<MilestoneCompleteness.BulletRow>(MilestoneCompleteness.BulletsSql, args, ct) : [];
+        var checkpoints = requirements.Count > 0 ? await CheckpointAnswers.LoadAsync(db, ctx.ZedId, ctx.Level, null, Master, log, ct) : [];
+        IReadOnlyList<SiteTourSection> tourSections = [];
+        var tourCounts = new Dictionary<string, int>();
+        if (lead && MilestoneCompleteness.IsSiteTourMilestone(ctx.Milestone))
+        {
+            tourSections = await Zed.Core.Assessment.SiteTourSections.UnitAsync(Settings, db, ctx.ZedId, ctx.Level, ct);
+            var photos = await db.QuerySqlAsync<Zed.Core.Assessment.SiteTourSections.PhotoRow>(MilestoneCompleteness.TourPhotosSql, args, ct);
+            tourCounts = Zed.Core.Assessment.SiteTourSections.Count(tourSections, photos.Select(p => (p.PhotoId, p.Name)));
+        }
+        var pending = lead ? await PendingCoConsultantsAsync(ctx, ct) : [];
+        var numbers = await ParameterNumbers.LoadAsync(db, Master, ctx.Level, log, ct);
+        return MilestoneCompleteness.Missing(new MilestoneCompleteness.Input(ctx.Milestone, lead, facts, requirements, bullets, checkpoints,
+            tourSections, tourCounts, pending, r => numbers.Requirement(r.SectionCode, r.RequirementCode)));
+    }
+
+    /// <summary>
+    /// 2026-12-04 (the user): the co-consultants of the milestone whose web final submit is not done yet (AllotedCoAssessors), by
+    /// name and id; the lead's final submit waits for them.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> PendingCoConsultantsAsync(MilestoneContext ctx, CancellationToken ct)
+    {
+        // As SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT: only co-consultants with parameters allotted at this milestone wait.
+        var allotted = await AllottedCoConsultantsAsync(ctx, ct);
+        var ids = ctx.CoConsultants.Where(c => !string.IsNullOrWhiteSpace(c.CoAssessorId) && c.WebFinalSubmitStatus != 1 && allotted.Contains(c.CoAssessorId.Trim()))
+            .Select(c => c.CoAssessorId!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return [];
+        var named = await MilestoneAttendance.WithNamesAsync(db, ids.Select(i => new Dictionary<string, object?> { ["ConsultantId"] = i }).ToList(), log, ct);
+        return named.Select(d => d.GetValueOrDefault("AssessorName") is string { Length: > 0 } name ? $"{name} ({d["ConsultantId"]})" : d["ConsultantId"]!.ToString()!).ToList();
+    }
+
+    /// <summary>A co-consultant's file: one of its photos, training photos or selfies, or a photo of a parameter allotted to it.</summary>
+    private async Task<bool> CoConsultantFileAsync(MilestoneContext ctx, string relative, CancellationToken ct)
+    {
+        var stem = Path.GetFileNameWithoutExtension(relative);
+        var after = stem.LastIndexOf('_') is var i and >= 0 ? stem[(i + 1)..] : stem;
+        if (stem.Length == 0) return false;
+        var row = (await db.QuerySqlAsync<MilestoneFiles.AllowedRow>(MilestoneFiles.CoConsultantFileSql, new
+        {
+            ZedId = AssessmentInput.Ansi(ctx.ZedId),
+            Certification = AssessmentInput.Ansi(ctx.Level),
+            Milestone = ctx.Milestone,
+            UserId = AssessmentInput.Ansi(UserId),
+            Photo = AssessmentInput.Ansi(stem, 200),
+            PhotoAfter = AssessmentInput.Ansi(after, 200),
+        }, ct)).FirstOrDefault();
+        return row?.Allowed == 1;
     }
 
     private static string? BulletText(string? value, out string? problem)

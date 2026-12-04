@@ -4,7 +4,7 @@ import { useBackHandler, useNavigation, useRoute, useUi, ZedTextInput } from '@z
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { isAttendanceTakenToday, isLoggedOutToday } from '../attendance';
-import { bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, type EvidenceCheck } from '../listedEvidence';
+import { adoptServerAnswers, bulletsOf, bulletText, checksForRequest, initialChecks, listedOf, listedProblem, MAX_EVIDENCE_PHOTOS, serverDecided, type EvidenceCheck } from '../listedEvidence';
 import {
   areAllParametersCompletedOrSubmitted,
   COMPLETED,
@@ -21,7 +21,7 @@ import {
   type RequirementDetails,
 } from '../models';
 import { RequirementVideoButton, requirementVideoUrl } from '../components/RequirementVideoButton';
-import { Badge, C, Card, CharCounter, ConformanceChoice, EmptyState, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { Badge, C, Card, CharCounter, ConformanceChoice, EmptyState, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, useBottomInset } from '../ui/zed';
 import {
   ANSWERS,
   PARTIAL,
@@ -79,6 +79,7 @@ function StateChip({ state, label, testID }: { state: RequirementState; label?: 
  * opens its checkpoints one per screen (CheckpointFlow; a requirement without checkpoints keeps its page). Submit as before.
  */
 export function ParametersPagerScreen() {
+  const bottomInset = useBottomInset(); // 2026-12-04: clear of the phone's navigation bar.
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -98,7 +99,12 @@ export function ParametersPagerScreen() {
   states.forEach(s => (counts[s] += 1));
   const decided = counts.conforms + counts.nc;
   const cps = requirements.map(checkpointCounts).reduce((a, c) => ({ answered: a.answered + c.answered, total: a.total + c.total }), { answered: 0, total: 0 });
-  const canSubmit = !!d && all.length > 0 && areAllParametersCompletedOrSubmitted(d);
+  // 2026-12-04: a parameter whose requirements are all decided is complete, whatever status an earlier draft left it with.
+  // A requirement answered on the server before and not touched here (another phone, Clear data) counts as decided too.
+  const decidedParameter = (p: AllottedParameters) =>
+    requirementsOf(p).length > 0 &&
+    requirementsOf(p).every(q => serverDecided(q) || ((requirementState(q) === 'conforms' || requirementState(q) === 'nc') && !!q.conformance && !q.reviewNeeded));
+  const canSubmit = !!d && all.length > 0 && (areAllParametersCompletedOrSubmitted(d) || all.every(p => p.status === SUBMITTED || p.status === COMPLETED || decidedParameter(p)));
   const share = requirements.length ? decided / requirements.length : 0;
 
   const refreshed = () => {
@@ -128,6 +134,19 @@ export function ParametersPagerScreen() {
   const submit = () => {
     if (!isAttendanceTakenToday(d?.attendanceData)) return ui.snackbar(t('parameters.attendanceNeeded'));
     if (isLoggedOutToday(d?.attendanceData)) return ui.snackbar(t('parameters.punchedOut'));
+    let fixed = false;
+    for (const p of all) {
+      if (p.status !== SUBMITTED && p.status !== COMPLETED && decidedParameter(p)) {
+        const reqs = p.requirements ?? [];
+        if (reqs.every(q => !q || serverDecided(q))) p.status = SUBMITTED; // all of it is on the server already
+        else {
+          p.requirements = reqs.map(q => (q && serverDecided(q) ? adoptServerAnswers(q) : q));
+          p.status = COMPLETED;
+        }
+        fixed = true;
+      }
+    }
+    if (fixed) void app.update();
     nav.push('SubmitParameters');
   };
 
@@ -145,7 +164,7 @@ export function ParametersPagerScreen() {
       {all.length === 0 ? (
         <EmptyState icon="clipboard" headline={t('parameters.emptyHeadline')} lines={[t('parameters.emptyText')]} testID="no-params-0" />
       ) : (
-        <ZScroll contentContainerStyle={styles.pageContent}>
+        <ZScroll contentContainerStyle={[styles.pageContent, { paddingBottom: 32 + bottomInset }]}>
           <Card testID="checklist-summary">
             <View style={styles.summaryHead}>
               <Text style={styles.bigPercent} testID="checklist-percent">{`${Math.round(share * 100)}%`}</Text>
@@ -368,6 +387,7 @@ function QuestionView({
   onClick: (type: number, details: RequirementDetails, completed: boolean) => void;
   onHome: () => void;
 }) {
+  const bottomInset = useBottomInset(); // 2026-12-04: clear of the phone's navigation bar.
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -634,7 +654,7 @@ function QuestionView({
           </Pressable>
         }
       />
-      <ZScroll contentContainerStyle={styles.qContent} keyboardShouldPersistTaps="handled" testID={`question-${position}`}>
+      <ZScroll contentContainerStyle={[styles.qContent, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled" testID={`question-${position}`}>
         <Card>
           <View style={z.rowBetween}>
             {parameterCode ? <Badge label={t('questions.parameterBadge', { Code: parameterCode })} tone="primary" /> : <View />}
@@ -787,7 +807,7 @@ function QuestionView({
                         <ZIcon name="close" size={10} color={C.tInverse} strokeWidth={2.6} />
                       </Pressable>
                     </View>
-                    <Text style={styles.caption} numberOfLines={1}>
+                    <Text style={styles.caption}>
                       {p.name ?? ''}
                     </Text>
                   </View>

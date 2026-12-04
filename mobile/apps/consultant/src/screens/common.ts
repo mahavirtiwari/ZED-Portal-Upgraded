@@ -36,3 +36,25 @@ export function stripTimeFromDate(text: string): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${two(d.getMonth() + 1)}/${two(d.getDate())}/${d.getFullYear()}`;
 }
+
+/**
+ * 2026-12-04 (audit M6): a call that failed or was refused: the server's message (or the Admin text `fallback`) with
+ * Retry and Cancel, instead of a page that silently stays as it was.
+ */
+export function showFailureWithRetry(ui: Ui, t: T, message: string | null | undefined, retry: () => void, fallback = 'messages.failedToSubmit') {
+  ui.alert(
+    null,
+    message?.trim() ? message : t(fallback),
+    [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.retry'), onPress: retry },
+    ],
+    true,
+  );
+}
+
+/** The message of a thrown error that is worth showing: an HTTP status line is replaced by the Admin text. */
+export const shownError = (e: unknown, t: T, fallback = 'messages.failedToSubmit'): string => {
+  const m = e instanceof Error ? e.message : '';
+  return !m || /^HTTP \d{3}\b/.test(m) || m === 'Empty response' || m === 'Invalid response from server' ? t(fallback) : m;
+};

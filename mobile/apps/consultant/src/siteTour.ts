@@ -55,12 +55,16 @@ export function sectionsOf(d: AssessmentDetails | TourSource | null | undefined)
 }
 
 /**
- * 2026-12-01: after a site tour taken again is synced, the sections' counts as the server now has them: the consultant's earlier
- * photos replaced by the ones just sent (until the next download of the case brings the server's counts).
+ * After a site tour is synced, the sections' counts as the server now has them (until the next download of the case brings the
+ * server's counts): a first tour's photos added (2026-12-04); a tour taken again (2026-12-01) replaces the consultant's earlier ones.
  */
 export function afterTourSent(d: TourSource, photos: readonly PhotoInformation[]): void {
-  const list = d.siteTourSections;
-  if (!redoing(d) || !list?.length) return;
+  if (!photos.length && !redoing(d)) return;
+  const redo = redoing(d);
+  // The standard sections (an older server sent none) are kept with their counts too, as ZED SA does.
+  const list = d.siteTourSections?.length
+    ? d.siteTourSections
+    : (d.siteTourSections = sectionsOf(null).map(s => ({ id: s.key, title: s.title, hint: s.hint, min: s.min, max: s.max, uploaded: 0, mine: 0 })));
   const sections = sectionsOf({ siteTourSections: list });
   const sent: Record<string, number> = {};
   for (const p of photos) {
@@ -70,8 +74,10 @@ export function afterTourSent(d: TourSource, photos: readonly PhotoInformation[]
   for (const s of list) {
     const key = s.id ?? s.title ?? '';
     const now = sent[key] ?? 0;
-    s.uploaded = Math.max(0, Number(s.uploaded ?? 0) - Number(s.mine ?? 0)) + now;
-    s.mine = now;
+    // 2026-12-04: a first tour adds its photos to the team's (before, only a tour taken again updated the counts, so the
+    // closing meeting found its sections empty until the case was downloaded again).
+    s.uploaded = Math.max(0, Number(s.uploaded ?? 0) - (redo ? Number(s.mine ?? 0) : 0)) + now;
+    s.mine = redo ? now : Number(s.mine ?? 0) + now;
   }
 }
 
@@ -105,11 +111,14 @@ export function withSection<P extends { comment?: string | null; section?: strin
 export function tourCounts(sections: readonly TourSection[], local: readonly PhotoInformation[], submitted: boolean): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const s of sections) counts[s.key] = s.uploaded;
-  if (submitted) return counts;
+  const mine: Record<string, number> = {};
   for (const p of local) {
     const { section } = decodeTourComment(sections, p.comment);
-    if (section) counts[section] = (counts[section] ?? 0) + 1;
+    if (section) mine[section] = (mine[section] ?? 0) + 1;
   }
+  // 2026-12-04 (the user: "I have captured site tour photos ... but getting the error"): once submitted, this phone's photos are
+  // on the server too; `uploaded` may still be the count from before they were sent, so the section has at least this phone's.
+  for (const [k, n] of Object.entries(mine)) counts[k] = submitted ? Math.max(counts[k] ?? 0, n) : (counts[k] ?? 0) + n;
   return counts;
 }
 

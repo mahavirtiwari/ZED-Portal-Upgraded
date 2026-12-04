@@ -87,8 +87,8 @@ describe('Admin branding (ZED Consultancy)', () => {
     const fills = forgot.root.findAll(n => typeof n.type === 'string' && n.props.pointerEvents === 'none' && styleOf(n.props.style).backgroundColor === '#3C6FC4');
     expect(fills.length).toBeGreaterThan(0);
     const send = forgot.root.findAll(n => n.props.testID === 'forgot-send' && typeof n.props.style === 'function')[0]!;
-    // Not ready yet (no ID typed): grey as today; the theme's mid once something is typed.
-    expect(styleOf(send.props.style({ pressed: false })).backgroundColor).not.toBe('#3C6FC4');
+    // 2026-12-04: the Send button is in the theme's mid from the start (it answers an empty e-mail with its message).
+    expect(styleOf(send.props.style({ pressed: false })).backgroundColor).toBe('#3C6FC4');
     act(() => forgot.root.findAll(n => n.props.testID === 'forgot-email' && typeof n.props.onChangeText === 'function')[0]!.props.onChangeText('a@b.in'));
     const ready = forgot.root.findAll(n => n.props.testID === 'forgot-send' && typeof n.props.style === 'function')[0]!;
     expect(styleOf(ready.props.style({ pressed: false })).backgroundColor).toBe('#3C6FC4');

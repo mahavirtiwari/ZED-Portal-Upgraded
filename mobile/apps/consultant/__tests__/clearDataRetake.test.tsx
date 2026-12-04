@@ -4,12 +4,13 @@ import { StackNavigator, UiHost, type PhotoData } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
+import type { T } from '../src/content/texts';
 import { openAssessment, signIn } from '../src/flows/login';
 import { siteTourSubmitted, submitSiteTour } from '../src/flows/submissions';
 import { milestoneSections } from '../src/milestone';
 import { EVIDENCE_SITE_TOUR, Status, type AllottedParameters, type AssessmentDetails, type ConsultantPhoto, type PhotoInformation } from '../src/models';
 import type { AssessmentSummary } from '../src/portfolio';
-import { encodeTourComment, sectionsOf, tourCounts } from '../src/siteTour';
+import { encodeTourComment, sectionsOf, tourCounts, tourShortfall } from '../src/siteTour';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -183,5 +184,32 @@ describe('Clear data sheet: the sent site tour', () => {
     await press('clear-selected');
     await press('clear-confirm');
     expect((await app.store.load(ID))!).toMatchObject({ isSiteTourSubmitted: false, siteTourRedo: true });
+  });
+});
+
+
+/**
+ * 2026-12-04, the user: "I have captured site tour photos and site photos also, but getting the error" (the closing meeting:
+ * "Site Tour: \"Unit Entrance & Signage\" needs at least 1 photo (0 captured)"). A first tour synced without the case being
+ * opened again kept the counts from before it was sent, and once submitted the phone's photos were no longer counted.
+ */
+describe('A first site tour synced: the closing meeting counts it', () => {
+  const t: T = (key, f) => `${key}:${JSON.stringify(f ?? {})}`;
+  it('the sections have the photos just sent, before and after the photos leave the phone', async () => {
+    const s = server();
+    const { app } = await makeApp(s.fake);
+    await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
+    expect((await openAssessment(app, unit(), true)).kind).toBe('open');
+    const list = () => sectionsOf(app.details);
+    const photos = [await takeTourPhoto(app, 'p-1')];
+    expect(tourShortfall(t, list(), tourCounts(list(), [], false))).toContain('siteTour.shortfall');
+    expect(await submitSiteTour(app, photos)).toMatchObject({ status: '1' });
+    await siteTourSubmitted(app, photos);
+    expect(app.details!.isSiteTourSubmitted).toBe(true);
+    // The phone still holds the photo: counted.
+    expect(tourShortfall(t, list(), tourCounts(list(), await app.store.evidencesOfType(ID, EVIDENCE_SITE_TOUR), true))).toBeNull();
+    // The photos cleared from the phone: the sections' counts as the server now has them.
+    expect(list()[0]!.uploaded).toBe(1);
+    expect(tourShortfall(t, list(), tourCounts(list(), [], true))).toBeNull();
   });
 });

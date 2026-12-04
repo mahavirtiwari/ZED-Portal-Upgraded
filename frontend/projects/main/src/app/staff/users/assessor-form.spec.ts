@@ -67,6 +67,9 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     http.match((r) => r.url === '/api/staff/users/agencies').forEach((r) => r.flush([{ UserId: 'AGENCY1', UserName: 'Mahavir Agency' }]));
     // The registered mobile card of the Master Admin (assessor-mobile.spec.ts).
     http.match((r) => r.url.startsWith('/api/staff/assessor-mobile/')).forEach((r) => r.flush({ userId, device: null, signIns: [] }));
+    // 2026-12-04: the registered photo of the punch selfie face check (face-photo.spec.ts).
+    await settle(fixture);
+    http.match((r) => r.url.startsWith('/api/staff/face-photos/')).forEach((r) => r.flush({ url: null, source: null, date: null }));
     await settle(fixture);
   }
 

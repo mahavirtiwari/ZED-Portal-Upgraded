@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PunchFace } from '../../punch-face';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
@@ -69,6 +70,13 @@ export const REQUIREMENT_FIELDS: Record<string, { readonly label: string }> = {
 /** The progress review tables of a parameter, shown once its section reaches the milestone (MsmeSections.NcCount). */
 /** One empty list for the rows without checkpoints to answer (a stable value for the in-page editor). */
 const NO_CHECKPOINTS: Checkpoint[] = [];
+
+/** 2026-12-04: a checkpoint confirmed Yes at an earlier handholding stage is not answered again (server: CheckpointAnswers.Carried). */
+export function carriedCheckpoint(c: Checkpoint, stage: string | null | undefined): boolean {
+  if (stage === 'Review1') return c.baseline?.value === 'Yes';
+  if (stage === 'Review2') return c.baseline?.value === 'Yes' || c.review1 === 'Yes';
+  return false;
+}
 
 export const PROGRESS_REVIEWS = [
   { milestone: 2, get title() { return t('staff.milestoneDetails.review1.title', 'Progress Review 1'); }, completed: 'IsProposedActivityCompleted', field: 'ProgressReviewRemarks', stage: 'Review1' as const },
@@ -213,7 +221,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meeting
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -674,7 +682,14 @@ export class MilestoneDetailsPage {
    */
   private readonly checkpointsByRow = computed(() => {
     const map = new Map<string, Checkpoint[]>();
-    for (const c of this.data()?.checkpoints ?? []) {
+    const stage = this.data()?.checkpointStage ?? null;
+    // 2026-12-04 (the user): a checkpoint confirmed Yes at the baseline is not asked at progress review 1, nor one confirmed Yes at
+    // the baseline or review 1 at review 2 (server: CheckpointAnswers.Carried).
+    // 2026-12-04 (the user): the consultant's web answer can't be raised above the ZED Consultant app's Partial / No (server:
+    // HandholdingAppAnswers), so each checkpoint carries the app's answer of this stage.
+    const app = this.data()?.appAnswers ?? {};
+    for (const x of (this.data()?.checkpoints ?? []).filter((y) => !carriedCheckpoint(y, stage))) {
+      const c = app[String(x.id)] ? { ...x, consultantApp: app[String(x.id)] } : x;
       const key = String(c.requirementId);
       map.set(key, [...(map.get(key) ?? []), c]);
     }

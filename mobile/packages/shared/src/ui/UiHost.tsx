@@ -19,6 +19,9 @@ import { colors, dimens } from './theme';
 import { Icon, type IconDefinition } from './components/Icon';
 import { sharedIcons } from './sharedIcons';
 
+/** The longest toast Android 12+ shows whole (two lines beside the app icon); a longer one is shown in the snackbar. */
+const LONG_TOAST_CHARS = 70;
+
 export type SheetIcon = 'camera' | 'gallery' | 'pdf';
 
 /** Icons of the bottom sheet's options (2026-11-07). Material Design paths. */
@@ -115,6 +118,12 @@ export function UiHost({ children }: { children: React.ReactNode }) {
   const [dialog, setDialog] = useState<ItemsDialog | null>(null);
   const [customDialog, setCustomDialog] = useState<{ render: (close: () => void) => React.ReactNode; onBack?: () => void } | null>(null);
   const snackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The snackbar; a long message stays up longer, to be read (up to 6 s). */
+  const showSnack = (message: string, long: boolean) => {
+    if (snackTimer.current) clearTimeout(snackTimer.current);
+    setSnack(message);
+    snackTimer.current = setTimeout(() => setSnack(null), Math.max(long ? 2750 : 1500, Math.min(6000, message.length * 45)));
+  };
   const insets = useSafeAreaInsets();
   const loadingRef = useRef(false);
 
@@ -136,14 +145,14 @@ export function UiHost({ children }: { children: React.ReactNode }) {
         return loadingRef.current;
       },
       toast(message, options) {
+        // 2026-12-04: Android 12+ cuts a toast to two lines ("…"); a longer message goes to the in-app bar, which wraps.
+        if (message.length > LONG_TOAST_CHARS) return showSnack(message, true);
         const duration = options?.long ? ToastAndroid.LONG : ToastAndroid.SHORT;
         if (options?.center) ToastAndroid.showWithGravity(message, duration, ToastAndroid.CENTER);
         else ToastAndroid.show(message, duration);
       },
       snackbar(message, options) {
-        if (snackTimer.current) clearTimeout(snackTimer.current);
-        setSnack(message);
-        snackTimer.current = setTimeout(() => setSnack(null), options?.long ? 2750 : 1500);
+        showSnack(message, !!options?.long);
       },
       alert(title, message, buttons, cancelable = true, onDismiss) {
         Alert.alert(title ?? '', message ?? '', buttons, { cancelable, onDismiss });
@@ -230,28 +239,31 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
     return (
       <Modal transparent animationType="slide" visible onRequestClose={dismiss}>
         <Pressable style={styles.sheetScrim} onPress={dismiss}>
-          <Pressable style={[styles.sheet, { paddingBottom: 16 + insets.bottom }]} onPress={() => undefined} testID="pick-sheet">
+          <Pressable style={[styles.sheet, styles.pickSheet, { paddingBottom: 16 + insets.bottom }]} onPress={() => undefined} testID="pick-sheet">
             <View style={styles.grab} />
             {dialog.title ? <Text style={styles.sheetTitle}>{dialog.title}</Text> : null}
             {sheet.subtitle ? <Text style={styles.sheetSubtitle}>{sheet.subtitle}</Text> : null}
-            {dialog.items.map((item, i) => {
-              if (i === sheet.cancelIndex) return null;
-              const icon = sheet.icons?.[i];
-              const hint = sheet.hints?.[i];
-              return (
-                <Pressable key={i} style={styles.sheetRow} onPress={() => choose(i)} testID={`pick-item-${i}`} android_ripple={{ color: '#E3F3F4' }}>
-                  {icon ? (
-                    <View style={[styles.sheetIcon, icon === 'pdf' && styles.sheetIconPdf]}>
-                      <Icon icon={SHEET_ICONS[icon]} size={22} tint={icon === 'pdf' ? '#A32D2D' : colors.appColorDark} />
+            {/* 2026-12-04: a long list scrolls inside the sheet. */}
+            <ScrollView style={styles.manyList}>
+              {dialog.items.map((item, i) => {
+                if (i === sheet.cancelIndex) return null;
+                const icon = sheet.icons?.[i];
+                const hint = sheet.hints?.[i];
+                return (
+                  <Pressable key={i} style={styles.sheetRow} onPress={() => choose(i)} testID={`pick-item-${i}`} android_ripple={{ color: '#E3F3F4' }}>
+                    {icon ? (
+                      <View style={[styles.sheetIcon, icon === 'pdf' && styles.sheetIconPdf]}>
+                        <Icon icon={SHEET_ICONS[icon]} size={22} tint={icon === 'pdf' ? '#A32D2D' : colors.appColorDark} />
+                      </View>
+                    ) : null}
+                    <View style={styles.fill}>
+                      <Text style={styles.sheetLabel}>{item}</Text>
+                      {hint ? <Text style={styles.sheetHint}>{hint}</Text> : null}
                     </View>
-                  ) : null}
-                  <View style={styles.fill}>
-                    <Text style={styles.sheetLabel}>{item}</Text>
-                    {hint ? <Text style={styles.sheetHint}>{hint}</Text> : null}
-                  </View>
-                </Pressable>
-              );
-            })}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
             {sheet.cancelIndex != null && dialog.items[sheet.cancelIndex] != null ? (
               <Pressable style={styles.sheetCancel} onPress={() => choose(sheet.cancelIndex!)} testID={`pick-item-${sheet.cancelIndex}`}>
                 <Text style={styles.sheetCancelText}>{dialog.items[sheet.cancelIndex]}</Text>
@@ -344,7 +356,8 @@ function ItemsDialogView({ dialog, close }: { dialog: ItemsDialog; close: () => 
   const one = dialog.kind === 'one';
   return (
     <Modal transparent animationType="fade" visible onRequestClose={dismiss}>
-      <Pressable style={styles.scrim} onPress={dismiss}>
+      {/* 2026-12-04: clear of the status and navigation bars; a tall dialog stops at the screen and its list scrolls. */}
+      <Pressable style={[styles.scrim, { paddingTop: 24 + insets.top, paddingBottom: 24 + insets.bottom }]} onPress={dismiss}>
         <Pressable style={[styles.dialog, one && styles.dialogRound]} onPress={() => undefined}>
           {dialog.title ? <Text style={[styles.dialogTitle, one && styles.dialogTitleOne]}>{dialog.title}</Text> : null}
           {dialog.kind === 'one' && dialog.subtitle ? <Text style={styles.dialogSubtitle}>{dialog.subtitle}</Text> : null}
@@ -429,7 +442,9 @@ export function useKeyboardInset(): number {
 
 function KeyboardRoom({ children }: { children: React.ReactNode }) {
   const keyboard = useKeyboardInset();
-  return <View style={[styles.customScrim, keyboard ? { paddingBottom: keyboard } : null]}>{children}</View>;
+  // 2026-12-04: clear of the status and navigation bars too (the dialog is drawn edge to edge).
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.customScrim, { paddingTop: insets.top, paddingBottom: keyboard || insets.bottom }]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -456,13 +471,13 @@ const styles = StyleSheet.create({
   },
   snackbarText: { color: colors.white, fontSize: 14 },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.32)', justifyContent: 'center', padding: 24 },
-  dialog: { backgroundColor: colors.white, borderRadius: 4, paddingVertical: 12, elevation: 24 },
+  dialog: { backgroundColor: colors.white, borderRadius: 4, paddingVertical: 12, elevation: 24, maxHeight: '100%' },
   dialogTitle: { fontSize: 20, fontWeight: '500', color: colors.black, paddingHorizontal: 24, paddingVertical: 12 },
   itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 24 },
   itemText: { fontSize: 16, color: colors.black, flexShrink: 1 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 8, paddingTop: 8 },
   button: { paddingHorizontal: 12, paddingVertical: 10, marginLeft: 8 },
-  buttonText: { color: colors.appColor, fontWeight: '500', fontSize: 14 },
+  buttonText: { color: colors.appColor, fontWeight: '500', fontSize: 14, textAlign: 'center' },
   // The single-choice "Pick" dialog (2026-11-07).
   dialogRound: { borderRadius: 16 },
   dialogTitleOne: { fontSize: 18, paddingHorizontal: 20, paddingBottom: 2 },
@@ -497,6 +512,7 @@ const styles = StyleSheet.create({
   sheetCancelText: { color: colors.appColorDark, fontSize: 15, fontWeight: '600' },
   // The multi-choice sheet (2026-12-03).
   manySheet: { maxHeight: '85%' },
+  pickSheet: { maxHeight: '90%' },
   manyHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
   countPill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#F1EFE8', marginLeft: 8, marginTop: 2 },
   countPillOn: { backgroundColor: colors.appColor3 },

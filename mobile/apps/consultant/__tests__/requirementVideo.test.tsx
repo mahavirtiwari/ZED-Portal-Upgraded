@@ -48,10 +48,16 @@ describe('Requirement video (2026-11-08)', () => {
   });
   afterEach(() => openURL.mockRestore());
 
-  it('the requirement page shows the play button next to the requirement and opens the video', async () => {
+  it('the BDS checklist row and the requirement page show the play button next to the requirement and open the video', async () => {
     const app = await appWith(VIDEO);
     const r = render(app, 'Module', { module: 'baselineDiagnostic' });
-    await act(async () => pressables(r, 'module-param-1')[0]!.props.onPress());
+    await act(async () => pressables(r, 'module-param-1-header')[0]!.props.onPress());
+    // 2026-12-04: the checklist's requirement row (code "2.1").
+    const row = pressables(r, 'req-video-2.1');
+    expect(row).toHaveLength(1);
+    await act(async () => row[0]!.props.onPress());
+    expect(openURL).toHaveBeenCalledWith(VIDEO);
+    await act(async () => pressables(r, 'module-param-1-req-0')[0]!.props.onPress());
     const button = pressables(r, 'req-video-R3');
     expect(button).toHaveLength(1);
     expect(button[0]!.props.accessibilityLabel).toBe('Watch video');
@@ -62,7 +68,9 @@ describe('Requirement video (2026-11-08)', () => {
   it('no button without a video', async () => {
     const app = await appWith();
     const r = render(app, 'Module', { module: 'baselineDiagnostic' });
-    await act(async () => pressables(r, 'module-param-1')[0]!.props.onPress());
+    await act(async () => pressables(r, 'module-param-1-header')[0]!.props.onPress());
+    expect(pressables(r, 'req-video-2.1')).toHaveLength(0);
+    await act(async () => pressables(r, 'module-param-1-req-0')[0]!.props.onPress());
     expect(pressables(r, 'req-video-R3')).toHaveLength(0);
     expect(r.root.findAll(n => n.props.accessibilityLabel === 'Watch video')).toHaveLength(0);
   });

@@ -4,7 +4,7 @@ import { isNetworkAvailable, useNavigation, useUi, type FormField } from '@zed/s
 import { useSa } from '../app/context';
 import type { FormCorrection } from '../api';
 import { useT } from '../content/texts';
-import { Badge, C, Card, EmptyState, HeroHeader, Page, z, ZButton, ZScroll } from '../ui/zed';
+import { Badge, C, Card, EmptyState, HeroHeader, Page, useBottomInset, z, ZButton, ZScroll } from '../ui/zed';
 import { FormFieldControl } from './BasicInfoScreens';
 
 /** The field of a correction, as the Basic Information form draws it (the Admin's own field: type, choices, help). */
@@ -21,6 +21,8 @@ const keyOf = (c: FormCorrection) => `${c.zedId}|${c.certificationType}|${c.form
  * review (the assessment's local data is gone after the final submit).
  */
 export function CorrectionsScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -83,7 +85,7 @@ export function CorrectionsScreen() {
   return (
     <Page testID="corrections">
       <HeroHeader title={t('corrections.title')} subtitle={t('corrections.subtitle')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />}>
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />}>
         {items && items.length === 0 ? (
           <EmptyState icon="check" headline={t('corrections.emptyHeadline')} lines={[t('corrections.emptyText'), t('corrections.emptyRefresh')]} testID="corrections-empty" />
         ) : null}

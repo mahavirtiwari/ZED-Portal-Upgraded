@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { ensureCameraPermission, findCurrentLocation, formatDate, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
+import { ensureCameraPermission, findCurrentLocation, formatDate, isRequestBusy, PHOTO_TIMESTAMP_PATTERN, usePhotoCapture, useUi, zedDevice, type Coordinates } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 
@@ -82,15 +82,25 @@ export function useInlineCapture(options: { onConnectionFailure?: (message: stri
       }
       if (!(await ensureCameraPermission())) return null;
       const device = zedDevice();
-      const shot = opts.front ? await device.capturePhotoFront() : await device.capturePhoto();
+      let shot;
+      try {
+        shot = opts.front ? await device.capturePhotoFront() : await device.capturePhoto();
+      } catch (e) {
+        // Fixed 2026-12-04: a camera that answered without a photo rejected out of here unhandled (nothing shown).
+        if (!isRequestBusy(e)) ui.showAlert(t('photo.processFailed'));
+        return null;
+      }
       if (!shot) return null;
       // getCurrentTimeStamp shows this (and goes on) when the time is not automatic.
       if (!device.isAutoTimeEnabled()) ui.alert(null, t('autoTime.notAutomatic'), [{ text: t('autoTime.ok') }], false);
       ui.showLoading();
       try {
         const img = await device.processImageInline(shot.uri, coords?.latitude ?? null, coords?.longitude ?? null);
+        if (!img?.base64) throw new Error('empty photo');
         return { base64: img.base64, timeStamp: currentTimeStamp(), coords };
       } catch {
+        // Fixed 2026-12-04: a photo that could not be read or decoded was dropped without a word ("photos missing").
+        ui.showAlert(t('photo.processFailed'));
         return null;
       } finally {
         if (shot.tempPath) device.deleteFile(shot.tempPath);

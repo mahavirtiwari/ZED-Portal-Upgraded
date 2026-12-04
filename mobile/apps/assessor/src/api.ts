@@ -40,6 +40,18 @@ export type FormCorrection = {
 
 export type FormCorrectionsResponse = BaseServiceResponse & { corrections?: FormCorrection[] | null };
 
+/**
+ * 2026-12-04: SA/CheckFace's answer: the punch selfie matched on the server with the registered photo. faceStatus Match, Mismatch,
+ * NoFace, MultipleFaces, NoReference or Error; retake true when the app asks for another selfie (the Admin's attempts not used up).
+ */
+export type FaceCheckResponse = BaseServiceResponse & {
+  faceStatus?: 'Match' | 'Mismatch' | 'NoFace' | 'MultipleFaces' | 'NoReference' | 'Error' | null;
+  score?: number | null;
+  attempt?: number | null;
+  attemptsAllowed?: number | null;
+  retake?: boolean | null;
+};
+
 /** RestHelper: 300 s connect and read timeouts (whole meetings with base64 photos). */
 const REST_TIMEOUT_MS = 300_000;
 
@@ -47,6 +59,12 @@ export type LoginRequest = { password: string; version: string; zedId: string; a
 
 /** Utils.getExtensionFromPath */
 const extensionOf = (path: string) => (path.lastIndexOf('.') >= 0 ? path.substring(path.lastIndexOf('.')) : '');
+
+/** The selfie's file part (photoId + extension), as SubmitAttendance has always sent it. */
+const selfieFile = (selfie: NonNullable<Attendance['selfie']>) => {
+  const path = selfie.photoPath ?? '';
+  return { uri: fileUri(path), name: selfie.photoId + extensionOf(path.split('/').pop() ?? ''), type: selfie.isPdf ? 'application/pdf' : 'image/*' };
+};
 
 export class SaApi {
   readonly rest: HttpClient;
@@ -176,17 +194,31 @@ export class SaApi {
       { name: 'attendanceType', value: a.attendanceType },
     ];
     if (a.comments != null) fields.push({ name: 'comments', value: a.comments });
+    // 2026-12-04: the selfie of the punch after the face check's retakes (the server stores it with its own check).
+    if (a.faceAttempts != null) fields.push({ name: 'faceAttempts', value: String(a.faceAttempts) });
     if (a.selfie) {
       const meta = { ...a.selfie, photo: undefined };
       fields.push({ name: 'selfieMetadata', value: JSON.stringify(meta, (_k, v) => (v === null ? undefined : v)) });
-      const path = a.selfie.photoPath ?? '';
-      fields.push({
-        name: 'files',
-        file: { uri: fileUri(path), name: a.selfie.photoId + extensionOf(path.split('/').pop() ?? ''), type: a.selfie.isPdf ? 'application/pdf' : 'image/*' },
-      });
+      fields.push({ name: 'files', file: selfieFile(a.selfie) });
     }
     fields.push(...contextFields(this.ctx()));
     return this.retrofit.postMultipart<BaseServiceResponse>(this.base + 'SubmitAttendance', fields);
+  }
+
+  /**
+   * 2026-12-04 (the user): SA/CheckFace, the punch selfie matched with the registered photo before the punch is submitted
+   * (multipart saId, zedId, certificationType, attempt and the selfie as `files`). Nothing is stored by it.
+   */
+  checkFace(selfie: NonNullable<Attendance['selfie']>, saId: string, zedId: string, certificationType: string, attempt: number) {
+    const fields: MultipartField[] = [
+      { name: 'saId', value: saId },
+      { name: 'zedId', value: zedId },
+      { name: 'certificationType', value: certificationType },
+      { name: 'attempt', value: String(attempt) },
+      { name: 'files', file: selfieFile(selfie) },
+      ...contextFields(this.ctx()),
+    ];
+    return this.retrofit.postMultipart<FaceCheckResponse>(this.base + 'CheckFace', fields);
   }
 
   // ----- 2026-11-20: scheme visits (incentive schemes, onsite verification; main host only, mobile API SchemeVisits/*) -----

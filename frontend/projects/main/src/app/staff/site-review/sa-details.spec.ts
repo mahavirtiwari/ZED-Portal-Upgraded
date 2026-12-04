@@ -591,6 +591,19 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('[data-checkpoint="501"] [data-site-actions]')!.textContent).toContain('---');
   });
 
+  /** 2026-12-04 (migration 0133): the ZED SA app's No cannot be made Yes in the onsite review; its Yes can be lowered. */
+  it('keeps Yes closed on a checkpoint the ZED SA app answered No', async () => {
+    await openAssessor(onsite(), remote({ checkpoints: [{ ...CHECKPOINTS[0], siteApp: 'Yes' }, { ...CHECKPOINTS[1], siteApp: 'No' }] }));
+    tab('Parameters');
+    await settle();
+    const [first, second] = Array.from(el.querySelectorAll<HTMLElement>('.zp-main .zp-req [data-checkpoint]'));
+    expect(first.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.disabled).toBe(false);
+    expect(first.querySelector('[data-app-locked]')).toBeNull();
+    expect(second.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.disabled).toBe(true);
+    expect(second.querySelector('[data-app-locked]')!.textContent!.trim()).toBe('ZED SA app answer: No. It cannot be changed to Yes here.');
+    expect(second.querySelector<HTMLButtonElement>('[data-answer="Partial"]')!.disabled).toBe(false);
+  });
+
   it('shows the agency the same checkpoint rows read only, without asking the site assessment API', async () => {
     await open(details({
       requirements: onsite().requirements, options: onsite().options, checkpoints: CHECKPOINTS,

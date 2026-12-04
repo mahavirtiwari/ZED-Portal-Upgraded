@@ -33,7 +33,14 @@ public static class CheckpointAnswers
     /// <param name="RequirementId">MsmeRequirements.Id of the unit's requirement row.</param>
     public sealed record Checkpoint(
         long Id, long RequirementId, string OptionCode, string Text, IReadOnlyList<string> Actions, IReadOnlyList<Evidence> Evidences,
-        Answer? Desktop, Answer? Site, Answer? Baseline, string? Review1, string? Review2);
+        Answer? Desktop, Answer? Site, Answer? Baseline, string? Review1, string? Review2)
+    {
+        /// <summary>
+        /// 2026-12-04 (migration 0133): the site assessor's own answer in the ZED SA app, set by the onsite review on the web
+        /// (<see cref="SiteAppAnswers"/>): an app Partial / No cannot be made Yes there. Null elsewhere and without an app answer.
+        /// </summary>
+        public string? SiteApp { get; init; }
+    }
 
     public sealed record AnswerRequest(long Id, string? Answer, List<string>? Actions, string? Remarks);
 
@@ -195,6 +202,8 @@ public static class CheckpointAnswers
         var result = new List<(Checkpoint, Answer)>();
         foreach (var c in checkpoints)
         {
+            // 2026-12-04: a checkpoint confirmed Yes earlier is not asked again (an answer sent for it is ignored); it counts as Yes.
+            if (Carried(c, stage)) continue;
             var (answer, problem) = Check(c, given.FirstOrDefault(x => x.Id == c.Id), stage, hasPhoto);
             if (answer is null) return (null, problem);
             result.Add((c, answer));
@@ -205,6 +214,18 @@ public static class CheckpointAnswers
         if (own?.Length > MaxRequirementRemarks) return (null, $"The remarks can be up to {MaxRequirementRemarks} characters.");
         return (new Decision(result, conformance, own ?? (conformance == No && summarise ? Summary(result) : null)), null);
     }
+
+    /// <summary>
+    /// 2026-12-04 (the user: "whatever is confirmed, means yes marked by the consultant during the baseline diagnostic study, it
+    /// will not go to the next milestone"): a handholding checkpoint answered Yes at the baseline is not asked at progress review 1,
+    /// and one answered Yes at the baseline or at review 1 is not asked at review 2. It stays done and counts as Yes.
+    /// </summary>
+    public static bool Carried(Checkpoint c, Stage stage) => stage switch
+    {
+        Stage.Review1 => c.Baseline?.Value == Yes,
+        Stage.Review2 => c.Baseline?.Value == Yes || c.Review1 == Yes,
+        _ => false,
+    };
 
     /// <summary>
     /// One checkpoint's answer, checked with the rules of <see cref="Decide"/> (a Yes needs every mandatory evidence; a Partial or
@@ -237,7 +258,9 @@ public static class CheckpointAnswers
             else if (mandatory.Count > 0 && !hasPhoto)
                 return (null, $"{name}: Yes needs the mandatory evidence; please add a photo of it to this parameter first.");
         }
-        else if (!review && c.Actions.Count > 0 && actions.Count == 0)
+        // 2026-12-04 (approved BDS redesign of the consultant app): in the baseline, the gap identified (the remark) stands in for
+        // ticked actions, which are planned in the Handholding Action Plan only.
+        else if (!review && c.Actions.Count > 0 && actions.Count == 0 && !(stage == Stage.Baseline && remarks is not null))
             return (null, $"{name}: please tick the actions needed.");
         else if (!review && c.Actions.Count == 0 && remarks is null)
             return (null, $"{name}: please write what is needed.");
@@ -256,6 +279,7 @@ public static class CheckpointAnswers
         IReadOnlyList<Checkpoint> checkpoints, AnswerRequest req, Stage stage, string? requirementRemarks, bool hasPhoto = false)
     {
         if (checkpoints.FirstOrDefault(c => c.Id == req.Id) is not { } checkpoint) return (null, null, "Invalid request.");
+        if (Carried(checkpoint, stage)) return (null, null, $"Checkpoint {checkpoint.OptionCode} was confirmed Yes at an earlier stage; it is not answered again.");
         var (answer, problem) = Check(checkpoint, req, stage, hasPhoto);
         if (answer is null) return (null, null, problem);
 
@@ -265,7 +289,7 @@ public static class CheckpointAnswers
             Stage.Review1 => c.Review1 is { } r1 ? new Answer(r1, [], null) : null,
             _ => c.Review2 is { } r2 ? new Answer(r2, [], null) : null,
         };
-        var answers = checkpoints.Select(c => c.Id == checkpoint.Id
+        var answers = checkpoints.Where(c => !Carried(c, stage)).Select(c => c.Id == checkpoint.Id
             ? new AnswerRequest(c.Id, answer.Value, [.. answer.Actions], answer.Remarks)
             : Stored(c) is { } s ? new AnswerRequest(c.Id, s.Value, [.. s.Actions], s.Remarks) : null).ToList();
         if (answers.Any(x => x is null)) return (null, (checkpoint, answer), null);

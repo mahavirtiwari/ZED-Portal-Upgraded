@@ -105,7 +105,7 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     expect(texts(r)).toContain('Please capture selfie');
     expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
 
-    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
@@ -184,7 +184,7 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     expect(texts(r)).toContain('Please capture selfie');
     expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
 
-    jest.spyOn(zedDevice(), 'capturePhoto').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
     await act(async () => handler(r, 'punch-selfie').props.onPress());
     await act(async () => undefined);
     expect(texts(r)).toEqual(expect.arrayContaining(['Selfie captured', 'Retake']));
@@ -210,5 +210,135 @@ describe('ZED SA Attendance (22 / 07b, day log as the consultant 03d)', () => {
     await act(async () => handler(r, 'log-0').props.onPress());
     expect(textOf(r, 'day-log-sub')).toBe('2 punch pairs recorded');
     expect(textOf(r, 'day-log-total')).toBe('1h 40m');
+  });
+
+  // 2026-12-04 (the user): the punch selfie is matched with the registered photo on the server before the punch.
+  async function popupWithSelfie(r: R) {
+    await act(async () => handler(r, 'punch-in').props.onPress());
+    await act(async () => undefined);
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam.jpg', tempPath: '/cache/cam.jpg' } as never);
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+  }
+
+  it('face check: a mismatch clears the selfie and asks for a retake; the next selfie is punched with its number', async () => {
+    const { app, server } = await appWith();
+    const checks: Array<Record<string, unknown>> = [
+      { status: '1', faceStatus: 'Mismatch', score: 0.12, attempt: 1, attemptsAllowed: 3, retake: true },
+      { status: '1', faceStatus: 'NoFace', attempt: 2, attemptsAllowed: 3, retake: true },
+      { status: '1', faceStatus: 'Match', score: 0.8, attempt: 3, attemptsAllowed: 3, retake: false },
+    ];
+    server.responder = q => (q.url.endsWith('CheckFace') ? checks.shift() : { status: '1' });
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    expect(texts(r)).toContain('Your selfie is matched with your registered photo for attendance');
+
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const first = server.last('CheckFace')!;
+    expect(first.fields).toEqual(expect.objectContaining({ saId: SA_ID, zedId: ZED_ID, attempt: '1' }));
+    expect(first.files).toHaveLength(1);
+    // Not punched: the selfie is cleared and the retake message names the next attempt.
+    expect(server.requests.filter(q => q.url.endsWith('SubmitAttendance'))).toHaveLength(0);
+    expect(app.details!.attendanceData!.attendanceList).toHaveLength(0);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
+    expect(byTestId(r, 'punch-selfie-image')).toHaveLength(0);
+    expect(texts(r)).toEqual(expect.arrayContaining(['Selfie does not match', 'Your selfie does not match your registered photo. Please retake it (attempt 2 of 3).']));
+
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('CheckFace')!.fields!.attempt).toBe('2');
+    expect(texts(r)).toEqual(expect.arrayContaining(['Face not clear', 'Face not clear, please retake (attempt 3 of 3).']));
+
+    await act(async () => handler(r, 'punch-selfie').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const sent = server.last('SubmitAttendance')!;
+    expect(sent.fields).toEqual(expect.objectContaining({ attendanceType: 'LOGIN', faceAttempts: '3' }));
+    expect(app.details!.attendanceData!.attendanceList).toHaveLength(1);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+  });
+
+  it('face check: after the last attempt the punch is recorded anyway (the server flags it)', async () => {
+    const { app, server } = await appWith();
+    server.responder = q => (q.url.endsWith('CheckFace') ? { status: '1', faceStatus: 'Mismatch', attempt: 1, attemptsAllowed: 1, retake: false } : { status: '1' });
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('SubmitAttendance')!.fields!.faceAttempts).toBe('1');
+    expect(app.details!.attendanceData!.attendanceList[0]!.isSubmitted).toBe(true);
+  });
+
+  it('face check: a check that fails never blocks the punch', async () => {
+    const { app, server } = await appWith();
+    server.responder = q => {
+      if (q.url.endsWith('CheckFace')) throw new Error('boom');
+      return { status: '1' };
+    };
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const sent = server.last('SubmitAttendance')!;
+    expect(sent.fields!.faceAttempts).toBeUndefined();
+    expect(app.details!.attendanceData!.attendanceList[0]!.isSubmitted).toBe(true);
+  });
+
+  it('offline: no face check in the app; the punch is queued and the server checks it on arrival', async () => {
+    const { app, server } = await appWith();
+    server.online = false;
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.requests.filter(q => q.url.endsWith('CheckFace'))).toHaveLength(0);
+    const list = app.details!.attendanceData!.attendanceList;
+    expect(list).toHaveLength(1);
+    expect(list[0]!.faceAttempts).toBeUndefined();
+    expect((await app.queue.list()).filter(j => j.kind === 'attendance')).toHaveLength(1);
+  });
+
+  it('punch reliability: an online punch that fails without a network error is queued, with the Admin text (not "timeout")', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { app, server } = await appWith();
+    server.responder = q => {
+      if (q.url.endsWith('SubmitAttendance')) throw new Error('timeout');
+      return { status: '1' };
+    };
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    const list = app.details!.attendanceData!.attendanceList;
+    expect(list).toHaveLength(1);
+    expect(list[0]!.isSubmitted).toBe(false);
+    expect((await app.queue.list()).filter(j => j.kind === 'attendance')).toHaveLength(1);
+    const [, message] = alert.mock.calls[alert.mock.calls.length - 1]!;
+    expect(message).toBe('The punch could not be sent now. It is saved on the phone and will be sent automatically.');
+    expect(String(message)).not.toContain('timeout');
+  });
+
+  it('punch reliability: a status "0" reply is queued too, with the server\'s reason', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { app, server } = await appWith();
+    server.responder = q => (q.url.endsWith('SubmitAttendance') ? { status: '0', errorMessage: 'Try later.' } : { status: '1' });
+    const r = render(app);
+    await act(async () => undefined);
+    await popupWithSelfie(r);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect((await app.queue.list()).filter(j => j.kind === 'attendance')).toHaveLength(1);
+    const [, message] = alert.mock.calls[alert.mock.calls.length - 1]!;
+    expect(message).toContain('Try later.');
+    expect(message).toContain('saved on the phone');
   });
 });

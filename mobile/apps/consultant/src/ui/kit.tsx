@@ -68,7 +68,7 @@ export function SaFrame({
       <View style={{ height: insets.top, backgroundColor: sa.primary }} />
       {showToolbar ? (
         <View style={styles.toolbar}>
-          <Text style={styles.title} numberOfLines={1} testID="toolbar-title">
+          <Text style={styles.title} testID="toolbar-title">
             {title ?? t('ui.frame.title')}
           </Text>
           <Image source={images.ic_launcher} style={styles.launcher} />
@@ -189,10 +189,10 @@ export function Loading() {
 /** A label ending with " (Mandatory)" shows that part in red at 75 % (prepareMandatoryLabel). */
 export function MandatoryText({ label, style }: { label: string; style?: StyleProp<TextStyle> }) {
   const mandatory = mandatoryLabel(useT());
-  if (!label.endsWith(mandatory)) return <Text style={style} numberOfLines={2}>{label}</Text>;
+  if (!label.endsWith(mandatory)) return <Text style={style}>{label}</Text>;
   const base = StyleSheet.flatten(style) ?? {};
   return (
-    <Text style={style} numberOfLines={2}>
+    <Text style={style}>
       {label.substring(0, label.length - mandatory.length)}
       <Text style={{ color: sa.red, fontSize: (base.fontSize ?? 16) * 0.75 }}>{mandatory}</Text>
     </Text>
@@ -320,7 +320,7 @@ export function ReviewItem({
   return (
     <View style={styles.review} testID={testID}>
       {imageNode ?? <Image source={image ?? images.placeholder_img} style={styles.reviewImage} resizeMode="contain" />}
-      <Text style={styles.reviewLabel} numberOfLines={3}>
+      <Text style={styles.reviewLabel}>
         {label}
       </Text>
       <View>
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: { backgroundColor: sa.silver, borderColor: sa.paleGrey, borderWidth: 1 },
   large: { alignSelf: 'stretch', marginTop: 10, marginBottom: 10, marginLeft: 25, marginRight: 25 },
-  buttonText: { color: sa.white, fontSize: 14, fontWeight: '500', letterSpacing: 0.8 },
+  buttonText: { color: sa.white, fontSize: 14, fontWeight: '500', letterSpacing: 0.8, textAlign: 'center' },
   inverse: {
     backgroundColor: sa.white,
     borderRadius: 4,
@@ -378,9 +378,9 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     elevation: 2,
   },
-  inverseText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.5 },
+  inverseText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.5, textAlign: 'center' },
   outlined: { borderColor: '#BDBDBD', borderWidth: 1, borderRadius: 4, margin: 4, minHeight: 36, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  outlinedText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.8 },
+  outlinedText: { color: sa.primary, fontSize: 14, fontWeight: '500', letterSpacing: 0.8, textAlign: 'center' },
   tileWrap: { marginVertical: 5 },
   tileTitle: { color: sa.darkGrey, fontSize: 16, fontWeight: 'bold', marginBottom: 5 },
   tile: {

@@ -11,6 +11,44 @@ import { useUi } from '../UiHost';
 import { FieldBox, FieldLabel, ZedIconButton } from './Form';
 import { Icon } from './Icon';
 import { zedDevice } from '../../native';
+import { useSharedAppText } from '../../content/AppTextsContext';
+import { htmlToPlain } from './HtmlText';
+
+/**
+ * 2026-12-04 (audit L2): the field's wording, each overridable in Admin → Texts as `<app prefix>.photos.<key>` of the app
+ * around it (useSharedAppText); an app without the key keeps these.
+ */
+export const PHOTOS_FIELD_TEXTS = {
+  add: 'Add',
+  opening: 'Opening…',
+  capturedOn: 'Captured on {{Time}}',
+  takePhoto: 'Take Photo',
+  pickPhoto: 'Pick Photo from Gallery',
+  pickPdf: 'Pick PDF from Gallery',
+  cancel: 'Cancel',
+  menuTitle: 'Add document',
+  menuSubtitle: 'Choose how to add this evidence',
+  hintCamera: 'Use the camera now',
+  hintGallery: 'JPG or PNG',
+  hintPdf: 'One PDF file',
+} as const;
+
+type PhotosFieldTextKey = keyof typeof PHOTOS_FIELD_TEXTS;
+const PHOTOS_FIELD_KEYS = Object.keys(PHOTOS_FIELD_TEXTS) as PhotosFieldTextKey[];
+/** {{Time}} is filled per photo, so the wording keeps it. */
+const KEEP_TIME = { Time: '{{Time}}' };
+
+/** The field's texts: the Admin's plain wording, else the built-in one (never empty). */
+function usePhotosFieldTexts(): Record<PhotosFieldTextKey, string> {
+  const out = {} as Record<PhotosFieldTextKey, string>;
+  for (const key of PHOTOS_FIELD_KEYS) {
+    // The keys are fixed, so the hooks run in the same order on every render.
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const resolved = useSharedAppText(`photos.${key}`, PHOTOS_FIELD_TEXTS[key], KEEP_TIME);
+    out[key] = (resolved ? htmlToPlain(resolved.html).trim() : '') || PHOTOS_FIELD_TEXTS[key];
+  }
+  return out;
+}
 
 /**
  * PhotosHelper (layout_photos + image_container): the photos of one field with the "Add" (or "Upload") button.
@@ -32,7 +70,7 @@ export function PhotosField({
   allowDelete = true,
   allowReplace = false,
   askName,
-  buttonTitle = 'Add',
+  buttonTitle,
   testID,
 }: {
   label?: string | null;
@@ -50,6 +88,7 @@ export function PhotosField({
   testID?: string;
 }) {
   const ui = useUi();
+  const texts = usePhotosFieldTexts();
   const [hidden, setHidden] = useState<string | null>(null);
   // Fixed 2026-11-07: one capture at a time. The camera can take a few seconds to open; taps meanwhile queued more
   // captures, and the camera opened again later by itself.
@@ -84,13 +123,13 @@ export function PhotosField({
     if (busy.current) return;
     if (!allowPick) return add('camera');
     const options = anyPhoto
-      ? ['Take Photo', 'Pick Photo from Gallery', 'Cancel']
-      : ['Take Photo', 'Pick Photo from Gallery', 'Pick PDF from Gallery', 'Cancel'];
+      ? [texts.takePhoto, texts.pickPhoto, texts.cancel]
+      : [texts.takePhoto, texts.pickPhoto, texts.pickPdf, texts.cancel];
     // 2026-11-07 (design approved): a bottom sheet with an icon and a hint per option.
-    const i = await ui.pickItem('Add document', options, {
-      subtitle: 'Choose how to add this evidence',
+    const i = await ui.pickItem(texts.menuTitle, options, {
+      subtitle: texts.menuSubtitle,
       icons: anyPhoto ? ['camera', 'gallery', null] : ['camera', 'gallery', 'pdf', null],
-      hints: anyPhoto ? ['Use the camera now', 'JPG or PNG', null] : ['Use the camera now', 'JPG or PNG', 'One PDF file', null],
+      hints: anyPhoto ? [texts.hintCamera, texts.hintGallery, null] : [texts.hintCamera, texts.hintGallery, texts.hintPdf, null],
       cancelIndex: options.length - 1,
     });
     if (i === 0) return add('camera');
@@ -117,7 +156,7 @@ export function PhotosField({
               </Pressable>
               {/* 2026-12-03 (the owner): the name (at most 100 characters), "Captured on <time>", and the coordinates on one line. */}
               <View style={styles.name}>
-                <Text style={styles.nameText}>{(photo.name != null ? photo.name + '\n' : '') + 'Captured on ' + (photo.timeStamp ?? '')}</Text>
+                <Text style={styles.nameText}>{(photo.name != null ? photo.name + '\n' : '') + texts.capturedOn.replace('{{Time}}', photo.timeStamp ?? '')}</Text>
                 {photoCoordinates(photo.latitude, photo.longitude) ? (
                   <Text style={styles.coords} testID={testID ? `${testID}-coords` : undefined}>
                     {photoCoordinates(photo.latitude, photo.longitude)}
@@ -139,7 +178,7 @@ export function PhotosField({
           ))}
         {photos.length < maxPhotos && !pdfAdded ? (
           <ZedIconButton
-            title={opening ? 'Opening…' : buttonTitle}
+            title={opening ? texts.opening : (buttonTitle ?? texts.add)}
             icon="add"
             onPress={onAdd}
             disabled={opening}

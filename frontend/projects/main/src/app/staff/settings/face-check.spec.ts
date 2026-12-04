@@ -1,0 +1,65 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FaceCheckSettingsPage } from './face-check';
+
+describe('FaceCheckSettingsPage', () => {
+  let fixture: ComponentFixture<FaceCheckSettingsPage>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+  const settings = { threshold: 0.363, attempts: 3, defaultThreshold: 0.363, defaultAttempts: 3, minThreshold: 0.2, maxThreshold: 0.9, minAttempts: 1, maxAttempts: 5 };
+
+  async function settle() {
+    fixture.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [FaceCheckSettingsPage],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    fixture = TestBed.createComponent(FaceCheckSettingsPage);
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    await settle();
+    http.expectOne('/api/staff/settings/face-check').flush(settings);
+    await settle();
+  });
+
+  afterEach(() => http.verify());
+
+  const save = () => el.querySelector('button[type=submit]') as HTMLButtonElement;
+
+  function type(id: string, value: string) {
+    const input = el.querySelector(`#${id}`) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('saves the threshold and the selfies per punch after a change', async () => {
+    expect((el.querySelector('#fc-threshold') as HTMLInputElement).value).toBe('0.363');
+    expect(save().disabled).toBe(true);
+    type('fc-threshold', '0.45');
+    type('fc-attempts', '2');
+    expect(save().disabled).toBe(false);
+    save().click();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/settings/face-check');
+    expect(put.request.body).toEqual({ threshold: 0.45, attempts: 2 });
+    put.flush({ message: 'Face check settings saved.' });
+    await settle();
+    expect(el.querySelector('.alert-success')?.textContent).toContain('saved');
+    expect(save().disabled).toBe(true);
+  });
+
+  it('shows the refusal of the server', async () => {
+    type('fc-attempts', '9');
+    save().click();
+    http.expectOne((r) => r.method === 'PUT').flush({ title: 'Please enter the selfies allowed per punch, from 1 to 5.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(el.querySelector('.alert-danger')).not.toBeNull();
+  });
+});

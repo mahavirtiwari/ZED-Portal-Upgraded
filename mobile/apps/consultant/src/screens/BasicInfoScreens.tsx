@@ -1,20 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   basicInfoValue,
   CustomFormField,
+  decimalFilter,
   isAnswered,
   isBasicInfoFieldShown,
   isFormChangedRefusal,
   isNetworkAvailable,
   isSuccess,
+  NUMERIC_MAX_LENGTH,
+  numericFilter,
   stampFormAnswers,
   useFocusEffect,
   useNavigation,
   useRoute,
   useUi,
   validateBasicInformation,
+  VoiceInputButton,
+  ZedTextInput,
   type FormDefinition,
   type FormField,
 } from '@zed/shared';
@@ -31,7 +35,7 @@ import {
   type BasicInfoParameter,
   type BasicInformation,
 } from '../models';
-import { Badge, C, Card, HeroHeader, Page, ProgressBar, SectionLabel, Strip, useKeyboardHeight, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
+import { Badge, C, Card, HeroHeader, Page, ProgressBar, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
 
 function useForm(app: SaApp): FormDefinition {
   useSyncExternalStore(
@@ -109,12 +113,11 @@ function Summary({ icon, title, line, value, testID }: { icon: IconName; title: 
 
 /** BACK + the primary action at the foot of the pages (the legacy NavigationFooter's test ids). */
 function Footer({ title, onBack, onProceed, disabled, testID }: { title: string; onBack: () => void; onProceed: () => void; disabled?: boolean; testID: string }) {
-  const insets = useSafeAreaInsets();
-  // Above the keyboard there is no navigation bar to clear.
-  const keyboard = useKeyboardHeight();
+  // Clear of the phone's navigation bar (none above the keyboard).
+  const bottom = useBottomInset();
   const t = useT();
   return (
-    <View style={[styles.footer, { paddingBottom: 12 + (keyboard ? 0 : insets.bottom) }]} testID={testID}>
+    <View style={[styles.footer, { paddingBottom: 12 + bottom }]} testID={testID}>
       <ZButton title={t('common.back')} variant="ghost" onPress={onBack} style={styles.footerBack} testID={`${testID}-back`} />
       <ZButton title={title} onPress={onProceed} disabled={disabled} style={styles.footerProceed} testID={`${testID}-proceed`} />
     </View>
@@ -212,17 +215,15 @@ export function BasicInformationScreen() {
             <Card
               key={s.key}
               style={styles.row}
-              onPress={() => {
-                if (group) group.status.status = Status.IN_PROGRESS;
-                nav.push('BasicInfoSection', { section: s.key });
-              }}
+              // 2026-12-04 (audit L7): opening a section keeps its status; a change in it marks it in progress.
+              onPress={() => nav.push('BasicInfoSection', { section: s.key })}
               testID={`basic-section-${s.key}`}
             >
               <View style={styles.well}>
                 <ZIcon name={SECTION_ICONS[s.key] ?? 'clipboard'} size={20} color={C.primaryDark} />
               </View>
               <View style={styles.rowText}>
-                <Text style={styles.rowTitle} numberOfLines={2}>
+                <Text style={styles.rowTitle}>
                   {s.label}
                 </Text>
                 <View style={styles.rowMeta}>
@@ -254,9 +255,147 @@ function setAtPath(obj: Record<string, unknown>, path: string, value: unknown) {
   cur[parts[parts.length - 1]!] = value;
 }
 
+/** 2026-12-04 (approved design): the longest text of a "Measures Taken" box. */
+export const BASIC_TEXT_LIMIT = 500;
+
 /**
- * The group's fragment (OccupationalSafetyFragment, EnergyManagementFragment, ...): its title, the fields of the
- * Admin's form with their headings, BACK and PROCEED (the fields left empty are marked "Required"; valid -> completed).
+ * The unit chip of a number box, taken from the label's own wording (an Admin text each): "(Kg/Month)", "(Kg)", "(Litres)",
+ * "(dB)", "%", "Rupees in Lakhs", a cost in rupees, a count ("No. of …", "Number of …"); null when the label names none.
+ */
+export function unitTextKey(f: Pick<FormField, 'label' | 'type'>): string | null {
+  if (f.type !== 'number' && f.type !== 'decimal') return null;
+  const label = f.label ?? '';
+  if (/rupees\s+in\s+lakhs?/i.test(label)) return 'basicInfo.unit.rupeesLakh';
+  if (/\(\s*kg\s*\/\s*month\s*\)/i.test(label)) return 'basicInfo.unit.kgPerMonth';
+  if (/\(\s*kg\s*\)/i.test(label)) return 'basicInfo.unit.kg';
+  if (/\(\s*litres?\s*\)/i.test(label)) return 'basicInfo.unit.litres';
+  if (/\(\s*db\s*\)/i.test(label)) return 'basicInfo.unit.decibel';
+  if (label.includes('%')) return 'basicInfo.unit.percent';
+  if (/\bcost\b/i.test(label)) return 'basicInfo.unit.rupees';
+  if (/^\s*(no\.|number)\s+of\b/i.test(label)) return 'basicInfo.unit.count';
+  return null;
+}
+
+/** The parent path of a field key (`energyManagement.solar` of `energyManagement.solar.unit`); null for a top-level answer. */
+const parentPath = (f: FormField) => {
+  if (f.custom) return null;
+  const parts = f.key.split('.');
+  return parts.length > 2 ? parts.slice(0, -1).join('.') : null;
+};
+
+/**
+ * The blocks of a section in order: a heading over the fields of one object (an energy source: Unit and % of total
+ * consumption) is one group card; any other field is a card of its own (a heading on it becomes a sub-section label).
+ */
+type Block = { kind: 'group'; heading: string; index: number; fields: FormField[] } | { kind: 'single'; field: FormField };
+function sectionBlocks(fields: FormField[]): Block[] {
+  const blocks: Block[] = [];
+  let groups = 0;
+  for (const f of fields) {
+    const last = blocks[blocks.length - 1];
+    const parent = parentPath(f);
+    if (!f.heading && parent && last?.kind === 'group' && parentPath(last.fields[0]!) === parent) last.fields.push(f);
+    else if (f.heading && parent) blocks.push({ kind: 'group', heading: f.heading, index: groups++, fields: [f] });
+    else blocks.push({ kind: 'single', field: f });
+  }
+  return blocks;
+}
+
+const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
+
+/** The label of a requirement, wrapped, with a red star when it is mandatory. */
+function RequirementLabel({ field, small }: { field: FormField; small?: boolean }) {
+  return (
+    <Text style={small ? styles.cellLabel : styles.reqLabel}>
+      {field.label}
+      {field.required ? <Text style={styles.star}> *</Text> : null}
+    </Text>
+  );
+}
+
+/** The number badge of a requirement card; a green check once it is answered. */
+function NumberBadge({ n, done, id }: { n: number; done: boolean; id: string }) {
+  const t = useT();
+  return done ? (
+    <View style={[styles.num, styles.numDone]} testID={`requirement-${id}-check`} accessibilityLabel={t('basicInfo.section.captured')}>
+      <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.6} />
+    </View>
+  ) : (
+    <View style={styles.num}>
+      <Text style={styles.numText} testID={`requirement-${id}-number`}>
+        {String(n)}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * The input of a requirement: a number / text box with its unit chip at the right end, the "Measures Taken" box (multi-line,
+ * voice typing, n/500), else the shared control of the Admin's field type (drop-down, date, ...).
+ */
+function RequirementInput({ field, value, onChange, error, inGroup }: { field: FormField; value: unknown; onChange: (v: unknown) => void; error: string | null; inGroup?: boolean }) {
+  const t = useT();
+  const text = asText(value);
+  const id = `field-${field.key}`;
+  if (field.type === 'text' && !inGroup) {
+    const limit = field.maxLength ?? BASIC_TEXT_LIMIT;
+    const change = (v: string) => onChange(v.slice(0, limit));
+    return (
+      <View>
+        <View style={[styles.input, styles.inputMulti, error ? styles.inputError : null]}>
+          <ZedTextInput
+            value={text}
+            onChangeText={change}
+            multiline
+            maxLength={limit}
+            autoCapitalize="sentences"
+            placeholder={t('basicInfo.section.textPlaceholder')}
+            placeholderTextColor={C.tMuted}
+            style={[styles.inputText, styles.multiText]}
+            testID={id}
+          />
+          <VoiceInputButton value={text} onChangeText={change} maxLength={limit} style={styles.voice} testID={id} />
+        </View>
+        <Text style={styles.counter} testID={`requirement-${field.key}-counter`}>{`${text.length}/${limit}`}</Text>
+      </View>
+    );
+  }
+  if (field.type === 'number' || field.type === 'decimal' || field.type === 'text') {
+    const unitKey = unitTextKey(field);
+    const unit = unitKey ? t(unitKey) : '';
+    const numeric = field.type === 'number';
+    const decimal = field.type === 'decimal';
+    return (
+      <View style={[styles.input, error ? styles.inputError : null]}>
+        <ZedTextInput
+          value={text}
+          onChangeText={v => onChange(numeric ? numericFilter(v) : decimal ? decimalFilter(v) : v)}
+          keyboardType={numeric ? 'number-pad' : decimal ? 'decimal-pad' : 'default'}
+          maxLength={field.maxLength ?? (numeric ? NUMERIC_MAX_LENGTH : undefined)}
+          autoCapitalize={numeric || decimal ? 'none' : 'words'}
+          style={styles.inputText}
+          testID={id}
+        />
+        {unit ? (
+          <View style={styles.unit}>
+            <Text style={styles.unitText} testID={`requirement-${field.key}-unit`}>
+              {unit}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
+  return <CustomFormField field={{ ...field, heading: null }} label="" value={value ?? ''} onChange={onChange} error={error} testID={id} />;
+}
+
+/** Whether the shared control draws its own error (the fallback field types). */
+const ownError = (f: FormField) => !['number', 'decimal', 'text'].includes(f.type);
+
+/**
+ * The group's fragment (OccupationalSafetyFragment, EnergyManagementFragment, ...): the summary, one card per requirement
+ * (number badge, label, input) and one card per energy source (Unit + % of total consumption), BACK and SAVE SECTION (the
+ * fields left empty are marked "Required"; valid -> completed). 2026-12-04: the approved design, in the app's own colours.
  */
 export function BasicInfoSectionScreen() {
   const app = useSa();
@@ -281,6 +420,9 @@ export function BasicInfoSectionScreen() {
   const setValue = (f: FormField, v: unknown) => {
     if (f.custom) info.customAnswers = { ...(info.customAnswers ?? {}), [f.key]: v };
     else setAtPath(info as unknown as Record<string, unknown>, f.key, v === '' ? null : v);
+    // A change re-opens the section until it is saved (one already submitted keeps that status).
+    const group = groupOf(info, params.section);
+    if (group && group.status.status !== Status.SUBMITTED) group.status.status = Status.IN_PROGRESS;
     if (errors.has(f.key)) {
       const e = new Map(errors);
       e.delete(f.key);
@@ -297,22 +439,26 @@ export function BasicInfoSectionScreen() {
     setErrors(e);
     if (e.size > 0) return;
     const group = groupOf(info, params.section);
-    if (group) group.status.status = Status.COMPLETED;
+    if (group && group.status.status !== Status.SUBMITTED) group.status.status = Status.COMPLETED;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await app.update();
     nav.pop();
   };
 
   const { total, filled } = sectionProgress(def, info, params.section);
+  const shown = (f: FormField) => isBasicInfoFieldShown(def, info, f);
+  const answered = (f: FormField) => isAnswered(basicInfoValue(info, f));
+  const errorOf = (f: FormField) => errors.get(f.key) ?? null;
+  let number = 0;
 
   return (
     <Page testID="basic-info-section">
-      <HeroHeader title={t('basicInfo.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      <HeroHeader title={section?.label ?? t('basicInfo.title')} subtitle={t('basicInfo.section.subtitle', { ZedId: app.zedId ?? '' })} onBack={() => nav.pop()} />
+      <ZScroll contentContainerStyle={[z.screenPad, styles.sectionPad]} keyboardShouldPersistTaps="handled">
         <Summary
           icon={SECTION_ICONS[params.section] ?? 'clipboard'}
-          title={section?.label ?? ''}
-          line={counted(t, 'basicInfo.section.progress', total, { Filled: filled, Count: total })}
+          title={counted(t, 'basicInfo.section.progress', total, { Filled: filled, Count: total })}
+          line={t('basicInfo.section.mandatory')}
           value={total ? filled / total : 0}
           testID="section-summary"
         />
@@ -322,17 +468,59 @@ export function BasicInfoSectionScreen() {
           <Strip text={t('basicInfo.section.allCaptured')} tone="success" icon="check" />
         ) : null}
         <SectionLabel label={t('basicInfo.section.requirements')} />
-        {fields.map(f => {
-          if (!isBasicInfoFieldShown(def, info, f)) return null;
+        {sectionBlocks(fields).map(b => {
+          if (b.kind === 'group') {
+            const members = b.fields.filter(shown);
+            if (members.length === 0) return null;
+            const done = members.filter(answered).length;
+            const complete = done === members.length;
+            return (
+              <Card key={`group-${b.index}`} style={styles.group} testID={`group-${b.index}`}>
+                <View style={styles.groupHead}>
+                  <Text style={styles.groupTitle}>{b.heading}</Text>
+                  {complete ? (
+                    <View style={[styles.num, styles.numDone]} testID={`group-${b.index}-check`} accessibilityLabel={t('basicInfo.section.captured')}>
+                      <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.6} />
+                    </View>
+                  ) : (
+                    <View style={styles.groupCountPill}>
+                      <Text style={styles.groupCount} testID={`group-${b.index}-count`}>
+                        {t('basicInfo.section.groupCount', { Filled: done, Count: members.length })}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.groupRow}>
+                  {members.map(f => (
+                    <View key={f.key} style={styles.groupCell} testID={`requirement-${f.key}`}>
+                      <RequirementLabel field={f} small />
+                      <RequirementInput field={f} value={basicInfoValue(info, f)} onChange={v => setValue(f, v)} error={errorOf(f)} inGroup />
+                      {errorOf(f) && !ownError(f) ? <Text style={styles.error}>{errorOf(f)}</Text> : null}
+                    </View>
+                  ))}
+                </View>
+              </Card>
+            );
+          }
+          const f = b.field;
+          if (!shown(f)) return null;
+          number += 1;
           return (
             <React.Fragment key={f.key}>
               {f.heading ? <SectionLabel label={f.heading} brand style={styles.heading} /> : null}
-              <CustomFormField field={{ ...f, heading: null }} value={basicInfoValue(info, f) ?? ''} onChange={v => setValue(f, v)} error={errors.get(f.key) ?? null} testID={`field-${f.key}`} />
+              <Card style={[styles.req, errorOf(f) ? styles.reqError : null]} testID={`requirement-${f.key}`}>
+                <View style={styles.reqHead}>
+                  <NumberBadge n={number} done={answered(f)} id={f.key} />
+                  <RequirementLabel field={f} />
+                </View>
+                <RequirementInput field={f} value={basicInfoValue(info, f)} onChange={v => setValue(f, v)} error={errorOf(f)} />
+                {errorOf(f) && !ownError(f) ? <Text style={styles.error}>{errorOf(f)}</Text> : null}
+              </Card>
             </React.Fragment>
           );
         })}
       </ZScroll>
-      <Footer title={t('basicInfo.section.proceed')} onBack={() => nav.pop()} onProceed={proceed} testID="section-footer" />
+      <Footer title={t('basicInfo.section.save')} onBack={() => nav.pop()} onProceed={proceed} testID="section-footer" />
     </Page>
   );
 }
@@ -354,6 +542,33 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
   pillTextDone: { color: C.tInverse },
   heading: { marginTop: 14 },
+  sectionPad: { paddingBottom: 40 },
+  req: { padding: 14, marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, elevation: 1, shadowOpacity: 0.08 },
+  reqError: { borderColor: C.danger },
+  reqHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
+  reqLabel: { flex: 1, fontSize: 13.5, fontWeight: '600', color: C.tPrimary, marginLeft: 10, marginTop: 2 },
+  cellLabel: { fontSize: 11.5, fontWeight: '600', color: C.tSecondary, marginBottom: 6 },
+  star: { color: C.danger, fontWeight: '700' },
+  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.primaryBg, borderWidth: 1, borderColor: C.primaryEdge, alignItems: 'center', justifyContent: 'center' },
+  numDone: { backgroundColor: C.success, borderColor: C.success },
+  numText: { fontSize: 11, fontWeight: '800', color: C.primaryDark },
+  input: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderWidth: 1, borderColor: C.border, borderRadius: 10, backgroundColor: C.surface, paddingLeft: 12, paddingRight: 6 },
+  inputMulti: { alignItems: 'flex-start', paddingRight: 4 },
+  inputError: { borderColor: C.danger },
+  inputText: { flex: 1, fontSize: 15, color: C.tPrimary, paddingVertical: 10 },
+  multiText: { minHeight: 96, textAlignVertical: 'top' },
+  voice: { marginTop: 2 },
+  unit: { flexShrink: 0, maxWidth: '50%', marginLeft: 6, borderRadius: 7, paddingHorizontal: 8, paddingVertical: 4, backgroundColor: C.muted },
+  unitText: { fontSize: 11.5, fontWeight: '700', color: C.tMuted, textAlign: 'center' },
+  counter: { fontSize: 11, color: C.tMuted, textAlign: 'right', marginTop: 4 },
+  error: { color: C.danger, fontSize: 12, fontWeight: '600', marginTop: 4 },
+  group: { padding: 0, marginBottom: 10, borderRadius: 12, borderWidth: 1, borderColor: C.border, overflow: 'hidden', elevation: 1, shadowOpacity: 0.08 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, paddingHorizontal: 14, paddingVertical: 10 },
+  groupTitle: { flex: 1, fontSize: 13.5, fontWeight: '700', color: C.primaryDark },
+  groupCountPill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, backgroundColor: C.surface, borderWidth: 1, borderColor: C.primaryEdge },
+  groupCount: { fontSize: 11, fontWeight: '700', color: C.primaryDark },
+  groupRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 14 },
+  groupCell: { flexGrow: 1, flexBasis: '40%', minWidth: 120 },
   footer: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, backgroundColor: C.surface, borderTopWidth: 1, borderTopColor: C.border },
   footerBack: { flex: 36 },
   footerProceed: { flex: 64 },

@@ -135,6 +135,7 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         val activity = reactApplicationContext.getCurrentActivity() ?: return promise.reject("NO_ACTIVITY", "No activity")
         if (!beginRequest(promise, REQUEST_CAPTURE)) return
         try {
+            PhotoPipeline.deleteStaleFiles(context)
             val photoFile = PhotoPipeline.createImageFile(context)
             captureFile = photoFile
             captureUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
@@ -157,7 +158,16 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         val activity = reactApplicationContext.getCurrentActivity() ?: return promise.reject("NO_ACTIVITY", "No activity")
         if (!beginRequest(promise, REQUEST_PICK_IMAGE)) return
         try {
-            activity.startActivityForResult(Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI), REQUEST_PICK_IMAGE)
+            try {
+                activity.startActivityForResult(Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI), REQUEST_PICK_IMAGE)
+            } catch (e: ActivityNotFoundException) {
+                // 2026-12-04: phones without a gallery answering ACTION_PICK get the system's file chooser for images.
+                val chooser = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                }
+                activity.startActivityForResult(chooser, REQUEST_PICK_IMAGE)
+            }
         } catch (e: Exception) {
             finishRequest()?.reject("PICK_FAILED", e.message, e)
         }
@@ -612,14 +622,7 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
                 val uri = data?.data ?: return promise.resolve(null)
                 finishVideo(promise, File(videoDir(), UUID.randomUUID().toString() + ".mp4"), uri)
             }
-            REQUEST_CAPTURE -> {
-                // As the legacy captureImage callback: a uri in the result wins over the EXTRA_OUTPUT uri.
-                val uri = data?.data ?: captureUri
-                promise.resolve(Arguments.createMap().apply {
-                    putString("uri", uri.toString())
-                    putString("tempPath", captureFile?.absolutePath ?: "")
-                })
-            }
+            REQUEST_CAPTURE -> finishCapture(promise, captureFile, captureUri, data?.data)
             REQUEST_SPEECH -> {
                 val heard = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull { it.isNotBlank() }
                 promise.resolve(heard)
@@ -636,6 +639,39 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
                 }
             }
         }
+    }
+
+    /**
+     * The camera's answer. Fixed 2026-12-04: the file the camera was asked to write (EXTRA_OUTPUT) wins when it holds the
+     * photo; some cameras also return an unrelated uri in the result, which the legacy code preferred. Some cameras answer
+     * before the file is written: it is awaited for up to two seconds. RESULT_OK with no photo at all (an empty file and
+     * no uri) rejects CAPTURE_EMPTY instead of handing the screen an empty image that then "goes missing".
+     */
+    private fun finishCapture(promise: Promise, file: File?, fileUri: Uri?, resultUri: Uri?) {
+        Thread {
+            try {
+                var waited = 0L
+                while (file != null && resultUri == null && file.length() == 0L && waited < CAPTURE_WAIT_MS) {
+                    Thread.sleep(100L)
+                    waited += 100L
+                }
+                val uri = when {
+                    file != null && file.length() > 0L -> fileUri ?: Uri.fromFile(file)
+                    else -> resultUri
+                }
+                if (uri == null) {
+                    file?.delete()
+                    promise.reject("CAPTURE_EMPTY", "The camera returned no photo, please try again")
+                } else {
+                    promise.resolve(Arguments.createMap().apply {
+                        putString("uri", uri.toString())
+                        putString("tempPath", file?.absolutePath ?: "")
+                    })
+                }
+            } catch (e: Exception) {
+                promise.reject("CAPTURE_FAILED", e.message, e)
+            }
+        }.start()
     }
 
     override fun onNewIntent(intent: Intent) {}
@@ -660,6 +696,7 @@ class ZedDeviceModule(private val context: ReactApplicationContext) :
         private const val REQUEST_CAPTURE_VIDEO = 9104
         private const val REQUEST_PICK_VIDEO = 9105
         private const val VIDEO_FOLDER = "OwnerVideos"
+        private const val CAPTURE_WAIT_MS = 2000L
 
         /** Utils.writeStreamToFile. */
         fun writeStreamToFile(stream: InputStream, file: File) {

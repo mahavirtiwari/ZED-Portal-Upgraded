@@ -8,7 +8,7 @@ import { AppDrawerHost } from '../src/app/AppDrawer';
 import { MsmeAppProvider } from '../src/app/context';
 import type { MsmeApp } from '../src/app/MsmeApp';
 import { certificationDetailsOf, type BasicInformation } from '../src/models';
-import { FakeServer, makeApp } from './helpers/harness';
+import { FakeServer, makeApp, missingFiles } from './helpers/harness';
 import { writeLegacyLoginRow, writeLegacyPhotoRows, ZED_ID } from './helpers/legacyFixture';
 import { memoryDb } from './helpers/sqljs';
 
@@ -163,6 +163,7 @@ describe('product photos picked from the phone (2026-12-01)', () => {
     const ghost = { photoId: 'ZEDRNTEST00011764000000000', associatedId: 'x', photoPath: '/files/gone.pdf', isPdf: true, status: 0, timeStamp: 'Nov 30, 2026 3:47 PM' };
     const kept = { ...ghost, photoId: 'ZEDRNTEST00011764000000001', photoPath: '/files/kept.jpg', isPdf: false };
     await app.photos.insert(kept);
+    missingFiles.add('/files/gone.pdf');
     info(app).productDetailsList = [{ id: 'p1', productName: 'Gyi', exported: 'Yes', productPhoto: kept, productDescriptionPhoto: ghost }];
     // What Proceed said before.
     expect((await submitBasicInformation(app, 'Bronze', info(app))).errorMessage).toBe('Gyi product photos missing, please capture again');

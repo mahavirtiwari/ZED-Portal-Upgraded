@@ -1,6 +1,6 @@
-import { standardText } from './checkpoints';
+import { checkpointOptions, conformanceOf, hasCheckpoints, initialAnswers, standardText } from './checkpoints';
 import type { T } from './content/texts';
-import type { CheckpointAnswer, ListedEvidence, Option, PhotoInformation, RequirementDetails } from './models';
+import { EVIDENCE_ADDED, type CheckpointAnswer, type ListedEvidence, type Option, type PhotoInformation, type RequirementDetails } from './models';
 
 /**
  * V4 (redesign; server SiteEvidenceChecks): the evidences the Admin lists for a requirement are each answered at the site,
@@ -62,6 +62,41 @@ export function listedProblem(
 /** The checks as SA/SubmitParameter takes them. */
 export const checksForRequest = (checks: readonly EvidenceCheck[]) =>
   checks.map(c => ({ id: c.id, available: c.available, photoIds: c.available === 'Yes' ? c.photoIds : [] }));
+
+// ------------------------------------------------------------------ 2026-12-04: answered on the server before
+
+/**
+ * A requirement answered on the server earlier (another phone, Clear data, a reinstall) and not touched on this phone: every
+ * checkpoint has the server's site answer and the phone keeps none of its own. SA/Login sends no conformance for it, so
+ * without this the checklist showed it decided while its Submit stayed disabled.
+ */
+export function serverDecided(q: RequirementDetails): boolean {
+  if (!hasCheckpoints(q) || (q.checkpointAnswers ?? []).length > 0 || q.reviewNeeded) return false;
+  return checkpointOptions(q).every(o => !!o.checkpoint?.siteAnswer);
+}
+
+/** Such a requirement as Submit sends it: the server's answers and conformance, its evidence answers and their photo links. */
+export function adoptServerAnswers(q: RequirementDetails): RequirementDetails {
+  const answers = initialAnswers(q);
+  const checks: EvidenceCheck[] = listedOf(q).map(e => {
+    const ids = e.photoIds ?? [];
+    const available = e.available === 'Yes' && ids.length > 0 ? 'Yes' : e.available === 'No' ? 'No' : null;
+    return { id: e.id, available, photoIds: available === 'Yes' ? ids : [] };
+  });
+  const kept = new Set((q.addedEvidences ?? []).map(p => p?.photoId));
+  // The photos are already on the server: only their ids are linked again.
+  const links: PhotoInformation[] = checks
+    .flatMap(c => c.photoIds)
+    .filter(id => !kept.has(id))
+    .map(photoId => ({ photoId, photo: null, type: EVIDENCE_ADDED }));
+  return {
+    ...q,
+    checkpointAnswers: answers,
+    conformance: conformanceOf(answers),
+    evidenceChecks: checksForRequest(checks),
+    addedEvidences: [...(q.addedEvidences ?? []).filter((p): p is PhotoInformation => !!p), ...links],
+  };
+}
 
 // ------------------------------------------------------------------ comments as bullets
 

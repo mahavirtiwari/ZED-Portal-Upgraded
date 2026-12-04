@@ -14,7 +14,7 @@ import {
 } from '../flows/submissions';
 import { useInlineCapture } from '../photo/capture';
 import { FAILED_TO_SUBMIT, newPhotoInformation, SAVED_LOCALLY, type Participant, type PhotoInformation, type SubmitAssessmentRequest } from '../models';
-import { C, Card, CharCounter, Field, HeroHeader, Page, Strip, z, ZButton, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { C, Card, CharCounter, Field, HeroHeader, Page, Strip, z, ZButton, ZIcon, ZScroll, type IconName, useBottomInset } from '../ui/zed';
 
 const COMMENT_MAX = 500;
 
@@ -57,47 +57,22 @@ export function DashedBox({ label, icon = 'camera', onPress, style, testID }: { 
 
 /** The tinted time / place card of the punch-out popup (07b). */
 export function TimePlaceCard({ time, place }: { time: string; place: string }) {
+  const t = useMeetingTexts();
   return (
     <View style={styles.timePlace}>
       <View style={z.rowCenter}>
         <ZIcon name="calendar" size={18} color={C.primary} />
         <View style={{ marginLeft: 10, flex: 1 }}>
-          <Text style={styles.smallCaps}>TIME</Text>
+          <Text style={styles.smallCaps}>{t('time')}</Text>
           <Text style={styles.timeValue}>{time}</Text>
         </View>
       </View>
       <View style={styles.timePlaceDivider} />
       <View style={z.rowCenter}>
         <ZIcon name="map-pin" size={16} color={C.primary} />
-        <Text style={[z.sub, { marginLeft: 8, flex: 1 }]} numberOfLines={1}>
+        <Text style={[z.sub, { marginLeft: 8, flex: 1 }]}>
           {place}
         </Text>
-      </View>
-    </View>
-  );
-}
-
-/** The selfie card of the punch-out popup (07b): preview, "Selfie required / captured", geo-tag, Capture / Retake. */
-export function SelfieCard({ uri, geo, onPress, testID }: { uri: string | null; geo: string | null; onPress: () => void; testID?: string }) {
-  return (
-    <View style={styles.selfieCard}>
-      {uri ? (
-        <Image source={{ uri }} style={[styles.selfieSize, styles.selfiePhoto]} resizeMode="cover" testID={testID ? `${testID}-image` : undefined} />
-      ) : (
-        <DashedBox onPress={onPress} style={styles.selfieSize} />
-      )}
-      <View style={{ flex: 1, marginLeft: 16 }}>
-        <ZIcon name="camera" size={22} color={C.primary} />
-        <Text style={[styles.selfieState, !uri && { color: C.tMuted }]}>{uri ? 'Selfie captured' : 'Selfie required'}</Text>
-        <View style={[z.rowCenter, { marginTop: 6 }]}>
-          <ZIcon name="map-pin" size={12} color={C.tMuted} />
-          <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={2}>
-            {geo ? `Geo-tagged · ${geo}` : 'Geo-tagged'}
-          </Text>
-        </View>
-        <Pressable style={styles.pill} onPress={onPress} testID={testID}>
-          <Text style={styles.pillText}>{uri ? 'Retake' : 'Capture'}</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -147,10 +122,12 @@ export function meetingStartedAt(app: { prefs: { get: (n: string, k: string) => 
  * opens and sends with its request (the server contract as before). Opened again, it shows the photos kept.
  */
 export function SiteImagesScreen() {
+  const bottomInset = useBottomInset(); // 2026-12-04: clear of the phone's navigation bar.
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
   const { capture } = useInlineCapture();
+  const t = useMeetingTexts();
   const kept = useMemo(() => draftSitePhotos(app), [app]);
   const [exterior, setExterior] = useState<PhotoInformation>(() => kept[0] ?? newPhotoInformation(randomUuid));
   const [exterior2, setExterior2] = useState<PhotoInformation>(() => kept[1] ?? newPhotoInformation(randomUuid));
@@ -172,16 +149,36 @@ export function SiteImagesScreen() {
     else setExterior2(update);
   };
 
+  // 2026-12-04 (the product owner): a captured photo can be removed (after asking) and captured again before Submit.
+  const remove = (which: 'exterior' | 'exterior-2') =>
+    ui.alert(
+      null,
+      t('removePhotoConfirm'),
+      [
+        { text: t('no'), style: 'cancel' },
+        {
+          text: t('yes'),
+          onPress: () => {
+            const clear = (p: PhotoInformation): PhotoInformation => ({ ...p, photo: null, timeStamp: null });
+            if (which === 'exterior') setExterior(clear);
+            else setExterior2(clear);
+            ui.toast(t('photoRemoved'));
+          },
+        },
+      ],
+      true,
+    );
+
   const proceed = () => {
-    if (!exterior.photo || !exterior2.photo) return ui.toast('Please capture 2 site exterior photos');
+    if (!exterior.photo || !exterior2.photo) return ui.toast(t('site.missing'));
     request.assessmentPhotos = [exterior, exterior2];
     setMeetingDraft(app, request);
     nav.pop();
   };
 
   const shots = [
-    { key: 'exterior' as const, label: 'Photo 1', caption: 'Front Façade', photo: exterior },
-    { key: 'exterior-2' as const, label: 'Photo 2', caption: 'Approach road', photo: exterior2 },
+    { key: 'exterior' as const, label: t('site.photo1'), caption: t('site.caption1'), photo: exterior },
+    { key: 'exterior-2' as const, label: t('site.photo2'), caption: t('site.caption2'), photo: exterior2 },
   ];
   const done = shots.filter(s => s.photo.photo).length;
   // The first missing photo is the one to take next (the design's orange "Capture" tile).
@@ -189,16 +186,16 @@ export function SiteImagesScreen() {
 
   return (
     <Page testID="site-images">
-      <HeroHeader title="Site Photos" subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad}>
+      <HeroHeader title={t('site.title')} subtitle={app.zedId} onBack={() => nav.pop()} />
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]}>
         <View style={styles.banner}>
           <ZIcon name="camera" size={22} color={C.primary} />
           <View style={{ flex: 1, marginLeft: 14 }}>
-            <Text style={styles.bannerTitle}>Site Exterior · 2 photos required</Text>
-            <Text style={z.sub}>Capture front view and approach.</Text>
+            <Text style={styles.bannerTitle}>{t('site.bannerTitle')}</Text>
+            <Text style={z.sub}>{t('site.bannerText')}</Text>
             <View style={[z.rowCenter, { marginTop: 4 }]}>
               <ZIcon name="map-pin" size={11} color={C.primary} />
-              <Text style={styles.bannerGeo}>All photos geo-tagged automatically</Text>
+              <Text style={styles.bannerGeo}>{t('site.geoTagged')}</Text>
             </View>
           </View>
         </View>
@@ -210,6 +207,16 @@ export function SiteImagesScreen() {
                 <View style={styles.tilePin}>
                   <ZIcon name="map-pin" size={14} color={C.tInverse} />
                 </View>
+                <Pressable
+                  style={styles.tileRemove}
+                  onPress={() => remove(s.key)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('removePhoto')}
+                  testID={`site-${s.key}-remove`}
+                >
+                  <ZIcon name="close" size={14} color={C.tInverse} />
+                </Pressable>
                 <View style={styles.tileBar}>
                   <Text style={styles.tileBarText}>{`${s.caption} · ${shotTime(s.photo.timeStamp)}`}</Text>
                 </View>
@@ -217,20 +224,21 @@ export function SiteImagesScreen() {
             ) : s.key === next ? (
               <Pressable key={s.key} style={[styles.tile, styles.tileNext]} onPress={() => take(s.key)} testID={`site-${s.key}`}>
                 <ZIcon name="camera" size={32} color={C.primary} />
-                <Text style={styles.tileNextText}>Capture</Text>
+                <Text style={styles.tileNextText}>{t('site.capture')}</Text>
               </Pressable>
             ) : (
               <DashedBox key={s.key} label={s.label} onPress={() => take(s.key)} style={[styles.tile, { backgroundColor: C.surface }]} testID={`site-${s.key}`} />
             ),
           )}
         </View>
+        {done > 0 ? <Text style={styles.tileHint}>{t('tapToRetake')}</Text> : null}
         <Strip
           tone={done === 2 ? 'success' : 'warning'}
           icon={done === 2 ? 'check' : 'info'}
-          title={`${done} of 2 photos captured`}
-          text={done === 2 ? 'Section ready for submission.' : 'Ensure the unit name is visible in the frame.'}
+          title={t('site.count', { Done: done })}
+          text={done === 2 ? t('site.ready') : t('site.hint')}
         />
-        <SubmitButton title="Submit" ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
+        <SubmitButton title={t('site.submit')} ready={done === 2} onPress={proceed} style={{ marginTop: 8 }} testID="site-images-proceed" />
       </ZScroll>
     </Page>
   );
@@ -238,6 +246,7 @@ export function SiteImagesScreen() {
 
 /** MeetingDataCollectionActivity: opening (submitted here) or closing (continues to the final comments) meeting. */
 export function MeetingScreen() {
+  const bottomInset = useBottomInset(); // 2026-12-04: clear of the phone's navigation bar.
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -384,7 +393,7 @@ export function MeetingScreen() {
   return (
     <Page testID="meeting">
       <HeroHeader title={isClose ? t('closeTitle') : t('openTitle')} subtitle={app.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
         {/* 2026-12-02: the time is taken when the meeting is first opened (kept for the case), not on a tap. */}
         <Card>
           <View style={z.rowCenter}>
@@ -552,7 +561,7 @@ function ParticipantDialog({ t, onDone }: { t: MeetingT; onDone: (p: Participant
 const styles = StyleSheet.create({
   submit: { minHeight: 52, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   submitIdle: { backgroundColor: C.muted },
-  submitText: { fontSize: 15, fontWeight: '700', color: C.tInverse, letterSpacing: 0.3 },
+  submitText: { fontSize: 15, fontWeight: '700', color: C.tInverse, letterSpacing: 0.3, textAlign: 'center' },
   dashed: { borderRadius: 12, borderWidth: 1.5, borderColor: C.border, borderStyle: 'dashed', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', padding: 8 },
   smallCaps: { fontSize: 11, fontWeight: '600', color: C.tMuted, letterSpacing: 0.5 },
   timeValue: { fontSize: 14, fontWeight: '700', color: C.tPrimary, marginTop: 2 },
@@ -572,6 +581,8 @@ const styles = StyleSheet.create({
   tileNext: { backgroundColor: C.surface, borderColor: C.primary, borderWidth: 1 },
   tileNextText: { fontSize: 12, fontWeight: '700', color: C.primary, marginTop: 6 },
   tilePin: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  tileRemove: { position: 'absolute', top: 6, left: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: C.danger, alignItems: 'center', justifyContent: 'center' },
+  tileHint: { fontSize: 12, color: C.tSecondary, marginBottom: 10 },
   tileBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, backgroundColor: C.primary, justifyContent: 'center', paddingHorizontal: 10 },
   tileBarText: { fontSize: 11, fontWeight: '600', color: C.tInverse },
   cardDivider: { height: 1, backgroundColor: C.divider, marginVertical: 10 },

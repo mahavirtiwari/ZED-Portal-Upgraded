@@ -51,7 +51,9 @@ builder.Services.Configure<RateLimiterOptions>(o =>
     // The apps show errorMessage of a legacy failure answer; a bare 429 on a login reads as "no network".
     o.OnRejected = async (ctx, ct) =>
     {
-        if (ctx.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName != RateLimitPolicies.Sensitive)
+        // 2026-12-04: also the consultant app's face check and upload limits (RateLimitPolicies.Mobile).
+        var policy = ctx.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        if (policy != RateLimitPolicies.Sensitive && (policy is null || !RateLimitPolicies.Mobile.Contains(policy)))
             return;
         ctx.HttpContext.Response.StatusCode = StatusCodes.Status200OK;
         ctx.HttpContext.Response.ContentType = "application/json; charset=utf-8";

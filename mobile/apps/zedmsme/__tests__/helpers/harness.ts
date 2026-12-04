@@ -84,6 +84,8 @@ export class FakeServer {
 }
 
 export const deletedFiles: string[] = [];
+/** Files not on the fake phone (2026-12-04: a photo row is made again only from a file still there). */
+export const missingFiles = new Set<string>();
 
 export function installFakeDevice() {
   setZedDeviceForTesting({
@@ -101,7 +103,7 @@ export function installFakeDevice() {
     copyPdf: async () => '/files/x.pdf',
     readFileBase64: async () => '',
     deleteFile: (p: string) => (deletedFiles.push(p), true),
-    fileExists: () => true,
+    fileExists: (path: string) => !missingFiles.has(path) && !deletedFiles.includes(path),
     openImage: () => undefined,
     openPdf: () => undefined,
     pickDate: async () => '2026-10-24',

@@ -1,4 +1,4 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,6 +16,7 @@ import { HasUnsavedChanges } from '../unsaved-changes.guard';
 import { SchemeTicksPanel } from '../scheme-verification/scheme-ticks-panel';
 import { assessorTypeLabel, initialsOf } from './assessor-list';
 import { AssessorMobilePanel, canSeeAssessorMobile } from './assessor-mobile';
+import { FacePhotoPanel } from './face-photo';
 import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-panel';
 import { MultiSelect, MultiSelectOption } from './multi-select';
 import { ReasonAsk, ReasonDialog } from './reason-dialog';
@@ -96,7 +97,7 @@ function emptyAssessor(): AssessorModel {
  */
 @Component({
   selector: 'zed-staff-assessor-form',
-  imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, AssessorMobilePanel, PageHead, ConfirmDialog, ReasonDialog, UserHistoryPanel, TextPipe, SchemeTicksPanel],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, AssessorMobilePanel, FacePhotoPanel, PageHead, ConfirmDialog, ReasonDialog, UserHistoryPanel, TextPipe, SchemeTicksPanel],
   styleUrls: ['./assessor-form-scope.scss', './assessor-form-view.scss'],
   templateUrl: './assessor-form.html',
 })
@@ -122,6 +123,13 @@ export class AssessorFormPage implements HasUnsavedChanges {
    * at the top of the right rail so it is seen without scrolling.
    */
   protected readonly showsMobile = !this.isNew && canSeeAssessorMobile(this.auth.currentUser()?.roleId);
+  /**
+   * 2026-12-04 (the user): the registered photo of the punch selfie face check. The agency / consultant organisation adds or
+   * replaces it with the form; the Master Admin on the view page; the Admin sees it.
+   */
+  protected readonly facePhoto = viewChild(FacePhotoPanel);
+  protected readonly showsFacePhoto = this.isAgency || canSeeAssessorMobile(this.auth.currentUser()?.roleId);
+  protected readonly editsFacePhoto = computed(() => this.canEdit() || (!this.isNew && this.auth.currentUser()?.roleId === StaffRole.MasterAdmin));
   protected readonly mobileSystem = inject(STAFF_SYSTEM);
 
   protected model: AssessorModel = emptyAssessor();
@@ -699,7 +707,12 @@ export class AssessorFormPage implements HasUnsavedChanges {
           }),
         );
         this.dirty.set(false);
-        await this.router.navigate(['/staff/users/my-assessors'], { state: { message: r.message } });
+        // 2026-12-04: the registered photo chosen on the add form, sent once the user exists (a refused photo is said, not fatal).
+        const photoError = r.userId ? await this.facePhoto()?.uploadFor(r.userId) : null;
+        const message = photoError
+          ? r.message + ' ' + t('staff.assessorForm.photoNotSaved', 'The photo was not saved ({reason}); please upload it again from the edit page.', { reason: photoError })
+          : r.message;
+        await this.router.navigate(['/staff/users/my-assessors'], { state: { message } });
       } else {
         const r = await firstValueFrom(
           this.api.updateAssessor(this.userId!, {

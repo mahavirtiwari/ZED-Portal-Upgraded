@@ -22,7 +22,7 @@ import {
 import { LOGIN_DB_NAME as BRONZE_DB_NAME, MEDIA_DB_NAME as BRONZE_MEDIA_DB_NAME, MsmeApp } from '@zed/bronze-surveillance';
 import { SaApi, type FormCorrection, type SaSystem } from '../api';
 import type { BronzeCase } from '../bronze/cases';
-import { carryOverLocalWork, caseSections, loadCaseData, photosIn, photosInUse, planClear, removePhotos, type ClearSection } from '../clearData';
+import { carryOverLocalWork, caseSections, clearableIds, loadCaseData, photosIn, photosInUse, planClear, preMeetingLocked, removePhotos, type ClearSection } from '../clearData';
 import { BUILT_IN_TEXTS } from '../content/builtInTexts';
 import { appText, setAppTexts, textsOf } from '../content/texts';
 import { ASSESSMENT_DB_NAME, AssessorStore, MEDIA_DB_NAME, nativePrefs, PREFS, PROTECTED_PREFS, type Prefs } from '../db/stores';
@@ -665,6 +665,11 @@ export class SaApp {
     const id = a.assessorId + zedId;
     await this.saving;
     const c = await loadCaseData(this, a.assessorId, zedId, this.userId === id ? this._details : null);
+    // 2026-12-04: once the server has the opening meeting, the sections before it stay; everything else is cleared.
+    if (preMeetingLocked(c)) {
+      const ids = clearableIds(caseSections(c, textsOf(this.texts)));
+      return ids.length ? this.clearSections(zedId, ids) : true;
+    }
     if (!(await this.store.delete(id))) return false;
     await this.store.deleteAllEvidences(id);
     await removePhotos(this.photos, [...photosIn(c.details, c.openMeeting, c.closeMeeting, c.selfie), ...c.stored]);

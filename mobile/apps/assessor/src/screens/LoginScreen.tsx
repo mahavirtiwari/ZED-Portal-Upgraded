@@ -6,7 +6,7 @@ import { useSa } from '../app/context';
 import { images as legacyImages } from '../assets/images';
 import { useT, type T } from '../content/texts';
 import { normalizeSignIn, signIn } from '../flows/login';
-import { C, Card, Field, HeroHeader, images, Strip, useKeyboardHeight, z, ZIcon, ZScroll } from '../ui/zed';
+import { C, Card, Field, HeroHeader, images, Strip, useBottomInset, useKeyboardHeight, z, ZIcon, ZScroll } from '../ui/zed';
 import { showUpdateAlert } from './assessmentActions';
 import { SubmitButton } from './MeetingScreens';
 
@@ -181,7 +181,8 @@ export function LoginScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: keyboard }}>
-      <ZScroll style={{ backgroundColor: C.bg }} contentContainerStyle={[st.login, { paddingTop: 12 + insets.top }]} keyboardShouldPersistTaps="handled" testID="login">
+      {/* 2026-12-04: the last item scrolls clear of the phone's navigation bar. */}
+      <ZScroll style={{ backgroundColor: C.bg }} contentContainerStyle={[st.login, { paddingTop: 12 + insets.top, paddingBottom: 40 + (keyboard ? 0 : insets.bottom) }]} keyboardShouldPersistTaps="handled" testID="login">
         {/* The legacy sign-in page's illustration stays at the top of the page. */}
         <Image source={legacyImages.login_image} style={st.loginImage} resizeMode="contain" testID="login-image" />
         <BrandLogo fallback={images.zedMark} style={st.loginMark} testID="login-logo" />
@@ -208,7 +209,7 @@ export function LoginScreen() {
           <Pressable style={{ alignSelf: 'flex-end', marginBottom: 14 }} onPress={() => nav.push('ForgotPassword')} testID="login-forgot">
             <Text style={[st.link, theme && { color: theme.mid }]}>{t('login.forgot')}</Text>
           </Pressable>
-          <SubmitButton title={t('login.signIn')} ready={!!assessorId.trim() && !!password.trim()} onPress={onLogin} testID="login-button" />
+          <SubmitButton title={t('login.signIn')} ready onPress={onLogin} testID="login-button" />
         </Card>
         <Strip tone="primary" icon="mail" title={t('login.firstTime.title')} text={t('login.firstTime.text')} />
       </ZScroll>
@@ -222,6 +223,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** New (redesign): the staff password reset mail of the web, asked from the app. */
 export function ForgotPasswordScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -258,7 +261,7 @@ export function ForgotPasswordScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingBottom: keyboard }} testID="forgot-password">
       <HeroHeader title={t('forgot.title')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
         <Text style={z.h2}>{t('forgot.heading')}</Text>
         <Text style={[z.sub, { marginTop: 6, marginBottom: 20 }]}>{t('forgot.intro')}</Text>
         <Field
@@ -274,7 +277,7 @@ export function ForgotPasswordScreen() {
           autoCorrect={false}
           testID="forgot-email"
         />
-        <SubmitButton title={t('forgot.send')} ready={!!email.trim()} onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
+        <SubmitButton title={t('forgot.send')} ready onPress={send} style={{ marginTop: 8, marginBottom: 12 }} testID="forgot-send" />
         {sent ? <Strip tone="success" icon="check" text={sent} /> : null}
         <View style={{ height: 12 }} />
         <Pressable onPress={() => Linking.openURL('mailto:support@qcin.org').catch(() => undefined)}>

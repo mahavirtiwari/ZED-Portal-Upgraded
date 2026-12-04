@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 10870,
+  "count": 10925,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -36303,6 +36303,20 @@
       ]
     },
     {
+      "key": "staff.assessorForm.photoNotSaved",
+      "standard": "The photo was not saved ({reason}); please upload it again from the edit page.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "assessorForm",
+      "pageName": "Assessor form",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/users/assessor-form.ts"
+      ]
+    },
+    {
       "key": "staff.assessorForm.pinLabel",
       "standard": "PIN code",
       "kind": "label",
@@ -40086,6 +40100,35 @@
       ]
     },
     {
+      "key": "staff.checkpointDialog.appLockedError",
+      "standard": "Checkpoint {code}: answered {value} in the ZED SA app, so it cannot be changed to Yes.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "checkpointDialog",
+      "pageName": "Checkpoint dialog",
+      "placeholders": [
+        "code",
+        "value"
+      ],
+      "files": [
+        "staff/assessment/checkpoint-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.checkpointDialog.appLockedNote",
+      "standard": "Answered {value} in the ZED SA app, so it cannot be changed to Yes.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "checkpointDialog",
+      "pageName": "Checkpoint dialog",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
+        "staff/assessment/checkpoint-dialog.ts"
+      ]
+    },
+    {
       "key": "staff.checkpointDialog.cancelButton",
       "standard": "Cancel",
       "kind": "button",
@@ -40119,6 +40162,35 @@
       "page": "checkpointDialog",
       "pageName": "Checkpoint dialog",
       "placeholders": [],
+      "files": [
+        "staff/assessment/checkpoint-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.checkpointDialog.consultantAppLockedError",
+      "standard": "Checkpoint {code}: answered {value} in the ZED Consultant app, so it cannot be raised to Yes. It can be Partial or No.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "checkpointDialog",
+      "pageName": "Checkpoint dialog",
+      "placeholders": [
+        "code",
+        "value"
+      ],
+      "files": [
+        "staff/assessment/checkpoint-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.checkpointDialog.consultantAppLockedNote",
+      "standard": "Cannot be raised above the answer in the ZED Consultant app ({value}).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "checkpointDialog",
+      "pageName": "Checkpoint dialog",
+      "placeholders": [
+        "value"
+      ],
       "files": [
         "staff/assessment/checkpoint-dialog.ts"
       ]
@@ -40245,6 +40317,18 @@
         "code",
         "evidence"
       ],
+      "files": [
+        "staff/assessment/checkpoint-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.checkpointDialog.prior.appLabel",
+      "standard": "ZED SA app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "checkpointDialog",
+      "pageName": "Checkpoint dialog",
+      "placeholders": [],
       "files": [
         "staff/assessment/checkpoint-dialog.ts"
       ]
@@ -41287,6 +41371,20 @@
       "page": "cpAnswer",
       "pageName": "Cp answer",
       "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
+      "key": "staff.cpAnswer.appLocked",
+      "standard": "ZED SA app answer: {value}. It cannot be changed to Yes here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [
+        "value"
+      ],
       "files": [
         "staff/assessment/cp-answer.ts"
       ]
@@ -58684,6 +58782,352 @@
       "placeholders": [],
       "files": [
         "staff/schemes/fa-verification.html"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.attempts.help",
+      "standard": "From {min} to {max}; default {def}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max",
+        "def"
+      ],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.attempts.label",
+      "standard": "Selfies allowed per punch",
+      "kind": "label",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.card.title",
+      "standard": "Matching",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.defaultsButton",
+      "standard": "Use defaults",
+      "kind": "button",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.note.flag",
+      "standard": "After the last selfie the punch is accepted and flagged for review in the attendance of the case.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.note.offline",
+      "standard": "A punch sent later from the offline queue is checked when it arrives and flagged the same way.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.note.reference",
+      "standard": "Without a registered photo (assessor or consultant form, else the training portal photo) the punch is marked \"No reference photo\".",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.note.retake",
+      "standard": "When the selfie does not match, has no clear face or shows more than one face, the app asks for another selfie.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.sub",
+      "standard": "The punch-in and punch-out selfie of the ZED SA and ZED Consultant apps, matched with the registered photo.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.threshold.help",
+      "standard": "From {min} to {max}; default {def}. A higher value asks for a closer match.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [
+        "min",
+        "max",
+        "def"
+      ],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.threshold.label",
+      "standard": "Match threshold",
+      "kind": "label",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.faceCheck.title",
+      "standard": "Face Check",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "faceCheck",
+      "pageName": "Face check",
+      "placeholders": [],
+      "files": [
+        "staff/settings/face-check.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.alt",
+      "standard": "Registered photo",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.error.size",
+      "standard": "The photo must be 5 MB or smaller.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.error.type",
+      "standard": "Please choose a JPEG or PNG photo.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.fromTraining",
+      "standard": "From the training portal",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.hint",
+      "standard": "JPEG or PNG, up to 5 MB, the face alone and clearly visible.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.none",
+      "standard": "No photo",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.noneNote",
+      "standard": "Without a photo the punch selfies are not matched.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.note",
+      "standard": "The punch-in and punch-out selfies of the app are matched with this photo.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.pendingNew",
+      "standard": "Saved when the form is created.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.pendingSaved",
+      "standard": "Not saved yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.replaceButton",
+      "standard": "Replace photo",
+      "kind": "button",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.saveButton",
+      "standard": "Save photo",
+      "kind": "button",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.title",
+      "standard": "Registered photo",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.uploadButton",
+      "standard": "Upload photo",
+      "kind": "button",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [],
+      "files": [
+        "staff/users/face-photo.ts"
+      ]
+    },
+    {
+      "key": "staff.facePhoto.uploadedOn",
+      "standard": "Uploaded on {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "facePhoto",
+      "pageName": "Face photo",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/users/face-photo.ts"
       ]
     },
     {
@@ -80127,6 +80571,18 @@
       ]
     },
     {
+      "key": "staff.menu.item.faceCheckLabel",
+      "standard": "Face Check",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.item.failedTransactionsLabel",
       "standard": "Failed Transactions",
       "kind": "label",
@@ -82121,6 +82577,20 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.closing.waitingCoNote",
+      "standard": "Waiting for the web final submit of: {names}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "names"
+      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.html"
       ]
@@ -99390,6 +99860,198 @@
       ]
     },
     {
+      "key": "staff.punchFace.drawer.attempts",
+      "standard": "Selfies taken",
+      "kind": "label",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.noReference",
+      "standard": "No registered photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.noSelfie",
+      "standard": "No selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.note",
+      "standard": "Checked on the server when the punch arrived. A flagged punch is still recorded; review it with the assessor or consultant.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.offline",
+      "standard": "Not checked in the app (sent from the offline queue or an older app)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.reference",
+      "standard": "Registered photo",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.result",
+      "standard": "Result",
+      "kind": "label",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.score",
+      "standard": "Match score",
+      "kind": "label",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.selfie",
+      "standard": "Punch selfie",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.drawer.title",
+      "standard": "Face check",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.error",
+      "standard": "Face not checked",
+      "kind": "message",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.match",
+      "standard": "Face matched",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.mismatch",
+      "standard": "Face mismatch",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.multipleFaces",
+      "standard": "More than one face",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.noFace",
+      "standard": "No face",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
+      "key": "staff.punchFace.tag.noReference",
+      "standard": "No reference photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "punchFace",
+      "pageName": "Punch face",
+      "placeholders": [],
+      "files": [
+        "staff/punch-face.ts"
+      ]
+    },
+    {
       "key": "staff.quality.about.agency.label",
       "standard": "The agency",
       "kind": "label",
@@ -104602,6 +105264,32 @@
       "placeholders": [],
       "files": [
         "staff/remote/remote-assessment.html"
+      ]
+    },
+    {
+      "key": "staff.remote.choice.appLocked.note",
+      "standard": "The ZED SA app conformance was No, so it cannot be changed to Yes.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.html",
+        "staff/site-review/sa-assessor.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.choice.appLockedError",
+      "standard": "The ZED SA app conformance was No, so it cannot be changed to Yes.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts",
+        "staff/site-review/sa-assessor.ts"
       ]
     },
     {

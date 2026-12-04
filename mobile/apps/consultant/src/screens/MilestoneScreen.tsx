@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBackHandler, useFocusEffect, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
-import { isLoggedInToday } from '../attendance';
+import { isLoggedOutToday, openPairToday } from '../attendance';
 import { newAssessmentRequest } from '../flows/submissions';
 import { milestoneSections, shownStatus, type Section, type SectionId } from '../milestone';
 import {
@@ -20,9 +20,9 @@ import {
   Status,
   type ParametersModule,
 } from '../models';
-import { formatDate, milestoneLabel } from '../portfolio';
+import { formatDate, formatRange, milestoneLabel } from '../portfolio';
 import { sectionsOf, tourCounts, tourShortfall } from '../siteTour';
-import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, ListRow, Page, ProgressBar, SectionLabel, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
+import { Avatar, Badge, C, Card, HeroHeader, LevelBadge, ListRow, Page, ProgressBar, SectionLabel, useBottomInset, z, ZIcon, ZScroll, type IconName } from '../ui/zed';
 import { openMap } from './assessmentActions';
 import { checkAutoTime, MILLIS_PER_DAY, saDateOf, stripTimeFromDate } from './common';
 
@@ -104,6 +104,7 @@ export function MilestoneScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const t = useT();
+  const bottomInset = useBottomInset();
   const { params } = useRoute<{ userType?: number | null; allottedParamsAvailable?: boolean }>();
   const d = app.details!;
   const profile = d.companyProfile ?? null;
@@ -120,7 +121,6 @@ export function MilestoneScreen() {
   const [sitePhotosDone, setSitePhotosDone] = useState(false);
   /** Milestone 2's Sync Data section: whether the phone holds work the server does not have (unknown until read). */
   const [unsynced, setUnsynced] = useState<boolean | undefined>(undefined);
-  const attendancePushed = useRef(false);
 
   const leave = (extra?: Record<string, unknown>) => {
     app.closeAssessment();
@@ -148,17 +148,15 @@ export function MilestoneScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** M4 needs no attendance. */
-  const attendanceTaken = () => m4 || isLoggedInToday(d.attendanceData);
+  /**
+   * M4 needs no attendance. 2026-12-04 (the product owner: "I am able to capture the data after punch out"): the sections are
+   * open only while punched in (today's last pair still open), as in ZED SA; after a punch out they lock until the next punch in.
+   */
+  const attendanceTaken = () => m4 || openPairToday(d.attendanceData) != null;
+  const punchedOut = () => !m4 && isLoggedOutToday(d.attendanceData);
 
-  /** The legacy "Start Allocation" / "Proceed" check, silently: the allocation is done and the SA date has come. */
-  const started = () => {
-    if (!m4 && !available) return false;
-    const date = saDateOf(profile?.saDate);
-    return !!date && Date.now() - date.getTime() >= 0;
-  };
-
-  // onResume: the site photos' status is read again; the attendance opens once when today's punch-in is missing.
+  // onResume: the site photos' status is read again. 2026-12-04 (the user, as in ZED SA): the attendance no longer opens by
+  // itself without today's punch-in; it opens from its row, and the sections show "punch in first" until then.
   useFocusEffect(
     useCallback(() => {
       app.store
@@ -170,10 +168,6 @@ export function MilestoneScreen() {
           .hasUnsyncedWork(app.zedId)
           .then(setUnsynced)
           .catch(() => setUnsynced(true));
-      }
-      if (!attendancePushed.current && profile && started() && !attendanceTaken()) {
-        attendancePushed.current = true;
-        nav.push('Attendance');
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
@@ -212,7 +206,7 @@ export function MilestoneScreen() {
   /** The checks every section but the attendance starts with (AssessmentOptionsActivity). */
   const step = (action: () => void | Promise<void>, needsOpenMeeting = true) => () => {
     if (!allocationReady()) return;
-    if (!attendanceTaken()) return ui.snackbar(t('messages.attendanceAlert'));
+    if (!attendanceTaken()) return ui.snackbar(punchedOut() ? t('messages.punchedOut') : t('messages.attendanceAlert'));
     if (needsOpenMeeting && !d.isOpenMeetingSubmitted) return ui.snackbar(t('messages.openingMeetingPending'));
     return action();
   };
@@ -223,8 +217,15 @@ export function MilestoneScreen() {
   };
   const module = (m: ParametersModule) => step(() => nav.push('Module', { module: m }));
 
-  /** The allocation itself (lead): opens it while pending, else says it is done. */
+  /**
+   * 2026-12-04 (the user, as in ZED SA): the lead may allocate again until the opening meeting (the server sends every
+   * parameter with its consultant then), also after Clear data of the allocation.
+   */
+  const canReallocate = !m4 && lead && userType === 1 && available && !d.isOpenMeetingSubmitted && !!d.inputParameters?.length;
+
+  /** The allocation itself (lead): opens it while pending or while it can still change, else says it is done. */
   const allocation = () => {
+    if (canReallocate) return nav.push('Allocation', { reallocate: true });
     if (allocationReady()) ui.toast(t('milestone.allocated'));
   };
 
@@ -280,7 +281,7 @@ export function MilestoneScreen() {
     if (s.submitted || s.id === 'parameter-allocation') return null;
     if (allocationLock) return allocationLock;
     if (s.id === 'attendance' || s.id === 'closing-meeting' || s.id === 'final-submission' || s.id === 'sync-data') return null;
-    if (!attendanceTaken()) return t('milestone.lock.punchIn');
+    if (!attendanceTaken()) return punchedOut() ? t('milestone.lock.punchedOut') : t('milestone.lock.punchIn');
     const needsMeeting = !['site-photos', 'open-meeting', 'site-tour'].includes(s.id);
     if (needsMeeting && !d.isOpenMeetingSubmitted) return t('milestone.lock.openingMeeting');
     return null;
@@ -298,9 +299,13 @@ export function MilestoneScreen() {
   const spoc = summary?.spoc;
   const email = spoc?.email ?? (profile.email?.trim() ? profile.email : null);
   const phone = spoc?.phone ?? (profile.phone?.trim() ? profile.phone : null);
-  const range = (from?: string | null, to?: string | null) => (from != null && to != null ? `${stripTimeFromDate(from)} - ${stripTimeFromDate(to)}` : null);
-  const bds = range(profile.bdsFromDate, profile.bdsToDate);
-  const hap = m1 ? range(profile.hapFromDate, profile.hapToDate) : null;
+  // 2026-12-04 (the user: "In scheduled please show the date range ... BDS and HAP range is now not there"): Scheduled is
+  // the visit's range chosen at the allotment (BDS from / to), else the visit date; the separate BDS and HAP rows are gone.
+  const scheduled =
+    formatRange(profile.bdsFromDate, profile.bdsToDate) ||
+    formatRange(summary?.visitFromDate, summary?.visitToDate) ||
+    formatDate(profile.saDate) ||
+    stripTimeFromDate(profile.saDate ?? '');
   const sector = profile.sectorName != null ? (profile.sectorId != null ? `${profile.sectorId}. ${profile.sectorName}` : profile.sectorName) : null;
   const place = [profile.districtName, profile.stateName, profile.pincode].filter(x => !!x && String(x).trim()).join(', ');
   // 2026-11-15: UnitAddress glues district, state and PIN to the address ("GunturGUNTURANDHRA PRADESH522001"): the header
@@ -310,7 +315,8 @@ export function MilestoneScreen() {
   return (
     <Page testID="assessment-options">
       <HeroHeader title={profile.msmeName ?? summary?.enterpriseName ?? app.zedId} subtitle={app.zedId} onBack={() => leave()} />
-      <ZScroll contentContainerStyle={z.screenPad} testID="company-profile">
+      {/* 2026-12-04: the last card scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} testID="company-profile">
         <Card>
           <View style={z.rowBetween}>
             <Text style={z.idText} testID="profile-zed-id">
@@ -335,12 +341,11 @@ export function MilestoneScreen() {
 
         <SectionLabel label={t('milestone.schedule.heading')} />
         <Card style={{ paddingVertical: 4 }}>
-          <InfoRow icon="calendar" label={t('milestone.schedule.date')} value={formatDate(profile.saDate) || stripTimeFromDate(profile.saDate ?? '')} testID="profile-sa-date" />
-          {bds ? <InfoRow icon="calendar" label={t('milestone.schedule.bds')} value={bds} testID="profile-bds-date" /> : null}
-          {hap ? <InfoRow icon="calendar" label={t('milestone.schedule.hap')} value={hap} testID="profile-hap-date" /> : null}
+          <InfoRow icon="calendar" label={t('milestone.schedule.date')} value={scheduled} testID="profile-sa-date" />
           {address ? (
             <InfoRow
               icon="map-pin"
+              iconColor={C.danger}
               label={t('milestone.schedule.address')}
               value={plant || address}
               link
@@ -391,7 +396,7 @@ export function MilestoneScreen() {
           {profile.osaScore || profile.daScore ? (
             <InfoRow icon="document" label={t('milestone.unit.scores')} value={[profile.osaScore ?? '–', profile.daScore ?? '–'].join(' / ')} testID="profile-scores" />
           ) : null}
-          {place ? <InfoRow icon="map-pin" label={t('milestone.unit.place')} value={place} last testID="profile-place" /> : null}
+          {place ? <InfoRow icon="map-pin" iconColor={C.danger} label={t('milestone.unit.place')} value={place} last testID="profile-place" /> : null}
         </Card>
 
         <SectionLabel label={t('milestone.sections.heading')} />
@@ -401,7 +406,7 @@ export function MilestoneScreen() {
             <ListRow
               icon="edit"
               title={t('milestone.sections.parameterAllocation')}
-              subtitle={lead ? SUBTITLES['parameter-allocation'] : t('milestone.subtitle.parameterAllocationCo')}
+              subtitle={canReallocate ? t('milestone.subtitle.parameterReallocation') : lead ? SUBTITLES['parameter-allocation'] : t('milestone.subtitle.parameterAllocationCo')}
               badge={available ? <Badge label={t('milestone.status.completed')} tone="success" small /> : null}
               onPress={allocation}
               testID="start-alloc-button"
@@ -412,7 +417,7 @@ export function MilestoneScreen() {
               key={s.id}
               icon={ICONS[s.id]}
               title={sectionLabel(t, s)}
-              subtitle={SUBTITLES[s.id]}
+              subtitle={s.id === 'parameter-allocation' && canReallocate ? t('milestone.subtitle.parameterReallocation') : SUBTITLES[s.id]}
               badge={s.submitted || (s.id !== 'closing-meeting' && s.id !== 'final-submission') ? badgeOf(s) : null}
               locked={lockOf(s)}
               onPress={s.submitted ? () => ui.snackbar(t('milestone.alreadySubmitted')) : actions[s.id]}
@@ -430,6 +435,7 @@ export function MilestoneScreen() {
 
 function InfoRow({
   icon,
+  iconColor,
   label,
   value,
   link,
@@ -438,6 +444,8 @@ function InfoRow({
   testID,
 }: {
   icon: IconName;
+  /** 2026-12-04: the location pins are red (the user). */
+  iconColor?: string;
   label: string;
   value: string;
   link?: boolean;
@@ -447,7 +455,7 @@ function InfoRow({
 }) {
   return (
     <Pressable style={[st.info, !last && st.infoDivider]} onPress={onPress} disabled={!onPress} testID={testID}>
-      <ZIcon name={icon} size={18} color={C.primary} />
+      <ZIcon name={icon} size={18} color={iconColor ?? C.primary} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <Text style={z.muted}>{label}</Text>
         <Text style={[z.body, { marginTop: 2 }, link && st.linkValue]}>{value}</Text>

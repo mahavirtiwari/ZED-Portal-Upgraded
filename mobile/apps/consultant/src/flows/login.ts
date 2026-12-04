@@ -1,7 +1,7 @@
 import { isNetworkError, takeAppToken } from '@zed/shared';
 import type { SaApp } from '../app/SaApp';
 import { textsOf } from '../content/texts';
-import { isFourthMilestone, mergeRequirementVideos, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
+import { actionPlanFinishedOnServer, applyServerAllocation, isFirstMilestone, isFourthMilestone, mergeRequirementVideos, normalizeDetails, rememberPlanBase, type AssessmentDetails } from '../models';
 import type { AssessmentSummary } from '../portfolio';
 
 // The outcomes' messages are Admin texts `login.flow.*` (the update question: `login.flow.updateApp`, assessmentActions.ts).
@@ -81,6 +81,10 @@ async function proceedWith(app: SaApp, loginResp: AssessmentDetails | null, inpu
       if (input.password) app.saveCredentials(input.assessorId, input.password, input.zedId);
     }
     if (loginResp.isOpenMeetingSubmitted) d.isOpenMeetingSubmitted = true;
+    // 2026-12-04: a re-allocation by the lead before the opening meeting reaches a phone that holds the earlier one.
+    applyServerAllocation(d, loginResp);
+    // 2026-12-04: an action plan finished on the consultancy web portal counts for the closing meeting and final submission.
+    d.handholdingActionPlanOnServer = isFirstMilestone(d) && actionPlanFinishedOnServer(loginResp);
     if (loginResp.isSelfieSubmitted) d.isSelfieSubmitted = true;
     if (loginResp.isSiteTourSubmitted) d.isSiteTourSubmitted = true;
     if (loginResp.isBasicInfoSubmitted) d.isBasicInfoSubmitted = true;

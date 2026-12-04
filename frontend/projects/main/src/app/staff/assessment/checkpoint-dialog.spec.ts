@@ -101,4 +101,31 @@ describe('CheckpointDialog', () => {
     el.querySelector<HTMLInputElement>('input[value=Cancel]')!.click();
     expect(fixture.componentInstance.closed()).toBe(true);
   });
+
+  /** 2026-12-04: the ZED SA app's Partial / No cannot be made Yes in the site assessment (an app Yes can be lowered and raised). */
+  it('closes Yes where the ZED SA app answered Partial or No', async () => {
+    await start('Site', [
+      checkpoint({ evidences: [], site: { value: 'No', actions: ['Write it'], remarks: null }, siteApp: 'No' }),
+      checkpoint({ id: 2, optionCode: '2', evidences: [], site: { value: 'No', actions: ['Write it'], remarks: null }, siteApp: 'Yes' }),
+    ]);
+    const yes = (code: string) => el.querySelector<HTMLInputElement>(`section[data-checkpoint="${code}"] input[value=Yes]`)!;
+    expect(yes('1').disabled).toBe(true);
+    expect(yes('2').disabled).toBe(false);
+    expect(el.querySelector('section[data-checkpoint="1"] [data-app-locked]')!.textContent!.trim())
+      .toBe('Answered No in the ZED SA app, so it cannot be changed to Yes.');
+    expect(el.querySelector('section[data-checkpoint="2"] [data-app-locked]')).toBeNull();
+    expect(el.textContent!.replace(/\s+/g, ' ')).toContain('ZED SA app: No');
+    pick('1', 'Partial');
+    pick('2', 'Yes');
+    await settle();
+    submit();
+    await settle();
+    expect(fixture.componentInstance.saved()!.answers.map((a) => a.answer)).toEqual(['Partial', 'Yes']);
+  });
+
+  it('does not close Yes at the desktop stage', async () => {
+    await start('Desktop', [checkpoint({ evidences: [], siteApp: 'No' })]);
+    expect(el.querySelector<HTMLInputElement>('input[value=Yes]')!.disabled).toBe(false);
+    expect(el.querySelector('[data-app-locked]')).toBeNull();
+  });
 });

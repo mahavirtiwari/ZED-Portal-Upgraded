@@ -15,7 +15,7 @@ import { AppFormValuesPanel } from '../assessment/app-form-values';
 import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveRequest, CheckpointValue, checkpointsOf } from '../assessment/checkpoint-dialog';
 import { SaNcProduct, SaNcRound, SiteReviewApi } from '../site-review/site-review.api';
 import { BasicFilter, BasicStatus, basicRows, filtered, isMulti, items, shown } from './basic-info-rows';
-import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row } from './remote.api';
+import { BasicField, FinalSubmitCheck, MAX_RECORDING_LINKS, Meeting, PhotoTarget, RemoteApi, RemoteDetails, RemotePhoto, Row, appConformanceNo } from './remote.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ParameterChip, ParameterNav, ParameterStatus } from '../../msme/shared/parameter-status';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
@@ -95,7 +95,7 @@ export const SURVEILLANCE_TABS: { id: RemoteTab; no: number; readonly title: str
 ];
 
 interface Capture { target: PhotoTarget; targetId: number | null; image: string; name: string; fixedName: boolean }
-interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number }
+interface Choice { kind: 'conformance' | 'product' | 'siteExterior'; id: number | null; title: string; value: string; remarks: string; max: number; appNo?: boolean }
 /**
  * 2026-12-01: a Basic Info answer is edited with its App Forms type (field): Yes/No, the Admin's options, checkboxes
  * (picked), a number; unit is the unit's own answer ("Use unit's answer").
@@ -726,7 +726,8 @@ export class RemoteAssessmentPage {
       this.checkpointEdit.set({ id: this.id(r), checkpoints, title: `${paramNo(r)}.${text(r, 'RequirementCode')}` });
       return;
     }
-    this.choice.set({ kind: 'conformance', id: this.id(r), title: t('staff.remote.choice.conformance.title', 'Conformance'), value: text(r, 'SaConformance'), remarks: text(r, 'SaAssessorRemarks'), max: 2000 });
+    this.choice.set({ kind: 'conformance', id: this.id(r), title: t('staff.remote.choice.conformance.title', 'Conformance'), value: text(r, 'SaConformance'), remarks: text(r, 'SaAssessorRemarks'), max: 2000,
+      appNo: appConformanceNo(r, this.data()?.requirements) });
   }
 
   protected async saveCheckpoints(body: CheckpointSaveRequest): Promise<void> {
@@ -790,6 +791,10 @@ export class RemoteAssessmentPage {
     }
     if (c.value === 'No' && !c.remarks.trim()) {
       this.modalError.set(t('staff.remote.choice.remarksError', 'Please enter remarks.'));
+      return;
+    }
+    if (c.value === 'Yes' && c.appNo) {
+      this.modalError.set(t('staff.remote.choice.appLockedError', 'The ZED SA app conformance was No, so it cannot be changed to Yes.'));
       return;
     }
     const call =

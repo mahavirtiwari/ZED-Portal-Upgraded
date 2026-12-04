@@ -11,9 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Dimensions,
   Image,
-  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -23,7 +21,6 @@ import {
   type KeyboardTypeOptions,
   type ScrollViewInstance,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   colors,
   dimens,
@@ -107,28 +104,10 @@ function today() {
   return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-/** The keyboard's height over the screen (edge to edge, the window no longer shrinks for it). */
-function useKeyboardHeight() {
-  const [height, setHeight] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', e =>
-      setHeight(Math.max(e.endCoordinates.height, Dimensions.get('screen').height - e.endCoordinates.screenY)),
-    );
-    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-  return height;
-}
-
 export function RegistrationScreen() {
   const app = useMsme();
   const ui = useUi();
   const nav = useNavigation();
-  const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
   const [page, setPage] = useState(0);
   const [udyam, setUdyam] = useState(UDYAM_PREFIX);
   const [udyamTouched, setUdyamTouched] = useState(false);
@@ -273,7 +252,8 @@ export function RegistrationScreen() {
 
   return (
     <ScreenFrame title={TITLES[page] ?? 'Registration'} testID="registration">
-      <View style={[styles.body, { paddingBottom: Math.max(0, keyboard - insets.bottom) }]}>
+      {/* 2026-12-04: ScreenFrame keeps the page above the keyboard and the navigation bar. */}
+      <View style={styles.body}>
         <ScrollView ref={scroll} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled" testID={`registration-page-${page}`}>
           {/* The pledge keeps the Summary's step (statusThree current) and hides the banner (it is in the frame). */}
           {page <= 4 ? <RegistrationCommon current={page === 4 ? 2 : page - 1} banner={page !== 4} /> : null}

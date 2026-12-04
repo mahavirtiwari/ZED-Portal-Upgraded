@@ -41,16 +41,52 @@ public sealed class ConsultancyAppHost : IDisposable
         s.AddSingleton<ISqlExecutor>(Sql);
     }))).CreateClient();
 
+    /// <summary>
+    /// 2026-12-04 (security review): every consultancy write needs the app token of the consultant it names. Json and Form
+    /// send one for the request's saId (else userName) unless this is false (the "no token" tests).
+    /// </summary>
+    public bool AutoToken { get; set; } = true;
+
+    /// <summary>A ZED Consultant app token for <paramref name="user"/>, as SA/SignIn issues it.</summary>
+    public async Task<string> TokenAsync(string user)
+    {
+        _ = Client;
+        return await _factory!.Services.GetRequiredService<AppTokens>().IssueAsync(MobileApps.SiteAssessor, user, null);
+    }
+
     public async Task<JsonElement> Json(string path, object body)
     {
-        var r = await Client.PostAsync(path, new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"));
+        var json = JsonSerializer.Serialize(body);
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+        if (AutoToken && UserOf(JsonDocument.Parse(json).RootElement) is { } user) request.Headers.Add(AppTokens.Header, await TokenAsync(user));
+        var r = await Client.SendAsync(request);
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
     }
 
     public async Task<JsonElement> Form(string path, MultipartFormDataContent form)
     {
-        var r = await Client.PostAsync(path, form);
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = form };
+        if (AutoToken && await UserOfAsync(form) is { } user) request.Headers.Add(AppTokens.Header, await TokenAsync(user));
+        var r = await Client.SendAsync(request);
         return JsonDocument.Parse(await r.Content.ReadAsStringAsync()).RootElement;
+    }
+
+    private static string? UserOf(JsonElement body)
+    {
+        if (body.ValueKind != JsonValueKind.Object) return null;
+        foreach (var name in new[] { "saId", "userName" })
+            if (body.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(v.GetString())) return v.GetString();
+        return null;
+    }
+
+    private static async Task<string?> UserOfAsync(MultipartFormDataContent form)
+    {
+        foreach (var name in new[] { "saId", "userName" })
+            foreach (var part in form)
+                if (string.Equals(part.Headers.ContentDisposition?.Name?.Trim('"'), name, StringComparison.Ordinal) && part is StringContent
+                    && await part.ReadAsStringAsync() is { Length: > 0 } value && !string.IsNullOrWhiteSpace(value))
+                    return value;
+        return null;
     }
 
     public IEnumerable<(string Name, object? Args)> CallsTo(string name) =>
@@ -125,6 +161,7 @@ public sealed class ConsultancyAppLoginTests : IDisposable
     private int _status = 9;
     private object? _userType = 1;
     private bool _siteVerification = true;
+    private bool _openMeeting = true;
     private string? _failure;
 
     public ConsultancyAppLoginTests()
@@ -172,7 +209,7 @@ public sealed class ConsultancyAppLoginTests : IDisposable
                 }],
                 [new { Id = 31, SectionCode = "1", RequirementCode = "R1", OptionCode = "O1", OptionName = "Yes" }],
                 [new { Id = 41, SectionCode = "1", RequirementCode = "R1", OptionCode = "O1", SubOptionCode = "S1", SubOptionName = "Fully" }],
-                [new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = true, ["SelfieSubmitted"] = false }],
+                [new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = _openMeeting, ["SelfieSubmitted"] = false }],
                 [
                     new { Id = 1, RequirementId = 21, BulletPoints = "Gap A", ReqType = "BaselineDiagnostic" },
                     new { Id = 2, RequirementId = 21, BulletPoints = "Gap B", ReqType = "BaselineDiagnostic" },
@@ -316,6 +353,36 @@ public sealed class ConsultancyAppLoginTests : IDisposable
         var e = await Login();
         Assert.Equal(JsonValueKind.Null, e.GetProperty("allottedParameters").ValueKind);
         Assert.Equal("1", e.GetProperty("inputParameters")[0].GetProperty("parameterId").GetString());
+    }
+
+    // 2026-12-04 (the user, as in ZED SA): allocated, the opening meeting not submitted: the lead may allocate again.
+    [Fact]
+    public async Task Allocated_before_the_opening_meeting_the_lead_also_gets_every_parameter_with_its_consultant()
+    {
+        _openMeeting = false;
+        _t.Fake.Queries[ConsultancySAController.AllocatedSectionsSql] = _ =>
+        [
+            new { SectionId = 1, SectionName = "Leadership", SectionCode = "1", IsAssessmentExcempted = "No", AssessorId = Co },
+            new { SectionId = 2, SectionName = "Safety", SectionCode = "2", IsAssessmentExcempted = "Yes", AssessorId = (string?)null },
+        ];
+        var e = await Login();
+        Assert.Single(e.GetProperty("allottedParameters").EnumerateArray());
+        var input = e.GetProperty("inputParameters");
+        Assert.Equal(2, input.GetArrayLength());
+        Assert.Equal(Co, input[0].GetProperty("assigneeId").GetString());
+        Assert.Equal("Co One", input[0].GetProperty("assigneeName").GetString());
+        Assert.True(input[1].GetProperty("isExcemptedFromSa").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, input[1].GetProperty("assigneeId").ValueKind);
+        var args = _t.LastArgs(ConsultancySAController.AllocatedSectionsSql);
+        Assert.Equal(Zed, ConsultancyAppHost.Arg(args, "ZedId"));
+        Assert.Equal("Silver", ConsultancyAppHost.Arg(args, "Level"));
+
+        // After the opening meeting, or for a co-consultant: no list (no re-allocation).
+        _openMeeting = true;
+        Assert.Equal(JsonValueKind.Null, (await Login()).GetProperty("inputParameters").ValueKind);
+        _openMeeting = false;
+        _userType = 2;
+        Assert.Equal(JsonValueKind.Null, (await Login(Co)).GetProperty("inputParameters").ValueKind);
     }
 
     [Fact]

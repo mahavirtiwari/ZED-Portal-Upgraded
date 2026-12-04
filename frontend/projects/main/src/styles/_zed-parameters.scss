@@ -277,6 +277,10 @@ zed-cp-answer { display: contents; }
 .cpa-acts input { margin-top: 3px; }
 .cpa-box textarea { width: 100%; min-height: 60px; font-size: 13px; }
 .cpa-err { display: block; margin-top: 4px; color: #a32d2d; font-weight: 600; }
+// 2026-12-04: an app Partial / No keeps Yes disabled (cp-answer.ts app); the reason under the checkpoint text, wrapped.
+.cpa-lock { grid-column: 2 / -1; font-size: 12px; font-weight: 600; color: #8a5200; overflow-wrap: break-word; }
+// The same for a requirement without checkpoints (the conformance pop-up of staff/remote and site-review/sa-assessor).
+.choice-app-locked { margin-top: 6px; font-size: 12px; font-weight: 600; color: #8a5200; overflow-wrap: break-word; }
 .cpa-chip { display: inline-block; font-size: 11px; font-weight: 700; line-height: 1.5; border-radius: 10px; padding: 1px 9px; white-space: nowrap; }
 .cpa-chip.cpa-yes { background: #e5f4ea; color: #1e6b3a; }
 .cpa-chip.cpa-partial { background: #fff3dc; color: #8a5200; }

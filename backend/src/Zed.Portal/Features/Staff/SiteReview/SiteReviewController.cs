@@ -359,8 +359,11 @@ public sealed class SiteReviewController(
                 .Where(a => !string.IsNullOrWhiteSpace(a.Id))
                 .Select(a => new Dictionary<string, object?> { ["ConsultantId"] = a.Id!.Trim(), ["AssessorType"] = a.Type }).ToList()
             : Pick(da[24], ["ConsultantId", "AssessorType"]);
+        // 2026-12-04: the Admin and the Master Admin also see the selfies' face check and the registered photos.
+        var faces = Staff.Users.FacePhotos.Reviews(user.RoleId);
         var (attendance, attendanceAssessors) = SiteAttendance.Build(await SiteAttendance.ReadAsync(db, zedId, level, log, ct), allotted, zedId, level,
-            surveillance ? "surveillancemobileapi" : "mobileapi");
+            surveillance ? "surveillancemobileapi" : "mobileapi", faces);
+        if (faces) await Staff.Users.FacePhotos.AttachAsync(db, attendanceAssessors, log, ct);
 
         var permissions = new Permissions(
             ReviewRules.For(user, record, ReviewStage.Site),

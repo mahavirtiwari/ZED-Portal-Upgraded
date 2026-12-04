@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -6,6 +6,7 @@ import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
 import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isLead, type SubmitAssessmentRequest } from '../models';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
+import { showFailureWithRetry, shownError } from './common';
 import { base64Uri, BulletComments, Footer, geoText, ParticipantRow, SubmitButton, useBulletComment } from './MeetingScreens';
 
 /** The closing meeting's comments: 1000 characters as before. */
@@ -38,6 +39,7 @@ export function FinalCommentsScreen() {
   const comments = useBulletComment(COMMENT_MAX);
   const onSuccess = useSubmissionSuccess(t('finalComments.completed'));
   const d = app.details!;
+  const busy = useRef(false);
 
   useEffect(() => {
     if (!request) {
@@ -64,7 +66,7 @@ export function FinalCommentsScreen() {
       ui.showLoading();
       const r = await submitBasicInformation(app, d.saBasicInformation);
       ui.hideLoading();
-      if (!isSuccess(r)) return ui.toast(r.errorMessage ?? t('messages.unknownError'));
+      if (!isSuccess(r)) return showFailureWithRetry(ui, t, r.errorMessage, () => onSubmit(), 'messages.unknownError');
       await basicInfoSubmitted(app);
       return submitData();
     }
@@ -75,6 +77,8 @@ export function FinalCommentsScreen() {
     } catch (e) {
       ui.hideLoading();
       if (isNetworkError(e)) return offline();
+      // 2026-12-04 (audit M6): an HTTP error (5xx) or unreadable answer says so, with Retry.
+      return showFailureWithRetry(ui, t, shownError(e, t), () => onSubmit());
     }
     ui.hideLoading();
     const status = response ? String(response.status ?? '') : '';
@@ -86,23 +90,31 @@ export function FinalCommentsScreen() {
       } else {
         ui.toast(t('finalComments.submitError'));
       }
-    } else if (response) {
-      ui.toast(response.errorMessage ? response.errorMessage : t('messages.failedToSubmit'), { long: true });
+    } else {
+      // 2026-12-04 (audit M6): a refusal, or no answer at all (an evidence refused already said why), with Retry.
+      if (response) showFailureWithRetry(ui, t, response.errorMessage, () => onSubmit());
     }
   };
 
   const onSubmit = async () => {
-    // A point still being typed is part of the comment.
-    const comment = comments.final();
-    if (comment == null) return;
-    request.userType = d.userType;
-    request.endComment = comment;
-    if (allowCloseMeetingSubmission(d)) {
-      await submitData();
-      return;
+    // 2026-12-04 (audit H5): a second tap while the first is being handled does nothing.
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      // A point still being typed is part of the comment.
+      const comment = comments.final();
+      if (comment == null) return;
+      request.userType = d.userType;
+      request.endComment = comment;
+      if (allowCloseMeetingSubmission(d)) {
+        await submitData();
+        return;
+      }
+      await saveCloseMeeting(app, request);
+      leave(t('finalComments.savedLocallyPending'));
+    } finally {
+      busy.current = false;
     }
-    await saveCloseMeeting(app, request);
-    leave(t('finalComments.savedLocallyPending'));
   };
 
   // What the closing meeting captured (none on the co-consultant's final submission).
@@ -129,9 +141,7 @@ export function FinalCommentsScreen() {
               <Text style={styles.photoDoneTitle}>{t('finalComments.photoCaptured')}</Text>
               <View style={[z.rowCenter, { marginTop: 3 }]}>
                 <ZIcon name="map-pin" size={12} color={C.tMuted} />
-                <Text style={[z.muted, { marginLeft: 4, flex: 1 }]} numberOfLines={1}>
-                  {geo ? t('finalComments.geoTagged', { Location: geo }) : t('finalComments.geoTaggedAuto')}
-                </Text>
+                <Text style={[z.muted, { marginLeft: 4, flex: 1 }]}>{geo ? t('finalComments.geoTagged', { Location: geo }) : t('finalComments.geoTaggedAuto')}</Text>
               </View>
             </View>
             <Image source={{ uri: base64Uri(meetingPhoto.photo) }} style={styles.photoThumb} resizeMode="cover" />

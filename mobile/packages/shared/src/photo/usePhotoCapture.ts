@@ -9,7 +9,7 @@ import {
   openLocationSettings,
   type Coordinates,
 } from '../location/location';
-import { pickSource, storeImage, storePdf, TIME_NOT_AUTOMATIC, type PhotoSource } from './photoCapture';
+import { isRequestBusy, PHOTO_SAVE_FAILED, pickSource, storeImage, storePdf, TIME_NOT_AUTOMATIC, type PhotoSource } from './photoCapture';
 import type { PhotoData } from './photoData';
 
 export type PhotoCaptureOptions = {
@@ -88,12 +88,23 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
         if (!coords) return null;
         coordsRef.current = coords;
       }
-      const picked = await pickSource(source);
+      let picked;
+      try {
+        picked = await pickSource(source);
+      } catch (e) {
+        // Fixed 2026-12-04: a camera that answered without a photo, or a picker that could not open, rejected out of
+        // here unhandled and the screen showed nothing.
+        if (!isRequestBusy(e)) ui.showAlert(PHOTO_SAVE_FAILED);
+        return null;
+      }
       if (!picked) return null;
       let name: string | null = null;
       if (opts?.askName) {
         name = await opts.askName();
-        if (name == null || name.trim() === '') return null;
+        if (name == null || name.trim() === '') {
+          if (picked.tempPath) zedDevice().deleteFile(picked.tempPath);
+          return null;
+        }
       }
       const o = optionsRef.current;
       const ctx = {
@@ -118,6 +129,10 @@ export function usePhotoCapture(options: PhotoCaptureOptions): Capturer {
           if (outcome.alert) ui.showAlert(outcome.message);
           else ui.snackbar(outcome.message);
         }
+        return null;
+      } catch {
+        // a PDF that could not be copied: said, not rejected unhandled
+        ui.showAlert(PHOTO_SAVE_FAILED);
         return null;
       } finally {
         ui.hideLoading();

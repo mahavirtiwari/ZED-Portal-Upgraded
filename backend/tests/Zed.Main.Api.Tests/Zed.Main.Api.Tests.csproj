@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <None Include="TestData\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 2026-12-04: the drawn faces of the face check tests (no photos of real people). -->
+    <None Include="..\Zed.Main.MobileApi.Tests\FaceAssets\*.png" Link="FaceAssets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -185,17 +185,17 @@ describe('screens', () => {
     expect(byTestId(r, 'clean-' + ZED_ID)).toHaveLength(1);
   });
 
-  // 2026-12-02 (the user): Help & support shows no e-mail and no FAQ; Connect ZED Team opens the Admin's link (help.connectLink).
-  it('Help shows the own assessment agency without its e-mail, and Connect ZED Team opens the query page', async () => {
+  // 2026-12-02 (the user): no FAQ; Connect ZED Team opens the Admin's link (help.connectLink). 2026-12-04: the e-mail is shown again.
+  it('Help shows the own assessment agency with its mobile and e-mail, and Connect ZED Team opens the query page', async () => {
     const { app } = await makeApp(server({ SignIn: signInAnswer({ profile: { assessorId: SA_ID, name: 'RN Lead Assessor', agencyName: 'Acme Agency', agencyEmail: 'help@acme.example', agencyMobile: '9810000000' } }) }));
     await signIn(app, { assessorId: SA_ID, password: 'Secret1' }, true);
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     try {
       const r = render(app, 'Help');
       expect(texts(r)).toEqual(expect.arrayContaining(['YOUR ASSESSMENT AGENCY', 'Acme Agency', '9810000000', 'Connect ZED Team', 'Raise a query']));
-      expect(texts(r)).not.toContain('help@acme.example');
+      expect(texts(r)).toContain('help@acme.example');
       expect(texts(r)).not.toContain('FREQUENTLY ASKED');
-      expect(byTestId(r, 'help-email')).toHaveLength(0);
+      expect(byTestId(r, 'help-email')).toHaveLength(1);
       await act(async () => r.root.findAll(n => n.props.testID === 'help-connect' && typeof n.props.onPress === 'function')[0]!.props.onPress());
       expect(openURL).toHaveBeenCalledWith(app.portalEnvironment.baseUrl.replace(/\/+$/, '') + '/contact');
 

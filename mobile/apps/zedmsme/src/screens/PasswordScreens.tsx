@@ -76,21 +76,24 @@ export function ForgotPasswordScreen() {
   if (sentTo != null)
     return (
       <ScreenFrame title="Forgot Password" showHeader={false} testID="forgot-password-screen">
-        <View style={styles.result} testID="reset-link-sent">
-          <View style={styles.badgeOuter}>
-            <View style={styles.badgeInner}>
-              <Icon icon={icons.ic_email_teal} size={26} tint={colors.white} />
+        {/* 2026-12-04: scrolls on a short phone or with a large font size. */}
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.grow}>
+          <View style={styles.result} testID="reset-link-sent">
+            <View style={styles.badgeOuter}>
+              <View style={styles.badgeInner}>
+                <Icon icon={icons.ic_email_teal} size={26} tint={colors.white} />
+              </View>
             </View>
+            <Text style={styles.resultTitle}>Link sent</Text>
+            <Text style={styles.resultText}>A reset link and your full ZED ID have been sent to</Text>
+            {sentTo ? (
+              <Text style={styles.masked} testID="masked-email">
+                {sentTo}
+              </Text>
+            ) : null}
+            <Text style={styles.note}>No access to this e-mail? Please contact the ZED team.</Text>
           </View>
-          <Text style={styles.resultTitle}>Link sent</Text>
-          <Text style={styles.resultText}>A reset link and your full ZED ID have been sent to</Text>
-          {sentTo ? (
-            <Text style={styles.masked} testID="masked-email">
-              {sentTo}
-            </Text>
-          ) : null}
-          <Text style={styles.note}>No access to this e-mail? Please contact the ZED team.</Text>
-        </View>
+        </ScrollView>
         <View style={styles.bottom}>
           <ZedButton title="Go To Login" onPress={() => nav.pop()} testID="go-to-login" />
         </View>
@@ -174,22 +177,25 @@ export function ChangePasswordScreen() {
     <ScreenFrame title="Change Password" backBar={{ zedId: app.user?.MsmeDetails?.ZedId, onBack: done ? goToLogin : () => nav.pop() }} testID="change-password-screen">
       {done ? (
         // Redesigned (2026-11-07): a check mark, the ZED ID, what happened and one button.
-        <View style={styles.result} testID="password-changed">
-          <View style={styles.badgeOuter}>
-            <View style={styles.badgeInner}>
-              <Icon icon={icons.ic_check_white} size={28} />
+        // 2026-12-04: scrolls on a short phone or with a large font size.
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.grow}>
+          <View style={styles.result} testID="password-changed">
+            <View style={styles.badgeOuter}>
+              <View style={styles.badgeInner}>
+                <Icon icon={icons.ic_check_white} size={28} />
+              </View>
             </View>
+            <Text style={styles.resultTitle}>Password changed</Text>
+            {app.user?.MsmeDetails?.ZedId ? <Text style={styles.idChip}>{app.user.MsmeDetails.ZedId}</Text> : null}
+            <Text style={styles.resultText}>{"You’ve been signed out for your security. Log in again with your new password."}</Text>
+            <View style={styles.mailNote}>
+              <Icon icon={icons.ic_email_teal} size={16} />
+              <Text style={styles.mailNoteText}>A confirmation mail was sent to your registered e-mail.</Text>
+            </View>
+            <View style={{ flex: 1 }} />
+            <ZedButton title="Go To Login" onPress={goToLogin} style={{ alignSelf: 'stretch' }} testID="go-to-login" />
           </View>
-          <Text style={styles.resultTitle}>Password changed</Text>
-          {app.user?.MsmeDetails?.ZedId ? <Text style={styles.idChip}>{app.user.MsmeDetails.ZedId}</Text> : null}
-          <Text style={styles.resultText}>{"You’ve been signed out for your security. Log in again with your new password."}</Text>
-          <View style={styles.mailNote}>
-            <Icon icon={icons.ic_email_teal} size={16} />
-            <Text style={styles.mailNoteText}>A confirmation mail was sent to your registered e-mail.</Text>
-          </View>
-          <View style={{ flex: 1 }} />
-          <ZedButton title="Go To Login" onPress={goToLogin} style={{ alignSelf: 'stretch' }} testID="go-to-login" />
-        </View>
+        </ScrollView>
       ) : (
         <>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
@@ -250,7 +256,8 @@ const styles = StyleSheet.create({
   unitName: { fontSize: 16, fontWeight: 'bold', color: colors.black },
   unitPlace: { color: colors.darkGrey2, marginTop: 2 },
   unitId: { color: colors.appColorDark, marginTop: 4, letterSpacing: 1 },
-  result: { flex: 1, alignItems: 'center', padding: dimens.padding4, paddingTop: 48, backgroundColor: colors.white },
+  grow: { flexGrow: 1 },
+  result: { flexGrow: 1, alignItems: 'center', padding: dimens.padding4, paddingTop: 48, backgroundColor: colors.white },
   badgeOuter: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.appColor3, alignItems: 'center', justifyContent: 'center' },
   badgeInner: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.appColor, alignItems: 'center', justifyContent: 'center' },
   resultTitle: { fontSize: 22, fontWeight: 'bold', color: colors.black, marginTop: dimens.padding4 },

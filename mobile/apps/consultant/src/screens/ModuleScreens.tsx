@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { COMMENT_LENGTH, NUMERIC_MAX_LENGTH, numericFilter, PhotosField, useBackHandler, useFocusEffect, useNavigation, useRoute, useUi, ZedTextInput, type PhotoData } from '@zed/shared';
 import { useSa } from '../app/context';
@@ -27,6 +26,7 @@ import {
   type ConsultantPhoto,
   type ParametersModule,
   type RequirementDetails,
+  type RequirementDraft,
 } from '../models';
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { CheckpointList } from '../components/CheckpointList';
@@ -35,18 +35,23 @@ import {
   answerLabel,
   checkpointProblem,
   conformanceOf,
-  hasCheckpoints,
+  dropCarried,
   initialAnswers,
   plannedFrom,
   setAnswer,
   setRemarks as setCheckpointRemarks,
   stageOf,
+  stageOptions,
   toggleAction,
   type CheckpointStage,
 } from '../checkpoints';
+import { BaselineChecklist } from './BaselineScreens';
 import { useT, type T } from '../content/texts';
 import { promptComment, usePresentPhotos } from '../ui/inputs';
-import { Badge, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
+import { Badge, C, Card, CharCounter, Field, HeroHeader, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll, type IconName, type Tone } from '../ui/zed';
+
+/** The technology intervention's rationale: the server's column (RequirementCode, 2000 characters). */
+export const RATIONALE_MAX = 2000;
 
 /** The screens' titles (headers): Admin → Texts `module.title.<module>`. */
 export const moduleTitle = (t: T, module: ParametersModule) => t(`module.title.${module}`);
@@ -66,7 +71,13 @@ export function moduleData(app: SaApp, module: ParametersModule, create = false)
     if (!d.allottedParameters) return null;
     d[key] = { status: Status.TO_START, parameters: JSON.parse(JSON.stringify(d.allottedParameters)) as AllottedParameters[] };
   }
-  return (d[key] as BaselineDiagnosticStudyData | null | undefined) ?? null;
+  const data = (d[key] as BaselineDiagnosticStudyData | null | undefined) ?? null;
+  // 2026-12-04 (the user): the checkpoints confirmed Yes before are not asked at the progress reviews; a requirement left without
+  // any drops out of the progress review's copy, and so does a parameter left without requirements.
+  const stage = stageOf(d.milestone);
+  if (create && data && module === 'progressReview' && (stage === 'review1' || stage === 'review2') && dropCarried(data, stage))
+    for (const p of data.parameters) if (p.status === IN_PROGRESS) onRequirementUpdated(p, module);
+  return data;
 }
 
 /** The answers in the design's order (the legacy dropdown listed Yes, No, Partial). */
@@ -120,7 +131,7 @@ export function ModuleScreen() {
   const module = params.module;
   const data = useMemo(() => moduleData(app, module, true), [app, module]);
   const [, rerender] = useState(0);
-  const selfieShown = useRef(false);
+  const syncing = useRef(false);
 
   useEffect(() => {
     if (!data) {
@@ -128,11 +139,8 @@ export function ModuleScreen() {
       return;
     }
     app.update();
-    // ProgressReviewActivity: the consultant's selfie first.
-    if (module === 'progressReview' && !data.selfie && !selfieShown.current) {
-      selfieShown.current = true;
-      nav.push('ProgressReviewSelfie');
-    }
+    // 2026-12-04 (the user: "selfie not required. punch in and punch out already there"): the progress review no longer
+    // asks for the consultant's selfie first.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -140,15 +148,25 @@ export function ModuleScreen() {
 
   if (!data) return null;
 
-  /** syncCompletedParameters */
+  /** syncCompletedParameters. 2026-12-04 (audit H5): one run at a time; a second tap while it runs does nothing. */
   const sync = async () => {
+    if (syncing.current) return;
+    syncing.current = true;
+    try {
+      await syncOnce();
+    } finally {
+      syncing.current = false;
+    }
+  };
+  const syncOnce = async () => {
     const d = app.details!;
     for (;;) {
       if (module === 'progressReview') {
-        if (isFourthMilestone(d)) return;
+        // 2026-12-04 (audit M6): said instead of nothing happening.
+        if (isFourthMilestone(d)) return ui.showAlert(t('module.m4NothingToSubmit'));
+        // A selfie taken by an earlier build and not yet sent still goes; none is asked for any more.
         const selfie = data.selfie;
-        if (!selfie) return;
-        if (selfie.filePath == null) {
+        if (selfie && selfie.filePath == null) {
           ui.showLoading();
           const failed = await submitProgressReviewSelfie(app, data);
           ui.hideLoading();
@@ -165,7 +183,8 @@ export function ModuleScreen() {
       data.status = Status.IN_PROGRESS;
       await app.update();
       const completed = data.parameters.find(p => p.status === COMPLETED);
-      if (!completed) return;
+      // 2026-12-04 (audit M6): nothing ready to send is said.
+      if (!completed) return ui.snackbar(t('module.nothingCompleted'));
       ui.showLoading();
       const failed = await submitModuleParameter(app, module, completed);
       ui.hideLoading();
@@ -177,6 +196,24 @@ export function ModuleScreen() {
   // Grey while nothing is ready to send; still tappable, as the legacy PROCEED was.
   const ready = data.parameters.some(p => p.status === COMPLETED) || data.parameters.every(p => p.status === SUBMITTED);
   const done = data.parameters.filter(p => p.status === COMPLETED || p.status === SUBMITTED).length;
+
+  // 2026-12-04 (approved redesign): the Baseline Diagnostic Study is ZED SA's checklist; Submit sends as before. The progress
+  // reviews of milestones 2 and 3 too (the user), with the checkpoints still open; the selfie first and their Submit as before.
+  // The fourth milestone's (view only) keeps its list.
+  const reviewStage = module === 'progressReview' ? stageOf(app.details?.milestone) : null;
+  if (module === 'baselineDiagnostic' || reviewStage === 'review1' || reviewStage === 'review2')
+    return (
+      <BaselineChecklist
+        module={module === 'progressReview' ? 'progressReview' : 'baselineDiagnostic'}
+        stage={module === 'progressReview' ? reviewStage! : 'baseline'}
+        data={data}
+        ready={ready}
+        onSubmit={sync}
+        title={moduleTitle(t, module)}
+        subtitle={app.zedId}
+        onBack={() => nav.pop()}
+      />
+    );
 
   return (
     <Page testID="module">
@@ -197,9 +234,9 @@ export function ModuleScreen() {
 
 /** The white bar under a screen with its buttons. */
 function Footer({ children }: { children: React.ReactNode }) {
-  // 2026-12-03: clear of the phone's navigation bar (buttons were half hidden behind it).
-  const insets = useSafeAreaInsets();
-  return <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>{children}</View>;
+  // 2026-12-03: clear of the phone's navigation bar (buttons were half hidden behind it); 2026-12-04: none above the keyboard.
+  const bottomInset = useBottomInset();
+  return <View style={[styles.footer, { paddingBottom: 12 + bottomInset }]}>{children}</View>;
 }
 
 /** SelfieFragment of the progress review: "Consultant Selfie on Site"; BACK without one leaves the progress review. */
@@ -253,13 +290,14 @@ export function ProgressReviewSelfieScreen() {
 export function RequirementsScreen() {
   const app = useSa();
   const nav = useNavigation();
-  const { params } = useRoute<{ module: ParametersModule; parameterIndex: number }>();
+  // start: the requirement opened first (the BDS checklist opens a requirement without checkpoints here).
+  const { params } = useRoute<{ module: ParametersModule; parameterIndex: number; start?: number }>();
   const { width } = useWindowDimensions();
   const t = useT();
   const data = moduleData(app, params.module);
   const parameter = data?.parameters[params.parameterIndex] ?? null;
   const list = useRef<FlatList<RequirementDetails>>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(params.start ?? 0);
   const size = parameter?.requirements?.length ?? 0;
 
   const goTo = (i: number) => {
@@ -299,6 +337,7 @@ export function RequirementsScreen() {
         showsHorizontalScrollIndicator={false}
         keyExtractor={(r, i) => `${r.id}-${i}`}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+        initialScrollIndex={params.start && params.start < size ? params.start : undefined}
         onViewableItemsChanged={onViewable}
         viewabilityConfig={{ itemVisiblePercentThreshold: 60 }}
         renderItem={({ item, index: i }) => (
@@ -308,6 +347,7 @@ export function RequirementsScreen() {
               requirement={item}
               index={i}
               count={size}
+              draftKey={`${parameter.parameterId ?? params.parameterIndex}:${item.id}:${i}`}
               onBack={onBackClicked}
               onUpdated={() => updated(i)}
               onReview={(m: ParametersModule) => nav.push('RequirementReview', { module: params.module, parameterIndex: params.parameterIndex, requirementIndex: i, review: m })}
@@ -516,6 +556,7 @@ function RequirementPage({
   index,
   count,
   readOnly = false,
+  draftKey,
   onBack,
   onUpdated,
   onReview,
@@ -525,6 +566,8 @@ function RequirementPage({
   index: number;
   count: number;
   readOnly?: boolean;
+  /** Where the page's entries are kept until its Save (audit M1); none: not kept (read-only pages). */
+  draftKey?: string;
   onBack: () => void;
   onUpdated: () => void;
   onReview: (m: ParametersModule) => void;
@@ -532,23 +575,28 @@ function RequirementPage({
   const app = useSa();
   const ui = useUi();
   const t = useT();
+  const bottomInset = useBottomInset();
   const capturer = useSaPhotoCapture();
   const m4 = isFourthMilestone(app.details!);
-  const [conformance, setConformance] = useState<string | null>(r.conformance ?? null);
-  const [proposed, setProposed] = useState<string | null>(r.isProposedActivityCompleted ?? null);
-  const [gaps, setGaps] = useState<string[]>(r.gapsIdentified ?? []);
-  const [planned, setPlanned] = useState<string[]>(r.plannedActivities ?? []);
-  const [estimated, setEstimated] = useState(r.estimatedTimeInDays ?? '');
-  const [suggested, setSuggested] = useState<string[]>(r.suggestedTechnologyIntervention ?? []);
-  const [rationale, setRationale] = useState(r.technologyInterventionRationale ?? '');
-  const [remarks, setRemarks] = useState(r.comments ?? '');
+  // 2026-12-04 (audit M1): the entries kept before a Back or a killed app come back.
+  const holder = !readOnly && draftKey ? moduleData(app, module) : null;
+  const [draft] = useState<RequirementDraft | undefined>(() => (holder && draftKey ? holder.drafts?.[draftKey] : undefined));
+  const [conformance, setConformance] = useState<string | null>(draft?.conformance !== undefined ? draft.conformance : (r.conformance ?? null));
+  const [proposed, setProposed] = useState<string | null>(draft?.proposed !== undefined ? draft.proposed : (r.isProposedActivityCompleted ?? null));
+  const [gaps, setGaps] = useState<string[]>(draft?.gaps ?? r.gapsIdentified ?? []);
+  const [planned, setPlanned] = useState<string[]>(draft?.planned ?? r.plannedActivities ?? []);
+  const [estimated, setEstimated] = useState(draft?.estimated ?? r.estimatedTimeInDays ?? '');
+  const [suggested, setSuggested] = useState<string[]>(draft?.suggested ?? r.suggestedTechnologyIntervention ?? []);
+  const [rationale, setRationale] = useState(draft?.rationale ?? r.technologyInterventionRationale ?? '');
+  const [remarks, setRemarks] = useState(draft?.remarks ?? r.comments ?? '');
   const [errors, setErrors] = useState<Set<string>>(new Set());
   // 2026-11-16 (approved): the checkpoints, in the baseline (milestone 1) and the progress reviews (milestones 2 and 3).
   const milestoneStage = stageOf(app.details!.milestone);
   const cpStage: CheckpointStage | null =
     module === 'baselineDiagnostic' ? 'baseline' : module === 'progressReview' && !m4 && milestoneStage && milestoneStage !== 'baseline' ? milestoneStage : null;
-  const useCheckpoints = cpStage != null && hasCheckpoints(r);
-  const [answers, setAnswers] = useState(() => (useCheckpoints ? initialAnswers(r, cpStage!) : []));
+  // 2026-12-04: at a progress review only the checkpoints not confirmed Yes before.
+  const useCheckpoints = cpStage != null && stageOptions(r, cpStage).length > 0;
+  const [answers, setAnswers] = useState(() => (useCheckpoints ? (draft?.answers ?? initialAnswers(r, cpStage!)) : []));
   const shownConformance = useCheckpoints && module === 'baselineDiagnostic' ? conformanceOf(answers) : conformance;
   const evidences = usePresentPhotos(r.capturedEvidences, app.photos, kept => {
     r.capturedEvidences = kept;
@@ -563,12 +611,49 @@ function RequirementPage({
     r.capturedEvidences = list as ConsultantPhoto[];
   };
 
+  // 2026-12-04 (audit M1): the entries are kept half a second after each change (and at once when the page closes), with
+  // the evidence photos taken (already on the requirement).
+  const pending = useRef<RequirementDraft | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const firstRun = useRef(true);
+  const keepDraft = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    if (!holder || !draftKey || !pending.current) return;
+    holder.drafts = { ...(holder.drafts ?? {}), [draftKey]: pending.current };
+    pending.current = null;
+    app.update();
+  }, [app, holder, draftKey]);
+  useEffect(() => {
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    if (!holder || !draftKey) return;
+    pending.current = { conformance, proposed, gaps, planned, estimated, suggested, rationale, remarks, answers };
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(keepDraft, 500);
+  }, [conformance, proposed, gaps, planned, estimated, suggested, rationale, remarks, answers, photos, holder, draftKey, keepDraft]);
+  useEffect(() => () => keepDraft(), [keepDraft]);
+  /** Saved (or marked for review): the entries are the requirement's own now; the draft goes. */
+  const dropDraft = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    if (holder?.drafts && draftKey && holder.drafts[draftKey]) {
+      const rest = { ...holder.drafts };
+      delete rest[draftKey];
+      holder.drafts = rest;
+    }
+  };
+
   const blank = (s: string | null | undefined) => s == null || s.trim() === '';
   const orNull = (s: string) => (blank(s) ? null : s);
   const listOrNull = (l: string[]) => (l.length === 0 ? null : l);
 
   /** collectEnteredData; the helpers marked the required fields left empty. */
   const collect = () => {
+    dropDraft();
     const e = new Set<string>();
     if (useCheckpoints) r.checkpointAnswers = answers;
     if (module === 'baselineDiagnostic') {
@@ -584,7 +669,7 @@ function RequirementPage({
       if (blank(estimated)) e.add('estimated');
     } else if (module === 'technologyIntervention') {
       r.suggestedTechnologyIntervention = listOrNull(suggested);
-      r.technologyInterventionRationale = orNull(rationale);
+      r.technologyInterventionRationale = orNull(rationale.trim());
       r.comments = orNull(remarks);
       if (suggested.length === 0) e.add('suggested');
       if (blank(rationale)) e.add('rationale');
@@ -641,7 +726,8 @@ function RequirementPage({
 
   return (
     <View style={styles.flex}>
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      {/* 2026-12-04: read-only (no footer): the last card scrolls clear of the phone's navigation bar. */}
+      <ZScroll contentContainerStyle={[z.screenPad, readOnly && { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
         <Card testID="req-card">
           <View style={z.rowBetween}>
             <View style={styles.reqHead}>
@@ -735,7 +821,8 @@ function RequirementPage({
           <>
             <PointsList label={t('requirement.suggested.label')} addLabel={t('requirement.suggested.add')} addAnotherLabel={t('requirement.suggested.addAnother')} value={suggested} onChange={setSuggested} readOnly={readOnly} error={err('suggested')} testID="req-suggested" />
             <SectionLabel label={t('requirement.rationale.label')} style={styles.label} />
-            <Field value={rationale} onChangeText={setRationale} error={err('rationale')} editable={!readOnly} testID="req-rationale" />
+            {/* 2026-12-04 (audit M5): the server keeps at most RATIONALE_MAX characters; blank (spaces only) counts as missing. */}
+            <Field value={rationale} onChangeText={setRationale} maxLength={RATIONALE_MAX} error={err('rationale')} editable={!readOnly} testID="req-rationale" />
             <RemarksBullets value={remarks} onChange={setRemarks} readOnly={readOnly} />
           </>
         ) : null}
@@ -782,7 +869,7 @@ function ReviewRow({ label, icon, onView, testID }: { label: string; icon: IconN
       <View style={styles.well}>
         <ZIcon name={icon} size={20} color={C.primary} />
       </View>
-      <Text style={[styles.flex, styles.reviewLabel]} numberOfLines={2}>
+      <Text style={[styles.flex, styles.reviewLabel]}>
         {label}
       </Text>
       <ZButton title={t('review.view')} small variant="outline" onPress={onView} testID={`${testID}-view`} />

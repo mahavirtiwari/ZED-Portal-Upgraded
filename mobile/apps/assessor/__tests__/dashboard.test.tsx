@@ -106,6 +106,10 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
     const pct = Math.round(progressOf(await app.storedAssessment(ZED_ID)).ratio * 100);
     expect(texts(r)).toEqual(expect.arrayContaining(['ONGOING ASSESSMENTS', ZED_ID, 'In Progress', 'Apex Autocomp', 'ZED Silver']));
     expect(textOf(r, `progress-${ZED_ID}`)).toBe(`${pct}% complete`);
+    // 2026-12-04: the ongoing card has the date range and the team chip too.
+    expect(textOf(r, `range-${ZED_ID}`)).toBe('04 – 05 May 2026');
+    await act(async () => handler(r, `team-${ZED_ID}`).props.onPress());
+    expect(byTestId(r, 'team-popup')).toHaveLength(1);
     // 2026-12-02: no scheme visit allotted, so no Scheme visits card.
     expect(byTestId(r, 'scheme-visits-card')).toHaveLength(0);
 
@@ -120,6 +124,15 @@ describe('ZED SA dashboard (04_Dashboard_Captured / _Empty)', () => {
     await act(async () => undefined);
     expect(textOf(r, 'clear-data-name')).toBe('Sunrise Precision');
     expect(textOf(r, 'clear-data-empty')).toBe('Nothing to clear. No data of this assessment is kept on this phone.');
+  });
+
+  it('My assessments: every card has the team chip, which opens the team', async () => {
+    const { r } = await dashboard([unit()]);
+    await act(async () => handler(r, 'see-all').props.onPress());
+    expect(byTestId(r, 'list-header')).toHaveLength(1);
+    await act(async () => handler(r, `team-${NEXT_ID}`).props.onPress());
+    expect(byTestId(r, 'team-popup')).toHaveLength(1);
+    expect(texts(r)).toEqual(expect.arrayContaining(['3 members assigned by QCI', 'RN Technical Expert']));
   });
 
   it('empty: "No assessments yet" and when cases appear', async () => {

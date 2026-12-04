@@ -21,6 +21,9 @@ export function answerLabel(v: CheckpointValue): string {
  * Admin's "Actions needed" open under the checkpoint to tick (at least one), or a remark when the Admin gave none, as the
  * dialog asked. A Yes is saved at once; a Partial / No once its actions are ticked (or its remark written). Read-only: the
  * answer as a chip and the actions as given. The host is display: contents: the control and the box sit in the row's grid.
+ * 2026-12-04 (the product owner: "In case if partial or no selected he can not make it yes"): with <code>app</code>, the site
+ * assessor's own answer in the ZED SA app, an app Partial / No keeps Yes disabled with the reason under the checkpoint (the
+ * server refuses it too: SiteAppAnswers); an app Yes can be lowered and raised back.
  */
 @Component({
   selector: 'zed-cp-answer',
@@ -32,13 +35,15 @@ export function answerLabel(v: CheckpointValue): string {
         <div class="cpa-seg" role="radiogroup" [attr.aria-label]="'Answer' | t: 'staff.cpAnswer.aria'">
           @for (v of values; track v) {
             <button type="button" role="radio" class="cpa-opt" [class]="'cpa-opt cpa-' + v.toLowerCase()" [class.on]="shown() === v" [attr.aria-checked]="shown() === v"
-              [attr.data-answer]="v" [disabled]="busy()" (click)="pick(v)">{{ label(v) }}</button>
+              [attr.data-answer]="v" [disabled]="busy() || (v === 'Yes' && yesLocked())" [attr.title]="v === 'Yes' && yesLocked() ? lockText() : null"
+              (click)="pick(v)">{{ label(v) }}</button>
           }
         </div>
       } @else if (value(); as v) {
         <span class="cpa-chip" [class]="'cpa-chip cpa-' + v.toLowerCase()" data-answer-chip>{{ label(v) }}</span>
       }
     </div>
+    @if (editable() && yesLocked()) { <span class="cpa-lock" data-app-locked>{{ lockText() }}</span> }
     @if (shown() === 'Partial' || shown() === 'No') {
       @if (actions().length) {
         <div class="cpa-box" data-actions-box>
@@ -80,7 +85,15 @@ export class CheckpointAnswerRow {
   readonly remarks = input<string | null>(null);
   readonly editable = input(false);
   readonly busy = input(false);
+  /** 2026-12-04: the site assessor's own answer in the ZED SA app (onsite review); Partial / No keeps Yes disabled. */
+  readonly app = input<CheckpointValue | null>(null);
   readonly save = output<CheckpointAnswerSave>();
+
+  protected readonly yesLocked = computed(() => this.app() === 'Partial' || this.app() === 'No');
+  protected readonly lockText = computed(() => {
+    const app = this.app();
+    return app ? t('staff.cpAnswer.appLocked', 'ZED SA app answer: {value}. It cannot be changed to Yes here.', { value: answerLabel(app) }) : '';
+  });
 
   protected readonly values: CheckpointValue[] = ['Yes', 'Partial', 'No'];
   /** Partial / No chosen but not saved yet (its actions are still to tick). */
@@ -97,6 +110,7 @@ export class CheckpointAnswerRow {
   }
 
   protected pick(v: CheckpointValue): void {
+    if (v === 'Yes' && this.yesLocked()) return;
     if (v === 'Yes') {
       this.draft.set(null);
       this.draftTicked.set(null);

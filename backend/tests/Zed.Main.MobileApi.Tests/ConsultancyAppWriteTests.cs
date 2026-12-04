@@ -29,6 +29,11 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         _t.Sql.Allot(Zed, "Silver", "Dfo", Dfo);
         _t.Fake.Procs["SP_SA_APP_CHECK_STATUS"] = _ => FakeSql.Sets([new Dictionary<string, object?>(_flags)]);
         _t.Fake.Procs["SP_APP_SA_INSERT_DAILY_ATTENDANCE"] = _ => FakeSql.Sets([new { Status = 1, Message = "LOGIN ATTENDANCE SUBMITTED SUCCESSFULLY" }]);
+        // 2026-12-04 (security review): allocation is taken at status 8 (9: re-allocation); parameter 1 is the co-consultant's,
+        // with requirements 210 and 11.
+        _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [8];
+        _t.Fake.Queries[ConsultancySAController.ParameterOwnerSql] = _ => [Co];
+        _t.Fake.Queries[ConsultancySAController.ParameterRequirementsSql] = _ => [210L, 11L];
     }
 
     public void Dispose() => _t.Dispose();
@@ -137,7 +142,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     [Fact]
     public async Task Multipart_actions_refuse_a_user_not_allotted_to_the_unit()
     {
-        AssertNotAllotted(await _t.Form("/SA/SubmitPhotos", PhotoForm(Other, "SiteTour")), "SP_APP_SA_SAVE_PHOTOS");
+        AssertNotAllotted(await _t.Form("/SA/SubmitPhotos", PhotoForm(Other, "BaselineDiagnosticStudy")), "SP_APP_SA_SAVE_PHOTOS");
         AssertNotAllotted(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Other)), "SP_APP_SA_INSERT_DAILY_ATTENDANCE");
     }
 
@@ -165,7 +170,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         {
             saId = Expert, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("e1") },
         }), "SP_APP_SA_SAVE_PHOTOS");
-        AssertNotAllotted(await _t.Form("/SA/SubmitPhotos", PhotoForm(Expert, "SiteTour")), "SP_APP_SA_SAVE_PHOTOS");
+        AssertNotAllotted(await _t.Form("/SA/SubmitPhotos", PhotoForm(Expert, "BaselineDiagnosticStudy")), "SP_APP_SA_SAVE_PHOTOS");
         AssertNotAllotted(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Expert)), "SP_APP_SA_INSERT_DAILY_ATTENDANCE");
         AssertNotAllotted(await _t.Json("/SA/SubmitAllocation", new
         {
@@ -177,10 +182,13 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task The_DFO_may_send_attendance_and_files_but_not_consultant_work()
+    public async Task The_DFO_may_send_attendance_but_not_consultant_work_or_files()
     {
         AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Dfo)));
-        AssertOk(await _t.Form("/SA/SubmitPhotos", PhotoForm(Dfo, "TU Evidence")));
+        // 2026-12-04 (security review): SubmitPhotos takes only the consultant app's sections, from the team.
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Dfo, "TU Evidence")), ConsultancySAController.UnknownPhotoSection);
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Dfo, "BaselineDiagnosticStudy")), ConsultancySAController.NotAllocated + Zed);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
         var e = await _t.Json("/SA/SubmitBaselineDiagnostic", Parameter(Dfo, Requirement()));
         AssertFail(e, ConsultancySAController.NotAllocated + Zed);
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PARAMETER"));
@@ -267,9 +275,14 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     [Fact]
     public async Task Co_consultant_evidences_after_final_submit_are_refused()
     {
-        _flags["FinalSubmissionDone"] = true;
+        // 2026-12-04 (security review): the co-consultant's own Final Submit row, whatever userType it sends.
+        _t.Fake.Queries[ConsultancySAController.MeetingRecordedSql] = args =>
+            [FakeSql.Arg(args, "AssessorId") == Co && FakeSql.Arg(args, "MeetingType") == "Final Submit" ? 1 : 0];
         AssertFail(await _t.Json("/SA/SubmitEvidences", new { saId = Co, userType = 2, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("e1") } }),
             "MSME SA Final Submit done for the ZEDID: " + Zed);
+        AssertFail(await _t.Json("/SA/SubmitEvidences", new { saId = Co, userType = 1, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("e1") } }),
+            "MSME SA Final Submit done for the ZEDID: " + Zed);
+        Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
     }
 
     [Fact]
@@ -313,8 +326,9 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { saId = Lead, zedId = Zed, certificationType = "Silver", basicInformation = new { } }),
             ConsultancySAController.ErrorText);
         AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { saId = Lead, zedId = Zed, certificationType = "Silver" }), "No data found.");
+        // No sender: no token can be the sender's (2026-12-04, every write needs the app token).
         AssertFail(await _t.Json("/SA/SubmitBasicInformation", new { zedId = Zed, certificationType = "Silver", basicInformation = new { } }),
-            ConsultancySAController.NotAllocated + Zed);
+            AppTokens.ExpiredMessage);
         Assert.Empty(_t.CallsTo("SP_APP_SA_CONSULTANCY_INSERT_BASIC_INFO"));
     }
 
@@ -464,13 +478,13 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     // ---------------------------------------------------------------- Training, sync status, meetings
 
     [Theory]
-    [InlineData("SubmitZedTrainingInfo", "ZedTraining")]
-    [InlineData("SubmitHouseholdingTrainingInfo", "HouseholdingTraining")]
-    public async Task Training_info_is_recorded_with_its_type(string action, string type)
+    [InlineData("SubmitZedTrainingInfo", "ZedTraining", Lead)]
+    [InlineData("SubmitHouseholdingTrainingInfo", "HouseholdingTraining", Co)]
+    public async Task Training_info_is_recorded_with_its_type(string action, string type, string by)
     {
         var e = await _t.Json("/SA/" + action, new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver",
+            saId = by, zedId = Zed, certificationType = "Silver",
             trainingInfo = new
             {
                 trainingTopic = "ZED basics", trainingDate = "01/02/2024", trainingTime = "10:00", remarks = "r",
@@ -480,14 +494,15 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         AssertOk(e);
         var args = _t.LastArgs("SP_APP_SA_CONSULTANCY_TRAINING_INFO");
         Assert.Equal(type, ConsultancyAppHost.Arg(args, "TrainingType"));
-        Assert.Equal(Co, ConsultancyAppHost.Arg(args, "AssessorId"));
+        Assert.Equal(by, ConsultancyAppHost.Arg(args, "AssessorId"));
         Assert.Equal("ZED basics", ConsultancyAppHost.Arg(args, "TrainingTopic"));
         var photos = AssessorTestHost.Tvp(args, "TrainingPhotos")!;
         Assert.Equal([("tp1", "Training Photo", "jpg"), ("as1", "Attendance Sheet", "pdf")],
             photos.Rows.Cast<System.Data.DataRow>().Select(r => (r["PhotoId"].ToString(), r["Name"].ToString(), r["PhotoType"].ToString())));
-        Assert.Empty(_t.CallsTo("SP_SA_APP_CHECK_STATUS"));
+        // 2026-12-04 (security review): the milestone must be open (the old actions had no stage check).
+        Assert.NotEmpty(_t.CallsTo("SP_SA_APP_CHECK_STATUS"));
 
-        AssertFail(await _t.Json("/SA/" + action, new { saId = Co, zedId = Zed, certificationType = "Silver" }), "No data found.");
+        AssertFail(await _t.Json("/SA/" + action, new { saId = by, zedId = Zed, certificationType = "Silver" }), "No data found.");
     }
 
     [Fact]
@@ -523,10 +538,91 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task Open_meeting_twice_gets_the_old_text()
+    public async Task Open_meeting_held_by_someone_else_gets_the_old_text()
     {
         AssertFail(await _t.Json("/SA/SubmitStartAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver" }),
             "MSME SA Open Meeting Submitted for the ZEDID: " + Zed);
+    }
+
+    /// <summary>
+    /// 2026-12-04 (the product owner: the same rule as ZED SA): no opening meeting without its photo, its remarks and a
+    /// participant from the unit; the lead and co-consultants are always participants (added in front when left out).
+    /// </summary>
+    [Fact]
+    public async Task Open_meeting_needs_photo_remarks_and_a_unit_participant_and_keeps_the_team()
+    {
+        _flags["OpenMeetingSubmitted"] = false;
+        _t.Fake.Queries[ConsultancySAController.MeetingTeamSql] = _ => [new { Lead = 1, UserName = "Ravi Kumar" }, new { Lead = 0, UserName = "Asha Rao" }];
+        object Request(string? comment = "start", bool photo = true, params string[] names) => new
+        {
+            userType = 1, saId = Lead, zedId = Zed, certificationType = "Silver", latitude = "1", longitude = "2", inputComment = comment,
+            assessmentPhotos = photo ? new[] { Photo("om1", "Opening Meeting Photo") } : [],
+            startParticipants = names.Select(n => new { name = n, designation = "Manager" }).ToArray(),
+        };
+
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(photo: false, names: ["Unit Head"])), ConsultancySAController.OpenMeetingNoPhoto);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(comment: "  ", names: ["Unit Head"])), ConsultancySAController.OpenMeetingNoRemarks);
+        // Only the consultants (any case or spacing of their names) is not enough.
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request(names: ["Ravi Kumar", " asha  rao "])), ConsultancySAController.OpenMeetingNoUnitParticipant);
+        AssertFail(await _t.Json("/SA/SubmitStartAssessment", Request()), ConsultancySAController.OpenMeetingNoUnitParticipant);
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+        Assert.Empty(_t.AllFiles());
+        var teamArgs = _t.LastArgs(ConsultancySAController.MeetingTeamSql);
+        Assert.Equal([Zed, "Silver"], new[] { "ZedId", "Certification" }.Select(n => FakeSql.Arg(teamArgs, n)));
+
+        // The co-consultant was left out by the app: put back, in front of the unit's people.
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", Request(names: ["Ravi Kumar", "Unit Head"])));
+        var list = AssessorTestHost.Tvp(_t.LastArgs("SP_SA_APP_INSERT_OPEN_MEETING"), "ParticipantsList")!;
+        Assert.Equal(["Asha Rao", "Ravi Kumar", "Unit Head"], list.Rows.Cast<System.Data.DataRow>().Select(r => (string)r["Name"]));
+        Assert.Equal("Consultant", list.Rows[0]["Designation"]);
+    }
+
+    /// <summary>Answers MeetingRecordedSql: 1 for the (consultant, meeting type) pairs given.</summary>
+    private void Recorded(params (string SaId, string Type)[] rows) =>
+        _t.Fake.Queries[ConsultancySAController.MeetingRecordedSql] = args =>
+            [rows.Any(r => r.SaId == FakeSql.Arg(args, "AssessorId") && r.Type == FakeSql.Arg(args, "MeetingType")) ? 1 : 0];
+
+    [Fact]
+    public async Task A_retried_open_meeting_already_recorded_for_the_consultant_succeeds_without_saving_again()
+    {
+        Recorded((Lead, "Open Meeting"));
+        AssertOk(await _t.Json("/SA/SubmitStartAssessment", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", assessmentPhotos = new[] { Photo("om1", "Open Meeting Photo") },
+        }));
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+        Assert.Empty(_t.AllFiles());
+        var args = _t.LastArgs(ConsultancySAController.MeetingRecordedSql);
+        Assert.Equal(["ZEDMSME000001", "Silver", Lead, "Open Meeting"],
+            new[] { "ZedId", "Certification", "AssessorId", "MeetingType" }.Select(n => FakeSql.Arg(args, n)));
+        // Still refused for someone who is not on the unit.
+        AssertNotAllotted(await _t.Json("/SA/SubmitStartAssessment", new { saId = Other, zedId = Zed, certificationType = "Silver" }),
+            "SP_SA_APP_INSERT_OPEN_MEETING");
+    }
+
+    [Fact]
+    public async Task A_retried_closing_meeting_or_final_submit_already_recorded_succeeds_without_saving_again()
+    {
+        _flags["ClosingMeetingSubmitted"] = true;
+        _flags["FinalSubmissionDone"] = true;
+        // Not recorded yet for them: the old texts.
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1 }),
+            ConsultancySAController.Closed + Zed);
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 }),
+            ConsultancySAController.Closed + Zed);
+
+        Recorded((Lead, "Close Meeting"), (Co, "Final Submit"));
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new
+        {
+            saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1, assessmentPhotos = new[] { Photo("cm1", "Closing Meeting Photo") },
+        }));
+        AssertOk(await _t.Json("/SA/SubmitEndAssessment", new { saId = Co, zedId = Zed, certificationType = "Silver", userType = 2 }));
+        Assert.Empty(_t.CallsTo("SP_SA_APP_INSERT_OPEN_MEETING"));
+        Assert.Empty(_t.AllFiles());
+        // A co-consultant's final submit never stands in for the lead's closing meeting.
+        Recorded((Lead, "Final Submit"));
+        AssertFail(await _t.Json("/SA/SubmitEndAssessment", new { saId = Lead, zedId = Zed, certificationType = "Silver", userType = 1 }),
+            ConsultancySAController.Closed + Zed);
     }
 
     [Fact]
@@ -543,6 +639,62 @@ public sealed class ConsultancyAppWriteTests : IDisposable
             saId = Lead, zedId = Zed, certificationType = "Silver",
             allocatedParameters = new[] { new { parameterId = "1", parameterCode = "1", assigneeId = Other } },
         }), ConsultancySAController.NotAllocated + Zed);
+    }
+
+    // ---------------------------------------------------------------- 2026-12-04: re-allocation before the opening meeting (as in ZED SA)
+
+    private Task<JsonElement> Reallocate(string section1To) => _t.Json("/SA/SubmitAllocation", new
+    {
+        saId = Lead, zedId = Zed, certificationType = "Silver",
+        allocatedParameters = new[] { new { parameterId = "1", parameterCode = "1", assigneeId = section1To }, new { parameterId = "2", parameterCode = "2", assigneeId = Co } },
+    });
+
+    [Fact]
+    public async Task The_lead_re_allocates_before_the_opening_meeting_without_the_legacy_procedure()
+    {
+        _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [9];
+        _t.Fake.Queries[ConsultancySAController.ReallocateSql] = _ => [1];
+        _flags["OpenMeetingSubmitted"] = false;
+        AssertOk(await Reallocate(Co));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"));
+        var args = _t.LastArgs(ConsultancySAController.ReallocateSql);
+        Assert.Equal(Zed, AssessorTestHost.Arg(args, "ZedId"));
+        Assert.Equal("Silver", AssessorTestHost.Arg(args, "Level"));
+        var list = JsonDocument.Parse(AssessorTestHost.Arg(args, "List")!).RootElement;
+        Assert.Equal(2, list.GetArrayLength());
+        Assert.Equal(1, list[0].GetProperty("SectionId").GetInt32());
+        Assert.Equal(Co, list[0].GetProperty("AssessorId").GetString());
+    }
+
+    [Fact]
+    public async Task Re_allocation_is_refused_after_the_opening_meeting_and_the_first_allocation_still_uses_the_procedure()
+    {
+        _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [9];
+        _t.Fake.Queries[ConsultancySAController.ReallocateSql] = _ => [1];
+        _flags["OpenMeetingSubmitted"] = true;
+        AssertFail(await Reallocate(Co), ConsultancySAController.ReallocateAfterMeeting);
+        Assert.Empty(_t.CallsTo(ConsultancySAController.ReallocateSql));
+        Assert.Empty(_t.CallsTo("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"));
+        // Status 8 (not allocated yet): the legacy procedure as before.
+        _t.Fake.Queries[ConsultancySAController.AllocationStatusSql] = _ => [8];
+        AssertOk(await Reallocate(Co));
+        Assert.Single(_t.CallsTo("SP_APP_SA_ALLOT_SECTIONS_TO_COASSESSOR"));
+        Assert.Empty(_t.CallsTo(ConsultancySAController.ReallocateSql));
+    }
+
+    [Fact]
+    public async Task The_re_allocation_queries_read_on_a_real_database()
+    {
+        // ZED_TEST_SQL = a connection string of a migrated database with the legacy MsmeSections / MsmeCertifications tables
+        // (e.g. the local ZEDV4CHK_ZED_CONSULTANT); skipped without it.
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var db = new Zed.Core.Data.SqlExecutor(cs);
+        var args = new { ZedId = "NOBODY", Level = "Silver" };
+        Assert.Empty(await db.QuerySqlAsync<int?>(ConsultancySAController.AllocationStatusSql, args));
+        Assert.Empty(await db.QuerySqlAsync<ConsultancySAController.AllocatedSectionRow>(ConsultancySAController.AllocatedSectionsSql, args));
+        Assert.Equal(0, Assert.Single(await db.QuerySqlAsync<int>(ConsultancySAController.ReallocateSql, new { ZedId = "NOBODY", Level = "Silver", List = "[]" })));
+        // 2026-12-04: the opening meeting's team (names of the lead and co-consultants).
+        Assert.Empty(await db.QuerySqlAsync<ConsultancySAController.MeetingTeamRow>(ConsultancySAController.MeetingTeamSql, new { ZedId = "NOBODY", Certification = "Silver" }));
     }
 
     // ---------------------------------------------------------------- Owner Video Byte (milestone 3, 2026-12-01)
@@ -631,6 +783,8 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     [Fact]
     public async Task SubmitOwnerVideo_needs_the_video_the_photograph_and_the_details_within_a_minute()
     {
+        // More refusals than the 5 uploads a minute the Owner Video Byte takes (RateLimits:MobileOwnerVideo).
+        _t.Settings["RateLimits:MobileOwnerVideo"] = "100";
         AtMilestone(3);
         AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(withVideo: false)), ConsultancySAController.OwnerVideoMissing);
         AssertFail(await _t.Form("/SA/SubmitOwnerVideo", OwnerVideoForm(withPhoto: false)), ConsultancySAController.OwnerPhotoMissing);
@@ -704,9 +858,9 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     public async Task SubmitPhotos_without_a_file_gets_the_old_text_and_a_bad_photo_id_is_refused()
     {
         var form = new MultipartFormDataContent { { new StringContent(Lead), "userName" }, { new StringContent(Zed), "zedId" },
-            { new StringContent("Silver"), "certificationType" }, { new StringContent("SiteTour"), "sectionName" } };
+            { new StringContent("Silver"), "certificationType" }, { new StringContent("ProgressReview"), "sectionName" } };
         AssertFail(await _t.Form("/SA/SubmitPhotos", form), "No photos found.");
-        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "SiteTour", "../../web")), "Invalid Data.");
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "ProgressReview", "../../web")), "Invalid Data.");
         Assert.Empty(_t.AllFiles());
         Assert.Empty(_t.CallsTo("SP_APP_SA_SAVE_PHOTOS"));
     }
@@ -730,10 +884,10 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     public async Task Uploads_whose_bytes_are_not_what_they_claim_are_refused()
     {
         var html = Encoding.UTF8.GetBytes("<html><script>alert(1)</script></html>");
-        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "SiteTour", bytes: html)), "Invalid Data.");
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "ProgressReview", bytes: html)), "Invalid Data.");
         // isPdf decides the extension: an image sent as a PDF, or a PDF as a photo, is refused too.
-        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "SiteTour", isPdf: true, bytes: AssessorTestHost.Jpeg)), "Invalid Data.");
-        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "SiteTour", bytes: AssessorTestHost.Pdf)), "Invalid Data.");
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "ProgressReview", isPdf: true, bytes: AssessorTestHost.Jpeg)), "Invalid Data.");
+        AssertFail(await _t.Form("/SA/SubmitPhotos", PhotoForm(Lead, "ProgressReview", bytes: AssessorTestHost.Pdf)), "Invalid Data.");
         AssertFail(await _t.Json("/SA/SubmitEvidences", new
         {
             saId = Lead, zedId = Zed, certificationType = "Silver", addedEvidences = new[] { Photo("e1", data: Convert.ToBase64String(html)) },
@@ -755,14 +909,17 @@ public sealed class ConsultancyAppWriteTests : IDisposable
     {
         AssertOk(await _t.Json("/SA/SubmitBasicInfoPhotos", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1"), Photo("b2", isPdf: true) },
+            saId = Lead, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b1"), Photo("b2", isPdf: true) },
         }));
         Assert.Equal(AssessorTestHost.Jpeg, File.ReadAllBytes(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", "b1.jpg")));
         Assert.Equal(AssessorTestHost.Pdf, File.ReadAllBytes(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", "b2.pdf")));
         AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Expert, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
             ConsultancySAController.NotAllocated + Zed);
-        AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
+        // 2026-12-04 (security review): basic information is the lead's; no sender means no token.
+        AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { saId = Co, zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
             ConsultancySAController.NotAllocated + Zed);
+        AssertFail(await _t.Json("/SA/SubmitBasicInfoPhotos", new { zedId = Zed, certificationType = "Silver", photos = new[] { Photo("b3") } }),
+            AppTokens.ExpiredMessage);
         Assert.False(File.Exists(_t.FileUnderRoot("SaPhotos", Zed, "Silver", "BasicInfo", "b3.jpg")));
     }
 
@@ -799,7 +956,7 @@ public sealed class ConsultancyAppWriteTests : IDisposable
         AssertOk(await _t.Json("/SA/SubmitBaselineDiagnostic", Parameter(Lead, Requirement())));
         AssertOk(await _t.Json("/SA/SubmitZedTrainingInfo", new
         {
-            saId = Co, zedId = Zed, certificationType = "Silver",
+            saId = Lead, zedId = Zed, certificationType = "Silver",
             trainingInfo = new { trainingTopic = "t", trainingPhoto = new[] { new { photoId = "tp1" } } },
         }));
         AssertOk(await _t.Form("/SA/SubmitAttendance", AttendanceForm(Lead)));

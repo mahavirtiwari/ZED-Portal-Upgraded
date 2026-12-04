@@ -50,8 +50,11 @@ public static class HandholdingCheckpoints
     /// <summary>Checks and saves one requirement's answers; null result problem = saved.</summary>
     /// <param name="requirementId">The plan row (milestone 1's MsmeRequirements.Id).</param>
     /// <param name="photoInRequest">The consultant app sends a photo of the requirement with the same submit.</param>
+    /// <param name="fromWeb">2026-12-04: the milestone page's save: an answer may not raise to Yes what the consultant app answered
+    /// Partial / No (<see cref="HandholdingAppAnswers"/>). Without it the save is the app's, whose answers are kept as that reference.</param>
+    /// <param name="enforceAppFloor">With <paramref name="fromWeb"/>: false for the CO's review, which is not limited by the app's answers.</param>
     public static async Task<Result> SaveAsync(ISqlExecutor db, string zedId, string level, int milestone, long requirementId,
-        CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false)
+        CheckpointAnswers.SaveRequest req, string userId, ILogger log, CancellationToken ct, bool photoInRequest = false, bool fromWeb = false, bool enforceAppFloor = true)
     {
         if (StageOf(milestone) is not { } stage) return new("The checkpoints are answered in milestones 1 to 3.", 0);
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level, requirementId, Master, log, ct);
@@ -60,7 +63,10 @@ public static class HandholdingCheckpoints
         var hasPhoto = photoInRequest || (await db.QuerySqlAsync<CountRow>(PhotoCountSql, args, ct)).FirstOrDefault()?.Total > 0;
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, stage, hasPhoto);
         if (decision is null) return new(problem, 0);
+        if (fromWeb && enforceAppFloor && HandholdingAppAnswers.Problem(await HandholdingAppAnswers.LoadAsync(db, zedId, level, stage, log, ct), decision.Answers) is { } lower)
+            return new(lower, 0);
         await CheckpointAnswers.SaveAsync(db, zedId, level, stage, decision, userId, ct);
+        if (!fromWeb) await HandholdingAppAnswers.SaveAsync(db, zedId, level, stage, decision, log, ct);
 
         var added = 0;
         if (stage == CheckpointAnswers.Stage.Baseline)

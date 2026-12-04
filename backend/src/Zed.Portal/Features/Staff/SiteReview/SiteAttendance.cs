@@ -13,7 +13,9 @@ namespace Zed.Portal.Features.Staff.SiteReview;
 public static class SiteAttendance
 {
     internal const string Sql =
-        "SELECT A.ConsultantId, U.UserName AS AssessorName, A.AttendanceType, A.[Timestamp] AS Stamp, A.CreatedDate, A.Latitude, A.Longitude, A.PhotoId " +
+        "SELECT A.ConsultantId, U.UserName AS AssessorName, A.AttendanceType, A.[Timestamp] AS Stamp, A.CreatedDate, A.Latitude, A.Longitude, A.PhotoId, " +
+        // 2026-12-04: the punch selfie face check (migration 0134).
+        "A.FaceStatus, A.FaceScore, A.FaceAttempts " +
         "FROM dbo.ZedDailyAttendance A LEFT JOIN dbo.Users U ON U.UserId = A.ConsultantId " +
         "WHERE A.ZedId = @ZedId AND A.Certification = @Certification AND A.FinancialAssistanceId IS NULL ORDER BY A.CreatedDate, A.Id;";
 
@@ -27,6 +29,18 @@ public static class SiteAttendance
         public string? Latitude { get; init; }
         public string? Longitude { get; init; }
         public string? PhotoId { get; init; }
+        /// <summary>2026-12-04 (migration 0134): Match, Mismatch, NoFace, MultipleFaces, NoReference, Error; null before the check existed.</summary>
+        public string? FaceStatus { get; init; }
+        public decimal? FaceScore { get; init; }
+        public int? FaceAttempts { get; init; }
+    }
+
+    /// <summary>2026-12-04: a punch's face check as the page's {prefix}FaceStatus, {prefix}FaceScore, {prefix}FaceAttempts.</summary>
+    internal static void FaceFields(Dictionary<string, object?> row, string prefix, Punch? p)
+    {
+        row[prefix + "FaceStatus"] = string.IsNullOrWhiteSpace(p?.FaceStatus) ? null : p!.FaceStatus!.Trim();
+        row[prefix + "FaceScore"] = p?.FaceScore;
+        row[prefix + "FaceAttempts"] = p?.FaceAttempts;
     }
 
     /// <summary>The app's time stamp ("Nov 15, 2026 9:42 AM", taken on the phone, also when sent later), else when it arrived.</summary>
@@ -52,8 +66,9 @@ public static class SiteAttendance
     /// ones (<paramref name="allotted"/>: ConsultantId, AssessorType) and anyone else who punched in (an assessor replaced later).
     /// </summary>
     /// <param name="app">The app's storage folder: mobileapi (main) or surveillancemobileapi.</param>
+    /// <param name="faces">2026-12-04: the face check of each selfie (LoginFace* / LogoutFace*: status, score, attempts), for the Admin's review.</param>
     public static (List<Dictionary<string, object?>> Rows, List<Dictionary<string, object?>> Assessors) Build(
-        IReadOnlyList<Punch> punches, IEnumerable<Dictionary<string, object?>> allotted, string zedId, string level, string app)
+        IReadOnlyList<Punch> punches, IEnumerable<Dictionary<string, object?>> allotted, string zedId, string level, string app, bool faces = false)
     {
         static string Key(string? id) => (id ?? "").Trim().ToUpperInvariant();
         string? Photo(Punch? p) => string.IsNullOrWhiteSpace(p?.PhotoId) ? null
@@ -86,7 +101,7 @@ public static class SiteAttendance
                 void Add((Punch Punch, DateTime? When) login, (Punch Punch, DateTime? When) logout)
                 {
                     var minutes = login.Punch is not null && logout.Punch is not null && logout.When > login.When ? (int)(logout.When!.Value - login.When!.Value).TotalMinutes : (int?)null;
-                    rows.Add(new()
+                    var row = new Dictionary<string, object?>
                     {
                         ["ConsultantId"] = id, ["AssessorName"] = name, ["RowNumber"] = day, ["Session"] = ++session,
                         ["TimeStamps"] = date.Key.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
@@ -95,7 +110,13 @@ public static class SiteAttendance
                         ["NoOfHours"] = minutes / 60, ["NoOfMinutes"] = minutes % 60,
                         ["LoginPhotoUrl"] = Photo(login.Punch), ["LogoutPhotoUrl"] = Photo(logout.Punch),
                         ["LoginLocation"] = Place(login.Punch), ["LogoutLocation"] = Place(logout.Punch),
-                    });
+                    };
+                    if (faces)
+                    {
+                        FaceFields(row, "Login", login.Punch);
+                        FaceFields(row, "Logout", logout.Punch);
+                    }
+                    rows.Add(row);
                 }
                 foreach (var x in date.OrderBy(x => x.When))
                 {

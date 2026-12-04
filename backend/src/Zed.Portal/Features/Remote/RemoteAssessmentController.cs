@@ -316,6 +316,8 @@ public sealed partial class RemoteAssessmentController(
         }).ToList();
 
         var requirementPhotos = sa[7];
+        // 2026-12-04 (migration 0133): an onsite review shows the ZED SA app's own answers (an app Partial / No cannot be made Yes).
+        var app = await AppAnswersAsync(zedId, level!, record!, ct);
         var videos = await RequirementVideos.LoadAsync(db, "dbo", level, log, ct);
         // 2026-12-03 (migration 0126): the number each parameter is shown as (Masters → Parameters → Shown as).
         var numbers = await ParameterNumbers.LoadAsync(db, "dbo", level, log, ct);
@@ -323,6 +325,7 @@ public sealed partial class RemoteAssessmentController(
         {
             var d = Pick(r, RequirementFields);
             d["VideoUrl"] = videos.For(r.Text("SectionCode"), r.Text("RequirementCode"));
+            d["SaAppConformance"] = long.TryParse(r.Text("Id"), out var rowId) ? app.Requirement(rowId) : null;
             var requirementId = r.Text("RequirementId");
             d["RemotePhotos"] = requirementId.Length == 0 ? [] : Photos(requirementPhotos.Where(x => x.Text("RequirementId") == requirementId));
             return d;
@@ -344,7 +347,8 @@ public sealed partial class RemoteAssessmentController(
             return d;
         }).ToList();
 
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct);
+        var checkpoints = (await CheckpointAnswers.LoadAsync(db, zedId, level!, null, "dbo", log, ct))
+            .Select(c => app.Checkpoint(c.Id) is { } answer ? c with { SiteApp = answer } : c).ToList();
         var sitePhotoUrl = MeetingMode || sa[12].Count == 0 ? null : await SitePhotoUrlAsync(zedId, level!, ct);
         // Main's level settings, also on Surveillance (as its certificates read them).
         var settings = await CertLevels.CertificationLevels.FindAsync(db, level, log, ct, fromOtherDatabase: host.System == PortalSystem.Surveillance);
@@ -507,6 +511,9 @@ public sealed partial class RemoteAssessmentController(
         // A requirement with checkpoints takes its conformance from them (Checkpoints below), not a direct Yes / No.
         if ((await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct)).Count > 0)
             return this.Problem400("This requirement is answered checkpoint by checkpoint. Please reload the page.");
+        // 2026-12-04: an onsite review cannot raise the ZED SA app's No to Yes (SiteAppAnswers).
+        if (SiteAppAnswers.RequirementProblem((await AppAnswersAsync(zedId, level!, record!, ct)).Requirement(id), conformance) is { } appProblem)
+            return this.Problem400(appProblem);
 
         await db.ExecuteProcAsync("SP_ASSESSMENT_RA_UPDATE_REQUIREMENT", new
         {
@@ -536,6 +543,10 @@ public sealed partial class RemoteAssessmentController(
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
+        if (checkpoints.FirstOrDefault(c => c.Id == optionId) is { } changed &&
+            SiteAppAnswers.CheckpointProblem(changed.OptionCode, (await AppAnswersAsync(zedId, level!, record!, ct)).Checkpoint(changed.Id), req.Answer) is { } appProblem)
+            return this.Problem400(appProblem);
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: true, ct);
         var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, new(optionId, req.Answer, req.Actions, req.Remarks), CheckpointAnswers.Stage.Site, remarks);
         if (problem is not null) return this.Problem400(problem);
@@ -589,6 +600,9 @@ public sealed partial class RemoteAssessmentController(
         var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Site);
         if (decision is null) return this.Problem400(problem!);
+        // 2026-12-04: an onsite review cannot raise the ZED SA app's Partial / No to Yes (SiteAppAnswers).
+        if (SiteAppAnswers.Problem(await AppAnswersAsync(zedId, level!, record!, ct), decision.Answers) is { } appProblem)
+            return this.Problem400(appProblem);
 
         // The answers and the site conformance in one transaction.
         await CheckpointAnswers.SaveAsync(db, zedId, level!, CheckpointAnswers.Stage.Site, decision, UserId, ct,
@@ -1172,6 +1186,13 @@ public sealed partial class RemoteAssessmentController(
         (host.System != PortalSystem.Surveillance && string.Equals(r.ModeOfAssessment?.Trim(), OnsiteMode, StringComparison.OrdinalIgnoreCase))
         // 2026-11-14: a surveillance onsite visit, reviewed here after the assessor app's closing meeting as well.
         || (host.System == PortalSystem.Surveillance && r.OnsiteVisit);
+
+    /// <summary>
+    /// 2026-12-04 (migration 0133): the ZED SA app's own answers, the reference of an onsite review (<see cref="SiteAppAnswers"/>).
+    /// A remote assessment has no app stage: nothing is read and nothing is restricted.
+    /// </summary>
+    private async Task<SiteAppAnswers.Snapshot> AppAnswersAsync(string zedId, string level, RemoteRecord record, CancellationToken ct) =>
+        OnsiteReview(record) ? await SiteAppAnswers.LoadAsync(db, zedId, level, log, ct) : SiteAppAnswers.Snapshot.Empty;
 
     /// <summary>
     /// The certification level when <paramref name="userId"/> is the lead assessor of the unit's open remote assessment

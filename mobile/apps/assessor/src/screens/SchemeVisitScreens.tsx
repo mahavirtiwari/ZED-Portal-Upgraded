@@ -37,7 +37,7 @@ import {
   type VisitView,
 } from '../schemes/visits';
 import { syncSchemeVisits } from '../sync/queue';
-import { Badge, C, Card, Chip, DashedTile, EmptyState, Field, HeroHeader, LevelBadge, ListRow, Page, SectionLabel, Strip, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { Badge, C, Card, Chip, DashedTile, EmptyState, Field, HeroHeader, LevelBadge, ListRow, Page, SectionLabel, Strip, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { ClearDataSheet, type ClearTarget } from './ClearDataSheet';
 import { base64Uri, SubmitButton } from './MeetingScreens';
 
@@ -107,6 +107,8 @@ export function SchemeVisitsHomeCard() {
 // ------------------------------------------------------------------ List
 
 export function SchemeVisitsScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const nav = useNavigation();
   const t = useSchemeTexts();
@@ -141,7 +143,7 @@ export function SchemeVisitsScreen() {
   return (
     <Page testID="scheme-visits">
       <HeroHeader title={t('list.title')} subtitle={t('list.subtitle')} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />}>
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[C.primary]} />}>
         {list.map(v => (
           <VisitCard key={v.applicationId} v={v} draft={app.schemes.draftOf(v.applicationId)} t={t} onOpen={() => nav.push('SchemeVisit', { applicationId: v.applicationId })} onClear={() => setClearing(v)} />
         ))}
@@ -208,6 +210,8 @@ function VisitCard({ v, draft, t, onOpen, onClear }: { v: SchemeVisitSummary; dr
 // ------------------------------------------------------------------ Visit
 
 export function SchemeVisitScreen() {
+  // 2026-12-04: the last item scrolls clear of the phone's navigation bar.
+  const bottomInset = useBottomInset();
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
@@ -431,7 +435,7 @@ export function SchemeVisitScreen() {
   return (
     <Page testID="scheme-visit">
       <HeroHeader title={t('visit.title')} subtitle={detail.zedId} onBack={() => nav.pop()} />
-      <ZScroll contentContainerStyle={z.screenPad} keyboardShouldPersistTaps="handled">
+      <ZScroll contentContainerStyle={[z.screenPad, { paddingBottom: 32 + bottomInset }]} keyboardShouldPersistTaps="handled">
         {!online ? <Strip text={t('visit.offline')} tone="info" /> : null}
         {failed ? (
           <View style={st.syncRow} testID="scheme-sync-failed">
@@ -640,7 +644,7 @@ function StartTile({ label, shot, t, onPress, testID }: { label: string; shot: I
         </View>
       )}
       <Text style={[z.title, { marginTop: 8 }]}>{label}</Text>
-      {shot?.coords ? <Text style={z.muted} numberOfLines={1}>{`${shot.coords.latitude}, ${shot.coords.longitude}`}</Text> : null}
+      {shot?.coords ? <Text style={z.muted}>{`${shot.coords.latitude}, ${shot.coords.longitude}`}</Text> : null}
       <Text style={st.pill}>{shot ? t('start.retake') : t('start.capture')}</Text>
     </Pressable>
   );
@@ -702,7 +706,7 @@ function AnswerRow({
         a.files.map(f => (
           <Pressable key={f.name} style={st.file} onPress={() => onOpenFile(f)} testID={`scheme-file-${f.name}`}>
             <ZIcon name={f.isPdf ? 'document' : 'image'} size={16} color={C.primaryText} />
-            <Text style={st.fileText} numberOfLines={1}>{`${t('answers.open')} · ${f.name}`}</Text>
+            <Text style={st.fileText}>{`${t('answers.open')} · ${f.name}`}</Text>
           </Pressable>
         ))
       ) : (

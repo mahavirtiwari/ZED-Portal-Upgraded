@@ -533,6 +533,8 @@ public sealed class SubmitAttendanceRequest
     /// <summary>JSON text of a <see cref="PhotoInformation"/> (multipart form field).</summary>
     public string? selfieMetadata { get; set; }
     public PhotoInformation? selfieMetadataObj { get; set; }
+    /// <summary>2026-12-04: the selfies the app checked (SA/CheckFace) before this punch; absent = not checked in the app (offline).</summary>
+    public int? faceAttempts { get; set; }
 }
 
 public sealed class SubmitOfiCommentsRequest
@@ -666,6 +668,9 @@ public sealed class ConsultantCase
     public string? pincode { get; set; }
     /// <summary>The milestone visit date (MsmeCertifications.AssessmentDate of the milestone).</summary>
     public string? assessmentDate { get; set; }
+    /// <summary>2026-12-04: the visit's dates chosen at the allotment (MsmeCertifications.BdsFromDate / BdsToDate).</summary>
+    public string? visitFromDate { get; set; }
+    public string? visitToDate { get; set; }
     public int certificationStatus { get; set; }
     public string? statusDate { get; set; }
     /// <summary>scheduled, inProgress, submitted, sentBack, underReview, completed, rejected, closed.</summary>

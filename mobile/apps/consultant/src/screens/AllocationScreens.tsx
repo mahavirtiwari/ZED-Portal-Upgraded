@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isNetworkAvailable, isSuccess, useNavigation, useRoute, useUi } from '@zed/shared';
 import { useSa } from '../app/context';
 import { useT, type T } from '../content/texts';
 import { submitAllocation } from '../flows/submissions';
+import { openAssessment } from '../flows/login';
 import { parameterNo, type AssessorDetails, type ParametersDetails } from '../models';
 import { milestoneLabel } from '../portfolio';
 import { Avatar, Badge, C, Card, HeroHeader, Page, SectionLabel, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
@@ -33,8 +34,9 @@ export function AlertScreen() {
           title={t('alert.exit')}
           testID="alert-exit"
           style={styles.alertButton}
-          // Opened with CLEAR_TASK: finish() on "pending" closed the app.
-          onPress={() => (pending ? BackHandler.exitApp() : nav.reset([{ name: 'Login' }]))}
+          // 2026-12-04 (audit L5): "pending" is pushed over the milestone (the legacy app's CLEAR_TASK + finish() closed the
+          // app); Exit goes back to it, or home when nothing is under it.
+          onPress={() => (pending ? (nav.canGoBack() ? nav.pop() : nav.reset([{ name: 'Home' }])) : nav.reset([{ name: 'Login' }]))}
         />
       </View>
     </Page>
@@ -59,17 +61,32 @@ export function AllocationScreen() {
   const ui = useUi();
   const nav = useNavigation();
   const d = app.details!;
-  const [details, setDetails] = useState<ParametersDetails[]>(() => (d.inputParameters ?? []).filter(Boolean).map(p => ({ ...p })));
+  /** 2026-12-04 (as in ZED SA): the lead's new allocation before the opening meeting (preloaded with the current consultants). */
+  const { params } = useRoute<{ reallocate?: boolean }>();
+  const reallocate = params.reallocate === true;
+  const [details, setDetails] = useState<ParametersDetails[]>(() =>
+    (d.inputParameters ?? []).filter(Boolean).map(p => ({
+      ...p,
+      assigneeName: p.assigneeId ? (p.assigneeName ?? (d.assessors ?? []).find(a => a?.assessorId === p.assigneeId)?.assessorName ?? null) : null,
+    })),
+  );
   const [errors, setErrors] = useState<Set<number>>(new Set());
   const [picking, setPicking] = useState<number | null>(null);
   const alertShown = useRef(false);
   const assessors = (d.assessors ?? []).filter(a => a?.assessorName != null && a.assessorId != null);
 
-  if (!d.inputParameters) {
+  const missingInput = !d.inputParameters;
+  // 2026-12-04 (audit L5): the toast and the reset run after the render, once.
+  useEffect(() => {
+    if (!missingInput) return;
     ui.toast(t('allocation.inputMissing'));
     nav.reset([{ name: 'Login' }]);
-    return null;
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingInput]);
+  // 2026-12-04 (audit H5): one submit at a time (a second tap while it runs does nothing).
+  const submitting = useRef(false);
+
+  if (missingInput) return null;
 
   /** The pill of a team member: "Lead" / "Co", with the initials when two share the role. */
   const pillOf = (a: AssessorDetails | undefined) => {
@@ -107,6 +124,15 @@ export function AllocationScreen() {
   };
 
   const callSubmitService = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await submitOnce();
+    } finally {
+      submitting.current = false;
+    }
+  };
+  const submitOnce = async () => {
     if (!(await isNetworkAvailable())) return ui.toast(t('allocation.networkUnavailable'), { long: true });
     ui.showLoading(t('allocation.pleaseWait'));
     let response = null;
@@ -117,7 +143,24 @@ export function AllocationScreen() {
     } finally {
       ui.hideLoading();
     }
-    if (isSuccess(response)) {
+    if (isSuccess(response) && reallocate) {
+      // The phone's list as sent; then the case again from the server (the lead's own parameters as allocated now).
+      d.inputParameters = details;
+      await app.update();
+      if (app.assessor) {
+        const summary = app.assessments.find(a => a.zedId === app.zedId) ?? { zedId: app.zedId, certificationType: d.certificationType ?? '' };
+        ui.showLoading(t('allocation.pleaseWait'));
+        try {
+          await openAssessment(app, summary as Parameters<typeof openAssessment>[1], true);
+        } catch {
+          // kept as it was; the next online open brings it
+        } finally {
+          ui.hideLoading();
+        }
+      }
+      ui.toast(t('allocation.reallocated'), { long: true });
+      nav.pop();
+    } else if (isSuccess(response)) {
       ui.toast(t('allocation.submitted'), { long: true });
       nav.reset([{ name: 'Alert' }]);
     } else {
@@ -127,6 +170,17 @@ export function AllocationScreen() {
 
   const submitData = () => {
     if (!validateData()) return;
+    if (reallocate) {
+      return ui.alert(
+        t('allocation.reallocateConfirm.title'),
+        t('allocation.reallocateConfirm.text'),
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('allocation.reallocateConfirm.button'), onPress: () => callSubmitService() },
+        ],
+        false,
+      );
+    }
     if (alertShown.current) {
       callSubmitService();
     } else {
@@ -151,15 +205,8 @@ export function AllocationScreen() {
   return (
     <Page testID="allocation">
       <HeroHeader title={t('allocation.title')} subtitle={`${unit} · ${milestoneLabel(d.milestone, t)}`} onBack={nav.canGoBack() ? () => nav.pop() : undefined} />
+      {/* 2026-12-04 (the user: "Remove the highlighted part"): no Two-day rule box. */}
       <ZScroll contentContainerStyle={z.screenPad}>
-        <View style={styles.rule} testID="two-day-rule">
-          <ZIcon name="users" size={20} color={C.warning} />
-          <View style={styles.ruleText}>
-            <Text style={styles.ruleTitle}>{t('allocation.twoDayRule.title')}</Text>
-            <Text style={styles.ruleBody}>{t('allocation.twoDayRule.text')}</Text>
-          </View>
-        </View>
-
         <SectionLabel label={t('allocation.team.label')} />
         {assessors.map(a => (
           <View key={a.assessorId!} style={styles.row} testID={`team-${a.assessorId}`}>
@@ -317,13 +364,15 @@ function AssigneePicker({
   onAssign: (id: string | null) => void;
 }) {
   const t = useT();
+  const insets = useSafeAreaInsets();
   const [choice, setChoice] = useState<string | null>(current);
   return (
-    <Modal transparent animationType="slide" onRequestClose={onClose} visible>
-      <View style={styles.backdrop} testID="assignee-picker">
-        <Pressable style={styles.backdropTap} onPress={onClose} accessibilityLabel={t('common.close')} />
+    <Modal transparent animationType="fade" onRequestClose={onClose} visible>
+      {/* 2026-12-04 (the user: "shift it to middle from bottom"): a dialog in the middle of the screen, clear of the status
+          and navigation bars; a long team scrolls inside it. */}
+      <View style={[styles.backdrop, { paddingTop: 24 + insets.top, paddingBottom: 24 + insets.bottom }]} testID="assignee-picker">
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View style={styles.sheet}>
-          <View style={styles.handle} />
           <View style={styles.sheetHead}>
             <View style={styles.rowText}>
               <Text style={styles.sheetTitle}>{title}</Text>
@@ -334,26 +383,28 @@ function AssigneePicker({
             </Pressable>
           </View>
           <SectionLabel label={t('allocation.picker.team')} />
-          {team.map(a => {
-            const on = choice === a.assessorId;
-            return (
-              <Pressable
-                key={a.assessorId!}
-                style={[styles.option, on && styles.optionOn]}
-                // Tapping the chosen one again leaves the parameter unassigned (the old "Select").
-                onPress={() => setChoice(on ? null : a.assessorId!)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                testID={`pick-${a.assessorId}`}>
-                <Avatar name={a.assessorName!} size={36} />
-                <View style={styles.rowText}>
-                  <Text style={styles.name}>{a.assessorName}</Text>
-                  <Text style={styles.sub}>{roleOf(t, a) ?? ''}</Text>
-                </View>
-                <View style={[styles.radio, on && styles.radioOn]}>{on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.6} /> : null}</View>
-              </Pressable>
-            );
-          })}
+          <ScrollView style={styles.list}>
+            {team.map(a => {
+              const on = choice === a.assessorId;
+              return (
+                <Pressable
+                  key={a.assessorId!}
+                  style={[styles.option, on && styles.optionOn]}
+                  // Tapping the chosen one again leaves the parameter unassigned (the old "Select").
+                  onPress={() => setChoice(on ? null : a.assessorId!)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  testID={`pick-${a.assessorId}`}>
+                  <Avatar name={a.assessorName!} size={36} />
+                  <View style={styles.rowText}>
+                    <Text style={styles.name}>{a.assessorName}</Text>
+                    <Text style={styles.sub}>{roleOf(t, a) ?? ''}</Text>
+                  </View>
+                  <View style={[styles.radio, on && styles.radioOn]}>{on ? <ZIcon name="check" size={14} color={C.tInverse} strokeWidth={2.6} /> : null}</View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
           <View style={styles.sheetButtons}>
             <ZButton title={t('common.cancel')} variant="ghost" onPress={onClose} style={styles.barButton} testID="picker-cancel" />
             <ZButton title={t('allocation.picker.assign')} onPress={() => onAssign(choice)} style={styles.barButton} testID="picker-assign" />
@@ -369,10 +420,6 @@ const styles = StyleSheet.create({
   alertWell: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
   alertText: { textAlign: 'center', fontSize: 16, fontWeight: '600', color: C.tPrimary, marginVertical: 20 },
   alertButton: { alignSelf: 'stretch' },
-  rule: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: C.warningBg, borderRadius: 12, padding: 14, marginBottom: 4 },
-  ruleText: { flex: 1, marginLeft: 12 },
-  ruleTitle: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
-  ruleBody: { fontSize: 12, color: C.warningText, marginTop: 2, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 60, backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 8 },
   rowError: { borderColor: C.danger },
   rowOff: { opacity: 0.6 },
@@ -395,10 +442,9 @@ const styles = StyleSheet.create({
   totalValue: { fontSize: 13, fontWeight: '700', color: C.tPrimary },
   bar: { flexDirection: 'row', gap: 12, backgroundColor: C.surface, borderTopColor: C.border, borderTopWidth: 1, paddingHorizontal: 16, paddingVertical: 12 },
   barButton: { flex: 1, minHeight: 50, borderRadius: 12 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end' },
-  backdropTap: { flex: 1 },
-  sheet: { backgroundColor: C.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 20 },
-  handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: C.border, marginBottom: 14 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'center', paddingHorizontal: 20 },
+  sheet: { backgroundColor: C.surface, borderRadius: 20, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18, flexShrink: 1 },
+  list: { flexGrow: 0, flexShrink: 1 },
   sheetHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },
   sheetTitle: { fontSize: 18, fontWeight: '800', color: C.tPrimary },
   close: { width: 34, height: 34, borderRadius: 17, backgroundColor: C.muted, alignItems: 'center', justifyContent: 'center' },

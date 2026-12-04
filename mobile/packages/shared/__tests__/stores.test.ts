@@ -1,6 +1,7 @@
 import { LegacyLoginStore } from '../src/db/legacyLoginStore';
 import { PhotoStore, PHOTOS_TABLE_DDL } from '../src/db/photoStore';
 import { utf8Encode } from '../src/db/types';
+import { setZedDeviceForTesting } from '../src/native';
 import type { PhotoData } from '../src/photo/photoData';
 import { memoryDb } from './helpers/sqljs';
 
@@ -108,6 +109,37 @@ describe('PhotoStore (ZED_MSME_Media_DB.photos_table)', () => {
     await expect(store.fill([photo('nope')], 'Site photos missing, please capture again')).rejects.toThrow(
       'Site photos missing, please capture again',
     );
+  });
+
+  it('fill makes a missing row again from the photo file still on the phone (2026-12-04), else the error', async () => {
+    const db = await memoryDb();
+    const store = new PhotoStore(db);
+    await store.ensureSchema();
+    setZedDeviceForTesting({ fileExists: (path: string) => path === '/data/files/kept.jpg' } as never);
+    const realFetch = global.fetch;
+    const RealReader = (global as { FileReader?: unknown }).FileReader;
+    global.fetch = (async () => ({ blob: async () => 'BLOB' })) as never;
+    (global as { FileReader?: unknown }).FileReader = class {
+      result: string | null = null;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      error = null;
+      readAsDataURL() {
+        this.result = 'data:image/jpeg;base64,RECOVERED';
+        this.onload?.();
+      }
+    };
+    try {
+      const kept = { ...photo('k1'), photo: null, photoPath: '/data/files/kept.jpg' };
+      const filled = await store.fill([kept], 'missing');
+      expect(filled[0]!.photo).toBe('RECOVERED');
+      expect((await store.get('k1'))!.photo).toBe('RECOVERED');
+      await expect(store.fill([{ ...photo('gone'), photoPath: '/data/files/gone.jpg' }], 'missing')).rejects.toThrow('missing');
+    } finally {
+      global.fetch = realFetch;
+      (global as { FileReader?: unknown }).FileReader = RealReader;
+      setZedDeviceForTesting(null);
+    }
   });
 
   it('refuses a photo without owner, as the PhotoData constructor', async () => {

@@ -27,6 +27,14 @@ export type SentRequest = {
 
 type Responder = (req: SentRequest) => unknown | Promise<unknown>;
 
+/** 2026-12-04: a responder's answer with another HTTP status (a 5xx, a gateway timeout...). */
+export class HttpAnswer {
+  constructor(
+    readonly status: number,
+    readonly body: unknown = '',
+  ) {}
+}
+
 /** A fake V4 server: records requests, answers with the responder (or throws NetworkError when offline). */
 export class FakeServer {
   readonly requests: SentRequest[] = [];
@@ -55,6 +63,10 @@ export class FakeServer {
     this.requests.push(req);
     const answer = await this.responder(req);
     if (answer instanceof NetworkError) throw new TypeError('Network request failed');
+    if (answer instanceof HttpAnswer) {
+      const body = typeof answer.body === 'string' ? answer.body : JSON.stringify(answer.body);
+      return { ok: answer.status >= 200 && answer.status < 300, status: answer.status, statusText: '', text: async () => body } as Response;
+    }
     const text = JSON.stringify(answer);
     return { ok: true, status: 200, statusText: 'OK', text: async () => text } as Response;
   };

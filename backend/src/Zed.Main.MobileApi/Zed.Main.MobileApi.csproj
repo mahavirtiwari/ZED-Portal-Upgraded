@@ -22,4 +22,7 @@
     <None Remove="App_Data\**" />
   </ItemGroup>
 
+  <!-- 2026-12-04: the face check engine's native library and models (punch selfie). -->
+  <Import Project="..\Zed.Core\FaceModels\FaceCheck.targets" />
+
 </Project>

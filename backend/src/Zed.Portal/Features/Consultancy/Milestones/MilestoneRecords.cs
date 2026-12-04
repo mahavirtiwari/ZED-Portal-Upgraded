@@ -86,6 +86,15 @@ public sealed class MilestoneContext
     public const string OwnSectionsSql =
         "SELECT SectionCode FROM MsmeSections WHERE ZedId = @ZedId AND SectionType = @Certification AND NcCount = @NcCount AND AssessorId = @UserId";
 
+    /// <summary>The consultants with sections allotted at the milestone (as SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT counts co-consultants).</summary>
+    public const string AllottedConsultantsSql =
+        "SELECT DISTINCT AssessorId FROM MsmeSections WHERE ZedId = @ZedId AND SectionType = @Certification AND NcCount = @NcCount AND AssessorId IS NOT NULL";
+
+    public sealed class AssessorRow
+    {
+        public string? AssessorId { get; init; }
+    }
+
     public required MilestoneRecord Record { get; init; }
     public required IReadOnlyList<CoConsultantRow> CoConsultants { get; init; }
     public required MilestoneParty Party { get; init; }

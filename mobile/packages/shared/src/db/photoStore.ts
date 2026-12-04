@@ -1,5 +1,6 @@
 import type { PhotoData } from '../photo/photoData';
-import { PHOTO_TO_SUBMIT } from '../photo/photoData';
+import { fileUri, PHOTO_DEFAULT, PHOTO_TO_SUBMIT } from '../photo/photoData';
+import { zedDevice } from '../native';
 import { textOf, type SqlDb, type SqlRow } from './types';
 
 /**
@@ -99,10 +100,53 @@ export class PhotoStore {
   async fill(photos: PhotoData[], error: string): Promise<PhotoData[]> {
     const out: PhotoData[] = [];
     for (const p of photos) {
-      const stored = await this.get(p.photoId);
+      let stored = await this.get(p.photoId);
+      if (stored?.photoPath == null) stored = await this.recover(p);
       if (stored?.photoPath == null) throw new Error(error);
       out.push(stored);
     }
     return out;
+  }
+
+  /**
+   * 2026-12-04 (the product owner: "captured pictures ... visible also. But getting this error"): a photo whose row is gone
+   * from the table (a database set aside and made again, an older draft) while its file is still on the phone. The row is
+   * made again from the file, so the photo is sent instead of asking for it again; null when the file is gone too.
+   */
+  private async recover(p: PhotoData): Promise<PhotoData | null> {
+    const path = p.photoPath;
+    if (!path) return null;
+    try {
+      if (!zedDevice().fileExists(path)) return null;
+    } catch {
+      return null;
+    }
+    const base64 = p.isPdf ? null : await readFileBase64(path);
+    if (!p.isPdf && !base64) return null;
+    const row: PhotoData = { ...p, photo: base64, associatedId: p.associatedId || 'recovered', status: p.status ?? PHOTO_DEFAULT, isPdf: !!p.isPdf };
+    try {
+      await this.insert(row);
+    } catch {
+      // sent all the same
+    }
+    return row;
+  }
+}
+
+/** The file's bytes as base64 (fetch of the file:// address, then a FileReader); null when it cannot be read. */
+export async function readFileBase64(path: string): Promise<string | null> {
+  try {
+    const blob = await (await fetch(fileUri(path))).blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    const comma = dataUrl.indexOf(',');
+    const base64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+    return base64 || null;
+  } catch {
+    return null;
   }
 }

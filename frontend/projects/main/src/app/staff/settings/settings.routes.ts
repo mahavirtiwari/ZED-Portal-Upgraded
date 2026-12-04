@@ -30,6 +30,13 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./branding').then((m) => m.BrandingPage),
   },
+  // 2026-12-04: the punch selfie face check of the ZED SA and ZED Consultant apps (main portal; the API refuses the others).
+  {
+    path: 'face-check',
+    title: 'ZED | Face Check',
+    canActivate: [admin],
+    loadComponent: () => import('./face-check').then((m) => m.FaceCheckSettingsPage),
+  },
   // 2026-11-15: each portal and app up or down (main portal; the API refuses the others).
   {
     path: 'maintenance',

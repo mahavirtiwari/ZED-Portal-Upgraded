@@ -31,6 +31,9 @@ public sealed class MilestoneReviewTests : IDisposable
     private int _status = 13;
     private int _milestone = 1;
     private int? _coSubmitted;
+    private int? _otherCoSubmitted = 1;
+    /// <summary>2026-12-04: the counts of MilestoneCompleteness.FactsSql (every section done by default).</summary>
+    private int _facts = 1;
 
     public MilestoneReviewTests()
     {
@@ -41,8 +44,9 @@ public sealed class MilestoneReviewTests : IDisposable
                 CertificationBodyUserId = Co, SiteAssessorId = Lead, CoAssessorId = CoConsultant + ",ZEDCC2000", TechExpert = "ZEDTE01" }]
             : [];
         q[MilestoneContext.CoConsultantsSql] = _ =>
-            [new { CoAssessorId = CoConsultant, WebFinalSubmitStatus = _coSubmitted }, new { CoAssessorId = "ZEDCC2000", WebFinalSubmitStatus = (int?)null }];
+            [new { CoAssessorId = CoConsultant, WebFinalSubmitStatus = _coSubmitted }, new { CoAssessorId = "ZEDCC2000", WebFinalSubmitStatus = _otherCoSubmitted }];
         q[MilestoneContext.OwnSectionsSql] = args => FakeSql.Arg(args, "UserId") == CoConsultant ? [new { SectionCode = "2" }] : [];
+        q[MilestoneContext.AllottedConsultantsSql] = _ => [new { AssessorId = Lead }, new { AssessorId = CoConsultant }, new { AssessorId = "ZEDCC2000" }];
         // Requirement 11 is in section 1, 12 in section 2 (the co-consultant's); 13 belongs to another unit.
         q[MilestoneFields.RequirementSql] = args => FakeSql.Arg(args, "ZedId") != Zed ? [] : FakeSql.Arg(args, "Id") switch
         {
@@ -74,6 +78,25 @@ public sealed class MilestoneReviewTests : IDisposable
         // 2026-11-21: the attendance is read from ConsultantDailyAttendance and paired in the portal (MilestoneAttendance).
         q[MilestoneAttendance.Sql] = args => FakeSql.Arg(args, "ZedId") != Zed ? [] :
             [new { ConsultantId = Lead, MileStoneNo = "1", AttendanceType = "LOGIN", Stamp = "Nov 17, 2026 9:00 AM", PhotoId = "77" }];
+        // 2026-12-04: a complete milestone for the web final submit (MilestoneCompleteness): every count, the user's own plan rows
+        // answered with their bullets, every site tour section's minimum of photos.
+        q[MilestoneCompleteness.FactsSql] = _ =>
+            [new { PunchIns = _facts, PunchOuts = _facts, SiteExterior = _facts, SiteInterior = _facts, OpenMeetings = _facts, CloseMeetings = _facts,
+                AppFinalSubmits = _facts, ZedTrainings = _facts, HandholdingTrainings = _facts, BasicInformation = _facts, OwnerVideos = _facts, OwnerPhotos = _facts }];
+        q[MilestoneCompleteness.RequirementsSql] = args => FakeSql.Arg(args, "UserId") switch
+        {
+            Lead => [new { Id = 11L, SectionCode = "1", RequirementCode = "1", SaConformance = "Yes", EstimatedTimeInDays = "5", Intervention = "why",
+                IsProposedActivityCompleted = "Yes", IsProposedActivityCompleted2 = "Yes" }],
+            CoConsultant => [new { Id = 12L, SectionCode = "2", RequirementCode = "1", SaConformance = "Yes", EstimatedTimeInDays = "5", Intervention = "why",
+                IsProposedActivityCompleted = "Yes", IsProposedActivityCompleted2 = "Yes" }],
+            _ => [],
+        };
+        q[MilestoneCompleteness.BulletsSql] = _ => new[] { "11", "12" }.SelectMany(id => new object[]
+        {
+            new { RequirementId = id, ReqType = "HandholdingActionPlan", Total = 1 }, new { RequirementId = id, ReqType = "TechnologyIntervention", Total = 1 },
+        });
+        q[MilestoneCompleteness.TourPhotosSql] = _ => SiteTourSections.Defaults.SelectMany((s, i) =>
+            Enumerable.Range(0, s.Min).Select(n => (object)new { PhotoId = $"T{i}_{n}", Name = $"{i + 1}. {s.Title}" }));
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = _ => FakeSql.Sets(
             [new { ZedId = Zed, Certification = "Silver", NcCount = 1, CertificationStatus = _status, PUnitName = "ACME", Password = "secret", BdsFromDate = "May 1, 2025", CoAssessorName = "CO-CONSULTANT" }],
             [], [],
@@ -411,8 +434,9 @@ public sealed class MilestoneReviewTests : IDisposable
         // Co-consultants did not edit meetings.
         var coConsultant = await As(CoConsultant);
         Assert.Equal(HttpStatusCode.Forbidden, (await coConsultant.PostAsJsonAsync(Base + "/meetings/1/remarks", new { remarks = "x" })).StatusCode);
+        // 2026-12-04: the meetings are the lead's; a co-consultant's page has none.
         var page = await coConsultant.GetFromJsonAsync<JsonElement>(Base);
-        Assert.False(page.GetProperty("openMeetings")[0].GetProperty("editable").GetBoolean());
+        Assert.Equal(0, page.GetProperty("openMeetings").GetArrayLength());
         Assert.Single(CallsTo("SP_MONITORING_RA_UPDATE_AGENCY_REMARKS"));
     }
 
@@ -468,6 +492,7 @@ public sealed class MilestoneReviewTests : IDisposable
     [Fact]
     public async Task Consultant_final_submit_runs_the_procedure_checks_with_the_user_id()
     {
+        _coSubmitted = 1;   // 2026-12-04: the lead waits for every co-consultant's web final submit
         _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ =>
             FakeSql.Sets([new { AllowFinalSubmit = 0, ErrorMessage = "You may have missed one or more estimated time. Please review." }], [new { RaisedForNc = 0 }]);
         var lead = await As(Lead);
@@ -500,6 +525,215 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await coOrg.PostAsJsonAsync(Base + "/consultant/final-submit", new { remarks = "x" })).StatusCode);
         Assert.Empty(CallsTo("SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"));
         Assert.True(NothingWritten());
+    }
+
+    [Fact]
+    public async Task The_leads_final_submit_lists_every_missing_section_and_the_co_consultants_still_to_submit()
+    {
+        // 2026-12-04 (the user): every section of the milestone on the server, all listed; the co-consultants named.
+        _facts = 0;
+        _host.Sql.Queries[MilestoneCompleteness.RequirementsSql] = _ =>
+            [new { Id = 11L, SectionCode = "1", RequirementCode = "1", SaConformance = (string?)null, EstimatedTimeInDays = "", Intervention = (string?)null }];
+        _host.Sql.Queries[MilestoneCompleteness.TourPhotosSql] = _ => [new { PhotoId = "T1", Name = "1. Unit Entrance & Signage" }];
+        _host.Sql.Queries[MilestoneCompleteness.BulletsSql] = _ => [];
+        _host.Sql.Queries[MilestoneAttendance.NamesSql] = _ => [new { UserId = CoConsultant, UserName = "Co One" }];
+        _host.Sql.Procs["SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT"] = _ =>
+            FakeSql.Sets([new { AllowFinalSubmit = 0, ErrorMessage = "Final Submit is not yet done by one of the Co-Assessors. Please check." }], [new { RaisedForNc = 0 }]);
+        _otherCoSubmitted = 1;
+        var lead = await As(Lead);
+
+        var page = await lead.GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(["Co One (ZEDCC1019)"], page.GetProperty("pendingCoConsultants").EnumerateArray().Select(e => e.GetString()));
+
+        var check = await (await lead.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(check.GetProperty("allowed").GetBoolean());
+        var missing = check.GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
+        foreach (var part in new[] { "Attendance", "Site Photos", "Opening Meeting", "Site Tour", "Training on ZED", "Basic Information",
+                     "Baseline Diagnostic Study: answer requirement 1.1", "planned activities for requirement 1.1", "estimated time", "rationale",
+                     "Training on Handholding", "Closing Meeting", "Web final submit of the co-consultant: Co One (ZEDCC1019)" })
+            Assert.Contains(missing, m => m.Contains(part, StringComparison.Ordinal));
+        // The procedure's own refusal is named by the co-consultants' line, not repeated.
+        Assert.DoesNotContain(missing, m => m.Contains("Co-Assessors", StringComparison.Ordinal));
+        Assert.DoesNotContain(missing, m => m.Contains("Owner Video", StringComparison.Ordinal) || m.Contains("Progress Review", StringComparison.Ordinal));
+        Assert.Contains("\"Raw Material Inward & Store\" (0 of 2 photos)", check.GetProperty("message").GetString());
+
+        var res = await lead.PostAsJsonAsync(Base + "/consultant/final-submit", new { remarks = "done", checklist = ConsultantTicks });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Contains("Co One (ZEDCC1019)", await res.ProblemTitle());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_RA_FINAL_SUBMIT"));
+
+        // A co-consultant without parameters at the milestone does not hold the lead back (as SP_ASSESSMENT_RA_CONFIRM_FINAL_SUBMIT).
+        _otherCoSubmitted = 0;
+        _host.Sql.Queries[MilestoneContext.AllottedConsultantsSql] = _ => [new { AssessorId = Lead }, new { AssessorId = CoConsultant }];
+        page = await lead.GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(["Co One (ZEDCC1019)"], page.GetProperty("pendingCoConsultants").EnumerateArray().Select(e => e.GetString()));
+
+        // Milestone 3: progress review 2 and the owner video byte instead of the milestone 1 sections.
+        _milestone = 3;
+        missing = (await (await lead.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Contains(missing, m => m.StartsWith("Progress Review 2: answer requirement 1.1", StringComparison.Ordinal));
+        Assert.Contains(missing, m => m.StartsWith("Owner Video Byte", StringComparison.Ordinal));
+        Assert.DoesNotContain(missing, m => m.Contains("Training", StringComparison.Ordinal) || m.Contains("Baseline", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_co_consultants_final_submit_needs_its_attendance_its_parameters_and_its_app_final_submission_only()
+    {
+        _facts = 0;
+        _milestone = 2;
+        var co = await As(CoConsultant);
+        var check = await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>();
+        var missing = check.GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Equal(2, missing.Count);
+        Assert.StartsWith("Attendance: no punch-in of milestone 2", missing[0]);
+        Assert.StartsWith("Final Submission of milestone 2 in the ZED Consultant app", missing[1]);
+        Assert.All(CallsTo(MilestoneCompleteness.FactsSql), a => Assert.Equal(CoConsultant, FakeSql.Arg(a, "UserId")));
+
+        // Its own parameter's progress review (checkpoints answered, a checkpoint confirmed Yes at the baseline carried).
+        _facts = 1;
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = _ =>
+            [new { RequirementRowId = 12L, Id = 901L, OptionCode = "1", OptionName = "a", HhAnswer = "Yes" },
+             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = (string?)null }];
+        missing = (await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("missing").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Equal(["Progress Review 1: answer requirement 2.1."], missing);
+        _host.Sql.Queries[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = _ =>
+            [new { RequirementRowId = 12L, Id = 901L, OptionCode = "1", OptionName = "a", HhAnswer = "Yes" },
+             new { RequirementRowId = 12L, Id = 902L, OptionCode = "2", OptionName = "b", HhAnswer = "No", HhReview1 = "Partial" }];
+        Assert.True((await (await co.PostAsync(Base + "/consultant/check", null)).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("allowed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task The_page_cannot_raise_the_consultant_apps_Partial_or_No_to_Yes()
+    {
+        // 2026-12-04 (the user, migration 0135): as the site assessment (SiteAppAnswers): an app Partial / No never becomes Yes
+        // on the web; Partial and No swap; an app Yes can be lowered.
+        var q = _host.Sql.Queries;
+        q[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 11L, Id = 801L, OptionCode = "1", OptionName = "Written policy", ActionsNeeded = "Write the policy", HhAnswer = "Partial" },
+               new { RequirementRowId = 11L, Id = 802L, OptionCode = "2", OptionName = "Staff know it", ActionsNeeded = "Train the staff", HhAnswer = "Yes" }]
+            : [];
+        q[HandholdingAppAnswers.LoadSql(CheckpointAnswers.Stage.Baseline)] = _ => [new { Id = 801L, Answer = "Partial" }, new { Id = 802L, Answer = "Yes" }];
+        q[MilestoneReviewController.PhotoCountSql] = _ => [new { Total = 1 }];
+        var lead = await As(Lead);
+
+        var page = await lead.GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal("Partial", page.GetProperty("appAnswers").GetProperty("801").GetString());
+
+        var raised = await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints",
+            new { answers = new object[] { new { id = 801, answer = "Yes" }, new { id = 802, answer = "Yes" } } });
+        Assert.Equal(HttpStatusCode.BadRequest, raised.StatusCode);
+        Assert.Contains("Checkpoint 1: the consultant answered Partial in the ZED Consultant app", await raised.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("UPDATE dbo.MsmeOptions", StringComparison.Ordinal));
+
+        Assert.Equal(HttpStatusCode.OK, (await lead.PostAsJsonAsync(Base + "/requirements/11/checkpoints", new
+        {
+            answers = new object[] { new { id = 801, answer = "No", actions = new[] { "Write the policy" } }, new { id = 802, answer = "Partial", actions = new[] { "Train the staff" } } },
+        })).StatusCode);
+        // The page never writes the app's copy.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("HhAppAnswer =", StringComparison.Ordinal));
+
+        // The consultant app's save keeps its answers as the reference (Zed.Core, as SA/SubmitBaselineDiagnostic calls it).
+        var result = await HandholdingCheckpoints.SaveAsync(_host.Sql, Zed, "Silver", 1, 11,
+            new CheckpointAnswers.SaveRequest([new(801, "Yes", null, null), new(802, "No", ["Train the staff"], null)], null), Lead,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None, photoInRequest: true);
+        Assert.Null(result.Problem);
+        var copy = _host.Sql.Calls.Single(c => c.Name.Contains("HhAppAnswer =", StringComparison.Ordinal));
+        Assert.Equal("Yes", FakeSql.Arg(copy.Args, "Answer0"));
+        Assert.Equal("No", FakeSql.Arg(copy.Args, "Answer1"));
+    }
+
+    [Fact]
+    public async Task The_cos_review_is_not_limited_by_the_consultant_apps_answers()
+    {
+        // 2026-12-04 (the user: "In consultant web login"): only the consultants cannot raise the app's Partial / No; the CO's
+        // review at 15 may, and it never becomes the app's reference.
+        var q = _host.Sql.Queries;
+        q[CheckpointAnswers.CheckpointSql(HandholdingCheckpoints.Master)] = args => FakeSql.Arg(args, "ZedId") == Zed
+            ? [new { RequirementRowId = 11L, Id = 801L, OptionCode = "1", OptionName = "Written policy", ActionsNeeded = "Write the policy", HhAnswer = "Partial" }]
+            : [];
+        q[HandholdingAppAnswers.LoadSql(CheckpointAnswers.Stage.Baseline)] = _ => [new { Id = 801L, Answer = "Partial" }];
+        q[MilestoneReviewController.PhotoCountSql] = _ => [new { Total = 1 }];
+        _status = 15;
+        var co = await As(Co, UserRole.Agency);
+
+        var page = await co.GetFromJsonAsync<JsonElement>(Base);
+        Assert.Empty(page.GetProperty("appAnswers").EnumerateObject());
+        var res = await co.PostAsJsonAsync(Base + "/requirements/11/checkpoints", new { answers = new object[] { new { id = 801, answer = "Yes" } } });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.Contains("HhAppAnswer =", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_co_consultant_sees_only_its_own_parameters_and_work_and_the_lead_sees_all()
+    {
+        // 2026-12-04 (the user: "Co-consultant can see only his parameter and assessment in his web login, while the lead assessor can see both").
+        var procs = _host.Sql.Procs;
+        var sa = procs["SP_ASSESSMENT_SA_DETAILS"];
+        procs["SP_ASSESSMENT_SA_DETAILS"] = args =>
+        {
+            var src = sa(args);
+            var sets = Enumerable.Range(0, Math.Max(src.Count, 20)).Select(i => src[i]).ToList();
+            IReadOnlyList<IDictionary<string, object?>> Rows(params object[] rows) => FakeSql.Sets(rows)[0];
+            sets[0] = Rows(new { Id = 1L, NcCount = 1, name = "Site Exterior Photo", AssessorId = Lead, src = "x" });
+            sets[6] = Rows(new { Id = 21L, NcCount = 1, name = "1. Unit Entrance & Signage", AssessorId = Lead, src = "x" },
+                new { Id = 22L, NcCount = 1, name = "1. Unit Entrance & Signage", AssessorId = CoConsultant, src = "x" });
+            sets[15] = Rows(new { Id = 32L, TrainingType = "HouseholdingTraining", NcCount = 1, AssessorId = Lead },
+                new { Id = 33L, TrainingType = "HouseholdingTraining", NcCount = 1, AssessorId = CoConsultant });
+            sets[19] = Rows(new { SectionCode = "1", AllotedAssessorId = Lead, NcCount = 1 }, new { SectionCode = "2", AllotedAssessorId = CoConsultant, NcCount = 1 });
+            return new global::Zed.Core.Data.ResultSets(sets);
+        };
+        _host.Sql.Queries[MilestoneAttendance.Sql] = _ =>
+            [new { ConsultantId = Lead, MileStoneNo = "1", AttendanceType = "LOGIN", Stamp = "Nov 17, 2026 9:00 AM", PhotoId = "77" },
+             new { ConsultantId = CoConsultant, MileStoneNo = "1", AttendanceType = "LOGIN", Stamp = "Nov 17, 2026 9:10 AM", PhotoId = "78" }];
+
+        var co = await (await As(CoConsultant)).GetFromJsonAsync<JsonElement>(Base);
+        static List<string?> Values(JsonElement page, string list, string field) =>
+            page.GetProperty(list).EnumerateArray().Select(e => e.GetProperty(field).ToString()).ToList();
+        Assert.Equal(["2"], Values(co, "sections", "SectionCode"));
+        Assert.Equal(["12"], Values(co, "requirements", "Id"));
+        Assert.Equal(["502"], Values(co, "bullets", "id"));
+        Assert.Equal(["2"], Values(co, "allotments", "SectionCode"));
+        Assert.Equal([CoConsultant], Values(co, "attendance", "ConsultantId"));
+        Assert.Equal(["33"], Values(co, "handholdingTrainings", "Id"));
+        Assert.Equal(0, co.GetProperty("zedTrainings").GetArrayLength());
+        Assert.Equal(["22"], Values(co, "siteTour", "id"));
+        Assert.Equal(0, co.GetProperty("siteExterior").GetArrayLength());
+        Assert.Equal(0, co.GetProperty("basicInformation").GetArrayLength());
+        Assert.Equal([CoConsultant], Values(co, "coConsultants", "userId"));
+
+        var lead = await (await As(Lead)).GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(["1", "2"], Values(lead, "sections", "SectionCode"));
+        Assert.Equal(["11", "12"], Values(lead, "requirements", "Id"));
+        Assert.Equal(2, lead.GetProperty("attendance").GetArrayLength());
+        Assert.Equal(2, lead.GetProperty("handholdingTrainings").GetArrayLength());
+        Assert.Equal(2, lead.GetProperty("siteTour").GetArrayLength());
+        Assert.Equal(1, lead.GetProperty("basicInformation").GetArrayLength());
+        Assert.Equal(2, lead.GetProperty("coConsultants").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task A_co_consultant_opens_only_its_own_files()
+    {
+        var folder = Path.Combine(_host.StorageRoot, "consultancymobileapi", "SaPhotos", Zed, "Silver", "SiteTour");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "LEAD1.jpg"), [0xFF, 0xD8, 0xFF]);
+        await File.WriteAllBytesAsync(Path.Combine(folder, "CO1.jpg"), [0xFF, 0xD8, 0xFF]);
+        _host.Sql.Queries[MilestoneFiles.CoConsultantFileSql] = args =>
+            [new { Allowed = FakeSql.Arg(args, "UserId") == CoConsultant && FakeSql.Arg(args, "Photo") == "CO1" ? 1 : 0 }];
+        var path = Base + "/files/consultancymobileapi/SaPhotos/" + Zed + "/Silver/SiteTour/";
+
+        var co = await As(CoConsultant);
+        Assert.Equal(HttpStatusCode.OK, (await co.GetAsync(path + "CO1.jpg")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await co.GetAsync(path + "LEAD1.jpg")).StatusCode);
+        var call = CallsTo(MilestoneFiles.CoConsultantFileSql).Last();
+        Assert.Equal("1", FakeSql.Arg(call, "Milestone"));
+        // The lead opens every file of the unit without the check.
+        var lead = await As(Lead);
+        Assert.Equal(HttpStatusCode.OK, (await lead.GetAsync(path + "LEAD1.jpg")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await lead.GetAsync(path + "CO1.jpg")).StatusCode);
+        Assert.Equal(2, CallsTo(MilestoneFiles.CoConsultantFileSql).Count());
     }
 
     // ------------------------------------------------------------------ CO decisions

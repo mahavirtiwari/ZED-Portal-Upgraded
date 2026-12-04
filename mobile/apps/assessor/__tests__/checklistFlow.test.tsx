@@ -1,11 +1,13 @@
 import React from 'react';
-import { ToastAndroid } from 'react-native';
+import { Alert, ToastAndroid } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { StackNavigator, UiHost } from '@zed/shared';
 import { SCREENS } from '../App';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { actionsFor, parameterState, requirementResult, requirementState } from '../src/checkpoints';
+import { adoptServerAnswers, serverDecided } from '../src/listedEvidence';
+import { bulletItems } from '../src/screens/BasicInfoScreens';
 import { COMPLETED, type AssessmentDetails, type RequirementDetails } from '../src/models';
 import { C } from '../src/ui/zed';
 import { FakeServer, makeApp } from './helpers/harness';
@@ -81,12 +83,18 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
 
   it('derives the statuses from the checkpoints', () => {
     const q = answer().allottedParameters![1]!.requirements![0]!;
-    const withAnswers = (list: Array<string | null>) => ({ ...q, checkpointAnswers: list.map((v, i) => ({ id: CHECKPOINTS[i]!.id, answer: v, actions: [] })) });
+    // Decided as the phone decides it (2026-12-04: answered but not decided is still in progress).
+    const withAnswers = (list: Array<string | null>, decided = true) => ({
+      ...q,
+      checkpointAnswers: list.map((v, i) => ({ id: CHECKPOINTS[i]!.id, answer: v, actions: [] })),
+      conformance: decided && list.every(Boolean) ? (list.every(v => v === 'Yes') ? 'Yes' : 'No') : null,
+    });
     expect(requirementState(withAnswers([null, null]))).toBe('pending');
     expect(requirementState(withAnswers(['Yes', null]))).toBe('inProgress');
     expect(requirementState(withAnswers(['Yes', 'Yes']))).toBe('conforms');
     expect(requirementState(withAnswers(['Yes', 'Partial']))).toBe('nc');
     expect(requirementState(withAnswers(['No', 'Yes']))).toBe('nc');
+    expect(requirementState(withAnswers(['Yes', 'Yes'], false))).toBe('inProgress');
     expect(parameterState(['conforms', 'conforms'])).toBe('conforms');
     expect(parameterState(['conforms', 'nc'])).toBe('nc');
     expect(parameterState(['pending', 'inProgress'])).toBe('inProgress');
@@ -190,8 +198,16 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
   it('all Yes with the evidence captured: the requirement conforms and the parameter completes', async () => {
     const app = await appWith(
       answer({
-        addedEvidences: [{ photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Training register', type: 1 } as never],
+        addedEvidences: [
+          { photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Training register', type: 1 } as never,
+          { photoId: 'ph2', evidenceId: 'e2', photo: 'B64', name: 'Records', type: 1 } as never,
+        ],
         evidenceChecks: [{ id: 71, available: 'Yes', photoIds: ['ph1'] }],
+        // 2026-12-04: checkpoint 2 has no listed evidence; its own photo (kept on the phone).
+        checkpointAnswers: [
+          { id: 9303, answer: null, actions: [] },
+          { id: 9304, answer: null, actions: [], photoIds: ['ph2'] },
+        ],
       }),
     );
     const r = render(app);
@@ -199,11 +215,17 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     await press(r, 'param-1-req-0');
     await act(async () => undefined);
     await press(r, 'cp-answer-yes');
-    expect(byTestId(r, 'cp-ev-71-captured')).toHaveLength(1);
+    // The photo taken is shown under its evidence (2026-12-04), with its remove button.
+    expect(byTestId(r, 'cp-ev-71-photo-0')).toHaveLength(1);
+    expect(byTestId(r, 'cp-ev-71-photo-0-remove')).toHaveLength(1);
     await remark(r, 'Register up to date');
     await press(r, 'cp-save-next');
     await press(r, 'cp-answer-yes');
     expect(byTestId(r, 'cp-actions')).toHaveLength(0);
+    // Not the evidence of checkpoint 1 here: this checkpoint's own photos (up to 5).
+    expect(byTestId(r, 'cp-ev-71')).toHaveLength(0);
+    expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(1);
+    expect(texts(r)).toContain('Add evidence · 1 of 5');
     await remark(r, 'Records kept');
     expect(textOf(r, 'cp-result-state')).toBe('Conforms');
     expect(textOf(r, 'cp-result-reason')).toBe('Every checkpoint was answered Yes');
@@ -211,6 +233,7 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     const p = app.details!.allottedParameters!.find(x => x!.parameterId === '9102')!;
     expect(p.requirements![0]!.conformance).toBe('Yes');
     expect(p.requirements![0]!.evidenceChecks).toEqual([{ id: 71, available: 'Yes', photoIds: ['ph1'] }]);
+    expect(p.requirements![0]!.addedEvidences!.map(x => x!.photoId)).toEqual(['ph1', 'ph2']);
     expect(p.status).toBe(COMPLETED);
     // Back on the checklist: the parameter is green with a tick.
     expect(styleOf(r, 'param-1-header')).toContain(C.successBg);
@@ -233,5 +256,153 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(texts(r)).not.toContain('26.1');
     await press(r, 'param-1-header');
     expect(texts(r)).toEqual(expect.arrayContaining(['5.1', '5.2']));
+  });
+
+  it('Yes needs evidence on every checkpoint: one without listed evidence asks for its own photo (2026-12-04)', async () => {
+    const app = await appWith(
+      answer({
+        addedEvidences: [{ photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Training register', type: 1 } as never],
+        evidenceChecks: [{ id: 71, available: 'Yes', photoIds: ['ph1'] }],
+      }),
+    );
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-yes');
+    await remark(r, 'Register up to date');
+    await press(r, 'cp-save-next');
+    await press(r, 'cp-answer-yes');
+    expect(byTestId(r, 'cp-ev-free-capture')).toHaveLength(1);
+    await remark(r, 'Records kept');
+    await press(r, 'cp-submit');
+    expect(texts(r)).toContain('Please add at least one evidence photo.');
+  });
+
+  it('an evidence listed without a checkpoint but in the words of a checkpoint is asked on that checkpoint only (2026-12-04)', async () => {
+    const app = await appWith(answer({ listedEvidences: [{ id: 72, name: 'Training is recorded.', mandatory: true, checkpoint: null, uploaded: true, verified: 'Yes' }] as never }));
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-yes');
+    expect(byTestId(r, 'cp-ev-72')).toHaveLength(0);
+    expect(byTestId(r, 'cp-ev-free')).toHaveLength(1);
+  });
+
+  it('leaving a requirement with every checkpoint answered decides it; the checklist Submit then opens (2026-12-04)', async () => {
+    const app = await appWith(
+      answer({
+        addedEvidences: [
+          { photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Training register', type: 1 } as never,
+          { photoId: 'ph2', evidenceId: 'e2', photo: 'B64', name: 'Records', type: 1 } as never,
+        ],
+        evidenceChecks: [{ id: 71, available: 'Yes', photoIds: ['ph1'] }],
+        checkpointAnswers: [
+          { id: 9303, answer: null, actions: [] },
+          { id: 9304, answer: null, actions: [], photoIds: ['ph2'] },
+        ],
+      }),
+    );
+    // The other parameter is already done.
+    for (const p of app.details!.allottedParameters!) if (p && p.parameterId !== '9102') p.status = COMPLETED;
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    await press(r, 'cp-answer-yes');
+    await remark(r, 'Register up to date');
+    await press(r, 'cp-save-next');
+    await press(r, 'cp-answer-yes');
+    await remark(r, 'Records kept');
+    // Back instead of Submit requirement.
+    const backs = r.root.findAll(n => n.props.testID === 'header-back' && typeof n.props.onPress === 'function');
+    await act(async () => backs[backs.length - 1]!.props.onPress());
+    const p = app.details!.allottedParameters!.find(x => x!.parameterId === '9102')!;
+    expect(p.requirements![0]!.conformance).toBe('Yes');
+    const others = p.requirements!.slice(1).filter(Boolean);
+    if (others.every(q => !!q!.conformance)) expect(p.status).toBe(COMPLETED);
+    // A requirement answered but not decided counts as in progress, not done.
+    const q = { ...p.requirements![0]!, conformance: null };
+    expect(requirementState(q)).toBe('inProgress');
+  });
+  // 2026-12-04: the ZED SA audit's findings.
+  const yesToAll = () => jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find(b => b.text === 'Yes')?.onPress?.());
+  const back = (r: R) => {
+    const backs = r.root.findAll(n => n.props.testID === 'header-back' && typeof n.props.onPress === 'function');
+    return act(async () => backs[backs.length - 1]!.props.onPress());
+  };
+  const req0 = (app: SaApp) => app.details!.allottedParameters!.find(x => x!.parameterId === '9102')!.requirements![0]!;
+
+  it('a checkpoint photo removed stays removed and Back keeps the removal (audit 2026-12-04)', async () => {
+    yesToAll();
+    const app = await appWith(
+      answer({
+        listedEvidences: [],
+        addedEvidences: [{ photoId: 'ph1', evidenceId: 'e1', photo: 'B64', name: 'Photo', type: 1 } as never],
+        checkpointAnswers: [
+          { id: 9303, answer: 'Yes', actions: [], remarks: '• ok', photoIds: ['ph1'] },
+          { id: 9304, answer: 'Yes', actions: [], remarks: '• ok', photoIds: [] },
+        ],
+      }),
+    );
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(1);
+    await press(r, 'cp-ev-free-photo-0-remove');
+    expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(0);
+    await back(r);
+    expect(req0(app).checkpointAnswers![0]!.photoIds).toEqual([]);
+    expect(req0(app).addedEvidences).toEqual([]);
+    expect(req0(app).conformance).toBeNull();
+  });
+
+  it('a photo already synced (no row on the phone) is kept on the requirement (audit 2026-12-04)', async () => {
+    const app = await appWith(
+      answer({
+        listedEvidences: [],
+        addedEvidences: [{ photoId: 'ph9', evidenceId: 'gone', photo: null, name: 'Photo', type: 1 } as never],
+        checkpointAnswers: [
+          { id: 9303, answer: 'Yes', actions: [], remarks: '• ok', photoIds: ['ph9'] },
+          { id: 9304, answer: 'Yes', actions: [], remarks: '• ok', photoIds: ['ph9'] },
+        ],
+      }),
+    );
+    const r = render(app);
+    await press(r, 'param-1-header');
+    await press(r, 'param-1-req-0');
+    await act(async () => undefined);
+    expect(byTestId(r, 'cp-ev-free-photo-0')).toHaveLength(1);
+    await back(r);
+    expect(req0(app).conformance).toBe('Yes');
+    expect(req0(app).addedEvidences!.map(p => p!.photoId)).toEqual(['ph9']);
+  });
+
+  it('a requirement answered on the server before counts as decided and is sent with its answers (audit 2026-12-04)', () => {
+    const q = answer({
+      options: [
+        { ...CHECKPOINTS[0], checkpoint: { ...CHECKPOINTS[0]!.checkpoint, siteAnswer: 'Yes' } },
+        { ...CHECKPOINTS[1], checkpoint: { ...CHECKPOINTS[1]!.checkpoint, siteAnswer: 'No', siteActions: ['Train new staff'] } },
+      ] as never,
+      listedEvidences: [{ id: 71, name: 'Training register', mandatory: true, checkpoint: '1', uploaded: true, verified: 'Yes', available: 'Yes', photoIds: ['s1'] }],
+    }).allottedParameters!.find(x => x!.parameterId === '9102')!.requirements![0]!;
+    expect(serverDecided(q)).toBe(true);
+    expect(serverDecided({ ...q, checkpointAnswers: [{ id: 9303, answer: 'Yes', actions: [] }] })).toBe(false);
+    const sent = adoptServerAnswers(q);
+    expect(sent.conformance).toBe('No');
+    expect(sent.checkpointAnswers!.map(a => a.answer)).toEqual(['Yes', 'No']);
+    expect(sent.evidenceChecks).toEqual([{ id: 71, available: 'Yes', photoIds: ['s1'] }]);
+    expect(sent.addedEvidences!.map(p => p!.photoId)).toEqual(['s1']);
+  });
+
+  it('an older one-line Basic Info answer is split into points of at most 100 characters (audit 2026-12-04)', () => {
+    const names = Array.from({ length: 12 }, (_, i) => `Customer number ${i + 1} Pvt Ltd`);
+    const items = bulletItems(names.join(', '));
+    expect(items.length).toBeGreaterThan(1);
+    expect(items.every(i => i.length <= 100)).toBe(true);
+    expect(items.join(', ')).toBe(names.join(', '));
+    expect(bulletItems('• Tata\n• Bajaj')).toEqual(['Tata', 'Bajaj']);
   });
 });
