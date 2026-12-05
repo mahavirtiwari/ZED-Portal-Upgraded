@@ -102,13 +102,13 @@ public static class LinkageSql
     /// <summary>
     /// The open cases of each person (the Organisation tree): one grouped query, a case counted once per person whatever its part.
     /// </summary>
-    public const string OpenCountsSql =
+    public static string OpenCountsSql(bool consultancy) =>
         "SELECT P.UserId, COUNT(DISTINCT C.Id) AS Cases FROM dbo.MsmeCertifications C " +
         "CROSS APPLY (SELECT LTRIM(RTRIM(C.DesktopAssessorId)) AS UserId WHERE ISNULL(C.DesktopAssessorId, '') <> '' AND ISNULL(C.DesktopReasonForRejection, '') = '' " +
         "UNION SELECT LTRIM(RTRIM(C.SiteAssessorId)) WHERE ISNULL(C.SiteAssessorId, '') <> '' " +
         "UNION SELECT LTRIM(RTRIM(C.CoAssessorId)) WHERE ISNULL(C.CoAssessorId, '') <> '' " +
         "UNION SELECT LTRIM(RTRIM(C.CertificationBodyUserId)) WHERE ISNULL(C.CertificationBodyUserId, '') <> '' AND ISNULL(C.ReasonForRejection, '') = '') P " +
-        "WHERE " + Open + " GROUP BY P.UserId;";
+        "WHERE " + Open + (consultancy ? "" : " AND NOT (C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> '')") + " GROUP BY P.UserId;";
 
     /// <summary>The names of logins (the people and organisations of a case).</summary>
     public const string NamesSql = "SELECT UserId, UserName, RoleId FROM dbo.Users WHERE UserId IN @Ids AND RoleId IN " + Roles + ";";

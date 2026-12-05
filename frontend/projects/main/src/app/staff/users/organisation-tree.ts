@@ -60,9 +60,9 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
     </div>
 
     <div class="ot-counts" data-counts>
-      <span><b>{{ totals().organisations }}</b> {{ labels.agencies }}</span>
-      <span><b>{{ totals().people }}</b> {{ labels.assessors }}</span>
-      <span><b>{{ totals().open }}</b> {{ 'open cases' | t: 'staff.orgTree.openCases' }}</span>
+      <span>{{ labels.agencies }}: <b>{{ totals().organisations }}</b></span>
+      <span>{{ labels.assessors }}: <b>{{ totals().people }}</b></span>
+      <span>{{ 'Open cases of the organisations' | t: 'staff.orgTree.openCases' }}: <b>{{ totals().open }}</b></span>
     </div>
 
     @if (loading()) {

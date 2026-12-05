@@ -97392,7 +97392,7 @@
     },
     {
       "key": "staff.orgTree.openCases",
-      "standard": "open cases",
+      "standard": "Open cases of the organisations",
       "kind": "text",
       "portal": "staff",
       "page": "orgTree",

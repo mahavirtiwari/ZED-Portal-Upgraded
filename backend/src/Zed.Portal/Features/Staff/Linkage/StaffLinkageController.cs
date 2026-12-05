@@ -379,7 +379,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILo
     {
         try
         {
-            return (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql, new { Final = FinalStatuses() }, ct))
+            return (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(Consultancy), new { Final = FinalStatuses() }, ct))
                 .Where(r => Clean(r.UserId) is not null).GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.Sum(r => r.Cases), StringComparer.OrdinalIgnoreCase);
         }

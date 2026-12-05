@@ -217,4 +217,12 @@ public sealed class LinkageTests : IDisposable
         Assert.Equal("%50\\%\\_a\\[b%", LinkageSql.Like("50%_a[b"));
         Assert.Equal("%a\\\\b%", LinkageSql.Like("a\\b"));
     }
+
+    [Fact]
+    public void Open_counts_treat_a_main_case_with_its_certificate_at_status_6_as_done()
+    {
+        // As the case lists (StaffLinkageController.IsOpen): main and surveillance, not consultancy.
+        Assert.Contains("C.CertificationStatus = 6 AND ISNULL(C.DaCertificateNo, '') <> ''", LinkageSql.OpenCountsSql(consultancy: false));
+        Assert.DoesNotContain("DaCertificateNo", LinkageSql.OpenCountsSql(consultancy: true));
+    }
 }

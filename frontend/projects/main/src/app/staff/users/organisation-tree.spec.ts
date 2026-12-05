@@ -47,7 +47,7 @@ describe('OrganisationTreePage', () => {
     await settle(f);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelectorAll('[data-org]').length).toBe(3);
-    expect(el.querySelector('[data-counts]')!.textContent).toMatch(/2\s.*4\s.*6\s/s);
+    expect(el.querySelector('[data-counts]')!.textContent).toMatch(/: 2.*: 4.*: 6/s);
     expect(el.querySelector('[data-member]')).toBeNull();
     (el.querySelector('[data-org="AGY001"] .ot-toggle') as HTMLButtonElement).click();
     f.detectChanges();

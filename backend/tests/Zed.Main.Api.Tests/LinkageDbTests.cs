@@ -100,7 +100,7 @@ public sealed class LinkageDbTests
                          (LinkageSql.PersonCasesSql(consultancy), typeof(LinkageSql.CaseRow)),
                          (LinkageSql.OrganisationCasesSql, typeof(LinkageSql.CaseRow)),
                          (LinkageSql.MsmeCasesSql, typeof(LinkageSql.CaseRow)),
-                         (LinkageSql.OpenCountsSql, typeof(LinkageSql.CountRow)),
+                         (LinkageSql.OpenCountsSql(consultancy), typeof(LinkageSql.CountRow)),
                          (LinkageSql.NamesSql, typeof(LinkageSql.NameRow)),
                          (LinkageSql.AreasSql, typeof(LinkageSql.AreaRow)),
                          (LinkageSql.TreeAreasSql, typeof(LinkageSql.AreaRow)),
@@ -129,7 +129,7 @@ public sealed class LinkageDbTests
                 await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.MsmeCasesSql, new { ZedId = zedId });
                 if (consultancy) await db.QuerySqlAsync<LinkageSql.CoConsultantRow>(LinkageSql.MsmeCoConsultantsSql, new { ZedId = zedId });
             }
-            await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql, new { Final });
+            await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.OpenCountsSql(consultancy), new { Final });
             await db.QuerySqlAsync<LinkageSql.AreaRow>(LinkageSql.TreeAreasSql);
             await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.SearchUsersSql, new { Like = LinkageSql.Like("ZED"), Text = "ZED" });
             await db.QuerySqlAsync<LinkageSql.MsmeRow>(LinkageSql.SearchMsmesSql, new { Like = LinkageSql.Like("ZED"), Text = "ZED" });
