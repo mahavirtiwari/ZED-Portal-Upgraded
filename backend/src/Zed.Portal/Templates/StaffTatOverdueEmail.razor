@@ -1,0 +1,27 @@
+@* 2026-12-05 (daily overdue mail): once a day to each agency, assessor, consulting organisation or consultant holding cases past the TAT of
+   this portal's module (Features/Staff/TatDashboard/TatOverdueMail.cs). Each portal has its own copy in Admin → Email Templates. *@
+<EmailLayout PublicBaseUrl="@PublicBaseUrl">
+    <p style="font-size: 13px; margin-bottom: 0;">Dear @OwnerName,</p>
+    <p style="font-size: 13px; margin-bottom: 0;">As on @DateText, @CaseCount @(CaseCount == "1" ? "case" : "cases") of @ModuleName with you @(CaseCount == "1" ? "is" : "are") past the turnaround time (TAT) set by the ZED team. Please take them up on priority:</p>
+    <TatOverdueTable Rows="@Rows" MoreCount="@MoreCount" />
+    <div style="text-align: center; padding: 20px 0;">
+        <a href="@LoginUrl" target="_blank" style="display: block; margin: 0 auto; width: 300px; line-height: 42px; color: #ffffff; background-color: #555555; text-decoration: none; border-radius: 4px; text-align: center;">Click here to Login</a>
+    </div>
+    <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
+    <p style="font-size: 13px; margin-bottom: 20px;">Thanks and Regards,<br>ZED Team</p>
+</EmailLayout>
+
+@code {
+    /// <summary>One case of the digest; <see cref="Url"/> opens it on the portal.</summary>
+    public sealed record Row(string ZedId, string Unit, string Level, string Status, string DaysLate, string Url);
+
+    [Parameter] public string OwnerName { get; set; } = "";
+    [Parameter] public string ModuleName { get; set; } = "";
+    [Parameter] public string CaseCount { get; set; } = "";
+    [Parameter] public string DateText { get; set; } = "";
+    [Parameter] public int MoreCount { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<Row> Rows { get; set; } = [];
+    [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
+
+    private string LoginUrl => PublicBaseUrl.TrimEnd('/') + "/login";
+}

@@ -75,7 +75,7 @@ type SortKey = 'name' | 'steps' | 'within' | 'late' | 'latePercent' | 'averageDa
       } @else {
         <p class="tv-none">{{ 'No finished steps under these filters' | t: 'staff.tatDashboard.steps.none' }}</p>
       }
-      <p class="tv-hint">{{ 'Steps finished by any case read (open ones and those closed in the last 13 months). A status is measured only when its start and end dates are recorded; a status that keeps no date of its own (for example desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.' | t: 'staff.tatDashboard.steps.hint' }}</p>
+      <p class="tv-hint">{{ 'Steps finished by the cases read (open, or closed in the last 13 months). A status counts only when its start and end dates are kept; one without its own date (e.g. desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.' | t: 'staff.tatDashboard.steps.hint' }}</p>
     </section>
   `,
 })

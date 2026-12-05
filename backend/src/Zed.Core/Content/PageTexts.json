@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11144,
+  "count": 11159,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -128009,6 +128009,193 @@
       ]
     },
     {
+      "key": "staff.tat.overdueMail.at",
+      "standard": "Send at",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.heading",
+      "standard": "Daily overdue mail",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.last",
+      "standard": "Last sent on {date}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.never",
+      "standard": "Not sent yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.noEmail",
+      "standard": "Holders without an e-mail on their login (no mail for them): {count}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.note",
+      "standard": "Once a day, each agency, assessor, consulting organisation and consultant gets one mail listing the cases they hold past the TAT: ZED ID, unit, level, current status, days late and a link. Nothing is sent on a day with nothing overdue, and never to a unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.noteIncentives",
+      "standard": "Once a day, each incentive agency and verification officer gets one mail listing the applications they hold past the TAT: ZED ID, unit, scheme, current status, days late and a link. Nothing is sent on a day with nothing overdue, and never to a unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.nothing",
+      "standard": "Nothing is past the TAT right now: no mail would go out today.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.now",
+      "standard": "Past the TAT right now: {cases}. Holders who would get a mail today: {owners}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "cases",
+        "owners"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.on",
+      "standard": "Send the daily overdue mail",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.saveButton",
+      "standard": "Save overdue mail",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.template",
+      "standard": "The wording is in Administration → Email Templates.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.toast.time",
+      "standard": "Enter the time of day to send it, for example 09:00.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.toast.title",
+      "standard": "Daily overdue mail",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.unreadable",
+      "standard": "The cases could not be read just now.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
       "key": "staff.tat.relations.activateButton",
       "standard": "Activate",
       "kind": "button",
@@ -130213,7 +130400,7 @@
     },
     {
       "key": "staff.tatDashboard.steps.hint",
-      "standard": "Steps finished by any case read (open ones and those closed in the last 13 months). A status is measured only when its start and end dates are recorded; a status that keeps no date of its own (for example desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.",
+      "standard": "Steps finished by the cases read (open, or closed in the last 13 months). A status counts only when its start and end dates are kept; one without its own date (e.g. desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.",
       "kind": "tooltip",
       "portal": "staff",
       "page": "tatDashboard",

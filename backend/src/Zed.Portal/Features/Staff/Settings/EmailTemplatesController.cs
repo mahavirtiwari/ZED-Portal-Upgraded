@@ -165,6 +165,8 @@ public sealed partial class EmailTemplatesController(
         ["FeedbackIncentiveRequestEmail"] = MainOnly,
         ["FeedbackTicketReceivedEmail"] = MainOnly,
         ["FeedbackTicketReplyEmail"] = MainOnly,
+        // 2026-12-05 (daily overdue mail): each portal sends its own module's digest (its own copy here); the incentive one from main.
+        ["StaffSchemeTatOverdueEmail"] = MainOnly,
     };
 
     /// <summary>Names clearer than the class names (2026-11-08).</summary>
@@ -200,6 +202,8 @@ public sealed partial class EmailTemplatesController(
         ["FeedbackIncentiveRequestEmail"] = "Feedback request: incentive paid (to the unit)",
         ["FeedbackTicketReceivedEmail"] = "Feedback ticket: received (to the unit)",
         ["FeedbackTicketReplyEmail"] = "Feedback ticket: reply or resolved (to the unit)",
+        ["StaffTatOverdueEmail"] = "Daily overdue mail: cases past the TAT (to each agency, assessor, organisation or consultant holding them)",
+        ["StaffSchemeTatOverdueEmail"] = "Scheme: daily overdue mail, applications past the incentive TAT (to each agency or verification officer)",
     };
 
     /// <summary>
@@ -237,7 +241,7 @@ public sealed partial class EmailTemplatesController(
     private static readonly HashSet<string> NotInSubject = new(StringComparer.OrdinalIgnoreCase) { "Password", "SetPasswordUrl", "ResetUrl" };
 
     /// <summary>Razor components that are parts of other e-mails, not e-mails.</summary>
-    private static readonly HashSet<string> NotEmails = ["EmailLayout", "StaffSchemeDetailTable", "ConsultancyCoAllotmentDates", "StaffSetPasswordNote", "FeedbackButton", "_Imports"];
+    private static readonly HashSet<string> NotEmails = ["EmailLayout", "StaffSchemeDetailTable", "ConsultancyCoAllotmentDates", "StaffSetPasswordNote", "FeedbackButton", "TatOverdueTable", "_Imports"];
 
     public sealed record TemplateItem(string Key, string Name, string Group, bool Database, bool Enabled, bool Customised, string? Subject,
         IReadOnlyList<string> Placeholders, string? UpdatedBy, DateTime? UpdatedOn);

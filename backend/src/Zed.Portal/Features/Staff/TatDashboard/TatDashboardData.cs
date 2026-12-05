@@ -230,6 +230,26 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         return set;
     }
 
+    /// <summary>
+    /// 2026-12-05 (daily overdue mail): the cases of one module from this portal's own database (the main portal's Assessment and
+    /// Incentives, Consultancy's Handholding, Surveillance's Surveillance), not kept; null when they could not be read.
+    /// </summary>
+    public async Task<IReadOnlyList<TatDashboardCase>?> ModuleCasesAsync(PortalSystem system, string module, DateTime now, CancellationToken ct)
+    {
+        var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
+        var db = services.GetRequiredService<ISqlExecutor>();
+        if (module == Incentives)
+        {
+            if (system != PortalSystem.Main) return null;
+            var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
+            var names = schemes.Where(s => !string.IsNullOrWhiteSpace(s.Code))
+                .GroupBy(s => s.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => string.IsNullOrWhiteSpace(g.First().Name) ? g.Key : g.First().Name.Trim(), StringComparer.OrdinalIgnoreCase);
+            return (await IncentivesAsync(db, names, since, now, ct)).Cases;
+        }
+        return module == TatCatalog.ModuleOf(system) ? (await PortalAsync(db, system, since, now, ct)).Cases : null;
+    }
+
     private async Task<TatDashboardSet> LoadAsync(DateTime now, CancellationToken ct)
     {
         var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
