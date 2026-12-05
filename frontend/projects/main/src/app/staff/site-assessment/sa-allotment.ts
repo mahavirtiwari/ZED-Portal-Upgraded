@@ -18,6 +18,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 /**
  * "Allot SA Assessments" for agencies with the site verification sub-role. Port of
@@ -35,14 +36,14 @@ import { NewTab } from '../new-tab';
  */
 @Component({
   selector: 'zed-staff-sa-allotment',
-  imports: [FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, TextPipe],
+  imports: [FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, DashIcon, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     @if (system === 'consultancy') {
       <zed-staff-co-allotment />
     } @else {
     <zed-page-head [crumbs]="crumbs()" [title]="pageTitle()" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph" (click)="load()">{{ 'Refresh' | t: 'staff.saAllotment.refreshButton' }}</button>
+      <button type="button" class="btn btn-ph" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.saAllotment.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.saAllotment.counts.aria'" (pick)="pickStage($event.key)" />
 

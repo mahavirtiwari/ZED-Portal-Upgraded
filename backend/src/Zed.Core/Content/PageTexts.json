@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11048,
+  "count": 11053,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -88586,6 +88586,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.assessorRole.bothRemote",
+      "standard": "Desktop & remote",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.assessorRole.co",
       "standard": "Co-assessor",
       "kind": "text",
@@ -88600,6 +88612,18 @@
     {
       "key": "staff.monitoring.assessorRole.desktop",
       "standard": "Desktop",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-shared.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.assessorRole.remote",
+      "standard": "Remote",
       "kind": "text",
       "portal": "staff",
       "page": "monitoring",
@@ -113869,6 +113893,42 @@
     {
       "key": "staff.saDetails.fact.openMeeting.label",
       "standard": "Opening meeting",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.remoteAssessor.label",
+      "standard": "Remote assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.remoteCompleted.label",
+      "standard": "Remote assessment completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.remoteDate.label",
+      "standard": "Remote assessment date",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",

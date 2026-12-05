@@ -8,6 +8,7 @@ import { CaseCell, CaseChip, CaseHeader, placeCells } from '../case-overview/cas
 import { staffCrumbs } from '../staff-crumbs';
 import { staffRoleName } from '../staff-menu';
 import { ASSESSOR_ROLE_IDS, ProfileNicSector, StaffProfile, StaffProfileData, subRoleNames } from './staff-profile-data';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 interface ProfileCard {
   key: string;
@@ -36,10 +37,10 @@ export function profileDate(value: string | null | undefined, withTime = false):
  */
 @Component({
   selector: 'zed-staff-profile',
-  imports: [RouterLink, TextPipe, CaseHeader],
+  imports: [RouterLink, TextPipe, CaseHeader, DashIcon],
   template: `
     <zed-case-header [crumbs]="crumbs()" [title]="title()" [chips]="chips()">
-      <button type="button" class="btn btn-ph" [disabled]="loading()" (click)="load(true)">{{ 'Refresh' | t: 'staff.profile.refreshButton' }}</button>
+      <button type="button" class="btn btn-ph" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.profile.refreshButton' }}</button>
       <a class="btn btn-primary" routerLink="/staff/change-password">{{ 'Change Password' | t: 'staff.profile.changePasswordLink' }}</a>
     </zed-case-header>
     @if (error()) {

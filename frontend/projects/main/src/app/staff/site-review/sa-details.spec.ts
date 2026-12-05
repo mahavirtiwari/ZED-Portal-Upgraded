@@ -114,6 +114,15 @@ describe('SaDetailsPage', () => {
     expect(images.map((i) => i.getAttribute('src'))).toEqual([FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/9.jpg']);
   });
 
+  it('names the remote assessor and dates of a remote case, without a site location (2026-12-05, agency audit)', async () => {
+    await open(details({ msme: { ...details().msme, ModeOfAssessment: 'Remote Assessment', SiteAssessorId: 'AS1', SiteAssessorName: 'Asha' } }));
+    const text = el.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Remote assessor');
+    expect(text).toContain('Remote assessment date');
+    expect(text).not.toContain('Site assessment location');
+    expect(text).not.toContain('Site assessor Asha');
+  });
+
   // 2026-11-30 (the owner, option A): an onsite assessment's site tour by Admin section, in order, then "Other photos".
   it('groups the site tour of an onsite assessment by section', async () => {
     const p = (id: number, name: string) => ({ ...photo(FILES + `mobileapi/SaPhotos/ZEDMSME000001/Silver/SiteTour/${id}.jpg`, name), id });

@@ -16,6 +16,7 @@ import { AllotAssessorDialog, AllotChoice, agencyRejectAsk, assessorsForUnit, re
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 type Stage = 'pending' | 'allotted' | 'rejected';
 
@@ -34,11 +35,11 @@ type Stage = 'pending' | 'allotted' | 'rejected';
  */
 @Component({
   selector: 'zed-staff-da-allotment',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
+  imports: [FormsModule, RouterLink, PagerComponent, PageHead, DashIcon, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="pageTitle()" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph" (click)="load()">{{ 'Refresh' | t: 'staff.daAllotment.refreshButton' }}</button>
+      <button type="button" class="btn btn-ph" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.daAllotment.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="counts()" [selected]="stage()" [label]="'Units by status' | t: 'staff.daAllotment.countsLabel'" (pick)="pickStage($event.key)" />
 

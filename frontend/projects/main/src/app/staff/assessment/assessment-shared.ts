@@ -170,12 +170,16 @@ function staffRefusal(router: Router, url: string | undefined): UrlTree {
  * and the site assessor shows once ("Desktop & site") instead of twice with nothing to tell the lines apart (Monitoring, Completed).
  */
 export function caseAssessors(row: Row): { name: string; id: string; role: string }[] {
+  // 2026-12-05 (agency audit): a remote case's second assessor is the remote assessor (it read "Site" / "Desktop & site").
+  const remote = text(row, 'ModeOfAssessment') === 'Remote Assessment';
   const desk = { name: text(row, 'DesktopAssessorName'), id: text(row, 'DesktopAssessorId'), role: t('staff.monitoring.assessorRole.desktop', 'Desktop') };
-  const site = { name: text(row, 'SiteAssessorName'), id: text(row, 'SiteAssessorId'), role: t('staff.monitoring.assessorRole.site', 'Site') };
+  const site = { name: text(row, 'SiteAssessorName'), id: text(row, 'SiteAssessorId'),
+    role: remote ? t('staff.monitoring.assessorRole.remote', 'Remote') : t('staff.monitoring.assessorRole.site', 'Site') };
   const co = { name: text(row, 'CoAssessorName'), id: text(row, 'CoAssessorId'), role: t('staff.monitoring.assessorRole.co', 'Co-assessor') };
   const has = (p: { name: string; id: string }) => !!(p.name || p.id);
   if (has(desk) && has(site) && (desk.id || desk.name) === (site.id || site.name)) {
-    return [{ ...desk, role: t('staff.monitoring.assessorRole.both', 'Desktop & site') }, co].filter(has);
+    return [{ ...desk, role: remote ? t('staff.monitoring.assessorRole.bothRemote', 'Desktop & remote')
+      : t('staff.monitoring.assessorRole.both', 'Desktop & site') }, co].filter(has);
   }
   return [desk, site, co].filter(has);
 }

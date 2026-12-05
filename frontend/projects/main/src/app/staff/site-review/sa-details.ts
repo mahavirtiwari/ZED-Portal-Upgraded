@@ -176,10 +176,14 @@ export class SaDetailsPage {
       },
     ];
     const work: CaseCell[] = [];
+    // 2026-12-05 (agency audit, zedv3: a remote case read "Site assessor", "Site assessment date" and "Site assessment location —"):
+    // a remote case names its remote assessor and dates, and has no site location.
+    const remote = v('ModeOfAssessment') === 'Remote Assessment';
     if (!this.isQc()) {
       work.push(
         { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
-        { label: t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'), ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
+        { label: remote ? t('staff.saDetails.fact.remoteAssessor.label', 'Remote assessor') : t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'),
+          ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' },
       );
     }
     // 2026-12-02 (four to a row): Mode | Result, then Documents submitted | Allotted | Completed | the extras.
@@ -188,20 +192,22 @@ export class SaDetailsPage {
       { label: t('staff.saDetails.fact.result.label', 'Result'), value: this.result().label, chip: this.result().tone, key: 'result' },
       { label: t('staff.saDetails.fact.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
       { label: t('staff.saDetails.fact.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
-      { label: t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' },
+      { label: remote ? t('staff.saDetails.fact.remoteCompleted.label', 'Remote assessment completed') : t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || t('staff.caseOverview.notYet', 'Not yet'), key: 'completed' },
     );
     if (!this.isQc()) {
       work.push({ label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' });
       if (v('CoAssessorId')) work.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
     }
     work.push(
-      { label: t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' },
+      { label: remote ? t('staff.saDetails.fact.remoteDate.label', 'Remote assessment date') : t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' },
       { label: t('staff.saDetails.fact.desktopCompleted.label', 'Desktop verification completed'), value: v('DesktopVerificationCompleted'), key: 'desktop-completed' },
-      {
+    );
+    if (!remote) {
+      work.push({
         label: t('staff.saDetails.fact.siteLocation.label', 'Site assessment location'), key: 'site-location',
         value: coords(loc?.['SaLatitude'], loc?.['SaLongitude']), map: { coords: '', url: mapLink(loc?.['SaLatitude'], loc?.['SaLongitude']) },
-      },
-    );
+      });
+    }
     // 2026-12-03 (the user: onsite assessment details missing): when the opening and closing meetings were held.
     if (!this.surveillance) {
       work.push(

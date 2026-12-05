@@ -131,7 +131,9 @@ export function siteStage(m: Row): UnitStage {
     }
     parts.push(
       ncStep(m, reviewed),
-      { step: { label: t('staff.unitView.stage.agencyQc.label', 'Agency quality check'), note: null }, done: certified || status === 16 },
+      // 2026-12-05 (agency audit): the agency's quality check certifies the unit, so its day is the certification day (it had none).
+      { step: { label: t('staff.unitView.stage.agencyQc.label', 'Agency quality check'),
+        note: certified || status === 16 ? shortDay(text(m, 'CertificationStatusDate')) || null : null }, done: certified || status === 16 },
       { step: { label: t('staff.unitView.stage.certified.label', 'Certified'), note: text(m, 'CompletedOn') ? t('staff.unitView.stage.completed.note', 'Completed {date}', { date: shortDay(text(m, 'CompletedOn')) }) : null }, done: certified },
     );
     return stage(parts);

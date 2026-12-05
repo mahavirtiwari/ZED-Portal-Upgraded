@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using Zed.Core.Data;
 using Microsoft.Extensions.Logging;
@@ -178,10 +178,16 @@ public static partial class SubmissionChecklists
         "QoCategory, QoRefLabel, QoAgencyId, QoBy, QoByName) " +
         "VALUES (@ZedId, @Certification, NULL, @Text, GETDATE(), 'SubmitChk', @Round, @Stage, @Checklist, @Role, @AgencyId, @By, @ByName);";
 
+    /// <remarks>
+    /// 2026-12-05 (agency audit, zedv3: "Assessor final submit (Onsite) confirmed by ZEDAS3660"): the assessor app records no name
+    /// (the login only), so a name that is only the login is read from dbo.Users.
+    /// </remarks>
     public const string UnitSql =
-        "SELECT CAST(Id AS bigint) AS Id, AssessorRemarks AS Text, CertificationStatusDate AS At, QoRound AS Round, QoStage AS Stage, " +
-        "QoCategory AS Checklist, QoRefLabel AS Role, QoBy AS [By], QoByName AS ByName FROM dbo.AssessorComments " +
-        "WHERE ZedId = @ZedId AND Certification = @Certification AND AssessmentType = 'SubmitChk' ORDER BY Id DESC;";
+        "SELECT CAST(C.Id AS bigint) AS Id, C.AssessorRemarks AS Text, C.CertificationStatusDate AS At, C.QoRound AS Round, C.QoStage AS Stage, " +
+        "C.QoCategory AS Checklist, C.QoRefLabel AS Role, C.QoBy AS [By], " +
+        "COALESCE(NULLIF(NULLIF(C.QoByName, C.QoBy), ''), NULLIF(U.UserName, ''), C.QoByName) AS ByName FROM dbo.AssessorComments C " +
+        "OUTER APPLY (SELECT TOP (1) X.UserName FROM dbo.Users X WHERE X.UserId = C.QoBy) U " +
+        "WHERE C.ZedId = @ZedId AND C.Certification = @Certification AND C.AssessmentType = 'SubmitChk' ORDER BY C.Id DESC;";
 
     /// <summary>A recorded submission as the review pages show it.</summary>
     public sealed class Record

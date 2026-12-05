@@ -281,6 +281,9 @@ public sealed class SiteReviewController(
         var msme = Pick(main, MsmeFields);
         // 2026-11-17 (staff redesign): the page's result and stage tracker show "Certified" only for a certified record.
         msme["IsCertified"] = record.IsCertified;
+        // 2026-12-05 (agency audit): the day of certification (the procedure's DaVerificationDate is CertificationStatusDate, set when
+        // the agency's quality check certified the unit), shown on the tracker's "Agency quality check" step.
+        msme["CertificationStatusDate"] = record.IsCertified ? Value(main, "DaVerificationDate") : null;
         // 2026-11-30: the stage tracker follows the case's own flow (no "Desktop verified" for an Onsite or Remote only case).
         msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow) ?? await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
         if (!qc)

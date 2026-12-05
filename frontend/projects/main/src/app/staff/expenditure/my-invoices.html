@@ -1,7 +1,7 @@
 <!-- 2026-11-18 (the user): the agency's (consultant organisation's) Expenditure page, its own data only. -->
 <zed-page-head [crumbs]="crumbs()" [title]="'Expenditure' | t: 'staff.myInvoices.title'" [subtitle]="headSub()">
-  <button type="button" class="btn btn-default" [disabled]="loading()" (click)="load()">{{ 'Refresh' | t: 'staff.myInvoices.refreshButton' }}</button>
-  <button type="button" class="btn btn-primary" [disabled]="!summary()" (click)="exportAll()">{{ 'Export All' | t: 'staff.myInvoices.exportAllButton' }}</button>
+  <button type="button" class="btn btn-default" [disabled]="loading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.myInvoices.refreshButton' }}</button>
+  <button type="button" class="btn btn-primary" [disabled]="!summary()" (click)="exportAll()"><zed-dash-icon name="download" [size]="16" />{{ 'Export All' | t: 'staff.myInvoices.exportAllButton' }}</button>
 </zed-page-head>
 
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }

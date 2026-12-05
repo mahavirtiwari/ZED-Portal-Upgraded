@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { CheckpointAnswerRow } from './cp-answer';
-import { desktopStage } from './da-details.layout';
+import { desktopStage, siteStage } from './da-details.layout';
+import { caseAssessors } from './assessment-shared';
 
 describe('desktop details step strip (2026-12-03, assessor UI check)', () => {
   it('follows a desktop + onsite flow like the site page, not the Bronze desktop-only steps', () => {
@@ -13,6 +14,22 @@ describe('desktop details step strip (2026-12-03, assessor UI check)', () => {
 
   it('keeps the desktop-only steps for a desktop flow', () => {
     expect(desktopStage({ AssessmentFlow: 'Desktop' }).steps.map((x) => x.label)).toContain('Allotted');
+  });
+});
+
+describe('agency audit (2026-12-05)', () => {
+  it('dates the agency quality check with the certification day', () => {
+    const s = siteStage({ AssessmentFlow: 'DesktopOnsite', IsCertified: true, CertificationStatus: 16, CertificationStatusDate: 'December 1, 2026', CompletedOn: 'December 1, 2026' });
+    const qc = s.steps.find((x) => x.label === 'Agency quality check')!;
+    expect(qc.note).toBeTruthy();
+    expect(siteStage({ AssessmentFlow: 'DesktopOnsite', CertificationStatus: 15 }).steps.find((x) => x.label === 'Agency quality check')!.note).toBeNull();
+  });
+
+  it('names the remote assessor of a remote case (not "Desktop & site")', () => {
+    const one = { DesktopAssessorId: 'A1', DesktopAssessorName: 'Asha', SiteAssessorId: 'A1', SiteAssessorName: 'Asha' };
+    expect(caseAssessors({ ...one, ModeOfAssessment: 'Remote Assessment' }).map((a) => a.role)).toEqual(['Desktop & remote']);
+    expect(caseAssessors({ ...one, ModeOfAssessment: 'Onsite Assessment' }).map((a) => a.role)).toEqual(['Desktop & site']);
+    expect(caseAssessors({ DesktopAssessorId: 'A1', SiteAssessorId: 'A2', ModeOfAssessment: 'Remote Assessment' }).map((a) => a.role)).toEqual(['Desktop', 'Remote']);
   });
 });
 

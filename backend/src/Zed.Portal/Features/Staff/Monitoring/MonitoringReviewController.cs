@@ -197,7 +197,21 @@ public sealed class MonitoringReviewController(ISqlExecutor db, ILogger<Monitori
             }
             log.LogInformation("Agency {UserId} final-submitted the {Stage} review of {ZedId} {Certification}", UserId, stage, zedId, level);
         }
-        await SubmissionChecklists.TryRecordAsync(db, log, zedId, level!, checklist, checkStage, record!.Nc, asked, "Agency", UserId, ActorId, ActorName, ct);
+        // 2026-12-05 (agency audit): a remote case's check is recorded as "Remote" (it read "Site"); the Admin's list is the site one.
+        var recordStage = checkStage;
+        if (!desktop)
+        {
+            try
+            {
+                if (await CertLevels.CaseFlows.FlowAsync(db, zedId, level!, log, ct) is CertLevels.LevelFlows.Remote or CertLevels.LevelFlows.DesktopRemote)
+                    recordStage = SubmissionChecklists.Remote;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log.LogWarning(e, "Flow of {ZedId} {Certification} not read; the quality check is recorded as Site", zedId, level);
+            }
+        }
+        await SubmissionChecklists.TryRecordAsync(db, log, zedId, level!, checklist, recordStage, record!.Nc, asked, "Agency", UserId, ActorId, ActorName, ct);
 
         // Silver/Gold desktop verification only moves on to the site assessment (the old code mailed Bronze only).
         // 2026-11-08: a V4 level assessed at the desktop only is certified here, as Bronze (fix main/14 SP_MONITORING_DA_FINAL_SUBMIT).

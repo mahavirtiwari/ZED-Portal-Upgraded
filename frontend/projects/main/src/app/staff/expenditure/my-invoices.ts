@@ -17,6 +17,7 @@ import {
 import { InvoiceReviewDialog } from './invoice-review';
 import { TaxDetailsCard } from './tax-details';
 import { TextPipe, t } from '../../content/page-text';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 /** The upload pop-up's fields. */
 interface Upload { month: MyMonth; invoiceNo: string; invoiceDate: string; invoiceAmount: number | null; file: File | null }
@@ -39,7 +40,7 @@ export const MAX_PDF_BYTES = 5 * 1024 * 1024;
  */
 @Component({
   selector: 'zed-staff-my-invoices',
-  imports: [FormsModule, PageHead, ChipFilter, ListCounts, RowMenu, ExpenditureCasesDialog, InvoiceReviewDialog, TaxDetailsCard, TextPipe],
+  imports: [FormsModule, PageHead, DashIcon, ChipFilter, ListCounts, RowMenu, ExpenditureCasesDialog, InvoiceReviewDialog, TaxDetailsCard, TextPipe],
   templateUrl: './my-invoices.html',
   styleUrl: './exp-dialog.scss',
   styles: `
