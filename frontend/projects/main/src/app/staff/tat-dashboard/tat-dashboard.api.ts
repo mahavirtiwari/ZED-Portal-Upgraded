@@ -44,6 +44,124 @@ export interface TatDashboardResponse {
   scopeStates: string[] | null;
   hideNames: boolean;
   unavailable: string[];
+  /** 2026-12-05: areas of concern, completed-step performance, the stages to review and the agency ranking. */
+  insights?: TatInsights;
+}
+
+/** One flagged area (TatDashboardInsights.Concern); what the numbers mean depends on its kind. */
+export interface TatConcern {
+  kind: 'late-stage' | 'agency-breach' | 'agencies-breach' | 'no-site' | 'no-site-all' | 'slow-state' | 'pending-state' | 'trend' | 'clear';
+  tone: 'red' | 'amber' | 'green';
+  module: string | null;
+  subject: string | null;
+  subjectId: string | null;
+  count: number;
+  total: number;
+  percent: number | null;
+  days: number | null;
+  compare: number | null;
+  stageKind: string | null;
+}
+
+export type TatVerdict = 'on-time' | 'some-delays' | 'mostly-late' | 'no-tat';
+
+export interface TatStepRow {
+  module: string;
+  kind: 'status' | 'relation';
+  key: string;
+  name: string;
+  steps: number;
+  within: number;
+  late: number;
+  averageDays: number;
+  tatDays: number | null;
+  latePercent: number | null;
+  verdict: TatVerdict;
+}
+
+export interface TatStageOption { module: string; kind: 'status' | 'relation'; key: string; name: string }
+
+export type TatBand = 'within' | 'average' | 'breaching' | 'low-volume';
+
+/** An agency's stage checks (id and name null when names are hidden). */
+export interface TatAgencyRow {
+  module: string;
+  id: string | null;
+  name: string | null;
+  checks: number;
+  within: number;
+  breaching: number;
+  breachPercent: number | null;
+  band: TatBand;
+  averageDays: number | null;
+}
+
+export interface TatBands { minChecks: number; withinBelow: number; breachingFrom: number }
+
+export interface TatInsights {
+  concerns: TatConcern[];
+  steps: TatStepRow[];
+  stages: TatStageOption[];
+  agencies: TatAgencyRow[];
+  bands: TatBands;
+  limits: { lateShare: number; minSteps: number; noSiteDays: number; minCertified: number };
+}
+
+/** GET api/staff/tat-dashboard/stage. */
+export interface TatStageDetail {
+  module: string;
+  kind: 'status' | 'relation';
+  key: string;
+  name: string;
+  tatDays: number | null;
+  tatMin: number | null;
+  tatMax: number | null;
+  completed: number;
+  averageDays: number | null;
+  longestDays: number | null;
+  within: number;
+  breaching: number;
+  running: number;
+  binWidth: number;
+  histogram: { from: number; to: number | null; count: number; over: boolean }[];
+  agencies: TatAgencyRow[];
+}
+
+export interface TatStageResponse { stage: TatStageDetail | null; hideNames: boolean }
+
+/** The stage picked for review ("module|kind|key"). */
+export function tatStageId(s: { module: string; kind: string; key: string }): string {
+  return `${s.module}|${s.kind}|${s.key}`;
+}
+
+/** A verdict chip's words (Admin → Texts). */
+export function tatVerdictName(v: TatVerdict): string {
+  switch (v) {
+    case 'on-time': return t('staff.tatDashboard.verdict.onTime', 'Mostly on time');
+    case 'some-delays': return t('staff.tatDashboard.verdict.someDelays', 'Some delays');
+    case 'mostly-late': return t('staff.tatDashboard.verdict.mostlyLate', 'Mostly late');
+    default: return t('staff.tatDashboard.verdict.noTat', 'No TAT set');
+  }
+}
+
+/** An agency band's words (Admin → Texts). */
+export function tatBandName(b: TatBand): string {
+  switch (b) {
+    case 'within': return t('staff.tatDashboard.band.within', 'Within');
+    case 'average': return t('staff.tatDashboard.band.average', 'Average');
+    case 'breaching': return t('staff.tatDashboard.band.breaching', 'Breaching');
+    default: return t('staff.tatDashboard.band.lowVolume', 'Low volume');
+  }
+}
+
+/** "Status" or "Relation" (Admin → Texts). */
+export function tatStageKindName(kind: string): string {
+  return kind === 'relation' ? t('staff.tatDashboard.stageKind.relation', 'Relation') : t('staff.tatDashboard.stageKind.status', 'Status');
+}
+
+/** An agency's name, or "Agency {n}" when names are hidden. */
+export function tatAgencyLabel(a: TatAgencyRow, index: number): string {
+  return a.name ?? a.id ?? t('staff.tatDashboard.agencies.hiddenName', 'Agency {n}', { n: index + 1 });
 }
 
 /** GET api/staff/tat-dashboard/cases: the cases behind one number. */

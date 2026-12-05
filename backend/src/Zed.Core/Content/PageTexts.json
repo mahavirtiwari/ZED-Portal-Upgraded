@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11169,
+  "count": 11284,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -128877,6 +128877,132 @@
       ]
     },
     {
+      "key": "staff.tat.bands.breaching",
+      "standard": "Breaching: breach share from (%)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.heading",
+      "standard": "Agency rating bands",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.minChecks",
+      "standard": "Low volume: fewer stage checks than",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.note",
+      "standard": "The TAT dashboard ranks every agency by the share of its stage checks (statuses and relations with a TAT) that went past the TAT. These limits decide its band.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.saveButton",
+      "standard": "Save bands",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.standard",
+      "standard": "Between the two limits: Average. Standard: within below {within}%, breaching from {breaching}%, low volume under {min} checks.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "within",
+        "breaching",
+        "min"
+      ],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.toast.min",
+      "standard": "Enter 1 to {max} stage checks for low volume.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "max"
+      ],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.toast.range",
+      "standard": "Enter whole percentages, the Breaching limit higher than the Within limit.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.toast.title",
+      "standard": "Agency rating bands",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.bands.within",
+      "standard": "Within: breach share below (%)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-bands.ts"
+      ]
+    },
+    {
       "key": "staff.tat.crumb.settings",
       "standard": "All settings",
       "kind": "label",
@@ -129411,6 +129537,193 @@
       ]
     },
     {
+      "key": "staff.tat.overdueMail.at",
+      "standard": "Send at",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.heading",
+      "standard": "Daily overdue mail",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.last",
+      "standard": "Last sent on {date}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.never",
+      "standard": "Not sent yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.noEmail",
+      "standard": "Holders without an e-mail on their login (no mail for them): {count}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.note",
+      "standard": "Once a day, each agency, assessor, consulting organisation and consultant gets one mail listing the cases they hold past the TAT: ZED ID, unit, level, current status, days late and a link. Nothing is sent on a day with nothing overdue, and never to a unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.noteIncentives",
+      "standard": "Once a day, each incentive agency and verification officer gets one mail listing the applications they hold past the TAT: ZED ID, unit, scheme, current status, days late and a link. Nothing is sent on a day with nothing overdue, and never to a unit.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.nothing",
+      "standard": "Nothing is past the TAT right now: no mail would go out today.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.now",
+      "standard": "Past the TAT right now: {cases}. Holders who would get a mail today: {owners}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "cases",
+        "owners"
+      ],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.on",
+      "standard": "Send the daily overdue mail",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.saveButton",
+      "standard": "Save overdue mail",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.template",
+      "standard": "The wording is in Administration → Email Templates.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.toast.time",
+      "standard": "Enter the time of day to send it, for example 09:00.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.toast.title",
+      "standard": "Daily overdue mail",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.overdueMail.unreadable",
+      "standard": "The cases could not be read just now.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat-overdue-mail.ts"
+      ]
+    },
+    {
       "key": "staff.tat.relations.activateButton",
       "standard": "Activate",
       "kind": "button",
@@ -129787,6 +130100,254 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.agencies.bandAria",
+      "standard": "Band",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.agency",
+      "standard": "Agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.average",
+      "standard": "Average days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.band",
+      "standard": "Band",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.breaching",
+      "standard": "Breaching",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.checks",
+      "standard": "Checks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.module",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.share",
+      "standard": "Breach share",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.stageChecks",
+      "standard": "Stage checks",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.column.within",
+      "standard": "Within TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.heading",
+      "standard": "Agency risk ranking",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.hiddenName",
+      "standard": "Agency {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.hint",
+      "standard": "A stage check is a status or relation with a TAT that the agency finished, or is still at past the TAT. Time the unit takes to reply to a non-conformance or a correction is not counted.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.legend",
+      "standard": "Within: under {within}% of stage checks past the TAT · Average: {within}% to under {breaching}% · Breaching: {breaching}% or more · Low volume: fewer than {min} checks. The Admin sets these in Administration → TAT.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "breaching",
+        "min"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.none",
+      "standard": "No agency stage checks under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.agencies.showAll",
+      "standard": "Show all {count}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.band.average",
+      "standard": "Average",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.band.breaching",
+      "standard": "Breaching",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.band.lowVolume",
+      "standard": "Low volume",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.band.within",
+      "standard": "Within",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.cases.closedLate",
       "standard": "Closed {date}, after the TAT",
       "kind": "text",
@@ -130050,6 +130611,363 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.concerns.agencies",
+      "standard": "{count} agencies breach the TAT in {limit}% or more of their stage checks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count",
+        "limit"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.agenciesSub",
+      "standard": "Names are hidden for your login.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.agency",
+      "standard": "{agency} ({module}): {breaching} of {checks} stage checks past the TAT ({percent}%)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "agency",
+        "module",
+        "breaching",
+        "checks",
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.agencySub",
+      "standard": "In the Breaching band ({limit}% or more)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "limit"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.clear",
+      "standard": "Nothing needs action now: the measured stages and agencies are on track.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.heading",
+      "standard": "Areas of concern",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.hint",
+      "standard": "Worked out from the cases and the TAT set in Administration → TAT. Stages with fewer than {min} finished steps are not judged.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "min"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.lateStage",
+      "standard": "{stage} ({module}): {late} of {total} finished late ({percent}%)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "stage",
+        "module",
+        "late",
+        "total",
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.lateStageSub",
+      "standard": "{days} days on average against a TAT of {tat} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.lateStageSubNoTat",
+      "standard": "{days} days on average",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.noSite",
+      "standard": "{agency} ({module}): {count} open cases allotted over {days} days ago, no site assessment yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "agency",
+        "module",
+        "count",
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.noSiteAll",
+      "standard": "{count} open cases allotted over {days} days ago have no site assessment yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count",
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.noSiteAllSub",
+      "standard": "With {agencies} agencies; names are hidden for your login.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "agencies"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.pendingState",
+      "standard": "{state}: {late} of {total} pending cases past the TAT ({percent}%)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "state",
+        "late",
+        "total",
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.reviewButton",
+      "standard": "Review stage",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.slowState",
+      "standard": "{state}: {days} days from allotment to certificate on average",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "state",
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.slowStateSub",
+      "standard": "All India {india} days · {count} certified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "india",
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.stateButton",
+      "standard": "Show this state",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.tone.amber",
+      "standard": "Watch",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.tone.green",
+      "standard": "On track",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.tone.red",
+      "standard": "Act",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.trendDown",
+      "standard": "On-time share falling: {percent}% this quarter against {previous}% last quarter",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "previous"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.trendFlat",
+      "standard": "On-time share steady: {percent}% this quarter against {previous}% last quarter",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "previous"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.trendSub",
+      "standard": "Finished steps with a TAT: {quarter} so far against {last}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "quarter",
+        "last"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.trendUp",
+      "standard": "On-time share rising: {percent}% this quarter against {previous}% last quarter",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "previous"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.crumb",
       "standard": "TAT Dashboard",
       "kind": "label",
@@ -130139,7 +131057,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-dashboard.html",
+        "staff/tat-dashboard/tat-stage-review.ts"
       ]
     },
     {
@@ -130271,7 +131190,8 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.html"
+        "staff/tat-dashboard/tat-dashboard.html",
+        "staff/tat-dashboard/tat-stage-review.ts"
       ]
     },
     {
@@ -130638,6 +131558,447 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.stage.agencies",
+      "standard": "Worst agencies at this stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.heading",
+      "standard": "Stage review",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.hint",
+      "standard": "Breaching counts the steps finished late and the cases still at this stage past the TAT.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.histogram",
+      "standard": "Days taken, finished steps",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.histogramAria",
+      "standard": "{count} finished steps of {stage}; TAT {tat} days",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count",
+        "stage",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.histogramAriaNoTat",
+      "standard": "{count} finished steps of {stage}; no TAT set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count",
+        "stage"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.average",
+      "standard": "Average days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.breaching",
+      "standard": "Breaching",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.longest",
+      "standard": "Longest days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.running",
+      "standard": "Still running within TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.tat",
+      "standard": "Defined TAT (days)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.kpi.within",
+      "standard": "Finished within TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.noAgencies",
+      "standard": "No agency has breached this stage",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.noFinished",
+      "standard": "No finished steps yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.noTat",
+      "standard": "Not set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.none",
+      "standard": "No stage measured under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.pickAria",
+      "standard": "Status or relation",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.tatLine",
+      "standard": "TAT {days}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stageKind.relation",
+      "standard": "Relation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stageKind.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.average",
+      "standard": "Average days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.bar",
+      "standard": "Average against TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.finished",
+      "standard": "Finished",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.late",
+      "standard": "Late",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.latePercent",
+      "standard": "% late",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.stage",
+      "standard": "Status or relation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.tat",
+      "standard": "TAT days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.verdict",
+      "standard": "Verdict",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.column.within",
+      "standard": "In time",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.heading",
+      "standard": "Completed-step performance",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.hint",
+      "standard": "Steps finished by the cases read (open, or closed in the last 13 months). A status counts only when its start and end dates are kept; one without its own date (e.g. desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kind.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kind.relation",
+      "standard": "Relations",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kind.status",
+      "standard": "Statuses",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.none",
+      "standard": "No finished steps under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.showAria",
+      "standard": "Show",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.stuck.bar",
       "standard": "{days} days on average · TAT {tat} days",
       "kind": "text",
@@ -130649,7 +132010,8 @@
         "tat"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-dashboard.ts",
+        "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
@@ -130663,7 +132025,8 @@
         "days"
       ],
       "files": [
-        "staff/tat-dashboard/tat-dashboard.ts"
+        "staff/tat-dashboard/tat-dashboard.ts",
+        "staff/tat-dashboard/tat-steps.ts"
       ]
     },
     {
@@ -130944,6 +132307,114 @@
         "at",
         "states"
       ],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.verdict.mostlyLate",
+      "standard": "Mostly late",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.verdict.noTat",
+      "standard": "No TAT set",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.verdict.onTime",
+      "standard": "Mostly on time",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.verdict.someDelays",
+      "standard": "Some delays",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.aria",
+      "standard": "Views",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.open",
+      "standard": "Open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.ownerNote",
+      "standard": "The owner filter applies to the open cases only; these figures cover every owner.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.stage",
+      "standard": "Stage review and agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.steps",
+      "standard": "Completed steps",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-dashboard.ts"
       ]

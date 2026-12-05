@@ -5,6 +5,7 @@ using Zed.Core.Http;
 using Zed.Core.Security;
 using Zed.Portal.Features.Staff.Dashboard;
 using Zed.Portal.Features.Staff.Neft;
+using Zed.Portal.Features.Staff.Tat;
 using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.TatDashboard;
@@ -19,7 +20,8 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 [Route(TatDashboardAccess.Api)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
 [PortalSystems(PortalSystem.Main)]
-public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, ILogger<TatDashboardController> log) : StaffApiController
+public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, IPortalSettings settings, ILogger<TatDashboardController> log)
+    : StaffApiController
 {
     public sealed record Option(string Code, string Name, string? Module = null);
 
@@ -28,8 +30,11 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
 
     /// <param name="ScopeStates">The state names the user's dashboard covers; null = all India.</param>
     /// <param name="Unavailable">Modules whose cases could not be read now (their database not reachable).</param>
+    /// <param name="Insights">2026-12-05: areas of concern, completed-step performance, the stages to review and the agency ranking.</param>
     public sealed record DashboardResponse(DateTime GeneratedAt, TatDashboardSummary.Summary Summary, Options Options, IReadOnlyList<string>? ScopeStates,
-        bool HideNames, IReadOnlyList<string> Unavailable);
+        bool HideNames, IReadOnlyList<string> Unavailable, TatDashboardInsights.Insights Insights);
+
+    public sealed record StageResponse(TatDashboardInsights.StageReview? Stage, bool HideNames);
 
     /// <param name="OwnerName">Null when names are hidden (or the owner is a team or the unit).</param>
     public sealed record CaseRow(string ZedId, string? Unit, string Module, string Level, string LevelName, string Status, string StatusName, string OwnerType,
@@ -51,7 +56,30 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
         var set = await data.GetAsync(fresh, ct);
         var hide = TatDashboardAccess.HidesNames(CurrentUser);
         var summary = TatDashboardSummary.Build(set, f with { ScopeStates = scope }, hide, set.GeneratedAt);
-        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope), ScopeNames(scope), hide, set.Unavailable);
+        var bands = await TatAgencyBands.ReadAsync(settings, ct);
+        var insights = TatDashboardInsights.Build(set, f with { ScopeStates = scope }, bands, hide, set.GeneratedAt);
+        return new DashboardResponse(set.GeneratedAt, summary, OptionsOf(set, scope), ScopeNames(scope), hide, set.Unavailable, insights);
+    }
+
+    /// <summary>
+    /// GET api/staff/tat-dashboard/stage?(the page's filters)&amp;stageModule=&amp;stageKind=status|relation&amp;stage=: one status (its
+    /// code) or relation (its name) in detail: TAT, average and longest days, within against breaching, the histogram and the worst agencies.
+    /// </summary>
+    [HttpGet("stage")]
+    public async Task<ActionResult<StageResponse>> Stage([FromQuery] string? module, [FromQuery] string? level, [FromQuery] string? state,
+        [FromQuery] string? owner, [FromQuery] DateOnly? from, [FromQuery] DateOnly? to, [FromQuery] string? stageModule, [FromQuery] string? stageKind,
+        [FromQuery] string? stage, CancellationToken ct)
+    {
+        if (!TatDashboardAccess.CanView(CurrentUser)) return Refused();
+        if (Filter(module, level, state, owner, from, to, out var problem) is not { } f) return this.Problem400(problem!);
+        if (Module(Blank(stageModule)) is not { } sm) return this.Problem400("Invalid module.");
+        if (Blank(stageKind) is not (TatDashboardStep.StatusKind or TatDashboardStep.RelationKind)) return this.Problem400("Invalid stage.");
+        if (Blank(stage) is not { Length: <= TatStore.MaxName } key) return this.Problem400("Invalid stage.");
+        var scope = await ScopeAsync(ct);
+        var set = await data.GetAsync(false, ct);
+        var hide = TatDashboardAccess.HidesNames(CurrentUser);
+        var bands = await TatAgencyBands.ReadAsync(settings, ct);
+        return new StageResponse(TatDashboardInsights.Stage(set, f with { ScopeStates = scope }, bands, hide, sm, Blank(stageKind)!, key), hide);
     }
 
     /// <summary>

@@ -81,6 +81,9 @@ public static class PortalSetup
         services.AddScoped<Features.Incentives.SchemeStore>();
         // 2026-12-03 (approved TAT dashboard): the cases of the four modules, kept for a few minutes.
         services.AddScoped<Features.Staff.TatDashboard.TatDashboardData>();
+        // 2026-12-05: the daily mail of the cases past the TAT to their holders (each portal its own module; off until the Admin turns it on).
+        services.AddScoped<Features.Staff.TatDashboard.TatOverdueMail>();
+        services.AddHostedService<Features.Staff.TatDashboard.TatOverdueMailService>();
         // 2026-12-03 (approved MIS module): the MIS figures (live counts kept a few minutes; frozen months from their snapshots).
         services.AddScoped<Features.Staff.Mis.MisData>();
         // 2026-11-25: the applicant's side of the schemes, shared by the web page and the ZED MSME app (app sign-in token).

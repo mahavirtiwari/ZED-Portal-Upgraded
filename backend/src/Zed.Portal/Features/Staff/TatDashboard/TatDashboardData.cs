@@ -20,10 +20,16 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// <param name="TatDays">The days of the case's TAT rule now (the status's, else the most delayed relation's); null = no TAT.</param>
 /// <param name="LateDays">How late against that rule (negative = days left); null = no TAT.</param>
 /// <param name="ClosedWithin">A closed case: within the end-to-end relation to its final status; null = no such relation.</param>
+/// <param name="Steps">2026-12-05: the case's stages measured against the TAT (<see cref="TatDashboardSteps"/>); null = not measured.</param>
+/// <param name="AgencyId">The agency of the case (assessment agency, consulting organisation, incentive agency), whoever holds it now.</param>
+/// <param name="AllottedOn">When the case was allotted to its agency (<see cref="TatDashboardSteps.AllottedOn"/>).</param>
+/// <param name="SiteStarted">The case has reached its site assessment.</param>
 public sealed record TatDashboardCase(
     string Module, long Id, string ZedId, string? Unit, string? StateCode, string? StateName, string Level, string LevelName,
     string Status, string StatusName, int StatusOrder, string OwnerType, string? OwnerId, string? OwnerName, DateTime? Started,
-    bool Open, double Days, int? StatusTatDays, int? TatDays, double? LateDays, DateTime? ClosedOn = null, bool? ClosedWithin = null)
+    bool Open, double Days, int? StatusTatDays, int? TatDays, double? LateDays, DateTime? ClosedOn = null, bool? ClosedWithin = null,
+    IReadOnlyList<TatDashboardStep>? Steps = null, string? AgencyId = null, string? AgencyName = null, DateTime? AllottedOn = null,
+    bool SiteStarted = false)
 {
     public bool Delayed => Open && LateDays > 0;
     public bool Within => Open && LateDays <= 0;
@@ -224,6 +230,26 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         return set;
     }
 
+    /// <summary>
+    /// 2026-12-05 (daily overdue mail): the cases of one module from this portal's own database (the main portal's Assessment and
+    /// Incentives, Consultancy's Handholding, Surveillance's Surveillance), not kept; null when they could not be read.
+    /// </summary>
+    public async Task<IReadOnlyList<TatDashboardCase>?> ModuleCasesAsync(PortalSystem system, string module, DateTime now, CancellationToken ct)
+    {
+        var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
+        var db = services.GetRequiredService<ISqlExecutor>();
+        if (module == Incentives)
+        {
+            if (system != PortalSystem.Main) return null;
+            var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
+            var names = schemes.Where(s => !string.IsNullOrWhiteSpace(s.Code))
+                .GroupBy(s => s.Code.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => string.IsNullOrWhiteSpace(g.First().Name) ? g.Key : g.First().Name.Trim(), StringComparer.OrdinalIgnoreCase);
+            return (await IncentivesAsync(db, names, since, now, ct)).Cases;
+        }
+        return module == TatCatalog.ModuleOf(system) ? (await PortalAsync(db, system, since, now, ct)).Cases : null;
+    }
+
     private async Task<TatDashboardSet> LoadAsync(DateTime now, CancellationToken ct)
     {
         var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
@@ -297,14 +323,16 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var tatCase = TatEvaluator.BuildCase(system, level, status, r.CertificationStatusDate, sources);
         var started = r.ApplicationReceived ?? (system == PortalSystem.Consultancy ? r.CertificationStatusDate : null) ?? r.CreatedDate;
         var unit = (r.UnitName ?? "").Trim();
+        var agencyOf = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
+        (string?, string?) agency(string? track) => agencyOf;
 
         if (point.Final)
         {
             if (code != DoneCode(module)) return null;
             var closedOn = r.CertificationStatusDate ?? tatCase.Reached.GetValueOrDefault(code);
-            return new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
+            return Measured(new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
                 code, point.Name, point.Order, "", null, null, started, false, 0, null, null, null, closedOn == default ? null : closedOn,
-                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn));
+                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), TatCatalog.For(system), tatCase, rules, now, agency);
         }
 
         var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus);
@@ -319,7 +347,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.CertificationBodyUserId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.AgencyName
             : string.Equals(o.Id, r.DesktopAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.DesktopAssessorName
             : r.SiteAssessorName;
-        return Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now);
+        return Measured(Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now),
+            TatCatalog.For(system), AtStatus(tatCase, code, since), rules, now, agency);
     }
 
     /// <summary>The dashboard's case of an incentive application; null for a draft or a rejected one.</summary>
@@ -351,12 +380,16 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             ? reached.Keys.Where(k => k != point.Code).ToList()
             : TatCatalog.Incentives.Where(p => !p.Final && p.Order < point.Order && p.Code != SchemeApplications.OnHold).Select(p => p.Code).ToList();
         var tatCase = new TatCase(scheme, point.Code, since, reached, passed, point.Final);
+        var desk = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
+        var onsite = Text(r.OnsiteAgencyId) is null ? desk : (Text(r.OnsiteAgencyId), Text(r.OnsiteAgencyName));
+        (string?, string?) agency(string? track) => track == TatCatalog.Site ? onsite : desk;
 
         if (point.Final)
         {
             var closedOn = reached.TryGetValue(point.Code, out var c) ? c : since;
-            return new TatDashboardCase(Incentives, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), scheme, schemeName,
-                point.Code, point.Name, point.Order, "", null, null, r.SubmittedOn, false, 0, null, null, null, closedOn, ClosedWithin(rules, tatCase, point.Code, closedOn));
+            return Measured(new TatDashboardCase(Incentives, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), scheme, schemeName,
+                point.Code, point.Name, point.Order, "", null, null, r.SubmittedOn, false, 0, null, null, null, closedOn, ClosedWithin(rules, tatCase, point.Code, closedOn)),
+                TatCatalog.Incentives, tatCase, rules, now, agency);
         }
 
         if (TatDashboardOwners.Incentive(point.Code, r.CertificationBodyUserId, r.FinancialAssessorId, r.OnsiteAgencyId, r.OnsiteAssessorId) is not { } o) return null;
@@ -365,7 +398,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.FinancialAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OfficerName
             : string.Equals(o.Id, r.OnsiteAgencyId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.OnsiteAgencyName
             : r.OnsiteOfficerName;
-        return Open(Incentives, r.Id, r.ZedId, unit, r.StateCode, r.StateName, scheme, schemeName, point, o, ownerName, r.SubmittedOn, since, tatCase, rules, now);
+        return Measured(Open(Incentives, r.Id, r.ZedId, unit, r.StateCode, r.StateName, scheme, schemeName, point, o, ownerName, r.SubmittedOn, since, tatCase, rules, now),
+            TatCatalog.Incentives, tatCase, rules, now, agency);
     }
 
     private static TatDashboardCase Open(string module, long id, string? zedId, string unit, string? stateCode, string? stateName, string level, string levelName,
@@ -376,6 +410,31 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         return new TatDashboardCase(module, id, zedId?.Trim() ?? "", unit.Length == 0 ? null : unit, stateCode?.Trim(), stateName?.Trim(), level, levelName,
             point.Code, point.Name, point.Order, owner.Type, owner.Id, string.IsNullOrWhiteSpace(ownerName) ? null : ownerName.Trim(), started, true,
             Math.Round(days, 1), rules.DaysFor(level, point.Code), tat.Primary?.Days, tat.Primary is { } p ? Math.Round(p.LateHours / 24, 2) : null);
+    }
+
+    private static string? Text(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+    /// <summary>The case with the current status dated <paramref name="since"/> when nothing else dated it (its running stage).</summary>
+    private static TatCase AtStatus(TatCase c, string code, DateTime? since) =>
+        since is { } s && !c.Reached.ContainsKey(code)
+            ? c with { Reached = new Dictionary<string, DateTime>(c.Reached, StringComparer.OrdinalIgnoreCase) { [code] = s } }
+            : c;
+
+    /// <summary>
+    /// 2026-12-05 (TAT console views): the case with its stages measured, its agency (the one answerable for its desktop stages),
+    /// when it was allotted and whether its site assessment has begun.
+    /// </summary>
+    private static TatDashboardCase Measured(TatDashboardCase d, IReadOnlyList<TatCatalog.Point> points, TatCase c, TatRules rules, DateTime now,
+        Func<string?, (string? Id, string? Name)> agency)
+    {
+        var (id, name) = agency(null);
+        return d with
+        {
+            Steps = TatDashboardSteps.Of(d.Module, points, c, rules, d.Open, now, agency),
+            AgencyId = id, AgencyName = name,
+            AllottedOn = TatDashboardSteps.AllottedOn(d.Module, c),
+            SiteStarted = TatDashboardSteps.SiteStarted(points, c),
+        };
     }
 
     /// <summary>

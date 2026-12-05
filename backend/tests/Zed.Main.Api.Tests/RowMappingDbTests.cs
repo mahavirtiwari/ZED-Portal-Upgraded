@@ -586,4 +586,28 @@ public sealed class RowMappingDbTests
             await tx.RollbackAsync();
         }
     }
+
+    /// <summary>
+    /// 2026-12-05 (daily overdue mail): the owners' e-mails and the claim of the day, inside a rolled-back transaction (claimed once a day).
+    /// </summary>
+    [Fact]
+    public async Task The_overdue_mail_reads_its_owners_and_claims_the_day_once()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(cs);
+        await conn.OpenAsync();
+        await using var tx = conn.BeginTransaction();
+        var ids = (await Dapper.SqlMapper.QueryAsync<string>(conn, "SELECT TOP (5) LTRIM(RTRIM(UserId)) FROM dbo.Users WHERE RoleId IN (2, 3);", transaction: tx)).ToArray();
+        var owners = (await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.OwnerRow>(conn,
+            Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.OwnersSql, new { Ids = ids }, tx)).ToList();
+        Assert.All(owners, o => Assert.Contains(o.UserId, ids, StringComparer.OrdinalIgnoreCase));
+        var key = new { SettingKey = "Tat.OverdueMail.TestDay", SettingValue = "2026-12-05" };
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.ClaimSql, key, tx));
+        Assert.Equal(0, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.ClaimSql, key, tx));
+        Assert.Equal(1, await Dapper.SqlMapper.ExecuteAsync(conn, Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.ClaimSql, key with { SettingValue = "2026-12-06" }, tx));
+        var day = Assert.Single(await Dapper.SqlMapper.QueryAsync<Zed.Core.Data.PortalSettings.SettingRow>(conn,
+            Zed.Portal.Features.Staff.TatDashboard.TatOverdueMail.DaySql, new { key.SettingKey }, tx));
+        Assert.Equal("2026-12-06", day.SettingValue);
+        await tx.RollbackAsync();
+    }
 }

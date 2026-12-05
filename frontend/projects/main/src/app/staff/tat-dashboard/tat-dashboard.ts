@@ -8,6 +8,9 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { TatCasesDrawer } from './tat-cases-drawer';
+import { TatConcerns } from './tat-concerns';
+import { TatStageReview } from './tat-stage-review';
+import { TatSteps } from './tat-steps';
 import {
   NO_TAT_FILTER, TAT_DASHBOARD_API, TatDashboardResponse, TatFilter, TatNamedOwner, TatOwnerBar, TatPick, TatStatusBar, TatTrendPoint,
   tatDays, tatModuleName, tatOwnerName, tatQuery,
@@ -15,6 +18,9 @@ import {
 
 /** The drill-down open now: its title and query. */
 interface Drill { title: string; subtitle: string; query: Record<string, string> }
+
+/** 2026-12-05: the page's views — the open cases (today's cards), the completed steps, the stage review and agencies. */
+export type TatView = 'open' | 'steps' | 'stage';
 
 /**
  * 2026-12-03 (approved TAT dashboard): the turnaround times of the four modules (Assessment, Handholding, Surveillance, Incentives) on
@@ -26,9 +32,9 @@ interface Drill { title: string; subtitle: string; query: Record<string, string>
  */
 @Component({
   selector: 'zed-tat-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, TatCasesDrawer],
+  imports: [PageHead, TextPipe, FormsModule, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview],
   templateUrl: './tat-dashboard.html',
-  styleUrl: './tat-dashboard.scss',
+  styleUrls: ['./tat-dashboard.scss', './tat-dashboard-tabs.scss'],
 })
 export class TatDashboardPage {
   private readonly http = inject(HttpClient);
@@ -42,6 +48,16 @@ export class TatDashboardPage {
   /** The owner type whose named owners are listed. */
   protected readonly ownerType = signal('');
   protected readonly today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+  /** 2026-12-05: the view shown, and the stage under review ("module|kind|key"). */
+  protected readonly view = signal<TatView>('open');
+  protected readonly stage = signal('');
+  /** The page's filters as the API's query (the stage review reads it). */
+  protected readonly query = computed(() => tatQuery(this.filter()));
+  protected readonly views: { key: TatView; label: () => string }[] = [
+    { key: 'open', label: () => t('staff.tatDashboard.view.open', 'Open cases') },
+    { key: 'steps', label: () => t('staff.tatDashboard.view.steps', 'Completed steps') },
+    { key: 'stage', label: () => t('staff.tatDashboard.view.stage', 'Stage review and agencies') },
+  ];
 
   protected readonly moduleName = tatModuleName;
   protected readonly ownerName = tatOwnerName;
@@ -124,6 +140,12 @@ export class TatDashboardPage {
     if (key === 'module' && next.level && !(this.data()?.options.levels ?? []).some((l) => l.code === next.level && (!value || l.module === value))) next.level = '';
     this.filter.set(next);
     void this.load();
+  }
+
+  /** Opens the stage review at a stage (from a concern or a completed step). */
+  protected reviewStage(id: string): void {
+    this.stage.set(id);
+    this.view.set('stage');
   }
 
   protected clear(): void {

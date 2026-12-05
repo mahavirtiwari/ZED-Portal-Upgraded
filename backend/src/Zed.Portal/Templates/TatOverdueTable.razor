@@ -1,0 +1,36 @@
+@* 2026-12-05 (daily overdue mail): the cases of a digest (StaffTatOverdueEmail, StaffSchemeTatOverdueEmail), the most late first. Values are HTML-encoded. *@
+<table style="width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0;" cellpadding="0" cellspacing="0" border="0">
+    <thead>
+        <tr style="background: #0f6b6b; color: #ffffff;">
+            <th style="padding: 8px; text-align: left;">ZED ID</th>
+            <th style="padding: 8px; text-align: left;">Unit</th>
+            <th style="padding: 8px; text-align: left;">@LevelHead</th>
+            <th style="padding: 8px; text-align: left;">Current status</th>
+            <th style="padding: 8px; text-align: right;">Days late</th>
+            <th style="padding: 8px; text-align: left;">Case</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var r in Rows)
+        {
+            <tr>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec; font-weight: 700;">@r.ZedId</td>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec;">@r.Unit</td>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec;">@r.Level</td>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec;">@r.Status</td>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec; text-align: right; color: #b42318; font-weight: 700;">@r.DaysLate</td>
+                <td style="padding: 8px; border-bottom: 1px solid #e3ecec;"><a href="@r.Url" target="_blank" style="color: #0f6b6b;">Open</a></td>
+            </tr>
+        }
+    </tbody>
+</table>
+@if (MoreCount > 0)
+{
+    <p style="font-size: 13px; margin-bottom: 0;">And @MoreCount more past the TAT: please see your lists on the portal.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<StaffTatOverdueEmail.Row> Rows { get; set; } = [];
+    [Parameter] public int MoreCount { get; set; }
+    [Parameter] public string LevelHead { get; set; } = "Level";
+}

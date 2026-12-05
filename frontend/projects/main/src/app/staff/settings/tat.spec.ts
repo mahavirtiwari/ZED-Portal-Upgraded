@@ -6,6 +6,11 @@ import { INCENTIVE_TAT_API, TAT_API, TatPage, TatResponse } from './tat';
 import { ToastService } from '../toast';
 import { SWITCHED_APIS } from '../admin-portal';
 import { ACCEPTANCE_API, AcceptanceSettings } from './tat-acceptance';
+import { BANDS_API, BandsSettings } from './tat-bands';
+import { INCENTIVE_OVERDUE_MAIL_API, OVERDUE_MAIL_API, OverdueMailSettings } from './tat-overdue-mail';
+
+const overdue = (o: Partial<OverdueMailSettings> = {}): OverdueMailSettings =>
+  ({ on: false, at: '09:00', defaultAt: '09:00', lastDay: null, overdueCases: 12, owners: 4, noEmail: 1, ...o });
 
 /** 2026-11-18: Administration → TAT (Turnaround Time). */
 describe('TatPage', () => {
@@ -56,10 +61,75 @@ describe('TatPage', () => {
     http.expectOne(TAT_API).flush(data());
     await settle();
     http.expectOne(ACCEPTANCE_API).flush(acceptance());
+    http.expectOne(BANDS_API).flush(bands());
+    http.expectOne(OVERDUE_MAIL_API).flush(overdue());
     await settle();
   });
 
+  // 2026-12-05 (daily overdue mail): off until the Admin turns it on; the time of day; today's count.
+  it('shows and saves the daily overdue mail', async () => {
+    const card = el.querySelector('[data-overdue-mail]') as HTMLElement;
+    expect(card.textContent).toContain('Daily overdue mail');
+    expect(card.textContent).toContain('agency, assessor, consulting organisation and consultant');
+    expect(card.querySelector('[data-overdue-now]')!.textContent).toContain('Past the TAT right now: 12. Holders who would get a mail today: 4.');
+    expect(card.textContent).toContain('Holders without an e-mail on their login (no mail for them): 1.');
+    expect(card.textContent).toContain('Not sent yet.');
+    const on = card.querySelector('[data-overdue-on]') as HTMLInputElement;
+    const at = card.querySelector('[data-overdue-at]') as HTMLInputElement;
+    expect(on.checked).toBe(false);
+    expect(at.value).toBe('09:00');
+    on.click();
+    at.value = '18:30';
+    at.dispatchEvent(new Event('input'));
+    await settle();
+    (card.querySelector('[data-save-overdue]') as HTMLButtonElement).click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === OVERDUE_MAIL_API);
+    expect(put.request.body).toEqual({ on: true, at: '18:30' });
+    put.flush({ message: 'Daily overdue mail saved.' });
+    await settle();
+    http.expectOne(OVERDUE_MAIL_API).flush(overdue({ on: true, at: '18:30', lastDay: '2026-12-05' }));
+    await settle();
+    expect(card.textContent).toContain('Last sent on 5 Dec 2026.');
+  });
+
   afterEach(() => http.verify());
+
+  const bands = (): BandsSettings => ({ minChecks: 10, withinBelow: 20, breachingFrom: 50, defaultMinChecks: 10, defaultWithinBelow: 20, defaultBreachingFrom: 50, maxMinChecks: 1000 });
+
+  // 2026-12-05 (TAT console views): the limits of the TAT dashboard's agency ranking, on the main portal.
+  it('shows and saves the agency rating bands, the Breaching limit above the Within limit', async () => {
+    const card = el.querySelector('[data-agency-bands]') as HTMLElement;
+    expect(card.textContent).toContain('Agency rating bands');
+    const input = (k: string) => card.querySelector(`[data-band-${k}]`) as HTMLInputElement;
+    expect([input('within').value, input('breaching').value, input('min').value]).toEqual(['20', '50', '10']);
+    const save = card.querySelector('[data-save-bands]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+
+    input('breaching').value = '20';
+    input('breaching').dispatchEvent(new Event('input'));
+    await settle();
+    save.click();
+    await settle();
+    http.expectNone(BANDS_API);
+    expect(error).toHaveBeenCalled();
+
+    input('breaching').value = '40';
+    input('breaching').dispatchEvent(new Event('input'));
+    input('min').value = '6';
+    input('min').dispatchEvent(new Event('input'));
+    await settle();
+    save.click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === BANDS_API);
+    expect(put.request.body).toEqual({ minChecks: 6, withinBelow: 20, breachingFrom: 40 });
+    put.flush({ message: 'Agency rating bands saved.' });
+    await settle();
+    http.expectOne(BANDS_API).flush({ ...bands(), minChecks: 6, breachingFrom: 40 });
+    await settle();
+    expect(input('min').value).toBe('6');
+  });
 
   const acceptance = (): AcceptanceSettings => ({
     autoReallot: true, startedOn: '2026-12-04T08:48:24', defaultDays: 3, maxDays: 30,
@@ -255,9 +325,18 @@ describe('TatPage (incentives)', () => {
     await settle();
     http.expectOne(INCENTIVE_TAT_API).flush(data());
     await settle();
+    http.expectOne(INCENTIVE_OVERDUE_MAIL_API).flush(overdue({ overdueCases: 0, owners: 0, noEmail: 0 }));
+    await settle();
   });
 
   afterEach(() => http.verify());
+
+  it('has the incentive applications’ own daily overdue mail', () => {
+    const card = el.querySelector('[data-overdue-mail]') as HTMLElement;
+    expect(card.textContent).toContain('incentive agency and verification officer');
+    expect(card.textContent).toContain('Nothing is past the TAT right now');
+    expect(el.querySelector('[data-agency-bands]')).toBeNull();
+  });
 
   it('reads and saves the schemes\' days on its own API, without the portal switch', async () => {
     expect(el.querySelector('zed-portal-switch')).toBeNull();
