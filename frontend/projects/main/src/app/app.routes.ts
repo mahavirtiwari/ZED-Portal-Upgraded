@@ -289,6 +289,8 @@ const MAIN_ROUTES: Routes = [
   { path: 'privacy-policy', title: 'ZED | Privacy Policy', loadComponent: () => import('./public/privacy-policy').then((m) => m.PrivacyPolicyPage) },
   // 2026-12-03 (Feedback module): the page of a feedback request mail's signed link (no sign-in).
   { path: 'feedback/answer', title: 'ZED | Your feedback', loadComponent: () => import('./public/feedback-answer').then((m) => m.FeedbackAnswerPage) },
+  // 2026-12-05 (MIS owner e-mail links, 0141): the page of an owner's monthly signed link (no sign-in, no PIN).
+  { path: 'mis/enter', title: 'ZED | MIS figures', loadComponent: () => import('./public/mis-enter').then((m) => m.MisEnterPage) },
 
   // The report pages (before the MSME and staff layouts: full screen, sign-in with the way back).
   { path: 'msme/report/:kind/:level', title: 'ZED | Report', canActivate: [reportGuard('msme')], loadComponent: REPORT_PAGE },

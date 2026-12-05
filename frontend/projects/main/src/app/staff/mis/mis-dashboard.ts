@@ -9,11 +9,16 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { ExportSheet, TableExport } from '../table-export';
+import { MisCards } from './mis-cards';
+import { MisMeetings } from './mis-meetings';
 import { MisNotesDrawer } from './mis-notes-drawer';
 import {
   MIS_DASHBOARD_API, MIS_REPORT_ROUTE, MisDashboardResponse, MisFilter, MisHeatCell, MisPeriodType, MisRag, MisScoreRow, NO_MIS_FILTER,
   fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars,
 } from './mis.api';
+
+/** 2026-12-05 (0141): the dashboard's tabs. */
+type DashboardTab = 'scorecard' | 'cards' | 'mom';
 
 /** The goal's rows of the scorecard. */
 interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { bars: ReturnType<typeof trendBars> })[] }
@@ -23,11 +28,12 @@ interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { ba
  * goal, owner); a tile per RAG; the scorecard by goal (indicator, owner, target, achieved, %, RAG, the month-by-month trend and the
  * projection at the current pace with its RAG); the state × indicator heat-map; each indicator's latest owner's note and action (all
  * the period's notes in the right panel). A past month is read from its monthly snapshot, the current month live. Excel export of
- * what is shown; Download PDF opens the same answer as a printable page (nothing stored).
+ * what is shown; Download PDF opens the same answer as a printable page (nothing stored). 2026-12-05 (migration 0141): two more tabs,
+ * the programme cards (mis-cards.ts) and the review meetings' MoM / ATR (mis-meetings.ts).
  */
 @Component({
   selector: 'zed-mis-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer],
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings],
   templateUrl: './mis-dashboard.html',
   styleUrl: './mis-dashboard.scss',
 })
@@ -36,6 +42,12 @@ export class MisDashboardPage {
   private readonly tables = inject(TableExport);
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.mis.dashboard.crumb', 'MIS Dashboard') }));
+  protected readonly tab = signal<DashboardTab>('scorecard');
+  protected readonly tabs = computed<{ key: DashboardTab; label: string }[]>(() => [
+    { key: 'scorecard', label: t('staff.mis.dashboard.tab.scorecard', 'Scorecard') },
+    { key: 'cards', label: t('staff.mis.dashboard.tab.cards', 'Programme cards') },
+    { key: 'mom', label: t('staff.mis.dashboard.tab.mom', 'MoM / ATR') },
+  ]);
   protected readonly data = signal<MisDashboardResponse | null>(null);
   protected readonly filter = signal<MisFilter>({ ...NO_MIS_FILTER });
   protected readonly loading = signal(false);

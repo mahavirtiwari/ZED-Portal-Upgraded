@@ -449,6 +449,31 @@ public sealed partial class MisTargetsController(
     }
 
     /// <summary>GET api/staff/mis-targets/proof/{entryId}: an entry's proof.</summary>
+    // ------------------------------------------------------------------ monthly Excel upload (0141)
+
+    [HttpGet("upload/template")]
+    public async Task<IActionResult> UploadTemplate([FromQuery] string? month, CancellationToken ct)
+    {
+        if (!MisAccess.CanEdit(CurrentUser)) return Refused();
+        return await MisUpload.TemplateAsync(this, db, MisUpload.Allowed(await MisStore.DefinitionsAsync(db, ct), null), month, ct);
+    }
+
+    [HttpPost("upload/check")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<MisUpload.UploadCheck>> UploadCheck(IFormFile? file, CancellationToken ct)
+    {
+        if (!MisAccess.CanEdit(CurrentUser)) return Refused();
+        return await MisUpload.CheckAsync(this, db, file, MisUpload.Allowed(await MisStore.DefinitionsAsync(db, ct), null), log, ct);
+    }
+
+    [HttpPost("upload/apply")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<MisUpload.UploadApplied>> UploadApply(IFormFile? file, CancellationToken ct)
+    {
+        if (!MisAccess.CanEdit(CurrentUser)) return Refused();
+        return await MisUpload.ApplyAsync(this, db, file, MisUpload.Allowed(await MisStore.DefinitionsAsync(db, ct), null), ActorId, ActorName, onBehalf: true, log, ct);
+    }
+
     [HttpGet("proof/{entryId:int}")]
     public async Task<IActionResult> Proof(int entryId, CancellationToken ct)
     {

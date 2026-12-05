@@ -108,6 +108,53 @@ public sealed class MisMyController(ISqlExecutor db, MisData data, IWebHostEnvir
         return problem is null ? new MessageResponse("Note saved.") : this.Problem400(problem);
     }
 
+    /// <summary>GET api/staff/mis-my/actions: the owner's action items of the review meetings (MoM / ATR, 0141).</summary>
+    [HttpGet("actions")]
+    public async Task<ActionResult<IReadOnlyList<MisMeetings.MyActionView>>> Actions(CancellationToken ct)
+    {
+        if (await MineAsync(ct) is not { } mine) return Refused();
+        return Ok(MisMeetings.Mine(await MisMeetings.ReadAsync(db, log, ct), mine.Defs.Owners, mine.Owner.OwnerId, DateTime.Today));
+    }
+
+    /// <summary>PUT api/staff/mis-my/actions/{id}: the owner writes the ATR and the status of one of its items.</summary>
+    [HttpPut("actions/{id:int}")]
+    public async Task<ActionResult<MessageResponse>> SaveAtr(int id, MisMeetings.AtrRequest req, CancellationToken ct)
+    {
+        if (await MineAsync(ct) is not { } mine) return Refused();
+        var all = await MisMeetings.ReadAsync(db, log, ct);
+        if (!all.Owners.Any(o => o.ActionId == id && o.OwnerId == mine.Owner.OwnerId)) return NotFound();
+        var (atr, status, problem) = MisMeetings.Validate(req);
+        if (problem is not null) return this.Problem400(problem);
+        await db.ExecuteSqlAsync(MisMeetings.SaveAtrSql, new { ActionId = id, Atr = atr, Status = status, By = ActorId, ByName = MisMeetings.Cut(ActorName, 150) }, ct);
+        log.LogInformation("MIS action {Id} ATR saved by its owner {Owner} (status {Status})", id, mine.Owner.OwnerId, status);
+        return new MessageResponse("Action Taken Report saved.");
+    }
+
+    // ------------------------------------------------------------------ monthly Excel upload of the owner's own indicators (0141)
+
+    [HttpGet("upload/template")]
+    public async Task<IActionResult> UploadTemplate([FromQuery] string? month, CancellationToken ct)
+    {
+        if (await MineAsync(ct) is not { } mine) return Refused();
+        return await MisUpload.TemplateAsync(this, db, MisUpload.Allowed(mine.Defs, mine.Owner.OwnerId), month, ct);
+    }
+
+    [HttpPost("upload/check")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<MisUpload.UploadCheck>> UploadCheck(IFormFile? file, CancellationToken ct)
+    {
+        if (await MineAsync(ct) is not { } mine) return Refused();
+        return await MisUpload.CheckAsync(this, db, file, MisUpload.Allowed(mine.Defs, mine.Owner.OwnerId), log, ct);
+    }
+
+    [HttpPost("upload/apply")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<MisUpload.UploadApplied>> UploadApply(IFormFile? file, CancellationToken ct)
+    {
+        if (await MineAsync(ct) is not { } mine) return Refused();
+        return await MisUpload.ApplyAsync(this, db, file, MisUpload.Allowed(mine.Defs, mine.Owner.OwnerId), ActorId, ActorName, onBehalf: false, log, ct);
+    }
+
     [HttpGet("proof/{entryId:int}")]
     public async Task<IActionResult> Proof(int entryId, CancellationToken ct)
     {

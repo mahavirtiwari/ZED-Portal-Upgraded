@@ -131,4 +131,79 @@ public sealed class MisDbTests
         await db.ExecuteSqlAsync(MisStore.MarkMailedSql, new { SnapshotId = -1 });
         Assert.DoesNotContain(await db.QuerySqlAsync<MisStore.SnapshotRow>(MisStore.SnapshotsSql), s => s.MonthStart.Year == 2001);
     }
+
+    [Fact]
+    public async Task The_0141_tables_rows_map()
+    {
+        if (Main is not { } cs) return;
+        var db = new SqlExecutor(cs);
+        var cards = await MisCardStore.ReadAsync(db, NullLogger.Instance, default);
+        Assert.Contains(cards.List, c => c.Code == "ZED_SILVER" && c.HeadlineIndicatorId is not null);
+        Assert.Equal(6, cards.Members.Count(m => m.CardId == cards.List.First(c => c.Code == "ZED_SILVER").CardId));
+        var defs = await MisStore.DefinitionsAsync(db, default);
+        foreach (var code in new[] { "ZED", "LEAN", "SAMAR", "GP", "PARTNER", "CUSTOMER" })
+            Assert.Contains(defs.Goals, g => g.Code == code || g.Name.Equals(code, StringComparison.OrdinalIgnoreCase));
+        Assert.All(defs.Indicators.Where(i => i.Code.StartsWith("SILVER_", StringComparison.Ordinal) || i.Code.StartsWith("GOLD_", StringComparison.Ordinal)),
+            i => Assert.NotNull(MisMeasures.Find(i.Measure)));
+        await db.QuerySqlAsync<MisMeetings.MeetingRow>(MisMeetings.MeetingsSql);
+        await db.QuerySqlAsync<MisMeetings.ActionRow>(MisMeetings.ActionsSql);
+        await db.QuerySqlAsync<MisMeetings.ActionOwnerRow>(MisMeetings.ActionOwnersSql);
+        await db.QuerySqlAsync<MisOwnerLinks.LinkRow>(MisOwnerLinks.LinksSql);
+        await db.QuerySqlAsync<MisOwnerLinks.LinkRow>(MisOwnerLinks.LinkSql, new { LinkId = 1 });
+        await db.QuerySqlAsync<MisOwnerLinks.LinkRow>(MisOwnerLinks.MonthLinksSql, new { MonthStart = MisPeriod.MonthStart(DateTime.Today) });
+        await db.QuerySqlAsync<MisStore.NoteRow>(MisLinkController.MonthNotesSql, new { MonthStart = MisPeriod.MonthStart(DateTime.Today) });
+        await db.QuerySqlAsync<EmailTemplateOverride>(MisMonthlyMail.TemplateSql, new { MisOwnerLinkMailer.TemplateKey });
+        await MisUpload.EntriesAsync(db, default);
+    }
+
+    [Fact]
+    public async Task The_0141_writes_pass_the_constraints()
+    {
+        if (Main is not { } cs) return;
+        var db = new SqlExecutor(cs);
+        var defs = await MisStore.DefinitionsAsync(db, default);
+        var cards = await MisCardStore.ReadAsync(db, NullLogger.Instance, default);
+        var free = defs.Indicators.Where(i => cards.Members.All(m => m.IndicatorId != i.IndicatorId)).Take(2).Select(i => i.IndicatorId).ToList();
+        var events = defs.Indicators.First(i => i.Code == "AWARENESS_EVENTS");
+        const int OwnerMark = 987654321;
+        // A test owner made in the same batch (the statements write owner ids as checked literals: the mark stands for it).
+        var owner = MisTargetsController.InsertOwnerSql[..MisTargetsController.InsertOwnerSql.IndexOf("SELECT", StringComparison.Ordinal)] + " DECLARE @O int = SCOPE_IDENTITY(); ";
+        string WithOwner(string sql) => sql.Replace(OwnerMark.ToString(System.Globalization.CultureInfo.InvariantCulture), "@O", StringComparison.Ordinal);
+        var ownerArgs = new { UserId = (string?)null, Name = "Test owner", Designation = "Officer", Email = "owner@zed.test", MobileNo = "9876543210", IsActive = true };
+
+        // Meetings and action items: add, change (owners replaced), ATR, remove.
+        var meeting = "BEGIN TRAN; " + owner
+            + MisMeetings.InsertMeetingSql.Replace("SELECT CAST(SCOPE_IDENTITY() AS int) AS Id;", "DECLARE @MeetingId int = SCOPE_IDENTITY(); ", StringComparison.Ordinal)
+            + WithOwner(MisMeetings.SaveActionSql(null, [OwnerMark])) + " DECLARE @ActionId int = @Id; "
+            + WithOwner(MisMeetings.SaveActionSql(1, [OwnerMark])).Replace("DECLARE @Id int = @ActionId;", "SET @Id = @ActionId;", StringComparison.Ordinal) + " "
+            + MisMeetings.SaveAtrSql + " " + MisMeetings.UpdateMeetingSql + " " + MisMeetings.DeleteActionSql + " " + MisMeetings.DeleteMeetingSql + " ROLLBACK;";
+        await db.ExecuteSqlAsync(meeting, new
+        {
+            ownerArgs.UserId, ownerArgs.Name, ownerArgs.Designation, ownerArgs.Email, ownerArgs.MobileNo, ownerArgs.IsActive, By = "test", ByName = "Test user",
+            MeetingDate = DateTime.Today, Title = "Review", Attendees = "A, B", Notes = "Notes", SortOrder = 1, Agenda = "Agenda", ActionText = "Act",
+            Deadline = (DateTime?)DateTime.Today, Atr = "Done", Status = MisMeetings.Closed,
+        });
+
+        // A card with two indicators, changed, removed.
+        var card = "BEGIN TRAN; " + MisCardsController.SaveSql(null, free) + " DECLARE @CardId int = @Id; "
+            + MisCardsController.SaveSql(1, [free[0]]).Replace("DECLARE @Id int = @CardId;", "SET @Id = @CardId;", StringComparison.Ordinal) + " "
+            + MisCardsController.DeleteSql + " ROLLBACK;";
+        await db.ExecuteSqlAsync(card, new { GoalId = defs.Goals[0].GoalId, Code = "TEST_CARD", Name = "Test card", HeadlineIndicatorId = free[0], SortOrder = 1, IsActive = true, By = "test" });
+
+        // The upload's one-statement save (new, then the same rows again: updated).
+        var month = MisPeriod.MonthStart(DateTime.Today);
+        var rows = System.Text.Json.JsonSerializer.Serialize(new[] { new { i = events.IndicatorId, m = month.ToString("yyyy-MM-dd"), s = "", a = 12.5m, r = (string?)"Test" } });
+        await db.ExecuteSqlAsync("BEGIN TRAN; " + MisUpload.ApplySql + " " + MisUpload.ApplySql + " ROLLBACK;",
+            new { Rows = rows, EnteredBy = "test", EnteredByName = "Test user", OnBehalf = true });
+
+        // The owner's link of the month, sent again, used.
+        var link = "BEGIN TRAN; " + owner + MisOwnerLinks.SaveLinkSql.Replace("@OwnerId", "@O", StringComparison.Ordinal) + " "
+            + MisOwnerLinks.SaveLinkSql.Replace("@OwnerId", "@O", StringComparison.Ordinal) + " " + MisOwnerLinks.MarkUsedSql + " ROLLBACK;";
+        await db.QuerySqlAsync<MisTargetsController.IdRow>(link, new
+        {
+            ownerArgs.UserId, ownerArgs.Name, ownerArgs.Designation, ownerArgs.Email, ownerArgs.MobileNo, ownerArgs.IsActive, By = "test",
+            MonthStart = month, SentBy = "test", ExpiresOn = DateTime.Now.AddDays(14), LinkId = 0,
+        });
+        Assert.DoesNotContain(await db.QuerySqlAsync<MisOwnerLinks.LinkRow>(MisOwnerLinks.LinksSql), l => l.SentBy == "test");
+    }
 }

@@ -10,8 +10,11 @@ import { PageHead } from '../../msme/shared/page-head';
 import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
 import { staffCrumbs } from '../staff-crumbs';
+import { MisCardsAdmin } from './mis-cards-admin';
 import { MisEntriesDrawer, MisEntriesTarget } from './mis-entries-drawer';
+import { MisOwnerLinks } from './mis-owner-links';
 import { MisTargetsDrawer } from './mis-targets-drawer';
+import { MisUploadDrawer } from './mis-upload-drawer';
 import { MIS_TARGETS_API, MisOption, kindText, monthLabel, scopeText, unitText } from './mis.api';
 
 export interface MisGoal { goalId: number; code: string; name: string; sortOrder: number; isActive: boolean }
@@ -37,7 +40,7 @@ export interface MisTargetsResponse {
   isAdmin: boolean;
 }
 
-type Tab = 'indicators' | 'goals' | 'owners' | 'snapshots';
+type Tab = 'indicators' | 'cards' | 'goals' | 'owners' | 'snapshots';
 
 interface GoalForm { kind: 'goal'; id: number | null; code: string; name: string; sortOrder: number; isActive: boolean }
 interface IndicatorForm {
@@ -52,12 +55,13 @@ type EditForm = GoalForm | IndicatorForm | OwnerForm;
  * counted by the portal (a named measure across the main, consultancy and surveillance databases) or entered by its owner; per
  * indicator its target per financial year (national or per state, for the year or by quarter or month), its owner and its RAG
  * limits. The owners: a portal login (it gets My Targets) or a person without one (name, designation, e-mail, mobile: the monthly
- * mail; an editor enters its values here, the record shows who). The Admin also switches the monthly mail on or off, sets the day the
+ * mail; an editor enters its values here, the record shows who). 2026-12-05 (migration 0141): the programme cards, the monthly
+ * Excel upload of the owners' values and the owners' monthly e-mail links (in the snapshot tab). The Admin also switches the monthly mail on or off, sets the day the
  * job freezes the previous month and can freeze a past month that has no snapshot. Every form opens in the right panel.
  */
 @Component({
   selector: 'zed-mis-targets',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, DatePipe, SideDrawer, MisTargetsDrawer, MisEntriesDrawer],
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, DatePipe, SideDrawer, MisTargetsDrawer, MisEntriesDrawer, MisCardsAdmin, MisOwnerLinks, MisUploadDrawer],
   templateUrl: './mis-targets.html',
   styleUrl: './mis-targets.scss',
 })
@@ -76,6 +80,8 @@ export class MisTargetsPage {
   protected readonly editing = signal<EditForm | null>(null);
   protected readonly targetsOf = signal<MisIndicator | null>(null);
   protected readonly entriesOf = signal<MisEntriesTarget | null>(null);
+  /** 2026-12-05 (0141): the monthly Excel upload's panel. */
+  protected readonly uploading = signal(false);
   protected settings = { monthlyMail: false, freezeDay: 1 };
   protected freezeMonth = '';
 
@@ -87,6 +93,7 @@ export class MisTargetsPage {
 
   protected readonly tabs = computed(() => [
     { key: 'indicators' as Tab, label: t('staff.mis.targets.tab.indicators', 'Indicators') },
+    { key: 'cards' as Tab, label: t('staff.mis.dashboard.tab.cards', 'Programme cards') },
     { key: 'goals' as Tab, label: t('staff.mis.targets.tab.goals', 'Goals') },
     { key: 'owners' as Tab, label: t('staff.mis.targets.tab.owners', 'Owners') },
     { key: 'snapshots' as Tab, label: t('staff.mis.targets.tab.snapshots', 'Monthly snapshot and mail') },

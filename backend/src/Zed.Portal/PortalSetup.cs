@@ -101,6 +101,10 @@ public static class PortalSetup
         services.AddScoped<Features.Feedback.FeedbackMailer>();
         services.AddScoped<Features.Feedback.FeedbackSweep>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Feedback.FeedbackSweepService>();
+        // 2026-12-05 (MIS owner e-mail links, 0141): the signed monthly links of the owners without a login, their mails, and the main-only sweep.
+        services.AddSingleton<Features.Staff.Mis.MisOwnerLinks>();
+        services.AddScoped<Features.Staff.Mis.MisOwnerLinkMailer>();
+        if (system == PortalSystem.Main) services.AddHostedService<Features.Staff.Mis.MisOwnerLinkSweepService>();
         // 2026-12-03 (Ratings, migration 0130): the monthly ratings, worked out on main (the current month every 6 hours).
         services.AddScoped<Features.Ratings.RatingEngine>();
         if (system == PortalSystem.Main) services.AddHostedService<Features.Ratings.RatingsSweepService>();

@@ -99,6 +99,52 @@ public static class MisMeasures
         "SELECT " + Base("C.ZedId") + $" AS BaseId, C.ExpM{n}CountedOn AS EventOn, CAST(ISNULL(C.ExpM{n}Rate, 0) AS decimal(18, 2)) AS Value " +
         $"FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpM{n}CountedOn IS NOT NULL")));
 
+    /// <summary>
+    /// 2026-12-05 (programme cards): a level's applications, by the record's application date (MsmeCertifications.CreatedDate), as
+    /// the staff dashboard's "Total" status card (SP_V4_DASHBOARD_ANALYTICS): every record of the level, a re-certification or a
+    /// rejection archive too.
+    /// </summary>
+    private static string Applications(string level) => Wrap(
+        "SELECT " + Base("C.ZedId") + " AS BaseId, C.CreatedDate AS EventOn, " + One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) " +
+        $"WHERE LTRIM(RTRIM(C.Certification)) = '{level}'");
+
+    /// <summary>
+    /// A level's records that reached a step of the TAT dashboard's history (dbo.MsmeHistory.StatusType: ScheduledOn = the onsite
+    /// assessment scheduled, Completed = the onsite assessment completed, Nc1Raised = the first NCs raised), once per record, by
+    /// the first time it was reached.
+    /// </summary>
+    private static string Reached(string level, string statusType) => Wrap(
+        "SELECT " + Base("H.ZedId") + " AS BaseId, MIN(H.CreatedDate) AS EventOn, " + One + " AS Value FROM dbo.MsmeHistory H WITH (NOLOCK) " +
+        $"WHERE H.StatusType = '{statusType}' AND LTRIM(RTRIM(H.CertificationType)) = '{level}' AND H.ZedId IS NOT NULL GROUP BY H.ZedId");
+
+    /// <summary>A level's records rejected (status 99, the staff dashboard's "Rejected" status card), by the status date.</summary>
+    private static string Rejections(string level) => Wrap(
+        "SELECT " + Base("C.ZedId") + " AS BaseId, C.CertificationStatusDate AS EventOn, " + One + " AS Value FROM dbo.MsmeCertifications C WITH (NOLOCK) " +
+        $"WHERE LTRIM(RTRIM(C.Certification)) = '{level}' AND C.CertificationStatus = 99");
+
+    /// <summary>The pipeline measures of the levels with an onsite assessment (Silver, Gold, ZED-X).</summary>
+    private static IEnumerable<MisMeasure> Pipeline()
+    {
+        foreach (var (level, code, name) in new[] { ("Silver", "silver", "Silver"), ("Gold", "gold", "Gold"), ("ZEDX", "zedx", "ZED-X") })
+        {
+            yield return new($"applications-{code}", $"{name}: new applications", Count,
+                $"{name} certification records applied for (dbo.MsmeCertifications, by the application date CreatedDate; re-certifications and rejection archives too, as the staff dashboard).",
+                [new(MisDatabase.Main, Applications(level))]);
+            yield return new($"onsite-scheduled-{code}", $"{name}: onsite scheduled", Count,
+                $"{name} records whose onsite assessment was scheduled (dbo.MsmeHistory 'ScheduledOn'), once per record, by the first date.",
+                [new(MisDatabase.Main, Reached(level, "ScheduledOn"))]);
+            yield return new($"onsite-completed-{code}", $"{name}: onsite completed", Count,
+                $"{name} records whose onsite assessment was completed (dbo.MsmeHistory 'Completed'), once per record, by the first date.",
+                [new(MisDatabase.Main, Reached(level, "Completed"))]);
+            yield return new($"nc-raised-{code}", $"{name}: NC raised", Count,
+                $"{name} records with non-conformances raised (dbo.MsmeHistory 'Nc1Raised'), once per record, by the first date.",
+                [new(MisDatabase.Main, Reached(level, "Nc1Raised"))]);
+            yield return new($"rejected-{code}", $"{name}: rejected", Count,
+                $"{name} records rejected (status 99, as the staff dashboard's Rejected card), by the status date.",
+                [new(MisDatabase.Main, Rejections(level))]);
+        }
+    }
+
     public static readonly IReadOnlyList<MisMeasure> All =
     [
         new("registrations", "MSME registrations", Count,
@@ -145,6 +191,7 @@ public static class MisMeasures
             "The expenditure monitoring module's counted cases: agency rates (assessments, rejections, surveillance) and consultant organisation " +
             "milestone rates, before GST, by the date each case was counted.",
             [new(MisDatabase.Main, CaseExpenditure), new(MisDatabase.Surveillance, CaseExpenditure), new(MisDatabase.Consultancy, MilestoneExpenditure)]),
+        .. Pipeline(),
     ];
 
     private static string CertificatesText(string level) =>

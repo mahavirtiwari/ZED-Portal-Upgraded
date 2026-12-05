@@ -37,6 +37,13 @@ public static class MisAccess
     public const string TargetsApi = "/api/staff/mis-targets";
     public const string MyApi = "/api/staff/mis-my";
 
+    /// <summary>2026-12-05 (MoM / ATR): under the dashboard's API, so whoever has the dashboard (and its Operation Admins) reaches it.</summary>
+    public const string MeetingsApi = DashboardApi + "/meetings";
+
+    /// <summary>2026-12-05: the page of an owner's monthly e-mail link (no sign-in; the signed token is the permission).</summary>
+    public const string LinkApi = "/api/mis-link";
+    public const string LinkRoute = "/mis/enter";
+
     public static string StoredOf(string key) => DashboardScreens.KeyOf(PortalSystem.Main) + ":" + key;
 
     public static bool HasTick(string? dashboardAccess, string key) => DashboardScreens.Parse(dashboardAccess)?.Contains(StoredOf(key)) ?? false;
