@@ -85,7 +85,22 @@
             <td class="cell-lines text-center">
               @if (s['FirstSurveDueDate']) {
                 <span class="muted">{{ s['Certification'] === 'Bronze' ? ('Surveillance date:' | t: 'staff.registeredMsme.surveillanceDateLabel') : ('Surveillance 1 date:' | t: 'staff.registeredMsme.surveillance1DateLabel') }}</span>
-                <span>{{ s['FirstSurveDueDate'] }}</span>
+                @if (editingDate() === s) {
+                  <!-- 2026-12-05 ("Rule date + edit screen"): edited in the cell; saved with a line in the unit's history. -->
+                  <span class="rm-date-edit" data-date-edit>
+                    <input type="date" class="form-control" [(ngModel)]="dateValue" [attr.aria-label]="'New surveillance date' | t: 'staff.registeredMsme.dateEdit.inputAria'" />
+                    <span class="rm-date-actions">
+                      <button type="button" class="btn btn-primary" [disabled]="!dateValue || saving()" (click)="saveDate()">{{ 'Save' | t: 'staff.registeredMsme.dateEdit.saveButton' }}</button>
+                      <button type="button" class="btn btn-default" (click)="editingDate.set(null)">{{ 'Cancel' | t: 'staff.registeredMsme.dateEdit.cancelButton' }}</button>
+                    </span>
+                    @if (dateError()) { <span class="text-danger" role="alert">{{ dateError() }}</span> }
+                  </span>
+                } @else {
+                  <span>{{ s['FirstSurveDueDate'] }}</span>
+                  @if (canEditDate(s)) {
+                    <button type="button" class="btn btn-link rm-date-link" data-edit-date (click)="openDateEdit(s)">{{ 'Edit date' | t: 'staff.registeredMsme.dateEdit.editButton' }}</button>
+                  }
+                }
               } @else { <span class="muted">—</span> }
             </td>
           }

@@ -142,6 +142,34 @@ describe('RegisteredMsmePage', () => {
     expect(el.textContent).toContain('DISABLED');
   });
 
+  it('lets SuperAdmin edit a certificate surveillance date in its cell (2026-12-05)', async () => {
+    await render(10, { Certification: 'Bronze', CertificationStatus: 6, FirstSurveDueDate: 'July 27, 2028' });
+    expect(el.textContent).toContain('Surveillance date:');
+    (el.querySelector('[data-edit-date]') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('.modal')).toBeNull();
+    const input = el.querySelector('[data-date-edit] input[type="date"]') as HTMLInputElement;
+    expect(input.value).toBe('2028-07-27');
+    input.value = '2027-03-15';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    button('Save')!.click();
+    await settle();
+
+    const req = http.expectOne('/api/staff/dashboard/registered-msme/ZEDMSME000001/surveillance-date');
+    expect(req.request.body).toEqual({ certification: 'Bronze', date: '2027-03-15' });
+    req.flush({ message: 'Surveillance date saved.', firstSurveDueDate: 'March 15, 2027' });
+    await settle();
+    expect(el.querySelector('[data-date-edit]')).toBeNull();
+    expect(el.textContent).toContain('March 15, 2027');
+    expect(el.textContent).toContain('Surveillance date saved.');
+  });
+
+  it('shows no date edit to QC', async () => {
+    await render(17, { Certification: 'Bronze', CertificationStatus: 6, FirstSurveDueDate: 'July 27, 2028' });
+    expect(el.querySelector('[data-edit-date]')).toBeNull();
+  });
+
   it('a Dashboard Admin on Handholding gets the handholding columns and actions, not the certification ones (2026-11-26)', async () => {
     TestBed.inject(AdminPortalService).select('consultancy');
     await render(10, { Certification: 'Silver', CertificationPhase: null, MileStoneNo: 1, CertificationStatus: 2, CertificationBodyUserId: 'ZEDCO0207', UserName: 'abc1' });

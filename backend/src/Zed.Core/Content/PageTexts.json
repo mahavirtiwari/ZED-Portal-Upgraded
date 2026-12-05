@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11044,
+  "count": 11048,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -104896,6 +104896,54 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.dateEdit.cancelButton",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.dateEdit.editButton",
+      "standard": "Edit date",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.dateEdit.inputAria",
+      "standard": "New surveillance date",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.dateEdit.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
       ]
     },
     {

@@ -151,6 +151,12 @@ export class DashboardApi {
     return this.http.post<MessageResponse>(`${this.base}/registered-msme/${encodeURIComponent(zedId)}/disable`, { disableRemarks });
   }
 
+  /** 2026-12-05: one certificate's surveillance due date (main, Dashboard Admin with "Can make changes"); date = yyyy-MM-dd. */
+  surveillanceDate(zedId: string, certification: string, date: string): Observable<{ message: string; firstSurveDueDate: string }> {
+    return this.http.post<{ message: string; firstSurveDueDate: string }>(
+      `${this.base}/registered-msme/${encodeURIComponent(zedId)}/surveillance-date`, { certification, date });
+  }
+
   failedTransactions(filter: ListFilter): Observable<Row[]> {
     return this.http.get<Row[]>(`${this.base}/failed-transactions`, { params: params(filter) });
   }

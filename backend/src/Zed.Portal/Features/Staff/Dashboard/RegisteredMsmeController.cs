@@ -125,6 +125,71 @@ public sealed class RegisteredMsmeController(
         return new MessageResponse("Registration details sent to the registered Email ID.");
     }
 
+    public sealed record SurveillanceDateRequest(string? Certification, DateOnly? Date);
+
+    public sealed record SurveillanceDateResponse(string Message, string FirstSurveDueDate);
+
+    /// <summary>The certificate changed (one row) with its old date; the history line is written in the same batch.</summary>
+    public sealed record SurveillanceDateChange(DateTime? OldDue, DateTime CertificationStatusDate);
+
+    /// <summary>
+    /// A certified record whose first surveillance has not started (the certificates 0049 / 0142 recalculate): Bronze at status 6,
+    /// a desktop-only V4 level at 6 with a due date, a site level at 16; phase ACTIVE, the round not opened (EnableSurveillance1),
+    /// no surveillance record of the level yet; the new date not before the certification date.
+    /// </summary>
+    internal const string SurveillanceDateSql = """
+        SET XACT_ABORT ON;
+        BEGIN TRANSACTION;
+        DECLARE @Changed TABLE (OldDue datetime NULL, CertificationStatusDate datetime NOT NULL);
+        UPDATE C SET FirstSurveDueDate = @Due
+        OUTPUT deleted.FirstSurveDueDate, inserted.CertificationStatusDate INTO @Changed
+        FROM dbo.MsmeCertifications C
+        WHERE C.ZedId = @ZedId AND C.Certification = @Certification
+          AND (C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (C.Certification = 'Bronze' OR C.FirstSurveDueDate IS NOT NULL)))
+          AND C.CertificationStatusDate IS NOT NULL AND CAST(C.CertificationStatusDate AS date) <= @Due
+          AND ISNULL(C.CertificationPhase, 'ACTIVE') = 'ACTIVE'
+          AND ISNULL(C.EnableSurveillance1, 0) = 0
+          AND NOT EXISTS (SELECT 1 FROM ZED_SURVEILLANCE.dbo.MsmeCertifications S
+                          WHERE (S.ZedId = C.ZedId OR S.ZedId LIKE C.ZedId + '[_]%') AND S.Certification = C.Certification);
+        INSERT INTO dbo.MsmeHistory (ZedId, Descrip, CreatedDate, CertificationType, StatusType)
+        SELECT @ZedId, CONCAT('Surveillance due date changed to ', FORMAT(@Due, 'MMMM d, yyyy'), ' by ', @UserId, ' (was ',
+                              ISNULL(FORMAT(OldDue, 'MMMM d, yyyy'), 'not set'), ')'),
+               GETDATE(), @Certification, 'V4FirstSurveDueDate'
+        FROM @Changed;
+        COMMIT;
+        SELECT OldDue, CertificationStatusDate FROM @Changed;
+        """;
+
+    /// <summary>
+    /// 2026-12-05 (the product owner after the Master Admin audit, "Rule date + edit screen"): a Dashboard Admin with "Can make
+    /// changes" sets one certificate's surveillance due date (main; the surveillance notice job reads it). Logged in the unit's
+    /// history (StatusType 'V4FirstSurveDueDate', as migrations 0049 / 0142).
+    /// </summary>
+    [HttpPost("{zedId}/surveillance-date")]
+    [StaffRoles(UserRole.SuperAdmin)]
+    [Users.DashboardEdit]
+    public async Task<ActionResult<SurveillanceDateResponse>> SurveillanceDate(string zedId, SurveillanceDateRequest req, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return NotFound();
+        if (!DashboardFilters.IsZedId(zedId)) return this.Problem400("Invalid ZED ID.");
+        var invalid = false;
+        var level = DashboardFilters.Pick(req.Certification, DashboardFilters.Certifications, ref invalid);
+        if (level is null || invalid) return this.Problem400("Invalid level.");
+        if (req.Date is not { } date) return this.Problem400("Please choose the surveillance date.");
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        if (date > today.AddYears(5)) return this.Problem400("The surveillance date must be within five years from today.");
+
+        var due = date.ToDateTime(TimeOnly.MinValue);
+        var changed = (await db.QuerySqlAsync<SurveillanceDateChange>(SurveillanceDateSql,
+            new { ZedId = zedId, Certification = level, Due = due, UserId }, ct)).FirstOrDefault();
+        if (changed is null)
+            return this.Problem400("This certificate's surveillance date can't be changed: it isn't certified and active, its surveillance has started, or the date is before the certification date.");
+        log.LogInformation("{UserId} set the {Level} surveillance date of {ZedId} to {Due:yyyy-MM-dd} (was {Old:yyyy-MM-dd})",
+            UserId, level, zedId, due, changed.OldDue);
+        return new SurveillanceDateResponse("Surveillance date saved.",
+            due.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
     public sealed record DisableRequest(string? DisableRemarks);
 
     /// <summary>
