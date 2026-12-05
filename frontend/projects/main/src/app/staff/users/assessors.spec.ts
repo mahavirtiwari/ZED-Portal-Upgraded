@@ -671,6 +671,30 @@ describe('MyAssessorsPage (consultancy)', () => {
   });
 });
 
+describe('AssessorListPage (consultancy)', () => {
+  it("tags the organisations' technical experts in the Consultants/Experts list (2026-12-06)", async () => {
+    await TestBed.configureTestingModule({
+      imports: [AssessorListPage],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: STAFF_SYSTEM, useValue: 'consultancy' },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AssessorListPage);
+    const http = TestBed.inject(HttpTestingController);
+    await settle(fixture);
+    http.expectOne((r) => r.url === '/api/staff/users/assessors').flush([
+      { RowNumber: 1, Id: 1, UserId: 'ZEDCC0001', UserName: 'Lead One', IsActive: true, IdStatus: 'Active', UserType: 'Consultant', AgencyUserId: 'ZEDCO0001' },
+      { RowNumber: 2, Id: 2, UserId: 'ZEDTE0002', UserName: 'Expert Two', IsActive: true, IdStatus: 'Active', UserType: 'TechnicalExpert', AgencyUserId: 'ZEDCO0001' },
+    ]);
+    await settle(fixture);
+    const rows = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].querySelector('[data-expert]')).toBeNull();
+    expect(rows[1].querySelector('[data-expert]')!.textContent!.trim()).toBe('Technical Expert');
+  });
+});
+
 describe('AssessorListPage', () => {
   async function create(query: Record<string, string> = {}) {
     await TestBed.configureTestingModule({

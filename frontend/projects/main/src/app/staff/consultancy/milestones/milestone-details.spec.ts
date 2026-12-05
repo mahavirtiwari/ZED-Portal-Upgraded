@@ -467,7 +467,7 @@ describe('MilestoneDetailsPage', () => {
     await open(details({
       milestone: 2,
       milestones: [
-        { NcCount: 1, ZedId: 'ZEDMSME000836', PUnitName: 'ACME', Certification: 'Silver', LastestCertification: 'Bronze', CertificationStatusDate: 'November 15, 2026', CertificationBodyUserId: 'ZEDCO0001', AgencyName: 'CO One', SiteAssessorId: 'ZEDCC0015', SiteAssessorName: 'Lead', PlantAddress: 'Plot 1, Guntur' },
+        { NcCount: 1, CertificationStatus: 16, ZedId: 'ZEDMSME000836', PUnitName: 'ACME', Certification: 'Silver', LastestCertification: 'Bronze', CertificationStatusDate: 'November 15, 2026', CertificationBodyUserId: 'ZEDCO0001', AgencyName: 'CO One', SiteAssessorId: 'ZEDCC0015', SiteAssessorName: 'Lead', PlantAddress: 'Plot 1, Guntur' },
         { NcCount: 2, SiteAssessorId: 'ZEDCC0016', SiteAssessorName: 'Lead Two' },
       ],
       zedLocation: { ZedSaLatitude: '28.5', ZedSaLongitude: '77.1' },
@@ -492,6 +492,19 @@ describe('MilestoneDetailsPage', () => {
     expect(cell('milestone')).toBe('2 of 3');
     expect(cell('completed')).toBe('Not yet');
     expect(el.querySelector('[data-cell="address"] a.zc-map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=28.5,77.1');
+  });
+
+  it('keeps a milestone the lead consultant submitted as the current one until its consultant organisation completes it (2026-12-06)', async () => {
+    await open(details({
+      milestone: 1,
+      milestones: [{ NcCount: 1, CertificationStatus: 15, CertificationStatusDate: 'December 1, 2026', ZedId: 'ZEDMSME000836', PUnitName: 'ACME', Certification: 'Silver', CertificationBodyUserId: 'ZEDCO0001', AgencyName: 'CO One', SiteAssessorId: 'ZEDCC0015' }],
+    }));
+    const head = el.querySelector('zed-case-header')!;
+    expect([...head.querySelectorAll('.zc-step')].map((s) => s.className.match(/zc-(done|now|next)/)![1])).toEqual(['now', 'next', 'next']);
+    expect(head.querySelector('.zc-step .zc-date')).toBeNull();
+    const card = el.querySelector('[data-milestone-card]')!;
+    expect(card.querySelector('.uv-chip')!.textContent!.trim()).toBe('Submitted, with the consultant organisation');
+    expect(card.textContent).not.toContain('December 1, 2026');
   });
 
   it('shows the basic information by section and milestone', async () => {

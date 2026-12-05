@@ -194,7 +194,9 @@ export class StaffHomePage {
   })).filter((g) => g.sections.length));
   protected readonly roleName = computed(() => staffRoleName(this.user()));
   protected readonly subRoleText = computed(() => {
-    const subs = this.user()?.subRoles ?? [];
+    const u = this.user();
+    // 2026-12-06: the verification types are an agency's and an assessor's only (see subRoleNames).
+    const subs = u?.roleId === 2 || [3, 4, 33].includes(u?.roleId ?? 0) ? (u?.subRoles ?? []) : [];
     return subs.length && subs.length < 3 ? ' · ' + subs.map((s) => s.replace('Verification', ' Verification')).join(', ') : '';
   });
 

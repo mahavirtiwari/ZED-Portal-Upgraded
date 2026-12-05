@@ -188,6 +188,8 @@ export interface AssessorRow {
   IdStatus: string | null;
   IsActive: boolean;
   AssessorType: string | null;
+  /** Consultancy (2026-12-06): Consultant or TechnicalExpert (RoleId 33). */
+  UserType?: string | null;
   SectorActivity?: SectorActivity | null;
   AgencyUserId: string | null;
   AgencyUserName: string | null;

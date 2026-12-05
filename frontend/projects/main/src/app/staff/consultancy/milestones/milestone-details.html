@@ -73,7 +73,8 @@
               <div class="uv-card-head">
                 <span class="ms-num" aria-hidden="true">{{ i + 1 }}</span>
                 <h4>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 } }}</h4>
-                @if (t(m, 'CertificationStatusDate')) { <span class="uv-chip good">{{ 'Completed' | t: 'staff.milestoneDetails.overview.completedChip' }}</span> }
+                @if (completedOn(m)) { <span class="uv-chip good">{{ 'Completed' | t: 'staff.milestoneDetails.overview.completedChip' }}</span> }
+                @else if (withCo(m)) { <span class="uv-chip info">{{ 'Submitted, with the consultant organisation' | t: 'staff.milestoneDetails.overview.withCoChip' }}</span> }
               </div>
               <dl class="uv-facts">
                 <div class="fact span-2">
@@ -90,7 +91,7 @@
                     }
                   </dd>
                 </div>
-                <div class="fact"><dt>{{ 'Completed on' | t: 'staff.milestoneDetails.overview.card.completedLabel' }}</dt><dd>{{ t(m, 'CertificationStatusDate') || '—' }}</dd></div>
+                <div class="fact"><dt>{{ 'Completed on' | t: 'staff.milestoneDetails.overview.card.completedLabel' }}</dt><dd>{{ completedOn(m) || '—' }}</dd></div>
                 <div class="fact"><dt>{{ 'Consultant Organisation (ID - name)' | t: 'staff.milestoneDetails.overview.card.coLabel' }}</dt><dd>{{ t(m, 'CertificationBodyUserId') }} - {{ t(m, 'AgencyName') }}</dd></div>
                 <div class="fact"><dt>{{ 'Lead consultant (ID - name)' | t: 'staff.milestoneDetails.overview.card.leadLabel' }}</dt><dd>{{ t(m, 'SiteAssessorId') }} - {{ t(m, 'SiteAssessorName') }}</dd></div>
                 @if (t(m, 'CoAssessorId')) {

@@ -159,7 +159,9 @@ export class StaffProfilePage {
       { label: t('staff.profile.userIdLabel', 'User ID'), value: p.userId, strong: true, key: 'userId' },
       { label: t('staff.profile.nameLabel', 'Name'), value: p.userName, key: 'name' },
       { label: t('staff.profile.roleLabel', 'Role'), value: staffRoleName(u), key: 'role' },
-      { label: t('staff.profile.subRoleLabel', 'Sub-role'), value: subRoles.join(', ') || t('staff.profile.none', 'None'), key: 'subRole' },
+      ...(u?.roleId === 2 || ASSESSOR_ROLE_IDS.includes(u?.roleId ?? 0)
+        ? [{ label: t('staff.profile.subRoleLabel', 'Sub-role'), value: subRoles.join(', ') || t('staff.profile.none', 'None'), key: 'subRole' }]
+        : []),
       { label: t('staff.profile.emailLabel', 'E-mail'), value: p.email, key: 'email' },
       { label: t('staff.profile.mobileLabel', 'Mobile'), value: p.mobileNo, key: 'mobile' },
       { label: t('staff.profile.panLabel', 'PAN'), value: p.panNo, key: 'pan' },

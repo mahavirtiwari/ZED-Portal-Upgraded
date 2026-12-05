@@ -70,9 +70,27 @@ public sealed class StaffAssessorsController(
         var allotted = host.IsConsultancy() ? null : await UserLevelCounts.AssessorsAsync(db, agencyId, log, ct);
         // 2026-11-16: an operation admin limited to some agencies sees only their assessors.
         var login = await HttpContext.LoginScopeAsync(ct);
-        return sets[0].Where(r => login.AllowsAgency(r.Text("AgencyUserId"))).Select(r =>
+        IEnumerable<IDictionary<string, object?>> people = sets[0];
+        if (host.IsConsultancy() && string.IsNullOrEmpty(type))
+        {
+            // 2026-12-06 (Consultancy Master Admin audit): ZED_CONSULTANT's SP_GET_ASSESSORS lists RoleId 3 only, so the
+            // organisations' technical experts (RoleId 33) were counted on the Consultant Organisations page (13) but missing
+            // from this "Consultants/Experts" list (9). They are added, in the procedure's order, numbered again.
+            var experts = await db.QuerySqlAsync<TechnicalExpertRow>(TechnicalExpertsSql, new { Agency = string.IsNullOrEmpty(agencyId) ? null : agencyId }, ct);
+            people = people.Concat(experts.Select(e => e.ToRow()))
+                .OrderBy(r => r.Text("AgencyUserId"), StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Text("UserId"), StringComparer.OrdinalIgnoreCase);
+        }
+        var number = 0;
+        return people.Where(r => login.AllowsAgency(r.Text("AgencyUserId"))).Select(r =>
         {
             var row = StaffUserRules.Pick(r, AllColumns);
+            if (host.IsConsultancy())
+            {
+                row["RowNumber"] = ++number;
+                var expert = r.Text("RoleId") == ConsultancyUsers.TechnicalExpertRole.ToString();
+                row["RoleId"] = r.Text("RoleId");
+                row["UserType"] = expert ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant;
+            }
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
             row["PanNo"] = pans.GetValueOrDefault(r.Text("UserId").Trim());
             if (scopes.TryGetValue(r.Text("UserId").Trim(), out var scope)) row["Assessments"] = AssessorScope.Items(scope);
@@ -81,6 +99,24 @@ public sealed class StaffAssessorsController(
             AddBlock(row, blocks);
             return row;
         }).ToList();
+    }
+
+    /// <summary>Consultancy: the organisations' technical experts (RoleId 33), with SP_GET_ASSESSORS' agency columns.</summary>
+    internal const string TechnicalExpertsSql =
+        "SELECT U.Id, U.UserId, U.UserName, U.MobileNo, U.Email, U.Address, U.IsActive, U.AssessorType, U.RoleId, " +
+        "U1.UserId AS AgencyUserId, U1.UserName AS AgencyUserName, CASE WHEN U.IsActive = 1 THEN 'Active' ELSE 'In-Active' END AS IdStatus " +
+        "FROM dbo.Users U WITH (NOLOCK) INNER JOIN dbo.Users U1 WITH (NOLOCK) ON U.CreatedBy = U1.UserId AND U1.RoleId = 2 " +
+        "WHERE U.RoleId = 33 AND (@Agency IS NULL OR U.CreatedBy = @Agency);";
+
+    public sealed record TechnicalExpertRow(long Id, string? UserId, string? UserName, string? MobileNo, string? Email, string? Address, bool? IsActive,
+        string? AssessorType, int RoleId, string? AgencyUserId, string? AgencyUserName, string? IdStatus)
+    {
+        public IDictionary<string, object?> ToRow() => new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Id"] = Id, ["UserId"] = UserId, ["UserName"] = UserName, ["MobileNo"] = MobileNo, ["Email"] = Email, ["Address"] = Address,
+            ["IsActive"] = IsActive, ["AssessorType"] = AssessorType, ["RoleId"] = RoleId, ["AgencyUserId"] = AgencyUserId,
+            ["AgencyUserName"] = AgencyUserName, ["IdStatus"] = IdStatus,
+        };
     }
 
     /// <summary>The signed-in agency's assessors (SP_GET_USERS_BY_ROLE RoleId 3, CreatedBy = the agency).</summary>

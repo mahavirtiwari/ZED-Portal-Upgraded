@@ -353,7 +353,7 @@ export class MilestoneDetailsPage {
    */
   protected readonly stage = computed(() => {
     const parts = [1, 2, 3].map((n) => {
-      const day = text(this.milestoneRow(n), 'CertificationStatusDate');
+      const day = this.completedOn(this.milestoneRow(n));
       const step: TrackerStep = { label: t('staff.milestoneDetails.milestoneText', 'Milestone {n}', { n }), note: shortDay(day) || null };
       return { step, done: !!day };
     });
@@ -426,6 +426,21 @@ export class MilestoneDetailsPage {
   }
 
   // ------------------------------------------------------------------ view helpers
+
+  /**
+   * 2026-12-06 (Consultancy Master Admin audit): the day a milestone was completed, or ''. CertificationStatusDate is the day of
+   * the row's last status change, so it is the completion day only once the CO completed the milestone (16) or the MSME
+   * accepted it (100); a milestone the lead consultant submitted (15, the CO reviews) is not completed yet.
+   */
+  protected completedOn(m: Row | null): string {
+    const status = num(m, 'CertificationStatus');
+    return status === 16 || status === 100 ? text(m, 'CertificationStatusDate') : '';
+  }
+
+  /** The lead consultant submitted the milestone and its consultant organisation reviews it (15). */
+  protected withCo(m: Row | null): boolean {
+    return num(m, 'CertificationStatus') === 15;
+  }
 
   /** The row of milestone `n` (1..3). */
   protected milestoneRow(n: number): Row | null {

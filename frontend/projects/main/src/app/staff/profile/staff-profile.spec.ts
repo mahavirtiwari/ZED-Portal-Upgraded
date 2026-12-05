@@ -95,6 +95,13 @@ describe('StaffProfilePage', () => {
     expect(el.querySelector('[data-who-edits]')!.textContent).toContain('Admin');
   });
 
+  it('shows no verification sub-roles for a Master Admin whose account has the flags (2026-12-06)', async () => {
+    const el = await render({ roleId: 7, role: 'MasterAdmin', subRoles: ['DesktopVerification', 'SiteVerification', 'FinancialVerification'] },
+      { ...base, userId: 'ConsultancyAdmin', userName: 'ConsultancyAdmin', roleId: 7 });
+    expect(cell(el, 'role')).toBe('Master Admin');
+    expect(el.querySelector('[data-cell="subRole"]')).toBeNull();
+  });
+
   it('names a sub-user with its own ID', async () => {
     const el = await render({ roleId: 7, role: 'MasterAdmin', actingUserId: 'ZEDV4MA01S01', actingUserName: 'Ops Desk' }, {
       ...base, userId: 'ZEDV4MA01', userName: 'MASTER ADMIN', roleId: 7, actingUserId: 'ZEDV4MA01S01', actingUserName: 'Ops Desk',

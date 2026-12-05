@@ -390,6 +390,9 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Consultant Organisations', route: '/staff/users/agencies', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Consultants', route: '/staff/users/assessors', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
+  // 2026-12-06 (Consultancy Master Admin audit): the page and its API already serve the Master Admin here (the legacy filter
+  // "|SuperAdmin|MasterAdmin|"), but only a typed address reached it.
+  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },

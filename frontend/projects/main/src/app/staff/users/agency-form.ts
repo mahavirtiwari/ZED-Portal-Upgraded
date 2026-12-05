@@ -149,7 +149,8 @@ export class AgencyFormPage {
     ? [t('staff.agencyForm.rail.update.point1', 'Changes apply as soon as you update.'),
        t('staff.agencyForm.rail.update.point2', 'The SPOC e-mail address is where login details and messages go.'),
        t('staff.agencyForm.rail.update.point3', 'Block, unblock and reset links are on the list (⋮ menu).'),
-       t('staff.agencyForm.rail.update.point4', 'Levels are switched in Agency Level Allocation.')]
+       // 2026-12-06 (Consultancy Master Admin audit): Agency Level Allocation is a main portal page.
+       ...(this.consultancy ? [] : [t('staff.agencyForm.rail.update.point4', 'Levels are switched in Agency Level Allocation.')])]
     : [t('staff.agencyForm.rail.submit.point1', 'A login ID is generated for the {word}.', { word: this.word() }),
        t('staff.agencyForm.rail.submit.point2', 'The login details are e-mailed to the SPOC.'),
        t('staff.agencyForm.rail.submit.point3', 'The {word} can then add its {assessors}.', { word: this.word(), assessors: PORTAL_LABELS.assessors.toLowerCase() }),

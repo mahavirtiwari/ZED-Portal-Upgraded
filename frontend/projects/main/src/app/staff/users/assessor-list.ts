@@ -214,7 +214,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                 <td class="as-person">
                   <div class="as-user">
                     <span class="as-avatar" aria-hidden="true">{{ initials(s.UserName) }}</span>
-                    <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span></span>
+                    <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span>@if (consultancy && s.UserType === 'TechnicalExpert') { <span class="as-type" data-expert>{{ typeLabel(s.UserType) }}</span> }</span>
                   </div>
                   @if (consultancy) {
                     <div class="as-contact as-under">

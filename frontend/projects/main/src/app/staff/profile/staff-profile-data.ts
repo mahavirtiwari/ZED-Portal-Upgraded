@@ -69,7 +69,11 @@ export interface StaffProfile {
 export const ASSESSOR_ROLE_IDS = [3, 4, 33];
 
 /** The sub-roles of the sign-in (DesktopVerification, SiteVerification, FinancialVerification) as people say them. */
-export function subRoleNames(user: Pick<CurrentUser, 'subRoles'> | null | undefined): string[] {
+export function subRoleNames(user: Pick<CurrentUser, 'subRoles'> & Partial<Pick<CurrentUser, 'roleId'>> | null | undefined): string[] {
+  // 2026-12-06 (Consultancy Master Admin audit): the verification types are an agency's and an assessor's only. A Master Admin's
+  // account row may have the flags set too, which showed "Master Admin · Desktop verification, Site verification, Financial
+  // verification" in the header and on My profile.
+  if (user?.roleId != null && user.roleId !== 2 && !ASSESSOR_ROLE_IDS.includes(user.roleId)) return [];
   const names: Record<string, () => string> = {
     DesktopVerification: () => t('staff.profile.subRole.desktop', 'Desktop verification'),
     SiteVerification: () => t('staff.profile.subRole.site', 'Site verification'),

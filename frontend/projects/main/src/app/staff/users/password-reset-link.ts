@@ -91,7 +91,7 @@ const API = '/api/staff/password-reset/';
         <section class="zed-card" aria-labelledby="prl-how-title">
           <h2 class="prl-title" id="prl-how-title"><span class="prl-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01" /></svg></span>{{ 'How the link works' | t: 'staff.passwordResetLink.how.title' }}</h2>
           <ul class="prl-points">
-            <li>{{ 'It goes to the registered e-mail address shown above.' | t: 'staff.passwordResetLink.how.point1' }}</li>
+            <li>{{ "It goes to the user's registered e-mail address, shown when you confirm." | t: 'staff.passwordResetLink.how.point1b' }}</li>
             <li>{{ 'You never see or set the password: the user chooses it.' | t: 'staff.passwordResetLink.how.point2' }}</li>
             <li>{{ 'It works once, for a short time. A newer link replaces the older one.' | t: 'staff.passwordResetLink.how.point3' }}</li>
             <li class="is-amber">{{ 'A blocked user must be unblocked first, and a user without a valid e-mail address needs it updated first.' | t: 'staff.passwordResetLink.how.point4' }}</li>

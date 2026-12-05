@@ -138,7 +138,7 @@ describe('staff menu', () => {
         'Main Dashboard Cards /staff/incentives/dashboard-cards',
         'Incentive Schemes /staff/incentives/schemes',
       ]);
-      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (6)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
+      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (7)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (5)', 'Quality Observations', 'Operation Admins', 'Documents']);
     });
 

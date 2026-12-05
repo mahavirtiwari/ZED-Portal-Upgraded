@@ -203,6 +203,25 @@ public sealed class ConsultancyStaffTests : IDisposable
     // ---- Consultants / Experts -----------------------------------------------------------
 
     [Fact]
+    public async Task The_master_admins_consultants_list_has_the_technical_experts_too()
+    {
+        // 2026-12-06 (Consultancy Master Admin audit): SP_GET_ASSESSORS lists RoleId 3 only; the organisations' technical experts
+        // (RoleId 33) were counted on the organisations page but missing from the Consultants/Experts list.
+        _host.Sql.Procs["SP_GET_ASSESSORS"] = _ => FakeSql.Sets([
+            new { RowNumber = 1, Id = 1L, UserId = "ZEDCC0001", UserName = "Lead", IsActive = true, IdStatus = "Active", RoleId = 3, AgencyUserId = "CO1", AgencyUserName = "CO One" },
+            new { RowNumber = 2, Id = 2L, UserId = "ZEDCC0002", UserName = "Other", IsActive = true, IdStatus = "Active", RoleId = 3, AgencyUserId = "CO2", AgencyUserName = "CO Two" },
+        ]);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.StaffAssessorsController.TechnicalExpertsSql] = _ =>
+            [new { Id = 3L, UserId = "ZEDCT0003", UserName = "Expert", MobileNo = "9222222222", Email = "x@zed.test", Address = "A", IsActive = true,
+                AssessorType = (string?)null, RoleId = 33, AgencyUserId = "CO1", AgencyUserName = "CO One", IdStatus = "Active" }];
+        var client = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        var list = await client.GetFromJsonAsync<JsonElement>("/api/staff/users/assessors");
+        var rows = list.EnumerateArray().Select(r => (Id: r.GetProperty("UserId").GetString(), Type: r.GetProperty("UserType").GetString(),
+            No: r.GetProperty("RowNumber").GetInt32())).ToList();
+        Assert.Equal([("ZEDCC0001", "Consultant", 1), ("ZEDCT0003", "TechnicalExpert", 2), ("ZEDCC0002", "Consultant", 3)], rows);
+    }
+
+    [Fact]
     public async Task A_co_creates_a_consultant_through_the_lookup_with_type_3()
     {
         // The training portal's check (Settings → Professional Verification); the default is off.
