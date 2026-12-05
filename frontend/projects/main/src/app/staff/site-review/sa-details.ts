@@ -164,7 +164,7 @@ export class SaDetailsPage {
     const m = this.msme();
     const v = (c: string) => text(m, c);
     const loc = d?.location;
-    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '' });
+    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '', personId: v(id) });
     const unit: CaseCell[] = [
       { label: t('staff.saDetails.fact.unitName.label', 'Unit name'), value: v('PUnitName'), key: 'unit-name' },
       { label: t('staff.saDetails.fact.level.label', 'Level'), value: v('Certification'), strong: true, key: 'level' },

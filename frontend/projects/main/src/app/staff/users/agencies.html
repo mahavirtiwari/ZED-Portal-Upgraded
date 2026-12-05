@@ -5,6 +5,7 @@
 <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
   @if (mode === 'all') { <a routerLink="/staff/users/agencies/new" class="btn btn-primary">{{ '+ Add {word}' | t: 'staff.agencies.addButton' : { word: word() } }}</a> }
 </zed-page-head>
+@if (mode === 'all' && canTree) { <zed-users-tabs /> }
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -59,7 +60,7 @@
               <div class="ag">
                 <span class="initials" aria-hidden="true">{{ initials(a.UserName) }}</span>
                 <div class="ag-text">
-                  <strong class="ag-name">{{ a.UserName }}</strong>
+                  <strong class="ag-name"><zed-person-link [id]="a.UserId" [name]="a.UserName" [bold]="false" /></strong>
                   <span class="ag-id">{{ a.UserId }}</span>
                   @if (mode === 'levels') {
                     <button type="button" class="btn btn-default btn-sm align-self-start" [attr.aria-label]="'Purchase orders of {name}' | t: 'staff.agencies.row.poAria' : { name: a.UserName }"

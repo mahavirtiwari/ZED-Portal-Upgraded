@@ -14,6 +14,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 /** The mode of a row (the procedure's ModeOfAssessment; none: desktop). */
 type Mode = 'Desktop' | 'Remote' | 'Onsite';
@@ -29,7 +30,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
  */
 @Component({
   selector: 'zed-staff-non-conformances',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()"
@@ -95,7 +96,7 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
               <td><span [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
               <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
               <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub mail-cut" [title]="col(s, 'UnitSpocEmailId')">{{ col(s, 'UnitSpocEmailId') }}</span></td>
-              <td>{{ col(s, 'AgencyName') }}<span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
+              <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
               <td>@if (modeOf(s); as m) { <span class="chip is-info">{{ modeLabel(m) }}</span> }</td>
               <td>
                 @if (answered(s)) { <span class="chip is-warn">{{ 'Answered: to review' | t: 'staff.nonConformances.row.answeredText' }}</span> } @else { <span class="chip">{{ 'Waiting for the MSME' | t: 'staff.nonConformances.row.waitingText' }}</span> }

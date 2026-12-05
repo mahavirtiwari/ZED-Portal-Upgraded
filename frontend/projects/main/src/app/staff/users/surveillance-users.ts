@@ -12,6 +12,8 @@ import { CodeName, SurveillanceAgency, SurveillanceAssessor, SurveillanceUsersAp
 import { PagedView, PagerComponent } from '../pager';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
+import { UsersTabs } from './users-tabs';
+import { LinkageService } from '../linkage/linkage.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { ListCount, ListCounts } from '../list-counts';
 import { RowMenu, RowMenuItem } from '../row-menu';
@@ -21,6 +23,7 @@ import { plain, resetLinkAsk, sentTo } from './user-display';
 import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-panel';
 import { PhoneChip, PhoneSummary, hasPhone, loadPhones, phonesById, releaseMobileAsk, releasePhone } from './assessor-phone';
 import { LevelCount, LevelCounts, levelCountTiles } from './level-counts';
+import { PersonLink } from '../linkage/person-link';
 
 interface BronzeDialog {
   agency: SurveillanceAgency;
@@ -53,9 +56,10 @@ interface Target {
  */
 @Component({
   selector: 'zed-staff-surveillance-users',
-  imports: [FormsModule, MultiSelect, PagerComponent, AssessorMobilePanel, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, UserHistoryPanel, PhoneChip, LevelCounts, TextPipe],
+  imports: [UsersTabs, PersonLink, FormsModule, MultiSelect, PagerComponent, AssessorMobilePanel, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, UserHistoryPanel, PhoneChip, LevelCounts, TextPipe],
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="'Accounts are created and edited on the ZED portal (main); changes here apply to surveillance only.' | t: 'staff.surveillanceUsers.subtitle'" />
+    @if (canTree) { <zed-users-tabs /> }
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 
     @if (totalTiles().length) {
@@ -95,7 +99,7 @@ interface Target {
                     <div class="sv-user">
                       <span class="sv-avatar" aria-hidden="true">{{ initials(a.userName, a.userId) }}</span>
                       <span class="sv-who">
-                        <span class="sv-name">{{ a.userName }}</span>
+                        <span class="sv-name"><zed-person-link [id]="a.userId" [name]="a.userName" [bold]="false" /></span>
                         <span class="sv-id">{{ a.userId }}</span>
                         @if (place(a)) { <span class="sv-sub">{{ place(a) }}</span> }
                       </span>
@@ -150,7 +154,7 @@ interface Target {
                     <div class="sv-user">
                       <span class="sv-avatar" aria-hidden="true">{{ initials(s.userName, s.userId) }}</span>
                       <span class="sv-who">
-                        <span class="sv-name">{{ s.userName }}</span>
+                        <span class="sv-name"><zed-person-link [id]="s.userId" [name]="s.userName" [bold]="false" /></span>
                         <span class="sv-id">{{ s.userId }}</span>
                         @if (field(s, 'address')) { <span class="sv-sub">{{ field(s, 'address') }}</span> }
                         @if (field(s, 'idProofNumber')) { <span class="sv-sub">{{ 'ID proof {number}' | t: 'staff.surveillanceUsers.row.idProof' : { number: field(s, 'idProofNumber') } }}</span> }
@@ -354,6 +358,8 @@ interface Target {
   `,
 })
 export class SurveillanceUsersPage {
+  /** 2026-12-05: the Users tabs (lists ↔ Organisation tree) for a login that may use the linkage panel. */
+  protected readonly canTree = inject(LinkageService).canUse();
   private readonly api = inject(SurveillanceUsersApi);
   private readonly toast = inject(ToastService);
   protected readonly kind: Kind = inject(ActivatedRoute).snapshot.data['kind'] === 'agencies' ? 'agencies' : 'assessors';

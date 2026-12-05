@@ -14,6 +14,7 @@ import { ConfirmAsk, ConfirmDialog } from '../../confirm-dialog';
 import { ToastService } from '../../toast';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
+import { PersonLink } from '../../linkage/person-link';
 
 type Dialog =
   | { kind: 'allot'; row: TuSubmission; options: UserOption[]; choice: string }
@@ -37,7 +38,7 @@ const NO_COUNTS: TuCounts = { New: 0, InProgress: 0, Qc: 0, Approved: 0, Rejecte
  */
 @Component({
   selector: 'zed-staff-tu-submissions',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   templateUrl: './tu-submissions.html',
   styles: `

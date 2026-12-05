@@ -11,6 +11,9 @@ import { ToastHost } from './toast';
 import { ConfirmHost } from './confirm-dialog';
 import { TextPipe } from '../content/page-text';
 import { ASSESSOR_ROLE_IDS, ProfileOrganisation, StaffProfileData, subRoleNames } from './profile/staff-profile-data';
+import { FindAnyone } from './linkage/find-anyone';
+import { LinkagePanel } from './linkage/linkage-panel';
+import { LinkageService } from './linkage/linkage.api';
 
 /**
  * Frame of the staff pages: header, role-based menu and footer. Port of the staff branches of
@@ -87,7 +90,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
 
 @Component({
   selector: 'zed-staff-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ZedIdSearch, AttentionBell, ToastHost, ConfirmHost, TextPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ZedIdSearch, AttentionBell, ToastHost, ConfirmHost, TextPipe, FindAnyone, LinkagePanel],
   // 2026-11-19 (the user, Admin login: 'make the buttons in dark color'): .zed-admin while the signed-in role is Admin
   // (RoleId 1), the scope of the dark buttons (styles/_admin-skin.scss); the other staff roles keep the designs' buttons.
   host: { class: 'zed-legacy zed-v4 d-block', '[class.zed-admin]': 'darkButtons()' },
@@ -184,8 +187,10 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                   </ul>
                 </li>
               }
-              @if (canSearch() || canBell()) {
+              @if (canSearch() || canBell() || canFind()) {
                 <li class="nav-item nav-tools">
+                  <!-- 2026-12-05 (people / organisation linkage): Find anyone (Master Admin and its operation admins with the agencies screen). -->
+                  @if (canFind()) { <zed-find-anyone /> }
                   @if (canSearch()) { <zed-zed-id-search /> }
                   @if (canBell()) { <zed-attention-bell /> }
                 </li>
@@ -237,6 +242,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
     <zed-toast />
     <!-- 2026-11-19: the pages' confirmations (ConfirmService), in place of the browser's confirm() box. -->
     <zed-confirm-host />
+    <zed-linkage-panel />
   `,
   styles: `
     :host { color: #333; }
@@ -336,6 +342,8 @@ export class StaffLayout {
   protected readonly userMenuOpen = signal(false);
   /** "Search ZED ID": the roles that can open /staff/msme-profile (its guard). */
   protected readonly canSearch = computed(() => MSME_PROFILE_ROLES.includes(this.user()?.roleId ?? 0));
+  /** 2026-12-05: Find anyone and the clickable names (the linkage side panel). */
+  protected readonly canFind = inject(LinkageService).canUse;
   /** The bell: the roles whose work api/staff/attention counts. */
   protected readonly canBell = computed(() => ATTENTION_ROLES.includes(this.user()?.roleId ?? 0));
   /**

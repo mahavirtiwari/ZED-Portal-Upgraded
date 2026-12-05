@@ -64,6 +64,9 @@ public static class SubUserPermissions
     /// <summary>The Consultants list's milestone counts (Consultancy; StaffDashboardController narrows them to an agency's own).</summary>
     private const string ConsultantMilestones = "/api/staff/dashboard/consultant-milestones";
 
+    /// <summary>2026-12-05: the people / organisation linkage panel, "Find anyone" and the Organisation tree (StaffLinkageController).</summary>
+    private const string Linkage = "/api/staff/linkage";
+
     /// <summary>The API roots whose calls a sub-user needs a permission for (<see cref="SubUserAccessFilter"/>).</summary>
     public static readonly string[] CheckedRoots = ["/api/staff", "/api/consultancy"];
 
@@ -71,13 +74,16 @@ public static class SubUserPermissions
     [
         // MasterAdmin ("operation admins")
         new("users", "Agencies and their assessors", UserRole.MasterAdmin, All, None,
-            ["/staff/users/agencies", "/staff/users/bronze-agencies", "/staff/users/assessors", "/staff/users/surveillance-agencies", "/staff/users/surveillance-assessors"],
+            ["/staff/users/agencies", "/staff/users/bronze-agencies", "/staff/users/assessors", "/staff/users/surveillance-agencies", "/staff/users/surveillance-assessors",
+             "/staff/users/organisation-tree"],
             // 2026-11-18: the purchase orders card on Agency Level Allocation / the Consultant Organisations page.
             // 2026-11-22 (Consultancy Operation Admin audit: the Consultants list showed every phone "Not registered" and every
             // milestone count 0, both calls answering 403): the registered phones (and their release) and the consultants'
             // milestone counts, as the Master Admin's own list.
             ["/api/staff/users/agencies", "/api/staff/users/assessors", "/api/staff/surveillance-users", "/api/staff/expenditure/po",
-             "/api/staff/assessor-mobile", ConsultantMilestones],
+             "/api/staff/assessor-mobile", ConsultantMilestones,
+             // 2026-12-05 (people / organisation linkage): the side panel, "Find anyone" and the Organisation tree (Linkage).
+             Linkage],
             ConsultancyLabel: "Consultant organisations and their consultants"),
         new("payments", "Payment Received", UserRole.MasterAdmin, All, None,
             ["/staff/payments-received"], ["/api/staff/dashboard/payments-received"]),

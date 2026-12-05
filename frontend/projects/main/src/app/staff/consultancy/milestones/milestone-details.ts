@@ -384,7 +384,7 @@ export class MilestoneDetailsPage {
     const m1 = this.milestoneRow(1);
     const latest = [3, 2, 1].map((n) => this.milestoneRow(n)).find((r) => r && text(r, 'SiteAssessorId')) ?? m1;
     const v = (r: Row | null, c: string) => text(r, c);
-    const idName = (r: Row | null, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '' });
+    const idName = (r: Row | null, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '', personId: v(r, id) });
     const zl = d?.zedLocation;
     const unit: CaseCell[] = [
       { label: t('staff.milestoneDetails.overview.unitLabel', 'Unit Name'), value: v(m1, 'PUnitName'), key: 'unit-name' },

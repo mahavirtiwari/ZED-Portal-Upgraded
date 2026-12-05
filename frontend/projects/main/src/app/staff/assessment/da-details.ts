@@ -277,7 +277,7 @@ export class DaDetailsPage {
     const d = this.data();
     const m = this.msme();
     const v = (column: string) => text(m, column);
-    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '' });
+    const named = (id: string, name: string) => ({ value: v(name) || v(id), sub: v(name) ? v(id) : '', personId: v(id) });
     const sv = this.surveillance();
     const unit: CaseCell[] = [
       { label: t('staff.daDetails.summary.unitName.label', 'Unit name'), value: v('PUnitName'), key: 'unit-name' },

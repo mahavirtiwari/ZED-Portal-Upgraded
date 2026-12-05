@@ -6,6 +6,7 @@ import { PORTAL_SYSTEM } from '../../portal-system';
 import { firstValueFrom } from 'rxjs';
 import { StaffRole, isIncentivesAdmin } from '../staff-menu';
 import { TextPipe } from '../../content/page-text';
+import { PersonLink } from '../linkage/person-link';
 
 /** Per agency (AgencyAcceptance.AgencyStats). */
 export interface AgencyAcceptanceStats { agencyId: string; agencyName: string | null; lapsed: number; waiting: number; overdue: number }
@@ -17,7 +18,7 @@ export interface AgencyAcceptanceStats { agencyId: string; agencyName: string | 
  */
 @Component({
   selector: 'zed-agency-acceptance-card',
-  imports: [RouterLink, TextPipe],
+  imports: [PersonLink, RouterLink, TextPipe],
   template: `
     @if (rows().length) {
       <section class="aa no-export" aria-labelledby="aa-h" data-agency-acceptance>
@@ -38,7 +39,7 @@ export interface AgencyAcceptanceStats { agencyId: string; agencyName: string | 
             <tbody>
               @for (r of rows(); track r.agencyId) {
                 <tr [attr.data-agency]="r.agencyId">
-                  <td><b>{{ r.agencyName || r.agencyId }}</b><small class="aa-sub">{{ r.agencyId }}</small></td>
+                  <td><zed-person-link [id]="r.agencyId" [name]="r.agencyName" /><small class="aa-sub">{{ r.agencyId }}</small></td>
                   <td class="text-end" [class.aa-bad]="r.lapsed > 0">{{ r.lapsed }}</td>
                   <td class="text-end">{{ r.waiting }}</td>
                   <td class="text-end" [class.aa-bad]="r.overdue > 0">{{ r.overdue }}</td>

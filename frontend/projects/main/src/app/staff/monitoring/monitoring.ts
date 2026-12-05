@@ -1,3 +1,4 @@
+import { PersonLink } from '../linkage/person-link';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -59,7 +60,7 @@ const DEFAULT_STATUS = 3;
  */
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting],
+  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink],
   host: { class: 'list-v2 d-block' },
   templateUrl: './monitoring.html',
   styles: `

@@ -68,7 +68,7 @@
               }
             </td>
           }
-          <td><b>{{ s.CertificationBodyName }}</b><span class="sub">{{ s.CertificationBodyUserId }}</span></td>
+          <td><zed-person-link [id]="s.CertificationBodyUserId" [name]="s.CertificationBodyName" /><span class="sub">{{ s.CertificationBodyUserId }}</span></td>
           @if (!isDfo()) {
             <td><b>{{ dfoName(s) }}</b><span class="sub">{{ s.FinancialAssessorId }}</span></td>
           }

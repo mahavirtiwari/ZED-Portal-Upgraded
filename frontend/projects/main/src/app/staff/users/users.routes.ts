@@ -69,6 +69,12 @@ const MAIN_USERS_ROUTES: Routes = [
     loadComponent: () => import('./assessor-form').then((m) => m.AssessorFormPage),
   },
   {
+    path: 'organisation-tree',
+    title: 'ZED | Organisation Tree',
+    canActivate: [masterAdmin],
+    loadComponent: () => import('./organisation-tree').then((m) => m.OrganisationTreePage),
+  },
+  {
     path: 'password-reset',
     title: 'ZED | Password Reset Link',
     canActivate: [masterAdmin],
@@ -99,6 +105,12 @@ const SURVEILLANCE_USERS_ROUTES: Routes = [
     canActivate: [agencyOrMaster],
     data: { kind: 'assessors' },
     loadComponent: () => import('./surveillance-users').then((m) => m.SurveillanceUsersPage),
+  },
+  {
+    path: 'organisation-tree',
+    title: 'ZED | Organisation Tree',
+    canActivate: [masterAdmin],
+    loadComponent: () => import('./organisation-tree').then((m) => m.OrganisationTreePage),
   },
   {
     path: 'password-reset',
