@@ -61,7 +61,9 @@ public sealed class OnsiteAllotment(ISqlExecutor db, SchemeStore store, IService
     internal async Task<(SchemeAllotment.AgencyOption? Pick, string? Note)> NextWithNoteAsync(SchemeCase c, CancellationToken ct)
     {
         var skip = c.OnsiteRejected;
-        var eligible = (await EligibleRowsAsync(c.ZedId, c.Code, ct)).Where(r => !skip.Contains(r.UserId!.Trim())).ToList();
+        // 2026-12-05 (migration 0140): the rotation never picks a login ticked as a test record.
+        var tests = await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, log, ct);
+        var eligible = (await EligibleRowsAsync(c.ZedId, c.Code, ct)).Where(r => !skip.Contains(r.UserId!.Trim()) && !tests.Contains(r.UserId!.Trim())).ToList();
         if (eligible.Count == 0) return (null, null);
         long? lastId = null;
         try

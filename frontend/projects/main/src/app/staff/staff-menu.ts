@@ -294,6 +294,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Email Templates', route: '/staff/settings/email-templates', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-21 (the user: "add logger"): the portal's warnings and errors, readable without access to the server.
   { label: 'Server Logs', route: '/staff/settings/server-logs', roles: [R.Admin], menu: 'Administration' },
+  // 2026-12-05 (after the Master Admin audit): the records that need attention (main portal only).
+  { label: 'Data health', route: '/staff/settings/data-health', roles: [R.Admin], menu: 'Administration' },
   // 2026-11-15: each portal and app up or down (main portal only).
   { label: 'Maintenance mode', route: '/staff/settings/maintenance', roles: [R.Admin], menu: 'Administration' },
   // 2026-12-04: the punch selfie face check of the ZED SA and ZED Consultant apps (main portal only).
@@ -582,6 +584,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Payment Gateway and Invoices': () => t('staff.menu.item.paymentGatewayAndInvoicesLabel', 'Payment Gateway and Invoices'),
   'Email Templates': () => t('staff.menu.item.emailTemplatesLabel', 'Email Templates'),
   'Server Logs': () => t('staff.menu.item.serverLogsLabel', 'Server Logs'),
+  'Data health': () => t('staff.menu.item.dataHealthLabel', 'Data health'),
   'Maintenance mode': () => t('staff.menu.item.maintenanceModeLabel', 'Maintenance mode'),
   'Face Check': () => t('staff.menu.item.faceCheckLabel', 'Face Check'),
   'Branding': () => t('staff.menu.item.brandingLabel', 'Branding'),

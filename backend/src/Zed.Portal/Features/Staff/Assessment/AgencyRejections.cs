@@ -121,8 +121,10 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
 
     private async Task<Outcome> ReallotAsync(string zedId, string level, HashSet<string> rejected, RejectionReason reason, int? milestone, CancellationToken ct)
     {
+        // 2026-12-05 (migration 0140): never a login the Admin ticked as a test record (the Master Admin's own list still offers it).
+        var tests = await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, log, ct);
         var offered = (await AllotmentAgencies.ForAsync(db, host, zedId, level, log, ct))
-            .Where(p => !p.PoStopped && !rejected.Contains(p.UserId.Trim()))
+            .Where(p => !p.PoStopped && !rejected.Contains(p.UserId.Trim()) && !tests.Contains(p.UserId.Trim()))
             .GroupBy(p => p.UserId.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
         if (offered.Count == 0)
         {

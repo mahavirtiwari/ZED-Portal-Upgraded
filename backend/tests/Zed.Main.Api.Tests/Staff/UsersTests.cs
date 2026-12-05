@@ -663,6 +663,55 @@ public sealed class UsersTests : IDisposable
         Assert.Equal(_users["ZEDAS0001"]["MobileNo"]?.ToString(), UsersMastersLogin.Arg(update.Args, "MobileNo"));
     }
 
+    /// <summary>
+    /// 2026-12-05 (the product owner, after Data health): the assessor type and the sector type are mandatory on every save. An
+    /// assessor saved before without a type gets one on its next edit (its levels and modes ticked); without them it is refused.
+    /// </summary>
+    [Fact]
+    public async Task An_assessor_without_a_type_is_saved_only_with_its_levels_and_modes()
+    {
+        _users["ZEDAS0001"]["AssessorType"] = null;
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        object Body(object? assessments, string? sectorActivity = "Manufacturing") => new
+        {
+            address = "Street 1", pinCode = "560001", idProofType = "Aadhaar Card", idProofNumber = "", states = new[] { "KERALA" },
+            sectorActivity, assessments,
+        };
+
+        var r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", Body(null));
+        Assert.Equal(StaffAssessorsController.TypeRequiredMessage, await r.ProblemTitle());
+        r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", Body(Array.Empty<object>()));
+        Assert.Equal("Please tick at least one certification level and mode the assessor may assess.", await r.ProblemTitle());
+        r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", Body(new[] { new { level = "Silver", modes = new[] { "Desktop" } } }, sectorActivity: null));
+        Assert.Equal("Please select whether the assessor assesses Manufacturing, Services or Both.", await r.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_UPDATE_USER");
+
+        r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", Body(new[] { new { level = "Silver", modes = new[] { "Desktop" } } }));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal("Assessor", UsersMastersLogin.Arg(Call(AssessorScope.SaveSql).Args, "AssessorType"));
+    }
+
+    [Fact]
+    public async Task An_assessor_with_a_type_keeps_it_when_its_levels_are_not_sent()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PutAsJsonAsync("/api/staff/users/assessors/ZEDAS0001", new
+        {
+            address = "Street 1", pinCode = "560001", idProofType = "Aadhaar Card", idProofNumber = "", states = new[] { "KERALA" }, sectorActivity = "Services",
+        });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == AssessorScope.SaveSql);
+    }
+
+    [Fact]
+    public async Task A_new_assessor_needs_its_type_and_sector_type()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var noType = await client.PostAsJsonAsync("/api/staff/users/assessors", new { certificateNo = "BA9999", address = "Street 1", pinCode = "560001" });
+        Assert.Equal("Assessor Type required.", await noType.ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_INSERT_USER");
+    }
+
     [Fact]
     public async Task The_agency_changes_the_assessors_mobile_on_the_edit_page()
     {

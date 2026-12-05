@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthService } from '@zed/shared';
 import { PoView } from './expenditure.api';
 import { PoCard } from './po-card';
 
@@ -90,5 +91,35 @@ describe('PoCard', () => {
     expect(tax.textContent).toContain('AAPFU0939F');
     expect(tax.querySelector('input')).toBeNull();
     expect(button('View GST Certificate', tax)).toBeTruthy();
+  });
+});
+
+describe('PoCard test PO tick', () => {
+  it('shows a test PO chip and gives the Admin its tick', async () => {
+    await TestBed.configureTestingModule({ imports: [PoCard], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    TestBed.inject(AuthService).setUser({ userId: 'ADMIN1', userName: 'Admin', roleId: 1, role: 'Admin', subRoles: [] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PoCard);
+    fixture.componentRef.setInput('partyId', 'ZEDAA0080');
+    const settle = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await settle();
+    const v = view(false);
+    v.levels[1].pos[0].isTest = true;
+    http.expectOne((r) => r.url === '/api/staff/expenditure/po').flush(v);
+    await settle();
+    const el: HTMLElement = fixture.nativeElement;
+    expect([...el.querySelectorAll('[data-test-po]')].map((c) => c.getAttribute('data-test-po'))).toEqual(['2']);
+    const tick = el.querySelector('[data-test-record="po:1"]') as HTMLInputElement;
+    expect(tick.checked).toBe(false);
+    tick.click();
+    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/data-health/test-record').flush({ message: 'Ticked' });
+    await settle();
+    expect([...el.querySelectorAll('[data-test-po]')].map((c) => c.getAttribute('data-test-po'))).toEqual(['1', '2']);
+    http.verify();
   });
 });

@@ -8,6 +8,7 @@ import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { ExpenditureApi, PoChange, PoItem, PoLevel, PoView, poPill, shownDate } from './expenditure.api';
 import { TaxDetailsCard } from './tax-details';
+import { TestRecordTick } from '../settings/test-record-tick';
 import { TextPipe, t } from '../../content/page-text';
 
 type Form =
@@ -23,7 +24,7 @@ type Form =
  */
 @Component({
   selector: 'zed-po-card',
-  imports: [FormsModule, TaxDetailsCard, TextPipe],
+  imports: [FormsModule, TaxDetailsCard, TestRecordTick, TextPipe],
   styleUrl: './exp-dialog.scss',
   styles: `
     :host { display: block; margin-bottom: 16px; }
@@ -62,7 +63,11 @@ type Form =
               @let pp = pill(l);
               <tr>
                 <td>{{ l.name }}</td>
-                <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ p.poNumber }}</span> }</td>
+                <td>@for (p of l.pos; track p.id) {
+                  <span class="d-block">{{ p.poNumber }}@if (p.isTest) { <span class="chip is-bad ms-1" [attr.data-test-po]="p.id">{{ 'Test PO' | t: 'staff.expenditure.po.testChip' }}</span> }</span>
+                  <!-- 2026-12-05 (Data health): the Admin's test PO tick (main's POs only; the tick hides itself for other logins). -->
+                  @if (!consultancy) { <zed-test-record-tick kind="po" [id]="p.id" [value]="p.isTest ?? false" [compact]="true" (changed)="testChanged(p, $event)" /> }
+                }</td>
                 <td>@for (p of l.pos; track p.id) { <span class="d-block">{{ date(p.poDate) }}</span> }</td>
                 <td class="num">{{ l.cases }}</td>
                 <td class="num">{{ l.used }}@if (l.inProgress) { <span class="po-sub">{{ '+{count} in progress' | t: 'staff.expenditure.po.inProgressText' : { count: l.inProgress } }}</span> }</td>
@@ -190,6 +195,13 @@ export class PoCard {
       const id = this.partyId();
       untracked(() => void this.load(id));
     });
+  }
+
+  /** The test PO tick changed: the chip follows (allotment and the counts are the server's). */
+  protected testChanged(p: PoItem, isTest: boolean): void {
+    const v = this.view();
+    if (!v) return;
+    this.view.set({ ...v, levels: v.levels.map((l) => ({ ...l, pos: l.pos.map((x) => (x.id === p.id ? { ...x, isTest } : x)) })) });
   }
 
   async load(id = this.partyId()): Promise<void> {

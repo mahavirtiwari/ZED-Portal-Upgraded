@@ -93,11 +93,14 @@ public static class MisMeasures
     /// <summary>The expenditure monitoring module's counted cases (migration 0098): the rate frozen on the case when it was counted (before GST).</summary>
     private static readonly string CaseExpenditure = Wrap(
         "SELECT " + Base("C.ZedId") + " AS BaseId, C.ExpCountedOn AS EventOn, CAST(ISNULL(C.ExpRate, 0) AS decimal(18, 2)) AS Value " +
-        "FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpCountedOn IS NOT NULL");
+        "FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpCountedOn IS NOT NULL" +
+        // 2026-12-05 (migration 0140): not the cases counted to an agency ticked as a test record.
+        " AND NOT EXISTS (SELECT 1 FROM dbo.Users U WITH (NOLOCK) WHERE U.UserId = C.ExpAgencyId AND U.IsTestRecord = 1)");
 
     private static readonly string MilestoneExpenditure = Wrap(string.Join(" UNION ALL ", Enumerable.Range(1, 3).Select(n =>
         "SELECT " + Base("C.ZedId") + $" AS BaseId, C.ExpM{n}CountedOn AS EventOn, CAST(ISNULL(C.ExpM{n}Rate, 0) AS decimal(18, 2)) AS Value " +
-        $"FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpM{n}CountedOn IS NOT NULL")));
+        $"FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpM{n}CountedOn IS NOT NULL" +
+        $" AND NOT EXISTS (SELECT 1 FROM dbo.Users U WITH (NOLOCK) WHERE U.UserId = C.ExpM{n}OrgId AND U.IsTestRecord = 1)")));
 
     /// <summary>
     /// 2026-12-05 (programme cards): a level's applications, by the record's application date (MsmeCertifications.CreatedDate), as

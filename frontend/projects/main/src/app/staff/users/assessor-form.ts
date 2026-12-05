@@ -413,7 +413,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
     this.dirty.set(true);
   }
 
-  private ticks(): AssessorAssessment[] {
+  protected ticks(): AssessorAssessment[] {
     return Object.entries(this.model.assessments).filter(([, m]) => m.length).map(([level, modes]) => ({ level, modes }));
   }
 

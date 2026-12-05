@@ -34,7 +34,7 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         "WHERE F.SchemeCode IS NULL AND F.CertificationType IN ('Bronze', 'Silver', 'Gold');";
 
     internal const string AgenciesSql =
-        "SELECT UserId, AgencyKind FROM dbo.Users WHERE RoleId = 2 AND IsActive = 1 AND AgencyKind IN ('SchemeDesktop', 'SchemeOnsite');";
+        "SELECT UserId, AgencyKind FROM dbo.Users WHERE RoleId = 2 AND IsActive = 1 AND ISNULL(IsTestRecord, 0) = 0 AND AgencyKind IN ('SchemeDesktop', 'SchemeOnsite');";   // 0140: no test logins
 
     public sealed class FaRow
     {
