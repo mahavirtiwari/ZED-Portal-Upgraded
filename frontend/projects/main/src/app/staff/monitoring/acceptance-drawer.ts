@@ -10,6 +10,7 @@ import { SideDrawer } from '../side-drawer';
 import { StaffRole } from '../staff-menu';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
+import { PersonLink } from '../linkage/person-link';
 
 export const ACCEPTANCE_LIST_API = '/api/staff/monitoring/agency-acceptance';
 
@@ -45,7 +46,7 @@ export interface AcceptanceList { enabled: boolean; autoReallot: boolean; rows: 
  */
 @Component({
   selector: 'zed-acceptance-waiting',
-  imports: [DatePipe, SideDrawer, ChipFilter, TextPipe],
+  imports: [PersonLink, DatePipe, SideDrawer, ChipFilter, TextPipe],
   template: `
     @if (shown && list(); as l) {
       @if (l.enabled) {
@@ -76,7 +77,7 @@ export interface AcceptanceList { enabled: boolean; autoReallot: boolean; rows: 
                   <tr [attr.data-zed]="r.zedId" [class.is-over]="r.overdue">
                     <td><b>{{ r.zedId }}</b><small class="aw-sub">{{ r.unitName }}@if (r.state) { · {{ r.state }} }</small></td>
                     <td>{{ r.levelName }}<small class="aw-sub">{{ r.stage === 'Site' ? ('Site assessment' | t: 'staff.monitoring.acceptance.stage.site') : ('Desktop assessment' | t: 'staff.monitoring.acceptance.stage.desktop') }}</small></td>
-                    <td>{{ r.agencyName || r.agencyId }}<small class="aw-sub">{{ r.agencyId }}</small></td>
+                    <td><zed-person-link [id]="r.agencyId" [name]="r.agencyName" [bold]="false" /><small class="aw-sub">{{ r.agencyId }}</small></td>
                     <td>{{ r.allottedOn | date: 'd MMM y' }}<small class="aw-sub">{{ 'Due by {date}' | t: 'staff.monitoring.acceptance.due' : { date: (r.dueOn | date: 'd MMM y, h:mm a') ?? '' } }}</small></td>
                     <td>
                       <span class="chip" [class.is-bad]="r.overdue" [class.is-info]="!r.overdue">{{ pending(r) }}</span>

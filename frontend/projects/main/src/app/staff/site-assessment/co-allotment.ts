@@ -16,6 +16,7 @@ import { REJECT_REMARKS_MAX, rejectionOf } from '../assessment/da-allot-actions'
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 interface CoForm {
   unit: Row;
@@ -41,7 +42,7 @@ interface CoForm {
  */
 @Component({
   selector: 'zed-staff-co-allotment',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
+  imports: [PersonLink, FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="'Allot Consultancy' | t: 'staff.coAllotment.title'"
@@ -88,7 +89,7 @@ interface CoForm {
               <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
               <!-- As the old page: the lead, the co-consultants and the technical experts, each id over its names. -->
               <td class="consultants">
-                <div><div class="muted">{{ s['SiteAssessorId'] }}</div>{{ s['SaAssessorName'] }}</div>
+                <div><div class="muted">{{ s['SiteAssessorId'] }}</div><zed-person-link [id]="s['SiteAssessorId']" [name]="s['SaAssessorName']" [bold]="false" /></div>
                 <div><div class="muted">{{ s['CoAssessorId'] }}</div>{{ s['CoConsultantNames'] }}</div>
                 <div><div class="muted">{{ s['TechExpert'] }}</div>{{ s['TechnicalExpertNames'] }}</div>
               </td>

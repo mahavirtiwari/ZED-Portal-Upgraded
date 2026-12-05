@@ -17,6 +17,7 @@ import { ToastService } from '../toast';
 import { AttentionService } from '../attention';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -388,7 +389,7 @@ type Tab = 'allot' | 'reallot';
  */
 @Component({
   selector: 'zed-staff-allot',
-  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe],
+  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe, PersonLink],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()" />
@@ -476,7 +477,7 @@ type Tab = 'allot' | 'reallot';
                   </td>
                 } @else {
                   <td>
-                    <b>{{ col(s, 'AgencyName') }}</b><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small>
+                    <zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small>
                     <span class="status-badge" [class]="'status-badge ' + status(s).cls">{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
                     @if (col(s, 'TimeDuration')) { <span class="chip is-warn">{{ 'No answer in 72 hours' | t: 'staff.allot.row.chip.noAnswer' }}</span> }

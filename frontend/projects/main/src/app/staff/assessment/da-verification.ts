@@ -15,6 +15,7 @@ import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 /**
  * Desktop assessor: units allotted for desktop verification — accept/reject, then assess. Port of
@@ -29,7 +30,7 @@ import { NewTab } from '../new-tab';
  */
 @Component({
   selector: 'zed-staff-da-verification',
-  imports: [FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, ContentTextComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -68,7 +69,7 @@ import { NewTab } from '../new-tab';
               <td><span class="lv-tag" [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
               <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
               <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub mail-cut" [title]="col(s, 'UnitSpocEmailId')">{{ col(s, 'UnitSpocEmailId') }}</span></td>
-              <td>{{ col(s, 'AgencyName') }}<span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
+              <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /><span class="sub">{{ col(s, 'CertificationBodyUserId') }}</span></td>
               <td><span class="chip" [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>
               <td class="text-end text-nowrap">
                 @if (!f(s, 'DesktopAccepted') && !col(s, 'DesktopReasonForRejection')) {

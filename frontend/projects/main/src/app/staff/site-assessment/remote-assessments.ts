@@ -14,6 +14,7 @@ import { RowMenu, RowMenuItem } from '../row-menu';
 import { TextPipe, t } from '../../content/page-text';
 import { RemoteAllotments } from '../remote-allotments';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 /**
  * "Remote/Onsite Assessment" list of an assessor with the site verification sub-role. Port of
@@ -32,7 +33,7 @@ import { NewTab } from '../new-tab';
  */
 @Component({
   selector: 'zed-staff-remote-assessments',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
@@ -78,7 +79,7 @@ import { NewTab } from '../new-tab';
                 <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
                 <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
-                <td>{{ s['AgencyName'] }}<span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
+                <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <!-- 2026-11-22 (Consultant audit): the visit's first to last day (it showed the last day only), BDS and HAP alike. -->
                 @if (milestone === 1) {
                   <td class="ra-dates"><div>{{ 'BDS: {date}' | t: 'staff.remoteAssessments.row.bds.label' : { date: span(s['BdsFromDate'], s['BdsToDate']) } }}</div><div>{{ 'HAP: {date}' | t: 'staff.remoteAssessments.row.hap.label' : { date: span(s['HapFromDate'], s['HapToDate']) } }}</div></td>
@@ -126,7 +127,7 @@ import { NewTab } from '../new-tab';
                 <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
                 <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
-                <td>{{ s['AgencyName'] }}<span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
+                <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <td><span class="chip is-info">{{ modeName(mode(s)) }}</span></td>
                 <td class="text-nowrap">{{ s['AssessmentDate'] }}</td>
                 <td><span [class]="'chip ' + stateOf(s).tone">{{ stateOf(s).label }}</span></td>

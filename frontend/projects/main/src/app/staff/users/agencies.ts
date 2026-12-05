@@ -6,6 +6,8 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ContentService, fillText } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
+import { UsersTabs } from './users-tabs';
+import { LinkageService } from '../linkage/linkage.api';
 import { LABELS } from '../../portal-labels';
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
@@ -21,6 +23,7 @@ import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-pane
 import { ReasonAsk, ReasonDialog } from './reason-dialog';
 import { initialsOf, resetLinkAsk, sentTo } from './user-display';
 import { AgencyLevel, AgencyRow, SECTOR_ACTIVITIES, SectorActivity, UsersApi, agencyLevels, rowValue } from './users.api';
+import { PersonLink } from '../linkage/person-link';
 
 /** 'levels': Agency level allocation (2026-11-08; before, the Bronze Assessment Agencies page). */
 type Mode = 'all' | 'levels';
@@ -51,7 +54,7 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
  */
 @Component({
   selector: 'zed-staff-agencies',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ReasonDialog, ConfirmDialog, ListCounts, ChipFilter, RowMenu, UserHistoryPanel, PoCard, LevelCounts, TextPipe],
+  imports: [UsersTabs, PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ReasonDialog, ConfirmDialog, ListCounts, ChipFilter, RowMenu, UserHistoryPanel, PoCard, LevelCounts, TextPipe],
   templateUrl: './agencies.html',
   styles: `
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-01 / staff-03 column widths (fixed layout, the
@@ -118,6 +121,8 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
   `,
 })
 export class AgenciesPage {
+  /** 2026-12-05: the Users tabs (lists ↔ Organisation tree) for a login that may use the linkage panel. */
+  protected readonly canTree = inject(LinkageService).canUse();
   private readonly api = inject(UsersApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);

@@ -4,6 +4,7 @@ import { t, TextPipe } from '../../content/page-text';
 import { Crumb } from '../../msme/shared/page-head';
 import { TrackerStep } from '../../msme/shared/step-tracker';
 import { SamePanCount } from '../msme-profile/same-pan';
+import { PersonLink } from '../linkage/person-link';
 
 /**
  * 2026-12-02 (the user approved the "Assessment overview" redesign: "implement this through out the different modules. Place
@@ -36,6 +37,8 @@ export interface CaseCell {
   wide?: boolean;
   /** The units of the same PAN as this ZED ID: a chip that opens the side panel. */
   samePan?: string;
+  /** A login ID (agency, assessor, consultant): the value opens the people / organisation linkage panel (Master Admin). */
+  personId?: string | null;
   /** Coordinates and their map under the value. */
   map?: { coords: string; url: string } | null;
   /** A button under the value (the meeting link). */
@@ -172,7 +175,7 @@ export class CaseHeader {
  */
 @Component({
   selector: 'zed-case-summary',
-  imports: [SamePanCount, TextPipe],
+  imports: [SamePanCount, TextPipe, PersonLink],
   host: { class: 'zc-summary' },
   template: `
     @for (card of shown(); track card.key ?? $index) {
@@ -197,6 +200,8 @@ export class CaseHeader {
               <dd>
                 @if (c.samePan) {
                   <zed-same-pan-count [zedId]="c.samePan" variant="chip" />
+                } @else if (c.personId && c.value) {
+                  <span class="zc-val"><zed-person-link [id]="c.personId" [name]="c.value" /></span>
                 } @else if (c.chip) {
                   <span class="zc-chip" [class]="'zc-chip ' + c.chip">{{ c.value || '—' }}</span>
                 } @else {

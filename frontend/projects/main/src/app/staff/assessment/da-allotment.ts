@@ -16,6 +16,7 @@ import { AllotAssessorDialog, AllotChoice, agencyRejectAsk, assessorsForUnit, re
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 type Stage = 'pending' | 'allotted' | 'rejected';
 
@@ -34,7 +35,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
  */
 @Component({
   selector: 'zed-staff-da-allotment',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, ConfirmDialog, AllotAssessorDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="pageTitle()" [subtitle]="subtitle()">
@@ -80,7 +81,7 @@ type Stage = 'pending' | 'allotted' | 'rejected';
               </td>
               <td><span [class]="'lv-tag lv-' + col(s, 'Certification').toLowerCase()">{{ col(s, 'Certification') }}</span></td>
               <td><b>{{ col(s, 'UnitSpocName') }}</b><span class="sub">{{ col(s, 'UnitSpocMobileNo') }}</span><span class="sub">{{ col(s, 'UnitSpocEmailId') }}</span></td>
-              <td>{{ col(s, 'DaAssessorName') }}<span class="sub">{{ col(s, 'DesktopAssessorId') }}</span></td>
+              <td><zed-person-link [id]="col(s, 'DesktopAssessorId')" [name]="col(s, 'DaAssessorName')" [bold]="false" /><span class="sub">{{ col(s, 'DesktopAssessorId') }}</span></td>
               <td>
                 @if (col(s, 'DesktopReasonForRejection')) { <span class="chip is-bad">{{ 'Assessor rejected' | t: 'staff.daAllotment.row.chip.rejected' }}</span> }
                 @if (!col(s, 'DesktopReasonForRejection') && col(s, 'DesktopAssessorId') && (surveillance || !f(s, 'DesktopAccepted'))) {

@@ -14,6 +14,8 @@ import { AssessorRow, SECTOR_ACTIVITIES, SectorActivity, UsersApi } from './user
 import { ClientPager, PagerComponent } from '../pager';
 import { ScopeItem } from './assessor-scope';
 import { PageHead } from '../../msme/shared/page-head';
+import { UsersTabs } from './users-tabs';
+import { LinkageService } from '../linkage/linkage.api';
 import { staffCrumbs } from '../staff-crumbs';
 import { ListCount, ListCounts } from '../list-counts';
 import { ChipFilter, FilterChip } from '../chip-filter';
@@ -25,6 +27,7 @@ import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-pane
 import { PhoneChip, PhoneSummary, hasPhone, loadPhones, phonesById, releaseMobileAsk, releasePhone } from './assessor-phone';
 import { canSeeAssessorMobile } from './assessor-mobile';
 import { LevelCounts } from './level-counts';
+import { PersonLink } from '../linkage/person-link';
 
 /** Which assessors the list shows: the status tiles, the type chips and the sector type / agency drop-downs. */
 type StatusFilter = 'all' | 'active' | 'blocked';
@@ -143,11 +146,12 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
  */
 @Component({
   selector: 'zed-staff-assessor-list',
-  imports: [
+  imports: [UsersTabs, PersonLink, 
     FormsModule, RouterLink, PagerComponent, DatePipe, PageHead, ReasonDialog, ListCounts, ChipFilter, RowMenu, ConfirmDialog, UserHistoryPanel, PhoneChip, LevelCounts, TextPipe,
   ],
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="agencyId ? ('{noun} of {agency}' | t: 'staff.assessors.titleOfAgency' : { noun: noun(), agency: agencyId }) : noun()" />
+    @if (!agencyId && canTree) { <zed-users-tabs /> }
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
     }
@@ -210,7 +214,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                 <td class="as-person">
                   <div class="as-user">
                     <span class="as-avatar" aria-hidden="true">{{ initials(s.UserName) }}</span>
-                    <span class="as-who"><span class="as-name">{{ s.UserName }}</span><span class="as-id">{{ s.UserId }}</span></span>
+                    <span class="as-who"><span class="as-name"><zed-person-link [id]="s.UserId" [name]="s.UserName" [bold]="false" /></span><span class="as-id">{{ s.UserId }}</span></span>
                   </div>
                   @if (consultancy) {
                     <div class="as-contact as-under">
@@ -243,7 +247,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                 }
                 <td class="as-agency-td" [attr.data-label]="consultancy ? ('Consultant Organisation' | t: 'staff.assessors.row.organisationLabel') : labels.agency">
                   <div class="as-agency">
-                    <span class="as-agency-name">{{ s.AgencyUserName }}</span>
+                    <span class="as-agency-name"><zed-person-link [id]="s.AgencyUserId" [name]="s.AgencyUserName" [bold]="false" /></span>
                     <span class="as-id">{{ s.AgencyUserId }}</span>
                   </div>
                 </td>
@@ -394,6 +398,8 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
   `,
 })
 export class AssessorListPage {
+  /** 2026-12-05: the Users tabs (lists ↔ Organisation tree) for a login that may use the linkage panel. */
+  protected readonly canTree = inject(LinkageService).canUse();
   private readonly system = inject(STAFF_SYSTEM);
   protected readonly consultancy = this.system === 'consultancy';
   protected readonly labels = LABELS[this.system];

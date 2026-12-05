@@ -18,6 +18,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 /**
  * "Allot SA Assessments" for agencies with the site verification sub-role. Port of
@@ -35,7 +36,7 @@ import { NewTab } from '../new-tab';
  */
 @Component({
   selector: 'zed-staff-sa-allotment',
-  imports: [FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, CoAllotmentPage, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, SaAllotDialog, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     @if (system === 'consultancy') {
@@ -88,9 +89,9 @@ import { NewTab } from '../new-tab';
               @if (surveillance) { <td class="text-nowrap">{{ s['AssessmentDate'] }}</td> }
               <td>@if (modeOf(s); as m) { <span class="chip is-info">{{ modeName(m) }}</span> }</td>
               <td class="stack">
-                <div><span class="muted">{{ s['SiteAssessorId'] }}</span> <strong>{{ s['SaAssessorName'] }}</strong></div>
+                <div><span class="muted">{{ s['SiteAssessorId'] }}</span> <zed-person-link [id]="s['SiteAssessorId']" [name]="s['SaAssessorName']" /></div>
                 @if (surveillance) {
-                  <div><span class="muted">{{ s['CoAssessorId'] }}</span> <strong>{{ s['CoAssessorName'] }}</strong></div>
+                  <div><span class="muted">{{ s['CoAssessorId'] }}</span> <zed-person-link [id]="s['CoAssessorId']" [name]="s['CoAssessorName']" /></div>
                 } @else if (s['CoAssessorName']) {
                   <div><strong>{{ s['CoAssessorName'] }}</strong></div>
                 }

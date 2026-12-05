@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11044,
+  "count": 11160,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -65436,6 +65436,30 @@
       ]
     },
     {
+      "key": "staff.findAnyone.button",
+      "standard": "Find anyone",
+      "kind": "button",
+      "portal": "staff",
+      "page": "findAnyone",
+      "pageName": "Find anyone",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/find-anyone.ts"
+      ]
+    },
+    {
+      "key": "staff.findAnyone.tooltip",
+      "standard": "Find assessors, consultants, organisations and MSMEs (Ctrl Shift F)",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "findAnyone",
+      "pageName": "Find anyone",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/find-anyone.ts"
+      ]
+    },
+    {
       "key": "staff.forgotPassword.backButton",
       "standard": "Back to Login",
       "kind": "button",
@@ -79118,6 +79142,1017 @@
       "placeholders": [],
       "files": [
         "staff/masters/lgd-directory.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.active",
+      "standard": "Active",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.backButton",
+      "standard": "Back",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.blockReason",
+      "standard": "Reason: {reason}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "reason"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.blocked",
+      "standard": "Blocked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.busy.assessment",
+      "standard": "{zedId}: {level} onsite assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "zedId",
+        "level"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.busy.none",
+      "standard": "No onsite assessment booked in the next 90 days.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.busy.surveillance",
+      "standard": "{zedId}: {level} onsite surveillance visit",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "zedId",
+        "level"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.busy.title",
+      "standard": "Onsite days ahead",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.byStatus.title",
+      "standard": "Open cases by status ({n})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.case.agency",
+      "standard": "Agency:",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.case.closed",
+      "standard": "Closed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.case.co",
+      "standard": "Consultant organisation:",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.case.part",
+      "standard": "Part: {part}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "part"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.cases.none",
+      "standard": "No open case.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.cases.show",
+      "standard": "Show the open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.cases.showSome",
+      "standard": "Show the latest {shown} of {n} open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "shown",
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.cases.title",
+      "standard": "Open cases ({n})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.address",
+      "standard": "Address",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.created",
+      "standard": "Created",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.email",
+      "standard": "E-mail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.enterprise",
+      "standard": "Enterprise",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.id",
+      "standard": "ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.mobile",
+      "standard": "Mobile",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.organisation",
+      "standard": "Organisation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.owner",
+      "standard": "Owner",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.pan",
+      "standard": "PAN",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.plant",
+      "standard": "Plant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.sectorType",
+      "standard": "Sector type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.spoc",
+      "standard": "SPOC",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.fact.zedId",
+      "standard": "ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.history.coWord",
+      "standard": "consultant organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.history.none",
+      "standard": "Nothing recorded yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.history.note",
+      "standard": "Shown: creation, blocks and unblocks, and edits of organisation partner, levels, states, sectors and type.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.history.title",
+      "standard": "Linkage history",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.levels.organisation",
+      "standard": "Levels it may be allotted",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.levels.person",
+      "standard": "Levels and modes",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.link.tooltip",
+      "standard": "Show who this is and their links",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/person-link.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.loadError",
+      "standard": "Could not load the details. Please try again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.members.assessors",
+      "standard": "Assessors ({n})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.members.consultants",
+      "standard": "Consultants ({n})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.members.none",
+      "standard": "None created yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.msme.cases",
+      "standard": "Cases ({n})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.msme.noCase",
+      "standard": "No case on this portal.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.msme.word",
+      "standard": "MSME",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.noOrganisation",
+      "standard": "Not linked to an organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.notFound",
+      "standard": "Not found, or outside what your login may see.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.notGiven",
+      "standard": "Not given",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.openCount",
+      "standard": "{n} open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.openPage",
+      "standard": "Open full page",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.openProfile",
+      "standard": "Open MSME profile",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.panValue",
+      "standard": "PAN {pan}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "pan"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.part.co",
+      "standard": "Co-assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.part.coConsultant",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.part.desktop",
+      "standard": "Desktop assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.part.lead",
+      "standard": "Lead assessor",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.part.leadConsultant",
+      "standard": "Lead consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.counts",
+      "standard": "{cases} cases · {used} used · {inProgress} in progress · {left} left",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "cases",
+        "used",
+        "inProgress",
+        "left"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.low",
+      "standard": "Running low",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.none",
+      "standard": "No PO",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.open",
+      "standard": "Open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.stopped",
+      "standard": "Stopped: PO cases used up",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.po.title",
+      "standard": "Purchase orders",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.rating",
+      "standard": "Rating {score} / 5 ({month})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "score",
+        "month"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.role.agency",
+      "standard": "Assessment agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.role.assessor",
+      "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.role.consultant",
+      "standard": "Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.role.consultantOrganisation",
+      "standard": "Consultant organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.role.technicalExpert",
+      "standard": "Technical expert",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage.api.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.aria",
+      "standard": "Find anyone by name, ID, e-mail, mobile or PAN",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.empty",
+      "standard": "Nothing found for “{text}” among the records your login may see.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "text"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.hint",
+      "standard": "Type at least {n} characters of a name, ID, e-mail, mobile or PAN.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.orgLabel",
+      "standard": "Organisation:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.placeholder",
+      "standard": "Name, ID, e-mail, mobile or PAN",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.subtitle",
+      "standard": "Assessors, consultants, agencies, consultant organisations and MSMEs",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.search.title",
+      "standard": "Find anyone",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.sectors",
+      "standard": "NIC sectors",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.sectors.none",
+      "standard": "No NIC sectors recorded.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.states",
+      "standard": "States",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.states.none",
+      "standard": "No states recorded.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
       ]
     },
     {
@@ -96047,6 +97082,391 @@
       "placeholders": [],
       "files": [
         "staff/settings/observation-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.activeChip",
+      "standard": "Active",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.collapse",
+      "standard": "Collapse {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.collapseAll",
+      "standard": "Collapse all",
+      "kind": "button",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.levels",
+      "standard": "Levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.name",
+      "standard": "Name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.open",
+      "standard": "Open cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.role",
+      "standard": "Role",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.states",
+      "standard": "States",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.disabledChip",
+      "standard": "Disabled",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.empty",
+      "standard": "Nothing matches these filters.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.expand",
+      "standard": "Expand {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.expandAll",
+      "standard": "Expand all",
+      "kind": "button",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.active",
+      "standard": "Active",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.all",
+      "standard": "Active and disabled",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.allLevels",
+      "standard": "All levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.allStates",
+      "standard": "All states",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.disabled",
+      "standard": "Disabled",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.filter.text",
+      "standard": "Name or ID",
+      "kind": "note",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.loadError",
+      "standard": "Could not load the organisation tree. Please try again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.noMembers",
+      "standard": "No {people} match these filters.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "people"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.openCases",
+      "standard": "open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.openCount",
+      "standard": "{n} open",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.peopleCount",
+      "standard": "{n} people",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.subtitle",
+      "standard": "Each {agency} with its {people}. Click a name for its links and open cases.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "agency",
+        "people"
+      ],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.title",
+      "standard": "Organisation tree",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.unlinked",
+      "standard": "Not linked to any organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
       ]
     },
     {
@@ -136460,6 +137880,30 @@
       "placeholders": [],
       "files": [
         "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.usersTabs.aria",
+      "standard": "User lists",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "usersTabs",
+      "pageName": "Users tabs",
+      "placeholders": [],
+      "files": [
+        "staff/users/users-tabs.ts"
+      ]
+    },
+    {
+      "key": "staff.usersTabs.tree",
+      "standard": "Organisation tree",
+      "kind": "text",
+      "portal": "staff",
+      "page": "usersTabs",
+      "pageName": "Users tabs",
+      "placeholders": [],
+      "files": [
+        "staff/users/users-tabs.ts"
       ]
     },
     {

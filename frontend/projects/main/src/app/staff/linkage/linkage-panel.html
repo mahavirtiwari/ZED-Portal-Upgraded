@@ -1,0 +1,197 @@
+<!-- 2026-12-05 (people / organisation linkage): the History-style right drawer; see linkage-panel.ts. -->
+@if (linkage.current(); as current) {
+  <zed-side-drawer id="linkage-panel" [title]="title()" [subtitle]="subtitle()" (closed)="linkage.close()">
+    <div class="lk-bar">
+      @if (linkage.canGoBack()) {
+        <button type="button" class="lk-back" (click)="linkage.back()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>{{ 'Back' | t: 'staff.linkage.backButton' }}
+        </button>
+      }
+      <form class="lk-search" role="search" (submit)="$event.preventDefault(); submit()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <input #box type="search" name="linkSearch" [value]="text()" (input)="typed($any($event.target).value)" maxlength="100" autocomplete="off" spellcheck="false"
+               [placeholder]="'Name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.placeholder'"
+               [attr.aria-label]="'Find anyone by name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.aria'" />
+      </form>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-danger" role="alert">{{ error() }}</div>
+    } @else if (loading()) {
+      <p class="lk-none" role="status">{{ 'Loading…' | t: 'staff.linkage.loading' }}</p>
+    } @else if (current.kind === 'search') {
+      @if (!search()) {
+        <p class="lk-none">{{ 'Type at least {n} characters of a name, ID, e-mail, mobile or PAN.' | t: 'staff.linkage.search.hint' : { n: minSearch } }}</p>
+      } @else if (!search()!.hits.length) {
+        <p class="lk-none" role="status">{{ 'Nothing found for “{text}” among the records your login may see.' | t: 'staff.linkage.search.empty' : { text: search()!.text } }}</p>
+      } @else {
+        <ul class="lk-list" data-hits>
+          @for (h of search()!.hits; track h.type + h.id) {
+            <li>
+              <div class="lk-line">
+                <zed-person-link [id]="h.id" [name]="h.name" [kind]="h.type === 'msme' ? 'msme' : 'user'" [chain]="true" />
+                <span class="lk-tag">{{ hitWord(h.type, h.roleId) }}</span>
+                @if (!h.active) { <span class="lk-chip bad">{{ 'Blocked' | t: 'staff.linkage.blocked' }}</span> }
+              </div>
+              <small>{{ h.id }}@if (h.state) { · {{ h.state }} }</small>
+              @if (h.organisation) {
+                <small>{{ 'Organisation:' | t: 'staff.linkage.search.orgLabel' }} <zed-person-link [id]="h.organisation.id" [name]="h.organisation.name" [bold]="false" [chain]="true" /></small>
+              }
+              @if (h.email || h.mobile || h.pan) {
+                <small class="lk-contact">@if (h.email) { <span>{{ h.email }}</span> }@if (h.mobile) { <span>{{ h.mobile }}</span> }@if (h.pan) { <span>{{ 'PAN {pan}' | t: 'staff.linkage.panValue' : { pan: h.pan } }}</span> }</small>
+              }
+            </li>
+          }
+        </ul>
+      }
+    } @else if (user(); as u) {
+      <div class="lk-status">
+        <span class="lk-chip" [class.good]="u.active" [class.bad]="!u.active">{{ u.active ? ('Active' | t: 'staff.linkage.active') : ('Blocked' | t: 'staff.linkage.blocked') }}</span>
+        @if (u.rating) {
+          <span class="lk-chip info" data-rating>{{ 'Rating {score} / 5 ({month})' | t: 'staff.linkage.rating' : { score: (u.rating.overall | number: '1.1-1'), month: (u.rating.month | date: 'MMM yyyy') } }}</span>
+        }
+      </div>
+      @if (!u.active && u.blockReason) { <p class="lk-note">{{ 'Reason: {reason}' | t: 'staff.linkage.blockReason' : { reason: u.blockReason } }}</p> }
+
+      <dl class="lk-facts">
+        <dt>{{ 'ID' | t: 'staff.linkage.fact.id' }}</dt><dd>{{ u.id }}</dd>
+        @if (u.kind === 'person') {
+          <dt>{{ 'Organisation' | t: 'staff.linkage.fact.organisation' }}</dt>
+          <dd>@if (u.organisation) { <zed-person-link [id]="u.organisation.id" [name]="u.organisation.name" [chain]="true" /> <small>{{ u.organisation.id }}</small> } @else { {{ 'Not linked to an organisation' | t: 'staff.linkage.noOrganisation' }} }</dd>
+        }
+        @if (u.spoc) { <dt>{{ 'SPOC' | t: 'staff.linkage.fact.spoc' }}</dt><dd>{{ u.spoc }}</dd> }
+        <dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt><dd>{{ u.email || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
+        <dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt><dd>{{ u.mobile || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
+        @if (u.pan) { <dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ u.pan }}</dd> }
+        @if (u.address) { <dt>{{ 'Address' | t: 'staff.linkage.fact.address' }}</dt><dd>{{ u.address }}</dd> }
+        @if (u.sectorActivity) { <dt>{{ 'Sector type' | t: 'staff.linkage.fact.sectorType' }}</dt><dd>{{ u.sectorActivity }}</dd> }
+        @if (u.createdOn) { <dt>{{ 'Created' | t: 'staff.linkage.fact.created' }}</dt><dd>{{ u.createdOn | date: 'dd MMM yyyy' }}</dd> }
+      </dl>
+
+      @if (u.levels.length) {
+        <h4>{{ u.kind === 'organisation' ? ('Levels it may be allotted' | t: 'staff.linkage.levels.organisation') : ('Levels and modes' | t: 'staff.linkage.levels.person') }}</h4>
+        <div class="lk-chips">@for (l of u.levels; track l.code) { <span class="lk-chip">{{ l.name }}@if (l.modes.length) { · {{ l.modes.join(', ') }} }</span> }</div>
+      }
+      <h4>{{ 'States' | t: 'staff.linkage.states' }}</h4>
+      @if (u.states.length) { <div class="lk-chips">@for (s of u.states; track s) { <span class="lk-chip">{{ s }}</span> }</div> }
+      @else { <p class="lk-none">{{ 'No states recorded.' | t: 'staff.linkage.states.none' }}</p> }
+      <h4>{{ 'NIC sectors' | t: 'staff.linkage.sectors' }}</h4>
+      @if (u.sectors.length) { <div class="lk-chips">@for (s of u.sectors; track s.code) { <span class="lk-chip">{{ s.code }}@if (s.name) { · {{ s.name }} }</span> }</div> }
+      @else { <p class="lk-none">{{ 'No NIC sectors recorded.' | t: 'staff.linkage.sectors.none' }}</p> }
+
+      @if (u.kind === 'organisation') {
+        @if (u.purchaseOrders.length) {
+          <h4>{{ 'Purchase orders' | t: 'staff.linkage.po.title' }}</h4>
+          <ul class="lk-list lk-po">
+            @for (p of u.purchaseOrders; track p.level) {
+              <li>
+                <div class="lk-line"><b>{{ p.levelName }}</b><span class="lk-chip" [class.bad]="p.state === 'Stopped'" [class.warn]="p.state === 'Low'" [class.good]="p.state === 'Open'">{{ poWord(p.state) }}</span></div>
+                <small>{{ '{cases} cases · {used} used · {inProgress} in progress · {left} left' | t: 'staff.linkage.po.counts' : { cases: p.cases, used: p.used, inProgress: p.inProgress, left: p.left } }}</small>
+              </li>
+            }
+          </ul>
+        }
+        <h4>{{ consultancy ? ('Consultants ({n})' | t: 'staff.linkage.members.consultants' : { n: u.members.length }) : ('Assessors ({n})' | t: 'staff.linkage.members.assessors' : { n: u.members.length }) }}</h4>
+        @if (u.members.length) {
+          <ul class="lk-list" data-members>
+            @for (m of u.members; track m.id) {
+              <li>
+                <div class="lk-line">
+                  <zed-person-link [id]="m.id" [name]="m.name" [chain]="true" />
+                  @if (m.roleId === 33) { <span class="lk-tag">{{ roleWord(33) }}</span> }
+                  @if (!m.active) { <span class="lk-chip bad">{{ 'Blocked' | t: 'staff.linkage.blocked' }}</span> }
+                  <span class="lk-count">{{ '{n} open' | t: 'staff.linkage.openCount' : { n: m.openCases } }}</span>
+                </div>
+                <small class="lk-contact"><span>{{ m.id }}</span>@if (m.mobile) { <span>{{ m.mobile }}</span> }@if (m.email) { <span>{{ m.email }}</span> }</small>
+              </li>
+            }
+          </ul>
+        } @else { <p class="lk-none">{{ 'None created yet.' | t: 'staff.linkage.members.none' }}</p> }
+
+        <h4>{{ 'Open cases by status ({n})' | t: 'staff.linkage.byStatus.title' : { n: u.openCases } }}</h4>
+        @if (u.byStatus.length) {
+          <ul class="lk-status-list">@for (s of u.byStatus; track s.status) { <li><span>{{ s.name }}</span><b>{{ s.cases }}</b></li> }</ul>
+          <details class="lk-more">
+            <summary>{{ u.cases.length < u.openCases ? ('Show the latest {shown} of {n} open cases' | t: 'staff.linkage.cases.showSome' : { shown: u.cases.length, n: u.openCases }) : ('Show the open cases' | t: 'staff.linkage.cases.show') }}</summary>
+            <ng-container *ngTemplateOutlet="caseList; context: { $implicit: u.cases }" />
+          </details>
+        } @else { <p class="lk-none">{{ 'No open case.' | t: 'staff.linkage.cases.none' }}</p> }
+      } @else {
+        <h4>{{ 'Open cases ({n})' | t: 'staff.linkage.cases.title' : { n: u.openCases } }}</h4>
+        @if (u.cases.length) { <ng-container *ngTemplateOutlet="caseList; context: { $implicit: u.cases }" /> }
+        @else { <p class="lk-none">{{ 'No open case.' | t: 'staff.linkage.cases.none' }}</p> }
+        @if (!consultancy && u.roleId === 3) {
+          <h4>{{ 'Onsite days ahead' | t: 'staff.linkage.busy.title' }}</h4>
+          @if (u.busy.length) {
+            <ul class="lk-list" data-busy>
+              @for (b of u.busy; track b.source + b.zedId + b.from) {
+                <li><div class="lk-line"><b>{{ b.from | date: 'dd MMM yyyy' }}@if (b.to !== b.from) { – {{ b.to | date: 'dd MMM yyyy' }} }</b></div>
+                  <small>{{ b.source === 'Surveillance' ? ('{zedId}: {level} onsite surveillance visit' | t: 'staff.linkage.busy.surveillance' : { zedId: b.zedId, level: b.level }) : ('{zedId}: {level} onsite assessment' | t: 'staff.linkage.busy.assessment' : { zedId: b.zedId, level: b.level }) }}</small></li>
+              }
+            </ul>
+          } @else { <p class="lk-none">{{ 'No onsite assessment booked in the next 90 days.' | t: 'staff.linkage.busy.none' }}</p> }
+        }
+      }
+
+      <h4>{{ 'Linkage history' | t: 'staff.linkage.history.title' }}</h4>
+      @if (history().length) {
+        <ol class="lk-history">
+          @for (h of history(); track $index) {
+            <li [class]="'is-' + h.tone">
+              <b>{{ h.title }}</b>
+              @if (h.detail) { <span>{{ h.detail }}</span> }
+              @for (line of h.changes ?? []; track $index) { <span class="lk-change">{{ line }}</span> }
+              @if (h.at) { <small>{{ h.at | date: 'dd MMM yyyy, HH:mm' }}</small> }
+            </li>
+          }
+        </ol>
+      } @else { <p class="lk-none">{{ 'Nothing recorded yet.' | t: 'staff.linkage.history.none' }}</p> }
+      <p class="lk-note">{{ 'Shown: creation, blocks and unblocks, and edits of organisation partner, levels, states, sectors and type.' | t: 'staff.linkage.history.note' }}</p>
+    } @else if (msme(); as m) {
+      <dl class="lk-facts">
+        <dt>{{ 'ZED ID' | t: 'staff.linkage.fact.zedId' }}</dt><dd>{{ m.zedId }}</dd>
+        @if (m.enterpriseName) { <dt>{{ 'Enterprise' | t: 'staff.linkage.fact.enterprise' }}</dt><dd>{{ m.enterpriseName }}</dd> }
+        @if (m.ownerName) { <dt>{{ 'Owner' | t: 'staff.linkage.fact.owner' }}</dt><dd>{{ m.ownerName }}</dd> }
+        <dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt><dd>{{ m.email || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
+        <dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt><dd>{{ m.mobile || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
+        @if (m.pan) { <dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ m.pan }}</dd> }
+        @if (m.state) { <dt>{{ 'Plant' | t: 'staff.linkage.fact.plant' }}</dt><dd>@if (m.district) { {{ m.district }}, }{{ m.state }}</dd> }
+      </dl>
+      <h4>{{ 'Cases ({n})' | t: 'staff.linkage.msme.cases' : { n: m.cases.length } }}</h4>
+      @if (m.cases.length) { <ng-container *ngTemplateOutlet="caseList; context: { $implicit: m.cases, all: true }" /> }
+      @else { <p class="lk-none">{{ 'No case on this portal.' | t: 'staff.linkage.msme.noCase' }}</p> }
+    }
+
+    <div drawer-foot class="lk-foot">
+      @if (pageLink(); as link) {
+        <a class="btn btn-outline-primary" [routerLink]="link">{{ 'Open full page' | t: 'staff.linkage.openPage' }}</a>
+      } @else if (msme(); as m) {
+        <a class="btn btn-outline-primary" [routerLink]="['/staff/msme-profile', m.zedId]">{{ 'Open MSME profile' | t: 'staff.linkage.openProfile' }}</a>
+      } @else { <span></span> }
+      <button type="button" class="btn btn-default" (click)="linkage.close()">{{ 'Close' | t: 'staff.linkage.close' }}</button>
+    </div>
+  </zed-side-drawer>
+}
+
+<ng-template #caseList let-cases let-all="all">
+  <ul class="lk-list lk-cases" data-cases>
+    @for (c of cases; track c.zedId + c.level) {
+      <li>
+        <div class="lk-line">
+          <a [routerLink]="caseLink(c)" class="lk-case">{{ c.zedId }}</a>
+          <span class="lk-tag">{{ c.levelName }}</span>
+          <span class="lk-chip" [class.info]="c.open">{{ c.statusName }}</span>
+          @if (all && !c.open) { <span class="lk-chip">{{ 'Closed' | t: 'staff.linkage.case.closed' }}</span> }
+        </div>
+        @if (c.unitName) { <small>{{ c.unitName }}@if (c.state) { · {{ c.state }} }</small> }
+        @if (user() && myParts(c)) { <small>{{ 'Part: {part}' | t: 'staff.linkage.case.part' : { part: myParts(c) } }}</small> }
+        @if (c.organisation && (!user() || (user()!.kind === 'person' && user()!.organisation?.id !== c.organisation.id))) {
+          <small>{{ consultancy ? ('Consultant organisation:' | t: 'staff.linkage.case.co') : ('Agency:' | t: 'staff.linkage.case.agency') }} <zed-person-link [id]="c.organisation.id" [name]="c.organisation.name" [bold]="false" [chain]="true" /></small>
+        }
+        @for (p of others(c); track p.id + p.part) {
+          <small>{{ partWord(p.part) }}: <zed-person-link [id]="p.id" [name]="p.name" [bold]="false" [chain]="true" /></small>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

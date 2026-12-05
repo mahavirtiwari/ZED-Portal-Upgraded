@@ -21,6 +21,7 @@ import { AllotDialog, daysUntil, place, shortDate } from './allot';
 import { LevelMedal } from './level-medal';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { NewTab } from '../new-tab';
+import { PersonLink } from '../linkage/person-link';
 
 /** Certificates and reports for staff (authorised downloads, same visibility as the DA review page). */
 const DOCUMENTS_API = withApiBase('/api/staff/certification-documents');
@@ -61,7 +62,7 @@ const EXPORT_LIMIT = 10_000;
  */
 @Component({
   selector: 'zed-staff-assessment-results',
-  imports: [FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, AllotDialog, LevelMedal, DashIcon, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, RowMenu, AllotDialog, LevelMedal, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="heading()" [subtitle]="subtitle()">
@@ -239,13 +240,13 @@ const EXPORT_LIMIT = 10_000;
                 </td>
                 <td><zed-level-medal [level]="col(s, 'Certification')" /><small class="sub">{{ 'Milestone {milestone}' | t: 'staff.assessmentResults.row.milestoneText' : { milestone: col(s, 'NcCount') } }}</small></td>
                 @if (!isAgency()) {
-                  <td><b>{{ col(s, 'AgencyName') }}</b><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
+                  <td><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
                 }
                 @if (!isAssessor()) {
                   <td class="stack">
-                    <div><small class="sub">{{ 'Lead consultant' | t: 'staff.assessmentResults.row.leadLabel' }}</small><b>{{ col(s, 'SiteAssessorName') }}</b><small class="sub">{{ col(s, 'SiteAssessorId') }}</small></div>
+                    <div><small class="sub">{{ 'Lead consultant' | t: 'staff.assessmentResults.row.leadLabel' }}</small><zed-person-link [id]="col(s, 'SiteAssessorId')" [name]="col(s, 'SiteAssessorName')" /><small class="sub">{{ col(s, 'SiteAssessorId') }}</small></div>
                     @if (col(s, 'CoAssessorName') || col(s, 'CoAssessorId')) {
-                      <div><small class="sub">{{ 'CO consultant' | t: 'staff.assessmentResults.row.coLabel' }}</small><b>{{ col(s, 'CoAssessorName') }}</b><small class="sub">{{ col(s, 'CoAssessorId') }}</small></div>
+                      <div><small class="sub">{{ 'CO consultant' | t: 'staff.assessmentResults.row.coLabel' }}</small><zed-person-link [id]="col(s, 'CoAssessorId')" [name]="col(s, 'CoAssessorName')" /><small class="sub">{{ col(s, 'CoAssessorId') }}</small></div>
                     }
                   </td>
                 }
@@ -279,7 +280,7 @@ const EXPORT_LIMIT = 10_000;
                   </td>
                 }
                 @if (!isAgency()) {
-                  <td class="rs-name"><b>{{ col(s, 'AgencyName') }}</b><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
+                  <td class="rs-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td>
                 }
                 @if (!isAssessor()) {
                   <td class="stack rs-name">
@@ -320,7 +321,7 @@ const EXPORT_LIMIT = 10_000;
               <tr [class.rs-nc]="n(s, 'NcStatus') === 2 && (n(s, 'CertificationStatus') === 4 || n(s, 'CertificationStatus') === 14)">
                 <td class="unit-cell"><b>{{ col(s, 'PUnitName') }}</b><span class="dash-text-clr rs-id">{{ col(s, 'ZedId') }}</span><small>{{ place(s) }}</small></td>
                 <td><zed-level-medal [level]="col(s, 'Certification')" /></td>
-                @if (isMasterAdmin()) { <td class="rs-name"><b>{{ col(s, 'AgencyName') }}</b><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td> }
+                @if (isMasterAdmin()) { <td class="rs-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small></td> }
                 <td class="text-nowrap">{{ shortDate(col(s, 'SaAssessmentDate')) || col(s, 'SaAssessmentDate') }}</td>
                 <td class="text-nowrap">{{ shortDate(col(s, 'CertificationStatusDate')) || col(s, 'CertificationStatusDate') }}</td>
                 <td class="rs-reason">{{ col(s, 'ReasonForRejection') }}</td>

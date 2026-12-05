@@ -87,7 +87,7 @@ export class SaSurveillanceTab {
     const ml = this.mainLocation();
     const sl = this.details().location;
     const v = (r: Row | null | undefined, c: string) => text(r, c);
-    const idName = (r: Row | null | undefined, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '' });
+    const idName = (r: Row | null | undefined, id: string, name: string) => ({ value: v(r, name) || v(r, id), sub: v(r, name) ? v(r, id) : '', personId: v(r, id) });
     const unit: CaseCell[] = [
       { label: t('staff.saDetails.surveillance.overview.unitName.label', 'Unit Name'), value: v(m, 'PUnitName'), key: 'unit-name' },
       { label: t('staff.saDetails.surveillance.overview.certification.label', 'Certification'), value: v(m, 'Certification'), strong: true, key: 'level' },
