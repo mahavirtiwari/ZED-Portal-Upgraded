@@ -177,7 +177,7 @@ public sealed class StaffProfileTests : IDisposable
     }
 
     [Fact]
-    public async Task A_sub_user_reads_its_owners_account_with_its_own_id_whatever_screens_it_was_given()
+    public async Task A_sub_user_sees_its_own_login_and_the_account_it_works_for_whatever_screens_it_was_given()
     {
         var subRow = new
         {
@@ -195,9 +195,15 @@ public sealed class StaffProfileTests : IDisposable
         var client = await _host.CreateBrowserAsync();
         (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "MASTER1S01", password = "Sub#Pass123" })).EnsureSuccessStatusCode();
         var p = await client.GetFromJsonAsync<JsonElement>(Url);
-        Assert.Equal("MASTER1", p.GetProperty("userId").GetString());
+        // 2026-12-05 (Operation Admin audit): its own ID, name and e-mail (it saw the Master Admin's as its own), the owner beside them.
+        Assert.Equal("MASTER1S01", p.GetProperty("userId").GetString());
+        Assert.Equal("Ops", p.GetProperty("userName").GetString());
+        Assert.Equal("ops@zed.test", p.GetProperty("email").GetString());
+        Assert.Equal(JsonValueKind.Null, p.GetProperty("mobileNo").ValueKind);
         Assert.Equal("MASTER1S01", p.GetProperty("actingUserId").GetString());
         Assert.Equal("Ops", p.GetProperty("actingUserName").GetString());
+        Assert.Equal("MASTER1", p.GetProperty("ownerUserId").GetString());
+        Assert.False(string.IsNullOrEmpty(p.GetProperty("ownerUserName").GetString()));
     }
 
     private sealed class MissingTable() : System.Data.Common.DbException("Invalid object name 'dbo.UserLoginsWeb'.");

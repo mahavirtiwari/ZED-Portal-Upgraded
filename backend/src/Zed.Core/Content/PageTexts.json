@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11528,
+  "count": 11532,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40786,6 +40786,32 @@
       "key": "staff.caseOverview.beforeAccept.photosTitle",
       "standard": "Validate the photos",
       "kind": "heading",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.reviewTitleMany",
+      "standard": "Checks on this unit · {count} checks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.beforeAccept.reviewTitleOne",
+      "standard": "Checks on this unit · 1 check",
+      "kind": "text",
       "portal": "staff",
       "page": "caseOverview",
       "pageName": "Case overview",
@@ -105304,6 +105330,18 @@
       ]
     },
     {
+      "key": "staff.profile.ownerLabel",
+      "standard": "Works for",
+      "kind": "label",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
       "key": "staff.profile.panLabel",
       "standard": "PAN",
       "kind": "label",
@@ -105645,6 +105683,21 @@
       "page": "profile",
       "pageName": "Profile",
       "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.subUser",
+      "standard": "Your details are kept by {owner} ({id}): ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
+        "owner",
+        "id"
+      ],
       "files": [
         "staff/profile/staff-profile.ts"
       ]

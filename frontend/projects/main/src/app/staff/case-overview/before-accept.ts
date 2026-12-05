@@ -21,7 +21,11 @@ import { SamePanDrawer, SamePanResponse, SamePanStore } from '../msme-profile/sa
       <section class="zc-ba" data-before-accept [attr.aria-label]="'Before you accept' | t: 'staff.caseOverview.beforeAccept.aria'">
         <div class="zc-ba-head">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01" /></svg>
-          <b>{{ count() === 1 ? ('Before you accept · 1 check' | t: 'staff.caseOverview.beforeAccept.titleOne') : ('Before you accept · {count} checks' | t: 'staff.caseOverview.beforeAccept.titleMany' : { count: count() }) }}</b>
+          @if (accepting()) {
+            <b>{{ count() === 1 ? ('Before you accept · 1 check' | t: 'staff.caseOverview.beforeAccept.titleOne') : ('Before you accept · {count} checks' | t: 'staff.caseOverview.beforeAccept.titleMany' : { count: count() }) }}</b>
+          } @else {
+            <b>{{ count() === 1 ? ('Checks on this unit · 1 check' | t: 'staff.caseOverview.beforeAccept.reviewTitleOne') : ('Checks on this unit · {count} checks' | t: 'staff.caseOverview.beforeAccept.reviewTitleMany' : { count: count() }) }}</b>
+          }
         </div>
         @if (pan(); as d) {
           <div class="zc-ba-row" data-check="same-pan">
@@ -56,6 +60,11 @@ export class BeforeAccept {
   readonly zedId = input.required<string>();
   /** Show "Validate the photos" (the desktop assessor, while the assessment is open). */
   readonly validate = input(false);
+  /**
+   * 2026-12-05 (Operation Admin audit): false for the Master Admin and its operation admins, who never accept a case, so the
+   * heading reads "Checks on this unit" instead of "Before you accept".
+   */
+  readonly accepting = input(true);
   readonly openBasic = output<void>();
   protected readonly data = signal<SamePanResponse | null>(null);
   protected readonly open = signal(false);

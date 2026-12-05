@@ -183,6 +183,29 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_scoped_master_admins_completed_list_has_the_phase_and_surveillance_due_date()
+    {
+        // 2026-12-05 (Operation Admin audit): a login with a scope reads main's completed list from SP_MONITORING_GET_LIST, which has no
+        // phase or surveillance due date: the columns were blank and "Surveillance due in 90 days" 0. They are read from the records.
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.LoginScopes.Sql] = args => FakeSql.Arg(args, "UserId") == "MADMIN"
+            ? [new { SectorActivity = (string?)null, ScopeLevels = "Bronze", ScopeStates = (string?)null }]
+            : [];
+        _host.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets(
+            [new { ZedId = "ZEDM000005", Certification = "Bronze", PUnitName = "Pump Engineers", SameUdyamAddress = 0, CertificationStatusDate = "November 14, 2026" }]);
+        var due = DateTime.Today.AddDays(9);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.RecordColumnsSql] = _ =>
+            [new { ZedId = "ZEDM000005", Certification = "Bronze", CertificationPhase = "ACTIVE ", FirstSurveDueDate = (DateTime?)due }];
+
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+        var page = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed");
+        var row = page.GetProperty("rows")[0];
+        Assert.Equal("ACTIVE", row.GetProperty("CertificationPhase").GetString());
+        Assert.Equal(due.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture), row.GetProperty("FirstSurveDueDate").GetString());
+        var counts = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts");
+        Assert.Equal(1, counts.GetProperty("surveillanceDue90").GetInt32());
+    }
+
+    [Fact]
     public async Task Agency_list_is_scoped_to_the_signed_in_agency_and_returns_only_displayed_columns()
     {
         var client = await DaTestUsers.SignInAsync(_host, "AGENCY1");

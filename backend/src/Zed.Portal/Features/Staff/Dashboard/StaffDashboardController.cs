@@ -372,19 +372,35 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         var scopeSector = boundSector ?? sectorValue;
         var scopeLevels = Users.LoginScope.Join(scope.Levels);
         var scopeStates = Users.LoginScope.Join(scope.StateCodes);
+        // 2026-12-05 (Operation Admin audit, migration 0143, main only): the scope's state names (the lists match a unit's plant state
+        // by code or name) and an operation admin's agencies; the dashboard counted the whole portal for an agency-limited login.
+        var scopeStateNames = host.System == PortalSystem.Main ? Users.LoginScope.Join(scope.StateNames) : null;
+        var scopeAgencies = host.System == PortalSystem.Main ? Users.LoginScope.Join(scope.Agencies) : null;
         var key = string.Join('|', "dash-analytics", host.System, viewValue, stateName, districtName, cert, genderValue, sizeValue, social, fromDate, toDate,
-            ownOnly ? RoleId + ":" + UserId : "all", scopeSector, scopeLevels, scopeStates);
+            ownOnly ? RoleId + ":" + UserId : "all", scopeSector, scopeLevels, scopeStates, scopeAgencies);
         if (!fresh && cache.TryGetValue(key, out AnalyticsResponse? hit) && hit is not null) return hit;
 
-        var sets = await db.QueryProcMultipleAsync("SP_V4_DASHBOARD_ANALYTICS", new
-        {
-            View = viewValue, State = stateName, District = districtName, Certification = cert,
-            Gender = genderValue, Size = sizeValue, SocialCategory = social,
-            From = fromDate?.ToDateTime(TimeOnly.MinValue), To = toDate?.ToDateTime(TimeOnly.MinValue),
-            UserId, RoleId = RoleId.ToString(),
-            IncludeTestUnits = portal.Value.DashboardCountsTestUnits ?? !env.IsProduction(),
-            ScopeSector = scopeSector, ScopeLevels = scopeLevels, ScopeStates = scopeStates,
-        }, ct);
+        var fromAt = fromDate?.ToDateTime(TimeOnly.MinValue);
+        var toAt = toDate?.ToDateTime(TimeOnly.MinValue);
+        var includeTest = portal.Value.DashboardCountsTestUnits ?? !env.IsProduction();
+        // The state names and agencies only when set: the Consultancy and Surveillance procedures have no such parameters.
+        object args = scopeAgencies is null && (scopeStates is null || scopeStateNames is null)
+            ? new
+            {
+                View = viewValue, State = stateName, District = districtName, Certification = cert,
+                Gender = genderValue, Size = sizeValue, SocialCategory = social, From = fromAt, To = toAt,
+                UserId, RoleId = RoleId.ToString(), IncludeTestUnits = includeTest,
+                ScopeSector = scopeSector, ScopeLevels = scopeLevels, ScopeStates = scopeStates,
+            }
+            : new
+            {
+                View = viewValue, State = stateName, District = districtName, Certification = cert,
+                Gender = genderValue, Size = sizeValue, SocialCategory = social, From = fromAt, To = toAt,
+                UserId, RoleId = RoleId.ToString(), IncludeTestUnits = includeTest,
+                ScopeSector = scopeSector, ScopeLevels = scopeLevels, ScopeStates = scopeStates,
+                ScopeStateNames = scopeStates is null ? null : scopeStateNames, ScopeAgencies = scopeAgencies,
+            };
+        var sets = await db.QueryProcMultipleAsync("SP_V4_DASHBOARD_ANALYTICS", args, ct);
         static List<CountItem> Items(IReadOnlyList<IDictionary<string, object?>> rows) =>
             rows.Select(r => new CountItem(r.Text("Label") ?? "", DashboardFilters.Int(r, "Total"))).ToList();
         static List<TrendItem> Trend(IReadOnlyList<IDictionary<string, object?>> rows, string period) =>

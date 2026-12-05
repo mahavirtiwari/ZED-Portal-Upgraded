@@ -57,6 +57,9 @@ export interface StaffProfile {
   previousSignIn: string | null;
   actingUserId: string | null;
   actingUserName: string | null;
+  /** A sub-user (operation admin): the account it works for (2026-12-05). */
+  ownerUserId?: string | null;
+  ownerUserName?: string | null;
   organisation: ProfileOrganisation | null;
   assessor: AssessorScopeView | null;
   agency: AgencyScopeView | null;

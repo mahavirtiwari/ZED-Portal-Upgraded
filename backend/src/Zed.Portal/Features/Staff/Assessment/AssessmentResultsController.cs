@@ -311,8 +311,40 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             rows = rows.Where(r => columns.Any(col => r.Text(col).Contains(search, StringComparison.OrdinalIgnoreCase)));
         }
         var all = rows.ToList();
-        var fields = WithReason(host.System == PortalSystem.Consultancy ? ConsultancyFields : SurveillanceFields);
+        // 2026-12-05 (Operation Admin audit): main with a login scope comes here too; its rows lacked the phase, surveillance due
+        // date (main's SP_MONITORING_GET_LIST has neither), so a scoped login saw blank Phase / Surveillance due
+        // columns and a "due in 90 days" count of 0. They are read from the records and the main columns returned.
+        if (host.System == PortalSystem.Main) await AddRecordColumnsAsync(all, ct);
+        var fields = WithReason(host.System switch
+        {
+            PortalSystem.Consultancy => ConsultancyFields,
+            PortalSystem.Main => Fields,
+            _ => SurveillanceFields,
+        });
         return new PageResponse(Pick(all.Skip((page - 1) * pageSize).Take(pageSize), fields), all.Count, page, pageSize);
+    }
+
+    /// <summary>Phase and first surveillance due date of each listed record (main), read by ZED ID and level.</summary>
+    internal const string RecordColumnsSql =
+        "SELECT ZedId, Certification, CertificationPhase, FirstSurveDueDate FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds;";
+
+    public sealed record RecordColumns(string? ZedId, string? Certification, string? CertificationPhase, DateTime? FirstSurveDueDate);
+
+    private async Task AddRecordColumnsAsync(List<IDictionary<string, object?>> rows, CancellationToken ct)
+    {
+        var ids = rows.Select(r => r.Text("ZedId").Trim()).Where(id => id.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return;
+        var found = new Dictionary<string, RecordColumns>(StringComparer.OrdinalIgnoreCase);
+        foreach (var chunk in ids.Chunk(1000))
+            foreach (var r in await db.QuerySqlAsync<RecordColumns>(RecordColumnsSql, new { ZedIds = chunk }, ct))
+                found[$"{r.ZedId?.Trim()}|{r.Certification?.Trim()}"] = r;
+        foreach (var row in rows)
+        {
+            if (!found.TryGetValue($"{row.Text("ZedId").Trim()}|{row.Text("Certification").Trim()}", out var r)) continue;
+            if (!row.ContainsKey("CertificationPhase")) row["CertificationPhase"] = r.CertificationPhase?.Trim();
+            if (!row.ContainsKey("FirstSurveDueDate"))
+                row["FirstSurveDueDate"] = r.FirstSurveDueDate?.ToString("MMMM d, yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        }
     }
 
     /// <summary>The rows of SP_MONITORING_GET_LIST for one of its statuses (Consultancy and Surveillance).</summary>

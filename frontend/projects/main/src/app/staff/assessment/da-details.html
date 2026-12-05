@@ -88,7 +88,7 @@
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-1">
           <!-- 2026-12-02 (approved): the same-PAN check and "Validate the photos" before the summary (they left the Basic information tab). -->
-          <zed-before-accept [zedId]="d.zedId" [validate]="isAssessorRole() && perms().canAssess" (openBasic)="tab.set(2)" />
+          <zed-before-accept [zedId]="d.zedId" [validate]="isAssessorRole() && perms().canAssess" [accepting]="data()?.role !== 'MasterAdmin'" (openBasic)="tab.set(2)" />
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
                opened the other tabs are gone (their counts are on the tabs). -->
           <zed-case-summary [cards]="summaryCards()" />

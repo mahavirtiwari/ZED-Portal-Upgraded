@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.Expenditure;
 
@@ -311,7 +312,7 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
 
     private ObjectResult Forbidden() => this.Problem(title: "Only the master admin who created this agency can change its purchase orders.", statusCode: 403);
 
-    private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, partyId, ct);
+    private async Task<ExpenditureParty?> PartyAsync(string? partyId, CancellationToken ct) => await ExpenditureParties.FindAsync(db, CurrentUser, await HttpContext.LoginScopeAsync(ct), partyId, ct);
 
     private async Task<ExpenditureParty?> ManagedAsync(string? partyId, CancellationToken ct) =>
         await PartyAsync(partyId, ct) is { CanManage: true } p ? p : null;

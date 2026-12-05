@@ -102,6 +102,18 @@ describe('StaffProfilePage', () => {
     expect(cell(el, 'actingUser')).toBe('Ops Desk ZEDV4MA01S01');
   });
 
+  it('shows an operation admin its own login and the Master Admin it works for (2026-12-05)', async () => {
+    const el = await render({ roleId: 7, role: 'MasterAdmin', actingUserId: 'ZEDV4MA01S01', actingUserName: 'Ops Desk' }, {
+      ...base, userId: 'ZEDV4MA01S01', userName: 'Ops Desk', roleId: 7, email: 'ops@zed.test', actingUserId: 'ZEDV4MA01S01', actingUserName: 'Ops Desk',
+      ownerUserId: 'ZEDV4MA01', ownerUserName: 'MASTER ADMIN',
+    });
+    expect(cell(el, 'userId')).toBe('ZEDV4MA01S01');
+    expect(cell(el, 'email')).toBe('ops@zed.test');
+    expect(cell(el, 'owner')).toBe('MASTER ADMIN ZEDV4MA01');
+    expect(cell(el, 'actingUser')).toBeUndefined();
+    expect(el.querySelector('[data-who-edits]')!.textContent).toContain('MASTER ADMIN (ZEDV4MA01)');
+  });
+
   it('writes the dates as the pages do', () => {
     expect(profileDate('2026-11-01T10:00:00')).toBe('01 Nov 2026');
     expect(profileDate('2026-12-01T09:30:12.5', true)).toBe('01 Dec 2026, 09:30');

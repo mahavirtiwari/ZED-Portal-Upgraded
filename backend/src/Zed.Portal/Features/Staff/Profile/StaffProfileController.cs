@@ -93,7 +93,12 @@ public sealed class StaffProfileController(ISqlExecutor db, PortalHost host, ILo
     public sealed record ProfileResponse(
         string UserId, string UserName, int RoleId, string Portal, bool IsActive, string? Email, string? MobileNo, string? PanNo, string? SpocName,
         string? Address, string? Pincode, DateTime? CreatedOn, DateTime? PreviousSignIn, string? ActingUserId, string? ActingUserName,
-        Organisation? Organisation, AssessorScopeView? Assessor, AgencyScopeView? Agency);
+        Organisation? Organisation, AssessorScopeView? Assessor, AgencyScopeView? Agency)
+    {
+        /// <summary>A sub-user (operation admin): the account it works for (its Master Admin / agency); null otherwise.</summary>
+        public string? OwnerUserId { get; init; }
+        public string? OwnerUserName { get; init; }
+    }
 
     /// <summary>The signed-in user's own profile; 404 when its Users row is gone.</summary>
     [HttpGet("me")]
@@ -120,6 +125,16 @@ public sealed class StaffProfileController(ISqlExecutor db, PortalHost host, ILo
                 agencyScope = new AgencyScopeView(row.DesktopVerification == true, row.SiteVerification == true, row.FinancialVerification == true,
                     await AgencyLevelsAsync(row.UserId, ct), states, sectors, activity, await PurchaseOrdersAsync(row.UserId, ct));
         }
+
+        // 2026-12-05 (Operation Admin audit): a sub-user saw its owner's user ID, e-mail, mobile and dates as its own. Its own login's
+        // details are shown now (its V4SubUsers dates are UTC: shown in IST), and the account it works for beside them.
+        if (me.IsSubUser && await HttpContext.RequestServices.GetRequiredService<SubUsers.SubUserStore>().FindCachedAsync(me.ActingUserId!, ct) is { } sub)
+            return new ProfileResponse(sub.UserId, Blank(sub.UserName) ?? me.ActingUserName ?? sub.UserId, row.RoleId, host.System.ToString().ToLowerInvariant(),
+                sub.IsActive, Blank(sub.Email), Blank(sub.MobileNo), null, null, null, null, sub.CreatedAt.AddMinutes(330), sub.LastLoginAt?.AddMinutes(330), sub.UserId,
+                Blank(sub.UserName) ?? me.ActingUserName, organisation, assessorScope, agencyScope)
+            {
+                OwnerUserId = row.UserId, OwnerUserName = row.UserName?.Trim() ?? me.UserName,
+            };
 
         var pan = Blank(row.PanNo) ?? await TaxPanAsync(row.UserId, row.RoleId, ct);
         return new ProfileResponse(row.UserId, row.UserName?.Trim() ?? me.UserName, row.RoleId, host.System.ToString().ToLowerInvariant(),

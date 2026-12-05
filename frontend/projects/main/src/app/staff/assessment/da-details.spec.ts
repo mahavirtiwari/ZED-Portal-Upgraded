@@ -563,6 +563,15 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('zed-basic-compare')).not.toBeNull();
   });
 
+  it('heads the same checks "Checks on this unit" for the Master Admin and its operation admins, who never accept (2026-12-05)', async () => {
+    await open(details({ role: 'MasterAdmin', permissions: { canAssess: false, canFinalSubmit: false, canWithdrawExemption: false, review: NO_REVIEW } }));
+    http.expectOne((r) => r.url.endsWith('/same-pan')).flush({ pan: 'ABCDE1234F', this: null, others: [{ unitName: 'Pump Two', address: 'Plot 2, Guntur' }] });
+    await settle();
+    const card = el.querySelector('[data-before-accept]')!;
+    expect(card.querySelector('.zc-ba-head')!.textContent!.trim()).toBe('Checks on this unit · 1 check');
+    expect(card.querySelector('[data-check="photos"]')).toBeNull();
+  });
+
   it('shows evidences as PDF chips, tinted once opened', async () => {
     await open(details({
       evidences: [

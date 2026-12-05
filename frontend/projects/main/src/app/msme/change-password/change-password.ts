@@ -132,7 +132,8 @@ export class ChangePasswordPage {
   protected newPassword = '';
   protected confirmPassword = '';
   /** The signed-in ID in the heading. */
-  protected readonly userId = computed(() => this.auth.currentUser()?.userId ?? '');
+  /** The login whose password changes: an operation admin's own ID, not its Master Admin's (2026-12-05, Operation Admin audit). */
+  protected readonly userId = computed(() => this.auth.currentUser()?.actingUserId || this.auth.currentUser()?.userId || '');
   protected readonly staffCrumbs = computed(() => staffCrumbs({ label: t('staff.changePassword.crumb', 'Change password') }));
   protected readonly crumbs = computed(() => [
     { label: t('msme.changePassword.crumb.home', 'Home'), link: '/msme/dashboard' },

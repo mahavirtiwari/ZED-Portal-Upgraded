@@ -106,6 +106,40 @@ public sealed class DashboardAnalyticsTests : IDisposable
         Assert.Equal("Manufacturing", r!.BoundSector);
     }
 
+    [Fact]
+    public async Task A_scoped_login_passes_its_state_names_and_an_operation_admin_its_agencies()
+    {
+        // 2026-12-05 (Operation Admin audit, migration 0143): the states by name too, and an agency-limited operation admin's agencies.
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.LoginScopes.Sql] = args => FakeSql.Arg(args, "UserId") == "MASTER1"
+            ? [new { SectorActivity = (string?)null, ScopeLevels = (string?)null, ScopeStates = "9,7" }]
+            : [];
+        var scoped = await _host.SignInAsync("MASTER1");
+        await scoped.GetFromJsonAsync<StaffDashboardController.AnalyticsResponse>("/api/staff/dashboard/analytics");
+        var args = _host.LastCall(Proc).Args;
+        Assert.Equal("9,7", FakeSql.Arg(args, "ScopeStates"));
+        Assert.Equal("UTTAR PRADESH,DELHI", FakeSql.Arg(args, "ScopeStateNames"));
+        Assert.Null(FakeSql.Arg(args, "ScopeAgencies"));
+
+        var subRow = new
+        {
+            UserId = "MASTER1S01", OwnerUserId = "MASTER1", OwnerRoleId = 7, UserName = "Ops", Email = "ops@zed.test", MobileNo = (string?)null,
+            Permissions = "allot", IsActive = true, PasswordHash = Zed.Core.Security.PasswordStore.Hash("Sub#Pass123"), FailedLogins = 0,
+            LockedUntil = (DateTime?)null, LastLoginAt = (DateTime?)null, CreatedBy = "MASTER1", CreatedAt = DateTime.UtcNow,
+            ScopeStates = (string?)null, ScopeAgencies = "AGENCY1,AGENCY2",
+        };
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies FROM dbo.V4SubUsers WHERE UserId"] =
+            a => string.Equals(FakeSql.Arg(a, "UserId"), "MASTER1S01", StringComparison.OrdinalIgnoreCase) ? [subRow] : [];
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = a => FakeSql.Arg(a, "UserId") == "MASTER1"
+            ? FakeSql.Sets([new { UserId = "MASTER1", UserName = "Master One", RoleId = 7, IsActive = true, Email = "m@zed.test", MobileNo = "9999999999" }])
+            : FakeSql.Sets([]);
+        var client = await _host.CreateBrowserAsync();
+        (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "MASTER1S01", password = "Sub#Pass123" })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/staff/dashboard/analytics")).StatusCode);
+        args = _host.LastCall(Proc).Args;
+        Assert.Equal("AGENCY1,AGENCY2", FakeSql.Arg(args, "ScopeAgencies"));
+        Assert.Equal("9,7", FakeSql.Arg(args, "ScopeStates"));
+    }
+
     [Theory]
     [InlineData("view=all", "Invalid filter.")]
     [InlineData("sector=Agriculture", "Invalid filter.")]

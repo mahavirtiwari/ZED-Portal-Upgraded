@@ -115,6 +115,16 @@ public static class ExpenditureParties
 
     public static async Task<ExpenditureParty?> FindAsync(ISqlExecutor db, ZedUser user, string? id, CancellationToken ct) =>
         string.IsNullOrWhiteSpace(id) ? null : (await ForAsync(db, user, ct)).FirstOrDefault(p => Expenditure.Same(p.Id, id));
+
+    /// <summary>
+    /// 2026-12-05 (Operation Admin audit): the parties inside the login's scope. An operation admin limited to some assessment
+    /// agencies (migration 0087) saw every agency's figures, POs and payable here while its Agencies page listed only its own.
+    /// </summary>
+    public static async Task<List<ExpenditureParty>> ForAsync(ISqlExecutor db, ZedUser user, Users.LoginScope scope, CancellationToken ct) =>
+        (await ForAsync(db, user, ct)).Where(p => scope.AllowsAgency(p.Id)).ToList();
+
+    public static async Task<ExpenditureParty?> FindAsync(ISqlExecutor db, ZedUser user, Users.LoginScope scope, string? id, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(id) ? null : (await ForAsync(db, user, scope, ct)).FirstOrDefault(p => Expenditure.Same(p.Id, id));
 }
 
 /// <summary>

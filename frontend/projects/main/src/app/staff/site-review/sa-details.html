@@ -159,7 +159,7 @@
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells (the desktop and site
                locations are in them, with their maps). -->
-          <zed-before-accept [zedId]="d.zedId" />
+          <zed-before-accept [zedId]="d.zedId" [accepting]="!isAdmin()" />
           <zed-case-summary [cards]="summaryCards()" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="saNcTitle" data-nc-card>

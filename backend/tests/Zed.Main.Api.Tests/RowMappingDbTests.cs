@@ -288,6 +288,17 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>2026-12-05 (Operation Admin audit): the phase and surveillance due date added to a scoped login's Completed list.</summary>
+    [Fact]
+    public async Task The_scoped_completed_record_columns_map()
+    {
+        if (Db() is not { } db) return;
+        var ids = (await db.QuerySqlAsync<IdRow>("SELECT TOP (200) ZedId FROM dbo.MsmeCertifications WHERE ZedId IS NOT NULL ORDER BY Id DESC;"))
+            .Select(r => r.ZedId!.Trim()).ToArray();
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.RecordColumns>(
+            Zed.Portal.Features.Staff.Assessment.AssessmentResultsController.RecordColumnsSql, new { ZedIds = ids });
+    }
+
     /// <summary>
     /// 2026-12-01: the milestone page's owner video byte row (ZED_CONSULTANT: the ZED_TEST_SQL database with ZEDCS_V2_LIVE read as
     /// ZED_CONSULTANT, e.g. ZEDV4CHK_ZED_CONSULTANT). Migration 0123's columns and a milestone 3 video and photo are added inside a

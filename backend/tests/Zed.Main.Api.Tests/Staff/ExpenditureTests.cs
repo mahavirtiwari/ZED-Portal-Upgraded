@@ -288,6 +288,42 @@ public sealed class ExpenditureTests : IDisposable
     }
 
     [Fact]
+    public async Task An_operation_admin_limited_to_some_agencies_sees_only_theirs()
+    {
+        // 2026-12-05 (Operation Admin audit): its Agencies page listed one agency while Expenditure showed every agency's figures.
+        _host.Sql.Queries[ExpenditureParties.PartiesSql] = _ =>
+        [
+            new { UserId = "AGENCY1", UserName = "Mahavir Agency", CreatedBy = "MASTER1", IsActive = true },
+            new { UserId = "AGENCY3", UserName = "Third Agency", CreatedBy = "MASTER1", IsActive = true },
+        ];
+        var subRow = new
+        {
+            UserId = "MASTER1S01", OwnerUserId = "MASTER1", OwnerRoleId = 7, UserName = "Ops", Email = "ops@zed.test", MobileNo = (string?)null,
+            Permissions = "expenditure", IsActive = true, PasswordHash = Zed.Core.Security.PasswordStore.Hash("Sub#Pass123"), FailedLogins = 0,
+            LockedUntil = (DateTime?)null, LastLoginAt = (DateTime?)null, CreatedBy = "MASTER1", CreatedAt = DateTime.UtcNow,
+            ScopeStates = (string?)null, ScopeAgencies = "AGENCY1",
+        };
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies FROM dbo.V4SubUsers WHERE UserId"] =
+            a => string.Equals(FakeSql.Arg(a, "UserId"), "MASTER1S01", StringComparison.OrdinalIgnoreCase) ? [subRow] : [];
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = a => FakeSql.Arg(a, "UserId") == "MASTER1"
+            ? FakeSql.Sets([new { UserId = "MASTER1", UserName = "Master One", RoleId = 7, IsActive = true, Email = "m@zed.test", MobileNo = "9999999999" }])
+            : FakeSql.Sets([]);
+
+        var master = await SignIn("MASTER1");
+        var all = await master.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary", Web);
+        Assert.Equal(["AGENCY1", "AGENCY3"], all!.Parties.Select(p => p.Code));
+
+        var ops = await _host.CreateBrowserAsync();
+        (await ops.PostAsJsonAsync("/api/staff/auth/login", new { userId = "MASTER1S01", password = "Sub#Pass123" })).EnsureSuccessStatusCode();
+        var mine = await ops.GetFromJsonAsync<ExpenditureController.SummaryResponse>("/api/staff/expenditure/summary", Web);
+        Assert.Equal(["AGENCY1"], mine!.Parties.Select(p => p.Code));
+        Assert.Equal(HttpStatusCode.NotFound, (await ops.GetAsync("/api/staff/expenditure/summary?partyId=AGENCY3")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ops.GetAsync("/api/staff/expenditure/cases?partyId=AGENCY3")).StatusCode);
+        // The merged territory's former names are not offered.
+        Assert.DoesNotContain(mine.States, n => Zed.Portal.Features.Staff.Masters.StateMaster.FormerNames.Contains(n, StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task A_master_admin_sees_the_agencies_it_created()
     {
         _host.Sql.Queries[ExpenditureQueries.MainCountSql] = _ =>
