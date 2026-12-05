@@ -60,6 +60,25 @@
     <p class="td-note" data-unavailable>{{ 'Not available now: {modules}. The other figures are complete.' | t: 'staff.tatDashboard.unavailable' : { modules: unavailable() } }}</p>
   }
 
+  @if (d.insights) {
+    <div class="td-views" role="tablist" [attr.aria-label]="'Views' | t: 'staff.tatDashboard.view.aria'">
+      @for (v of views; track v.key) {
+        <button type="button" role="tab" class="td-view" [id]="'td-tab-' + v.key" [class.on]="view() === v.key" [attr.aria-selected]="view() === v.key"
+                [attr.aria-controls]="'td-panel'" (click)="view.set(v.key)">{{ v.label() }}</button>
+      }
+    </div>
+    @if (view() !== 'open' && filter().owner) {
+      <p class="td-note" data-owner-note>{{ 'The owner filter applies to the open cases only; these figures cover every owner.' | t: 'staff.tatDashboard.view.ownerNote' }}</p>
+    }
+  }
+
+  <div id="td-panel" role="tabpanel" [attr.aria-labelledby]="'td-tab-' + view()" [class.is-busy]="loading()">
+  @if (view() === 'steps' && d.insights) {
+    <zed-tat-steps [steps]="d.insights.steps" (review)="reviewStage($event)" />
+  } @else if (view() === 'stage' && d.insights) {
+    <zed-tat-stage-review [stages]="d.insights.stages" [agencies]="d.insights.agencies" [bands]="d.insights.bands" [query]="query()"
+      [version]="d.generatedAt" [(selected)]="stage" />
+  } @else {
   <div class="td-tiles" [class.is-busy]="loading()">
     @for (m of d.summary.modules; track m.module) {
       <div class="td-box td-tile" [attr.data-module]="m.module">
@@ -90,6 +109,10 @@
       </div>
     }
   </div>
+
+  @if (d.insights) {
+    <zed-tat-concerns [insights]="d.insights" [stateFilter]="filter().state" (review)="reviewStage($event)" (state)="set('state', $event)" />
+  }
 
   <div class="td-mid">
     <section class="td-box td-card" aria-labelledby="td-stuck-h">
@@ -220,6 +243,8 @@
       </div>
       <p class="td-hint">{{ 'Certified, handholding completed or incentive paid, against the TAT relation to that status.' | t: 'staff.tatDashboard.trend.hint' }}</p>
     </section>
+  </div>
+  }
   </div>
 } @else if (loading()) {
   <p class="td-none">{{ 'Loading…' | t: 'staff.tatDashboard.loading' }}</p>

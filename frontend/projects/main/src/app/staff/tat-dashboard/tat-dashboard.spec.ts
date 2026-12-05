@@ -4,7 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { EXPORT_XLSX_API } from '../table-export';
 import { TatDashboardPage } from './tat-dashboard';
-import { TAT_DASHBOARD_API, TatCasesResponse, TatDashboardResponse, tatQuery } from './tat-dashboard.api';
+import { TAT_DASHBOARD_API, TatCasesResponse, TatDashboardResponse, TatInsights, TatStageResponse, tatQuery } from './tat-dashboard.api';
+import { quarterLabel } from './tat-concerns';
 
 /** 2026-12-03 (approved TAT dashboard). */
 describe('TatDashboardPage', () => {
@@ -181,6 +182,176 @@ describe('TatDashboardPage', () => {
     expect(req.request.params.get('fresh')).toBe('true');
     req.flush(data());
     await settle();
+  });
+
+  // ------------------------------------------------------------------ 2026-12-05: the TAT console views
+
+  const insights = (over: Partial<TatInsights> = {}): TatInsights => ({
+    concerns: [
+      { kind: 'late-stage', tone: 'red', module: 'Assessment', subject: 'Site assessment scheduled', subjectId: '8', count: 4, total: 6, percent: 66.7, days: 7.7, compare: 7, stageKind: 'status' },
+      { kind: 'agency-breach', tone: 'red', module: 'Assessment', subject: 'Acme Agency', subjectId: 'AGY1', count: 4, total: 6, percent: 66.7, days: null, compare: 50, stageKind: null },
+      { kind: 'no-site', tone: 'amber', module: 'Assessment', subject: 'Beta Agency', subjectId: 'AGY2', count: 3, total: 3, percent: null, days: 90, compare: null, stageKind: null },
+      { kind: 'slow-state', tone: 'amber', module: 'Assessment', subject: 'UTTAR PRADESH', subjectId: '9', count: 12, total: 12, percent: null, days: 90, compare: 62, stageKind: null },
+      { kind: 'trend', tone: 'red', module: null, subject: '2026-10', subjectId: '2026-07', count: 2, total: 6, percent: 33.3, days: -36.7, compare: 70, stageKind: null },
+      { kind: 'pending-state', tone: 'green', module: null, subject: 'MAHARASHTRA', subjectId: '27', count: 0, total: 1, percent: 0, days: null, compare: null, stageKind: null },
+    ],
+    steps: [
+      { module: 'Assessment', kind: 'status', key: '8', name: 'Site assessment scheduled', steps: 6, within: 2, late: 4, averageDays: 7.7, tatDays: 7, latePercent: 66.7, verdict: 'mostly-late' },
+      { module: 'Assessment', kind: 'status', key: '9', name: 'Parameters distributed', steps: 10, within: 7, late: 3, averageDays: 2.2, tatDays: 3, latePercent: 30, verdict: 'some-delays' },
+      { module: 'Assessment', kind: 'relation', key: 'Registration to certification', name: 'Registration to certification', steps: 4, within: 4, late: 0, averageDays: 40, tatDays: 90, latePercent: 0, verdict: 'on-time' },
+      { module: 'Handholding', kind: 'status', key: '1', name: 'Milestone payment done', steps: 2, within: 0, late: 0, averageDays: 3, tatDays: null, latePercent: null, verdict: 'no-tat' },
+    ],
+    stages: [
+      { module: 'Assessment', kind: 'status', key: '8', name: 'Site assessment scheduled' },
+      { module: 'Assessment', kind: 'relation', key: 'Registration to certification', name: 'Registration to certification' },
+      { module: 'Handholding', kind: 'status', key: '1', name: 'Milestone payment done' },
+    ],
+    agencies: [
+      { module: 'Assessment', id: 'AGY1', name: 'Acme Agency', checks: 12, within: 4, breaching: 8, breachPercent: 66.7, band: 'breaching', averageDays: 9 },
+      { module: 'Assessment', id: 'AGY2', name: 'Beta Agency', checks: 11, within: 8, breaching: 3, breachPercent: 27.3, band: 'average', averageDays: 4 },
+      { module: 'Handholding', id: 'CO1', name: 'Gamma Consultants', checks: 3, within: 3, breaching: 0, breachPercent: 0, band: 'low-volume', averageDays: 2 },
+    ],
+    bands: { minChecks: 10, withinBelow: 20, breachingFrom: 50 },
+    limits: { lateShare: 25, minSteps: 5, noSiteDays: 90, minCertified: 10 },
+    ...over,
+  });
+
+  const stage = (): TatStageResponse => ({
+    hideNames: false,
+    stage: {
+      module: 'Assessment', kind: 'status', key: '8', name: 'Site assessment scheduled', tatDays: 7, tatMin: 7, tatMax: 7, completed: 6, averageDays: 7.7, longestDays: 10,
+      within: 2, breaching: 5, running: 1, binWidth: 2,
+      histogram: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18].map((from, i) => ({ from, to: i === 9 ? null : from + 2, count: from === 2 ? 2 : from === 10 ? 4 : 0, over: from >= 7 })),
+      agencies: [{ module: 'Assessment', id: 'AGY1', name: 'Acme Agency', checks: 6, within: 2, breaching: 4, breachPercent: 66.7, band: 'breaching', averageDays: 7.7 }],
+    },
+  });
+
+  const tab = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent!.trim() === label)!;
+
+  it('flags the areas of concern red, amber and green and opens a stage or a state from them', async () => {
+    await open(data({ insights: insights() }));
+    const rows = [...el.querySelectorAll<HTMLElement>('[data-concern]')];
+    expect(rows.map((r) => r.dataset['tone'])).toEqual(['red', 'red', 'amber', 'amber', 'red', 'green']);
+    const text = (kind: string) => el.querySelector(`[data-concern="${kind}"]`)!.textContent!.replace(/\s+/g, ' ');
+    expect(text('late-stage')).toContain('Site assessment scheduled (Assessment): 4 of 6 finished late (66.7%)');
+    expect(text('late-stage')).toContain('7.7 days on average against a TAT of 7 days');
+    expect(text('agency-breach')).toContain('Acme Agency (Assessment): 4 of 6 stage checks past the TAT (66.7%)');
+    expect(text('no-site')).toContain('3 open cases allotted over 90 days ago, no site assessment yet');
+    expect(text('slow-state')).toContain('All India 62 days');
+    expect(text('trend')).toContain('On-time share falling: 33.3% this quarter against 70% last quarter');
+    expect(text('trend')).toContain('Oct–Dec 2026 so far against Jul–Sep 2026');
+    expect(quarterLabel('2026-01')).toBe('Jan–Mar 2026');
+
+    // A state narrows the page.
+    (el.querySelector('[data-concern="pending-state"] .tv-link') as HTMLButtonElement).click();
+    await settle();
+    const req = dashboard();
+    expect(req.request.params.get('state')).toBe('27');
+    req.flush(data({ insights: insights() }));
+    await settle();
+    expect(el.querySelector('[data-concern="pending-state"] .tv-link')).toBeNull();   // already narrowed to it
+
+    // A stage opens the stage review.
+    (el.querySelector('[data-concern="late-stage"] .tv-link') as HTMLButtonElement).click();
+    await settle();
+    expect(tab('Stage review and agencies').getAttribute('aria-selected')).toBe('true');
+    const s = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`);
+    expect([s.request.params.get('stageModule'), s.request.params.get('stageKind'), s.request.params.get('stage'), s.request.params.get('state')])
+      .toEqual(['Assessment', 'status', '8', '27']);
+    s.flush(stage());
+    await settle();
+  });
+
+  it('lists the completed steps against their TAT, sortable, with a verdict and a bar', async () => {
+    await open(data({ insights: insights() }));
+    tab('Completed steps').click();
+    await settle();
+    const keys = () => [...el.querySelectorAll<HTMLElement>('[data-step]')].map((r) => r.dataset['step']);
+    // Worst share late first within each module.
+    expect(keys()).toEqual(['Assessment:status:8', 'Assessment:status:9', 'Assessment:relation:Registration to certification', 'Handholding:status:1']);
+    const row = el.querySelector('[data-step="Assessment:status:8"]') as HTMLElement;
+    expect(row.querySelector('.tv-tag')!.textContent!.trim()).toBe('Mostly late');
+    expect(row.querySelector('.tv-fill')!.classList).toContain('over');
+    expect(row.querySelector('.tv-mark')).not.toBeNull();
+    expect(el.querySelector('[data-step="Handholding:status:1"] .tv-tag')!.textContent!.trim()).toBe('No TAT set');
+    expect(el.querySelector('[data-step="Handholding:status:1"] .tv-mark')).toBeNull();
+
+    // Sort by average days (longest first), then the other way.
+    const header = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.ts-sort')].find((b) => b.textContent!.includes(label))!;
+    header('Average days').click();
+    await settle();
+    expect(keys().slice(0, 3)).toEqual(['Assessment:relation:Registration to certification', 'Assessment:status:8', 'Assessment:status:9']);
+    expect(header('Average days').closest('th')!.getAttribute('aria-sort')).toBe('descending');
+    header('Average days').click();
+    await settle();
+    expect(keys().slice(0, 3)).toEqual(['Assessment:status:9', 'Assessment:status:8', 'Assessment:relation:Registration to certification']);
+
+    // Relations only.
+    [...el.querySelectorAll<HTMLButtonElement>('[data-steps] .tv-chip')].find((b) => b.textContent!.trim() === 'Relations')!.click();
+    await settle();
+    expect(keys()).toEqual(['Assessment:relation:Registration to certification']);
+
+    // A stage's name opens its review.
+    (el.querySelector('[data-step="Assessment:relation:Registration to certification"] .tv-link') as HTMLButtonElement).click();
+    await settle();
+    const s = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`);
+    expect(s.request.params.get('stage')).toBe('Registration to certification');
+    expect(s.request.params.get('stageKind')).toBe('relation');
+    s.flush({ hideNames: false, stage: null });
+    await settle();
+  });
+
+  it('reviews a stage with its histogram and TAT line, and ranks the agencies in the bands', async () => {
+    await open(data({ insights: insights() }));
+    tab('Stage review and agencies').click();
+    await settle();
+    http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage` && r.params.get('stage') === '8').flush(stage());
+    await settle();
+    const kpi = (k: string) => el.querySelector(`[data-kpi="${k}"] b`)!.textContent!.trim();
+    expect([kpi('tat'), kpi('average'), kpi('longest'), kpi('within'), kpi('breaching'), kpi('running')]).toEqual(['7', '7.7', '10', '2', '5', '1']);
+    const bins = [...el.querySelectorAll<HTMLElement>('[data-bin]')];
+    expect(bins.length).toBe(10);
+    expect(bins[5].querySelector('.sr-bin-bar span')!.classList).toContain('over');
+    expect(bins[1].querySelector('.sr-bin-bar span')!.classList).not.toContain('over');
+    expect(bins[9].querySelector('.sr-bin-label')!.textContent!.trim()).toBe('18+');
+    expect((el.querySelector('.sr-tat') as HTMLElement).style.left).toBe('35%');   // 7 of 20 days
+    expect(el.querySelector('[data-stage-agency="AGY1"]')!.textContent).toContain('Acme Agency');
+
+    // Another stage.
+    const pick = el.querySelector('.sr-pick') as HTMLSelectElement;
+    pick.value = 'Handholding|status|1';
+    pick.dispatchEvent(new Event('change'));
+    await settle();
+    http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage` && r.params.get('stageModule') === 'Handholding').flush({ hideNames: false, stage: null });
+    await settle();
+
+    // The ranking, its band chips and the Admin's limits.
+    const ranking = el.querySelector('[data-agency-ranking]') as HTMLElement;
+    expect([...ranking.querySelectorAll<HTMLElement>('tr[data-rank]')].map((r) => r.dataset['band'])).toEqual(['breaching', 'average', 'low-volume']);
+    expect(ranking.textContent).toContain('Breaching: 50% or more');
+    expect(ranking.textContent).toContain('fewer than 10 checks');
+    (ranking.querySelector('[data-band="breaching"]') as HTMLButtonElement).click();
+    await settle();
+    expect([...ranking.querySelectorAll<HTMLElement>('tr[data-agency]')].map((r) => r.dataset['agency'])).toEqual(['AGY1']);
+  });
+
+  it('labels the agencies by rank when names are hidden and says the owner filter is for open cases', async () => {
+    const hidden = insights({ agencies: insights().agencies.map((a) => ({ ...a, id: null, name: null })) });
+    await open(data({ hideNames: true, insights: hidden }));
+    const owner = el.querySelector('#td-owner') as HTMLSelectElement;
+    owner.value = 'agency';
+    owner.dispatchEvent(new Event('change'));
+    await settle();
+    dashboard().flush(data({ hideNames: true, insights: hidden }));
+    await settle();
+    expect(el.querySelector('[data-owner-note]')).toBeNull();   // the open cases view
+    tab('Stage review and agencies').click();
+    await settle();
+    http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/stage`).flush({ hideNames: true, stage: null });
+    await settle();
+    expect(el.querySelector('[data-owner-note]')!.textContent).toContain('The owner filter applies to the open cases only');
+    const names = [...el.querySelectorAll<HTMLElement>('tr[data-rank] td:nth-child(2)')].map((c) => c.textContent!.trim());
+    expect(names).toEqual(['Agency 1', 'Agency 2', 'Agency 3']);
   });
 
   it('leaves blank filters out of the query', () => {

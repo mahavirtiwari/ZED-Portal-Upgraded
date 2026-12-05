@@ -6,6 +6,7 @@ import { INCENTIVE_TAT_API, TAT_API, TatPage, TatResponse } from './tat';
 import { ToastService } from '../toast';
 import { SWITCHED_APIS } from '../admin-portal';
 import { ACCEPTANCE_API, AcceptanceSettings } from './tat-acceptance';
+import { BANDS_API, BandsSettings } from './tat-bands';
 
 /** 2026-11-18: Administration → TAT (Turnaround Time). */
 describe('TatPage', () => {
@@ -56,10 +57,47 @@ describe('TatPage', () => {
     http.expectOne(TAT_API).flush(data());
     await settle();
     http.expectOne(ACCEPTANCE_API).flush(acceptance());
+    http.expectOne(BANDS_API).flush(bands());
     await settle();
   });
 
   afterEach(() => http.verify());
+
+  const bands = (): BandsSettings => ({ minChecks: 10, withinBelow: 20, breachingFrom: 50, defaultMinChecks: 10, defaultWithinBelow: 20, defaultBreachingFrom: 50, maxMinChecks: 1000 });
+
+  // 2026-12-05 (TAT console views): the limits of the TAT dashboard's agency ranking, on the main portal.
+  it('shows and saves the agency rating bands, the Breaching limit above the Within limit', async () => {
+    const card = el.querySelector('[data-agency-bands]') as HTMLElement;
+    expect(card.textContent).toContain('Agency rating bands');
+    const input = (k: string) => card.querySelector(`[data-band-${k}]`) as HTMLInputElement;
+    expect([input('within').value, input('breaching').value, input('min').value]).toEqual(['20', '50', '10']);
+    const save = card.querySelector('[data-save-bands]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const error = vi.spyOn(TestBed.inject(ToastService), 'error');
+
+    input('breaching').value = '20';
+    input('breaching').dispatchEvent(new Event('input'));
+    await settle();
+    save.click();
+    await settle();
+    http.expectNone(BANDS_API);
+    expect(error).toHaveBeenCalled();
+
+    input('breaching').value = '40';
+    input('breaching').dispatchEvent(new Event('input'));
+    input('min').value = '6';
+    input('min').dispatchEvent(new Event('input'));
+    await settle();
+    save.click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === BANDS_API);
+    expect(put.request.body).toEqual({ minChecks: 6, withinBelow: 20, breachingFrom: 40 });
+    put.flush({ message: 'Agency rating bands saved.' });
+    await settle();
+    http.expectOne(BANDS_API).flush({ ...bands(), minChecks: 6, breachingFrom: 40 });
+    await settle();
+    expect(input('min').value).toBe('6');
+  });
 
   const acceptance = (): AcceptanceSettings => ({
     autoReallot: true, startedOn: '2026-12-04T08:48:24', defaultDays: 3, maxDays: 30,

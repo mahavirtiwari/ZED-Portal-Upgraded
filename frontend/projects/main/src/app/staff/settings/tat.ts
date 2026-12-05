@@ -11,6 +11,7 @@ import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { TatAcceptanceCard } from './tat-acceptance';
+import { TatBandsCard } from './tat-bands';
 
 export const TAT_API = '/api/staff/settings/tat';
 /** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, set by the Admin (IncentiveTatController). */
@@ -54,7 +55,7 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
  */
 @Component({
   selector: 'zed-staff-tat',
-  imports: [FormsModule, RouterLink, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, TextPipe, TatAcceptanceCard],
+  imports: [FormsModule, RouterLink, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, TextPipe, TatAcceptanceCard, TatBandsCard],
   template: `
     @if (incentives) {
       <zed-page-head [title]="'Incentive TAT (Turnaround Time)' | t: 'staff.tat.incentives.title'"
@@ -132,7 +133,7 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
           </table>
         </div>
       </div>
-      @if (!incentives) { <zed-tat-acceptance /> }
+      @if (!incentives) { <zed-tat-acceptance /> <zed-tat-bands /> }
     } @else if (!busy()) {
       <div class="no-data">{{ 'The TAT could not be loaded' | t: 'staff.tat.loadError' }}</div>
     }
