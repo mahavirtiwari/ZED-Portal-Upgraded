@@ -89,6 +89,10 @@ public static class ReportCatalog
         (UserRole.Agency, "List Of ZED Cases In-Progress", "SP_DYNAMIC_REPORT_LIST_OF_REGISTERED_MSME"),
         (UserRole.Agency, "List Of ZED Certified MSME", "SP_DYNAMIC_REPORT_LIST_OF_CERTIFIED_MSME"),
         (UserRole.Agency, "List Of ZED Rejected MSME", "SP_DYNAMIC_REPORT_LIST_OF_REJECTED_MSME"),
+        // 2026-12-05 (agency audit, approved "go ahead excluding surveillance"): worked out by AgencyReports, not a procedure.
+        (UserRole.Agency, "Assessor Workload and Performance", AgencyReports.AssessorWorkload),
+        (UserRole.Agency, "Cases Past TAT or With NCs", AgencyReports.LateOrNcCases),
+        (UserRole.Agency, "Expenditure Invoices", AgencyReports.Invoices),
 
         (UserRole.StateCoordinator, "List Of New Transactions", "SP_DYNAMIC_REPORT_LIST_OF_NEW_TRANSACTIONS"),
         (UserRole.StateCoordinator, "List Of Approved Transactions", "SP_DYNAMIC_REPORT_LIST_OF_APPROVED_TRANSACTIONS"),
@@ -204,7 +208,7 @@ public static class ReportCatalog
 
     /// <summary>Stable id of a report: the procedure name without its prefix, e.g. "list-of-registered-msme".</summary>
     public static string IdOf(string procedure) =>
-        procedure.Replace("SP_DYNAMIC_REPORT_", "", StringComparison.Ordinal).Replace('_', '-').ToLowerInvariant();
+        procedure.Replace("SP_DYNAMIC_REPORT_", "", StringComparison.Ordinal).Replace("V4_", "", StringComparison.Ordinal).Replace('_', '-').ToLowerInvariant();
 
     public static IReadOnlyList<ReportDefinition> For(int roleId) =>
         Entries.Where(e => Covers(roleId, e.Role)).Select(e => Definition(roleId, e.Role, e.Name, e.Procedure)).DistinctBy(r => r.Id)
@@ -216,6 +220,6 @@ public static class ReportCatalog
     public static ReportDefinition? Find(int roleId, string id) =>
         For(roleId).FirstOrDefault(r => string.Equals(r.Id, id, StringComparison.Ordinal));
 
-    /// <summary>Every allow-listed procedure (for tests).</summary>
-    public static IEnumerable<string> AllProcedures => Entries.Select(e => e.Procedure).Distinct();
+    /// <summary>Every allow-listed procedure (for tests); not the reports worked out by <see cref="AgencyReports"/>.</summary>
+    public static IEnumerable<string> AllProcedures => Entries.Select(e => e.Procedure).Where(p => !AgencyReports.IsBuiltIn(p)).Distinct();
 }

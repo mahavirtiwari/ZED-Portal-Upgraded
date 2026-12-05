@@ -24,18 +24,22 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// <param name="AgencyId">The agency of the case (assessment agency, consulting organisation, incentive agency), whoever holds it now.</param>
 /// <param name="AllottedOn">When the case was allotted to its agency (<see cref="TatDashboardSteps.AllottedOn"/>).</param>
 /// <param name="SiteStarted">The case has reached its site assessment.</param>
+/// <param name="People">2026-12-05 (agency TAT view and reports): the case's desktop and site assessors and its NC rounds (MsmeCertifications cases).</param>
 public sealed record TatDashboardCase(
     string Module, long Id, string ZedId, string? Unit, string? StateCode, string? StateName, string Level, string LevelName,
     string Status, string StatusName, int StatusOrder, string OwnerType, string? OwnerId, string? OwnerName, DateTime? Started,
     bool Open, double Days, int? StatusTatDays, int? TatDays, double? LateDays, DateTime? ClosedOn = null, bool? ClosedWithin = null,
     IReadOnlyList<TatDashboardStep>? Steps = null, string? AgencyId = null, string? AgencyName = null, DateTime? AllottedOn = null,
-    bool SiteStarted = false)
+    bool SiteStarted = false, TatCasePeople? People = null)
 {
     public bool Delayed => Open && LateDays > 0;
     public bool Within => Open && LateDays <= 0;
     public bool NoTat => Open && LateDays is null;
     public bool WaitingOnMsme => Open && OwnerType == TatDashboardOwners.Msme;
 }
+
+/// <summary>The assessors (consultants on Handholding) named on a case and how many NC rounds it has had.</summary>
+public sealed record TatCasePeople(string? DesktopAssessorId, string? DesktopAssessorName, string? SiteAssessorId, string? SiteAssessorName, int NcCount);
 
 /// <summary>The cases of every module and the modules that could not be read (their database not reachable from here).</summary>
 public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable);
@@ -325,6 +329,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var unit = (r.UnitName ?? "").Trim();
         var agencyOf = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
         (string?, string?) agency(string? track) => agencyOf;
+        var people = new TatCasePeople(Text(r.DesktopAssessorId), Text(r.DesktopAssessorName), Text(r.SiteAssessorId), Text(r.SiteAssessorName),
+            system == PortalSystem.Consultancy ? 0 : Math.Max(0, r.NcCount ?? 0));
 
         if (point.Final)
         {
@@ -332,7 +338,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             var closedOn = r.CertificationStatusDate ?? tatCase.Reached.GetValueOrDefault(code);
             return Measured(new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
                 code, point.Name, point.Order, "", null, null, started, false, 0, null, null, null, closedOn == default ? null : closedOn,
-                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), TatCatalog.For(system), tatCase, rules, now, agency);
+                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), TatCatalog.For(system), tatCase, rules, now, agency) with { People = people };
         }
 
         var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus);
@@ -348,7 +354,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.DesktopAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.DesktopAssessorName
             : r.SiteAssessorName;
         return Measured(Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now),
-            TatCatalog.For(system), AtStatus(tatCase, code, since), rules, now, agency);
+            TatCatalog.For(system), AtStatus(tatCase, code, since), rules, now, agency) with { People = people };
     }
 
     /// <summary>The dashboard's case of an incentive application; null for a draft or a rejected one.</summary>

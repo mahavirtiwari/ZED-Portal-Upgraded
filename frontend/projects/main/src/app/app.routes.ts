@@ -127,6 +127,13 @@ const MAIN_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/tat-dashboard')],
     loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
   },
+  // 2026-12-05 (agency audit, approved): the agency's own open cases against the TAT (the menu's agencies; the API checks again).
+  {
+    path: 'agency-tat',
+    title: 'ZED | My cases against TAT',
+    canActivate: [staffMenuGuard('/staff/agency-tat')],
+    loadComponent: () => import('./staff/agency-tat/agency-tat').then((m) => m.AgencyTatPage),
+  },
   // 2026-12-03 (approved MIS module): the scorecard, Admin → MIS Targets and an owner's My Targets (the menu's logins; the API checks again).
   {
     path: 'mis-dashboard',

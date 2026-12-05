@@ -220,6 +220,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
 
   // Assessment workflow
   { label: 'Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
+  // 2026-12-05 (agency audit, approved): its own open cases against the Admin's TAT (main only; surveillance left out).
+  { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
   // 2026-11-26: an incentive verification agency's home too (the applications allotted to it).
   { label: 'Incentives Dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.MasterAdmin, R.Agency], agencyKinds: ['incentives', 'desktop', 'onsite'] },
   { label: 'Assessors', legacyPath: '/User/Assessors', route: '/staff/users/my-assessors', roles: [R.Agency] },
@@ -544,6 +546,7 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'NEFT Admins': () => t('staff.menu.item.neftAdminsLabel', 'NEFT Admins'),
   'ZED ID History': () => t('staff.menu.item.zedIdHistoryLabel', 'ZED ID History'),
   'Monitoring': () => t('staff.menu.item.monitoringLabel', 'Monitoring'),
+  'My cases against TAT': () => t('staff.menu.item.myCasesAgainstTatLabel', 'My cases against TAT'),
   'DA Allotment': () => t('staff.menu.item.daAllotmentLabel', 'DA Allotment'),
   'SA Allotment': () => t('staff.menu.item.saAllotmentLabel', 'SA Allotment'),
   'Desktop Verification': () => t('staff.menu.item.desktopVerificationLabel', 'Desktop Verification'),

@@ -53,7 +53,8 @@ public sealed class ReportsTests : IDisposable
     {
         var agency = await _host.SignInAsync("AGENCY1");
         var list = await agency.GetFromJsonAsync<JsonElement>("/api/staff/reports");
-        Assert.Equal(["List Of ZED Cases In-Progress", "List Of ZED Certified MSME", "List Of ZED Rejected MSME"],
+        Assert.Equal(["List Of ZED Cases In-Progress", "List Of ZED Certified MSME", "List Of ZED Rejected MSME",
+                "Assessor Workload and Performance", "Cases Past TAT or With NCs", "Expenditure Invoices"],
             list.EnumerateArray().Select(r => r.GetProperty("name").GetString()));
         Assert.False(list[0].TryGetProperty("procedure", out _));
 

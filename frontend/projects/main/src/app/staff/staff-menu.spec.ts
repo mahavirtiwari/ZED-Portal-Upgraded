@@ -157,8 +157,8 @@ describe('staff menu', () => {
         menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification', 'SiteVerification', 'FinancialVerification'], system)).map((e: StaffMenuEntry) =>
           'group' in e ? `${e.group} (${e.items.length})` : e.item.label);
       // 2026-11-20: an assessment agency no longer verifies incentive schemes (no "Schemes" drop-down).
-      // 2026-12-03: My rating and Rate my team in a Ratings drop-down.
-      expect(agency('main')).toEqual(['Reports', 'Assessment (3)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
+      // 2026-12-03: My rating and Rate my team in a Ratings drop-down. 2026-12-05: My cases against TAT in the Assessment drop-down.
+      expect(agency('main')).toEqual(['Reports', 'Assessment (4)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       expect(agency('surveillance')).toEqual(['Surveillance (3)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
       expect(agency('consultancy')).toEqual(['Consultancy (3)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       // An agency with only desktop verification has one allotment screen: a link, not a drop-down.

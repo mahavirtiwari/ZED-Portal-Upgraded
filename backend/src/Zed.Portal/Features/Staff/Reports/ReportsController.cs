@@ -50,8 +50,8 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
         var reports = ReportCatalog.For(host.System, RoleId, CurrentUser.SubRoles ?? []).Where(r => !HiddenForNames(r.Procedure)).ToList();
         // 2026-11-22 (database check): a report whose procedure is not in this portal's database is not offered (it could only
         // answer "This report is not available"); when the catalogue cannot be read, every report is offered as before.
-        var present = await PresentAsync(reports.Select(r => r.Procedure).Distinct().ToList(), ct);
-        return reports.Where(r => present is null || present.Contains(r.Procedure)).Select(r => new ReportItem(r.Id, r.Name));
+        var present = await PresentAsync(reports.Select(r => r.Procedure).Where(p => !AgencyReports.IsBuiltIn(p)).Distinct().ToList(), ct);
+        return reports.Where(r => AgencyReports.IsBuiltIn(r.Procedure) || present is null || present.Contains(r.Procedure)).Select(r => new ReportItem(r.Id, r.Name));
     }
 
     public const string PresentSql = "SELECT name FROM sys.procedures WHERE name IN @Names;";
@@ -113,7 +113,9 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
             level, sizeValue, genderValue, statusText, fromDate, toDate, dateBasis);
 
         ResultSets sets;
-        try
+        if (AgencyReports.IsBuiltIn(report.Procedure))
+            sets = await AgencyReports.RunAsync(report.Procedure, UserId, HttpContext.RequestServices, log, ct);
+        else try
         {
             // Same parameters as the legacy action; UlbCode was always empty. The procedures branch on RoleId
             // and filter by Userid (agency allotments, Ministry state), so both come from the sign-in cookie.

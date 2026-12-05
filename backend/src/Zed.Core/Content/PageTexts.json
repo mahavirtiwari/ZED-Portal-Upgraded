@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11495,
+  "count": 11528,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -29661,6 +29661,399 @@
       "placeholders": [],
       "files": [
         "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.band.due",
+      "standard": "{days} days left",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.band.late",
+      "standard": "{days} days past TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.band.none",
+      "standard": "No TAT set",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.band.unit",
+      "standard": "Waiting on unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.band.within",
+      "standard": "Within TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.against",
+      "standard": "Against TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.days",
+      "standard": "Days in status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.nc",
+      "standard": "NC rounds",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.tat",
+      "standard": "TAT days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.with",
+      "standard": "With",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.column.zedId",
+      "standard": "ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.due",
+      "standard": "Due soon",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.late",
+      "standard": "Past TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.none",
+      "standard": "No TAT set",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.open",
+      "standard": "Open cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.unit",
+      "standard": "Waiting on unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.count.within",
+      "standard": "Within TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.countsAria",
+      "standard": "Cases by TAT",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.crumb",
+      "standard": "My cases against TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.dueNote",
+      "standard": "Due soon: within {days} days of the TAT. Waiting on unit: the unit has to reply (an NC or its documents); not counted against you.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.empty",
+      "standard": "No case to show.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.agency",
+      "standard": "Agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.assessor",
+      "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.msme",
+      "standard": "Unit (MSME)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.operationAdmin",
+      "standard": "Operation Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.shownNote",
+      "standard": "Showing the {shown} most late of {total} cases.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "shown",
+        "total"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.sub",
+      "standard": "Your open cases measured against the turnaround times set by the Admin.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.title",
+      "standard": "My cases against TAT",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
       ]
     },
     {
@@ -83745,6 +84138,18 @@
     {
       "key": "staff.menu.item.monitoringLabel",
       "standard": "Monitoring",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.item.myCasesAgainstTatLabel",
+      "standard": "My cases against TAT",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
