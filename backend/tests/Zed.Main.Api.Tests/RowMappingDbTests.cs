@@ -437,6 +437,9 @@ public sealed class RowMappingDbTests
                     Zed.Portal.Features.Staff.Profile.StaffProfileController.AccountSqlWithoutSignIns, args, tx);
                 await Dapper.SqlMapper.QueryAsync<Zed.Portal.Features.Staff.Profile.StaffProfileController.AreaRow>(conn,
                     Zed.Portal.Features.Staff.Profile.StaffProfileController.AreasSql, args, tx);
+                // The Expenditure tax-details PAN (0100: main and ZED_CONSULTANT; the profile skips it on Surveillance).
+                if (!catalog.EndsWith("ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase))
+                    await Dapper.SqlMapper.QueryAsync<string?>(conn, Zed.Portal.Features.Staff.Profile.StaffProfileController.TaxPanSql, args, tx);
                 read++;
             }
             await tx.RollbackAsync();

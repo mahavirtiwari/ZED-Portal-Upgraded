@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Text.Json;
@@ -40,10 +40,10 @@ public sealed class StaffProfileTests : IDisposable
 
     public void Dispose() => _host.Dispose();
 
-    private static object Account(string id, int role, string? createdBy) => new
+    private static object Account(string id, int role, string? createdBy, string? pan = "abcde1234f") => new
     {
         UserId = id, UserName = id + " name", RoleId = role, IsActive = (bool?)true, Email = id.ToLowerInvariant() + "@zed.test",
-        MobileNo = "9876543210", PanNo = "abcde1234f", SpocName = role == 2 ? "Agency Spoc" : null, Address = "Plot 4", Pincode = "110092",
+        MobileNo = "9876543210", PanNo = pan, SpocName = role == 2 ? "Agency Spoc" : null, Address = "Plot 4", Pincode = "110092",
         CreatedDate = (DateTime?)new DateTime(2026, 11, 1, 10, 0, 0), CreatedBy = createdBy,
         DesktopVerification = (bool?)true, SiteVerification = (bool?)false, FinancialVerification = (bool?)null, SectorActivity = "Manufacturing",
         OrgUserId = createdBy, OrgName = createdBy is null ? null : "Mahavir Agency", OrgRoleId = createdBy is null ? null : (int?)2,
@@ -111,6 +111,25 @@ public sealed class StaffProfileTests : IDisposable
         var levels = agency.GetProperty("levels").EnumerateArray().ToList();
         Assert.Contains(levels, l => l.GetProperty("level").GetString() == "Bronze" && l.GetProperty("allowed").GetBoolean());
         Assert.Empty(agency.GetProperty("purchaseOrders").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task A_blank_pan_shows_the_expenditure_tax_details_pan_2026_12_05()
+    {
+        _host.Sql.Queries[StaffProfileController.AccountSql] = _ => [Account("AGENCY1", 2, "MASTER1", pan: " ")];
+        _host.Sql.Queries[StaffProfileController.TaxPanSql] = args => FakeSql.Arg(args, "UserId") == "AGENCY1" ? ["pqrst6789k"] : [];
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var p = await client.GetFromJsonAsync<JsonElement>(Url);
+        Assert.Equal("PQRST6789K", p.GetProperty("panNo").GetString());
+    }
+
+    [Fact]
+    public async Task The_account_pan_wins_and_the_tax_pan_is_not_read()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var p = await client.GetFromJsonAsync<JsonElement>(Url);
+        Assert.Equal("ABCDE1234F", p.GetProperty("panNo").GetString());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == StaffProfileController.TaxPanSql);
     }
 
     [Fact]

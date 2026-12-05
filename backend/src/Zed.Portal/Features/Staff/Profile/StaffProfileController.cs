@@ -58,6 +58,12 @@ public sealed class StaffProfileController(ISqlExecutor db, PortalHost host, ILo
     /// <summary>Without the last sign-in (a database without dbo.UserLoginsWeb).</summary>
     public const string AccountSqlWithoutSignIns = AccountColumns + "CAST(NULL AS datetime) AS PreviousSignIn" + AccountFrom + AccountWhere;
 
+    /// <summary>
+    /// 2026-12-05 (agency audit): the PAN given in Expenditure → tax details (dbo.Users.TaxPan, 0100: main and ZED_CONSULTANT only),
+    /// shown on My profile when the account's own PAN (PanNo) is blank.
+    /// </summary>
+    public const string TaxPanSql = "SELECT TOP (1) TaxPan FROM dbo.Users WHERE UserId = @UserId AND RoleId = @RoleId;";
+
     public sealed record AreaRow(string? Kind, string? Value);
 
     /// <summary>The user's own states (dbo.AgencyUserStates) and NIC sectors (dbo.UserNicSectors), for its role.</summary>
@@ -115,13 +121,29 @@ public sealed class StaffProfileController(ISqlExecutor db, PortalHost host, ILo
                     await AgencyLevelsAsync(row.UserId, ct), states, sectors, activity, await PurchaseOrdersAsync(row.UserId, ct));
         }
 
+        var pan = Blank(row.PanNo) ?? await TaxPanAsync(row.UserId, row.RoleId, ct);
         return new ProfileResponse(row.UserId, row.UserName?.Trim() ?? me.UserName, row.RoleId, host.System.ToString().ToLowerInvariant(),
-            row.IsActive != false, Blank(row.Email), Blank(row.MobileNo), Blank(row.PanNo)?.ToUpperInvariant(), Blank(row.SpocName), Blank(row.Address),
+            row.IsActive != false, Blank(row.Email), Blank(row.MobileNo), pan?.ToUpperInvariant(), Blank(row.SpocName), Blank(row.Address),
             Blank(row.Pincode), row.CreatedDate, row.PreviousSignIn, me.IsSubUser ? me.ActingUserId : null, me.IsSubUser ? me.ActingUserName : null,
             organisation, assessorScope, agencyScope);
     }
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    /// <summary>The Expenditure tax-details PAN; null on Surveillance (no TaxPan column) or when it cannot be read.</summary>
+    private async Task<string?> TaxPanAsync(string userId, int roleId, CancellationToken ct)
+    {
+        if (host.System == PortalSystem.Surveillance) return null;
+        try
+        {
+            return Blank((await db.QuerySqlAsync<string?>(TaxPanSql, new { UserId = userId, RoleId = roleId }, ct)).FirstOrDefault());
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Tax-details PAN of {UserId} not read for the profile", userId);
+            return null;
+        }
+    }
 
     private async Task<AccountRow?> AccountAsync(string userId, int roleId, CancellationToken ct)
     {
