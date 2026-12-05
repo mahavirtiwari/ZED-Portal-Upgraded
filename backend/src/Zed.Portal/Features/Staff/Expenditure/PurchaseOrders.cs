@@ -46,12 +46,13 @@ public static class PoLimits
     private const string Scope = " AND (@PartyId IS NULL OR {0} = @PartyId) AND (@Level IS NULL OR {1} = @Level)";
 
     internal const string TotalsSql =
-        "SELECT PartyId, Level, SUM(Cases) AS Cases, MIN(PoDate) AS FirstPo FROM dbo.PurchaseOrders WHERE 1 = 1" +
+        // 2026-12-05 (migration 0139): a PO ticked as a test record counts as if it were not there.
+        "SELECT PartyId, Level, SUM(Cases) AS Cases, MIN(PoDate) AS FirstPo FROM dbo.PurchaseOrders WHERE ISNULL(IsTestRecord, 0) = 0" +
         " AND (@PartyId IS NULL OR PartyId = @PartyId) AND (@Level IS NULL OR Level = @Level) GROUP BY PartyId, Level;";
 
     private static string UsedSql(string rows) =>
         "SELECT X.PartyId, X.Level, COUNT(*) AS Cases FROM " + rows +
-        " JOIN (SELECT PartyId, Level, MIN(PoDate) AS FirstPo FROM dbo.PurchaseOrders GROUP BY PartyId, Level) P ON P.PartyId = X.PartyId AND P.Level = X.Level" +
+        " JOIN (SELECT PartyId, Level, MIN(PoDate) AS FirstPo FROM dbo.PurchaseOrders WHERE ISNULL(IsTestRecord, 0) = 0 GROUP BY PartyId, Level) P ON P.PartyId = X.PartyId AND P.Level = X.Level" +
         " WHERE X.CountedOn >= P.FirstPo AND X.Kind <> 'Surveillance'" + string.Format(CultureInfo.InvariantCulture, Scope, "X.PartyId", "X.Level") +
         " GROUP BY X.PartyId, X.Level;";
 
@@ -60,7 +61,7 @@ public static class PoLimits
 
     private static string InProgressSql(string status, string notCounted) =>
         "SELECT LTRIM(RTRIM(C.CertificationBodyUserId)) AS PartyId, C.Certification AS Level, COUNT(*) AS Cases FROM dbo.MsmeCertifications C " +
-        $"WHERE {status}{notCounted} AND EXISTS (SELECT 1 FROM dbo.PurchaseOrders P WHERE P.PartyId = C.CertificationBodyUserId AND P.Level = C.Certification)" +
+        $"WHERE {status}{notCounted} AND EXISTS (SELECT 1 FROM dbo.PurchaseOrders P WHERE P.PartyId = C.CertificationBodyUserId AND P.Level = C.Certification AND ISNULL(P.IsTestRecord, 0) = 0)" +
         string.Format(CultureInfo.InvariantCulture, Scope, "C.CertificationBodyUserId", "C.Certification") +
         " GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.Certification;";
 
@@ -82,7 +83,7 @@ public static class PoLimits
         "SELECT LTRIM(RTRIM(C.CertificationBodyUserId)) AS PartyId, C.Certification AS Level, SUM(" +
         string.Join(" + ", Enumerable.Range(1, Expenditure.MaxMilestones).Select(n =>
             $"CASE WHEN C.NcCount >= {n} AND C.ExpM{n}CountedOn IS NULL THEN 1 ELSE 0 END")) + ") AS Cases FROM dbo.MsmeCertifications C " +
-        "WHERE C.NcCount >= 1 AND EXISTS (SELECT 1 FROM dbo.PurchaseOrders P WHERE P.PartyId = C.CertificationBodyUserId AND P.Level = C.Certification)" +
+        "WHERE C.NcCount >= 1 AND EXISTS (SELECT 1 FROM dbo.PurchaseOrders P WHERE P.PartyId = C.CertificationBodyUserId AND P.Level = C.Certification AND ISNULL(P.IsTestRecord, 0) = 0)" +
         string.Format(CultureInfo.InvariantCulture, Scope, "C.CertificationBodyUserId", "C.Certification") +
         " GROUP BY LTRIM(RTRIM(C.CertificationBodyUserId)), C.Certification;";
 
@@ -142,6 +143,8 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         public int Cases { get; init; }
         public string? CreatedBy { get; init; }
         public DateTime? CreatedOn { get; init; }
+        /// <summary>2026-12-05 (migration 0139): ticked by the Admin as a test record (not counted).</summary>
+        public bool IsTestRecord { get; init; }
     }
 
     public sealed class ChangeRow
@@ -160,8 +163,10 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
     }
 
     internal const string ListSql =
-        "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn FROM dbo.PurchaseOrders WHERE PartyId = @PartyId ORDER BY PoDate, Id;";
-    internal const string FindSql = "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn FROM dbo.PurchaseOrders WHERE Id = @Id;";
+        "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn, CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord " +
+        "FROM dbo.PurchaseOrders WHERE PartyId = @PartyId ORDER BY PoDate, Id;";
+    internal const string FindSql =
+        "SELECT Id, PartyId, Level, PoNumber, PoDate, Cases, CreatedBy, CreatedOn, CAST(ISNULL(IsTestRecord, 0) AS bit) AS IsTestRecord FROM dbo.PurchaseOrders WHERE Id = @Id;";
     internal const string ChangesSql =
         "SELECT TOP (500) Id, PurchaseOrderId, Level, ChangeType, Reason, CasesBefore, CasesAfter, Details, ChangedBy, ChangedByName, ChangedOn " +
         "FROM dbo.PurchaseOrderChanges WHERE PartyId = @PartyId ORDER BY ChangedOn DESC, Id DESC;";
@@ -185,7 +190,8 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
 
     public sealed record LevelOption(string Code, string Name);
 
-    public sealed record Po(int Id, string PoNumber, string PoDate, int Cases);
+    /// <param name="IsTest">2026-12-05 (migration 0139): ticked as a test record by the Admin (Administration → Data health): not counted.</param>
+    public sealed record Po(int Id, string PoNumber, string PoDate, int Cases, bool IsTest = false);
 
     public sealed record LevelView(string Level, string Name, int Cases, int Used, int InProgress, int Left, int Percent, string State, IReadOnlyList<Po> Pos);
 
@@ -331,7 +337,7 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         var levels = Levels.Where(l => pos.Any(p => Expenditure.Same(p.Level, l))).Select(l =>
         {
             var s = status.FirstOrDefault(x => Expenditure.Same(x.Level, l)) ?? new PoLevelStatus(party.Id, l, 0, 0, 0, null);
-            var mine = pos.Where(p => Expenditure.Same(p.Level, l)).Select(p => new Po(p.Id, p.PoNumber ?? "", Day(p.PoDate), p.Cases)).ToList();
+            var mine = pos.Where(p => Expenditure.Same(p.Level, l)).Select(p => new Po(p.Id, p.PoNumber ?? "", Day(p.PoDate), p.Cases, p.IsTestRecord)).ToList();
             return new LevelView(l, LevelRegistry.NameOf(l), s.Cases, s.Used, s.InProgress, s.Left, s.Percent, s.State, mine);
         }).ToList();
         return new PoView(party.Id, party.Name, party.CanManage, levels, Levels.Select(l => new LevelOption(l, LevelRegistry.NameOf(l))).ToList(),

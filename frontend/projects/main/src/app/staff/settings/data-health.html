@@ -1,0 +1,106 @@
+<div class="page-head dh-head">
+  <div>
+    <h3 class="registration-title">{{ 'Data health' | t: 'staff.dataHealth.title' }}</h3>
+    <p class="page-sub">{{ 'Records that need attention, with where each is fixed. Nothing is changed here except the test record tick.' | t: 'staff.dataHealth.sub' }}</p>
+  </div>
+  <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="load()" data-health-refresh>{{ 'Check again' | t: 'staff.dataHealth.refreshButton' }}</button>
+</div>
+
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}</div>
+}
+
+@if (summary(); as s) {
+  <div class="dh-status" role="status">
+    <span class="dh-total" [class.is-ok]="attention() === 0">
+      {{ attention() === 0 ? ('Nothing needs attention.' | t: 'staff.dataHealth.allClear') : ('{count} record(s) need attention.' | t: 'staff.dataHealth.total' : { count: attention() }) }}
+    </span>
+    <span>{{ 'Ticked as test records: {logins} login(s), {pos} purchase order(s).' | t: 'staff.dataHealth.testCounts' : { logins: s.testLogins, pos: s.testPos } }}</span>
+    <span class="dh-when">{{ 'Checked {when}' | t: 'staff.dataHealth.checkedOn' : { when: (s.checkedOn | date: 'd MMM y, h:mm a') ?? '' } }}</span>
+  </div>
+
+  <div class="dh-grid">
+    @for (c of s.checks; track c.key) {
+      <section class="zed-card dh-card" [class.is-bad]="c.count > 0" [class.is-err]="c.error" [attr.data-check]="c.key">
+        <div class="dh-card-top">
+          <h4>{{ title(c.key) }}</h4>
+          <span class="dh-count" [attr.aria-label]="countText(c)">{{ c.error ? '—' : c.count }}</span>
+        </div>
+        <p class="dh-help">{{ help(c.key) }}</p>
+        <div class="dh-card-foot">
+          <span class="chip" [class.is-bad]="c.count > 0" [class.is-ok]="!c.error && c.count === 0">{{ countText(c) }}</span>
+          <button type="button" class="btn btn-default btn-sm" [disabled]="!c.items.length" (click)="show(c.key)" [attr.data-open]="c.key">
+            {{ 'View list' | t: 'staff.dataHealth.viewButton' }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+  <p class="dh-note">{{ 'A login or purchase order ticked as a test record stays on its lists but is left out of the automatic allotment (round robin, re-allotment), the dashboards and the MIS counts.' | t: 'staff.dataHealth.testNote' }}</p>
+}
+
+@if (open(); as c) {
+  <zed-side-drawer id="data-health-drawer" [wide]="true" (closed)="close()" [title]="title(c.key)" [subtitle]="subtitle(c)">
+    <label class="dh-search">
+      <span class="visually-hidden">{{ 'Search the list' | t: 'staff.dataHealth.searchLabel' }}</span>
+      <input type="search" class="form-control" [ngModel]="query()" (ngModelChange)="query.set($event)"
+             [placeholder]="'Search by name, ID, e-mail…' | t: 'staff.dataHealth.searchPlaceholder'" />
+    </label>
+    <div class="table-responsive">
+      <table class="table table-zed dh-table">
+        <thead>
+          <tr>
+            <th>{{ 'Record' | t: 'staff.dataHealth.column.record' }}</th>
+            <th>{{ 'What looks wrong' | t: 'staff.dataHealth.column.problem' }}</th>
+            <th>{{ 'Where it is fixed' | t: 'staff.dataHealth.column.fix' }}</th>
+            <th>{{ 'Test record' | t: 'staff.dataHealth.column.test' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of rows(); track i.kind + ':' + i.id + ':' + i.problem) {
+            <tr [attr.data-item]="i.kind + ':' + i.id" [class.is-test]="i.isTest">
+              <td>
+                <b>{{ i.name }}</b>
+                <small class="dh-sub">{{ kind(i) }}@if (i.id !== i.name) { · {{ i.id }} }</small>
+                @if (i.sub) { <small class="dh-sub">{{ i.sub }}</small> }
+              </td>
+              <td>
+                {{ problem(i) }}
+                @if (i.value && i.problem.startsWith('email')) { <small class="dh-sub dh-value">{{ i.value }}</small> }
+                @if (i.problem === 'tatMissing' && i.hint) { <small class="dh-sub">{{ i.hint }}</small> }
+              </td>
+              <td>
+                @if (i.fixRoute) {
+                  <a [routerLink]="i.fixRoute" class="dh-link">{{ 'Open the screen' | t: 'staff.dataHealth.fix.open' }}</a>
+                } @else if (i.fixBy === msmeApp) {
+                  <small>{{ 'The unit, in the ZED MSME app' | t: 'staff.dataHealth.fix.msmeApp' }}</small>
+                } @else if (i.fixBy) {
+                  <small>{{ 'By {id}' | t: 'staff.dataHealth.fix.by' : { id: i.fixBy } }}</small>
+                } @else {
+                  <small class="text-muted">—</small>
+                }
+              </td>
+              <td>
+                @if (tick(i); as k) {
+                  <zed-test-record-tick [kind]="k" [id]="i.id" [value]="i.isTest" [compact]="true" (changed)="ticked(i, $event)" />
+                } @else {
+                  <small class="text-muted">—</small>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4"><div class="no-data">{{ 'Nothing matches the search.' | t: 'staff.dataHealth.drawer.empty' }}</div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div drawer-foot>
+      <small class="text-muted">{{ 'Change a record on its screen, then press Check again.' | t: 'staff.dataHealth.drawer.foot' }}</small>
+      <button type="button" class="btn btn-primary" (click)="close()">{{ 'Close' | t: 'staff.dataHealth.drawer.closeButton' }}</button>
+    </div>
+  </zed-side-drawer>
+}
+
+@if (busy()) {
+  <div class="loadingdiv"><div class="loader"></div></div>
+}

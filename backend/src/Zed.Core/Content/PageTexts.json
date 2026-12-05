@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11044,
+  "count": 11117,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -49422,6 +49422,861 @@
       ]
     },
     {
+      "key": "staff.dataHealth.allClear",
+      "standard": "Nothing needs attention.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.card.clear",
+      "standard": "All clear",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.card.count",
+      "standard": "{count} need attention",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.card.error",
+      "standard": "Not checked",
+      "kind": "message",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.assessors.help",
+      "standard": "Active assessors with no assessor type or no sector (Manufacturing / Services). Their agency sets them on the assessor form.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.assessors.title",
+      "standard": "Assessors without type or sector",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.emails.help",
+      "standard": "Staff, agency, assessor and sub-user logins: a missing or badly formed address, a mistyped domain, a name typed with swapped letters, the same address on several logins.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.emails.title",
+      "standard": "E-mail addresses that look wrong",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.pos.help",
+      "standard": "Agency purchase orders whose cases are all completed or in progress: allotment to the agency for that level has stopped.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.pos.title",
+      "standard": "Purchase orders used up",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.tat.help",
+      "standard": "Enabled levels (Silver, Gold, ZED-X and the levels the Admin added) with a timed status that has no days in Administration → TAT.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.tat.title",
+      "standard": "Levels without TAT days",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.testData.help",
+      "standard": "Logins, purchase orders and documents named test / sample / dummy, keyboard strings such as \"fsdvsdg\", or a role name used as a name.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.testData.title",
+      "standard": "Records that look like test data",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.units.help",
+      "standard": "Registered units whose plant state or district is blank.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.check.units.title",
+      "standard": "Units without plant state or district",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.checkedOn",
+      "standard": "Checked {when}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "when"
+      ],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.column.fix",
+      "standard": "Where it is fixed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.column.problem",
+      "standard": "What looks wrong",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.column.record",
+      "standard": "Record",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.column.test",
+      "standard": "Test record",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.drawer.closeButton",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.drawer.count",
+      "standard": "{count} need attention · {listed} listed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "count",
+        "listed"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.drawer.empty",
+      "standard": "Nothing matches the search.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.drawer.foot",
+      "standard": "Change a record on its screen, then press Check again.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.drawer.more",
+      "standard": "{count} in all; the latest {shown} are listed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "count",
+        "shown"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.fix.by",
+      "standard": "By {id}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "id"
+      ],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.fix.msmeApp",
+      "standard": "The unit, in the ZED MSME app",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.fix.open",
+      "standard": "Open the screen",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.agency",
+      "standard": "Assessment agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.assessor",
+      "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.dashboardAdmin",
+      "standard": "Dashboard Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.dfo",
+      "standard": "MSME DFO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.document",
+      "standard": "Document / video",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.level",
+      "standard": "Certification level",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.login",
+      "standard": "Login",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.masterAdmin",
+      "standard": "Master Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.ministry",
+      "standard": "Ministry",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.po",
+      "standard": "Purchase order",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.subUser",
+      "standard": "Sub-user / Operation Admin",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.kind.unit",
+      "standard": "Unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.emailDomain",
+      "standard": "The domain looks mistyped: did you mean {hint}?",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "hint"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.emailDuplicate",
+      "standard": "The same address as {hint}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "hint"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.emailFormat",
+      "standard": "Not a valid e-mail address",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.emailMissing",
+      "standard": "No e-mail address",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.emailName",
+      "standard": "Does not match the name: did you mean \"{hint}\"?",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "hint"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.keyboard",
+      "standard": "Looks like keyboard typing",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noDistrict",
+      "standard": "No plant district",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noSector",
+      "standard": "No sector (Manufacturing / Services)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noState",
+      "standard": "No plant state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noStateNoDistrict",
+      "standard": "No plant state or district",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noType",
+      "standard": "No assessor type",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noTypeNoSector",
+      "standard": "No assessor type and no sector",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.noVowels",
+      "standard": "Looks like random letters",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.poUsedUp",
+      "standard": "Used up: {value} cases completed or in progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.repeated",
+      "standard": "Repeated letters",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.roleName",
+      "standard": "A role name used as a name",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.tatMissing",
+      "standard": "{value} status(es) without days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "value"
+      ],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.testWord",
+      "standard": "Named test / sample / dummy",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.problem.ticked",
+      "standard": "Ticked as a test record",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.ts"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.refreshButton",
+      "standard": "Check again",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.searchLabel",
+      "standard": "Search the list",
+      "kind": "label",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.searchPlaceholder",
+      "standard": "Search by name, ID, e-mail…",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.sub",
+      "standard": "Records that need attention, with where each is fixed. Nothing is changed here except the test record tick.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.testCounts",
+      "standard": "Ticked as test records: {logins} login(s), {pos} purchase order(s).",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "logins",
+        "pos"
+      ],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.testNote",
+      "standard": "A login or purchase order ticked as a test record stays on its lists but is left out of the automatic allotment (round robin, re-allotment), the dashboards and the MIS counts.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.title",
+      "standard": "Data health",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.total",
+      "standard": "{count} record(s) need attention.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
+      "key": "staff.dataHealth.viewButton",
+      "standard": "View list",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dataHealth",
+      "pageName": "Data health",
+      "placeholders": [],
+      "files": [
+        "staff/settings/data-health.html"
+      ]
+    },
+    {
       "key": "staff.documents.badge.file",
       "standard": "File",
       "kind": "text",
@@ -55759,6 +56614,18 @@
       "placeholders": [],
       "files": [
         "staff/expenditure/expenditure.api.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.po.testChip",
+      "standard": "Test PO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/po-card.ts"
       ]
     },
     {
@@ -81223,6 +82090,18 @@
     {
       "key": "staff.menu.item.daAllotmentLabel",
       "standard": "DA Allotment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.item.dataHealthLabel",
+      "standard": "Data health",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -130475,6 +131354,30 @@
       "placeholders": [],
       "files": [
         "staff/masters/technology-form.ts"
+      ]
+    },
+    {
+      "key": "staff.testRecord.help",
+      "standard": "Left out of the automatic allotment, the dashboards and the MIS counts.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "testRecord",
+      "pageName": "Test record",
+      "placeholders": [],
+      "files": [
+        "staff/settings/test-record-tick.ts"
+      ]
+    },
+    {
+      "key": "staff.testRecord.label",
+      "standard": "Is test record",
+      "kind": "label",
+      "portal": "staff",
+      "page": "testRecord",
+      "pageName": "Test record",
+      "placeholders": [],
+      "files": [
+        "staff/settings/test-record-tick.ts"
       ]
     },
     {

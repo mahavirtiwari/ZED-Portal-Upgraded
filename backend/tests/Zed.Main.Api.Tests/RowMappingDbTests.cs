@@ -586,4 +586,23 @@ public sealed class RowMappingDbTests
             await tx.RollbackAsync();
         }
     }
+
+    /// <summary>
+    /// 2026-12-05: Administration → Data health on the migrated database (0139): every check reads (a mapping error throws; a SQL
+    /// error is a check marked Error), the test-record reads and the round robins' list of ticked logins.
+    /// </summary>
+    [Fact]
+    public async Task The_data_health_checks_read_the_real_tables()
+    {
+        if (Db() is not { } db) return;
+        var controller = new Zed.Portal.Features.Staff.DataHealth.DataHealthController(db, new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Portal.Features.Staff.DataHealth.DataHealthController>.Instance);
+        var summary = await controller.Get(default);
+        Assert.Equal(6, summary.Checks.Count);
+        Assert.All(summary.Checks, c => Assert.False(c.Error, c.Key));
+        Assert.True((await controller.GetTestRecord("po", "1", default)).Value is not null);
+        var someone = summary.Checks.SelectMany(c => c.Items).FirstOrDefault(i => i.Kind == "login");
+        if (someone is not null) Assert.True((await controller.GetTestRecord("user", someone.Id, default)).Value!.Found);
+        await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default);
+    }
 }

@@ -38,7 +38,8 @@ public sealed class FaAutoAllotment(
         "SELECT TOP (1) RejectedAgencies FROM dbo.FinancialAssistance WHERE ZedId = @ZedId AND CertificationType = @Certification " +
         "AND VerificationStatus = 1 ORDER BY Id DESC;";
 
-    internal const string AgencyIdsSql = "SELECT UserId, Id FROM dbo.Users WHERE RoleId = 2 AND IsActive = 1 AND UserId IN @Ids;";
+    /// <summary>The round robin's order; 2026-12-05 (migration 0139): never a login ticked as a test record.</summary>
+    internal const string AgencyIdsSql = "SELECT UserId, Id FROM dbo.Users WHERE RoleId = 2 AND IsActive = 1 AND ISNULL(IsTestRecord, 0) = 0 AND UserId IN @Ids;";
 
     internal const string MarkSql =
         "UPDATE dbo.FinancialAssistance SET AllotmentType = @AllotmentType, AllotmentDate = GETDATE() " +

@@ -31,12 +31,13 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
     public const int IstMinutes = 330;
 
     // ------------------------------------------------------------------ the entities
+    // 2026-12-05 (migration 0139): a login ticked as a test record is not rated (nor in the leaderboard).
 
     public const string MainUsersSql = """
         SELECT LTRIM(RTRIM(u.UserId)) AS UserId, u.UserName, u.RoleId, LTRIM(RTRIM(u.CreatedBy)) AS CreatedBy, u.AgencyKind, st.StateName
         FROM dbo.Users u
         OUTER APPLY (SELECT TOP (1) s.StateName FROM dbo.States s WHERE s.StateCode = u.StateCode) st
-        WHERE u.RoleId IN (2, 3) AND u.IsActive = 1 AND NULLIF(LTRIM(u.UserId), '') IS NOT NULL;
+        WHERE u.RoleId IN (2, 3) AND u.IsActive = 1 AND ISNULL(u.IsTestRecord, 0) = 0 AND NULLIF(LTRIM(u.UserId), '') IS NOT NULL;
         """;
 
     /// <summary>The users of ZED_CONSULTANT and ZED_SURVEILLANCE (no agency kinds there).</summary>
@@ -44,7 +45,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         SELECT LTRIM(RTRIM(u.UserId)) AS UserId, u.UserName, u.RoleId, LTRIM(RTRIM(u.CreatedBy)) AS CreatedBy, CAST(NULL AS varchar(30)) AS AgencyKind, st.StateName
         FROM dbo.Users u
         OUTER APPLY (SELECT TOP (1) s.StateName FROM dbo.States s WHERE s.StateCode = u.StateCode) st
-        WHERE u.RoleId IN (2, 3) AND u.IsActive = 1 AND NULLIF(LTRIM(u.UserId), '') IS NOT NULL;
+        WHERE u.RoleId IN (2, 3) AND u.IsActive = 1 AND ISNULL(u.IsTestRecord, 0) = 0 AND NULLIF(LTRIM(u.UserId), '') IS NOT NULL;
         """;
 
     public sealed record UserRow(string UserId, string? UserName, int RoleId, string? CreatedBy, string? AgencyKind, string? StateName);

@@ -17,6 +17,7 @@ import { ToastService } from '../toast';
 import { staffCrumbs } from '../staff-crumbs';
 import { plain } from '../users/user-display';
 import { revealError } from '../reveal-error';
+import { TestRecordTick } from '../settings/test-record-tick';
 
 interface AccountType {
   /**
@@ -161,7 +162,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
 
 @Component({
   selector: 'zed-staff-accounts',
-  imports: [FormsModule, PagerComponent, PortalSwitchComponent, MultiSelect, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
+  imports: [FormsModule, PagerComponent, PortalSwitchComponent, MultiSelect, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, TestRecordTick, TextPipe],
   template: `
     @if (neft) {
       <!-- 2026-11-17 (approved staff-07): the page head with the main action, the counts, an empty state, the list with a row menu. -->
@@ -582,6 +583,10 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                 </div>
                 }
                 </div>
+                @if (editing(); as id) {
+                  <!-- 2026-12-05 (Data health): the Admin's test record tick of the login (main portal's logins). -->
+                  <zed-test-record-tick class="mt-3" kind="user" [id]="id" [followPortal]="true" />
+                }
                 @if (formError()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ formError() }}</div> }
               </div>
               <div class="modal-footer acc-foot">

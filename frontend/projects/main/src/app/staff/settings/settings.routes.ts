@@ -116,6 +116,8 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./rejection-reasons').then((m) => m.RejectionReasonsPage),
   },
+  // 2026-12-05 (after the Master Admin audit): the records that need attention, and the test record tick (main portal; the API refuses the others).
+  { path: 'data-health', title: 'ZED | Data health', canActivate: [admin], loadComponent: () => import('./data-health').then((m) => m.DataHealthPage) },
   // 2026-11-18: turnaround times per status and between statuses (per portal, through the portal switch).
   { path: 'tat', title: 'ZED | TAT', canActivate: [admin], loadComponent: () => import('./tat').then((m) => m.TatPage) },
   // 2026-12-03 (the product owner: "keep in admin"): the incentive statuses' TAT per scheme, set by the Admin.
