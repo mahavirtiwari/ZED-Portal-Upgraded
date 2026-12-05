@@ -9,7 +9,7 @@ namespace Zed.Main.Api.Tests.Staff;
 
 /// <summary>
 /// 2026-12-05 (after the Master Admin audit of 2026-12-04): Administration → Data health (the records that need attention) and the
-/// Admin's "Is test record" tick of a login or a PO (migration 0139).
+/// Admin's "Is test record" tick of a login or a PO (migration 0140).
 /// </summary>
 public sealed class DataHealthTests : IDisposable
 {

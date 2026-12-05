@@ -318,7 +318,7 @@ public sealed class HandholdingAutoAllotment(
                 "is used up; allotted by round robin instead", zedId, level, refusedChoice);
         }
 
-        // 2026-12-05 (migration 0139): never a login ticked as a test record.
+        // 2026-12-05 (migration 0140): never a login ticked as a test record.
         var tests = await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, log, ct);
         var offered = (await AllotmentAgencies.ForAsync(db, ConsultancyDatabase.Host, zedId, level, log, ct))
             .Where(p => !p.PoStopped && p.UserId.Trim().Length > 0 && !tests.Contains(p.UserId.Trim()))

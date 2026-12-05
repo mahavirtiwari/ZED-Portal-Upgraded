@@ -67,7 +67,7 @@ public sealed class SchemeAllotment(ISqlExecutor db, SchemeStore store, IService
     /// </summary>
     internal async Task<(AgencyOption? Pick, string? Note)> NextWithNoteAsync(SchemeCase c, IReadOnlySet<string> skip, CancellationToken ct)
     {
-        // 2026-12-05 (migration 0139): the rotation never picks a login ticked as a test record.
+        // 2026-12-05 (migration 0140): the rotation never picks a login ticked as a test record.
         var tests = await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, log, ct);
         var eligible = (await EligibleAsync(c.ZedId, c.Code, skip, ct)).Where(a => !a.RejectedBefore && !tests.Contains(a.UserId)).ToList();
         if (eligible.Count == 0) return (null, null);

@@ -1,4 +1,4 @@
--- V4 0139 (2026-12-05, after the Master Admin audit: a test agency holding real cases, test POs "fsdvsdg" holding 2787 cases).
+-- V4 0140 (2026-12-05, after the Master Admin audit: a test agency holding real cases, test POs "fsdvsdg" holding 2787 cases).
 -- Run on ZEDCS_V2_LIVE, ZED_CONSULTANT and ZED_SURVEILLANCE (main first), after 0098, 0116, 0117 and 0130 / 0130_ratings_surveillance.
 -- Additive and safe to re-run.
 --
@@ -11,7 +11,7 @@
 --   dbo.FN_V4_AGENCY_ELIGIBLE     0117's function with the test check added (the same one line as 0117, plus the test condition)
 --   dbo.FN_V4_AGENCY_PO_STOPPED   0116's function: a test PO is not counted; a test agency has no room
 -- Surveillance's round robin (ZED_SURVEILLANCE SP_V4_SURVEILLANCE_NEXT_AGENCY_RATED, 0130_ratings_surveillance) already checks the
--- agency on main's dbo.Users: the test condition is added there (pattern edit, marker V4_0139). When an earlier migration re-creates
+-- agency on main's dbo.Users: the test condition is added there (pattern edit, marker V4_0140). When an earlier migration re-creates
 -- these objects on a re-run, this file runs after it and puts the check back.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
@@ -19,13 +19,13 @@ SET ANSI_PADDING ON;
 SET NOCOUNT ON;
 GO
 IF DB_NAME() NOT IN (N'ZEDCS_V2_LIVE', N'ZED_CONSULTANT', N'ZED_SURVEILLANCE')
-    THROW 50139, '0139 runs on ZEDCS_V2_LIVE, ZED_CONSULTANT and ZED_SURVEILLANCE.', 1;
+    THROW 50140, '0140 runs on ZEDCS_V2_LIVE, ZED_CONSULTANT and ZED_SURVEILLANCE.', 1;
 GO
 IF COL_LENGTH('dbo.Users', 'IsTestRecord') IS NULL
     ALTER TABLE dbo.Users ADD IsTestRecord bit NULL;
 GO
 IF DB_NAME() IN (N'ZEDCS_V2_LIVE', N'ZED_CONSULTANT') AND OBJECT_ID(N'dbo.PurchaseOrders', N'U') IS NULL
-    THROW 50139, '0139 needs dbo.PurchaseOrders (migration 0098).', 1;
+    THROW 50140, '0140 needs dbo.PurchaseOrders (migration 0098).', 1;
 IF DB_NAME() IN (N'ZEDCS_V2_LIVE', N'ZED_CONSULTANT') AND COL_LENGTH('dbo.PurchaseOrders', 'IsTestRecord') IS NULL
     ALTER TABLE dbo.PurchaseOrders ADD IsTestRecord bit NULL;
 GO
@@ -34,7 +34,7 @@ GO
 -- Main: the automatic allotment's two functions (full bodies; 0116 / 0117 re-create them on a re-run, then this file again).
 -- ---------------------------------------------------------------------------------------------------------
 IF DB_NAME() = N'ZEDCS_V2_LIVE' AND (OBJECT_ID(N'dbo.FN_V4_AGENCY_ELIGIBLE') IS NULL OR OBJECT_ID(N'dbo.FN_V4_CASE_DESKTOP') IS NULL)
-    THROW 50139, '0139 on ZEDCS_V2_LIVE needs migrations 0116 and 0117.', 1;
+    THROW 50140, '0140 on ZEDCS_V2_LIVE needs migrations 0116 and 0117.', 1;
 GO
 IF DB_NAME() = N'ZEDCS_V2_LIVE'
     EXEC sys.sp_executesql N'CREATE OR ALTER FUNCTION dbo.FN_V4_AGENCY_PO_STOPPED (@AgencyId varchar(50), @Level varchar(50))
@@ -43,7 +43,7 @@ AS
 BEGIN
     -- V4 0116: the agency''s purchase orders for the level are used up (PoLimits: cases counted since the first PO, surveillance
     -- visits left out, plus the cases allotted and not finished). No PO = no limit.
-    -- V4 0139: a PO ticked as a test record counts as if it were not there; a test agency (dbo.Users.IsTestRecord) has no room at
+    -- V4 0140: a PO ticked as a test record counts as if it were not there; a test agency (dbo.Users.IsTestRecord) has no room at
     -- all, so the facilitator ("Direct") branches, which ask only this function, never pick it either.
     DECLARE @Agency varchar(50) = LTRIM(RTRIM(@AgencyId)), @Cases int, @FirstPo datetime;
     IF EXISTS (SELECT 1 FROM dbo.Users WHERE UserId = @Agency AND IsTestRecord = 1) RETURN 1;
@@ -72,7 +72,7 @@ BEGIN
     --   * covers the unit''s plant state (AgencyUserStates; none listed = every state) and NIC sector (UserNicSectors; none = every one),
     --   * and its purchase order for the level is not used up.
     DECLARE @Agency varchar(50) = LTRIM(RTRIM(@AgencyId));
-    --   * V4 0139: and is not ticked as a test record (Administration -> Data health; dbo.Users.IsTestRecord).
+    --   * V4 0140: and is not ticked as a test record (Administration -> Data health; dbo.Users.IsTestRecord).
     IF NOT EXISTS (SELECT 1 FROM dbo.Users WHERE UserId = @Agency AND RoleId = 2 AND IsActive = 1 AND ISNULL(IsTestRecord, 0) = 0
                    AND CASE WHEN dbo.FN_V4_CASE_DESKTOP(@ZedId, @Level) = 1 THEN ISNULL(DesktopVerification, 0) ELSE ISNULL(SiteVerification, 0) END = 1)
         RETURN 0;
@@ -194,13 +194,13 @@ IF DB_NAME() = N'ZED_SURVEILLANCE'
     INSERT #V4_EDITS (Obj, Seq, Find, Replacement, Expect) VALUES
     (N'dbo.SP_V4_SURVEILLANCE_NEXT_AGENCY_RATED', 1,
      N'M.RoleId = 2 AND M.IsActive = 1)',
-     N'M.RoleId = 2 AND M.IsActive = 1 AND ISNULL(M.IsTestRecord, 0) = 0 /* V4_0139: not a test agency */)', 1);
+     N'M.RoleId = 2 AND M.IsActive = 1 AND ISNULL(M.IsTestRecord, 0) = 0 /* V4_0140: not a test agency */)', 1);
 GO
 IF DB_NAME() = N'ZED_SURVEILLANCE'
-    EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_V4_SURVEILLANCE_NEXT_AGENCY_RATED', @Marker = N'V4_0139';
+    EXEC #V4_EDIT_PROCEDURE @Object = N'dbo.SP_V4_SURVEILLANCE_NEXT_AGENCY_RATED', @Marker = N'V4_0140';
 GO
 DROP PROCEDURE #V4_EDIT_PROCEDURE;
 DROP TABLE #V4_EDITS;
 GO
-PRINT CONCAT(DB_NAME(), N': 0139 test records are in place.');
+PRINT CONCAT(DB_NAME(), N': 0140 test records are in place.');
 GO

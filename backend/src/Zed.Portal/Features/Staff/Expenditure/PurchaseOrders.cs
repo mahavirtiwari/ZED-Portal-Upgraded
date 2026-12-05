@@ -46,7 +46,7 @@ public static class PoLimits
     private const string Scope = " AND (@PartyId IS NULL OR {0} = @PartyId) AND (@Level IS NULL OR {1} = @Level)";
 
     internal const string TotalsSql =
-        // 2026-12-05 (migration 0139): a PO ticked as a test record counts as if it were not there.
+        // 2026-12-05 (migration 0140): a PO ticked as a test record counts as if it were not there.
         "SELECT PartyId, Level, SUM(Cases) AS Cases, MIN(PoDate) AS FirstPo FROM dbo.PurchaseOrders WHERE ISNULL(IsTestRecord, 0) = 0" +
         " AND (@PartyId IS NULL OR PartyId = @PartyId) AND (@Level IS NULL OR Level = @Level) GROUP BY PartyId, Level;";
 
@@ -143,7 +143,7 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
         public int Cases { get; init; }
         public string? CreatedBy { get; init; }
         public DateTime? CreatedOn { get; init; }
-        /// <summary>2026-12-05 (migration 0139): ticked by the Admin as a test record (not counted).</summary>
+        /// <summary>2026-12-05 (migration 0140): ticked by the Admin as a test record (not counted).</summary>
         public bool IsTestRecord { get; init; }
     }
 
@@ -190,7 +190,7 @@ public sealed partial class PurchaseOrdersController(ISqlExecutor db, PortalHost
 
     public sealed record LevelOption(string Code, string Name);
 
-    /// <param name="IsTest">2026-12-05 (migration 0139): ticked as a test record by the Admin (Administration → Data health): not counted.</param>
+    /// <param name="IsTest">2026-12-05 (migration 0140): ticked as a test record by the Admin (Administration → Data health): not counted.</param>
     public sealed record Po(int Id, string PoNumber, string PoDate, int Cases, bool IsTest = false);
 
     public sealed record LevelView(string Level, string Name, int Cases, int Used, int InProgress, int Left, int Percent, string State, IReadOnlyList<Po> Pos);

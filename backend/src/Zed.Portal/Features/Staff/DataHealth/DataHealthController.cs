@@ -13,7 +13,7 @@ namespace Zed.Portal.Features.Staff.DataHealth;
 /// POs "fsdvsdg" holding 2787 cases, "SAMPLE VIDEO" documents, an assessor named "MASTER ADMIN", an e-mail typo on two Operation
 /// Managers, TAT days only for Bronze): Administration → Data health, the records that need attention, each check with its count,
 /// its list (the page's side panel) and where it is fixed. Main portal, the Admin only (the Admin of all three portals works there).
-/// The Admin also ticks a login or a PO as a test record here (<see cref="TestRecords"/>, migration 0139).
+/// The Admin also ticks a login or a PO as a test record here (<see cref="TestRecords"/>, migration 0140).
 /// </summary>
 [Route("api/staff/data-health")]
 [StaffRoles(UserRole.Admin)]
@@ -36,7 +36,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
     /// <summary>FixBy of a unit's own details: the unit corrects them in the ZED MSME app (no web entry of basic information).</summary>
     public const string MsmeApp = "@msme-app";
 
-    public const string MigrationNeeded = "Please ask the administrator to apply database migration 0139.";
+    public const string MigrationNeeded = "Please ask the administrator to apply database migration 0140.";
 
     /// <param name="Kind">login, subuser, po, level, unit, document, po-level.</param>
     /// <param name="Id">The record's key (login ID, PO id, level code, ZED ID, document id, "agency|level").</param>
@@ -216,7 +216,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Data health: {What} not read (is migration 0139 applied?)", what);
+            log.LogWarning(ex, "Data health: {What} not read (is migration 0140 applied?)", what);
             return null;
         }
     }
@@ -366,7 +366,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Test record of {Kind} {Id} not read (is migration 0139 applied?)", kind, id);
+            log.LogWarning(ex, "Test record of {Kind} {Id} not read (is migration 0140 applied?)", kind, id);
             return new TestRecordState(false, false);
         }
     }
@@ -402,7 +402,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
                 }
                 catch (DbException ex)
                 {
-                    log.LogWarning(ex, "Test record of {UserId} not copied to the surveillance login (is migration 0139 applied there?)", id);
+                    log.LogWarning(ex, "Test record of {UserId} not copied to the surveillance login (is migration 0140 applied there?)", id);
                 }
             }
             else
@@ -419,7 +419,7 @@ public sealed class DataHealthController(ISqlExecutor db, PortalHost host, ILogg
         }
         catch (DbException ex)
         {
-            log.LogError(ex, "Test record of {Kind} {Id} not saved (is migration 0139 applied?)", req.Kind, id);
+            log.LogError(ex, "Test record of {Kind} {Id} not saved (is migration 0140 applied?)", req.Kind, id);
             return this.Problem400("The tick could not be saved. " + MigrationNeeded);
         }
         log.LogInformation("{Kind} {Id} {Change} as a test record by {Actor}", req.Kind, id, isTest ? "ticked" : "unticked", ActorId);

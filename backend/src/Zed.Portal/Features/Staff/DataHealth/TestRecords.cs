@@ -4,7 +4,7 @@ using Zed.Core.Data;
 namespace Zed.Portal.Features.Staff.DataHealth;
 
 /// <summary>
-/// 2026-12-05 (after the Master Admin audit): the "Is test record" tick of Administration → Data health (migration 0139:
+/// 2026-12-05 (after the Master Admin audit): the "Is test record" tick of Administration → Data health (migration 0140:
 /// dbo.Users.IsTestRecord, dbo.PurchaseOrders.IsTestRecord; NULL / 0 = real). A ticked login or PO stays on the lists and screens but
 /// is left out of the automatic allotment (main's FN_V4_AGENCY_ELIGIBLE / FN_V4_AGENCY_PO_STOPPED, the C# round robins through
 /// <see cref="UserIdsAsync"/>), the dashboards and the MIS counts (the <see cref="RealUser"/> / <see cref="RealPo"/> conditions).
@@ -25,7 +25,7 @@ public static class TestRecords
         public string? UserId { get; init; }
     }
 
-    /// <summary>The ticked logins of the host's database (none before migration 0139).</summary>
+    /// <summary>The ticked logins of the host's database (none before migration 0140).</summary>
     public static async Task<HashSet<string>> UserIdsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
     {
         try
@@ -35,7 +35,7 @@ public static class TestRecords
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "Test logins not read (is migration 0139 applied?): none left out");
+            log.LogWarning(ex, "Test logins not read (is migration 0140 applied?): none left out");
             return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         }
     }

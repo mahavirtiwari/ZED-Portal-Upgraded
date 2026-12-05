@@ -538,6 +538,10 @@ public sealed class StaffAssessorsController(
             if (scopeError is not null) return this.Problem400(scopeError);
             scope = (scopeText!, AssessorScope.TypeOf(map!));
         }
+        // 2026-12-05 (the product owner, after Data health): the assessor type is mandatory. An assessor saved before without one
+        // (Data health lists them) gets it on this save: its levels and modes must be ticked (they decide the type).
+        if (!host.IsConsultancy() && !IncentiveAgency && scope is null && string.IsNullOrWhiteSpace(a.Row.Text("AssessorType")))
+            return this.Problem400(TypeRequiredMessage);
 
         var r = a.Row;
         var mobile = r.Text("MobileNo");
@@ -567,6 +571,9 @@ public sealed class StaffAssessorsController(
         await SessionStamps.EndSessionsAsync(db, host.System, a.UserId, log, ct);
         return new MessageResponse("User updated successfully." + (activitySaved ? "" : UserSectorActivity.NotSaved) + (scopeSaved ? "" : AssessorScope.NotSaved));
     }
+
+    /// <summary>An edit of an assessor without an assessor type that does not tick its levels and modes (the form's own wording: staff.assessorForm.error.noScope).</summary>
+    public const string TypeRequiredMessage = "Please tick at least one certification level and mode the assessor may assess: the assessor type is required.";
 
     public sealed record ReasonRequest(string? Reason);
 

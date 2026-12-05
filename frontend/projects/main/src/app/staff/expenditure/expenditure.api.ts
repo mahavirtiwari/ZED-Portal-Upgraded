@@ -171,7 +171,7 @@ export interface InvoiceDetail {
   tax?: TaxDetails | null;
 }
 
-/** isTest: ticked as a test PO by the Admin (0139): left out of the capacity and the dashboards. */
+/** isTest: ticked as a test PO by the Admin (0140): left out of the capacity and the dashboards. */
 export interface PoItem { id: number; poNumber: string; poDate: string; cases: number; isTest?: boolean }
 
 export interface PoLevel {

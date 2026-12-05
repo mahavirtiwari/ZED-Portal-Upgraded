@@ -31,7 +31,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
     public const int IstMinutes = 330;
 
     // ------------------------------------------------------------------ the entities
-    // 2026-12-05 (migration 0139): a login ticked as a test record is not rated (nor in the leaderboard).
+    // 2026-12-05 (migration 0140): a login ticked as a test record is not rated (nor in the leaderboard).
 
     public const string MainUsersSql = """
         SELECT LTRIM(RTRIM(u.UserId)) AS UserId, u.UserName, u.RoleId, LTRIM(RTRIM(u.CreatedBy)) AS CreatedBy, u.AgencyKind, st.StateName

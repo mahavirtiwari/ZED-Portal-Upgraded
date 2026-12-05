@@ -23,6 +23,8 @@ const options = {
   areasOfKnowledge: ['Quality', 'Safety'],
   verification: { mode: 'Off', needsPan: true },
 };
+/** Extra options of one test (the levels and modes main's agencies tick). */
+let extraOptions: Record<string, unknown> = {};
 const assessor = {
   userId: 'ZEDAS0001', userName: 'Asha Rao', emailId: 'asha@zed.test', mobileNo: '9000000001', address: 'Street', pinCode: '560001',
   assessorType: 'Assessor', certificateNo: 'AS1', idProofType: 'Aadhaar Card', idProofNumberMasked: 'XXXXXXXX9012', states: ['DELHI'],
@@ -53,7 +55,7 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     await settle(fixture);
-    http.expectOne(`${BASE}/options`).flush(options);
+    http.expectOne(`${BASE}/options`).flush({ ...options, ...extraOptions });
     await settle(fixture);
     if (!userId) {
       http.expectOne(`${BASE}/agency-sector-activity`).flush({ message: 'Both' });
@@ -73,7 +75,10 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     await settle(fixture);
   }
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    extraOptions = {};
+    http.verify();
+  });
 
   const head = () => el.querySelector('zed-page-head')!;
   const act = (name: string) => el.querySelector(`[data-act="${name}"]`) as HTMLButtonElement | null;
@@ -239,6 +244,18 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     await settle(fixture);
     expect(toast.success).toHaveBeenCalledWith('Assessor updated', 'User updated successfully.');
     expect(el.querySelector('.alert-success')).toBeNull();
+  });
+
+  it('editing an assessor without a type: its levels and modes are required before it is saved (2026-12-05)', async () => {
+    extraOptions = { levels: [{ code: 'Silver', name: 'Silver', modes: ['Desktop', 'Onsite'] }] };
+    await open(StaffRole.Agency, 'ZEDAS0001', { assessorType: '' });
+    expect(el.querySelector('.af-section .af-head .req')).toBeTruthy();
+    expect(el.querySelector('[data-scope-required]')).toBeNull();
+    (el.querySelector('form.af-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(el.querySelector('[data-scope-required]')!.textContent).toContain('Please tick at least one level and mode.');
+    expect(el.textContent).toContain('Please tick at least one certification level and mode the assessor may assess.');
+    // No PUT went out (afterEach: http.verify()).
   });
 
   it('adding an assessor: no actions, no rail and no open assessments request', async () => {

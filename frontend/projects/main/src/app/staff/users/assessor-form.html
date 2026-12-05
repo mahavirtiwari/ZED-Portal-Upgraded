@@ -46,8 +46,10 @@
   <fieldset [disabled]="!canEdit()">
     @if (!isNew && levels().length) {
       <section class="zed-card af-section">
-        <h4 class="af-head"><span class="af-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.shield" /></svg></span>{{ 'Assessments this {noun} can do' | t: 'staff.assessorForm.scope.title' : { noun: noun.toLowerCase() } }}</h4>
+        <h4 class="af-head"><span class="af-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.shield" /></svg></span>{{ 'Assessments this {noun} can do' | t: 'staff.assessorForm.scope.title' : { noun: noun.toLowerCase() } }}<span class="req">*</span></h4>
         <ng-container *ngTemplateOutlet="scopeGrid" />
+        <!-- 2026-12-05 (the product owner): the assessor type is mandatory; the ticks decide it. -->
+        @if (submitted() && !ticks().length) { <span class="help-block" data-scope-required>{{ 'Please tick at least one level and mode.' | t: 'staff.assessorForm.scope.requiredError' }}</span> }
       </section>
     }
     @if (isNew) {

@@ -94,7 +94,7 @@ public static class MisMeasures
     private static readonly string CaseExpenditure = Wrap(
         "SELECT " + Base("C.ZedId") + " AS BaseId, C.ExpCountedOn AS EventOn, CAST(ISNULL(C.ExpRate, 0) AS decimal(18, 2)) AS Value " +
         "FROM dbo.MsmeCertifications C WITH (NOLOCK) WHERE C.ExpCountedOn IS NOT NULL" +
-        // 2026-12-05 (migration 0139): not the cases counted to an agency ticked as a test record.
+        // 2026-12-05 (migration 0140): not the cases counted to an agency ticked as a test record.
         " AND NOT EXISTS (SELECT 1 FROM dbo.Users U WITH (NOLOCK) WHERE U.UserId = C.ExpAgencyId AND U.IsTestRecord = 1)");
 
     private static readonly string MilestoneExpenditure = Wrap(string.Join(" UNION ALL ", Enumerable.Range(1, 3).Select(n =>

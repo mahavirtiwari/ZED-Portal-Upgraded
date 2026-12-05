@@ -138,7 +138,7 @@ public sealed class AgencyAcceptance(ISqlExecutor db, PortalHost host, IPortalSe
 
     internal const string AgencyLapsesSql =
         "SELECT LTRIM(RTRIM(UserId)) AS UserId, UserName, AcceptanceLapses FROM dbo.Users WHERE RoleId = 2 AND ISNULL(AcceptanceLapses, 0) > 0 " +
-        "AND ISNULL(IsTestRecord, 0) = 0;";   // 2026-12-05 (migration 0139): not a login ticked as a test record
+        "AND ISNULL(IsTestRecord, 0) = 0;";   // 2026-12-05 (migration 0140): not a login ticked as a test record
 
     /// <summary>The agencies whose window lapsed on the unit's level (its latest row; a new surveillance round starts afresh).</summary>
     internal const string LapsedAgenciesSql =
