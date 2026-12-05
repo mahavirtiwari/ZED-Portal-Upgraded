@@ -202,3 +202,118 @@ export function trendBars(trend: readonly MisTrendPoint[]): { month: string; lab
     frozen: p.frozen,
   }));
 }
+
+// ------------------------------------------------------------------ 2026-12-05 (migration 0140)
+
+export const MIS_MEETINGS_API = `${MIS_DASHBOARD_API}/meetings`;
+export const MIS_LINK_API = '/api/mis-link';
+
+/** A card's indicator with its year-to-date figures (MisCardItem). */
+export interface MisCardItem {
+  indicatorId: number;
+  code: string;
+  name: string;
+  kind: string;
+  unit: string;
+  ownerId: number | null;
+  ownerName: string | null;
+  ytdAchieved: number | null;
+  ytdTarget: number | null;
+  annualTarget: number | null;
+  percent: number | null;
+  rag: MisRag | null;
+  unavailable: boolean;
+}
+
+/** A programme card (MisCardView); cardId null = an indicator on no card, shown on its own. */
+export interface MisCardView { cardId: number | null; code: string; name: string; goalId: number; goalName: string; headlineIndicatorId: number; items: MisCardItem[] }
+
+/** GET api/staff/mis-dashboard/cards (MisDashboardController.CardsResponse). */
+export interface MisCardsResponse {
+  fyStart: number;
+  fyLabel: string;
+  asOf: string | null;
+  goals: MisOption[];
+  cards: MisCardView[];
+  unavailable: string[];
+  fys: number[];
+  currentFy: number;
+  states: MisOption[];
+  scopeStates: string[] | null;
+}
+
+/** A card's status chip (Admin → Texts): green On track, amber Behind, red At risk. */
+export function cardStatusText(rag: MisRag | null | undefined): string {
+  switch (rag) {
+    case 'green': return t('staff.mis.cards.status.green', 'On track');
+    case 'amber': return t('staff.mis.cards.status.amber', 'Behind');
+    case 'red': return t('staff.mis.cards.status.red', 'At risk');
+    default: return t('staff.mis.cards.status.none', 'No target');
+  }
+}
+
+export type MisActionStatus = 'Open' | 'InProgress' | 'Closed';
+
+export interface MisOwnerRef { ownerId: number; name: string }
+
+export interface MisActionItem {
+  actionId: number;
+  meetingId: number;
+  sortOrder: number;
+  agenda: string;
+  action: string;
+  deadline: string | null;
+  atr: string | null;
+  status: MisActionStatus;
+  overdue: boolean;
+  closedOn: string | null;
+  atrBy: string | null;
+  atrByName: string | null;
+  atrOn: string | null;
+  owners: MisOwnerRef[];
+}
+
+export interface MisMeeting {
+  meetingId: number;
+  meetingDate: string;
+  title: string;
+  attendees: string | null;
+  notes: string | null;
+  updatedBy: string | null;
+  updatedOn: string | null;
+  actions: MisActionItem[];
+}
+
+/** GET api/staff/mis-dashboard/meetings. */
+export interface MisMeetingsResponse {
+  meetings: MisMeeting[];
+  owners: { ownerId: number; name: string; designation: string | null; isActive: boolean }[];
+  canEdit: boolean;
+  today: string;
+}
+
+/** An owner's item with its meeting (My Targets and the e-mail link). */
+export interface MisMyAction { item: MisActionItem; meetingDate: string; meetingTitle: string }
+
+/** The status words (Admin → Texts). */
+export function actionStatusText(status: string): string {
+  switch (status) {
+    case 'InProgress': return t('staff.mis.mom.status.inProgress', 'In progress');
+    case 'Closed': return t('staff.mis.mom.status.closed', 'Closed');
+    default: return t('staff.mis.mom.status.open', 'Open');
+  }
+}
+
+/** A row of an upload's report (MasterSheet SheetRow). */
+export interface MisUploadRow { row: number; values: string[]; result: 'new' | 'changed' | 'same' | 'skipped' | 'error'; changed: string[]; was: string[] | null; errors: string[]; notes: string[] }
+
+/** POST …/upload/check. */
+export interface MisUploadCheck { columns: string[]; matchRule: string; new: number; changed: number; unchanged: number; skipped: number; errors: number; rows: MisUploadRow[] }
+
+/** POST …/upload/apply. */
+export interface MisUploadApplied { saved: boolean; message: string; added: number; updated: number; check: MisUploadCheck }
+
+/** "2026-12-05T00:00:00" → "05-12-2026". */
+export function dayText(value: string | null | undefined): string {
+  return value ? formatDate(value, 'dd-MM-yyyy', 'en-US') : '–';
+}

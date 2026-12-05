@@ -7,6 +7,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { MisEntriesDrawer, MisEntriesTarget } from './mis-entries-drawer';
+import { MisMyActions } from './mis-my-actions';
+import { MisUploadDrawer } from './mis-upload-drawer';
 import { MIS_MY_API, MisHistory, MisOption, MisScoreRow, fyLabel, kindText, misAmount, misPercent, monthLabel, ragText } from './mis.api';
 
 /** GET api/staff/mis-my (MisMyController.MyResponse). */
@@ -23,13 +25,18 @@ export interface MisMyResponse {
 /**
  * 2026-12-03 (approved MIS module): My Targets, the page of an owner of indicators who has a portal login: its indicators with the
  * year's target, what is achieved so far, the RAG and the projection; the monthly values of the indicators it enters (with a remark
- * and an optional proof) and the monthly note and action of each, in the right panel.
+ * and an optional proof) and the monthly note and action of each, in the right panel. 2026-12-05 (migration 0140): its action items
+ * of the review meetings with their ATR (mis-my-actions.ts) and the monthly Excel upload of its values.
  */
 @Component({
   selector: 'zed-mis-my-targets',
-  imports: [PageHead, TextPipe, FormsModule, MisEntriesDrawer],
+  imports: [PageHead, TextPipe, FormsModule, MisEntriesDrawer, MisMyActions, MisUploadDrawer],
   template: `
-    <zed-page-head [crumbs]="crumbs()" [title]="'My Targets' | t: 'staff.mis.my.title'" [subtitle]="subtitle()" [level]="1" />
+    <zed-page-head [crumbs]="crumbs()" [title]="'My Targets' | t: 'staff.mis.my.title'" [subtitle]="subtitle()" [level]="1">
+      @if (entersValues()) {
+        <button type="button" class="btn btn-primary my-head-btn" (click)="uploading.set(true)">{{ 'Upload values (Excel)' | t: 'staff.mis.upload.openButton' }}</button>
+      }
+    </zed-page-head>
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
     <div class="my-box my-bar">
       <div>
@@ -77,6 +84,10 @@ export interface MisMyResponse {
     } @else if (loading()) {
       <p class="my-note">{{ 'Loading…' | t: 'staff.mis.my.loading' }}</p>
     }
+    @if (data()) { <zed-mis-my-actions /> }
+    @if (uploading()) {
+      <zed-mis-upload-drawer [api]="api" (closed)="uploading.set(false)" (saved)="load()" />
+    }
     @if (entriesOf(); as e) {
       <zed-mis-entries-drawer [api]="api" [indicator]="e" [fy]="fy()" [fys]="data()?.fys ?? []" [states]="data()?.states ?? []" (closed)="entriesOf.set(null)" (changed)="load()" />
     }
@@ -98,6 +109,7 @@ export interface MisMyResponse {
     .chip.amber { background: #fcf1dc; color: #94600f; }
     .chip.red { background: #fbe6e4; color: #c0392b; }
     .my-open { font-size: 12.5px; padding: 4px 12px; text-transform: none; }
+    .my-head-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-transform: none; }
   `,
 })
 export class MisMyTargetsPage {
@@ -109,6 +121,9 @@ export class MisMyTargetsPage {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly entriesOf = signal<MisEntriesTarget | null>(null);
+  /** 2026-12-05 (0140): the monthly Excel upload's panel, for an owner of indicators it enters. */
+  protected readonly uploading = signal(false);
+  protected readonly entersValues = computed(() => (this.data()?.indicators ?? []).some((i) => i.score.kind === 'Owner'));
 
   protected readonly api = MIS_MY_API;
   protected readonly amount = misAmount;

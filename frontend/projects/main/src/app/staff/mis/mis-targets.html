@@ -1,5 +1,6 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'MIS Targets' | t: 'staff.mis.targets.title'"
                [subtitle]="'Goals, indicators, owners and targets of the MIS dashboard' | t: 'staff.mis.targets.subtitle'" [level]="1">
+  <button type="button" class="btn btn-primary mt-btn" (click)="uploading.set(true)">{{ 'Upload values (Excel)' | t: 'staff.mis.upload.openButton' }}</button>
   <a class="btn btn-primary mt-btn" routerLink="/staff/mis-dashboard">{{ 'MIS Dashboard' | t: 'staff.mis.targets.dashboardButton' }}</a>
 </zed-page-head>
 
@@ -58,6 +59,9 @@
           </tbody>
         </table>
       </section>
+    }
+    @case ('cards') {
+      <zed-mis-cards-admin [goals]="d.goals" [indicators]="d.indicators" />
     }
     @case ('goals') {
       <section class="mt-box">
@@ -172,6 +176,7 @@
           </tbody>
         </table>
       </section>
+      <zed-mis-owner-links />
     }
   }
 } @else if (loading()) {
@@ -276,4 +281,8 @@
 
 @if (entriesOf(); as e) {
   <zed-mis-entries-drawer [api]="api" [indicator]="e" [fy]="data()?.currentFy ?? 0" [fys]="data()?.fys ?? []" [states]="data()?.states ?? []" [onBehalf]="true" (closed)="entriesOf.set(null)" />
+}
+
+@if (uploading()) {
+  <zed-mis-upload-drawer [api]="api" (closed)="uploading.set(false)" (saved)="load()" />
 }

@@ -187,6 +187,10 @@ describe('MIS targets', () => {
       vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
       button(el, 'Monthly snapshot and mail').click();
       await settle(fixture);
+      http.expectOne(`${MIS_TARGETS_API}/owner-links`).flush({
+        settings: { enabled: false, day: 25, days: 14 }, canChangeSettings: true, currentMonth: '2026-12-01T00:00:00', links: [], owners: [],
+      });
+      await settle(fixture);
       expect(el.querySelector('[data-snapshot="2026-10"]')!.textContent).toContain('Zed.Jobs');
       (el.querySelector('input[name="mt-mail"]') as HTMLInputElement).click();
       type(el, '#mt-day', '5');
@@ -215,6 +219,14 @@ describe('MIS targets', () => {
       await open(page({ isAdmin: false }));
       button(el, 'Monthly snapshot and mail').click();
       await settle(fixture);
+      // 2026-12-05 (0140): the owner links under the snapshots; their settings are the Admin's only.
+      http.expectOne(`${MIS_TARGETS_API}/owner-links`).flush({
+        settings: { enabled: true, day: 25, days: 14 }, canChangeSettings: false, currentMonth: '2026-12-01T00:00:00', links: [],
+        owners: [{ ownerId: 6, name: 'Ravi Kumar', email: 'ravi@zed.test', sentThisMonth: false }],
+      });
+      await settle(fixture);
+      expect((el.querySelector('#ol-day') as HTMLInputElement).disabled).toBe(true);
+      expect(el.textContent).toContain('Ravi Kumar');
       expect(el.querySelector('[data-settings]')).toBeNull();
       expect(el.querySelector('[data-freeze]')).toBeNull();
       expect(el.querySelector('[data-snapshot="2026-10"]')).not.toBeNull();
@@ -250,6 +262,9 @@ describe('MIS targets', () => {
       await settle(fixture);
       http.expectOne(MIS_MY_API).flush(mine());
       await settle(fixture);
+      http.expectOne(`${MIS_MY_API}/actions`).flush([]);
+      await settle(fixture);
+      expect(el.textContent).toContain('No action items are given to you');
       const events = el.querySelector('[data-indicator="EVENTS"]') as HTMLElement;
       expect(events.textContent).toContain('41.7%');
       expect(events.textContent).toContain('Rains');

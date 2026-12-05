@@ -39,6 +39,11 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
 
     public sealed record NotesResponse(int IndicatorId, string Name, IReadOnlyList<MisWrites.NoteView> Notes);
 
+    /// <param name="AsOf">The last month counted year to date (null before the year starts).</param>
+    /// <param name="Goals">The category chips: the goals of the cards, in their order.</param>
+    public sealed record CardsResponse(int FyStart, string FyLabel, DateTime? AsOf, IReadOnlyList<Option> Goals, IReadOnlyList<MisCardView> Cards,
+        IReadOnlyList<string> Unavailable, IReadOnlyList<int> Fys, int CurrentFy, IReadOnlyList<Option> States, IReadOnlyList<string>? ScopeStates);
+
     private ObjectResult Refused()
     {
         log.LogInformation("MIS dashboard refused to {UserId} (role {RoleId})", ActorId, CurrentUser.RoleId);
@@ -103,6 +108,35 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         return new DashboardResponse(DateTime.Now, new PeriodView(period.Type, period.FyStart, period.No, period.Label, period.From, period.To, period.Months),
             rows, heat, notes, options, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList(), figures.Unavailable,
             figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser));
+    }
+
+    /// <summary>
+    /// GET api/staff/mis-dashboard/cards?fy=&amp;state=&amp;fresh=: the programme cards (2026-12-05, migration 0140): each card's indicators
+    /// with their year-to-date achieved, year-to-date target, annual target and status, for the user's states.
+    /// </summary>
+    [HttpGet("cards")]
+    public async Task<ActionResult<CardsResponse>> Cards([FromQuery] int? fy, [FromQuery] string? state, [FromQuery] bool fresh, CancellationToken ct)
+    {
+        if (!MisAccess.CanView(CurrentUser)) return Refused();
+        var today = DateTime.Today;
+        var fyStart = fy ?? MisPeriod.FyOf(today);
+        if (fyStart is < 2000 or > 2100) return this.Problem400("Invalid financial year.");
+        var userScope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
+        var (scope, problem) = Narrow(userScope, state);
+        if (problem is not null) return this.Problem400(problem);
+        var defs = await MisStore.DefinitionsAsync(db, ct);
+        var cards = await MisCardStore.ReadAsync(db, log, ct);
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [fyStart], ct));
+        var months = MisCards.YtdMonths(fyStart, today);
+        var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), months, today, fresh, ct);
+        var list = MisCards.Build(defs, cards, targets, figures, fyStart, scope, today);
+        var goals = list.Select(c => new Option(c.GoalId.ToString(CultureInfo.InvariantCulture), c.GoalName)).DistinctBy(o => o.Code).ToList();
+        var states = (userScope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").Select(s => new Option(s, StateName(s)))
+            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        // "Year to date on": today in the current year, the last day of an ended one; none for a year not begun.
+        DateTime? asOf = months.Count == 0 ? null : months[^1] == MisPeriod.MonthStart(today) ? today : months[^1].AddMonths(1).AddDays(-1);
+        return new CardsResponse(fyStart, MisPeriod.FyLabel(fyStart), asOf, goals, list, figures.Unavailable,
+            MisTargetsController.FysAround(today), MisPeriod.FyOf(today), states, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList());
     }
 
     /// <summary>GET api/staff/mis-dashboard/notes/{indicatorId}?type=&amp;fy=&amp;no=: the owner's note and action of each month of the period.</summary>

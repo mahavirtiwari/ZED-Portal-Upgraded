@@ -2,6 +2,9 @@
 :host { display: block; padding: 4px 2px 10px; --ok: #24666b; --ink: #17373b; --mute: #6f8487; --g: #2e7d4f; --a: #b7791f; --r: #c0392b; }
 .btn.md-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700;
   text-transform: none; background: #24666b; border-color: #24666b; color: #fff; }
+.md-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.md-tab { border: 1px solid #b9cdcf; border-radius: 18px; background: #fff; padding: 6px 16px; font-size: 13px; font-weight: 700; color: #3d5559; }
+.md-tab.on { background: var(--ok); border-color: var(--ok); color: #fff; }
 .md-box { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); min-width: 0; }
 .md-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; padding: 10px 16px; margin-bottom: 16px; }
 .md-filters > .filter { flex: 0 1 180px; min-width: 130px; }

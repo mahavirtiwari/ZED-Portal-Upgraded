@@ -2,12 +2,26 @@
   @if (data()?.canEdit) {
     <a class="btn btn-primary md-btn" routerLink="/staff/mis-targets">{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
   }
+  @if (tab() === 'scorecard') {
   <a class="btn btn-primary md-btn" [routerLink]="reportRoute" [queryParams]="reportQuery()" target="_blank" rel="noopener">{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
   <button type="button" class="btn btn-primary md-btn" [disabled]="!data() || exporting()" (click)="export()">
     {{ exporting() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
   </button>
   <button type="button" class="btn btn-primary md-btn" [disabled]="loading()" (click)="load(true)">{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
+  }
 </zed-page-head>
+
+<div class="md-tabs" role="tablist">
+  @for (x of tabs(); track x.key) {
+    <button type="button" role="tab" class="md-tab" [class.on]="tab() === x.key" [attr.aria-selected]="tab() === x.key" [attr.data-tab]="x.key" (click)="tab.set(x.key)">{{ x.label }}</button>
+  }
+</div>
+
+@if (tab() === 'cards') {
+  <zed-mis-cards />
+} @else if (tab() === 'mom') {
+  <zed-mis-meetings />
+} @else {
 
 @if (error()) {
   <div class="alert alert-danger" role="alert">
@@ -173,6 +187,8 @@
   </section>
 } @else if (loading()) {
   <p class="md-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+}
+
 }
 
 @if (notesOf(); as r) {

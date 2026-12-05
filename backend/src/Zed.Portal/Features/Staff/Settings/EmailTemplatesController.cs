@@ -76,6 +76,8 @@ public sealed partial class EmailTemplatesController(
         ("MsmeSubmissionEmail", "Assessment submitted", App, [PortalSystem.Main, PortalSystem.Surveillance], ["EnterpriseName", "ZedId", "Certification", "NcCount", "PublicBaseUrl"]),
         // 2026-12-03 (approved MIS module): the monthly summary to the indicators' owners (sent by Zed.Jobs after the month's snapshot).
         (Zed.Core.Mis.MisMonthlyMail.TemplateKey, "MIS monthly summary to the owners", Mis, MainOnly, Zed.Core.Mis.MisMonthlyMail.Placeholders),
+        // 2026-12-05 (MIS owner e-mail links): the monthly link to the owners without a portal login, to enter their own figures.
+        (Features.Staff.Mis.MisOwnerLinkMailer.TemplateKey, "MIS monthly link to the owners without a login", Mis, MainOnly, Features.Staff.Mis.MisOwnerLinkMailer.Placeholders),
     ];
 
     private const string General = "MSME and general", Staff = "Staff and agencies", App = "MSME app";

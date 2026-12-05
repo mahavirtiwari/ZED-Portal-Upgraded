@@ -1,0 +1,68 @@
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.mis.dashboard.tryAgainButton' }}</button></div>
+}
+
+<div class="mc-bar-top">
+  <div class="mc-filter">
+    <label class="form-label" for="mc-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
+    <select id="mc-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="setFy($event)">
+      @for (y of data()?.fys ?? []; track y) { <option [ngValue]="y">{{ fyLabel(y) }}</option> }
+    </select>
+  </div>
+  <div class="mc-filter">
+    <label class="form-label" for="mc-state">{{ 'State' | t: 'staff.mis.filter.state' }}</label>
+    <select id="mc-state" class="form-select" [ngModel]="state()" (ngModelChange)="setState($event)">
+      <option value="">{{ 'All' | t: 'staff.mis.filter.all' }}</option>
+      @for (s of data()?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+    </select>
+  </div>
+  @if (asOf()) { <p class="mc-asof">{{ asOf() }}</p> }
+</div>
+
+@if (data(); as d) {
+  <div class="mc-chips" role="group" [attr.aria-label]="'Categories' | t: 'staff.mis.cards.categoriesAria'">
+    <button type="button" class="mc-chip" [class.on]="!goal()" (click)="goal.set(0)">{{ 'All' | t: 'staff.mis.cards.allChip' }}</button>
+    @for (g of d.goals; track g.code) {
+      <button type="button" class="mc-chip" [class.on]="goal() === goalId(g.code)" [attr.data-goal]="g.code" (click)="goal.set(goalId(g.code))">{{ g.name }}</button>
+    }
+  </div>
+  @if (d.unavailable.length) {
+    <p class="mc-note">{{ 'Not counted now: {measures}. These indicators show no figure; the others are complete.' | t: 'staff.mis.dashboard.unavailable' : { measures: d.unavailable.join(', ') } }}</p>
+  }
+
+  <div class="mc-grid" [class.is-busy]="loading()">
+    @for (c of cards(); track key(c)) {
+      @let i = shown(c);
+      <article class="mc-card" [attr.data-card]="c.code">
+        <header class="mc-head">
+          <span class="mc-goal">{{ c.goalName }}</span>
+          <span [class]="'mc-status ' + (i.rag ?? 'none')">{{ status(i.rag) }}</span>
+        </header>
+        <h4>{{ c.name }}</h4>
+        @if (c.items.length > 1) {
+          <label class="visually-hidden" [for]="'mc-pick-' + key(c)">{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</label>
+          <select class="form-select mc-pick" [id]="'mc-pick-' + key(c)" [ngModel]="i.indicatorId" (ngModelChange)="pick(c, $event)">
+            @for (x of c.items; track x.indicatorId) { <option [ngValue]="x.indicatorId">{{ x.name }}</option> }
+          </select>
+        }
+        <div class="mc-figs">
+          <div><small>{{ 'Achieved (YTD)' | t: 'staff.mis.cards.ytdAchieved' }}</small><b data-fig="achieved">{{ amount(i.ytdAchieved, i.unit) }}</b></div>
+          <div><small>{{ 'Target (YTD)' | t: 'staff.mis.cards.ytdTarget' }}</small><b data-fig="target">{{ amount(i.ytdTarget, i.unit) }}</b></div>
+          <div><small>{{ 'Annual target' | t: 'staff.mis.cards.annualTarget' }}</small><b data-fig="annual">{{ amount(i.annualTarget, i.unit) }}</b></div>
+        </div>
+        <div class="mc-track" role="img" [attr.aria-label]="'{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) }">
+          <span [class]="i.rag ?? 'none'" [style.width.%]="width(i)"></span>
+        </div>
+        <p class="mc-foot">
+          {{ '{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) } }}
+          @if (i.ownerName) { · {{ 'Owner: {name}' | t: 'staff.mis.cards.owner' : { name: i.ownerName } }} }
+          @if (i.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }
+        </p>
+      </article>
+    } @empty {
+      <p class="mc-none">{{ 'No cards in this category' | t: 'staff.mis.cards.none' }}</p>
+    }
+  </div>
+} @else if (loading()) {
+  <p class="mc-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
+}
