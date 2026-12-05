@@ -8,7 +8,7 @@ using Zed.Portal.Features.Staff.Users;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (MoM / ATR, migration 0140): the MoM / ATR tab of the MIS dashboard. Everyone who may open the dashboard (or edit its
+/// 2026-12-05 (MoM / ATR, migration 0141): the MoM / ATR tab of the MIS dashboard. Everyone who may open the dashboard (or edit its
 /// targets) reads the review meetings and their action items; the Admin and anyone with "Edit targets" add, change and remove them,
 /// the ATR and status included. The owners write their own items' ATR on My Targets (<see cref="MisMyController"/>) or through the
 /// monthly e-mail link (<see cref="MisLinkController"/>). See <see cref="MisMeetings"/>.

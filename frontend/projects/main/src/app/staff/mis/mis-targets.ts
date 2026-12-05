@@ -55,7 +55,7 @@ type EditForm = GoalForm | IndicatorForm | OwnerForm;
  * counted by the portal (a named measure across the main, consultancy and surveillance databases) or entered by its owner; per
  * indicator its target per financial year (national or per state, for the year or by quarter or month), its owner and its RAG
  * limits. The owners: a portal login (it gets My Targets) or a person without one (name, designation, e-mail, mobile: the monthly
- * mail; an editor enters its values here, the record shows who). 2026-12-05 (migration 0140): the programme cards, the monthly
+ * mail; an editor enters its values here, the record shows who). 2026-12-05 (migration 0141): the programme cards, the monthly
  * Excel upload of the owners' values and the owners' monthly e-mail links (in the snapshot tab). The Admin also switches the monthly mail on or off, sets the day the
  * job freezes the previous month and can freeze a past month that has no snapshot. Every form opens in the right panel.
  */
@@ -80,7 +80,7 @@ export class MisTargetsPage {
   protected readonly editing = signal<EditForm | null>(null);
   protected readonly targetsOf = signal<MisIndicator | null>(null);
   protected readonly entriesOf = signal<MisEntriesTarget | null>(null);
-  /** 2026-12-05 (0140): the monthly Excel upload's panel. */
+  /** 2026-12-05 (0141): the monthly Excel upload's panel. */
   protected readonly uploading = signal(false);
   protected settings = { monthlyMail: false, freezeDay: 1 };
   protected freezeMonth = '';

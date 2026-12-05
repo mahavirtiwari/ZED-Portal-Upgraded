@@ -203,7 +203,7 @@ export function trendBars(trend: readonly MisTrendPoint[]): { month: string; lab
   }));
 }
 
-// ------------------------------------------------------------------ 2026-12-05 (migration 0140)
+// ------------------------------------------------------------------ 2026-12-05 (migration 0141)
 
 export const MIS_MEETINGS_API = `${MIS_DASHBOARD_API}/meetings`;
 export const MIS_LINK_API = '/api/mis-link';

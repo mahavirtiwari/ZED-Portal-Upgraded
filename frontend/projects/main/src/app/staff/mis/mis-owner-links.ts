@@ -20,7 +20,7 @@ export interface MisOwnerLinksResponse {
 const API = `${MIS_TARGETS_API}/owner-links`;
 
 /**
- * 2026-12-05 (owner e-mail links, migration 0140): MIS Targets → Monthly snapshot and mail → Owner links. Each month, from the
+ * 2026-12-05 (owner e-mail links, migration 0141): MIS Targets → Monthly snapshot and mail → Owner links. Each month, from the
  * Admin's day, the owners without a portal login get a secure link by e-mail (template in Email Templates → MIS) to enter their own
  * values, notes and ATRs without a sign-in or PIN; the link works for the Admin's number of days. "Send now" sends this month's link
  * again; the list shows what was sent and when a link was last used.

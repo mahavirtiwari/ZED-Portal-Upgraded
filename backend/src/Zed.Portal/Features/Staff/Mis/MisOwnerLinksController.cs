@@ -9,7 +9,7 @@ using Zed.Portal.Features.Staff.Users;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (owner e-mail links, migration 0140): Admin → MIS Targets → Monthly snapshot and mail → Owner links: the links sent,
+/// 2026-12-05 (owner e-mail links, migration 0141): Admin → MIS Targets → Monthly snapshot and mail → Owner links: the links sent,
 /// the owners who get one, "Send now" (anyone with "Edit targets") and the settings (the Admin only): on / off, the day of the month
 /// and how many days a link works. See <see cref="MisOwnerLinks"/>.
 /// </summary>

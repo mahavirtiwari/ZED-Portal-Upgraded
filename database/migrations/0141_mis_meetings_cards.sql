@@ -1,4 +1,4 @@
--- V4 0140 (2026-12-05, the product owner's NDIE MIS sample, "anything can be incorporated"): the MIS module's review meetings
+-- V4 0141 (2026-12-05, the product owner's NDIE MIS sample, "anything can be incorporated"): the MIS module's review meetings
 -- (minutes of meeting and action taken reports), its programme cards and the monthly links of the owners without a portal login.
 -- Run on ZEDCS_V2_LIVE only, after 0129. Additive and safe to re-run: every table and index is created only when it is missing, and
 -- the starting rows are inserted only for codes not there yet (an Admin's edits are never overwritten).
@@ -27,10 +27,10 @@ SET ANSI_PADDING ON;
 SET NOCOUNT ON;
 GO
 IF DB_NAME() <> N'ZEDCS_V2_LIVE'
-    THROW 50140, '0140 runs on ZEDCS_V2_LIVE only.', 1;
+    THROW 50141, '0141 runs on ZEDCS_V2_LIVE only.', 1;
 GO
 IF OBJECT_ID(N'dbo.MisIndicators', N'U') IS NULL OR OBJECT_ID(N'dbo.MisOwners', N'U') IS NULL
-    THROW 50140, '0140 needs 0129 (the MIS tables) first.', 1;
+    THROW 50141, '0141 needs 0129 (the MIS tables) first.', 1;
 GO
 
 -- ---------------------------------------------------------------- review meetings and their action items
@@ -147,7 +147,7 @@ USING (VALUES
 ) AS s (Code, Name, SortOrder)
 ON t.Code = s.Code
 WHEN NOT MATCHED BY TARGET AND NOT EXISTS (SELECT 1 FROM dbo.MisGoals g WHERE g.Name = s.Name)
-    THEN INSERT (Code, Name, SortOrder, CreatedBy) VALUES (s.Code, s.Name, s.SortOrder, 'seed-0140');
+    THEN INSERT (Code, Name, SortOrder, CreatedBy) VALUES (s.Code, s.Name, s.SortOrder, 'seed-0141');
 GO
 MERGE dbo.MisIndicators AS t
 USING (
@@ -168,7 +168,7 @@ USING (
 ) AS s
 ON t.Code = s.Code
 WHEN NOT MATCHED BY TARGET THEN INSERT (GoalId, Code, Name, Kind, Measure, Unit, TargetScope, SortOrder, CreatedBy)
-    VALUES (s.GoalId, s.Code, s.Name, 'System', s.Measure, 'Count', 'National', s.SortOrder, 'seed-0140');
+    VALUES (s.GoalId, s.Code, s.Name, 'System', s.Measure, 'Count', 'National', s.SortOrder, 'seed-0141');
 GO
 MERGE dbo.MisCards AS t
 USING (
@@ -182,12 +182,12 @@ USING (
 ) AS s
 ON t.Code = s.Code
 WHEN NOT MATCHED BY TARGET THEN INSERT (GoalId, Code, Name, HeadlineIndicatorId, SortOrder, CreatedBy)
-    VALUES (s.GoalId, s.Code, s.Name, s.HeadlineIndicatorId, s.SortOrder, 'seed-0140');
+    VALUES (s.GoalId, s.Code, s.Name, s.HeadlineIndicatorId, s.SortOrder, 'seed-0141');
 GO
--- The cards' indicators once (marker: the extended property V4_0140_CardsSeeded on dbo.MisCardIndicators), so a card the Admin
+-- The cards' indicators once (marker: the extended property V4_0141_CardsSeeded on dbo.MisCardIndicators), so a card the Admin
 -- emptied or changed later is never filled again; an indicator already on another card is left there.
 IF NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 1 AND p.major_id = OBJECT_ID(N'dbo.MisCardIndicators') AND p.minor_id = 0
-               AND p.name = N'V4_0140_CardsSeeded')
+               AND p.name = N'V4_0141_CardsSeeded')
     INSERT INTO dbo.MisCardIndicators (CardId, IndicatorId, SortOrder)
     SELECT c.CardId, i.IndicatorId, s.SortOrder
     FROM (VALUES
@@ -201,9 +201,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 1 AND p.m
     WHERE NOT EXISTS (SELECT 1 FROM dbo.MisCardIndicators x WHERE x.IndicatorId = i.IndicatorId);
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 1 AND p.major_id = OBJECT_ID(N'dbo.MisCardIndicators') AND p.minor_id = 0
-               AND p.name = N'V4_0140_CardsSeeded')
-    EXEC sys.sp_addextendedproperty @name = N'V4_0140_CardsSeeded', @value = N'1', @level0type = N'SCHEMA', @level0name = N'dbo',
+               AND p.name = N'V4_0141_CardsSeeded')
+    EXEC sys.sp_addextendedproperty @name = N'V4_0141_CardsSeeded', @value = N'1', @level0type = N'SCHEMA', @level0name = N'dbo',
         @level1type = N'TABLE', @level1name = N'MisCardIndicators';
 GO
-PRINT CONCAT(DB_NAME(), N': 0140 MIS meetings, action items, programme cards and owner links ready.');
+PRINT CONCAT(DB_NAME(), N': 0141 MIS meetings, action items, programme cards and owner links ready.');
 GO

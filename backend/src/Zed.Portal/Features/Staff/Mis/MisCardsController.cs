@@ -12,7 +12,7 @@ using Zed.Portal.Features.Staff.Users;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (programme cards, migration 0140): Admin → MIS Targets → Programme cards, for the Admin and anyone with "Edit targets":
+/// 2026-12-05 (programme cards, migration 0141): Admin → MIS Targets → Programme cards, for the Admin and anyone with "Edit targets":
 /// a card groups several indicators under a goal (its category chip on the dashboard) and names the headline indicator it shows first.
 /// An indicator is on one card at most; an indicator on no card is shown as a card of its own.
 /// </summary>

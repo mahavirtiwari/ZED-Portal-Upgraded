@@ -9,7 +9,7 @@ using Zed.Core.Mis;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (owner e-mail links, migration 0140): the page the monthly link opens (/mis/enter?t=...), without a sign-in, for an
+/// 2026-12-05 (owner e-mail links, migration 0141): the page the monthly link opens (/mis/enter?t=...), without a sign-in, for an
 /// owner without a portal login: the month's values and notes of its owner-entered indicators, and the ATR and status of its action
 /// items. The token is the permission (<see cref="MisOwnerLinks"/>); the month is the link's, never the page's. No proof file is
 /// uploaded here (the ZED team adds it on MIS Targets). Main portal only.

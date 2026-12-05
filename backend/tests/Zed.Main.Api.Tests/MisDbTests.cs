@@ -133,7 +133,7 @@ public sealed class MisDbTests
     }
 
     [Fact]
-    public async Task The_0140_tables_rows_map()
+    public async Task The_0141_tables_rows_map()
     {
         if (Main is not { } cs) return;
         var db = new SqlExecutor(cs);
@@ -157,7 +157,7 @@ public sealed class MisDbTests
     }
 
     [Fact]
-    public async Task The_0140_writes_pass_the_constraints()
+    public async Task The_0141_writes_pass_the_constraints()
     {
         if (Main is not { } cs) return;
         var db = new SqlExecutor(cs);

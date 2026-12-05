@@ -219,7 +219,7 @@ describe('MIS targets', () => {
       await open(page({ isAdmin: false }));
       button(el, 'Monthly snapshot and mail').click();
       await settle(fixture);
-      // 2026-12-05 (0140): the owner links under the snapshots; their settings are the Admin's only.
+      // 2026-12-05 (0141): the owner links under the snapshots; their settings are the Admin's only.
       http.expectOne(`${MIS_TARGETS_API}/owner-links`).flush({
         settings: { enabled: true, day: 25, days: 14 }, canChangeSettings: false, currentMonth: '2026-12-01T00:00:00', links: [],
         owners: [{ ownerId: 6, name: 'Ravi Kumar', email: 'ravi@zed.test', sentThisMonth: false }],

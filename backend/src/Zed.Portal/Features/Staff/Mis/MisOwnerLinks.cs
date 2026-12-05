@@ -13,7 +13,7 @@ using Zed.Core.Mis;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (owner e-mail links, migration 0140): the monthly secure link of an owner without a portal login, so that it enters
+/// 2026-12-05 (owner e-mail links, migration 0141): the monthly secure link of an owner without a portal login, so that it enters
 /// its own values (and notes, and the ATR of its action items) of that month without a sign-in and without a PIN. The token names
 /// only the link (dbo.MisOwnerLinks.LinkId: one per owner and month); it is protected with the main portal's Data Protection keys
 /// (authenticated encryption, as the feedback links) and expires after Mis.OwnerLinkDays (default 14). The link row's own expiry,
@@ -106,7 +106,7 @@ public sealed class MisOwnerLinks(IDataProtectionProvider protection, IOptions<P
         try { return await db.QuerySqlAsync<LinkRow>(LinksSql, null, ct); }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "MIS owner links not read (is migration 0140 applied?)");
+            log.LogWarning(ex, "MIS owner links not read (is migration 0141 applied?)");
             return [];
         }
     }

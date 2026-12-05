@@ -7,7 +7,7 @@ using Zed.Core.Mis;
 namespace Zed.Portal.Features.Staff.Mis;
 
 /// <summary>
-/// 2026-12-05 (MoM / ATR, migration 0140): the MIS module's review meetings and their action items. A meeting has a date, a title,
+/// 2026-12-05 (MoM / ATR, migration 0141): the MIS module's review meetings and their action items. A meeting has a date, a title,
 /// its attendees and notes; each action item an agenda point, the action, one or more owners (dbo.MisOwners), a deadline, the
 /// Action Taken Report and its status (Open, In progress, Closed; overdue = not closed and the deadline has passed). The Admin and
 /// anyone with "Edit targets" edit everything (<see cref="MisMeetingsController"/>); an owner writes the ATR and status of its own
@@ -92,7 +92,7 @@ public static class MisMeetings
 
     public sealed record All(IReadOnlyList<MeetingRow> Meetings, IReadOnlyList<ActionRow> Actions, IReadOnlyList<ActionOwnerRow> Owners);
 
-    /// <summary>Every meeting, item and item owner; none when 0140 is not applied yet (logged).</summary>
+    /// <summary>Every meeting, item and item owner; none when 0141 is not applied yet (logged).</summary>
     public static async Task<All> ReadAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
     {
         try
@@ -102,7 +102,7 @@ public static class MisMeetings
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "MIS meetings not read (is migration 0140 applied?)");
+            log.LogWarning(ex, "MIS meetings not read (is migration 0141 applied?)");
             return new All([], [], []);
         }
     }

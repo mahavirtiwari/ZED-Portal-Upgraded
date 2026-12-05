@@ -5,7 +5,7 @@ using Zed.Core.Data;
 namespace Zed.Core.Mis;
 
 /// <summary>
-/// 2026-12-05 (programme cards, migration 0140): the cards of the MIS dashboard. A card groups several indicators under a goal (its
+/// 2026-12-05 (programme cards, migration 0141): the cards of the MIS dashboard. A card groups several indicators under a goal (its
 /// category chip), e.g. "ZED Silver Assessment" with the new applications, onsite scheduled, onsite completed, NC raised, rejected and
 /// certified; the card shows its headline indicator's year-to-date achieved against the year-to-date and the annual target, with the
 /// status chip from the indicator's RAG limits, and a pick list switches to another of its indicators. An active indicator that is on
@@ -37,7 +37,7 @@ public static class MisCardStore
 
     public sealed record Cards(IReadOnlyList<CardRow> List, IReadOnlyList<MemberRow> Members);
 
-    /// <summary>The cards and their indicators; none when 0140 is not applied yet (logged).</summary>
+    /// <summary>The cards and their indicators; none when 0141 is not applied yet (logged).</summary>
     public static async Task<Cards> ReadAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
     {
         try
@@ -46,7 +46,7 @@ public static class MisCardStore
         }
         catch (DbException ex)
         {
-            log.LogWarning(ex, "MIS cards not read (is migration 0140 applied?)");
+            log.LogWarning(ex, "MIS cards not read (is migration 0141 applied?)");
             return new Cards([], []);
         }
     }

@@ -14,7 +14,7 @@ using Zed.Portal.Features.Staff.Users;
 namespace Zed.Main.Api.Tests.Staff;
 
 /// <summary>
-/// 2026-12-05 (migration 0140): the MIS programme cards, the MoM / ATR tab (meetings and action items, the owners' ATR), the
+/// 2026-12-05 (migration 0141): the MIS programme cards, the MoM / ATR tab (meetings and action items, the owners' ATR), the
 /// monthly Excel upload (all or nothing) and the owners' monthly e-mail link.
 /// </summary>
 public sealed class MisMomCardsTests : IDisposable

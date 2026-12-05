@@ -15,7 +15,7 @@ export interface MisCardRow { cardId: number; goalId: number; code: string; name
 interface CardForm { id: number | null; goalId: number | null; code: string; name: string; indicatorIds: number[]; headlineIndicatorId: number | null; sortOrder: number; isActive: boolean }
 
 /**
- * 2026-12-05 (programme cards, migration 0140): MIS Targets → Programme cards. A card groups several indicators under a goal (its
+ * 2026-12-05 (programme cards, migration 0141): MIS Targets → Programme cards. A card groups several indicators under a goal (its
  * category chip on the dashboard) and names the headline indicator it shows first; an indicator is on one card at most, and one on
  * no card is shown as a card of its own. The form opens in the right panel.
  */

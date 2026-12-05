@@ -17,7 +17,7 @@ import {
   fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars,
 } from './mis.api';
 
-/** 2026-12-05 (0140): the dashboard's tabs. */
+/** 2026-12-05 (0141): the dashboard's tabs. */
 type DashboardTab = 'scorecard' | 'cards' | 'mom';
 
 /** The goal's rows of the scorecard. */
@@ -28,7 +28,7 @@ interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { ba
  * goal, owner); a tile per RAG; the scorecard by goal (indicator, owner, target, achieved, %, RAG, the month-by-month trend and the
  * projection at the current pace with its RAG); the state × indicator heat-map; each indicator's latest owner's note and action (all
  * the period's notes in the right panel). A past month is read from its monthly snapshot, the current month live. Excel export of
- * what is shown; Download PDF opens the same answer as a printable page (nothing stored). 2026-12-05 (migration 0140): two more tabs,
+ * what is shown; Download PDF opens the same answer as a printable page (nothing stored). 2026-12-05 (migration 0141): two more tabs,
  * the programme cards (mis-cards.ts) and the review meetings' MoM / ATR (mis-meetings.ts).
  */
 @Component({

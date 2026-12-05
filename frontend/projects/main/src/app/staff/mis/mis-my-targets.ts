@@ -25,7 +25,7 @@ export interface MisMyResponse {
 /**
  * 2026-12-03 (approved MIS module): My Targets, the page of an owner of indicators who has a portal login: its indicators with the
  * year's target, what is achieved so far, the RAG and the projection; the monthly values of the indicators it enters (with a remark
- * and an optional proof) and the monthly note and action of each, in the right panel. 2026-12-05 (migration 0140): its action items
+ * and an optional proof) and the monthly note and action of each, in the right panel. 2026-12-05 (migration 0141): its action items
  * of the review meetings with their ATR (mis-my-actions.ts) and the monthly Excel upload of its values.
  */
 @Component({
@@ -121,7 +121,7 @@ export class MisMyTargetsPage {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly entriesOf = signal<MisEntriesTarget | null>(null);
-  /** 2026-12-05 (0140): the monthly Excel upload's panel, for an owner of indicators it enters. */
+  /** 2026-12-05 (0141): the monthly Excel upload's panel, for an owner of indicators it enters. */
   protected readonly uploading = signal(false);
   protected readonly entersValues = computed(() => (this.data()?.indicators ?? []).some((i) => i.score.kind === 'Owner'));
 
