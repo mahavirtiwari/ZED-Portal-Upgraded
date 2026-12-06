@@ -18,9 +18,13 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// </summary>
 [Route(MisAccess.DashboardApi)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
-[PortalSystems(PortalSystem.Main)]
+// 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal too, its Master Admin's MIS dashboard (read only): the MIS tables are
+// read from the main database (MisData.Main); `db` is this portal's (the login's own dashboard states).
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
 public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogger<MisDashboardController> log) : StaffApiController
 {
+    private ISqlExecutor Mis => data.RequireMain();
+
     public sealed record Option(string Code, string Name);
 
     public sealed record PeriodView(string Type, int FyStart, int No, string Label, DateTime From, DateTime To, IReadOnlyList<DateTime> Months);
@@ -80,8 +84,8 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         var (scope, problem) = Narrow(userScope, state);
         if (problem is not null) return this.Problem400(problem);
 
-        var defs = await MisStore.DefinitionsAsync(db, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [period.FyStart], ct));
+        var defs = await MisStore.DefinitionsAsync(Mis, ct);
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [period.FyStart], ct));
         var active = defs.Indicators.Where(i => i.IsActive).ToList();
         var figures = await data.FiguresAsync(active, period.Months, today, fresh, ct);
         var rows = MisScorecard.Build(defs, targets, figures, period, scope, today)
@@ -95,7 +99,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
             heatStates.Select(s => new Option(s, StateName(s))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList(),
             rows.Select(r => new HeatIndicator(r.IndicatorId, r.Code, r.Name, r.Unit, r.TargetScope, r.GoalId)).ToList(), cells);
 
-        var notes = (await db.QuerySqlAsync<MisStore.NoteRow>(MisStore.LatestNotesSql, new { period.To }, ct))
+        var notes = (await Mis.QuerySqlAsync<MisStore.NoteRow>(MisStore.LatestNotesSql, new { period.To }, ct))
             .Where(n => shown.Contains(n.IndicatorId)).Select(MisWrites.View).ToList();
         var activeGoals = defs.Goals.Where(g => g.IsActive).ToList();
         var mineStates = (userScope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").Select(s => new Option(s, StateName(s)))
@@ -124,9 +128,9 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         var userScope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
         var (scope, problem) = Narrow(userScope, state);
         if (problem is not null) return this.Problem400(problem);
-        var defs = await MisStore.DefinitionsAsync(db, ct);
-        var cards = await MisCardStore.ReadAsync(db, log, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [fyStart], ct));
+        var defs = await MisStore.DefinitionsAsync(Mis, ct);
+        var cards = await MisCardStore.ReadAsync(Mis, log, ct);
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [fyStart], ct));
         var months = MisCards.YtdMonths(fyStart, today);
         var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), months, today, fresh, ct);
         var list = MisCards.Build(defs, cards, targets, figures, fyStart, scope, today);
@@ -145,9 +149,9 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
     {
         if (!MisAccess.CanView(CurrentUser)) return Refused();
         if (PeriodOf(type, fy, no, DateTime.Today) is not { } period) return this.Problem400("Invalid period.");
-        var ind = (await MisStore.DefinitionsAsync(db, ct)).Indicators.FirstOrDefault(i => i.IndicatorId == id);
+        var ind = (await MisStore.DefinitionsAsync(Mis, ct)).Indicators.FirstOrDefault(i => i.IndicatorId == id);
         if (ind is null) return NotFound();
-        var notes = await db.QuerySqlAsync<MisStore.NoteRow>(MisWrites.IndicatorNotesSql, new { IndicatorId = id, period.From, period.To }, ct);
+        var notes = await Mis.QuerySqlAsync<MisStore.NoteRow>(MisWrites.IndicatorNotesSql, new { IndicatorId = id, period.From, period.To }, ct);
         return new NotesResponse(id, ind.Name, notes.OrderByDescending(n => n.MonthStart).Select(MisWrites.View).ToList());
     }
 }

@@ -372,10 +372,12 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         var scopeSector = boundSector ?? sectorValue;
         var scopeLevels = Users.LoginScope.Join(scope.Levels);
         var scopeStates = Users.LoginScope.Join(scope.StateCodes);
-        // 2026-12-05 (Operation Admin audit, migration 0143, main only): the scope's state names (the lists match a unit's plant state
+        // 2026-12-05 (Operation Admin audit, migration 0143, main): the scope's state names (the lists match a unit's plant state
         // by code or name) and an operation admin's agencies; the dashboard counted the whole portal for an agency-limited login.
-        var scopeStateNames = host.System == PortalSystem.Main ? Users.LoginScope.Join(scope.StateNames) : null;
-        var scopeAgencies = host.System == PortalSystem.Main ? Users.LoginScope.Join(scope.Agencies) : null;
+        // 2026-12-06 (Consultancy Master Admin audit, migration 0144): the Consultancy dashboard too (its consultant organisations).
+        var scoped = host.System is PortalSystem.Main or PortalSystem.Consultancy;
+        var scopeStateNames = scoped ? Users.LoginScope.Join(scope.StateNames) : null;
+        var scopeAgencies = scoped ? Users.LoginScope.Join(scope.Agencies) : null;
         var key = string.Join('|', "dash-analytics", host.System, viewValue, stateName, districtName, cert, genderValue, sizeValue, social, fromDate, toDate,
             ownOnly ? RoleId + ":" + UserId : "all", scopeSector, scopeLevels, scopeStates, scopeAgencies);
         if (!fresh && cache.TryGetValue(key, out AnalyticsResponse? hit) && hit is not null) return hit;
@@ -383,7 +385,7 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         var fromAt = fromDate?.ToDateTime(TimeOnly.MinValue);
         var toAt = toDate?.ToDateTime(TimeOnly.MinValue);
         var includeTest = portal.Value.DashboardCountsTestUnits ?? !env.IsProduction();
-        // The state names and agencies only when set: the Consultancy and Surveillance procedures have no such parameters.
+        // The state names and agencies only when set: the Surveillance procedure has no such parameters.
         object args = scopeAgencies is null && (scopeStates is null || scopeStateNames is null)
             ? new
             {

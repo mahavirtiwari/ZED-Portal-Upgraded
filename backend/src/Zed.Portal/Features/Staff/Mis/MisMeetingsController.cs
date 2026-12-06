@@ -15,8 +15,9 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// </summary>
 [Route(MisAccess.MeetingsApi)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
-[PortalSystems(PortalSystem.Main)]
-public sealed class MisMeetingsController(ISqlExecutor db, ILogger<MisMeetingsController> log) : StaffApiController
+// 2026-12-06: read on the Consultancy portal too (its Master Admin's MIS dashboard, from the main database); the changes stay on main (CanEdit).
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
+public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger<MisMeetingsController> log) : StaffApiController
 {
     public sealed record OwnerOption(int OwnerId, string Name, string? Designation, bool IsActive);
 
@@ -36,8 +37,9 @@ public sealed class MisMeetingsController(ISqlExecutor db, ILogger<MisMeetingsCo
     {
         if (!CanRead) return Refused();
         var today = DateTime.Today;
-        var defs = await MisStore.DefinitionsAsync(db, ct);
-        var all = await MisMeetings.ReadAsync(db, log, ct);
+        var mis = data.RequireMain();
+        var defs = await MisStore.DefinitionsAsync(mis, ct);
+        var all = await MisMeetings.ReadAsync(mis, log, ct);
         return new MeetingsResponse(MisMeetings.Views(all, defs.Owners, today),
             defs.Owners.OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Select(o => new OwnerOption(o.OwnerId, o.Name, o.Designation, o.IsActive)).ToList(),
             MisAccess.CanEdit(CurrentUser), today);

@@ -44,9 +44,11 @@ public sealed class StaffAccountsController(
     /// <param name="HasTatDashboard">2026-12-03 (approved TAT dashboard): the Master Admin types on main: the "TAT dashboard" tick
     /// (dbo.Users.DashboardAccess, migration 0127). A Dashboard Admin has it among its screens.</param>
     /// <param name="HasDashboardStates">2026-12-03: the dashboards' states (dbo.Users.DashboardStates; none ticked = all India), on main.</param>
+    /// <param name="NoMisEdit">2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards (migration 0145) but not the editing of
+    /// the MIS targets (main's).</param>
     public sealed record AccountType(int RoleId, string Label, bool NeedsState, PortalSystem[] Systems, bool HasScope = false, bool HasStateScope = false,
         bool HasScreens = false, bool CanAdd = true, bool HasLevels = true, bool HasDistricts = false, bool HasNeftLists = false, bool IncentivesOnly = false,
-        bool HasTatDashboard = false, bool HasDashboardStates = false)
+        bool HasTatDashboard = false, bool HasDashboardStates = false, bool NoMisEdit = false)
     {
         /// <summary>The type's id in the page (the role, but <see cref="IncentivesAdmins.TypeId"/> for the Incentives Master Admin).</summary>
         public int TypeId => IncentivesOnly ? IncentivesAdmins.TypeId : RoleId;
@@ -129,7 +131,10 @@ public sealed class StaffAccountsController(
         Types.Where(t => t.Systems.Contains(host.System))
             .Select(t => (t.HasScreens || t.HasNeftLists) && host.System != PortalSystem.Main ? t with { CanAdd = false } : t)
             // 2026-12-03: the TAT dashboard is the main portal's (it reads the other portals from there).
-            .Select(t => host.System != PortalSystem.Main ? t with { HasTatDashboard = false, HasDashboardStates = false } : t).ToList();
+            // 2026-12-06 (the product owner): and the Consultancy Master Admin's (its handholding cases), with the MIS dashboard (read only).
+            .Select(t => host.System == PortalSystem.Main ? t
+                : host.System == PortalSystem.Consultancy && t.RoleId == (int)UserRole.MasterAdmin && t.HasTatDashboard ? t with { NoMisEdit = true }
+                : t with { HasTatDashboard = false, HasDashboardStates = false }).ToList();
 
     private int[] MyRoles => Mine.Select(t => t.RoleId).Distinct().ToArray();
 
@@ -142,7 +147,8 @@ public sealed class StaffAccountsController(
             "WHERE RoleId IN @Roles AND NOT (RoleId = 6 AND ISNULL(StateCode, '') = 'ALL') ORDER BY RoleId, UserId;", new { Roles = MyRoles }, ct);
         var scopes = await ScopesAsync(ct);
         var screens = await ScreensAsync(ct);
-        var dashboards = host.System == PortalSystem.Main ? await DashboardsAsync(ct) : [];
+        // 2026-12-06: the Consultancy portal's too (its Master Admin's TAT / MIS dashboard ticks, migration 0145).
+        var dashboards = host.System is PortalSystem.Main or PortalSystem.Consultancy ? await DashboardsAsync(ct) : [];
         return new AccountsResponse(Mine, States, rows.Select(r => WithScope(r, scopes) with
         {
             TypeId = TypeIdOf(r.RoleId, screens.GetValueOrDefault(r.UserId)),
@@ -278,7 +284,7 @@ public sealed class StaffAccountsController(
         var ticks = new List<string>();
         if (type.HasTatDashboard && req.TatDashboard == true) ticks.Add(TatAccess.Stored);
         if (type.HasTatDashboard && req.MisDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisDashboard));
-        if (type.HasTatDashboard && req.MisEdit == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisEdit));
+        if (type.HasTatDashboard && !type.NoMisEdit && req.MisEdit == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisEdit));
         var access = ticks.Count > 0 ? string.Join(',', ticks) : null;
         return (false, access, LoginScope.Join(states), null);
     }

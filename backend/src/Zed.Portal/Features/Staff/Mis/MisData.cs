@@ -11,13 +11,22 @@ namespace Zed.Portal.Features.Staff.Mis;
 /// consultancy and surveillance databases, <see cref="MisMeasures"/>) are kept a few minutes per range of months, as the TAT
 /// dashboard keeps its cases; a frozen month comes from its snapshot (<see cref="MisFigures"/>).
 /// </summary>
-public sealed class MisData(IServiceProvider services, ISqlExecutor main, IMemoryCache cache, ILogger<MisData> log)
+public sealed class MisData(IServiceProvider services, IMemoryCache cache, ILogger<MisData> log)
 {
+    /// <summary>
+    /// The main database, where the MIS tables are: this portal's own on main; 2026-12-06, on the Consultancy portal (its Master Admin's
+    /// MIS dashboard) the read-only connection to it (ConnectionStrings:Main). Null when that is not configured.
+    /// </summary>
+    public ISqlExecutor? Main => SystemDatabases.Open(services, PortalSystem.Main);
+
+    /// <summary>The main database, or an error when it is not configured on this portal.</summary>
+    public ISqlExecutor RequireMain() => Main ?? throw new InvalidOperationException("ConnectionStrings:Main is not configured: the MIS tables are in the main database.");
+
     public static readonly TimeSpan Keep = TimeSpan.FromMinutes(3);
 
     public ISqlExecutor? Open(MisDatabase database) => database switch
     {
-        MisDatabase.Main => main,
+        MisDatabase.Main => Main,
         MisDatabase.Consultancy => SystemDatabases.Open(services, PortalSystem.Consultancy),
         MisDatabase.Surveillance => SystemDatabases.Open(services, PortalSystem.Surveillance),
         _ => null,
@@ -36,7 +45,7 @@ public sealed class MisData(IServiceProvider services, ISqlExecutor main, IMemor
     /// <summary>The figures of some months (the frozen ones from their snapshots).</summary>
     public Task<MisFigures> FiguresAsync(IReadOnlyList<MisStore.IndicatorRow> indicators, IReadOnlyList<DateTime> months, DateTime today, bool fresh,
         CancellationToken ct) =>
-        MisFigures.LoadAsync(main, indicators, months, today, async (measures, from, to) =>
+        MisFigures.LoadAsync(RequireMain(), indicators, months, today, async (measures, from, to) =>
         {
             var all = await CountsAsync(from, to, fresh, ct);
             var codes = measures.Select(m => m.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);

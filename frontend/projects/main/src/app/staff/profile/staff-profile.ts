@@ -124,7 +124,9 @@ export class StaffProfilePage {
         ? t('staff.profile.whoEdits.assessor', 'Your details are kept by {agency} ({id}): ask them to change them. You can change your password here.', { agency: org.name, id: org.userId })
         : t('staff.profile.whoEdits.assessorNoAgency', 'Your details are kept by your {agency}: ask them to change them. You can change your password here.', { agency: LABELS[PORTAL_SYSTEM].agency });
     if (p?.ownerUserId)
-      return t('staff.profile.whoEdits.subUser', 'Your details are kept by {owner} ({id}): ask them to change them. You can change your password here.', { owner: p.ownerUserName || p.ownerUserId, id: p.ownerUserId });
+      return !p.ownerUserName || p.ownerUserName.trim().toLowerCase() === p.ownerUserId.trim().toLowerCase()
+        ? t('staff.profile.whoEdits.subUserId', 'Your details are kept by {id}: ask them to change them. You can change your password here.', { id: p.ownerUserId })
+        : t('staff.profile.whoEdits.subUser', 'Your details are kept by {owner} ({id}): ask them to change them. You can change your password here.', { owner: p.ownerUserName, id: p.ownerUserId });
     if (p?.roleId === 2)
       return t('staff.profile.whoEdits.agency', 'Your details are kept by the Master Admin: ask them to change them. You can change your password here.');
     return t('staff.profile.whoEdits.other', 'Your details are kept by the Admin: ask them to change them. You can change your password here.');
@@ -178,7 +180,9 @@ export class StaffProfilePage {
     // 2026-12-05 (Operation Admin audit): a sub-user's own login is the account above; the account it works for is shown here.
     if (p.ownerUserId)
       account.push({
-        label: t('staff.profile.ownerLabel', 'Works for'), value: p.ownerUserName || p.ownerUserId, sub: p.ownerUserId, wide: true, key: 'owner',
+        // 2026-12-06 (Consultancy Operation Admin audit): a Master Admin named as its ID ("ConsultancyAdmin") is written once.
+        label: t('staff.profile.ownerLabel', 'Works for'), value: p.ownerUserName || p.ownerUserId,
+        sub: !p.ownerUserName || p.ownerUserName.trim().toLowerCase() === p.ownerUserId.trim().toLowerCase() ? undefined : p.ownerUserId, wide: true, key: 'owner',
       });
     else if (p.actingUserId)
       account.push({

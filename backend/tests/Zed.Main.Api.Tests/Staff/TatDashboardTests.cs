@@ -301,7 +301,9 @@ public sealed class TatDashboardTests : IDisposable
         Assert.True(Has(TatDashboardAccess.SubRole));
         Assert.False(Has(IncentivesAdmins.SubRole));
         Assert.True(Has(IncentivesAdmins.SubRole, TatDashboardAccess.SubRole));
-        Assert.Empty(SubUserPermissions.For((int)UserRole.MasterAdmin, [TatDashboardAccess.SubRole], PortalSystem.Consultancy).Where(p => p.Key == "tat-dashboard"));
+        // 2026-12-06: the Consultancy Master Admin's too (its handholding cases); not on Surveillance.
+        Assert.Single(SubUserPermissions.For((int)UserRole.MasterAdmin, [TatDashboardAccess.SubRole], PortalSystem.Consultancy).Where(p => p.Key == "tat-dashboard"));
+        Assert.Empty(SubUserPermissions.For((int)UserRole.MasterAdmin, [TatDashboardAccess.SubRole], PortalSystem.Surveillance).Where(p => p.Key == "tat-dashboard"));
         Assert.Contains(DashboardScreens.Screens, s => s.Key == "tat-dashboard" && s.Routes.Contains("/staff/tat-dashboard"));
         Assert.True(DashboardScreens.IsSetting("mis-edit"));
         // 2026-12-03 (approved MIS module): the MIS dashboard has its page now.

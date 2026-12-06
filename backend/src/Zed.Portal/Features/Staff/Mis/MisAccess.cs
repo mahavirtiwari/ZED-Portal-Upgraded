@@ -55,11 +55,17 @@ public static class MisAccess
         public int OwnerId { get; init; }
     }
 
-    /// <summary>The sign-in's MIS sub-roles (main portal only): a Master Admin's ticks, and an owner's "My Targets".</summary>
+    /// <summary>The sign-in's MIS sub-roles (main portal): a Master Admin's ticks, and an owner's "My Targets".</summary>
+    /// <remarks>2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal, its Master Admin's "MIS dashboard" tick only (the
+    /// dashboard read only, from the main database; the targets and the owners' pages stay on main).</remarks>
     public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, bool subUser,
         ILogger log, CancellationToken ct)
     {
-        if (system != PortalSystem.Main || string.IsNullOrWhiteSpace(userId)) return [];
+        if (string.IsNullOrWhiteSpace(userId)) return [];
+        if (system == PortalSystem.Consultancy)
+            return roleId == (int)UserRole.MasterAdmin && HasTick((await TatDashboardAccess.ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess,
+                DashboardScreens.MisDashboard) ? [ViewSubRole] : [];
+        if (system != PortalSystem.Main) return [];
         var roles = new List<string>();
         if (roleId == (int)UserRole.MasterAdmin)
         {

@@ -235,6 +235,39 @@ describe('User management', () => {
       await settle();
     });
 
+    it('gives the Consultancy Master Admin the TAT and MIS dashboards but not the MIS targets (2026-12-06)', async () => {
+      const dash = {
+        ...list,
+        types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true, noMisEdit: true }],
+        states: [{ code: '9', name: 'UTTAR PRADESH' }],
+        accounts: [],
+      };
+      await create(AccountsPage);
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+      button('+ Add Login').click();
+      await settle();
+      const box = el.querySelector('[data-dashboards]') as HTMLElement;
+      expect(box.querySelector('input[name="acc-tat-dashboard"]')).not.toBeNull();
+      expect(box.querySelector('input[name="acc-mis-dashboard"]')).not.toBeNull();
+      expect(box.querySelector('input[name="acc-mis-edit"]')).toBeNull();
+      (box.querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement).click();
+      (box.querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
+      type('#acc-id', 'MASTERC2');
+      type('#acc-name', 'Master Consultancy');
+      type('#acc-email', 'c@zed.test');
+      type('#acc-mobile', '9876543210');
+      await settle();
+      submit();
+      await settle();
+      const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
+      expect(post.request.body).toMatchObject({ tatDashboard: true, misDashboard: true, misEdit: false });
+      post.flush({ message: 'Master Admin login MASTERC2 created.' });
+      await settle();
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+    });
+
     it('creates one Dashboard Admin with the screens ticked per portal (2026-11-07)', async () => {
       const dash = {
         ...list,

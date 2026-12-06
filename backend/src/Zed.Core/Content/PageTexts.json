@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11533,
+  "count": 11534,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -105708,6 +105708,20 @@
       "pageName": "Profile",
       "placeholders": [
         "owner",
+        "id"
+      ],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
+      "key": "staff.profile.whoEdits.subUserId",
+      "standard": "Your details are kept by {id}: ask them to change them. You can change your password here.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [
         "id"
       ],
       "files": [

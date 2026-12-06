@@ -60,6 +60,9 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
 
     public static readonly IReadOnlyList<string> Modules = [Assessment, Handholding, Surveillance, Incentives];
 
+    /// <summary>The modules a portal's dashboard shows: every one on main, the handholding on the Consultancy portal (2026-12-06).</summary>
+    public static IReadOnlyList<string> ModulesOf(PortalSystem system) => system == PortalSystem.Consultancy ? [Handholding] : Modules;
+
     public static readonly TimeSpan Keep = TimeSpan.FromMinutes(3);
     private const string CacheKey = "tat-dashboard:set";
 
@@ -257,6 +260,13 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
     private async Task<TatDashboardSet> LoadAsync(DateTime now, CancellationToken ct)
     {
         var since = new DateTime(now.Year, now.Month, 1).AddMonths(-(ClosedMonths - 1));
+        // 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal the dashboard is its Master Admin's: the handholding
+        // cases only, from its own database.
+        if (services.GetRequiredService<PortalHost>().System == PortalSystem.Consultancy)
+        {
+            var own = await PortalAsync(services.GetRequiredService<ISqlExecutor>(), PortalSystem.Consultancy, since, now, ct);
+            return new TatDashboardSet(now, own.Cases ?? [], own.Cases is null ? [own.Module] : []);
+        }
         var main = services.GetRequiredService<ISqlExecutor>();
         var schemes = await services.GetRequiredService<SchemeStore>().AllAsync(ct);
         var schemeNames = schemes.Where(s => !string.IsNullOrWhiteSpace(s.Code))

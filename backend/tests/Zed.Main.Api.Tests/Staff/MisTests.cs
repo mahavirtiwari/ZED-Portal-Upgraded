@@ -286,7 +286,10 @@ public sealed class MisTests : IDisposable
         Assert.Equal(["mis-dashboard"], Keys(MisAccess.ViewSubRole));
         Assert.Equal(["mis-dashboard", "mis-targets"], Keys(MisAccess.ViewSubRole, MisAccess.EditSubRole));
         Assert.Equal(["mis-targets"], Keys(IncentivesAdmins.SubRole, MisAccess.EditSubRole));
-        Assert.DoesNotContain(SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole], PortalSystem.Consultancy), p => p.Key.StartsWith("mis-", StringComparison.Ordinal));
+        // 2026-12-06: the Consultancy Master Admin's MIS dashboard (read only): the dashboard, never the targets; nothing on Surveillance.
+        Assert.Equal(["mis-dashboard"], SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole, MisAccess.EditSubRole], PortalSystem.Consultancy)
+            .Select(p => p.Key).Where(k => k.StartsWith("mis-", StringComparison.Ordinal)));
+        Assert.DoesNotContain(SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole], PortalSystem.Surveillance), p => p.Key.StartsWith("mis-", StringComparison.Ordinal));
     }
 
     [Fact]

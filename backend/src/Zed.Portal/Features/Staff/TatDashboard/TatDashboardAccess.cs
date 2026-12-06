@@ -58,10 +58,13 @@ public static class TatDashboardAccess
         }
     }
 
-    /// <summary>The sign-in's extra sub-role of a Master Admin the Admin gave the TAT dashboard (main portal only).</summary>
+    /// <summary>
+    /// The sign-in's extra sub-role of a Master Admin the Admin gave the TAT dashboard (main portal; 2026-12-06 the Consultancy portal
+    /// too, its handholding cases). The tick is stored as <see cref="Stored"/> on every portal: it names the dashboard, not the portal.
+    /// </summary>
     public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, ILogger log, CancellationToken ct)
     {
-        if (system != PortalSystem.Main || roleId != (int)UserRole.MasterAdmin) return [];
+        if (system is not (PortalSystem.Main or PortalSystem.Consultancy) || roleId != (int)UserRole.MasterAdmin) return [];
         return HasTick((await ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess) ? [SubRole] : [];
     }
 

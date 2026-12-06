@@ -31,6 +31,9 @@ public sealed class TestHost : WebApplicationFactory<Program>
     /// <summary>Extra settings, set before the first request (e.g. Msme:WebEntry).</summary>
     public Dictionary<string, string> Settings { get; } = new();
 
+    /// <summary>2026-12-06: extra services, registered before the first request (e.g. a keyed "Main" executor on the Consultancy host).</summary>
+    public Action<IServiceCollection>? ExtraServices { get; set; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -49,6 +52,7 @@ public sealed class TestHost : WebApplicationFactory<Program>
         builder.ConfigureServices(s =>
         {
             s.RemoveAll<ISqlExecutor>(); s.AddSingleton<ISqlExecutor>(Sql);
+            ExtraServices?.Invoke(s);
             // 2026-11-21: ZED_CONSULTANT of the handholding milestone 1 allotment (written from main after the payment) is the same fake.
             s.AddKeyedSingleton<ISqlExecutor>(Zed.Portal.Features.Payments.Consultancy.ConsultancyDatabase.WriteKey, Sql);
             // As in production, the Admin's Email Templates apply before the message reaches the (fake) SMTP sender.

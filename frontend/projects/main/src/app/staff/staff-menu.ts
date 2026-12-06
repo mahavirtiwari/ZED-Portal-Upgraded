@@ -383,6 +383,11 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Texts', route: '/staff/settings/texts', roles: [R.Admin], menu: 'Administration' },
   { label: 'App Forms', route: '/staff/settings/app-forms', roles: [R.Admin], menu: 'Administration' },
 
+  // 2026-12-06 (the product owner): the Consultancy Master Admin the Admin gave them (and its Operation Admins given the screen): the TAT
+  // dashboard of its handholding cases and the MIS dashboard (read only).
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE] },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE] },
+
   // MasterAdmin: allotment and consultancy monitoring
   // As the live layout (ZEDCS_CONSULTANCY Frontend/Shared/_Layout.cshtml): "Allot Consultancy", then the "Consultancy
   // Monitoring" drop-down (its labels and order), then the V4 addition.
@@ -396,6 +401,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
+  // 2026-12-06 (Consultancy Master Admin audit): as the main Master Admin's (the API serves all three portals).
+  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
   // 2026-11-26 (the user: Technology Upgradation "moved to incentive admin"): no longer on the consultancy portal; technology
   // upgradation applications come as the incentive scheme (Incentives Master Admin → Scheme Applications).
   // 2026-11-27 (the product owner: "finish old ones only"): the old applications are finished here; the entry shows only while some are open.

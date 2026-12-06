@@ -121,6 +121,15 @@ describe('StaffProfilePage', () => {
     expect(el.querySelector('[data-who-edits]')!.textContent).toContain('MASTER ADMIN (ZEDV4MA01)');
   });
 
+  it("writes the Master Admin once when its name is its ID (2026-12-06)", async () => {
+    const el = await render({ roleId: 7, role: 'MasterAdmin', actingUserId: 'ConsultancyAdminS01', actingUserName: 'Op' }, {
+      ...base, userId: 'ConsultancyAdminS01', userName: 'Op', roleId: 7, actingUserId: 'ConsultancyAdminS01', actingUserName: 'Op',
+      ownerUserId: 'ConsultancyAdmin', ownerUserName: 'ConsultancyAdmin',
+    });
+    expect(cell(el, 'owner')).toBe('ConsultancyAdmin');
+    expect(el.querySelector('[data-who-edits]')!.textContent).toContain('kept by ConsultancyAdmin:');
+  });
+
   it('writes the dates as the pages do', () => {
     expect(profileDate('2026-11-01T10:00:00')).toBe('01 Nov 2026');
     expect(profileDate('2026-12-01T09:30:12.5', true)).toBe('01 Dec 2026, 09:30');

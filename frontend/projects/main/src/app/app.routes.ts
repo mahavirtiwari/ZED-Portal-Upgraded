@@ -273,6 +273,15 @@ const MAIN_STAFF_CHILDREN: Routes = [
 ];
 
 /** Main (ZEDCS) routes: the MSME portal, the staff screens and the old MVC addresses. */
+// 2026-12-03 (approved MIS module): the MIS dashboard as a printable page (Download PDF = the browser's "Save as PDF"; nothing stored).
+// 2026-12-06: on the Consultancy portal too (its Master Admin's MIS dashboard).
+const MIS_REPORT_ROUTE: Route = {
+  path: 'staff/mis-report',
+  title: 'ZED | MIS Report',
+  canActivate: [staffMenuGuard('/staff/mis-dashboard')],
+  loadComponent: () => import('./staff/mis/mis-report').then((m) => m.MisReportPage),
+};
+
 const MAIN_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'msme/login' },
 
@@ -302,13 +311,7 @@ const MAIN_ROUTES: Routes = [
   // The report pages (before the MSME and staff layouts: full screen, sign-in with the way back).
   { path: 'msme/report/:kind/:level', title: 'ZED | Report', canActivate: [reportGuard('msme')], loadComponent: REPORT_PAGE },
   ...STAFF_REPORT_ROUTES,
-  // 2026-12-03 (approved MIS module): the MIS dashboard as a printable page (Download PDF = the browser's "Save as PDF"; nothing stored).
-  {
-    path: 'staff/mis-report',
-    title: 'ZED | MIS Report',
-    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
-    loadComponent: () => import('./staff/mis/mis-report').then((m) => m.MisReportPage),
-  },
+  MIS_REPORT_ROUTE,
 
   // Signed-in MSME area
   {
@@ -591,6 +594,19 @@ const CONSULTANCY_STAFF_CHILDREN: Routes = [
   // Milestone review page and Technology Upgradation (consultancy packages).
   ...MILESTONE_ROUTES,
   { path: 'consultancy/technology', loadChildren: () => import('./staff/consultancy/technology/technology.routes').then((m) => m.TECHNOLOGY_ROUTES) },
+  // 2026-12-06 (the product owner): the Master Admin's TAT dashboard (its handholding cases) and MIS dashboard (read only), when the Admin gave them.
+  {
+    path: 'tat-dashboard',
+    title: 'ZED | TAT Dashboard',
+    canActivate: [staffMenuGuard('/staff/tat-dashboard')],
+    loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
+  },
+  {
+    path: 'mis-dashboard',
+    title: 'ZED | MIS Dashboard',
+    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
+    loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
+  },
   // >>> Further Consultancy staff routes of other packages go here.
 ];
 
@@ -705,6 +721,7 @@ const SYSTEM_ROUTES: Routes = [
   { path: 'forgot-password', title: PORTAL_LABELS.loginTitle.replace('User Login', 'Forgot Password'), loadComponent: () => import('./staff/password-reset/staff-forgot-password').then((m) => m.StaffForgotPasswordPage) },
   { path: 'reset-password', title: PORTAL_LABELS.loginTitle.replace('User Login', 'Set a New Password'), loadComponent: () => import('./staff/password-reset/staff-reset-password').then((m) => m.StaffResetPasswordPage) },
   ...STAFF_REPORT_ROUTES,
+  ...(PORTAL_SYSTEM === 'consultancy' ? [MIS_REPORT_ROUTE] : []),
   {
     path: 'staff',
     canActivate: [authGuard('/login', STAFF_ROLE_IDS)],

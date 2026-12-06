@@ -87,6 +87,10 @@ public static class SubUserPermissions
             ConsultancyLabel: "Consultant organisations and their consultants"),
         new("payments", "Payment Received", UserRole.MasterAdmin, All, None,
             ["/staff/payments-received"], ["/api/staff/dashboard/payments-received"]),
+        // 2026-12-06 (Consultancy Master Admin audit): Failed Transactions and its "Update payment status", which the Master Admin has
+        // on the consultancy portal (main: SuperAdmin only), as a tick of its own.
+        new("failed-transactions", "Failed Transactions", UserRole.MasterAdmin, [PortalSystem.Consultancy], None,
+            ["/staff/failed-transactions"], ["/api/staff/dashboard/failed-transactions"]),
         new("allot", "Allotment", UserRole.MasterAdmin, All, None,
             ["/staff/assessment/allot"], ["/api/staff/assessment/allot"]),
         new("monitoring", "Monitoring", UserRole.MasterAdmin, All, None,
@@ -95,7 +99,7 @@ public static class SubUserPermissions
             ["/staff/assessment/completed", "/staff/assessment/rejected"], ["/api/staff/assessment/completed", "/api/staff/assessment/rejected", DaDetails, SiteReview, AppFormValues, Milestones]),
         new("password-reset", "Password Reset Link", UserRole.MasterAdmin, All, None,
             ["/staff/users/password-reset"], ["/api/staff/password-reset"]),
-        new("history", "ZED ID History", UserRole.MasterAdmin, Main, None,
+        new("history", "ZED ID History", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], None,
             ["/staff/history"], ["/api/staff/history"]),
         new("financial-assistance", "Financial Assistance", UserRole.MasterAdmin, Main, None,
             ["/staff/financial-assistance"], ["/api/staff/schemes/fa", IncentivesDashboard]),
@@ -116,11 +120,12 @@ public static class SubUserPermissions
         // 2026-11-26: technology upgradation moved to the incentive schemes (no Operation Admin tick on the consultancy portal).
         // 2026-12-03 (approved TAT dashboard): the TAT dashboard, when the Admin gave it to the Master Admin / Incentives Master Admin
         // (its sign-in then carries the pseudo sub-role TatDashboard; TatDashboard/TatDashboardAccess).
-        new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, Main, [TatDashboard.TatDashboardAccess.SubRole],
+        new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], [TatDashboard.TatDashboardAccess.SubRole],
             [TatDashboard.TatDashboardAccess.Route], [TatDashboard.TatDashboardAccess.Api]),
+        // 2026-12-06: the TAT dashboard, the MIS dashboard (read only) and ZED ID History on the Consultancy portal too (its Master Admin).
         // 2026-12-03 (approved MIS module): the MIS dashboard and its targets, when the Admin gave them to the Master Admin / Incentives
         // Master Admin (pseudo sub-roles MisDashboard / MisEdit; Mis/MisAccess).
-        new("mis-dashboard", "MIS dashboard", UserRole.MasterAdmin, Main, [Mis.MisAccess.ViewSubRole],
+        new("mis-dashboard", "MIS dashboard", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], [Mis.MisAccess.ViewSubRole],
             [Mis.MisAccess.DashboardRoute, Mis.MisAccess.ReportRoute], [Mis.MisAccess.DashboardApi]),
         new("mis-targets", "MIS targets", UserRole.MasterAdmin, Main, [Mis.MisAccess.EditSubRole],
             [Mis.MisAccess.TargetsRoute], [Mis.MisAccess.TargetsApi]),

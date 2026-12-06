@@ -57,6 +57,14 @@ describe('staff menu', () => {
       expect(c(StaffRole.MasterAdmin, [])).not.toContain('Technology Upgradation');
     });
 
+    it('gives the master admin ZED ID History, and the TAT and MIS dashboards when the Admin gave them (2026-12-06)', () => {
+      expect(c(StaffRole.MasterAdmin, [])).toContain('ZED ID History');
+      expect(c(StaffRole.MasterAdmin, [])).not.toEqual(expect.arrayContaining(['TAT Dashboard']));
+      expect(c(StaffRole.MasterAdmin, [])).not.toContain('MIS Dashboard');
+      expect(c(StaffRole.MasterAdmin, ['TatDashboard', 'MisDashboard'])).toEqual(expect.arrayContaining(['TAT Dashboard', 'MIS Dashboard']));
+      expect(c(StaffRole.MasterAdmin, ['TatDashboard', 'MisDashboard', 'MisEdit'])).not.toContain('MIS Targets');
+    });
+
     it('gives a CO the handholding screens with site verification and TU with financial verification', () => {
       const site = c(StaffRole.Agency, ['SiteVerification']);
       expect(site).toEqual(expect.arrayContaining(['Allot Consultancy', 'Consultancy Monitoring', 'Consultants/Experts', 'Reports']));
@@ -138,7 +146,7 @@ describe('staff menu', () => {
         'Main Dashboard Cards /staff/incentives/dashboard-cards',
         'Incentive Schemes /staff/incentives/schemes',
       ]);
-      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (7)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
+      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (8)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (5)', 'Quality Observations', 'Operation Admins', 'Documents']);
     });
 

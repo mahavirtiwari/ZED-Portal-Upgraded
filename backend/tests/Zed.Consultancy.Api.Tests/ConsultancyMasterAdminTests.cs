@@ -1,0 +1,133 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Zed.Core.Data;
+using Zed.Main.Api.Tests;
+using Zed.Portal.Features.Staff.TatDashboard;
+
+namespace Zed.Consultancy.Api.Tests;
+
+/// <summary>
+/// 2026-12-06 (Consultancy Master Admin audit, compared with the main Master Admin): its operation admins limited to some consultant
+/// organisations, the TAT and MIS dashboards the Admin gives it (migration 0145) and ZED ID History.
+/// </summary>
+public sealed class ConsultancyMasterAdminTests : IDisposable
+{
+    private readonly TestHost _host = new();
+
+    public ConsultancyMasterAdminTests()
+    {
+        // The MIS tables are in the main database: on this host the read-only connection to it (the same fake here).
+        _host.ExtraServices = s => s.AddKeyedSingleton<ISqlExecutor>(ZedDatabases.Main, _host.Sql);
+        ConsultancyLogin.Setup(_host);
+        _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = a => FakeSql.Arg(a, "UserId") == "MASTER1"
+            ? FakeSql.Sets([new { UserId = "MASTER1", UserName = "Master One", RoleId = 7, IsActive = true, Email = "m@zed.test", MobileNo = "9999999999" }])
+            : FakeSql.Sets([]);
+    }
+
+    public void Dispose() => _host.Dispose();
+
+    private void GiveDashboards(string? access) =>
+        _host.Sql.Queries[TatDashboardAccess.AccessSql] = a => FakeSql.Arg(a, "UserId") == "MASTER1" && access is not null
+            ? [new { DashboardAccess = access, DashboardStates = (string?)null }]
+            : [];
+
+    private async Task<HttpClient> OperationAdminAsync(string permissions, string? agencies)
+    {
+        var subRow = new
+        {
+            UserId = "MASTER1S01", OwnerUserId = "MASTER1", OwnerRoleId = 7, UserName = "Ops", Email = "ops@zed.test", MobileNo = (string?)null,
+            Permissions = permissions, IsActive = true, PasswordHash = Zed.Core.Security.PasswordStore.Hash("Sub#Pass123"), FailedLogins = 0,
+            LockedUntil = (DateTime?)null, LastLoginAt = (DateTime?)null, CreatedBy = "MASTER1", CreatedAt = DateTime.UtcNow,
+            ScopeStates = (string?)null, ScopeAgencies = agencies,
+        };
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies FROM dbo.V4SubUsers WHERE UserId"] =
+            a => string.Equals(FakeSql.Arg(a, "UserId"), "MASTER1S01", StringComparison.OrdinalIgnoreCase) ? [subRow] : [];
+        var client = await _host.CreateBrowserAsync();
+        (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "MASTER1S01", password = "Sub#Pass123" })).EnsureSuccessStatusCode();
+        return client;
+    }
+
+    [Fact]
+    public async Task An_operation_admin_limited_to_some_organisations_counts_only_theirs_on_the_dashboard()
+    {
+        // Migration 0144: the dashboard counted every organisation's handholding while the lists showed only the chosen ones.
+        _host.Sql.Procs["SP_V4_DASHBOARD_ANALYTICS"] = _ => FakeSql.Sets([new { Registered = 3 }], [], [], [], [], [], [], [], [], [], []);
+        var ops = await OperationAdminAsync("monitoring", "ZEDCO0207,ZEDCO0209");
+        Assert.Equal(HttpStatusCode.OK, (await ops.GetAsync("/api/staff/dashboard/analytics")).StatusCode);
+        var args = _host.Sql.Calls.Last(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Args;
+        Assert.Equal("ZEDCO0207,ZEDCO0209", FakeSql.Arg(args, "ScopeAgencies"));
+
+        // The Master Admin itself: no limit (the procedure's older parameters only).
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/dashboard/analytics?fresh=true")).StatusCode);
+        Assert.False(ConsultancyLogin.Has(_host.Sql.Calls.Last(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Args, "ScopeAgencies"));
+    }
+
+    [Fact]
+    public async Task The_master_admin_the_admin_gave_the_dashboards_opens_its_handholding_tat_and_the_mis_dashboard()
+    {
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/tat-dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/mis-dashboard")).StatusCode);
+
+        GiveDashboards("main:tat-dashboard,main:mis-dashboard,main:mis-edit");
+        master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        var me = await master.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        var subRoles = me.GetProperty("subRoles").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("TatDashboard", subRoles);
+        Assert.Contains("MisDashboard", subRoles);
+        // The MIS targets stay with main (no editing here, whatever was stored).
+        Assert.DoesNotContain("MisEdit", subRoles);
+
+        var tat = await master.GetFromJsonAsync<JsonElement>("/api/staff/tat-dashboard");
+        Assert.Equal(["Handholding"], tat.GetProperty("options").GetProperty("modules").EnumerateArray().Select(e => e.GetString()));
+        Assert.All(tat.GetProperty("summary").GetProperty("modules").EnumerateArray(), m => Assert.Equal("Handholding", m.GetProperty("module").GetString()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/tat-dashboard?module=Assessment")).StatusCode);
+
+        var mis = await master.GetFromJsonAsync<JsonElement>("/api/staff/mis-dashboard");
+        Assert.False(mis.GetProperty("canEdit").GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/mis-dashboard/meetings")).StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, (await master.GetAsync("/api/staff/mis-targets")).StatusCode);
+
+        // Its Operation Admins get the screens it ticks for them (and ZED ID History, as on main).
+        var subUsers = await master.GetFromJsonAsync<JsonElement>("/api/staff/sub-users");
+        var keys = subUsers.GetProperty("permissions").EnumerateArray().Select(e => e.GetProperty("key").GetString()).ToList();
+        Assert.Contains("history", keys);
+        Assert.Contains("tat-dashboard", keys);
+        Assert.Contains("mis-dashboard", keys);
+        Assert.DoesNotContain("mis-targets", keys);
+    }
+
+    [Fact]
+    public async Task The_admin_gives_the_consultancy_master_admin_the_tat_and_mis_dashboards_but_not_the_targets()
+    {
+        var admin = await ConsultancyLogin.SignInAsync(_host, "ADMIN1");
+        var body = await admin.GetFromJsonAsync<JsonElement>("/api/staff/accounts");
+        var master = body.GetProperty("types")[0];
+        Assert.Equal("Master Admin", master.GetProperty("label").GetString());
+        Assert.True(master.GetProperty("hasTatDashboard").GetBoolean());
+        Assert.True(master.GetProperty("hasDashboardStates").GetBoolean());
+        Assert.True(master.GetProperty("noMisEdit").GetBoolean());
+
+        _host.Sql.Procs["SP_ADD_USER"] = _ => FakeSql.Sets([new { Result = 1 }]);
+        var r = await admin.PostAsJsonAsync("/api/staff/accounts", new
+        {
+            userId = "MASTERC9", roleId = 7, userName = "Master Nine", email = "m9@zed.test", mobileNo = "9876543210",
+            sectorActivity = "Both", levels = new[] { "Silver" }, states = new[] { "9" },
+            tatDashboard = true, misDashboard = true, misEdit = true, dashboardStates = new[] { "9" },
+        });
+        Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+        var save = _host.Sql.Calls.Last(c => c.Name.StartsWith("UPDATE Users SET DashboardAccess"));
+        Assert.Equal("main:tat-dashboard,main:mis-dashboard", FakeSql.Arg(save.Args, "DashboardAccess"));
+        Assert.Equal("9", FakeSql.Arg(save.Args, "DashboardStates"));
+    }
+
+    [Fact]
+    public async Task The_master_admin_opens_zed_id_history()
+    {
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/history/ZEDMSME000001")).StatusCode);
+    }
+}

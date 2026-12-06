@@ -46,6 +46,8 @@ interface AccountType {
   hasTatDashboard?: boolean;
   /** 2026-12-03: the dashboards' states (Users.DashboardStates; none = all India), on main. */
   hasDashboardStates?: boolean;
+  /** 2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards, but not the editing of the MIS targets (main's). */
+  noMisEdit?: boolean;
 }
 
 interface StateDistricts {
@@ -563,10 +565,12 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                           <input type="checkbox" class="form-check-input" name="acc-mis-dashboard" [checked]="f.misDashboard" (change)="patch('misDashboard', !f.misDashboard)" />
                           {{ 'Can open the MIS dashboard' | t: 'staff.userManagement.form.misDashboardTick' }}
                         </label>
-                        <label class="acc-level" [class.on]="f.misEdit">
-                          <input type="checkbox" class="form-check-input" name="acc-mis-edit" [checked]="f.misEdit" (change)="patch('misEdit', !f.misEdit)" />
-                          {{ 'Can edit the MIS targets' | t: 'staff.userManagement.form.misEditTick' }}
-                        </label>
+                        @if (!dt.noMisEdit) {
+                          <label class="acc-level" [class.on]="f.misEdit">
+                            <input type="checkbox" class="form-check-input" name="acc-mis-edit" [checked]="f.misEdit" (change)="patch('misEdit', !f.misEdit)" />
+                            {{ 'Can edit the MIS targets' | t: 'staff.userManagement.form.misEditTick' }}
+                          </label>
+                        }
                       </div>
                     }
                     @if (dt.hasDashboardStates) {
@@ -1012,7 +1016,7 @@ export class AccountsPage {
       // 2026-12-03: the TAT dashboard tick and the dashboards' states (both sent: the API stores them together).
       ...(dash ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
       // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
-      ...(dash?.hasTatDashboard ? { misDashboard, misEdit } : {}),
+      ...(dash?.hasTatDashboard ? { misDashboard, misEdit: !dash.noMisEdit && misEdit } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),
