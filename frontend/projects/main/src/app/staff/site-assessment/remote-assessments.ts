@@ -173,7 +173,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
               </tr>
             } @empty {
               <tr>
-                <td colspan="8" style="padding: 0px"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.remoteAssessments.loading.text') : ('No assessment to show. Remote and onsite assessments allotted to you are listed here.' | t: 'staff.remoteAssessments.empty') }}</div></td>
+                <td colspan="8" style="padding: 0px"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.remoteAssessments.loading.text') : surveillance ? ('No surveillance assessment to show. Surveillance assessments your agency allots to you are listed here until you submit them.' | t: 'staff.remoteAssessments.surveillance.empty') : ('No assessment to show. Remote and onsite assessments allotted to you are listed here.' | t: 'staff.remoteAssessments.empty') }}</div></td>
               </tr>
             }
           </tbody>

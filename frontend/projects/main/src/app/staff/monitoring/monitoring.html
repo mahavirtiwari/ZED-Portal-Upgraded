@@ -136,7 +136,7 @@
               @if (s['TatLabel']) { <small class="sub" [title]="col(s, 'TatRule')">{{ s['TatLabel'] }}</small> }
             </td>
             <td class="stack mo-name">
-              @for (p of assessors(s); track $index) { <div><zed-person-link [id]="p.id" [name]="p.name" /><small class="sub">{{ p.id }}</small></div> }
+              @for (p of assessors(s); track $index) { <div><zed-person-link [id]="p.id" [name]="p.name" />@if (p.name) { <small class="sub">{{ p.id }}</small> }</div> }
             </td>
             <!-- 2026-11-21 (UI audit): the row's font size; the abbreviations spelt out on hover (and for screen readers). -->
             <td class="stack text-nowrap mo-dates">
@@ -150,7 +150,7 @@
           } @else {
             @if (track() !== 'desktop') { <td><span class="chip is-info">{{ mode(s) }}</span></td> }
             <td class="stack mo-name">
-              @for (p of assessors(s); track $index) { <div>@if (p.role) { <small class="sub mo-role">{{ p.role }}</small> }<zed-person-link [id]="p.id" [name]="p.name" /><small class="sub">{{ p.id }}</small></div> }
+              @for (p of assessors(s); track $index) { <div>@if (p.role) { <small class="sub mo-role">{{ p.role }}</small> }<zed-person-link [id]="p.id" [name]="p.name" />@if (p.name) { <small class="sub">{{ p.id }}</small> }</div> }
             </td>
             @if (main) {
               <!-- 2026-11-22 (the product owner): the units of the same PAN, clickable (the side panel marks the duplicates). -->

@@ -1,5 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { StaffRole } from '../staff-menu';
+import { STAFF_SYSTEM, StaffRole } from '../staff-menu';
 import { staffScreenGuard } from '../assessment/assessment-shared';
 
 /**
@@ -10,7 +11,8 @@ import { staffScreenGuard } from '../assessment/assessment-shared';
 export const REMOTE_ROUTES: Routes = [
   {
     path: ':zedId/:certification',
-    title: 'ZED | Remote Assessment',
+    // 2026-12-06 (Surveillance audit): on that portal the screen serves every surveillance assessment, onsite visits included.
+    title: () => (inject(STAFF_SYSTEM) === 'surveillance' ? 'ZED | Surveillance Assessment' : 'ZED | Remote Assessment'),
     canActivate: [staffScreenGuard([StaffRole.DesktopAssessor], ['SiteVerification'])],
     loadComponent: () => import('./remote-assessment').then((m) => m.RemoteAssessmentPage),
   },

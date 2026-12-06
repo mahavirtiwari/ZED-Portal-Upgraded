@@ -584,6 +584,19 @@ describe('MonitoringPage per system', () => {
     expect(cells).toContainEqual(['Desktop Asha ZEDAS1', 'Site Mira ZEDAS3']);
   });
 
+  it('shows an assessor whose name is not known by the ID once (2026-12-06)', async () => {
+    const { el, settle } = await create('surveillance');
+    list().flush({
+      units: [{ ZedId: 'ZEDMSME000001', Certification: 'Silver', CertificationStatus: 9, DesktopAssessorId: 'DAX1',
+                SiteAssessorName: 'Mira', SiteAssessorId: 'ZEDAS3' }],
+      counts,
+      canManage: true,
+    });
+    await settle();
+    const cells = [...el.querySelectorAll('td.mo-name')].map((c) => [...c.querySelectorAll(':scope > div')].map(words));
+    expect(cells).toContainEqual(['Desktop DAX1', 'Site Mira ZEDAS3']);
+  });
+
   it('surveillance: the master admin sees the assessment and NC closure dates only', async () => {
     const { el, settle } = await create('surveillance');
     list().flush({

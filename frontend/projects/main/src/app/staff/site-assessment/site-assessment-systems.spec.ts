@@ -337,6 +337,16 @@ describe('RemoteAssessmentsPage (surveillance)', () => {
     expect(el.textContent).not.toContain('View details');
   });
 
+  it('says surveillance assessments when the list is empty (2026-12-06)', async () => {
+    const { fixture, http, el } = setup(RemoteAssessmentsPage, 'surveillance');
+    await settle(fixture);
+    http.expectOne('/api/config').flush({ captchaEnabled: false, captchaSiteKey: '', legacyPortalUrl: '' });
+    http.expectOne('/api/staff/site-assessment/remote-assessments').flush([]);
+    await settle(fixture);
+    expect(el.querySelector('.no-data')!.textContent).toContain('No surveillance assessment to show');
+    expect(el.textContent).not.toContain('Remote and onsite assessments');
+  });
+
   it('offers ASSESS only on onsite rows', async () => {
     const { fixture, http, el } = setup(RemoteAssessmentsPage, 'surveillance');
     await settle(fixture);

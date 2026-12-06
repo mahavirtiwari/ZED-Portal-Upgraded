@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11542,
+  "count": 11543,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -114514,6 +114514,18 @@
     {
       "key": "staff.remoteAssessments.sub",
       "standard": "Site assessments allotted to you: assess the remote ones here, open the onsite ones for their details.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
+      "key": "staff.remoteAssessments.surveillance.empty",
+      "standard": "No surveillance assessment to show. Surveillance assessments your agency allots to you are listed here until you submit them.",
       "kind": "note",
       "portal": "staff",
       "page": "remoteAssessments",

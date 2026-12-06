@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Details pages: proposed design (2026-12-06)</title>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Work Sans',sans-serif;background:#eef3f3;color:#17373b;font-size:14px}
+.switch{background:#10353a;color:#fff;padding:10px 24px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.switch b{margin-right:10px;font-size:13px;font-weight:600;color:#bfe3e6}
+.switch button{font:inherit;font-size:13px;border:1px solid #3d7277;background:transparent;color:#e6f4f5;border-radius:16px;padding:5px 13px;cursor:pointer}
+.switch button.on{background:#fff;color:#10353a;border-color:#fff;font-weight:600}
+.topbar{background:#fff;height:56px;display:flex;align-items:center;padding:0 72px;border-bottom:1px solid #dfe7e8}
+.logo{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;line-height:1.15;color:#2a3d40}
+.logo i{width:30px;height:34px;border-radius:4px;background:#d7dfe0;display:block}
+.nav{background:#24666b;height:44px;display:flex;align-items:center;gap:26px;padding:0 72px;color:#e8f5f6;font-size:13.5px}
+.nav .sp{flex:1}
+.page{max-width:1294px;margin:20px auto 40px;padding:0 0}
+.view{display:none}.view.on{display:block}
+.note{background:#fffbe9;border:1px solid #f0dfa4;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#6b5205;line-height:1.55}
+.note b{color:#4d3b03}
+/* header */
+.hero{background:#fff;border:1px solid #dbe6e7;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.hero-top{display:flex;gap:18px;align-items:flex-start;padding:18px 22px 16px}
+.crumb{font-size:13px;color:#5f6f70;margin-bottom:6px}.crumb b{color:#1f5c61}
+.hero h1{margin:0;font-size:24px;font-weight:700;color:#173f44;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lvl{font-size:12px;font-weight:700;border-radius:6px;padding:3px 10px;letter-spacing:.3px}
+.lvl.gold{background:#fbf1d6;color:#7a5800;border:1px solid #ecd48e}
+.lvl.silver{background:#eef1f4;color:#46525e;border:1px solid #cdd5dd}
+.lvl.bronze{background:#f8eadf;color:#7b4518;border:1px solid #e3c2a6}
+.sub{margin-top:6px;font-size:13.5px;color:#4d6164;display:flex;gap:14px;flex-wrap:wrap}
+.sub span{display:inline-flex;gap:5px;align-items:center}
+.res{font-size:12px;font-weight:700;border-radius:12px;padding:4px 11px}
+.res.ok{background:#e3f4e8;color:#1f7a41}.res.wait{background:#fdf1d9;color:#875300}.res.nc{background:#fbe8e5;color:#a8352b}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:8px 14px;border:1px solid #24666b;background:#24666b;color:#fff;cursor:pointer;white-space:nowrap}
+.btn.l{background:#fff;color:#24666b}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #e3ecec;background:#f7fbfb}
+.fact{padding:12px 22px;border-right:1px solid #e3ecec}.fact:last-child{border-right:0}
+.fact small{display:block;font-size:12px;color:#5d7275;margin-bottom:3px}
+.fact div{font-size:14.5px;font-weight:600;color:#17373b;overflow-wrap:anywhere}
+.fact em{font-style:normal;font-size:12.5px;color:#5d7275;font-weight:500}
+/* tabs */
+.tabs{background:#fff;border:1px solid #dbe6e7;border-radius:12px;display:flex;flex-wrap:wrap;gap:2px;padding:0 10px;margin-bottom:14px}
+.tab{font-size:14px;color:#3e5659;padding:13px 12px 11px;border-bottom:3px solid transparent;display:flex;gap:6px;align-items:center;cursor:default}
+.tab.on{color:#173f44;font-weight:700;border-bottom-color:#24666b}
+.cnt{font-size:11px;font-weight:700;background:#e6f2f3;color:#24666b;border-radius:9px;padding:1px 7px}
+.cnt.red{background:#fbe8e5;color:#a8352b}
+/* layout */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
+.card{background:#fff;border:1px solid #dbe6e7;border-radius:12px;margin-bottom:14px;overflow:hidden}
+.card-h{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #e3ecec}
+.card-h h3{margin:0;font-size:15.5px;font-weight:700;color:#173f44}
+.card-h .r{margin-left:auto;font-size:13px;color:#24666b;font-weight:600}
+.ico{width:28px;height:28px;border-radius:8px;background:#e6f2f3;color:#24666b;display:grid;place-items:center;font-size:14px;font-weight:700}
+/* fact sheet = the old table, cleaner */
+table.kv{width:100%;border-collapse:collapse}
+table.kv th,table.kv td{border-bottom:1px solid #e8efef;padding:10px 16px;text-align:left;vertical-align:top;font-size:14px;line-height:1.45}
+table.kv tr:last-child th,table.kv tr:last-child td{border-bottom:0}
+table.kv th{width:21%;background:#f4f9f9;color:#2f5357;font-weight:600;font-size:13.5px}
+table.kv td{width:29%;color:#17373b}
+table.kv td.wide{width:auto}
+.id{display:inline-block;font-size:12px;font-weight:600;color:#24666b;background:#e9f4f5;border-radius:5px;padding:1px 6px;margin-right:6px}
+.muted{color:#7a8c8e;font-style:italic}
+.link{color:#24666b;font-weight:600;text-decoration:none}
+/* timeline */
+.tl{list-style:none;margin:0;padding:14px 18px 6px}
+.tl li{position:relative;padding:0 0 16px 26px}
+.tl li::before{content:'';position:absolute;left:6px;top:16px;bottom:0;width:2px;background:#d6e3e4}
+.tl li:last-child::before{display:none}
+.tl .d{position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;border:2px solid #24666b;background:#24666b}
+.tl .d.nc{border-color:#c0473a;background:#c0473a}.tl .d.todo{background:#fff;border-color:#b5c6c7}
+.tl .t{font-size:14px;font-weight:600;color:#17373b}
+.tl .w{font-size:12.5px;color:#5d7275;margin-top:1px}
+.tl .todo~.t{color:#7a8c8e;font-weight:500}
+/* map */
+.map{height:170px;position:relative;background:#e8efe9;overflow:hidden}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.pin b{background:#c0473a;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:2px 8px;white-space:nowrap}
+.pin b.b{background:#24666b}
+.pin i{width:2px;height:10px;background:#7a2a22}
+.geo{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #e3ecec}
+.geo div{padding:9px 16px;font-size:13px;color:#4d6164}.geo div+div{border-left:1px solid #e3ecec}
+.geo strong{display:block;color:#17373b;font-size:14px;font-weight:600}
+/* milestones */
+.ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.m{padding:14px 18px;border-right:1px solid #e3ecec}.m:last-child{border-right:0}
+.m-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.num{width:26px;height:26px;border-radius:50%;background:#24666b;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.num.todo{background:#fff;border:2px solid #b5c6c7;color:#6f8487}
+.m-h b{font-size:14.5px}
+.m dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:13px}
+.m dt{color:#5d7275}.m dd{margin:0;color:#17373b;font-weight:500}
+/* basic info */
+.filters{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid #e3ecec;flex-wrap:wrap;align-items:center}
+.chip{font-size:13px;border:1px solid #cfdcdd;border-radius:16px;padding:4px 12px;color:#3e5659;background:#fff}
+.chip.on{background:#24666b;color:#fff;border-color:#24666b;font-weight:600}
+.q{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) 130px;border-bottom:1px solid #e8efef;align-items:stretch}
+.q>div{padding:12px 12px;font-size:14px;line-height:1.45}
+.q.h{background:#2f7c83;color:#fff;font-weight:600;font-size:13px;border-bottom:0}
+.q.h>div{padding:10px 12px}
+.q.att{background:#fff8f6}
+.qn{font-weight:700;color:#24666b}
+.who{font-size:12px;color:#5d7275;display:block;margin-bottom:3px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.ph{width:64px;height:48px;border-radius:6px;background:repeating-linear-gradient(135deg,#d9e4e5 0 6px,#e9f0f0 6px 12px);border:1px solid #cddadb;position:relative}
+.ph.lg{width:100%;height:120px}
+.ph span{position:absolute;left:4px;bottom:3px;font-size:11px;color:#3e5659;background:#ffffffd9;border-radius:4px;padding:0 4px}
+.st{font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px;display:inline-block}
+.st.ok{background:#e3f4e8;color:#1f7a41}.st.no{background:#fbe8e5;color:#a8352b}.st.pt{background:#fdf1d9;color:#875300}.st.na{background:#eef2f2;color:#5d7275}
+/* parameters */
+.pgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:14px;align-items:start}
+.plist{list-style:none;margin:0;padding:6px 0}
+.plist li{padding:10px 16px;border-left:3px solid transparent;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+.plist li.on{background:#f0f8f8;border-left-color:#24666b}
+.plist .pn{font-size:14px;font-weight:600;color:#17373b}
+.plist .pc{font-size:12px;color:#5d7275}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:#e5eded;display:flex;overflow:hidden}
+.bar i{display:block;height:100%}
+.y{background:#2f9a57}.p{background:#e2a32b}.n{background:#d0554a}
+.cp{padding:14px 18px;border-bottom:1px solid #e8efef;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}
+.cp .ct{font-size:14px;line-height:1.5}
+.seg{display:inline-flex;border:1px solid #cfdcdd;border-radius:8px;overflow:hidden;height:32px}
+.seg span{padding:0 13px;display:grid;place-items:center;font-size:13px;font-weight:600;color:#3e5659;border-right:1px solid #cfdcdd}
+.seg span:last-child{border-right:0}
+.seg .sy{background:#2f9a57;color:#fff}.seg .sp{background:#e2a32b;color:#fff}.seg .sn{background:#d0554a;color:#fff}
+.rem{grid-column:1/-1;font-size:13px;color:#3e5659;background:#f6f9f9;border-radius:8px;padding:8px 10px}
+/* meetings */
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 18px}
+.cap{font-size:12.5px;color:#4d6164;margin-top:5px;line-height:1.4}
+table.t{width:100%;border-collapse:collapse}
+table.t th{background:#2f7c83;color:#fff;font-weight:600;font-size:13px;text-align:left;padding:10px 12px}
+table.t td{padding:10px 12px;border-bottom:1px solid #e8efef;font-size:14px;vertical-align:top}
+.metaline{display:flex;gap:18px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #e3ecec;font-size:13.5px;color:#3e5659}
+.metaline b{color:#17373b}
+.rounds{display:flex;gap:8px;padding:12px 18px;border-bottom:1px solid #e3ecec}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 18px;border-bottom:1px solid #e3ecec}
+.sum div{background:#f4f9f9;border-radius:10px;padding:10px 14px}
+.sum small{display:block;font-size:12px;color:#5d7275}.sum b{font-size:20px;color:#173f44}
+.q>div+div{border-left:1px solid #e1eaeb}
+.q.h>div+div{border-left:1px solid #5a9aa0}
+.psum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.psum div{background:#fff;border:1px solid #dbe6e7;border-radius:12px;padding:12px 16px}
+.psum small{display:block;font-size:12.5px;color:#5d7275}.psum b{font-size:22px;color:#173f44}
+.psum b em{font-style:normal;font-size:13px;color:#5d7275;font-weight:500}
+.plist li .ds{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.mini{font-size:11.5px;font-weight:600;border-radius:9px;padding:1px 8px;border:1px solid transparent}
+.mini.c{background:#e3f4e8;color:#1f7a41}.mini.pc{background:#fdf1d9;color:#875300}.mini.nc{background:#fbe8e5;color:#a8352b}.mini.o{background:#eef2f2;color:#5d7275}.mini.df{background:#fff;border-color:#e0a2a2;color:#a8352b}
+.ph-head{padding:14px 18px;border-bottom:1px solid #e3ecec;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+.ph-head h3{margin:0;font-size:17px}
+.ph-head .pd{font-size:13.5px;color:#4d6164;margin-top:4px;line-height:1.5}
+.cmp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:#4d6164}
+.req{border-bottom:8px solid #eef3f3}
+.req-h{display:flex;gap:10px;align-items:center;padding:12px 18px;background:#f7fbfb;border-bottom:1px solid #e3ecec;flex-wrap:wrap}
+.req-h .code{font-weight:700;color:#24666b}.req-h .rn{font-weight:600;font-size:14.5px}
+.req-h .vid{margin-left:auto;font-size:13px;color:#24666b;font-weight:600}
+table.cpt{width:100%;border-collapse:collapse}
+table.cpt th{background:#2f7c83;color:#fff;font-size:13px;font-weight:600;text-align:left;padding:9px 12px}
+table.cpt th+th{border-left:1px solid #5a9aa0}
+table.cpt td{padding:10px 12px;border-bottom:1px solid #e8efef;font-size:13.5px;vertical-align:top;line-height:1.45}
+table.cpt td+td{border-left:1px solid #e1eaeb}
+table.cpt tr.diff td{background:#fff8f6}
+.ai{display:block;font-size:12.5px;color:#4d6164;margin-top:4px}
+.halves{display:grid;grid-template-columns:1fr 1fr}
+.half{padding:12px 18px}.half+.half{border-left:1px solid #e3ecec}
+.half h5{margin:0 0 8px;font-size:13px;display:flex;gap:8px;align-items:center}
+.tagd{background:#e6eefa;color:#2b4f86;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.tags{background:#e4f3ea;color:#1f6b3d;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.pdf{display:inline-flex;gap:6px;align-items:center;border:1px solid #d6e2e3;border-radius:6px;padding:4px 8px;font-size:12.5px;margin:0 6px 6px 0}
+.pdf i{font-style:normal;background:#c0473a;color:#fff;font-size:11px;font-weight:700;border-radius:3px;padding:0 4px}
+.kvs{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin-top:8px}.kvs dt{color:#5d7275}.kvs dd{margin:0}
+.ofi{padding:14px 18px}
+.ofi h4{margin:0 0 8px;font-size:14.5px}
+.ofi-row{display:grid;grid-template-columns:60px minmax(0,1fr) 150px;border-top:1px solid #e8efef;font-size:13.5px}
+.ofi-row>div{padding:8px 10px}.ofi-row>div+div{border-left:1px solid #e1eaeb}
+.secnav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid #e3ecec}
+.sec{border-top:1px solid #e3ecec}
+.sec-h{display:flex;gap:10px;align-items:center;padding:12px 18px 0}
+.sec-h b{font-size:15px}.sec-h span{font-size:13px;color:#5d7275}.sec-h .num{color:#fff}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.why .card{margin:0;padding:12px 16px;font-size:13.5px;line-height:1.6}
+.why h4{margin:0 0 6px;font-size:14px}
+.why ul{margin:0;padding-left:18px}
+</style>
+</head>
+<body>
+<div class="switch" id="sw">
+  <b>Proposed design</b>
+  <button data-v="v1" class="on">Assessment overview (desktop)</button>
+  <button data-v="v2">Onsite assessment overview</button>
+  <button data-v="v3">Handholding overview</button>
+  <button data-v="v4">Surveillance overview</button>
+  <button data-v="v5">Basic information</button>
+  <button data-v="v6">Parameters</button>
+  <button data-v="v7">Opening and closing meeting</button>
+  <button data-v="v10">Site tour</button>
+  <button data-v="v8">Attendance</button>
+  <button data-v="v9">NC rounds</button>
+</div>
+<div class="topbar"><div class="logo"><i></i>MINISTRY OF<br>MICRO, SMALL &amp;<br>MEDIUM ENTERPRISES</div></div>
+<div class="nav"><span>Dashboard</span><span>Reports</span><span>Assessment</span><span>Assessors</span><span>Allotment</span><span>Expenditure</span><span>More</span><span class="sp"></span><span>Sample Assessment Agency Pvt Ltd</span></div>
+
+<div class="page">
+
+<!-- ============ V1 desktop overview ============ -->
+<section class="view on" id="v1">
+  <div class="why">
+    <div class="card"><h4>What the old overview did well</h4><ul><li>One table, bold label on the left, value on the right: it reads like a record.</li><li>Every date of the case in order: submitted, allotted, each NC raised and submitted, completed.</li><li>The unit's location on a map with latitude and longitude.</li></ul></div>
+    <div class="card"><h4>What changes from today's new page</h4><ul><li>No more 4-column grid of small grey capitals with "—" in half the cells: rows without a value are left out.</li><li>The case's people and result move into the header, so they show on every tab.</li><li>The dates come back as a timeline, and the map comes back.</li></ul></div>
+  </div>
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="crumb">Home › Assessment details › <b>ZEDMSME998102</b></div>
+        <h1>Sample Unit H2 <span class="lvl gold">GOLD</span> <span class="res ok">Certified</span></h1>
+        <div class="sub"><span>ZEDMSME998102</span><span>Desktop assessment</span><span>GUNTUR, ANDHRA PRADESH</span></div>
+      </div>
+      <div class="acts"><button class="btn l">Observations</button><button class="btn l">Back</button><button class="btn">Refresh</button></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><small>Assessment agency</small><div>Sample Assessment Agency Pvt Ltd <em>AGENCYX</em></div></div>
+      <div class="fact"><small>Desktop assessor</small><div>Desktop Assessor One <em>DAX1</em></div></div>
+      <div class="fact"><small>Documents submitted</small><div>12 Jan 2027</div></div>
+      <div class="fact"><small>Completed</small><div>02 Feb 2027 <em>21 days</em></div></div>
+    </div>
+  </div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Basic information <span class="cnt red">1 to check</span></span><span class="tab">ESG compliance</span><span class="tab">Parameters <span class="cnt">2 of 2</span></span><span class="tab">NC 1</span></div>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="ico">U</span><h3>Unit and assessment</h3></div>
+        <table class="kv">
+          <tr><th>ZED ID</th><td>ZEDMSME998102</td><th>Level</th><td>Gold</td></tr>
+          <tr><th>Unit name</th><td>Sample Unit H2</td><th>Udyam registration</th><td>UDYAM-AP-07-008102</td></tr>
+          <tr><th>Unit address</th><td colspan="3" class="wide">Plot 102, Sample Auto Nagar, Industrial Road, Guntur, GUNTUR, ANDHRA PRADESH, 522001</td></tr>
+          <tr><th>Mode</th><td>Desktop</td><th>Same PAN units</th><td>None</td></tr>
+          <tr><th>Agency</th><td><span class="id">AGENCYX</span>Sample Assessment Agency Pvt Ltd</td><th>Desktop assessor</th><td><span class="id">DAX1</span>Desktop Assessor One</td></tr>
+          <tr><th>Result</th><td><span class="st ok">Certified</span></td><th>Certificate</th><td><a class="link" href="#">ZED/G/2027/008102</a></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="ico">L</span><h3>Location</h3><a class="r" href="#">Open in Google Maps</a></div>
+        <div class="map" data-map="1"><div class="pin" style="left:52%;top:58%"><b>Unit (from the MSME app)</b><i></i></div></div>
+        <div class="geo"><div>Latitude<strong>16.30670</strong></div><div>Longitude<strong>80.43650</strong></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="ico">T</span><h3>Timeline</h3></div>
+      <ul class="tl">
+        <li><span class="d"></span><div class="t">Documents submitted</div><div class="w">12 Jan 2027, by the unit</div></li>
+        <li><span class="d"></span><div class="t">Allotted to the agency</div><div class="w">12 Jan 2027, round robin</div></li>
+        <li><span class="d"></span><div class="t">Allotted to the desktop assessor</div><div class="w">13 Jan 2027, DAX1</div></li>
+        <li><span class="d nc"></span><div class="t">NC 1 raised</div><div class="w">18 Jan 2027, 3 observations</div></li>
+        <li><span class="d"></span><div class="t">NC 1 submitted by the unit</div><div class="w">24 Jan 2027</div></li>
+        <li><span class="d"></span><div class="t">Desktop assessment completed</div><div class="w">29 Jan 2027</div></li>
+        <li><span class="d"></span><div class="t">Agency review, certified</div><div class="w">02 Feb 2027</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ V2 onsite overview ============ -->
+<section class="view" id="v2">
+  <div class="note"><b>Onsite:</b> the same frame. The header names the site team. The fact sheet adds the visit (date, meetings, location check), and the map shows both points: where the unit filled the app and where the assessor punched in, with the distance between them.</div>
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="crumb">Home › Assessment details › <b>ZEDMSME998102</b></div>
+        <h1>Sample Unit H2 <span class="lvl gold">GOLD</span> <span class="res wait">Agency review</span></h1>
+        <div class="sub"><span>ZEDMSME998102</span><span>Desktop + Onsite</span><span>GUNTUR, ANDHRA PRADESH</span></div>
+      </div>
+      <div class="acts"><button class="btn l">Observations</button><button class="btn l">Back</button><button class="btn">Refresh</button></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><small>Assessment agency</small><div>Sample Assessment Agency Pvt Ltd <em>AGENCYX</em></div></div>
+      <div class="fact"><small>Lead assessor</small><div>Lead Assessor One <em>SAX1</em></div></div>
+      <div class="fact"><small>Co-assessor</small><div>Co Assessor Two <em>SAX2</em></div></div>
+      <div class="fact"><small>Site visit</small><div>12 Jan 2027 <em>2 man-days</em></div></div>
+    </div>
+  </div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Assessment plan</span><span class="tab">Opening meeting</span><span class="tab">Basic information</span><span class="tab">Site tour <span class="cnt">14 photos</span></span><span class="tab">Parameters <span class="cnt">18 of 22</span></span><span class="tab">Closing meeting</span><span class="tab">Attendance</span></div>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="ico">U</span><h3>Unit and assessment</h3></div>
+        <table class="kv">
+          <tr><th>Unit name</th><td>Sample Unit H2</td><th>Udyam registration</th><td>UDYAM-AP-07-008102</td></tr>
+          <tr><th>Unit address</th><td colspan="3" class="wide">Plot 102, Sample Auto Nagar, Industrial Road, Guntur, GUNTUR, ANDHRA PRADESH, 522001</td></tr>
+          <tr><th>Desktop assessor</th><td><span class="id">DAX1</span>Desktop Assessor One</td><th>Desktop completed</th><td>05 Jan 2027</td></tr>
+          <tr><th>Lead assessor</th><td><span class="id">SAX1</span>Lead Assessor One</td><th>Co-assessor</th><td><span class="id">SAX2</span>Co Assessor Two</td></tr>
+          <tr><th>Site visit date</th><td>12 Jan 2027</td><th>Opening meeting</th><td>12 Jan 2027, 10:05</td></tr>
+          <tr><th>Closing meeting</th><td>13 Jan 2027, 17:20</td><th>Site completed</th><td>13 Jan 2027</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="ico">L</span><h3>Location</h3><span class="st ok" style="margin-left:8px">Within 120 m</span><a class="r" href="#">Open in Google Maps</a></div>
+        <div class="map" data-map="2"><div class="pin" style="left:46%;top:56%"><b>Unit (MSME app)</b><i></i></div><div class="pin" style="left:58%;top:44%"><b class="b">Assessor punch-in</b><i></i></div></div>
+        <div class="geo"><div>Unit, from the app<strong>16.30670, 80.43650</strong></div><div>Assessor punch-in, Day 1<strong>16.30742, 80.43731</strong></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="ico">T</span><h3>Timeline</h3></div>
+      <ul class="tl">
+        <li><span class="d"></span><div class="t">Documents submitted</div><div class="w">20 Dec 2026</div></li>
+        <li><span class="d"></span><div class="t">Desktop assessment completed</div><div class="w">05 Jan 2027, DAX1</div></li>
+        <li><span class="d"></span><div class="t">Visit allotted and accepted</div><div class="w">06 Jan 2027, SAX1 and SAX2</div></li>
+        <li><span class="d"></span><div class="t">Opening meeting</div><div class="w">12 Jan 2027, 10:05</div></li>
+        <li><span class="d"></span><div class="t">Closing meeting, final submit</div><div class="w">13 Jan 2027, 17:20</div></li>
+        <li><span class="d todo"></span><div class="t">Agency review</div><div class="w">Waiting, 2 days left of the TAT</div></li>
+        <li><span class="d todo"></span><div class="t">Certified</div><div class="w">Not yet</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ V3 handholding overview ============ -->
+<section class="view" id="v3">
+  <div class="note"><b>Handholding:</b> the three milestones sit side by side as one strip (today they are three tall cards one under another), each with its dates and consultants. The fact sheet keeps the unit, and the timeline lists every milestone event with the MSME's acceptance.</div>
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="crumb">Home › Consultancy monitoring › <b>ZEDMSME998101</b></div>
+        <h1>Sample Unit H1 <span class="lvl silver">SILVER HANDHOLDING</span> <span class="res wait">Milestone 2 in progress</span></h1>
+        <div class="sub"><span>ZEDMSME998101</span><span>Existing level: Bronze</span><span>GUNTUR, ANDHRA PRADESH</span></div>
+      </div>
+      <div class="acts"><button class="btn l">Observations</button><button class="btn l">Back</button><button class="btn">Refresh</button></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><small>Consultant organisation</small><div>Sample Consultancy Organisation Pvt Ltd <em>HCOX</em></div></div>
+      <div class="fact"><small>Lead consultant</small><div>Lead Consultant One <em>HCL1</em></div></div>
+      <div class="fact"><small>Current milestone</small><div>2 of 3 <em>since 16 Nov 2026</em></div></div>
+      <div class="fact"><small>TAT</small><div style="color:#875300">Due in 4 days</div></div>
+    </div>
+  </div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Consultancy plan</span><span class="tab">Attendance</span><span class="tab">Opening meeting</span><span class="tab">Basic information</span><span class="tab">Site tour</span><span class="tab">Trainings</span><span class="tab">Parameters</span><span class="tab">Owner video bytes</span><span class="tab">Closing meeting</span></div>
+  <div class="card">
+    <div class="card-h"><span class="ico">M</span><h3>Milestones</h3></div>
+    <div class="ms">
+      <div class="m"><div class="m-h"><span class="num">1</span><b>Milestone 1</b><span class="st ok">Accepted by MSME</span></div><dl><dt>BDSR</dt><dd>15 to 20 Nov 2026</dd><dt>HAP</dt><dd>21 to 30 Nov 2026</dd><dt>Completed</dt><dd>15 Nov 2026</dd><dt>Co-consultant</dt><dd>HCC1 Co Consultant One</dd><dt>Expert</dt><dd>HTE1 Technical Expert One</dd></dl></div>
+      <div class="m"><div class="m-h"><span class="num">2</span><b>Milestone 2</b><span class="st pt">In progress</span></div><dl><dt>Started</dt><dd>16 Nov 2026</dd><dt>Trainings</dt><dd>3 of 5 held</dd><dt>Co-consultant</dt><dd>HCC1 Co Consultant One</dd><dt>Expert</dt><dd>HTE1 Technical Expert One</dd></dl></div>
+      <div class="m"><div class="m-h"><span class="num todo">3</span><b>Milestone 3</b><span class="st na">Not started</span></div><dl><dt>Starts after</dt><dd>Milestone 2 is accepted</dd></dl></div>
+    </div>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <div class="card-h"><span class="ico">U</span><h3>Unit</h3></div>
+      <table class="kv">
+        <tr><th>Unit name</th><td>Sample Unit H1</td><th>Udyam registration</th><td>UDYAM-AP-07-008101</td></tr>
+        <tr><th>Desired level</th><td>Silver</td><th>Existing level</th><td>Bronze</td></tr>
+        <tr><th>Unit address</th><td colspan="3" class="wide">Plot 101, Sample Auto Nagar, Industrial Road, Guntur, GUNTUR, ANDHRA PRADESH, 522001</td></tr>
+        <tr><th>Owner</th><td>R. Sample, 9876500101</td><th>Same PAN units</th><td>None</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="ico">T</span><h3>Timeline</h3></div>
+      <ul class="tl">
+        <li><span class="d"></span><div class="t">Allotted to HCOX</div><div class="w">10 Nov 2026, M1 payment</div></li>
+        <li><span class="d"></span><div class="t">Milestone 1 completed</div><div class="w">15 Nov 2026, by HCL1</div></li>
+        <li><span class="d"></span><div class="t">Accepted by the MSME</div><div class="w">16 Nov 2026</div></li>
+        <li><span class="d todo"></span><div class="t">Milestone 2 closing meeting</div><div class="w">Due 10 Dec 2026</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ V4 surveillance overview ============ -->
+<section class="view" id="v4">
+  <div class="note"><b>Surveillance:</b> the header shows the certificate under surveillance (number, valid till) next to the surveillance agency, and the fact sheet compares the original certification with this visit.</div>
+  <div class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="crumb">Home › Surveillance › <b>ZEDMSME998201</b></div>
+        <h1>Sample Unit H3 <span class="lvl silver">SILVER</span> <span class="res ok">Surveillance passed</span></h1>
+        <div class="sub"><span>ZEDMSME998201</span><span>First surveillance</span><span>GUNTUR, ANDHRA PRADESH</span></div>
+      </div>
+      <div class="acts"><button class="btn l">Back</button><button class="btn">Refresh</button></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><small>Certificate</small><div>ZED/S/2025/008201 <em>valid till 14 Mar 2028</em></div></div>
+      <div class="fact"><small>Surveillance agency</small><div>Sample Surveillance Agency <em>SAGENCYX</em></div></div>
+      <div class="fact"><small>Surveillance assessor</small><div>Surveillance Assessor One <em>SSAX1</em></div></div>
+      <div class="fact"><small>Visit</small><div>04 Dec 2026</div></div>
+    </div>
+  </div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Opening meeting</span><span class="tab">Basic information</span><span class="tab">Site tour</span><span class="tab">Parameters</span><span class="tab">Closing meeting</span><span class="tab">Attendance</span></div>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="card-h"><span class="ico">C</span><h3>Certification and surveillance</h3></div>
+        <table class="kv">
+          <tr><th>Certified on</th><td>15 Mar 2025</td><th>Certifying agency</th><td><span class="id">AGENCYX</span>Sample Assessment Agency Pvt Ltd</td></tr>
+          <tr><th>Surveillance due</th><td>15 Dec 2026</td><th>Surveillance allotted</th><td>20 Nov 2026, round robin</td></tr>
+          <tr><th>Visit date</th><td>04 Dec 2026</td><th>Closing meeting</th><td>04 Dec 2026, 16:40</td></tr>
+          <tr><th>Unit address</th><td colspan="3" class="wide">Plot 201, Sample Auto Nagar, Industrial Road, Guntur, GUNTUR, ANDHRA PRADESH, 522001</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-h"><span class="ico">L</span><h3>Location</h3><span class="st ok" style="margin-left:8px">Within 80 m</span><a class="r" href="#">Open in Google Maps</a></div>
+        <div class="map" data-map="3"><div class="pin" style="left:50%;top:60%"><b>Unit</b><i></i></div><div class="pin" style="left:57%;top:47%"><b class="b">Assessor punch-in</b><i></i></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="ico">T</span><h3>Timeline</h3></div>
+      <ul class="tl">
+        <li><span class="d"></span><div class="t">Certified (Silver)</div><div class="w">15 Mar 2025</div></li>
+        <li><span class="d"></span><div class="t">Surveillance allotted</div><div class="w">20 Nov 2026, SAGENCYX</div></li>
+        <li><span class="d"></span><div class="t">Visit and closing meeting</div><div class="w">04 Dec 2026</div></li>
+        <li><span class="d"></span><div class="t">Agency decision: passed</div><div class="w">05 Dec 2026</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ V5 basic information ============ -->
+<section class="view" id="v5">
+  <div class="note"><b>Basic information:</b> the same header and tabs. Each question is one row, with the MSME app's answer and the site assessor's answer side by side, photos as thumbnails, and a check column at the end, with a line between every column. Filters on top: all, needs attention, differs between desktop and site.</div>
+  <div class="card">
+    <div class="filters"><span class="chip on">All 11</span><span class="chip">Needs attention 1</span><span class="chip">Desktop and site differ 2</span><span style="margin-left:auto;font-size:13px;color:#5d7275">Site visit 12 Jan 2027</span></div>
+    <div class="q h"><div>#</div><div>Question</div><div>MSME app (desktop)</div><div>Site assessor (onsite)</div><div>Check</div></div>
+    <div class="q att"><div class="qn">1</div><div>Site exterior photos (at most 2)</div><div><div class="thumbs"><div class="ph"><span>Front</span></div></div></div><div><span class="muted">Not asked onsite</span></div><div><span class="st no">Validate</span></div></div>
+    <div class="q"><div class="qn">2</div><div>Whether 3rd party financial audits are conducted?</div><div>Yes</div><div>Yes</div><div><span class="st ok">Matches</span></div></div>
+    <div class="q"><div class="qn">3</div><div>Products manufactured</div><div>Brake drums (exported)<div class="thumbs"><div class="ph"><span>Product</span></div><div class="ph"><span>Label</span></div></div></div><div>Brake drums<div class="thumbs"><div class="ph"><span>Line</span></div></div></div><div><span class="st ok">Validated</span></div></div>
+    <div class="q"><div class="qn">4</div><div>Key domestic customers</div><div>Sahyadri Farms, Reliance Retail</div><div>Sahyadri Farms, Reliance Retail</div><div><span class="st ok">Matches</span></div></div>
+    <div class="q"><div class="qn">6</div><div>Monthly manufacturing capacity</div><div>12,000 units</div><div>9,500 units</div><div><span class="st pt">Differs</span></div></div>
+    <div class="q"><div class="qn">11</div><div>Energy sources used</div><div>Electricity, Solar</div><div>Electricity, Solar</div><div><span class="st ok">Matches</span></div></div>
+  </div>
+</section>
+
+<!-- ============ V6 parameters ============ -->
+<section class="view" id="v6">
+  <div class="note"><b>Parameters, the whole section:</b> the counts on top; the full list of parameters on the left with the desktop and site result of each (and a "differs" mark); on the right the chosen parameter in full: its requirements, each with the checkpoints compared desktop against site in one table, the evidence and conformance of both sides, and at the end the parameter's OFI comments and checkpoint-wise action items.</div>
+  <div class="psum">
+    <div><small>Parameters done</small><b>18 <em>of 22</em></b></div>
+    <div><small>Desktop: conforms</small><b>15 <em>of 22</em></b></div>
+    <div><small>Site: conforms</small><b>12 <em>of 18</em></b></div>
+    <div><small>Desktop and site differ</small><b style="color:#a8352b">4 <em>parameters</em></b></div>
+    <div><small>Exempted</small><b>1 <em>parameter</em></b></div>
+  </div>
+  <div class="pgrid">
+    <div class="card"><div class="card-h"><h3>All parameters</h3><span class="r">18 of 22</span></div>
+      <div class="filters" style="padding:10px 14px"><span class="chip on">All</span><span class="chip">Differ 4</span><span class="chip">Not conforming 6</span><span class="chip">Pending 4</span></div>
+      <ul class="plist" id="plist"></ul>
+    </div>
+    <div class="card">
+      <div class="ph-head">
+        <div><h3>3. Occupational safety</h3><div class="pd">The unit identifies hazards, provides protective equipment and keeps fire safety equipment ready, with records.</div></div>
+        <div class="cmp"><span class="tagd">Desktop</span><span class="st ok">Conforms</span><span class="tags">Site</span><span class="st pt">Partially conforms</span></div>
+        <div class="cmp" style="grid-column:1/-1">Desktop assessor <b>DAX1 Desktop Assessor One</b> · Site assessor <b>SAX2 Co Assessor Two</b> · 3 requirements · 7 checkpoints</div>
+      </div>
+
+      <div class="req">
+        <div class="req-h"><span class="code">3.1</span><span class="rn">Fire safety equipment is installed, maintained and refilled on time</span><span class="mini df">Differs</span><a class="vid" href="#">Requirement video</a></div>
+        <table class="cpt">
+          <tr><th style="width:42%">Checkpoint</th><th style="width:24%">Desktop answer</th><th style="width:24%">Site answer</th><th>Match</th></tr>
+          <tr><td>3.1.1 Fire extinguishers are placed at marked points in every bay</td><td><span class="st ok">Yes</span></td><td><span class="st ok">Yes</span></td><td><span class="st ok">Same</span></td></tr>
+          <tr class="diff"><td>3.1.2 Extinguishers are within the refill date, with tags</td><td><span class="st ok">Yes</span></td><td><span class="st no">No</span><span class="ai">Action items: refill the six extinguishers in the machining bay; fix new tags.</span></td><td><span class="st no">Differs</span></td></tr>
+          <tr><td>3.1.3 A fire drill is held at least once a year, with a record</td><td><span class="st pt">Partial</span><span class="ai">Action items: keep the attendance of the drill.</span></td><td><span class="st pt">Partial</span><span class="ai">Remark: drill held in March, no attendance list.</span></td><td><span class="st ok">Same</span></td></tr>
+        </table>
+        <div class="halves">
+          <div class="half"><h5><span class="tagd">Desktop</span> Evidence from the MSME app</h5><span class="pdf"><i>PDF</i>Fire NOC 2026</span><span class="pdf"><i>PDF</i>Refill register</span><dl class="kvs"><dt>Conformance</dt><dd><span class="st ok">Conforms</span> automatic, from the checkpoints</dd><dt>Remarks</dt><dd>Register shows refills up to Oct 2026.</dd></dl></div>
+          <div class="half"><h5><span class="tags">Site</span> Photos at the unit</h5><div class="thumbs"><div class="ph"><span>Bay 2</span></div><div class="ph"><span>Tag</span></div><div class="ph"><span>Drill</span></div></div><dl class="kvs"><dt>Conformance</dt><dd><span class="st no">Does not conform</span> automatic, from the checkpoints</dd><dt>Remarks</dt><dd>Six extinguishers past the refill date.</dd></dl></div>
+        </div>
+      </div>
+
+      <div class="req">
+        <div class="req-h"><span class="code">3.2</span><span class="rn">Personal protective equipment is given and used</span><span class="mini c">Same</span><a class="vid" href="#">Requirement video</a></div>
+        <table class="cpt">
+          <tr><th style="width:42%">Checkpoint</th><th style="width:24%">Desktop answer</th><th style="width:24%">Site answer</th><th>Match</th></tr>
+          <tr><td>3.2.1 PPE is listed for each job</td><td><span class="st ok">Yes</span></td><td><span class="st ok">Yes</span></td><td><span class="st ok">Same</span></td></tr>
+          <tr><td>3.2.2 Workers wear the PPE on the shop floor</td><td><span class="st ok">Yes</span></td><td><span class="st ok">Yes</span></td><td><span class="st ok">Same</span></td></tr>
+        </table>
+        <div class="halves">
+          <div class="half"><h5><span class="tagd">Desktop</span> Evidence from the MSME app</h5><span class="pdf"><i>PDF</i>PPE matrix</span><dl class="kvs"><dt>Conformance</dt><dd><span class="st ok">Conforms</span></dd></dl></div>
+          <div class="half"><h5><span class="tags">Site</span> Photos at the unit</h5><div class="thumbs"><div class="ph"><span>Line 1</span></div><div class="ph"><span>Line 2</span></div></div><dl class="kvs"><dt>Conformance</dt><dd><span class="st ok">Conforms</span></dd></dl></div>
+        </div>
+      </div>
+
+      <div class="req">
+        <div class="req-h"><span class="code">3.3</span><span class="rn">Hazards are identified and accidents are recorded</span><span class="mini c">Same</span><a class="vid" href="#">Requirement video</a></div>
+        <table class="cpt">
+          <tr><th style="width:42%">Checkpoint</th><th style="width:24%">Desktop answer</th><th style="width:24%">Site answer</th><th>Match</th></tr>
+          <tr><td>3.3.1 A hazard list exists for each area</td><td><span class="st ok">Yes</span></td><td><span class="st ok">Yes</span></td><td><span class="st ok">Same</span></td></tr>
+          <tr><td>3.3.2 Accidents and near misses are recorded with the action taken</td><td><span class="st pt">Partial</span><span class="ai">Action items: add near misses to the register.</span></td><td><span class="st pt">Partial</span><span class="ai">Remark: near misses not recorded.</span></td><td><span class="st ok">Same</span></td></tr>
+        </table>
+      </div>
+
+      <div class="ofi">
+        <h4>OFI for this parameter</h4>
+        <dl class="kvs" style="margin:0 0 10px"><dt>OFI comments</dt><dd>Set a monthly check of fire equipment and record near misses.</dd></dl>
+        <div class="ofi-row" style="background:#f4f9f9;font-weight:600"><div>Code</div><div>Action item (checkpoints not answered Yes)</div><div>From</div></div>
+        <div class="ofi-row"><div>3.1.2</div><div>Refill the six extinguishers in the machining bay; fix new tags.</div><div>Site</div></div>
+        <div class="ofi-row"><div>3.1.3</div><div>Keep the attendance list of the fire drill.</div><div>Desktop and site</div></div>
+        <div class="ofi-row"><div>3.3.2</div><div>Add near misses to the accident register.</div><div>Desktop and site</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ V7 meetings & site tour ============ -->
+<section class="view" id="v7">
+  <div class="note"><b>Opening and closing meeting:</b> each meeting is its own tab with the same layout: one line with the time, place and who held it; the photos with captions, time and distance; the participants as a table. Shown here: both, one under the other, to compare.</div>
+  <div class="card">
+    <div class="card-h"><span class="ico">O</span><h3>Opening meeting</h3><span class="st ok" style="margin-left:8px">Held</span></div>
+    <div class="metaline"><span><b>12 Jan 2027, 10:05</b></span><span>At the unit, 40 m from the address</span><span>Held by <b>SAX1 Lead Assessor One</b></span><span>7 participants</span></div>
+    <div class="mgrid">
+      <div><div class="ph lg"><span>Meeting room</span></div><div class="cap">Opening meeting, 10:05, 40 m</div></div>
+      <div><div class="ph lg"><span>Attendance sheet</span></div><div class="cap">Signed sheet, 10:12, 40 m</div></div>
+      <div><div class="ph lg"><span>Team</span></div><div class="cap">Team with the owner, 10:20, 38 m</div></div>
+      <div><div class="ph lg"><span>Briefing</span></div><div class="cap">Scope briefing, 10:31, 41 m</div></div>
+    </div>
+    <table class="t"><tr><th style="width:50px">#</th><th>Name</th><th>Designation</th><th>Mobile</th><th>Side</th></tr>
+      <tr><td>1</td><td>R. Sample</td><td>Owner</td><td>9876500102</td><td>Unit</td></tr>
+      <tr><td>2</td><td>K. Rao</td><td>Quality head</td><td>9876500103</td><td>Unit</td></tr>
+      <tr><td>3</td><td>Lead Assessor One</td><td>Lead assessor</td><td>9999990005</td><td>Agency</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-h"><span class="ico">C</span><h3>Closing meeting</h3><span class="st ok" style="margin-left:8px">Held</span></div>
+    <div class="metaline"><span><b>13 Jan 2027, 17:20</b></span><span>At the unit, 42 m from the address</span><span>Held by <b>SAX1 Lead Assessor One</b></span><span>6 participants</span><span>Findings shared: <b>3 NCs, 5 OFIs</b></span></div>
+    <div class="mgrid">
+      <div><div class="ph lg"><span>Closing</span></div><div class="cap">Closing meeting, 17:20, 42 m</div></div>
+      <div><div class="ph lg"><span>Findings</span></div><div class="cap">Findings shared, 17:35, 42 m</div></div>
+      <div><div class="ph lg"><span>Sign-off</span></div><div class="cap">Owner sign-off, 17:48, 40 m</div></div>
+    </div>
+    <table class="t"><tr><th style="width:50px">#</th><th>Name</th><th>Designation</th><th>Mobile</th><th>Side</th></tr>
+      <tr><td>1</td><td>R. Sample</td><td>Owner</td><td>9876500102</td><td>Unit</td></tr>
+      <tr><td>2</td><td>Lead Assessor One</td><td>Lead assessor</td><td>9999990005</td><td>Agency</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="view" id="v10">
+  <div class="note"><b>Site tour, section-wise:</b> the sections the Admin set (Admin → Site Tour Sections) in order, a jump bar on top with each section's photo count, and each section's photos with their captions, time and distance from the unit. A section with no photo says so.</div>
+  <div class="card">
+    <div class="card-h"><span class="ico">S</span><h3>Site tour</h3><span class="r">14 photos in 5 sections</span></div>
+    <div class="metaline"><span><b>12 Jan 2027, 10:50 to 12:40</b></span><span>By <b>SAX1</b> and <b>SAX2</b></span></div>
+    <div class="secnav"><span class="chip on">All</span><span class="chip">1. Stores 3</span><span class="chip">2. Shop floor 4</span><span class="chip">3. Quality lab 3</span><span class="chip">4. Utilities 0</span><span class="chip">5. Dispatch 4</span></div>
+    <div class="sec"><div class="sec-h"><span class="num" style="width:24px;height:24px;font-size:12px">1</span><b>Stores</b><span>3 photos</span></div>
+      <div class="mgrid">
+        <div><div class="ph lg"><span>Raw material</span></div><div class="cap">Raw material racks, 10:52, 60 m</div></div>
+        <div><div class="ph lg"><span>Labels</span></div><div class="cap">FIFO labels, 10:58, 62 m</div></div>
+        <div><div class="ph lg"><span>Register</span></div><div class="cap">Stock register, 11:01, 58 m</div></div>
+      </div></div>
+    <div class="sec"><div class="sec-h"><span class="num" style="width:24px;height:24px;font-size:12px">2</span><b>Shop floor</b><span>4 photos</span></div>
+      <div class="mgrid">
+        <div><div class="ph lg"><span>Line 1</span></div><div class="cap">Machining line 1, 11:10, 70 m</div></div>
+        <div><div class="ph lg"><span>Line 2</span></div><div class="cap">Machining line 2, 11:15, 75 m</div></div>
+        <div><div class="ph lg"><span>SOP board</span></div><div class="cap">SOP display, 11:21, 73 m</div></div>
+        <div><div class="ph lg"><span>Scrap bin</span></div><div class="cap">Scrap segregation, 11:26, 80 m</div></div>
+      </div></div>
+    <div class="sec"><div class="sec-h"><span class="num" style="width:24px;height:24px;font-size:12px">3</span><b>Quality lab</b><span>3 photos</span></div>
+      <div class="mgrid">
+        <div><div class="ph lg"><span>Gauges</span></div><div class="cap">Calibrated gauges, 11:38, 52 m</div></div>
+        <div><div class="ph lg"><span>Records</span></div><div class="cap">Calibration records, 11:40, 52 m</div></div>
+        <div><div class="ph lg"><span>Test rig</span></div><div class="cap">Hardness tester, 11:46, 50 m</div></div>
+      </div></div>
+    <div class="sec"><div class="sec-h"><span class="num" style="width:24px;height:24px;font-size:12px">4</span><b>Utilities</b><span>No photo taken</span></div><div style="padding:10px 18px 14px" class="muted">No photo in this section.</div></div>
+    <div class="sec"><div class="sec-h"><span class="num" style="width:24px;height:24px;font-size:12px">5</span><b>Dispatch</b><span>4 photos</span></div>
+      <div class="mgrid">
+        <div><div class="ph lg"><span>Finished goods</span></div><div class="cap">Finished goods, 12:05, 90 m</div></div>
+        <div><div class="ph lg"><span>Packing</span></div><div class="cap">Packing area, 12:12, 88 m</div></div>
+        <div><div class="ph lg"><span>Loading</span></div><div class="cap">Loading bay, 12:20, 95 m</div></div>
+        <div><div class="ph lg"><span>Invoices</span></div><div class="cap">Dispatch register, 12:31, 86 m</div></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- ============ V8 attendance ============ -->
+<section class="view" id="v8">
+  <div class="note"><b>Attendance:</b> one row per person per day, punch-in and punch-out side by side with their photos, distance from the unit, the face match result and the hours worked (punch-out minus the first punch-in), with the totals per assessor in the last row. A re-punch shows as a second time in the same cell instead of a second "Day 1" row.</div>
+  <div class="card">
+    <div class="card-h"><span class="ico">A</span><h3>Attendance</h3><span class="r">2 man-days, 2 assessors</span></div>
+    <table class="t">
+      <tr><th>Day</th><th>Assessor</th><th>Punch in</th><th>Punch out</th><th>Distance from unit</th><th>Face match</th><th>Total hours</th></tr>
+      <tr><td><b>Day 1</b><br><span class="muted" style="font-style:normal">12 Jan 2027</span></td><td><span class="id">SAX1</span>Lead Assessor One</td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>09:48<br>re-punch 09:52</div></td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>18:10</div></td><td>45 m / 52 m</td><td><span class="st ok">Matched</span></td><td><b>8 h 22 m</b></td></tr>
+      <tr><td><b>Day 1</b><br><span class="muted" style="font-style:normal">12 Jan 2027</span></td><td><span class="id">SAX2</span>Co Assessor Two</td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>09:55</div></td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>18:05</div></td><td>60 m / 48 m</td><td><span class="st pt">Flagged after 3 retakes</span></td><td><b>8 h 10 m</b></td></tr>
+      <tr><td><b>Day 2</b><br><span class="muted" style="font-style:normal">13 Jan 2027</span></td><td><span class="id">SAX1</span>Lead Assessor One</td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>09:40</div></td><td><div style="display:flex;gap:8px;align-items:center"><div class="ph"></div>17:35</div></td><td>38 m / 41 m</td><td><span class="st ok">Matched</span></td><td><b>7 h 55 m</b></td></tr>
+      <tr style="background:#f4f9f9"><td colspan="6" style="text-align:right;font-weight:600">Total, 2 days</td><td><b>24 h 27 m</b><br><span style="font-size:12.5px;color:#5d7275">SAX1 16 h 17 m · SAX2 8 h 10 m</span></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============ V9 NC rounds ============ -->
+<section class="view" id="v9">
+  <div class="note"><b>NC rounds:</b> one "NC rounds" tab instead of NC 1 to NC 5 tabs, with a round switch, four numbers for the round, and a table of the observations with the unit's reply and its evidence next to each.</div>
+  <div class="card">
+    <div class="card-h"><span class="ico">N</span><h3>Non-conformances</h3><span class="r">Round 1 of at most 5, 60 days</span></div>
+    <div class="rounds"><span class="chip on">Round 1 (closed)</span><span class="chip">Round 2 (open)</span></div>
+    <div class="sum"><div><small>Raised on</small><b>18 Jan 2027</b></div><div><small>Observations</small><b>3</b></div><div><small>Unit replied on</small><b>24 Jan 2027</b></div><div><small>Closed</small><b>2 of 3</b></div></div>
+    <table class="t"><tr><th style="width:50px">#</th><th>Parameter and observation</th><th>Unit's reply</th><th>Evidence</th><th>Result</th></tr>
+      <tr><td>1</td><td><b>3. Occupational safety</b><br>Fire extinguishers past refill date in the machining bay.</td><td>Refilled all six; new tags fixed.</td><td><div class="thumbs"><div class="ph"></div><div class="ph"></div></div></td><td><span class="st ok">Closed</span></td></tr>
+      <tr><td>2</td><td><b>4. Measurement and calibration</b><br>Vernier calipers without a calibration certificate.</td><td>Sent to an NABL lab, certificate attached.</td><td><div class="thumbs"><div class="ph"></div></div></td><td><span class="st ok">Closed</span></td></tr>
+      <tr><td>3</td><td><b>1. Leadership</b><br>Second management review minutes not signed.</td><td>Review held on 22 Jan, minutes attached.</td><td><div class="thumbs"><div class="ph"></div></div></td><td><span class="st no">Raised again</span></td></tr>
+    </table>
+  </div>
+</section>
+
+</div>
+<script>
+document.querySelectorAll('#sw button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#sw button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===b.dataset.v));
+  window.scrollTo(0,0);
+});
+const roads='<svg viewBox="0 0 900 170" preserveAspectRatio="none"><rect width="900" height="170" fill="#e9f0ea"/><rect x="40" y="20" width="160" height="60" fill="#dfe9e0"/><rect x="620" y="96" width="210" height="58" fill="#dfe9e0"/><path d="M0 120 L900 92" stroke="#fff" stroke-width="16"/><path d="M0 120 L900 92" stroke="#f1d58a" stroke-width="3"/><path d="M330 0 L410 170" stroke="#fff" stroke-width="12"/><path d="M640 0 L600 170" stroke="#fff" stroke-width="9"/><path d="M0 40 L900 60" stroke="#fff" stroke-width="7"/><rect x="250" y="70" width="70" height="30" fill="#cfdccf"/><rect x="470" y="110" width="90" height="40" fill="#cfdccf"/><rect x="700" y="20" width="60" height="30" fill="#cfdccf"/></svg>';
+document.querySelectorAll('.map').forEach(m=>m.insertAdjacentHTML('afterbegin',roads));
+const P=[['Leadership','c','c'],['Swachh workplace','c','c'],['Occupational safety','c','pc',1],['Measurement and calibration','c','nc',1],['Process control','c','c'],['Product quality and safety','pc','pc'],['Waste management','c','c'],['Energy management','c','pc',1],['Natural resource conservation','c','c'],['Environment management','c','c'],['Human resource management','c','c'],['Daily works management','c','c'],['Workplace management (5S)','c','c'],['Supplier management','pc','nc',1],['Planning and monitoring','c','c'],['Technology selection and upgradation','c','c'],['Risk management','pc','o'],['Product design','c','o'],['Process design','nc','o'],['Sales and marketing','c','o'],['Customer complaint resolution','c','c'],['Material management','x','x']];
+const L={c:'Conforms',pc:'Partial',nc:'Not conforming',o:'Pending',x:'Exempted'};
+document.getElementById('plist').innerHTML=P.map((p,i)=>'<li'+(i==2?' class="on"':'')+'><span class="pn">'+(i+1)+'. '+p[0]+'</span><span class="pc">'+(p[2]=='o'?'site pending':'')+'</span><span class="ds"><span class="mini '+(p[1]=='x'?'o':p[1])+'">D: '+L[p[1]]+'</span>'+(p[1]=='x'?'':'<span class="mini '+p[2]+'">S: '+L[p[2]]+'</span>')+(p[3]?'<span class="mini df">Differs</span>':'')+'</span></li>').join('');
+if(location.hash){const b=document.querySelector('#sw button[data-v="'+location.hash.slice(1)+'"]');b&&b.click();}
+</script>
+</body>
+</html>
