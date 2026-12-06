@@ -161,7 +161,8 @@ export class StaffProfilePage {
       { label: t('staff.profile.userIdLabel', 'User ID'), value: p.userId, strong: true, key: 'userId' },
       { label: t('staff.profile.nameLabel', 'Name'), value: p.userName, key: 'name' },
       { label: t('staff.profile.roleLabel', 'Role'), value: staffRoleName(u), key: 'role' },
-      ...(u?.roleId === 2 || ASSESSOR_ROLE_IDS.includes(u?.roleId ?? 0)
+      // 2026-12-06 (Consultant audit): a consultant has no desktop/site sub-role of its own (it showed "Desktop verification, Site verification").
+      ...(u?.roleId === 2 || (ASSESSOR_ROLE_IDS.includes(u?.roleId ?? 0) && PORTAL_SYSTEM !== 'consultancy')
         ? [{ label: t('staff.profile.subRoleLabel', 'Sub-role'), value: subRoles.join(', ') || t('staff.profile.none', 'None'), key: 'subRole' }]
         : []),
       { label: t('staff.profile.emailLabel', 'E-mail'), value: p.email, key: 'email' },
@@ -221,7 +222,10 @@ export class StaffProfilePage {
         { label: t('staff.profile.sectorsLabel', 'NIC sectors'), value: sectors(s.nicSectors), wide: true, key: 'sectors' },
         { label: t('staff.profile.activityLabel', 'Sector activity'), value: activity(s.sectorActivity), wide: true, key: 'activity' },
       );
-      cards.push({ key: 'scope', title: t('staff.profile.scopeTitle', 'What you may assess'), icon: 'scope', cells });
+      cards.push({
+        key: 'scope', icon: 'scope', cells,
+        title: PORTAL_SYSTEM === 'consultancy' ? t('staff.profile.scopeTitleConsultant', 'Where you may be allotted') : t('staff.profile.scopeTitle', 'What you may assess'),
+      });
     }
 
     if (p.agency) {

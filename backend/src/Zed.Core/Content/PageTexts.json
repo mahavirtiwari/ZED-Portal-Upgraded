@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11535,
+  "count": 11538,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -84834,6 +84834,18 @@
       ]
     },
     {
+      "key": "staff.menu.role.consultantLabel",
+      "standard": "Consultant",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.role.dashboardAdminLabel",
       "standard": "Dashboard Admin",
       "kind": "label",
@@ -105455,6 +105467,18 @@
       ]
     },
     {
+      "key": "staff.profile.scopeTitleConsultant",
+      "standard": "Where you may be allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "profile",
+      "pageName": "Profile",
+      "placeholders": [],
+      "files": [
+        "staff/profile/staff-profile.ts"
+      ]
+    },
+    {
       "key": "staff.profile.sectorsLabel",
       "standard": "NIC sectors",
       "kind": "label",
@@ -114145,6 +114169,20 @@
       "page": "remoteAssessments",
       "pageName": "Remote assessments",
       "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
+      "key": "staff.remoteAssessments.milestone.empty",
+      "standard": "No unit allotted to you for milestone {number} yet. Units your consultant organisation allots to you are listed here.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/site-assessment/remote-assessments.ts"
       ]

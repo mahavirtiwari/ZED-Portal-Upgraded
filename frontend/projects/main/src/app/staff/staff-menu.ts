@@ -683,7 +683,7 @@ export const MENUS: Record<PortalSystem, StaffMenuItem[]> = { main: MAIN_MENU, c
 /** The system of this build for the staff pages that differ per portal (a token, so specs can render each variant). */
 /**
  * The role as people say it (2026-11-08): Dashboard Admin (RoleId 10), NEFT Admin or MSME DFO (RoleId 6), on Consultancy the
- * Consultant Organisation (2) and Consultant/Expert (3), otherwise the role name with spaces ("MasterAdmin" -> "Master Admin").
+ * Consultant Organisation (2) and Consultant (3), otherwise the role name with spaces ("MasterAdmin" -> "Master Admin").
  */
 export function staffRoleName(
   user: { roleId: number; role?: string | null; isNeftAdmin?: boolean; actingUserId?: string | null; subRoles?: readonly string[] | null } | null | undefined,
@@ -701,9 +701,11 @@ export function staffRoleName(
   // 2026-11-26: an incentive verification agency's assessor is its Verification Officer.
   if (user.roleId === R.DesktopAssessor && ['desktop', 'onsite'].includes(agencyKindOf(user.subRoles ?? []))) return INCENTIVE_OFFICER.assessor;
   if (user.roleId === 6) return user.isNeftAdmin ? t('staff.menu.role.neftAdminLabel', 'NEFT Admin') : t('staff.menu.role.msmeDfoLabel', 'MSME DFO');
-  // 2026-11-15: Consultancy's agencies and assessors are its Consultant Organisations and Consultants/Experts ("Desktop Assessor, ZED Handholding").
+  // 2026-11-15: Consultancy's agencies and assessors are its Consultant Organisations and Consultants ("Desktop Assessor, ZED Handholding").
+  // 2026-12-06 (Consultant audit): the signed-in consultant is a "Consultant" (technical experts are RoleId 33); the CO's list
+  // keeps "Consultants/Experts", as it holds both.
   if (system === 'consultancy' && (user.roleId === R.Agency || user.roleId === R.DesktopAssessor))
-    return user.roleId === R.Agency ? LABELS.consultancy.agency : LABELS.consultancy.assessor;
+    return user.roleId === R.Agency ? LABELS.consultancy.agency : t('staff.menu.role.consultantLabel', 'Consultant');
   return (user.role ?? '').replace(/([a-z])([A-Z])/g, '$1 $2');
 }
 

@@ -556,11 +556,20 @@ describe('MilestoneDetailsPage', () => {
     await open(details());
     const bar = el.querySelector('.ms-tabs')!;
     expect(bar.classList).toContain('uv-tabs');
-    expect(bar.querySelectorAll('.nav-link').length).toBe(11);
+    // 2026-12-06: "Consultants Selfie" only with selfies of the old app (none here).
+    expect(bar.querySelectorAll('.nav-link').length).toBe(10);
+    expect(Array.from(bar.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).not.toContain('Consultants Selfie');
     // 2026-12-01: the owner video bytes come just before the closing meeting.
     expect(Array.from(bar.querySelectorAll('.nav-link')).slice(-2).map((b) => b.textContent!.trim())).toEqual(['Owner video bytes', 'Closing Meeting']);
     expect(bar.querySelector('zed-qo-button')).toBeNull();
     expect(el.querySelector('.tab-content')!.classList).toContain('uv-main');
+  });
+
+  it('shows Consultants Selfie for a case with selfies of the old app', async () => {
+    await open(details({ selfies: [{ id: 9, name: 'Selfie', url: FILES + 'consultancymobileapi/SaPhotos/ZEDMSME000836/Silver/Selfie/9.jpg', createdDate: null, ncCount: 1, assessorId: null }] }));
+    const bar = el.querySelector('.ms-tabs')!;
+    expect(bar.querySelectorAll('.nav-link').length).toBe(11);
+    expect(Array.from(bar.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toContain('Consultants Selfie');
   });
 
   it('shows the consultancy plan as a table with a column per milestone', async () => {

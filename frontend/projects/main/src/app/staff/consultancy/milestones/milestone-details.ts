@@ -239,7 +239,11 @@ export class MilestoneDetailsPage {
   protected readonly no = paramNo;
   protected readonly n = num;
   protected readonly tabs = MILESTONE_TABS;
-  protected readonly tabIds = MILESTONE_TAB_ORDER;
+  /**
+   * 2026-12-06 (Consultant audit): the ZED Consultant app has no selfie step (the punch-in and punch-out selfies are in Attendance),
+   * so "Consultants Selfie" is shown only for a case with selfies of the old app; it was always empty.
+   */
+  protected readonly tabIds = computed(() => (this.data()?.selfies?.length ? MILESTONE_TAB_ORDER : MILESTONE_TAB_ORDER.filter((id) => id !== 5)));
   protected readonly fieldInfo = REQUIREMENT_FIELDS;
   protected readonly progressReviews = PROGRESS_REVIEWS;
   protected readonly basicInfoSections = BASIC_INFO_SECTIONS;

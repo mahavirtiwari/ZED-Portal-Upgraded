@@ -15,6 +15,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { RemoteAllotments } from '../remote-allotments';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 
 /**
  * "Remote/Onsite Assessment" list of an assessor with the site verification sub-role. Port of
@@ -33,11 +34,11 @@ import { PersonLink } from '../linkage/person-link';
  */
 @Component({
   selector: 'zed-staff-remote-assessments',
-  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe],
+  imports: [PersonLink, FormsModule, RouterLink, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, TextPipe, DashIcon],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
-      <button type="button" class="btn btn-ph" (click)="load()">{{ 'Refresh' | t: 'staff.remoteAssessments.refreshButton' }}</button>
+      <button type="button" class="btn btn-ph refresh-link" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.remoteAssessments.refreshButton' }}</button>
     </zed-page-head>
     <zed-list-counts [counts]="consultancy ? milestoneCounts() : counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.remoteAssessments.counts.aria'" (pick)="pickStage($event.key)" />
 
@@ -78,7 +79,7 @@ import { PersonLink } from '../linkage/person-link';
                 </td>
                 <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
-                <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
+                <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
                 <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <!-- 2026-11-22 (Consultant audit): the visit's first to last day (it showed the last day only), BDS and HAP alike. -->
                 @if (milestone === 1) {
@@ -94,7 +95,8 @@ import { PersonLink } from '../linkage/person-link';
               </tr>
             } @empty {
               <tr>
-                <td colspan="7" style="padding: 0px"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.remoteAssessments.loading.text') : ('No assessment to show. Remote and onsite assessments allotted to you are listed here.' | t: 'staff.remoteAssessments.empty') }}</div></td>
+                <!-- 2026-12-06 (Consultant audit): the consultant's own words (it spoke of remote and onsite assessments). -->
+                <td colspan="7" style="padding: 0px"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.remoteAssessments.loading.text') : ('No unit allotted to you for milestone {number} yet. Units your consultant organisation allots to you are listed here.' | t: 'staff.remoteAssessments.milestone.empty' : { number: milestone }) }}</div></td>
               </tr>
             }
           </tbody>
@@ -126,7 +128,7 @@ import { PersonLink } from '../linkage/person-link';
                 </td>
                 <td><span [class]="'lv-tag lv-' + lc(s['Certification'])">{{ s['Certification'] }}</span></td>
                 <!-- 2026-11-18 (the user): the SPOC's mobile and e-mail in full (never masked). -->
-                <td><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
+                <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
                 <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <td><span class="chip is-info">{{ modeName(mode(s)) }}</span></td>
                 <td class="text-nowrap">{{ s['AssessmentDate'] }}</td>
@@ -187,7 +189,8 @@ import { PersonLink } from '../linkage/person-link';
     .ra-q { flex: 1 1 260px; max-width: 420px; }
     .unit { min-width: 220px; }
     .ra-id { display: block; font-size: 12.5px; font-weight: 700; }
-    .ra-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    /* 2026-12-06 (Consultant audit): the whole address, wrapped (it was cut after two lines). */
+    .ra-addr { display: block; max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
     /* 2026-12-03 (the user: "Put the icons in 2 rows"): the actions on two rows, the assessment's buttons then the applicant profile. */
     .ra-btns { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .ra-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

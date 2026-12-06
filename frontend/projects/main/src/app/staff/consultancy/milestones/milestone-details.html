@@ -53,7 +53,7 @@
   }
   <div class="zed-tabs">
     <ul class="nav nav-tabs uv-tabs ms-tabs" role="tablist">
-      @for (id of tabIds; track id) {
+      @for (id of tabIds(); track id) {
         <li class="nav-item" role="presentation">
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabs[id] }}</button>
         </li>
