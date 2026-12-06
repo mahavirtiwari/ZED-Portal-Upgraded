@@ -515,6 +515,20 @@ describe('MilestoneDetailsPage', () => {
     expect(card.textContent).not.toContain('December 1, 2026');
   });
 
+  it("totals each consultant's hours and every consultant's together (2026-12-06)", async () => {
+    const row = (id: string, ms: number, h: number, m: number) => ({ ConsultantId: id, MileStoneNo: ms, RowNumber: 1, TimeStamps: '02 Dec 2026', LoginTime: '09:00 AM', LogoutTime: '05:00 PM',
+      NoOfHours: h, NoOfMinutes: m });
+    await open(details({
+      attendanceConsultants: [{ ConsultantId: 'ZEDCC1', AssessorName: 'Lead', AssessorType: 'Consultant' }, { ConsultantId: 'ZEDCC2', AssessorName: 'Co', AssessorType: 'Consultant' }],
+      // A day without the punch-out (no duration) counts nothing.
+      attendance: [row('ZEDCC1', 1, 6, 40), row('ZEDCC1', 2, 2, 30), row('ZEDCC2', 1, 0, 45), { ConsultantId: 'ZEDCC2', MileStoneNo: 2, RowNumber: 1, TimeStamps: '03 Dec 2026', LoginTime: '09:00 AM', NoOfMinutes: null }],
+    }));
+    await tab('Attendance');
+    expect([...el.querySelectorAll('[data-attendance-total] th:nth-child(2)')].map((x) => x.textContent!.trim())).toEqual(['9 h 10 m', '45 m']);
+    expect(el.querySelector('[data-attendance-grand] b')!.textContent!.trim()).toBe('9 h 55 m');
+    expect(el.querySelector('[data-attendance-grand] small')!.textContent!.trim()).toBe('ZEDCC1 9 h 10 m · ZEDCC2 45 m');
+  });
+
   it('shows the basic information by section and milestone', async () => {
     await open(details({ basicInformation: [{ NcCount: 1, NumOfAccedents: '2', ElectriUnit: '500', TurnOver: '10 Cr' }] }));
     await tab('Basic Information');

@@ -22,7 +22,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -579,6 +579,14 @@ export class SaDetailsPage {
   protected attendanceMinutes(consultant: Row): number {
     return this.attendanceOf(consultant).reduce((sum, a) => sum + (num(a, 'NoOfHours') || 0) * 60 + (num(a, 'NoOfMinutes') || 0), 0);
   }
+
+  /** 2026-12-06 (the user: "add total hours in last"): every assessor's hours together, and each one's. */
+  protected attendanceGrand(people: Row[]): { total: string; each: string } {
+    const each = people.map((p) => ({ id: text(p, 'ConsultantId'), minutes: this.attendanceMinutes(p) }));
+    return { total: hoursText(each.reduce((s, e) => s + e.minutes, 0)), each: each.map((e) => `${e.id} ${hoursText(e.minutes)}`).join(' · ') };
+  }
+
+  protected readonly hoursText = hoursText;
 
   /** "lat,lng" of a punch (server-built) → a map link. */
   protected placeUrl(place: unknown): string {

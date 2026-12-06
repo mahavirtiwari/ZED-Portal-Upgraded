@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11546,
+  "count": 11551,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40906,6 +40906,35 @@
       "placeholders": [],
       "files": [
         "staff/case-overview/before-accept.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.hours.hoursMinutes",
+      "standard": "{hours} h {minutes} m",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "hours",
+        "minutes"
+      ],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.hours.minutes",
+      "standard": "{minutes} m",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "minutes"
+      ],
+      "files": [
+        "staff/case-overview/case-overview.ts"
       ]
     },
     {
@@ -85203,6 +85232,18 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.attendance.grand.label",
+      "standard": "Total hours, all consultants",
+      "kind": "label",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.attendance.hoursText",
       "standard": "{hours} Hours ({minutes} Minutes)",
       "kind": "text",
@@ -85257,6 +85298,18 @@
       "key": "staff.milestoneDetails.attendance.outSelfieAlt",
       "standard": "Logout Selfie",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.attendance.total.label",
+      "standard": "Total",
+      "kind": "label",
       "portal": "staff",
       "page": "milestoneDetails",
       "pageName": "Milestone details",
@@ -118111,6 +118164,18 @@
       "key": "staff.saDetails.attendance.empty",
       "standard": "No attendance recorded yet.",
       "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.attendance.grand.label",
+      "standard": "Total hours, all assessors",
+      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

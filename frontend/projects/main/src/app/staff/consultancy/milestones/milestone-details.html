@@ -196,10 +196,23 @@
                     </tr>
                   }
                 </tbody>
+                @if (attendanceOf(c).length) {
+                  <tfoot>
+                    <tr class="uv-att-total" data-attendance-total>
+                      <th colspan="5" class="text-end">{{ 'Total' | t: 'staff.milestoneDetails.attendance.total.label' }}</th>
+                      <th [attr.data-label]="'Total' | t: 'staff.milestoneDetails.attendance.total.label'">{{ hoursText(attendanceMinutes(c)) }}</th>
+                      <th colspan="2"></th>
+                    </tr>
+                  </tfoot>
+                }
               </table>
             </section>
           } @empty {
             <p class="ms-empty">{{ 'No attendance recorded yet.' | t: 'staff.milestoneDetails.attendance.empty' }}</p>
+          }
+          @if (d.attendanceConsultants.length > 1) {
+            @let grand = attendanceGrand(d.attendanceConsultants);
+            <p class="zc-att-grand" data-attendance-grand><span>{{ 'Total hours, all consultants' | t: 'staff.milestoneDetails.attendance.grand.label' }}</span><b>{{ grand.total }}</b><small>{{ grand.each }}</small></p>
           }
         </div>
       }

@@ -181,7 +181,7 @@ describe('SaDetailsPage', () => {
     tab('Basic Information');
     await settle();
     const card = el.querySelector('zed-basic-compare')!;
-    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
+    expect([...card.querySelectorAll('.zb-heads [role="columnheader"]')].map((h) => h.textContent!.trim())).toEqual(['#', 'Question', 'Desktop (DA) · ZED MSME app', 'Site (SA) · ZED SA app']);
     expect(card.querySelector('.zb-row:not(.zb-heads) .zb-label')!.textContent!.trim()).toBe('Site Exterior Photos (max. 2 photos)');
     expect(el.textContent).not.toContain('Msme Representative Selfie');
     expect(el.querySelector('img[src$="Selfie/s.jpg"]')).toBeNull();
@@ -262,6 +262,20 @@ describe('SaDetailsPage', () => {
     await settle();
     expect(el.querySelectorAll('[data-attendance-row]').length).toBe(2);
     expect(el.querySelector('[data-attendance-total] th:last-child')!.textContent!.trim()).toBe('7 h 10 m');
+  });
+
+  it('adds the total hours of every assessor after their tables (2026-12-06)', async () => {
+    const row = (id: string, day: number, h: number, m: number) => ({ ConsultantId: id, RowNumber: day, Session: 1, TimeStamps: '02 Dec 2026',
+      LoginTime: '09:00 AM', LogoutTime: '05:00 PM', NoOfHours: h, NoOfMinutes: m, LoginPhotoUrl: null, LogoutPhotoUrl: null, LoginLocation: null, LogoutLocation: null });
+    await open(details({
+      consultants: [{ ConsultantId: 'SAX1', AssessorType: 'Lead Assessor', AssessorName: 'Lead' }, { ConsultantId: 'SAX2', AssessorType: 'Co-Assessor', AssessorName: 'Co' }],
+      attendance: [row('SAX1', 1, 8, 22), row('SAX1', 2, 7, 55), row('SAX2', 1, 8, 10)],
+    }));
+    tab('Attendance');
+    await settle();
+    const grand = el.querySelector('[data-attendance-grand]')!;
+    expect(grand.querySelector('b')!.textContent!.trim()).toBe('24 h 27 m');
+    expect(grand.querySelector('small')!.textContent!.trim()).toBe('SAX1 16 h 17 m · SAX2 8 h 10 m');
   });
 
   it('shows a meeting as remarks, participants and the photo with its latitude and longitude, Edit only on the remarks (2026-12-03)', async () => {

@@ -130,12 +130,16 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09); overflow: hidden; margin: 0 0 16px; }
 .zb-head { padding: 12px 18px; border-bottom: 1px solid $zc-line; }
 .zb-card .zb-title { margin: 0; font-size: 15px; font-weight: 700; color: $zc-ink; }
-.zb-row { display: grid; grid-template-columns: minmax(0, 30%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid $zc-line; }
-.zb-two .zb-row { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+.zb-row { display: grid; grid-template-columns: 52px minmax(0, 28%) minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid #e1eaeb; }
+.zb-two .zb-row { grid-template-columns: 52px minmax(0, 34%) minmax(0, 1fr); }
+// 2026-12-06 (the user): a line between every column, the head's lighter on the teal.
+.zb-row > div + div { border-left: 1px solid #d6e3e4; }
+.zb-heads > div + div { border-left-color: #5a9aa0; }
+.zb-n { padding: 11px 0; text-align: center; font-size: 13px; font-weight: 700; }
 .zb-row.zb-heads { border-top: 0; background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; }
 .zb-q, .zb-a { min-width: 0; padding: 11px 16px; overflow-wrap: break-word; }
-.zb-a { border-left: 1px solid $zc-line; font-size: 13.5px; color: $zc-ink; }
-.zb-heads .zb-a { border-left-color: rgba(255, 255, 255, 0.25); color: #fff; }
+.zb-a { font-size: 13.5px; color: $zc-ink; }
+.zb-heads .zb-a { color: #fff; }
 .zb-q { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; font-weight: 600; color: $zc-ink; }
 .zb-heads .zb-q { color: #fff; font-weight: 700; }
 .zb-no { flex: none; min-width: 22px; height: 22px; border-radius: 11px; background: #e6f2f3; color: #24666b; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; }
@@ -155,6 +159,8 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-card .zb-table th { background: var(--zt-dark, #1f5c61); color: #fff; font-size: 11px; font-weight: 700; padding: 6px 8px; text-align: left; overflow-wrap: break-word; hyphens: manual; }
 .zb-card .zb-table td { padding: 6px 8px; border-bottom: 1px solid #edf2f2; vertical-align: top; overflow-wrap: break-word; font-size: 12.5px; color: $zc-ink; }
 .zb-card .zb-table td b { font-size: inherit; }
+.zb-card .zb-table th + th { border-left: 1px solid #5a9aa0; }
+.zb-card .zb-table td + td { border-left: 1px solid #e1eaeb; }
 .zb-card .zb-table td.zb-verdict { background: #f7fbfb; }
 .zb-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #dde7e8; }
 .zb-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
@@ -164,9 +170,10 @@ $zc-teal: var(--zt-dark, #24666b);
 .zb-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; font-size: 12.5px; }
 .zb-line p { margin: 0; width: 100%; color: #3d5559; }
 @media (max-width: 767.98px) {
-  .zb-row, .zb-two .zb-row { grid-template-columns: minmax(0, 1fr); }
+  .zb-row, .zb-two .zb-row { grid-template-columns: 44px minmax(0, 1fr); }
   .zb-row.zb-heads { display: none; }
-  .zb-a { border-left: 0; border-top: 1px dashed #e6eded; padding-left: 48px; }
+  .zb-n { grid-row: span 3; }
+  .zb-a { grid-column: 2; border-top: 1px dashed #e6eded; }
   .zb-side { display: block; margin: 0 0 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: $zc-muted; }
 }
 
@@ -317,3 +324,13 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .zc-ms { grid-template-columns: minmax(0, 1fr); }
   .zc-m + .zc-m { border-left: 0; border-top: 1px solid #e3ecec; }
 }
+
+// 2026-12-06 (the user: "add total hours in last"): the attendance's total over every assessor / consultant, after their tables.
+.zc-att-grand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 4px 12px; margin: 4px 0 16px; padding: 12px 18px;
+  background: #f4f9f9; border: 1px solid #dde7e8; border-radius: 12px; font-size: 14px; color: $zc-ink; }
+.zc-att-grand span { font-weight: 600; }
+.zc-att-grand b { font-size: 16px; }
+.zc-att-grand small { flex-basis: 100%; text-align: right; font-size: 12.5px; color: $zc-muted; }
+// 2026-12-06 (the user): a line between every column of the handholding Basic information (one column per milestone).
+.info-table th + th, .info-table th + td, .info-table td + td { border-left: 1px solid #d6e3e4; }
+.info-table thead th + th { border-left-color: #5a9aa0; }

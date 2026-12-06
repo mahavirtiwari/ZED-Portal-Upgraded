@@ -15,7 +15,7 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../../case-overview/case-overview';
 import { DashIcon } from '../../../msme/dashboard/dash-icon';
 import { TrackerStep } from '../../../msme/shared/step-tracker';
 import { shortDay } from '../../assessment/da-details.overview';
@@ -529,6 +529,20 @@ export class MilestoneDetailsPage {
   protected attendanceOf(consultant: Row): Row[] {
     return (this.data()?.attendance ?? []).filter((a) => text(a, 'ConsultantId') === text(consultant, 'ConsultantId'));
   }
+
+  /** 2026-12-06 (the user: "add total hours in last"): a consultant's hours over its days (both punches only). */
+  protected attendanceMinutes(consultant: Row): number {
+    return this.attendanceOf(consultant).filter((a) => text(a, 'NoOfMinutes') !== '' && num(a, 'NoOfMinutes') >= 0 && num(a, 'NoOfHours') >= 0)
+      .reduce((sum, a) => sum + (num(a, 'NoOfHours') || 0) * 60 + (num(a, 'NoOfMinutes') || 0), 0);
+  }
+
+  /** Every consultant's hours together, and each one's. */
+  protected attendanceGrand(people: Row[]): { total: string; each: string } {
+    const each = people.map((p) => ({ id: text(p, 'ConsultantId'), minutes: this.attendanceMinutes(p) }));
+    return { total: hoursText(each.reduce((s, e) => s + e.minutes, 0)), each: each.map((e) => `${e.id} ${hoursText(e.minutes)}`).join(' · ') };
+  }
+
+  protected readonly hoursText = hoursText;
 
   protected canEditField(r: Row, field: string): boolean {
     return r['Editable'] === true && (this.perms()?.editableFields ?? []).includes(field);

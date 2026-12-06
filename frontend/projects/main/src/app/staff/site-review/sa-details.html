@@ -972,6 +972,10 @@
           } @empty {
             <p class="text-muted" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.saDetails.attendance.empty' }}</p>
           }
+          @if (d.consultants.length > 1) {
+            @let grand = attendanceGrand(d.consultants);
+            <p class="zc-att-grand" data-attendance-grand><span>{{ 'Total hours, all assessors' | t: 'staff.saDetails.attendance.grand.label' }}</span><b>{{ grand.total }}</b><small>{{ grand.each }}</small></p>
+          }
         </div>
       }
     </div>

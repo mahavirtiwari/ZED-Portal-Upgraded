@@ -274,6 +274,14 @@ export function factRows(cells: CaseCell[]): FactRow[] {
   return rows;
 }
 
+/** 2026-12-06 (the user, Attendance): minutes as "8 h 22 m" ("45 m" under an hour). */
+export function hoursText(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes || 0));
+  return m >= 60
+    ? t('staff.caseOverview.hours.hoursMinutes', '{hours} h {minutes} m', { hours: (m - (m % 60)) / 60, minutes: m % 60 })
+    : t('staff.caseOverview.hours.minutes', '{minutes} m', { minutes: m });
+}
+
 /** The points of the cards' map cells that have coordinates. */
 export function mapPoints(cards: CaseCard[]): MapPoint[] {
   return cards.flatMap((c) => c.cells).flatMap((c) => {
