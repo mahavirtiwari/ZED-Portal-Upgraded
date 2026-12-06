@@ -2,7 +2,7 @@
      2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
      with the ZED ID, mode and result chips and the stage as one slim centred status line on every tab. -->
 <zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
+  [facts]="facts()" [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
   <!-- 2026-12-03 (the product owner: "One page"): the lead assessor's Review NC and Final Submit on the page itself. -->
@@ -150,7 +150,7 @@
 
       <!-- ================================================= surveillance: tabs 1-7 with the original certification -->
       @if (surveillance && tab() <= 7) {
-        <zed-sa-surveillance-tab [tab]="tab()" [details]="d" [original]="original()" [admin]="isAdmin()" [review]="review()"
+        <zed-sa-surveillance-tab [tab]="tab()" [details]="d" [original]="original()" [admin]="isAdmin()" [review]="review()" [steps]="stage().steps" [current]="stage().current"
           (preview)="openImage($event)" (remarks)="editSurveillanceRemarks($event)" (done)="reviewed($event)" />
       }
 
@@ -160,7 +160,7 @@
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells (the desktop and site
                locations are in them, with their maps). -->
           <zed-before-accept [zedId]="d.zedId" [accepting]="!isAdmin()" />
-          <zed-case-summary [cards]="summaryCards()" />
+          <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="saNcTitle" data-nc-card>
               <div class="uv-card-head">

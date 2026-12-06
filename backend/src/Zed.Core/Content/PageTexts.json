@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11543,
+  "count": 11546,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40909,6 +40909,56 @@
       ]
     },
     {
+      "key": "staff.caseOverview.location.apart",
+      "standard": "{distance} apart",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.location.frameTitle",
+      "standard": "Map of the unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.location.open",
+      "standard": "Open in Google Maps",
+      "kind": "button",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.location.title",
+      "standard": "Location",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
       "key": "staff.caseOverview.notYet",
       "standard": "Not yet",
       "kind": "text",
@@ -40918,6 +40968,7 @@
       "placeholders": [],
       "files": [
         "staff/assessment/da-details.ts",
+        "staff/case-overview/case-overview.ts",
         "staff/consultancy/milestones/milestone-details.ts",
         "staff/site-review/sa-details.ts",
         "staff/site-review/sa-surveillance.ts"
@@ -40927,6 +40978,18 @@
       "key": "staff.caseOverview.openMap",
       "standard": "Open map",
       "kind": "button",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.timeline.title",
+      "standard": "Timeline",
+      "kind": "heading",
       "portal": "staff",
       "page": "caseOverview",
       "pageName": "Case overview",
@@ -86483,42 +86546,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.location.cardTitle",
-      "standard": "Locations",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.location.latitudeLabel",
-      "standard": "Latitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.location.longitudeLabel",
-      "standard": "Longitude",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.location.mapLink",
       "standard": "Click here to view map",
       "kind": "button",
@@ -86541,19 +86568,7 @@
         "n"
       ],
       "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.location.zedTitle",
-      "standard": "Location-ZED Certification",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
+        "staff/consultancy/milestones/milestone-details.ts"
       ]
     },
     {
@@ -86861,6 +86876,18 @@
     {
       "key": "staff.milestoneDetails.overview.hapTitle",
       "standard": "Handholding Action Plan",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.milestoneDetails.overview.milestonesTitle",
+      "standard": "Milestones",
       "kind": "heading",
       "portal": "staff",
       "page": "milestoneDetails",
@@ -118710,6 +118737,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.head.certificate.label",
+      "standard": "Certificate",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.head.fallbackTitle",
       "standard": "Assessment details",
       "kind": "heading",
@@ -120368,6 +120407,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "staff/site-review/sa-details.ts",
         "staff/site-review/sa-surveillance.ts"
       ]
     },
@@ -120380,6 +120420,7 @@
       "pageName": "Sa details",
       "placeholders": [],
       "files": [
+        "staff/site-review/sa-details.ts",
         "staff/site-review/sa-surveillance.ts"
       ]
     },

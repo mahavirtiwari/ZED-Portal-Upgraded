@@ -22,7 +22,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
-import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -223,6 +223,23 @@ export class SaDetailsPage {
       { title: t('staff.saDetails.summary.assessmentCard.title', 'Assessment'), icon: 'assessment', cells: work, key: 'assessment' },
     ];
   });
+  /**
+   * 2026-12-06 (the approved design): the header facts strip: the agency, the site team and the visit date; on the surveillance
+   * portal the surveillance agency and assessor, the certificate (level and date of the original certification) and the date.
+   */
+  protected readonly facts = computed(() => {
+    const cards = this.summaryCards();
+    if (!this.surveillance) return headFacts(cards, ['agency', 'assessor', 'co-assessor', 'sa-date', 'desktop-assessor', 'completed']);
+    const om = this.original()?.msme;
+    const on = text(om, 'CompletedOn');
+    const level = text(om, 'Certification') || text(this.msme(), 'Certification');
+    const people = headFacts(cards, ['agency', 'assessor']).map((f) => f.key === 'agency'
+      ? { ...f, label: t('staff.saDetails.surveillance.overview.surveillanceAgency.label', 'Surveillance Agency Name') }
+      : { ...f, label: t('staff.saDetails.surveillance.overview.surveillanceAssessor.label', 'Surveillance Assessor Name') });
+    const cert = on ? [{ label: t('staff.saDetails.head.certificate.label', 'Certificate'), value: level, sub: on, key: 'certificate' }] : [];
+    return [...people, ...cert, ...headFacts(cards, ['sa-date'])].slice(0, 4);
+  });
+
   /**
    * 2026-12-02 (the user approved the Basic information tab from App Forms): both apps' Basic Information forms as they stand
    * for the unit, the unit's desktop answers beside the site assessor's, "Differs" where they disagree.

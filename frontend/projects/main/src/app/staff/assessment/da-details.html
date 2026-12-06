@@ -4,7 +4,7 @@
 <!-- 2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
      with the ZED ID, mode and result chips and the stage as one slim centred status line (it replaced the wide stepper card). -->
 <zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
+  [facts]="facts()" [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
   @if (data() && historyLink()) { <a class="btn btn-primary history-link" routerLink="/staff/history" [queryParams]="{ zedId: data()!.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
   <!-- 2026-12-03 (assessor UI check): a case gone on from the desktop to its remote / onsite visit opens its site page from here
        (the MSME profile's "Assessment details" and the Completed list open this page). -->
@@ -91,7 +91,7 @@
           <zed-before-accept [zedId]="d.zedId" [validate]="isAssessorRole() && perms().canAssess" [accepting]="data()?.role !== 'MasterAdmin'" (openBasic)="tab.set(2)" />
           <!-- 2026-12-02 (approved redesign): the unit and the assessment as two cards with separated cells; the four cards that
                opened the other tabs are gone (their counts are on the tabs). -->
-          <zed-case-summary [cards]="summaryCards()" />
+          <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           @if (ncList().length) {
             <section class="uv-card" aria-labelledby="daNcTitle" data-nc-card>
               <div class="uv-card-head">

@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { t, TextPipe } from '../../content/page-text';
 import { Crumb } from '../../msme/shared/page-head';
@@ -106,11 +107,33 @@ export function stepState(i: number, current: number): 'done' | 'now' | 'next' {
   return i < current ? 'done' : i === current ? 'now' : 'next';
 }
 
+/** A level name at the end of a title ("Sample Unit · Gold"): shown as the level badge. */
+const LEVEL_TAIL = /^(.*\S)\s+·\s+(bronze|silver|gold|zed-?x|platinum|diamond)$/i;
+
+/** The title split into the unit and its level (empty when the title does not end with a level). */
+export function titleParts(title: string): { name: string; level: string } {
+  const m = LEVEL_TAIL.exec(title ?? '');
+  return m ? { name: m[1], level: m[2] } : { name: title ?? '', level: '' };
+}
+
 /**
- * The header card: the breadcrumb, the title, small chips under it (ZED ID, mode, status), the page's buttons (projected) on
- * the right, and under a thin line the status bar as one slim line centred in the card: a 16px dot, the step's name and its
- * short date, joined by 18px connectors (done: teal dot with a tick; current: teal ring with its number, name in bold;
- * later: grey ring, muted name). It wraps on narrow screens.
+ * 2026-12-06 (the approved details-page design): the header facts strip: the case's people and its key date, so they show on
+ * every tab. The cells of the given keys in that order (the first four with a value); by default the cells with a login ID
+ * (agency, assessors, consultants) and then the completed / submitted date.
+ */
+export function headFacts(cards: CaseCard[], keys?: string[]): CaseCell[] {
+  const cells = cards.flatMap((c) => c.cells).filter((c) => (c.value ?? '').trim() && !c.chip);
+  const picked = keys
+    ? keys.map((k) => cells.find((c) => c.key === k)).filter((c): c is CaseCell => !!c)
+    : [...cells.filter((c) => c.personId), ...['completed', 'submitted'].map((k) => cells.find((c) => c.key === k)).filter((c): c is CaseCell => !!c)];
+  return picked.slice(0, 4).map((c) => ({ label: c.label, value: c.value, sub: c.sub, key: c.key }));
+}
+
+/**
+ * The header card: the breadcrumb, the unit as the title with its level badge and the result beside it, a line under it with
+ * the ZED ID and the mode, the page's buttons (projected) on the right. 2026-12-06 (the approved design): under a line the
+ * facts strip (the case's people and key date); a page that gives no facts keeps the slim status line (the stage then shows
+ * as the overview's timeline).
  */
 @Component({
   selector: 'zed-case-header',
@@ -125,16 +148,29 @@ export function stepState(i: number, current: number): 'done' | 'now' | 'next' {
             @if (!last) { <span class="zc-sep" aria-hidden="true">›</span> }
           }
         </nav>
-        <h2 class="zc-title">{{ title() }}</h2>
-        @if (chips().length) {
+        <h2 class="zc-title">
+          <span>{{ parts().name }}</span>
+          @if (parts().level; as lv) { <span class="zc-lvl" [attr.data-level]="lv.toLowerCase()">{{ lv }}</span> }
+          @for (c of resultChips(); track $index) { <span [class]="'zc-res ' + (c.tone || 'plain')" [attr.data-chip]="c.key || null">{{ c.label }}</span> }
+        </h2>
+        @if (subChips().length) {
           <div class="zc-chips">
-            @for (c of chips(); track $index) { <span class="zc-chip" [class]="'zc-chip ' + (c.tone || 'plain')" [attr.data-chip]="c.key || null">{{ c.label }}</span> }
+            @for (c of subChips(); track $index) { <span [class]="'zc-chip ' + (c.tone || 'plain')" [attr.data-chip]="c.key || null">{{ c.label }}</span> }
           </div>
         }
       </div>
       <div class="zc-actions"><ng-content /></div>
     </div>
-    @if (steps().length) {
+    @if (facts().length) {
+      <dl class="zc-facts" [style.--zc-n]="facts().length">
+        @for (f of facts(); track $index) {
+          <div class="zc-fact" [attr.data-fact]="f.key || null">
+            <dt>{{ f.label }}</dt>
+            <dd>{{ f.value }}@if (f.sub && f.sub !== f.value) {&ngsp;<em>{{ f.sub }}</em>}</dd>
+          </div>
+        }
+      </dl>
+    } @else if (steps().length) {
       <div class="zc-status">
         <ol class="zc-steps" [attr.aria-label]="name()">
           @for (s of steps(); track $index; let i = $index) {
@@ -160,7 +196,13 @@ export class CaseHeader {
   /** The 0-based current step (steps before it are done; past the last: all done). */
   readonly current = input(0);
   readonly label = input<string>();
+  /** 2026-12-06: the facts strip under the title (headFacts); none = the status line. */
+  readonly facts = input<CaseCell[]>([]);
   protected readonly name = computed(() => this.label() || t('common.stepTracker.aria', 'Progress'));
+  protected readonly parts = computed(() => titleParts(this.title()));
+  /** The result beside the title; the other chips (ZED ID, mode) on the line under it. */
+  protected readonly resultChips = computed(() => this.chips().filter((c) => c.key === 'result'));
+  protected readonly subChips = computed(() => this.chips().filter((c) => c.key !== 'result'));
   protected state(i: number): 'done' | 'now' | 'next' {
     return stepState(i, this.current());
   }
@@ -169,67 +211,188 @@ export class CaseHeader {
   }
 }
 
+/** One row of the fact table: two label / value pairs, or one wide pair across the row. */
+export interface FactRow {
+  cells: CaseCell[];
+  wide: boolean;
+}
+
+/** A point on the location card: its label, coordinates and map link. */
+export interface MapPoint {
+  label: string;
+  lat: number;
+  lng: number;
+  coords: string;
+  url: string;
+}
+
+/** The latitude and longitude of a Google map link (mapLink), or null. */
+export function pointOf(url: string | null | undefined): { lat: number; lng: number } | null {
+  const m = /[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(url ?? '');
+  return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
+}
+
+/** The distance between two points in metres (haversine). */
+export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = 6371000;
+  const rad = (x: number) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** "120 m" or "2.4 km". */
+export function distanceText(m: number): string {
+  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+}
+
 /**
- * The two summary cards, each on its own full-width row (2026-12-02: side by side their heights differed): a head row
- * (teal icon tile and title) and the cells four to a row with a line between the columns and between the rows.
+ * 2026-12-06 (the approved design, "the old overview section is looking much better"): the cards' cells as the old record
+ * table, two label / value pairs to a row (a wide cell, the address, takes its own row), the rows without a value left out.
+ * A cell whose value is only its map's coordinates moves to the location card.
+ */
+export function factRows(cells: CaseCell[]): FactRow[] {
+  const onlyCoords = (c: CaseCell) => !!c.map && /^\s*-?[\d.]+\s*,\s*-?[\d.]+\s*$/.test(c.value ?? '');
+  const shown = cells.filter((c) => (c.samePan || c.chip || c.link || (c.value ?? '').trim()) && !onlyCoords(c));
+  const rows: FactRow[] = [];
+  let pair: CaseCell[] = [];
+  const flush = () => {
+    if (pair.length) rows.push({ cells: pair, wide: false });
+    pair = [];
+  };
+  for (const c of shown) {
+    if (c.wide) {
+      flush();
+      rows.push({ cells: [c], wide: true });
+    } else {
+      pair.push(c);
+      if (pair.length === 2) flush();
+    }
+  }
+  flush();
+  return rows;
+}
+
+/** The points of the cards' map cells that have coordinates. */
+export function mapPoints(cards: CaseCard[]): MapPoint[] {
+  return cards.flatMap((c) => c.cells).flatMap((c) => {
+    const p = pointOf(c.map?.url);
+    return p && c.map ? [{ label: c.label, ...p, coords: c.map.coords || `${p.lat}, ${p.lng}`, url: c.map.url }] : [];
+  });
+}
+
+/**
+ * The overview (2026-12-06, the approved design): on the left the fact table of each card (the unit, the assessment) and the
+ * location card with the map; on the right the timeline of the case's stages with their dates. A page that gives no steps
+ * has the fact tables across the width.
  */
 @Component({
   selector: 'zed-case-summary',
   imports: [SamePanCount, TextPipe, PersonLink],
   host: { class: 'zc-summary' },
   template: `
-    @for (card of shown(); track card.key ?? $index) {
-      <section class="zc-card" [attr.aria-label]="card.title" [attr.data-card]="card.key || null">
-        <div class="zc-card-head">
-          <span class="zc-ico" aria-hidden="true">
-            @if (card.icon === 'unit') {
-              <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M9 11h.01M15 11h.01" /></svg>
-            } @else {
-              <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 13.5l2.5 2.5 4.5-5" /></svg>
-            }
-          </span>
-          <h3 class="zc-card-title">{{ card.title }}</h3>
-        </div>
-        <dl class="zc-grid">
-          @for (c of card.cells; track $index) {
-            @if (c.filler) {
-              <div class="zc-cell zc-filler" [class.zc-filler-t]="c.tabletEmpty" aria-hidden="true"></div>
-            } @else {
-            <div class="zc-cell" [class.zc-wide]="c.wide" [attr.data-cell]="c.key || null">
-              <dt>{{ c.label }}</dt>
-              <dd>
-                @if (c.samePan) {
-                  <zed-same-pan-count [zedId]="c.samePan" variant="chip" />
-                } @else if (c.personId && c.value) {
-                  <span class="zc-val"><zed-person-link [id]="c.personId" [name]="c.value" /></span>
-                } @else if (c.chip) {
-                  <span class="zc-chip" [class]="'zc-chip ' + c.chip">{{ c.value || '—' }}</span>
+    <div class="zc-ov" [class.zc-ov-one]="!steps().length">
+      <div class="zc-ov-main">
+        @for (card of tables(); track card.key ?? $index) {
+          <section class="zc-card" [attr.aria-label]="card.title" [attr.data-card]="card.key || null">
+            <div class="zc-card-head">
+              <span class="zc-ico" aria-hidden="true">
+                @if (card.icon === 'unit') {
+                  <svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6M9 11h.01M15 11h.01" /></svg>
                 } @else {
-                  <span class="zc-val" [class.zc-strong]="c.strong">{{ c.value || '—' }}</span>
+                  <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5.5H5V21h14V5.5h-2M8.5 13.5l2.5 2.5 4.5-5" /></svg>
                 }
-                @if (c.sub) {&ngsp;<small class="zc-sub">{{ c.sub }}</small> }
-                @if (c.map; as mp) {
-                  <span class="zc-map">
-                    @if (mp.coords) { <span class="zc-coords">{{ mp.coords }}</span> }
-                    @if (mp.url) {
-                      <a class="zc-map-link" [href]="mp.url" target="_blank" rel="noopener">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>{{ 'Open map' | t: 'staff.caseOverview.openMap' }}</a>
-                    }
-                  </span>
-                }
-                @if (c.link; as ln) { <a class="btn btn-primary btn-sm zc-btn" [href]="ln.url" target="_blank" rel="noopener noreferrer">{{ ln.label }}</a> }
-              </dd>
+              </span>
+              <h3 class="zc-card-title">{{ card.title }}</h3>
             </div>
+            <table class="zc-kv">
+              <tbody>
+                @for (row of card.rows; track $index) {
+                  <tr>
+                    @for (c of row.cells; track $index) {
+                      <th scope="row">{{ c.label }}</th>
+                      <td [attr.colspan]="row.wide ? 3 : null" [class.zc-kv-wide]="row.wide" [attr.data-cell]="c.key || null">
+                        @if (c.samePan) {
+                          <zed-same-pan-count [zedId]="c.samePan" variant="chip" />
+                        } @else if (c.personId && c.value) {
+                          @if (c.sub && c.sub !== c.value) { <span class="zc-id">{{ c.sub }}</span> }<zed-person-link [id]="c.personId" [name]="c.value" />
+                        } @else if (c.chip) {
+                          <span [class]="'zc-res ' + c.chip">{{ c.value || '—' }}</span>
+                        } @else {
+                          <span [class.zc-strong]="c.strong">{{ c.value }}</span>
+                          @if (c.sub) {&ngsp;<small class="zc-sub">{{ c.sub }}</small> }
+                        }
+                        @if (c.link; as ln) { <a class="btn btn-primary btn-sm zc-btn" [href]="ln.url" target="_blank" rel="noopener noreferrer">{{ ln.label }}</a> }
+                      </td>
+                    }
+                    @if (!row.wide && row.cells.length === 1) { <th class="zc-kv-empty" aria-hidden="true"></th><td class="zc-kv-empty"></td> }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+        @if (points().length) {
+          <section class="zc-card zc-loc" [attr.aria-label]="'Location' | t: 'staff.caseOverview.location.title'" data-card="location">
+            <div class="zc-card-head">
+              <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></span>
+              <h3 class="zc-card-title">{{ 'Location' | t: 'staff.caseOverview.location.title' }}</h3>
+              @if (apart(); as ap) { <span class="zc-res info" data-apart>{{ '{distance} apart' | t: 'staff.caseOverview.location.apart' : { distance: ap } }}</span> }
+              <a class="zc-map-link" [href]="points()[0].url" target="_blank" rel="noopener">{{ 'Open in Google Maps' | t: 'staff.caseOverview.location.open' }}</a>
+            </div>
+            @if (frame(); as fr) {
+              <iframe class="zc-map-frame" [src]="fr" [title]="'Map of the unit' | t: 'staff.caseOverview.location.frameTitle'" loading="lazy" referrerpolicy="no-referrer"></iframe>
             }
-          }
-        </dl>
-      </section>
-    }
+            <div class="zc-geo">
+              @for (p of points(); track $index) {
+                <div><span>{{ p.label }}</span><strong>{{ p.coords }}</strong>@if (!$first) { <a class="zc-map-link" [href]="p.url" target="_blank" rel="noopener">{{ 'Open map' | t: 'staff.caseOverview.openMap' }}</a> }</div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+      @if (steps().length) {
+        <section class="zc-card zc-tl-card" [attr.aria-label]="'Timeline' | t: 'staff.caseOverview.timeline.title'" data-card="timeline">
+          <div class="zc-card-head">
+            <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+            <h3 class="zc-card-title">{{ 'Timeline' | t: 'staff.caseOverview.timeline.title' }}</h3>
+          </div>
+          <ol class="zc-tl">
+            @for (s of steps(); track $index; let i = $index) {
+              @let st = state(i);
+              <li [class]="'zc-tl-' + st" [attr.aria-current]="st === 'now' ? 'step' : null">
+                <span class="zc-tl-dot" aria-hidden="true"></span>
+                <div class="zc-tl-t">{{ s.label }}</div>
+                <div class="zc-tl-w">{{ s.note || (st === 'next' ? ('Not yet' | t: 'staff.caseOverview.notYet') : '') }}</div>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
   `,
 })
 export class CaseSummary {
+  private readonly sanitizer = inject(DomSanitizer);
   readonly cards = input.required<CaseCard[]>();
-  protected readonly shown = computed(() => this.cards().map((c) => ({ ...c, cells: placeCells(c.cells) })));
+  /** 2026-12-06: the case's stages for the timeline (the header's status steps) and the 0-based current one. */
+  readonly steps = input<TrackerStep[]>([]);
+  readonly current = input(0);
+  protected readonly tables = computed(() => this.cards().map((c) => ({ ...c, rows: factRows(c.cells) })).filter((c) => c.rows.length));
+  protected readonly points = computed(() => mapPoints(this.cards()));
+  protected readonly apart = computed(() => {
+    const [a, b] = this.points();
+    return a && b ? distanceText(distanceM(a, b)) : '';
+  });
+  /** The embedded map of the first point (numbers only in the address). */
+  protected readonly frame = computed<SafeResourceUrl | null>(() => {
+    const p = this.points()[0];
+    return p ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?q=${p.lat},${p.lng}&z=16&output=embed`) : null;
+  });
+  protected state(i: number): 'done' | 'now' | 'next' {
+    return stepState(i, this.current());
+  }
 }
 
 /** "26.44, 80.32" or '' when neither is given. */

@@ -9,7 +9,7 @@
      with the ZED ID, mode and status chips and the three milestones as one slim centred status line (it replaced the unit facts
      strip; the facts are in the overview's two cards). -->
 <zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [label]="'Milestones of the handholding' | t: 'staff.milestoneDetails.stageAria'">
+  [facts]="facts()" [label]="'Milestones of the handholding' | t: 'staff.milestoneDetails.stageAria'">
   @if (qo.shown()) {
     <!-- 2026-11-22 (the product owner): the observations as the History-style side panel. -->
     <zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" />
@@ -67,17 +67,22 @@
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel">
           <!-- 2026-12-02 (approved redesign): the unit and the handholding as two cards with separated cells. -->
-          <zed-case-summary [cards]="summaryCards()" />
+          <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
+          <!-- 2026-12-06 (the approved design): the three milestones side by side in one card. -->
+          @if (milestoneRows().length) {
+          <section class="zc-card zc-ms-card" [attr.aria-label]="'Milestones' | t: 'staff.milestoneDetails.overview.milestonesTitle'">
+            <div class="zc-card-head"><h3 class="zc-card-title">{{ 'Milestones' | t: 'staff.milestoneDetails.overview.milestonesTitle' }}</h3></div>
+            <div class="zc-ms">
           @for (m of milestoneRows(); track $index; let i = $index) {
-            <section class="uv-card" [attr.aria-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 }" data-milestone-card>
-              <div class="uv-card-head">
+            <section class="zc-m" [attr.aria-label]="'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 }" data-milestone-card>
+              <div class="zc-m-head">
                 <span class="ms-num" aria-hidden="true">{{ i + 1 }}</span>
-                <h4>{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 } }}</h4>
+                <h4 class="zc-m-title">{{ 'Milestone {n}' | t: 'staff.milestoneDetails.milestoneText' : { n: i + 1 } }}</h4>
                 @if (completedOn(m)) { <span class="uv-chip good">{{ 'Completed' | t: 'staff.milestoneDetails.overview.completedChip' }}</span> }
                 @else if (withCo(m)) { <span class="uv-chip info">{{ 'Submitted, with the consultant organisation' | t: 'staff.milestoneDetails.overview.withCoChip' }}</span> }
               </div>
-              <dl class="uv-facts">
-                <div class="fact span-2">
+              <dl class="zc-m-facts">
+                <div class="fact">
                   <dt>{{ 'Dates' | t: 'staff.milestoneDetails.overview.card.datesLabel' }}</dt>
                   <dd>
                     @switch (i) {
@@ -103,22 +108,12 @@
               </dl>
             </section>
           }
-
-          <!-- The old page also drew a Google static map above each table; V4 links to the map instead. -->
-          <section class="uv-card" aria-labelledby="msLocTitle">
-            <div class="uv-card-head">
-              <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg></span>
-              <h4 id="msLocTitle">{{ 'Locations' | t: 'staff.milestoneDetails.location.cardTitle' }}</h4>
-            </div>
-            <div class="ms-locs">
-              <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-ZED Certification' | t: 'staff.milestoneDetails.location.zedTitle'), lat: t(d.zedLocation, 'ZedSaLatitude'), lng: t(d.zedLocation, 'ZedSaLongitude') }" />
-              @for (loc of d.locations.slice(0, 3); track $index; let i = $index) {
-                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: i + 1 }), lat: t(loc, 'SaLatitude'), lng: t(loc, 'SaLongitude') }" />
-              } @empty {
-                <ng-container [ngTemplateOutlet]="location" [ngTemplateOutletContext]="{ title: ('Location-Milestone {n}' | t: 'staff.milestoneDetails.location.milestoneTitle' : { n: 1 }), lat: '', lng: '' }" />
-              }
             </div>
           </section>
+          }
+
+          <!-- The old page also drew a Google static map above each table; V4 links to the map instead. 2026-12-06: the ZED and the
+               milestone locations are on the overview's location card with its map. -->
         </div>
       }
 
@@ -567,20 +562,6 @@
 }
 
 <!-- ================================================= templates -->
-<!-- One location: its title (and the map link), latitude and longitude. -->
-<ng-template #location let-title="title" let-lat="lat" let-lng="lng">
-  <div class="ms-loc">
-    <span class="ms-loc-title">{{ title }}</span>
-    <dl class="ms-coords">
-      <dt>{{ 'Latitude' | t: 'staff.milestoneDetails.location.latitudeLabel' }}</dt><dd>{{ lat || '—' }}</dd>
-      <dt>{{ 'Longitude' | t: 'staff.milestoneDetails.location.longitudeLabel' }}</dt><dd>{{ lng || '—' }}</dd>
-    </dl>
-    @if (mapUrl(lat, lng); as href) {
-      <a class="map-link" [href]="href" target="_blank" rel="noopener">{{ 'Click here to view map' | t: 'staff.milestoneDetails.location.mapLink' }}</a>
-    }
-  </div>
-</ng-template>
-
 <!-- One milestone's photos (site exterior, selfies): the milestone, then the photos as even tiles. -->
 <ng-template #photoGroup let-n="n" let-photos="photos" let-note="note">
   <div class="ms-group">

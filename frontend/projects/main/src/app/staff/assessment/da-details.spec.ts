@@ -404,54 +404,52 @@ describe('DaDetailsPage', () => {
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('not available');
   });
 
-  it('shows the assessment summary as two cards, the unit and the assessment, with separated cells (2026-12-02)', async () => {
+  it('shows the overview as the record tables, the location map and the timeline (2026-12-06, approved design)', async () => {
     // 2026-11-21 (UI audit W8): the empty parts of the stored address ("Block:- ,") are left out.
     await open(details({ msme: { ...details().msme, PlantAddress: 'Plot 4, Block:- , Industrial Area, Road: ', Certification: 'Bronze' } }));
-    const cards = [...el.querySelectorAll('zed-case-summary .zc-card')];
-    expect(cards.map((c) => c.querySelector('.zc-card-title')!.textContent!.trim())).toEqual(['Unit', 'Assessment']);
+    const cards = [...el.querySelectorAll('zed-case-summary .zc-ov-main > .zc-card')];
+    expect(cards.map((c) => c.querySelector('.zc-card-title')!.textContent!.trim())).toEqual(['Unit', 'Assessment', 'Location']);
     const cell = (key: string) => el.querySelector(`[data-cell="${key}"]`)!;
-    const value = (key: string) => cell(key).querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim();
-    const labels = (card: Element) => [...card.querySelectorAll('dt')].map((d) => d.textContent!.trim());
-    expect(labels(cards[0])).toEqual(['Unit name', 'Level', 'Udyam registration', 'Same PAN units', 'Unit address']);
-    expect(labels(cards[1])).toEqual(['Assessment agency', 'Desktop assessor', 'Mode', 'Result', 'Documents submitted', 'Allotted', 'Completed']);
+    const value = (key: string) => cell(key).textContent!.replace(/\s+/g, ' ').trim();
+    const labels = (card: Element) => [...card.querySelectorAll('th[scope="row"]')].map((d) => d.textContent!.trim());
+    // The rows without a value (Udyam number, desktop assessor) are left out.
+    expect(labels(cards[0])).toEqual(['Unit name', 'Level', 'Same PAN units', 'Unit address']);
+    expect(labels(cards[1])).toEqual(['Assessment agency', 'Mode', 'Result', 'Completed']);
     expect(value('unit-name')).toBe('Unit 1');
     expect(cell('level').querySelector('.zc-strong')!.textContent!.trim()).toBe('Bronze');
-    // The name, its ID under it (muted).
-    expect(value('agency')).toBe('Agency One AGENCY1');
-    expect(cell('agency').querySelector('.zc-sub')!.textContent!.trim()).toBe('AGENCY1');
-    // Empty values show a dash; "Completed" says "Not yet".
-    expect(value('udyam')).toBe('—');
-    expect(value('assessor')).toBe('—');
+    // The ID before the name.
+    expect(cell('agency').querySelector('zed-person-link')!.textContent!.trim()).toBe('Agency One');
+    expect(cell('agency').querySelector('.zc-id')!.textContent!.trim()).toBe('AGENCY1');
     expect(value('completed')).toBe('Not yet');
-    expect(cell('result').querySelector('.zc-chip')).not.toBeNull();
-    // The address takes the whole last row of the unit card, with the coordinates and the map under it.
-    expect(cell('address').classList).toContain('zc-wide');
+    expect(cell('result').querySelector('.zc-res')).not.toBeNull();
+    // The address takes its own row; its coordinates and map are on the location card.
+    expect(cell('address').getAttribute('colspan')).toBe('3');
     expect(value('address')).toContain('Plot 4, Industrial Area');
-    expect(cell('address').querySelector('.zc-coords')!.textContent).toBe('28.6, 77.2');
-    const map = cell('address').querySelector<HTMLAnchorElement>('a.zc-map-link')!;
-    expect(map.textContent!.trim()).toBe('Open map');
+    expect(cards[2].querySelector('.zc-geo strong')!.textContent!.trim()).toBe('28.6, 77.2');
+    expect(cards[2].querySelector('iframe.zc-map-frame')).not.toBeNull();
+    const map = cards[2].querySelector<HTMLAnchorElement>('a.zc-map-link')!;
     expect(map.getAttribute('href')).toBe('https://www.google.com/maps?q=28.6,77.2');
     expect(map.getAttribute('target')).toBe('_blank');
-    // 2026-12-02: four to a row: Documents submitted | Allotted | Completed | (an empty cell keeping the row whole).
-    const grid = [...cards[1].querySelectorAll('.zc-grid > .zc-cell')].map((c) => c.getAttribute('data-cell') ?? 'filler');
-    expect(grid).toEqual(['agency', 'assessor', 'mode', 'result', 'submitted', 'allotted', 'completed', 'filler']);
-    expect(cell('completed').classList).not.toContain('zc-wide');
+    // The stages as the timeline beside them.
+    expect([...el.querySelectorAll('zed-case-summary .zc-tl .zc-tl-t')].map((x) => x.textContent!.trim())).toEqual(
+      ['Documents submitted', 'Allotted', 'NCs closed', 'Verified', 'Certified']);
     // The four cards that opened the other tabs are gone (their counts stay on the tabs); no old summary card.
-    expect(el.querySelector('.ov-links, .ov-link, .summary, table.kv')).toBeNull();
+    expect(el.querySelector('.ov-links, .ov-link, .summary, .zc-grid')).toBeNull();
     expect([...el.querySelectorAll('.nav-link .uv-tab-n')].length).toBeGreaterThan(0);
   });
 
-  it('opens with the header card: chips and the five-step stage as a centred status line, and lists the NC rounds with their dates (design 14)', async () => {
+  it('opens with the header card: the result beside the title, the facts strip, the stages on the timeline and the NC rounds (2026-12-06)', async () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '13 Nov 2026', DocVerifiAllot: '13 Nov 2026', CompletedOn: '14 Nov 2026',
       CertificationStatus: 6, NcCount: 2, SecNcCount: 2, Nc1Raised: '14 Nov 2026', Nc1Submitted: '14 Nov 2026', Nc2Raised: '14 Nov 2026', Nc2Submitted: '14 Nov 2026',
       IsCertified: true } }));
-    expect([...el.querySelectorAll('zed-case-header [data-chip]')].map((c) => c.textContent!.trim())).toEqual(['ZEDMSME000001', 'Desktop', 'Certified']);
+    expect([...el.querySelectorAll('zed-case-header [data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Certified', 'ZEDMSME000001', 'Desktop']);
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.classList).toContain('good');
-    expect(el.querySelector('zed-step-tracker')).toBeNull();
-    const steps = Array.from(el.querySelectorAll('zed-case-header .zc-status .zc-step'));
-    expect(steps.map((s) => s.querySelector('.zc-name')!.textContent!.trim())).toEqual(['Documents submitted', 'Allotted', 'NCs closed', 'Verified', 'Certified']);
-    expect(steps.every((s) => s.classList.contains('zc-done'))).toBe(true);
-    expect(steps[2].querySelector('.zc-date')!.textContent!.trim()).toBe('2 of 2');
+    expect([...el.querySelectorAll('zed-case-header .zc-fact dt')].map((x) => x.textContent!.trim())).toEqual(['Assessment agency', 'Documents submitted', 'Completed']);
+    expect(el.querySelector('zed-case-header .zc-status')).toBeNull();
+    const steps = Array.from(el.querySelectorAll('zed-case-summary .zc-tl li'));
+    expect(steps.map((s) => s.querySelector('.zc-tl-t')!.textContent!.trim())).toEqual(['Documents submitted', 'Allotted', 'NCs closed', 'Verified', 'Certified']);
+    expect(steps.every((s) => s.classList.contains('zc-tl-done'))).toBe(true);
+    expect(steps[2].querySelector('.zc-tl-w')!.textContent!.trim()).toBe('2 of 2');
     const ncs = Array.from(el.querySelectorAll('[data-nc-card] li')).map((li) => li.textContent!.replace(/\s+/g, ' ').trim());
     expect(ncs).toEqual(['NC 1 Raised 14 Nov 2026 · Unit replied 14 Nov 2026 Closed', 'NC 2 Raised 14 Nov 2026 · Unit replied 14 Nov 2026 Closed']);
     expect(Array.from(el.querySelectorAll('.nav-link .uv-tab-name')).map((b) => b.textContent!.trim())).toEqual(
@@ -462,12 +460,12 @@ describe('DaDetailsPage', () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '13 Nov 2026', DocVerifiAllot: '13 Nov 2026', CertificationStatus: 4, NcCount: 1,
       SecNcCount: 1, Nc1Raised: '14 Nov 2026' } }));
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('NC 1 open');
-    const steps = Array.from(el.querySelectorAll('zed-case-header .zc-step'));
-    expect(steps.map((s) => s.classList.contains('zc-done'))).toEqual([true, true, false, false, false]);
-    expect(steps[2].classList).toContain('zc-now');
+    const steps = Array.from(el.querySelectorAll('zed-case-summary .zc-tl li'));
+    expect(steps.map((s) => s.classList.contains('zc-tl-done'))).toEqual([true, true, false, false, false]);
+    expect(steps[2].classList).toContain('zc-tl-now');
     expect(steps[2].getAttribute('aria-current')).toBe('step');
-    expect(steps[3].classList).toContain('zc-next');
-    expect(steps[2].querySelector('.zc-date')!.textContent!.trim()).toBe('0 of 1');
+    expect(steps[3].classList).toContain('zc-tl-next');
+    expect(steps[2].querySelector('.zc-tl-w')!.textContent!.trim()).toBe('0 of 1');
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe("NC 1 Raised 14 Nov 2026 · Awaiting the unit's reply Open");
   });
 

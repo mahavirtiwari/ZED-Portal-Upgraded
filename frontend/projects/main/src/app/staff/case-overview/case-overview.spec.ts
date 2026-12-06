@@ -3,17 +3,17 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { CaseCard, CaseChip, CaseHeader, CaseSummary, briefDate, coords, mapLink, placeCells, stepState } from './case-overview';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, briefDate, coords, distanceM, distanceText, factRows, headFacts, mapLink, placeCells, stepState, titleParts } from './case-overview';
 import { TrackerStep } from '../../msme/shared/step-tracker';
 
 @Component({
   imports: [CaseHeader, CaseSummary],
   template: `
     <zed-case-header [crumbs]="[{ label: 'Home', link: '/staff' }, { label: 'ZEDMSME000005' }]" title="Pump Engineers · Silver" [chips]="chips()"
-      [steps]="steps()" [current]="current()" label="Stage of the assessment">
+      [steps]="steps()" [current]="current()" [facts]="facts()" label="Stage of the assessment">
       <button type="button" class="btn btn-primary back">Back</button>
     </zed-case-header>
-    <zed-case-summary [cards]="cards()" />
+    <zed-case-summary [cards]="cards()" [steps]="steps()" [current]="current()" />
   `,
 })
 class Host {
@@ -30,6 +30,7 @@ class Host {
     { label: 'Certified', note: null },
   ]);
   readonly current = signal(2);
+  readonly facts = signal<CaseCell[]>([]);
   readonly cards = signal<CaseCard[]>([
     {
       title: 'Unit', icon: 'unit', key: 'unit', cells: [
@@ -79,16 +80,33 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
   afterEach(() => http.verify());
 
   describe('header card', () => {
-    it('shows the breadcrumb, the title, the chips under it and the page buttons on the right', () => {
+    it('shows the breadcrumb, the unit with its level badge and result, the other chips under it and the page buttons (2026-12-06)', () => {
       const head = el.querySelector('zed-case-header')!;
       expect(head.classList).toContain('zc-head');
       expect([...head.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'ZEDMSME000005']);
-      expect(head.querySelector('h2.zc-title')!.textContent!.trim()).toBe('Pump Engineers · Silver');
+      const title = head.querySelector('h2.zc-title')!;
+      expect(title.firstElementChild!.textContent!.trim()).toBe('Pump Engineers');
+      expect(title.querySelector('.zc-lvl')!.textContent!.trim()).toBe('Silver');
+      expect(title.querySelector('.zc-lvl')!.getAttribute('data-level')).toBe('silver');
+      expect(title.querySelector('.zc-res.warn')!.textContent!.trim()).toBe('NC 1 open');
       const chips = [...head.querySelectorAll('.zc-chips .zc-chip')];
-      expect(chips.map((c) => c.textContent!.trim())).toEqual(['ZEDMSME000005', 'Desktop', 'NC 1 open']);
+      expect(chips.map((c) => c.textContent!.trim())).toEqual(['ZEDMSME000005', 'Desktop']);
       expect(chips[0].classList).toContain('plain');
-      expect(chips[2].classList).toContain('warn');
       expect(head.querySelector('.zc-actions button.back')).not.toBeNull();
+    });
+
+    it('shows the facts strip instead of the status line when the page gives facts (2026-12-06)', () => {
+      fixture.componentInstance.facts.set([
+        { label: 'Assessment agency', value: 'Agency One', sub: 'AGENCY1', key: 'agency' },
+        { label: 'Completed', value: '02 Feb 2027', key: 'completed' },
+      ]);
+      fixture.detectChanges();
+      const head = el.querySelector('zed-case-header')!;
+      expect(head.querySelector('.zc-status')).toBeNull();
+      const facts = [...head.querySelectorAll('.zc-facts .zc-fact')];
+      expect(facts.map((f) => f.querySelector('dt')!.textContent!.trim())).toEqual(['Assessment agency', 'Completed']);
+      expect(facts[0].querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Agency One AGENCY1');
+      expect(facts[0].querySelector('em')!.textContent!.trim()).toBe('AGENCY1');
     });
 
     it('puts the status bar inside the card, under the top line, as one centred line of steps', () => {
@@ -118,38 +136,41 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
   });
 
   describe('summary cards', () => {
-    it('shows two cards, each with an icon tile and its title', () => {
-      const cards = [...el.querySelectorAll('zed-case-summary .zc-card')];
-      expect(cards.length).toBe(2);
-      expect(cards.map((c) => c.querySelector('.zc-card-head .zc-card-title')!.textContent!.trim())).toEqual(['Unit', 'Assessment']);
+    it('shows each card as a table, then the location card, and the timeline beside them (2026-12-06)', () => {
+      const cards = [...el.querySelectorAll('zed-case-summary .zc-ov-main > .zc-card')];
+      expect(cards.map((c) => c.querySelector('.zc-card-head .zc-card-title')!.textContent!.trim())).toEqual(['Unit', 'Assessment', 'Location']);
       expect(cards.every((c) => !!c.querySelector('.zc-card-head .zc-ico svg'))).toBe(true);
+      expect(el.querySelector('zed-case-summary .zc-ov > .zc-tl-card .zc-card-title')!.textContent!.trim()).toBe('Timeline');
     });
 
-    it('puts each card on its own full-width row, cells four to a row, rows padded so the separators line up (2026-12-02)', () => {
-      const cards = [...el.querySelectorAll('zed-case-summary .zc-card')];
-      const order = (card: Element) => [...card.querySelectorAll('.zc-grid > .zc-cell')].map((c) => c.getAttribute('data-cell') ?? 'filler');
-      // Unit: the four facts, then the address on its own row.
-      expect(order(cards[0])).toEqual(['unit-name', 'level', 'udyam', 'same-pan', 'address']);
-      expect(el.querySelector('[data-cell="address"]')!.classList).toContain('zc-wide');
-      // Assessment: four, then the extra cell and three empty cells before the wide row, so every row is whole.
-      expect(order(cards[1])).toEqual(['agency', 'assessor', 'mode', 'result', 'extra', 'filler', 'filler', 'filler', 'completed']);
-      expect(cards[1].querySelectorAll('.zc-filler[aria-hidden="true"]').length).toBe(3);
-      // The cards stand one under the other (the summary is one column).
-      expect(cards[0].nextElementSibling).toBe(cards[1]);
+    it('puts two label / value pairs on a row, a wide cell on its own row, and leaves out the rows without a value (2026-12-06)', () => {
+      const rows = (key: string) => [...el.querySelectorAll(`[data-card="${key}"] table.zc-kv tr`)].map((tr) =>
+        [...tr.querySelectorAll('td[data-cell]')].map((td) => td.getAttribute('data-cell')));
+      // Unit: the empty Udyam number is left out.
+      expect(rows('unit')).toEqual([['unit-name', 'level'], ['same-pan'], ['address']]);
+      expect(el.querySelector('[data-cell="address"]')!.getAttribute('colspan')).toBe('3');
+      expect(rows('assessment')).toEqual([['agency', 'assessor'], ['mode', 'result'], ['extra'], ['completed']]);
+      expect([...el.querySelectorAll('[data-card="unit"] th[scope="row"]')].map((th) => th.textContent!.trim())).toEqual(['Unit name', 'Level', 'Same PAN units', 'Unit address']);
     });
 
-    it('shows each label above its value: bold level, ID under the name, result as a chip, a dash when empty', () => {
+    it('shows a bold level, the ID before the name, the result as a chip and the map on the location card', () => {
       const cell = (k: string) => el.querySelector(`[data-cell="${k}"]`)!;
-      expect(cell('level').querySelector('dt')!.textContent!.trim()).toBe('Level');
-      expect(cell('level').querySelector('dd .zc-strong')!.textContent!.trim()).toBe('Silver');
-      expect(cell('agency').querySelector('.zc-sub')!.textContent!.trim()).toBe('AGENCY1');
-      expect(cell('agency').querySelector('dd')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Agency One AGENCY1');
-      expect(cell('result').querySelector('.zc-chip.warn')!.textContent!.trim()).toBe('NC 1 open');
-      expect(cell('udyam').querySelector('dd')!.textContent!.trim()).toBe('—');
-      expect(cell('address').querySelector('.zc-coords')!.textContent!.trim()).toBe('26.44, 80.32');
-      const map = cell('address').querySelector<HTMLAnchorElement>('a.zc-map-link')!;
-      expect(map.textContent!.trim()).toBe('Open map');
-      expect(map.getAttribute('href')).toBe('https://www.google.com/maps?q=26.44,80.32');
+      expect(cell('level').querySelector('.zc-strong')!.textContent!.trim()).toBe('Silver');
+      expect(cell('agency').textContent!.replace(/\s+/g, ' ').trim()).toBe('Agency One AGENCY1');
+      expect(cell('result').querySelector('.zc-res.warn')!.textContent!.trim()).toBe('NC 1 open');
+      const loc = el.querySelector('[data-card="location"]')!;
+      expect(loc.querySelector('iframe.zc-map-frame')!.getAttribute('src')).toBe('https://maps.google.com/maps?q=26.44,80.32&z=16&output=embed');
+      expect(loc.querySelector('.zc-geo strong')!.textContent!.trim()).toBe('26.44, 80.32');
+      expect(loc.querySelector<HTMLAnchorElement>('.zc-card-head a.zc-map-link')!.getAttribute('href')).toBe('https://www.google.com/maps?q=26.44,80.32');
+    });
+
+    it('lists the stages on the timeline: done, current and later, with their dates or "Not yet"', () => {
+      const items = [...el.querySelectorAll('.zc-tl li')];
+      expect(items.map((li) => li.className)).toEqual(['zc-tl-done', 'zc-tl-done', 'zc-tl-now', 'zc-tl-next', 'zc-tl-next']);
+      expect(items.map((li) => li.querySelector('.zc-tl-t')!.textContent!.trim())).toEqual(['Documents submitted', 'Allotted', 'NCs closed', 'Verified', 'Certified']);
+      expect(items[0].querySelector('.zc-tl-w')!.textContent!.trim()).toBe('18 Nov 2026');
+      expect(items[4].querySelector('.zc-tl-w')!.textContent!.trim()).toBe('Not yet');
+      expect(items[2].getAttribute('aria-current')).toBe('step');
     });
 
     it('shows the same PAN units as a chip that opens the side panel', async () => {
@@ -188,6 +209,40 @@ describe('Case overview helpers', () => {
   it('gives each step its state from the current step', () => {
     expect([0, 1, 2].map((i) => stepState(i, 1))).toEqual(['done', 'now', 'next']);
     expect([0, 1, 2].map((i) => stepState(i, 3))).toEqual(['done', 'done', 'done']);
+  });
+
+  it('splits a level off the title', () => {
+    expect(titleParts('Pump Engineers · Silver')).toEqual({ name: 'Pump Engineers', level: 'Silver' });
+    expect(titleParts('Unit · ZED-X')).toEqual({ name: 'Unit', level: 'ZED-X' });
+    expect(titleParts('Assessment details')).toEqual({ name: 'Assessment details', level: '' });
+  });
+
+  it('picks the header facts by key, leaving out the empty ones; by default the people, then the dates', () => {
+    const cards: CaseCard[] = [{ title: 'A', icon: 'assessment', cells: [
+      { label: 'Agency', value: 'Agency One', sub: 'AG1', personId: 'AG1', key: 'agency' },
+      { label: 'Assessor', value: '', personId: '', key: 'assessor' },
+      { label: 'Result', value: 'Certified', chip: 'good', key: 'result' },
+      { label: 'Completed', value: '02 Feb 2027', key: 'completed' },
+    ] }];
+    expect(headFacts(cards, ['assessor', 'completed', 'agency']).map((f) => f.key)).toEqual(['completed', 'agency']);
+    expect(headFacts(cards).map((f) => f.key)).toEqual(['agency', 'completed']);
+  });
+
+  it('moves a cell that is only coordinates to the location card', () => {
+    const rows = factRows([
+      { label: 'Address', value: 'Plot 1', wide: true, map: { coords: '1, 2', url: mapLink('1', '2') } },
+      { label: 'Site location', value: '26.4, 80.3', map: { coords: '', url: mapLink('26.4', '80.3') } },
+      { label: 'Mode', value: 'Onsite' },
+    ]);
+    expect(rows.map((r) => r.cells.map((c) => c.label))).toEqual([['Address'], ['Mode']]);
+  });
+
+  it('gives the distance between two points', () => {
+    const m = distanceM({ lat: 16.3067, lng: 80.4365 }, { lat: 16.30742, lng: 80.43731 });
+    expect(Math.round(m)).toBeGreaterThan(110);
+    expect(Math.round(m)).toBeLessThan(125);
+    expect(distanceText(m)).toMatch(/^1\d\d m$/);
+    expect(distanceText(2400)).toBe('2.4 km');
   });
 
   it('formats coordinates and their map link', () => {

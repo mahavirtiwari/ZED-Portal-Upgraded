@@ -15,7 +15,7 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
-import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../../case-overview/case-overview';
 import { DashIcon } from '../../../msme/dashboard/dash-icon';
 import { TrackerStep } from '../../../msme/shared/step-tracker';
 import { shortDay } from '../../assessment/da-details.overview';
@@ -401,6 +401,12 @@ export class MilestoneDetailsPage {
         label: t('staff.milestoneDetails.overview.addressLabel', 'Unit Address'), value: v(m1, 'PlantAddress'), wide: true, key: 'address',
         map: { coords: coords(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']), url: mapLink(zl?.['ZedSaLatitude'], zl?.['ZedSaLongitude']) },
       },
+      // 2026-12-06 (the approved design): where each milestone's visit was punched, on the overview's location card (the
+      // separate Locations card is gone).
+      ...(d?.locations ?? []).slice(0, 3).map((loc, i): CaseCell => ({
+        label: t('staff.milestoneDetails.location.milestoneTitle', 'Location-Milestone {n}', { n: i + 1 }), key: `m${i + 1}-location`,
+        value: coords(loc['SaLatitude'], loc['SaLongitude']), map: { coords: '', url: mapLink(loc['SaLatitude'], loc['SaLongitude']) },
+      })),
     ];
     const st = this.stage();
     const status = this.headChips().find((c) => c.key === 'result');
@@ -420,6 +426,9 @@ export class MilestoneDetailsPage {
       { title: t('staff.milestoneDetails.overview.handholdingCard.title', 'Handholding'), icon: 'assessment', cells: work, key: 'assessment' },
     ];
   });
+
+  /** 2026-12-06 (the approved design): the header facts strip: the organisation, the consultants and the current milestone. */
+  protected readonly facts = computed(() => headFacts(this.summaryCards(), ['agency', 'assessor', 'co-consultant', 'milestone', 'completed']));
 
   constructor() {
     effect(() => {

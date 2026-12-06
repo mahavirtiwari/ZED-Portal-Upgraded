@@ -240,3 +240,80 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-gate-list li { margin: 2px 0; overflow-wrap: break-word; }
 .zc-gate-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: #24666b; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .zc-left { font-size: 12.5px; color: $zc-muted; }
+
+// 2026-12-06 (the approved details-page design, docs/design/details-redesign-2026-12-06.html): the title with its level badge
+// and result, the facts strip under the header, and the overview as the old record table with the location map and the timeline.
+.zc-head .zc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 24px; }
+.zc-lvl { font-size: 12px; font-weight: 700; letter-spacing: 0.3px; text-transform: uppercase; border-radius: 6px; padding: 3px 10px; line-height: 16px; background: #e6f2f3; color: #24666b; border: 1px solid #c7e0e2; }
+.zc-lvl[data-level='gold'] { background: #fbf1d6; color: #7a5800; border-color: #ecd48e; }
+.zc-lvl[data-level='silver'] { background: #eef1f4; color: #46525e; border-color: #cdd5dd; }
+.zc-lvl[data-level='bronze'] { background: #f8eadf; color: #7b4518; border-color: #e3c2a6; }
+.zc-res { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 3px 11px; line-height: 18px; background: #ecf0f0; color: $zc-muted; }
+.zc-res.good { background: #e3f4e8; color: #1f7a41; }
+.zc-res.warn { background: #fdf1d9; color: #875300; }
+.zc-res.bad { background: #fbe8e5; color: #a8352b; }
+.zc-res.info { background: #e6f2f3; color: #24666b; }
+.zc-facts { display: grid; grid-template-columns: repeat(var(--zc-n, 4), minmax(0, 1fr)); margin: 0; border-top: 1px solid #e3ecec; background: #f7fbfb; border-radius: 0 0 14px 14px; }
+.zc-fact { min-width: 0; padding: 12px 22px; }
+.zc-fact + .zc-fact { border-left: 1px solid #e3ecec; }
+.zc-fact dt { margin: 0 0 3px; font-size: 12px; font-weight: 500; color: #5d7275; }
+.zc-fact dd { margin: 0; font-size: 14.5px; font-weight: 600; color: $zc-ink; overflow-wrap: anywhere; }
+.zc-fact em { font-style: normal; font-size: 12.5px; font-weight: 500; color: #5d7275; }
+@media (max-width: 767.98px) {
+  .zc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zc-fact:nth-child(odd) { border-left: 0; }
+  .zc-fact:nth-child(n + 3) { border-top: 1px solid #e3ecec; }
+}
+
+.zc-ov { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.zc-ov.zc-ov-one { grid-template-columns: minmax(0, 1fr); }
+.zc-ov-main { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 1099.98px) { .zc-ov { grid-template-columns: minmax(0, 1fr); } }
+table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.zc-kv th, .zc-kv td { border-bottom: 1px solid #e8efef; padding: 10px 16px; text-align: left; vertical-align: top; font-size: 14px; line-height: 1.45; overflow-wrap: break-word; }
+.zc-kv tr:last-child th, .zc-kv tr:last-child td { border-bottom: 0; }
+.zc-kv th { width: 21%; background: #f4f9f9; color: #2f5357; font-weight: 600; font-size: 13.5px; }
+.zc-kv td { width: 29%; color: $zc-ink; }
+.zc-kv td + th { border-left: 1px solid #e8efef; }
+.zc-kv th.zc-kv-empty { background: #fbfdfd; }
+.zc-kv .zc-strong { font-weight: 700; }
+.zc-kv .zc-sub { display: block; margin-top: 2px; font-size: 12px; color: $zc-muted; }
+.zc-id { display: inline-block; font-size: 12px; font-weight: 600; color: #24666b; background: #e9f4f5; border-radius: 5px; padding: 1px 6px; margin-right: 6px; }
+@media (max-width: 767.98px) {
+  .zc-kv, .zc-kv tbody, .zc-kv tr, .zc-kv th, .zc-kv td { display: block; width: auto; }
+  .zc-kv th { border-bottom: 0; padding-bottom: 2px; }
+  .zc-kv td + th { border-left: 0; }
+  .zc-kv .zc-kv-empty { display: none; }
+}
+.zc-loc .zc-card-head .zc-map-link { margin-left: auto; font-size: 13px; }
+.zc-map-frame { display: block; width: 100%; height: 220px; border: 0; background: #e8efe9; }
+.zc-geo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid #e3ecec; }
+.zc-geo > div { padding: 9px 16px; font-size: 13px; color: #4d6164; display: flex; flex-direction: column; gap: 2px; }
+.zc-geo > div + div { border-left: 1px solid #e3ecec; }
+.zc-geo strong { color: $zc-ink; font-size: 14px; font-weight: 600; }
+.zc-geo .zc-map-link { font-size: 12.5px; }
+.zc-tl { list-style: none; margin: 0; padding: 14px 18px 6px; }
+.zc-tl li { position: relative; padding: 0 0 16px 26px; }
+.zc-tl li::before { content: ''; position: absolute; left: 6px; top: 16px; bottom: 0; width: 2px; background: #d6e3e4; }
+.zc-tl li:last-child::before { display: none; }
+.zc-tl-dot { position: absolute; left: 0; top: 3px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid $zc-teal; background: $zc-teal; box-sizing: border-box; }
+.zc-tl-now .zc-tl-dot { background: #fff; box-shadow: inset 0 0 0 3px $zc-teal; }
+.zc-tl-next .zc-tl-dot { background: #fff; border-color: #b5c6c7; }
+.zc-tl-t { font-size: 14px; font-weight: 600; color: $zc-ink; }
+.zc-tl-now .zc-tl-t { color: $zc-teal; font-weight: 700; }
+.zc-tl-next .zc-tl-t { color: #7a8c8e; font-weight: 500; }
+.zc-tl-w { font-size: 12.5px; color: #5d7275; margin-top: 1px; }
+// Handholding: the three milestones side by side.
+.zc-ms-card { margin: 0 0 16px; }
+.zc-ms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zc-m { min-width: 0; padding: 14px 18px; }
+.zc-m + .zc-m { border-left: 1px solid #e3ecec; }
+.zc-m-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.zc-m-head .zc-m-title { margin: 0; font-size: 14.5px; font-weight: 700; color: $zc-ink; }
+.zc-m-facts { margin: 0; display: grid; gap: 8px; }
+.zc-m-facts .fact dt { margin: 0 0 2px; font-size: 12px; font-weight: 500; color: #5d7275; }
+.zc-m-facts .fact dd { margin: 0; font-size: 13.5px; font-weight: 500; color: $zc-ink; overflow-wrap: break-word; }
+@media (max-width: 991.98px) {
+  .zc-ms { grid-template-columns: minmax(0, 1fr); }
+  .zc-m + .zc-m { border-left: 0; border-top: 1px solid #e3ecec; }
+}

@@ -1,3 +1,4 @@
+import { TrackerStep } from '../../msme/shared/step-tracker';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { DETAILS_STYLES, text } from '../assessment/assessment-shared';
 import { ReviewActionsBar } from '../monitoring/review-actions';
@@ -58,6 +59,9 @@ export class SaSurveillanceTab {
   /** MasterAdmin: also sees the original certification's blocks. */
   readonly admin = input(false);
   readonly review = input.required<ReviewActions>();
+  /** 2026-12-06: the case's stages for the overview's timeline (the page's status steps). */
+  readonly steps = input<TrackerStep[]>([]);
+  readonly current = input(0);
 
   readonly preview = output<string>();
   readonly remarks = output<SurveillanceRemarks>();
