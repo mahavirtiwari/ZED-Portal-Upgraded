@@ -314,9 +314,11 @@ export class MyInvoicesPage {
     };
   }
 
-  /** "Not uploaded", "Month in progress", or the invoice's status. */
+  /** "Not uploaded", "Nothing to invoice" (an ended month without cases), "Month in progress", or the invoice's status. */
   protected status(m: MyMonth): string {
-    return m.invoice?.status ?? (m.ended ? t('staff.myInvoices.month.notUploaded', 'Not uploaded') : t('staff.myInvoices.month.inProgress', 'Month in progress'));
+    if (m.invoice) return m.invoice.status;
+    if (!m.ended) return t('staff.myInvoices.month.inProgress', 'Month in progress');
+    return m.cases ? t('staff.myInvoices.month.notUploaded', 'Not uploaded') : t('staff.myInvoices.month.nothingToInvoice', 'Nothing to invoice');
   }
 
   /** The month's cases (every level) with their dates, rates and amounts, and the month's figures. */

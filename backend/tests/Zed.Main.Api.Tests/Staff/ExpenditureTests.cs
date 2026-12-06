@@ -386,6 +386,12 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Equal("Please choose a month that has ended.", await (await agency.PostAsync("/api/staff/expenditure/my/invoices",
             Invoice(DateTime.Today.ToString("yyyy-MM"), Pdf))).ProblemTitle());
 
+        // 2026-12-06: a month without cases cannot be invoiced.
+        var twoBack = DateTime.Today.AddMonths(-2);
+        Assert.StartsWith("There is nothing to invoice for", await (await agency.PostAsync("/api/staff/expenditure/my/invoices",
+            Invoice(twoBack.ToString("yyyy-MM"), Pdf))).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == ExpenditureInvoices.InsertSql);
+
         var r = await agency.PostAsync("/api/staff/expenditure/my/invoices", Invoice(month, Pdf));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var insert = _host.Sql.Calls.Single(c => c.Name == ExpenditureInvoices.InsertSql);
@@ -577,6 +583,9 @@ public sealed class ExpenditureTests : IDisposable
         Assert.True(m.Ended && m.CanUpload && m.Invoice is null);
         var returned = mine.Months[3];
         Assert.Equal(("Returned", "Wrong GSTIN", true), (returned.Invoice!.Status, returned.Invoice.Remarks, returned.CanUpload));
+        // 2026-12-06: an ended month without cases has nothing to invoice.
+        var empty = mine.Months[2];
+        Assert.Equal((0, true, false), (empty.Cases, empty.Ended, empty.CanUpload));
         // No tax details yet: the page asks for them (pre-filled from the agency form's GSTIN when there is one).
         Assert.True(mine.Tax.Available);
         Assert.False(mine.Tax.Submitted);

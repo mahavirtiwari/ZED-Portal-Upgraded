@@ -177,6 +177,17 @@ describe('MyInvoicesPage (the agency\'s Expenditure page)', () => {
     expect(button('Approve', review)).toBeUndefined();
   });
 
+  it('marks an ended month without cases "Nothing to invoice", without Upload Invoice', async () => {
+    const data = my();
+    data.months.push({ month: '2026-07', label: 'Jul 2026', completed: 0, rejected: 0, surveillance: 0, milestones: 0, cases: 0, amount: 0, gstPercent: 18,
+      gstAmount: 0, total: 0, invoice: null, ended: true, canUpload: false });
+    await create(data);
+    const jul = [...section('Monthly invoices').querySelectorAll('tbody tr')][3];
+    expect(jul.textContent).toContain('Nothing to invoice');
+    expect(jul.textContent).not.toContain('Not uploaded');
+    expect(button('Upload Invoice', jul)).toBeUndefined();
+  });
+
   it("exports a month's cases to Excel, and everything for the filtered period", async () => {
     await create();
     const oct = [...section('Monthly invoices').querySelectorAll('tbody tr')][1];

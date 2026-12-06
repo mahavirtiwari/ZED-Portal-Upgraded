@@ -189,8 +189,9 @@ public sealed class MyInvoicesController(
 
     /// <param name="GstAmount">The GST on <paramref name="Amount"/> (Total less Amount).</param>
     /// <param name="Ended">False for the current month: its figures are shown, its invoice is uploaded once it has ended.</param>
-    /// <param name="CanUpload">The month has ended and has no invoice, or its invoice was returned. Uploading also needs the
-    /// tax details (<see cref="MyResponse.Tax"/>).</param>
+    /// <param name="CanUpload">The month has ended, has cases and no invoice, or its invoice was returned. Uploading also needs
+    /// the tax details (<see cref="MyResponse.Tax"/>). 2026-12-06 (Consultant Organisation audit): a month without cases has
+    /// nothing to invoice (it offered Upload Invoice on every empty month).</param>
     public sealed record MonthView(string Month, string Label, int Completed, int Rejected, int Surveillance, int Milestones, int Cases,
         decimal Amount, decimal GstPercent, decimal GstAmount, decimal Total, ExpenditureInvoices.View? Invoice, bool Ended, bool CanUpload);
 
@@ -222,7 +223,7 @@ public sealed class MyInvoicesController(
             var ended = m < current;
             return new MonthView(m.ToString("yyyy-MM", CultureInfo.InvariantCulture), ExpenditureInvoices.MonthLabel(m), f.Completed, f.Rejected, f.Surveillance,
                 f.Milestones, f.Cases, f.Amount, f.Gst, f.Total - f.Amount, f.Total, inv is null ? null : ExpenditureInvoices.ToView(inv, party.Name, false),
-                ended, ended && (inv is null || inv.Status == ExpenditureInvoices.Returned));
+                ended, ended && (inv is null ? f.Cases > 0 : inv.Status == ExpenditureInvoices.Returned));
         }).ToList());
     }
 
@@ -307,6 +308,8 @@ public sealed class MyInvoicesController(
         var counts = await ExpenditureQueries.MonthsAsync(db, host, party.Id, m, m.AddMonths(1), log, ct);
         var rates = await ExpenditureRates.ListAsync(db, host, log, ct);
         var f = ExpenditureInvoices.Figure(m, counts, ExpenditureQueries.GstOn(rates, Expenditure.KindOf(host), m.AddMonths(1).AddDays(-1)));
+        if (existing is null && f.Cases == 0)
+            return this.Problem400($"There is nothing to invoice for {ExpenditureInvoices.MonthLabel(m)}: no case counted in that month.");
         var path = await ExpenditureInvoices.SaveAsync(file!, ExpenditureInvoices.StorageRoot(env, portal.Value), party.Id, m, ct);
         var args = new
         {

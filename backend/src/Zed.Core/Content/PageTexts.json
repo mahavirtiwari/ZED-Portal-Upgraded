@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11534,
+  "count": 11535,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -96981,6 +96981,18 @@
     {
       "key": "staff.myInvoices.month.notUploaded",
       "standard": "Not uploaded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "myInvoices",
+      "pageName": "My invoices",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/my-invoices.ts"
+      ]
+    },
+    {
+      "key": "staff.myInvoices.month.nothingToInvoice",
+      "standard": "Nothing to invoice",
       "kind": "text",
       "portal": "staff",
       "page": "myInvoices",
