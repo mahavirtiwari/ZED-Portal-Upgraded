@@ -315,8 +315,8 @@ export class SaDetailsPage {
   /** 2026-12-03 (assessor UI check): the tab's place in the row (Attendance read 13, its id): 1-7, the NC rounds, then Attendance. */
   protected tabNumber(id: number): number {
     if (id <= 7) return id;
-    const nc = this.ncTabs();
-    return id === 13 ? 8 + nc.length : 8 + Math.max(0, nc.indexOf(id - 7));
+    // 2026-12-06: the NC rounds are one tab (8), then Attendance.
+    return id === 13 ? 8 + (this.ncTabs().length ? 1 : 0) : 8;
   }
   /** NC tab shown (tabs 8..12 are NC1..NC5), 0 elsewhere. */
   protected readonly ncRoundNumber = computed(() => (this.tab() >= 8 && this.tab() <= 12 ? this.tab() - 7 : 0));
@@ -324,6 +324,17 @@ export class SaDetailsPage {
   protected readonly ncSections = computed(() => {
     const rd = this.round(this.ncRoundNumber());
     return (rd?.sections ?? []).filter((s) => this.requirementsOf(s, rd?.requirements).length > 0);
+  });
+  /** 2026-12-06 (approved design): the four numbers of the NC round shown. */
+  protected readonly ncSummary = computed(() => {
+    const reqs = this.round(this.ncRoundNumber())?.requirements;
+    const raised = this.ncSections().flatMap((s) => this.requirementsOf(s, reqs));
+    return {
+      parameters: this.ncSections().length,
+      raised: raised.length,
+      replied: raised.filter((r) => text(r, 'MsmeComments').trim()).length,
+      closed: this.rn.complete(),
+    };
   });
   /** NC tabs: the round's parameter list (status from the round's site conformance) and the selected parameter. */
   protected readonly rn = new ParameterNav<Row, Row>({

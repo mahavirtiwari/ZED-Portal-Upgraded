@@ -334,3 +334,17 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 // 2026-12-06 (the user): a line between every column of the handholding Basic information (one column per milestone).
 .info-table th + th, .info-table th + td, .info-table td + td { border-left: 1px solid #d6e3e4; }
 .info-table thead th + th { border-left-color: #5a9aa0; }
+// 2026-12-06 (approved design): the NC rounds tab, its round switch and the round's four numbers.
+.zc-rounds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.zc-round { border: 1px solid #dde7e8; border-radius: 16px; background: #fff; padding: 5px 14px; font-size: 13px; font-weight: 600; color: #23474a; }
+.zc-round.on { background: #24666b; border-color: #24666b; color: #fff; }
+.zc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 0 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; }
+.zc-sum > div { padding: 10px 16px; }
+.zc-sum > div + div { border-left: 1px solid #e1eaeb; }
+.zc-sum dt { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: $zc-muted; }
+.zc-sum dd { margin: 0; font-size: 16px; font-weight: 700; color: $zc-ink; }
+@media (max-width: 767.98px) {
+  .zc-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zc-sum > div:nth-child(3) { border-left: 0; }
+  .zc-sum > div:nth-child(n + 3) { border-top: 1px solid #e1eaeb; }
+}

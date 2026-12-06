@@ -106,7 +106,7 @@ describe('SaDetailsPage', () => {
     const text = el.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('Agency SV AGENCYSV');
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
-      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC1', 'Attendance',
+      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds', 'Attendance',
     ]);
     tab('Site Tour');
     await settle();
@@ -388,7 +388,7 @@ describe('SaDetailsPage', () => {
     http.expectOne(API).flush(details());
     await settle();
 
-    tab('NC1');
+    tab('NC rounds');
     await settle();
     expect(el.textContent).toContain('NC comments');
     button('Edit Remarks')!.click();
@@ -517,13 +517,15 @@ describe('SaDetailsPage', () => {
       ncRounds: [round],
       evidencePhotos: [{ sectionCode: '1', requirementCode: '2', requirementId: null, name: 'Unsigned policy', url: FILES + 'sa/9.jpg', createdDate: null }],
     }));
-    tab('NC1');
+    tab('NC rounds');
     await settle();
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-round .zp-nav-item'));
     expect(items.map((i) => i.querySelector('.zp-nav-name')!.textContent!.trim())).toEqual(['Leadership', 'Safety']);
     expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Pending', 'Yes']);
     const card = el.querySelector('.zp-round .zp-req')!;
     expect(el.querySelector('.zp-round .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC1 · 1 of 2 closed');
+    // 2026-12-06 (approved design): the round's four numbers over the parameter list.
+    expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['2', '2', '1 of 2', '1 of 2']);
     // The conversation: the assessor's NC with the site photo it was raised on, then the unit's reply with a picture and a PDF.
     const messages = Array.from(card.querySelectorAll<HTMLElement>('.zp-chat .zp-msg'));
     expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
@@ -725,6 +727,24 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.sa-assessor-note')).toBeNull();
   });
 
+  it('shows the NC rounds in one tab with a round switch (2026-12-06)', async () => {
+    const round = (nc: number, req: string) => ({ ncCount: nc, products: [], oldProducts: [], photos: [], options: [], subOptions: [], evidences: [], commentsId: 80 + nc, assessorComments: null,
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+      requirements: [{ Id: 200 + nc, SectionCode: '1', RequirementCode: req, SaConformance: null, PreviousAssessorRemarks: 'Open', MsmeComments: '' }] });
+    await open(details({ msme: { ...details().msme, NcCount: 2 }, ncRounds: [round(1, '1'), round(2, '2')] as SaDetails['ncRounds'] }));
+    expect(Array.from(el.querySelectorAll('.nav-link')).filter((b) => b.textContent!.includes('NC')).map((b) => b.textContent!.trim())).toEqual(['NC rounds']);
+    tab('NC rounds');
+    await settle();
+    // The latest round first, the other a click away.
+    expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 2');
+    expect(el.querySelector('.tab-title h4')!.textContent).toContain('NC 2');
+    el.querySelector<HTMLButtonElement>('[data-round="1"]')!.click();
+    await settle();
+    expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 1');
+    expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('8');
+    expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['1', '1', '0 of 1', '0 of 1']);
+  });
+
   it('lands the lead assessor on an answered NC round with its review actions', async () => {
     const round = {
       ncCount: 1, oldProducts: [], photos: [], options: [], subOptions: [], evidences: [], commentsId: 81, assessorComments: null,
@@ -909,7 +929,7 @@ describe('SaDetailsPage (surveillance)', () => {
   it('shows the agency the surveillance next to the original certification, without the original blocks', async () => {
     await open(surveillanceDetails());
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
-      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC 1', 'Attendance',
+      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds', 'Attendance',
     ]);
     const overview = rows();
     expect(overview).toContain('Unit Name Original Unit');

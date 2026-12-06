@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11555,
+  "count": 11560,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -119353,6 +119353,83 @@
       ]
     },
     {
+      "key": "staff.saDetails.ncRounds.round",
+      "standard": "Round {round}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRounds.sum.closed",
+      "standard": "Parameters closed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRounds.sum.ofTotal",
+      "standard": "{count} of {total}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "count",
+        "total"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRounds.sum.parameters",
+      "standard": "Parameters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRounds.sum.raised",
+      "standard": "Requirements raised",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.ncRounds.sum.replied",
+      "standard": "Unit replied",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.notFoundError",
       "standard": "Assessment details are not available, or this assessment is not allotted to you.",
       "kind": "message",
@@ -120884,29 +120961,13 @@
       ]
     },
     {
-      "key": "staff.saDetails.tab.nc.label",
-      "standard": "NC{round}",
+      "key": "staff.saDetails.tab.ncRounds.label",
+      "standard": "NC rounds",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.tab.surveillanceNc.label",
-      "standard": "NC {round}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "round"
-      ],
+      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]

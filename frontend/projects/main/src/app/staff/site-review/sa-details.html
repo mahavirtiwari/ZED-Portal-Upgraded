@@ -124,9 +124,10 @@
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabTitle(id) }}</button>
         </li>
       }
-      @for (nc of ncTabs(); track nc) {
+      <!-- 2026-12-06 (the user, approved design): one "NC rounds" tab with a round switch, instead of NC1 to NC5 tabs. -->
+      @if (ncTabs().length) {
         <li class="nav-item" role="presentation">
-          <button class="nav-link" [class.active]="tab() === nc + 7" type="button" role="tab" [attr.aria-selected]="tab() === nc + 7" (click)="tab.set(nc + 7)">{{ surveillance ? ('NC {round}' | t: 'staff.saDetails.tab.surveillanceNc.label' : { round: nc }) : ('NC{round}' | t: 'staff.saDetails.tab.nc.label' : { round: nc }) }}</button>
+          <button class="nav-link" [class.active]="ncRoundNumber() > 0" type="button" role="tab" [attr.aria-selected]="ncRoundNumber() > 0" (click)="tab.set(ncTabs()[ncTabs().length - 1] + 7)">{{ 'NC rounds' | t: 'staff.saDetails.tab.ncRounds.label' }}</button>
         </li>
       }
       <li class="nav-item" role="presentation">
@@ -701,6 +702,18 @@
           @let rd = round(nc);
           @let liveNc = canAssessNc() && assessor()?.nc?.round === nc;
           <div class="tab-pane fade show active" role="tabpanel">
+            <div class="zc-rounds" role="group" [attr.aria-label]="'NC rounds' | t: 'staff.saDetails.tab.ncRounds.label'">
+              @for (r of ncTabs(); track r) {
+                <button type="button" class="zc-round" [class.on]="r === nc" [attr.aria-pressed]="r === nc" [attr.data-round]="r" (click)="tab.set(r + 7)">{{ 'Round {round}' | t: 'staff.saDetails.ncRounds.round' : { round: r } }}</button>
+              }
+            </div>
+            @let sum = ncSummary();
+            <dl class="zc-sum" data-nc-summary>
+              <div><dt>{{ 'Parameters' | t: 'staff.saDetails.ncRounds.sum.parameters' }}</dt><dd>{{ sum.parameters }}</dd></div>
+              <div><dt>{{ 'Requirements raised' | t: 'staff.saDetails.ncRounds.sum.raised' }}</dt><dd>{{ sum.raised }}</dd></div>
+              <div><dt>{{ 'Unit replied' | t: 'staff.saDetails.ncRounds.sum.replied' }}</dt><dd>{{ '{count} of {total}' | t: 'staff.saDetails.ncRounds.sum.ofTotal' : { count: sum.replied, total: sum.raised } }}</dd></div>
+              <div><dt>{{ 'Parameters closed' | t: 'staff.saDetails.ncRounds.sum.closed' }}</dt><dd>{{ '{count} of {total}' | t: 'staff.saDetails.ncRounds.sum.ofTotal' : { count: sum.closed, total: sum.parameters } }}</dd></div>
+            </dl>
             @if ((rd?.photos ?? []).length > 0) {
               <div class="photo-grid">
                 @for (p of rd?.photos ?? []; track $index) {
