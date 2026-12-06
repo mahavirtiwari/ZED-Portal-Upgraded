@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Email;
@@ -133,7 +133,9 @@ public sealed class StaffAccountsController(
             // 2026-12-03: the TAT dashboard is the main portal's (it reads the other portals from there).
             // 2026-12-06 (the product owner): and the Consultancy Master Admin's (its handholding cases), with the MIS dashboard (read only).
             .Select(t => host.System == PortalSystem.Main ? t
-                : host.System == PortalSystem.Consultancy && t.RoleId == (int)UserRole.MasterAdmin && t.HasTatDashboard ? t with { NoMisEdit = true }
+                // The same day (Surveillance audit): the Surveillance Master Admin's (its surveillance cases, migration 0147).
+                : host.System is PortalSystem.Consultancy or PortalSystem.Surveillance && t.RoleId == (int)UserRole.MasterAdmin && t.HasTatDashboard
+                    ? t with { NoMisEdit = true }
                 : t with { HasTatDashboard = false, HasDashboardStates = false }).ToList();
 
     private int[] MyRoles => Mine.Select(t => t.RoleId).Distinct().ToArray();
@@ -148,7 +150,8 @@ public sealed class StaffAccountsController(
         var scopes = await ScopesAsync(ct);
         var screens = await ScreensAsync(ct);
         // 2026-12-06: the Consultancy portal's too (its Master Admin's TAT / MIS dashboard ticks, migration 0145).
-        var dashboards = host.System is PortalSystem.Main or PortalSystem.Consultancy ? await DashboardsAsync(ct) : [];
+        // 2026-12-06 (Surveillance audit): and the Surveillance portal's (migration 0147).
+        var dashboards = host.System is PortalSystem.Main or PortalSystem.Consultancy or PortalSystem.Surveillance ? await DashboardsAsync(ct) : [];
         return new AccountsResponse(Mine, States, rows.Select(r => WithScope(r, scopes) with
         {
             TypeId = TypeIdOf(r.RoleId, screens.GetValueOrDefault(r.UserId)),

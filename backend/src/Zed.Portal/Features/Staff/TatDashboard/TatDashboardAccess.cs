@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -60,11 +60,11 @@ public static class TatDashboardAccess
 
     /// <summary>
     /// The sign-in's extra sub-role of a Master Admin the Admin gave the TAT dashboard (main portal; 2026-12-06 the Consultancy portal
-    /// too, its handholding cases). The tick is stored as <see cref="Stored"/> on every portal: it names the dashboard, not the portal.
+    /// too, its handholding cases; the Surveillance portal, its surveillance cases). The tick is stored as <see cref="Stored"/> on every portal: it names the dashboard, not the portal.
     /// </summary>
     public static async Task<IReadOnlyList<string>> SubRolesAsync(ISqlExecutor db, PortalSystem system, string userId, int roleId, ILogger log, CancellationToken ct)
     {
-        if (system is not (PortalSystem.Main or PortalSystem.Consultancy) || roleId != (int)UserRole.MasterAdmin) return [];
+        if (system is not (PortalSystem.Main or PortalSystem.Consultancy or PortalSystem.Surveillance) || roleId != (int)UserRole.MasterAdmin) return [];
         return HasTick((await ReadAsync(db, userId, roleId, log, ct))?.DashboardAccess) ? [SubRole] : [];
     }
 

@@ -48,7 +48,8 @@ export interface AgencyTatResponse {
  * (Administration → TAT): past TAT, due within two days, within, without a TAT and waiting on the unit, each count a filter, then the
  * cases most late first with who holds them (api/staff/agency-tat; main portal, surveillance left out). 2026-12-06 (the product
  * owner, after the Consultant Organisation audit): also a consultant organisation's handholding milestones on the Consultancy portal,
- * with the milestone instead of the NC rounds.
+ * with the milestone instead of the NC rounds. The same day (Surveillance audit): a surveillance agency's surveillance cases on the
+ * Surveillance portal.
  */
 @Component({
   selector: 'zed-staff-agency-tat',

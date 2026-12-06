@@ -1,4 +1,4 @@
-using Zed.Core.Http;
+﻿using Zed.Core.Http;
 using Zed.Core.Security;
 
 namespace Zed.Portal.Features.Staff.SubUsers;
@@ -89,7 +89,8 @@ public static class SubUserPermissions
             ["/staff/payments-received"], ["/api/staff/dashboard/payments-received"]),
         // 2026-12-06 (Consultancy Master Admin audit): Failed Transactions and its "Update payment status", which the Master Admin has
         // on the consultancy portal (main: SuperAdmin only), as a tick of its own.
-        new("failed-transactions", "Failed Transactions", UserRole.MasterAdmin, [PortalSystem.Consultancy], None,
+        // 2026-12-06 (Surveillance audit): and on the Surveillance portal (the API serves its Master Admin there too).
+        new("failed-transactions", "Failed Transactions", UserRole.MasterAdmin, [PortalSystem.Consultancy, PortalSystem.Surveillance], None,
             ["/staff/failed-transactions"], ["/api/staff/dashboard/failed-transactions"]),
         new("allot", "Allotment", UserRole.MasterAdmin, All, None,
             ["/staff/assessment/allot"], ["/api/staff/assessment/allot"]),
@@ -99,7 +100,7 @@ public static class SubUserPermissions
             ["/staff/assessment/completed", "/staff/assessment/rejected"], ["/api/staff/assessment/completed", "/api/staff/assessment/rejected", DaDetails, SiteReview, AppFormValues, Milestones]),
         new("password-reset", "Password Reset Link", UserRole.MasterAdmin, All, None,
             ["/staff/users/password-reset"], ["/api/staff/password-reset"]),
-        new("history", "ZED ID History", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], None,
+        new("history", "ZED ID History", UserRole.MasterAdmin, All, None,
             ["/staff/history"], ["/api/staff/history"]),
         new("financial-assistance", "Financial Assistance", UserRole.MasterAdmin, Main, None,
             ["/staff/financial-assistance"], ["/api/staff/schemes/fa", IncentivesDashboard]),
@@ -120,12 +121,13 @@ public static class SubUserPermissions
         // 2026-11-26: technology upgradation moved to the incentive schemes (no Operation Admin tick on the consultancy portal).
         // 2026-12-03 (approved TAT dashboard): the TAT dashboard, when the Admin gave it to the Master Admin / Incentives Master Admin
         // (its sign-in then carries the pseudo sub-role TatDashboard; TatDashboard/TatDashboardAccess).
-        new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], [TatDashboard.TatDashboardAccess.SubRole],
+        new("tat-dashboard", "TAT dashboard", UserRole.MasterAdmin, All, [TatDashboard.TatDashboardAccess.SubRole],
             [TatDashboard.TatDashboardAccess.Route], [TatDashboard.TatDashboardAccess.Api]),
-        // 2026-12-06: the TAT dashboard, the MIS dashboard (read only) and ZED ID History on the Consultancy portal too (its Master Admin).
+        // 2026-12-06: the TAT dashboard, the MIS dashboard (read only) and ZED ID History on the Consultancy portal too (its Master Admin);
+        // the same day (Surveillance audit) on the Surveillance portal.
         // 2026-12-03 (approved MIS module): the MIS dashboard and its targets, when the Admin gave them to the Master Admin / Incentives
         // Master Admin (pseudo sub-roles MisDashboard / MisEdit; Mis/MisAccess).
-        new("mis-dashboard", "MIS dashboard", UserRole.MasterAdmin, [PortalSystem.Main, PortalSystem.Consultancy], [Mis.MisAccess.ViewSubRole],
+        new("mis-dashboard", "MIS dashboard", UserRole.MasterAdmin, All, [Mis.MisAccess.ViewSubRole],
             [Mis.MisAccess.DashboardRoute, Mis.MisAccess.ReportRoute], [Mis.MisAccess.DashboardApi]),
         new("mis-targets", "MIS targets", UserRole.MasterAdmin, Main, [Mis.MisAccess.EditSubRole],
             [Mis.MisAccess.TargetsRoute], [Mis.MisAccess.TargetsApi]),
@@ -147,8 +149,8 @@ public static class SubUserPermissions
         new("reports", "Reports", UserRole.Agency, All, None,
             ["/staff/reports"], ["/api/staff/reports"]),
         // 2026-12-05 (agency audit): the agency's own cases against the TAT (assessment, main portal); 2026-12-06 also a consultant
-        // organisation's handholding milestones (Consultancy).
-        new("agency-tat", "My cases against TAT", UserRole.Agency, [PortalSystem.Main, PortalSystem.Consultancy], SiteOrDesktop,
+        // organisation's handholding milestones (Consultancy), and the same day a surveillance agency's cases (Surveillance).
+        new("agency-tat", "My cases against TAT", UserRole.Agency, All, SiteOrDesktop,
             [TatDashboard.AgencyTatController.Route], [TatDashboard.AgencyTatController.Api]),
         new("financial-assistance", "Financial Assistance verification", UserRole.Agency, Main, [SubRoles.FinancialVerification],
             ["/staff/financial-assistance"], ["/api/staff/schemes/fa"]),

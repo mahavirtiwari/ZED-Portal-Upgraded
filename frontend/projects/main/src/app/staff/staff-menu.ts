@@ -487,6 +487,11 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
   { label: 'Certification Levels', route: '/staff/settings/levels', roles: [R.Admin], menu: 'Administration' },
 
+  // 2026-12-06 (the product owner, after the Surveillance audit): as the Consultancy Master Admin's, the TAT dashboard of its
+  // surveillance cases and the MIS dashboard (read only), when the Admin gave them.
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE] },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE] },
+
   // MasterAdmin
   // As the live layout (ZEDCS_SURVEILLANCE Frontend/Shared/_Layout.cshtml): "Allot Surveillance", then the "Surveillance
   // Monitoring" drop-down; Assessors (commented out there) and Password Reset Link are V4's.
@@ -500,6 +505,10 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Surveillance Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
   { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
   { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
+  // 2026-12-06 (Surveillance audit): the page and its API already serve the Master Admin here (MayUseFailedTransactions), and
+  // ZED ID History serves all three portals; neither was in the menu.
+  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
+  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
 
   // Agency
   { label: 'Monitoring', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
@@ -509,6 +518,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Allot Surveillance', route: '/staff/assessment/da-allotment', roles: [R.Agency], subRoles: ['DesktopVerification'], group: 'Allotment' },
   { label: 'Allot Surveillance (Site)', route: '/staff/sa-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Allotment' },
   { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
+  // 2026-12-06 (the product owner, after the Surveillance audit): its surveillance cases against the TAT, as on main and Consultancy.
+  { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
   { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
 
   // Assessor

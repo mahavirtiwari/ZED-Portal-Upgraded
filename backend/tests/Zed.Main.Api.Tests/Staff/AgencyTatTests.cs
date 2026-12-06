@@ -1,4 +1,4 @@
-using System.IO.Compression;
+﻿using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -90,10 +90,11 @@ public sealed class AgencyTatTests : IDisposable
     }
 
     [Fact]
-    public void The_agency_can_give_the_screen_to_its_sub_users_on_main_only()
+    public void The_agency_can_give_the_screen_to_its_sub_users_on_every_portal()
     {
         Assert.Contains(SubUserPermissions.For((int)UserRole.Agency, [SubRoles.DesktopVerification], PortalSystem.Main), p => p.Key == "agency-tat");
-        Assert.DoesNotContain(SubUserPermissions.For((int)UserRole.Agency, [SubRoles.DesktopVerification], PortalSystem.Surveillance), p => p.Key == "agency-tat");
+        // 2026-12-06 (the product owner, after the Surveillance audit): a surveillance agency's own cases too.
+        Assert.Contains(SubUserPermissions.For((int)UserRole.Agency, [SubRoles.DesktopVerification], PortalSystem.Surveillance), p => p.Key == "agency-tat");
     }
 
     [Fact]

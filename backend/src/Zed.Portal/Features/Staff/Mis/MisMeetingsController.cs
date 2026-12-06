@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Mis;
@@ -16,7 +16,8 @@ namespace Zed.Portal.Features.Staff.Mis;
 [Route(MisAccess.MeetingsApi)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
 // 2026-12-06: read on the Consultancy portal too (its Master Admin's MIS dashboard, from the main database); the changes stay on main (CanEdit).
-[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
+// 2026-12-06 (Surveillance audit): and on the Surveillance portal.
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger<MisMeetingsController> log) : StaffApiController
 {
     public sealed record OwnerOption(int OwnerId, string Name, string? Designation, bool IsActive);

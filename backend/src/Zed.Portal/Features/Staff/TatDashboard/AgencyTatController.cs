@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Http;
 using Zed.Core.Security;
 
@@ -8,12 +8,13 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// 2026-12-05 (agency audit, approved): an assessment agency's own open cases against the Admin's TAT (Administration → TAT), from the
 /// TAT dashboard's kept set (<see cref="TatDashboardData"/>): how many are past their TAT, due within <see cref="AgencyTat.DueSoonDays"/>
 /// days, within it, without a TAT or waiting on the unit, and the cases themselves, most late first. Main portal and, since 2026-12-06
-/// (Consultant Organisation audit, approved), Consultancy: a consultant organisation's handholding milestones (surveillance is left
-/// out, as asked); a sub-user reads its owner agency's cases.
+/// (Consultant Organisation audit, approved), Consultancy: a consultant organisation's handholding milestones; the same day (the
+/// product owner, after the Surveillance audit) Surveillance: a surveillance agency's surveillance cases. A sub-user reads its owner
+/// agency's cases.
 /// </summary>
 [Route(Api)]
 [StaffRoles(UserRole.Agency)]
-[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class AgencyTatController(TatDashboardData data, PortalHost host) : StaffApiController
 {
     public const string Route = "/staff/agency-tat";
@@ -37,7 +38,7 @@ public sealed class AgencyTatController(TatDashboardData data, PortalHost host) 
         var pick = string.IsNullOrWhiteSpace(band) ? null : band.Trim().ToLowerInvariant();
         if (pick is not null && !AgencyTat.Bands.Contains(pick)) return this.Problem400("Invalid filter.");
         var set = await data.GetAsync(fresh, ct);
-        var module = host.System == PortalSystem.Consultancy ? TatDashboardData.Handholding : TatDashboardData.Assessment;
+        var module = TatDashboardData.ModulesOf(host.System) is [var own] ? own : TatDashboardData.Assessment;
         var open = AgencyTat.Cases(set, UserId, module).Where(c => c.Open).Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
         var counts = new Counts(open.Count, open.Count(x => x.Band == AgencyTat.Late), open.Count(x => x.Band == AgencyTat.DueSoon),
             open.Count(x => x.Band == AgencyTat.Within), open.Count(x => x.Band == AgencyTat.NoTat), open.Count(x => x.Band == AgencyTat.Unit));

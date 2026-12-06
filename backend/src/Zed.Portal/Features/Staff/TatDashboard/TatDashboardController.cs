@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
@@ -19,8 +19,9 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// </summary>
 [Route(TatDashboardAccess.Api)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin)]
-// 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal too, for its Master Admin (handholding only, TatDashboardData).
-[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
+// 2026-12-06 (Consultancy Master Admin audit): on the Consultancy portal too, for its Master Admin (handholding only, TatDashboardData);
+// the same day (Surveillance audit) on the Surveillance portal, its surveillance cases.
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboardData data, IPortalSettings settings, PortalHost host,
     ILogger<TatDashboardController> log)
     : StaffApiController
@@ -125,7 +126,7 @@ public sealed partial class TatDashboardController(ISqlExecutor db, TatDashboard
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
-    /// <summary>The filter within this portal's modules (the Consultancy portal: the handholding only); null for another portal's module.</summary>
+    /// <summary>The filter within this portal's modules (the Consultancy portal: the handholding only; Surveillance: the surveillance); null for another portal's module.</summary>
     private TatDashboardFilter? Own(TatDashboardFilter f)
     {
         var mine = TatDashboardData.ModulesOf(host.System);

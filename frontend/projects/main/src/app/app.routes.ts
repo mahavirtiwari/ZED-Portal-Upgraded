@@ -529,6 +529,28 @@ const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
   },
   { path: 'reports', title: 'ZED | Reports', canActivate: [REPORTS], loadComponent: () => import('./staff/reports/reports').then((m) => m.ReportsPage) },
   { path: 'history', title: 'ZED | Customer History', canActivate: [HISTORY], loadComponent: () => import('./staff/history/zed-history').then((m) => m.ZedHistoryPage) },
+  // 2026-12-06 (the product owner): the Master Admin's TAT dashboard (its handholding cases; on Surveillance its surveillance cases) and
+  // MIS dashboard (read only), when the Admin gave them.
+  {
+    path: 'tat-dashboard',
+    title: 'ZED | TAT Dashboard',
+    canActivate: [staffMenuGuard('/staff/tat-dashboard')],
+    loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
+  },
+  {
+    path: 'mis-dashboard',
+    title: 'ZED | MIS Dashboard',
+    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
+    loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
+  },
+  // 2026-12-06 (the product owner, after the Consultant Organisation audit): the organisation's own milestones against the TAT; the same
+  // day (Surveillance audit) the surveillance agency's own cases.
+  {
+    path: 'agency-tat',
+    title: 'ZED | My cases against TAT',
+    canActivate: [staffMenuGuard('/staff/agency-tat')],
+    loadComponent: () => import('./staff/agency-tat/agency-tat').then((m) => m.AgencyTatPage),
+  },
   ...RATINGS_ROUTES,
   { path: 'users', loadChildren: () => import('./staff/users/users.routes').then((m) => m.USERS_ROUTES) },
   { path: 'fees', loadChildren: () => import('./staff/fees/fees.routes').then((m) => m.FEES_ROUTES) },
@@ -594,26 +616,6 @@ const CONSULTANCY_STAFF_CHILDREN: Routes = [
   // Milestone review page and Technology Upgradation (consultancy packages).
   ...MILESTONE_ROUTES,
   { path: 'consultancy/technology', loadChildren: () => import('./staff/consultancy/technology/technology.routes').then((m) => m.TECHNOLOGY_ROUTES) },
-  // 2026-12-06 (the product owner): the Master Admin's TAT dashboard (its handholding cases) and MIS dashboard (read only), when the Admin gave them.
-  {
-    path: 'tat-dashboard',
-    title: 'ZED | TAT Dashboard',
-    canActivate: [staffMenuGuard('/staff/tat-dashboard')],
-    loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
-  },
-  {
-    path: 'mis-dashboard',
-    title: 'ZED | MIS Dashboard',
-    canActivate: [staffMenuGuard('/staff/mis-dashboard')],
-    loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
-  },
-  // 2026-12-06 (the product owner, after the Consultant Organisation audit): the organisation's own milestones against the TAT.
-  {
-    path: 'agency-tat',
-    title: 'ZED | My cases against TAT',
-    canActivate: [staffMenuGuard('/staff/agency-tat')],
-    loadComponent: () => import('./staff/agency-tat/agency-tat').then((m) => m.AgencyTatPage),
-  },
   // >>> Further Consultancy staff routes of other packages go here.
 ];
 
@@ -728,7 +730,8 @@ const SYSTEM_ROUTES: Routes = [
   { path: 'forgot-password', title: PORTAL_LABELS.loginTitle.replace('User Login', 'Forgot Password'), loadComponent: () => import('./staff/password-reset/staff-forgot-password').then((m) => m.StaffForgotPasswordPage) },
   { path: 'reset-password', title: PORTAL_LABELS.loginTitle.replace('User Login', 'Set a New Password'), loadComponent: () => import('./staff/password-reset/staff-reset-password').then((m) => m.StaffResetPasswordPage) },
   ...STAFF_REPORT_ROUTES,
-  ...(PORTAL_SYSTEM === 'consultancy' ? [MIS_REPORT_ROUTE] : []),
+  // 2026-12-06: the Consultancy and (Surveillance audit) Surveillance Master Admin's MIS dashboard as a printable page.
+  MIS_REPORT_ROUTE,
   {
     path: 'staff',
     canActivate: [authGuard('/login', STAFF_ROLE_IDS)],

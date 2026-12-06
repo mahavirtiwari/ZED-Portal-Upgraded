@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -286,10 +286,11 @@ public sealed class MisTests : IDisposable
         Assert.Equal(["mis-dashboard"], Keys(MisAccess.ViewSubRole));
         Assert.Equal(["mis-dashboard", "mis-targets"], Keys(MisAccess.ViewSubRole, MisAccess.EditSubRole));
         Assert.Equal(["mis-targets"], Keys(IncentivesAdmins.SubRole, MisAccess.EditSubRole));
-        // 2026-12-06: the Consultancy Master Admin's MIS dashboard (read only): the dashboard, never the targets; nothing on Surveillance.
+        // 2026-12-06: the Consultancy and Surveillance Master Admin's MIS dashboard (read only): the dashboard, never the targets.
         Assert.Equal(["mis-dashboard"], SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole, MisAccess.EditSubRole], PortalSystem.Consultancy)
             .Select(p => p.Key).Where(k => k.StartsWith("mis-", StringComparison.Ordinal)));
-        Assert.DoesNotContain(SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole], PortalSystem.Surveillance), p => p.Key.StartsWith("mis-", StringComparison.Ordinal));
+        Assert.Equal(["mis-dashboard"], SubUserPermissions.For((int)UserRole.MasterAdmin, [MisAccess.ViewSubRole, MisAccess.EditSubRole], PortalSystem.Surveillance)
+            .Select(p => p.Key).Where(k => k.StartsWith("mis-", StringComparison.Ordinal)));
     }
 
     [Fact]

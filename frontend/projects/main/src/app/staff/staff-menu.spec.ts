@@ -117,6 +117,16 @@ describe('staff menu', () => {
       expect(s(StaffRole.MasterAdmin, [])).toContain('Operation Admins');
     });
 
+    // 2026-12-06 (the product owner, after the Surveillance audit): as the Consultancy Master Admin and organisation.
+    it('gives the master admin ZED ID History, Failed Transactions and the dashboards the Admin gave, and the agency its cases against TAT', () => {
+      expect(s(StaffRole.MasterAdmin, [])).toEqual(expect.arrayContaining(['ZED ID History', 'Failed Transactions']));
+      expect(s(StaffRole.MasterAdmin, [])).not.toContain('TAT Dashboard');
+      expect(s(StaffRole.MasterAdmin, ['TatDashboard', 'MisDashboard'])).toEqual(expect.arrayContaining(['TAT Dashboard', 'MIS Dashboard']));
+      expect(s(StaffRole.Agency, ['SiteVerification'])).toContain('My cases against TAT');
+      expect(s(StaffRole.Agency, ['DesktopVerification'])).toContain('My cases against TAT');
+      expect(s(StaffRole.DesktopAssessor, ['SiteVerification'])).not.toContain('My cases against TAT');
+    });
+
     it('splits agency allotment by sub-role and has no NEFT', () => {
       expect(s(StaffRole.Agency, ['DesktopVerification'])).toContain('Allot Surveillance');
       expect(s(StaffRole.Agency, ['DesktopVerification'])).not.toContain('Allot Surveillance (Site)');
@@ -147,7 +157,7 @@ describe('staff menu', () => {
         'Incentive Schemes /staff/incentives/schemes',
       ]);
       expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (8)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
-      expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (5)', 'Quality Observations', 'Operation Admins', 'Documents']);
+      expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (7)', 'Quality Observations', 'Operation Admins', 'Documents']);
     });
 
     it('puts the headings of a menu inside its drop-down', () => {
@@ -167,7 +177,7 @@ describe('staff menu', () => {
       // 2026-11-20: an assessment agency no longer verifies incentive schemes (no "Schemes" drop-down).
       // 2026-12-03: My rating and Rate my team in a Ratings drop-down. 2026-12-05: My cases against TAT in the Assessment drop-down.
       expect(agency('main')).toEqual(['Reports', 'Assessment (4)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
-      expect(agency('surveillance')).toEqual(['Surveillance (3)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
+      expect(agency('surveillance')).toEqual(['Surveillance (4)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
       expect(agency('consultancy')).toEqual(['Consultancy (4)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       // An agency with only desktop verification has one allotment screen: a link, not a drop-down.
       expect(menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification'], 'main')).some((e) => 'item' in e && e.item.label === 'DA Allotment')).toBe(true);
