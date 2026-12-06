@@ -10,6 +10,7 @@ import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { staffProfileLink } from '../msme-profile/msme-profile';
 import { TextPipe, t } from '../../content/page-text';
+import { STAFF_SYSTEM } from '../staff-menu';
 
 export type AgencyTatBand = 'late' | 'due' | 'within' | 'none' | 'unit';
 
@@ -30,6 +31,8 @@ export interface AgencyTatCase {
   ncCount: number;
   desktopAssessor: string | null;
   siteAssessor: string | null;
+  /** 2026-12-06: the handholding milestone (1-3) on the Consultancy portal. */
+  milestone?: number | null;
 }
 
 export interface AgencyTatResponse {
@@ -43,7 +46,9 @@ export interface AgencyTatResponse {
 /**
  * 2026-12-05 (agency audit, approved "Agency's own TAT view"): an assessment agency's own open cases against the Admin's TAT
  * (Administration → TAT): past TAT, due within two days, within, without a TAT and waiting on the unit, each count a filter, then the
- * cases most late first with who holds them (api/staff/agency-tat; main portal, surveillance left out).
+ * cases most late first with who holds them (api/staff/agency-tat; main portal, surveillance left out). 2026-12-06 (the product
+ * owner, after the Consultant Organisation audit): also a consultant organisation's handholding milestones on the Consultancy portal,
+ * with the milestone instead of the NC rounds.
  */
 @Component({
   selector: 'zed-staff-agency-tat',
@@ -70,7 +75,11 @@ export interface AgencyTatResponse {
               <th class="text-end">{{ 'Days in status' | t: 'staff.agencyTat.column.days' }}</th>
               <th class="text-end">{{ 'TAT days' | t: 'staff.agencyTat.column.tat' }}</th>
               <th>{{ 'Against TAT' | t: 'staff.agencyTat.column.against' }}</th>
-              <th class="text-end">{{ 'NC rounds' | t: 'staff.agencyTat.column.nc' }}</th>
+              @if (consultancy) {
+                <th class="text-end">{{ 'Milestone' | t: 'staff.agencyTat.column.milestone' }}</th>
+              } @else {
+                <th class="text-end">{{ 'NC rounds' | t: 'staff.agencyTat.column.nc' }}</th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -84,7 +93,7 @@ export interface AgencyTatResponse {
                 <td class="text-end">{{ c.days | number: '1.0-1' }}</td>
                 <td class="text-end">{{ c.tatDays ?? '—' }}</td>
                 <td><span class="status-badge at-band" [class]="'at-' + c.band">{{ against(c) }}</span></td>
-                <td class="text-end">{{ c.ncCount || '—' }}</td>
+                <td class="text-end">{{ (consultancy ? c.milestone : c.ncCount) || '—' }}</td>
               </tr>
             } @empty {
               @if (loaded()) { <tr><td colspan="9" style="padding: 0"><div class="no-data">{{ 'No case to show.' | t: 'staff.agencyTat.empty' }}</div></td></tr> }
@@ -111,6 +120,7 @@ export interface AgencyTatResponse {
 })
 export class AgencyTatPage {
   private readonly http = inject(HttpClient);
+  protected readonly consultancy = inject(STAFF_SYSTEM) === 'consultancy';
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.agencyTat.crumb', 'My cases against TAT') }));
   protected readonly data = signal<AgencyTatResponse | null>(null);
@@ -134,7 +144,9 @@ export class AgencyTatPage {
   });
 
   protected readonly dueNote = computed(() =>
-    t('staff.agencyTat.dueNote', 'Due soon: within {days} days of the TAT. Waiting on unit: the unit has to reply (an NC or its documents); not counted against you.')
+    (this.consultancy
+      ? t('staff.agencyTat.dueNoteConsultancy', 'Due soon: within {days} days of the TAT. Waiting on unit: the unit has to accept the deliverables of the milestone; not counted against you.')
+      : t('staff.agencyTat.dueNote', 'Due soon: within {days} days of the TAT. Waiting on unit: the unit has to reply (an NC or its documents); not counted against you.'))
       .replace('{days}', String(this.data()?.dueSoonDays ?? 2)));
 
   protected readonly shownNote = computed(() =>
@@ -174,6 +186,9 @@ export class AgencyTatPage {
     switch (type) {
       case 'agency': return t('staff.agencyTat.owner.agency', 'Agency');
       case 'assessor': return t('staff.agencyTat.owner.assessor', 'Assessor');
+      // 2026-12-06: the holders of a handholding milestone (Consultancy).
+      case 'co': return t('staff.agencyTat.owner.co', 'Consultant Organisation');
+      case 'consultant': return t('staff.agencyTat.owner.consultant', 'Consultant');
       case 'msme': return t('staff.agencyTat.owner.msme', 'Unit (MSME)');
       case 'operation-admin': return t('staff.agencyTat.owner.operationAdmin', 'Operation Admin');
       default: return type;

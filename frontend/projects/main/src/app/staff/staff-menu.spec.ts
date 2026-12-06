@@ -168,7 +168,7 @@ describe('staff menu', () => {
       // 2026-12-03: My rating and Rate my team in a Ratings drop-down. 2026-12-05: My cases against TAT in the Assessment drop-down.
       expect(agency('main')).toEqual(['Reports', 'Assessment (4)', 'Assessors', 'Allotment (2)', 'Financial Assistance', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       expect(agency('surveillance')).toEqual(['Surveillance (3)', 'Assessors', 'Allotment (2)', 'Reports', 'Ratings (2)', 'Quality Observations', 'Sub-Users', 'Documents']);
-      expect(agency('consultancy')).toEqual(['Consultancy (3)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
+      expect(agency('consultancy')).toEqual(['Consultancy (4)', 'Consultants/Experts', 'Reports', 'Old TU Applications', 'Expenditure', 'Documents', 'Ratings (2)', 'Quality Observations', 'Sub-Users']);
       // An agency with only desktop verification has one allotment screen: a link, not a drop-down.
       expect(menuEntries(menuFor(StaffRole.Agency, ['DesktopVerification'], 'main')).some((e) => 'item' in e && e.item.label === 'DA Allotment')).toBe(true);
       expect(menuEntries(menuFor(StaffRole.DesktopAssessor, ['DesktopVerification', 'SiteVerification'], 'main')).every((e) => 'item' in e)).toBe(true);

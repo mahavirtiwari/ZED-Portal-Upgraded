@@ -412,6 +412,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
   { label: 'Allot Consultancy', route: '/staff/site-assessment/co-allotment', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
   { label: 'Consultancy Monitoring', route: '/staff/monitoring', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
+  // 2026-12-06 (the product owner, after the Consultant Organisation audit): its handholding milestones against the TAT, as on main.
+  { label: 'My cases against TAT', route: '/staff/agency-tat', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
   { label: 'Consultants/Experts', route: '/staff/users/my-assessors', roles: [R.Agency] },
   { label: 'Reports', route: '/staff/reports', roles: [R.Agency] },
   { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.Agency], subRoles: ['FinancialVerification'], whileOldTu: true },

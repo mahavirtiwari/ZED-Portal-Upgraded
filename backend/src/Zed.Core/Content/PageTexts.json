@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11538,
+  "count": 11542,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -29764,6 +29764,18 @@
       ]
     },
     {
+      "key": "staff.agencyTat.column.milestone",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
       "key": "staff.agencyTat.column.nc",
       "standard": "NC rounds",
       "kind": "label",
@@ -29946,6 +29958,20 @@
       ]
     },
     {
+      "key": "staff.agencyTat.dueNoteConsultancy",
+      "standard": "Due soon: within {days} days of the TAT. Waiting on unit: the unit has to accept the deliverables of the milestone; not counted against you.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
       "key": "staff.agencyTat.empty",
       "standard": "No case to show.",
       "kind": "note",
@@ -29972,6 +29998,30 @@
     {
       "key": "staff.agencyTat.owner.assessor",
       "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.co",
+      "standard": "Consultant Organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.owner.consultant",
+      "standard": "Consultant",
       "kind": "text",
       "portal": "staff",
       "page": "agencyTat",

@@ -7,13 +7,14 @@ namespace Zed.Portal.Features.Staff.TatDashboard;
 /// <summary>
 /// 2026-12-05 (agency audit, approved): an assessment agency's own open cases against the Admin's TAT (Administration → TAT), from the
 /// TAT dashboard's kept set (<see cref="TatDashboardData"/>): how many are past their TAT, due within <see cref="AgencyTat.DueSoonDays"/>
-/// days, within it, without a TAT or waiting on the unit, and the cases themselves, most late first. Main portal only (surveillance is
-/// left out, as asked); a sub-user reads its owner agency's cases.
+/// days, within it, without a TAT or waiting on the unit, and the cases themselves, most late first. Main portal and, since 2026-12-06
+/// (Consultant Organisation audit, approved), Consultancy: a consultant organisation's handholding milestones (surveillance is left
+/// out, as asked); a sub-user reads its owner agency's cases.
 /// </summary>
 [Route(Api)]
 [StaffRoles(UserRole.Agency)]
-[PortalSystems(PortalSystem.Main)]
-public sealed class AgencyTatController(TatDashboardData data) : StaffApiController
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy)]
+public sealed class AgencyTatController(TatDashboardData data, PortalHost host) : StaffApiController
 {
     public const string Route = "/staff/agency-tat";
     public const string Api = "/api/staff/agency-tat";
@@ -25,7 +26,7 @@ public sealed class AgencyTatController(TatDashboardData data) : StaffApiControl
 
     public sealed record CaseLine(string ZedId, string? Unit, string? State, string Level, string LevelName, string Status, string StatusName,
         string OwnerType, string? OwnerName, double Days, int? TatDays, double? LateDays, string Band, int NcCount, string? DesktopAssessor,
-        string? SiteAssessor);
+        string? SiteAssessor, int? Milestone = null);
 
     public sealed record Response(DateTime GeneratedAt, int DueSoonDays, Counts Counts, IReadOnlyList<CaseLine> Rows, int Total);
 
@@ -36,7 +37,8 @@ public sealed class AgencyTatController(TatDashboardData data) : StaffApiControl
         var pick = string.IsNullOrWhiteSpace(band) ? null : band.Trim().ToLowerInvariant();
         if (pick is not null && !AgencyTat.Bands.Contains(pick)) return this.Problem400("Invalid filter.");
         var set = await data.GetAsync(fresh, ct);
-        var open = AgencyTat.Cases(set, UserId).Where(c => c.Open).Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
+        var module = host.System == PortalSystem.Consultancy ? TatDashboardData.Handholding : TatDashboardData.Assessment;
+        var open = AgencyTat.Cases(set, UserId, module).Where(c => c.Open).Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
         var counts = new Counts(open.Count, open.Count(x => x.Band == AgencyTat.Late), open.Count(x => x.Band == AgencyTat.DueSoon),
             open.Count(x => x.Band == AgencyTat.Within), open.Count(x => x.Band == AgencyTat.NoTat), open.Count(x => x.Band == AgencyTat.Unit));
         var rows = open.Where(x => pick is null || x.Band == pick)
@@ -46,5 +48,5 @@ public sealed class AgencyTatController(TatDashboardData data) : StaffApiControl
 
     private static CaseLine Line(TatDashboardCase c, string band) => new(c.ZedId, c.Unit, c.StateName, c.Level, c.LevelName, c.Status, c.StatusName,
         c.OwnerType, c.OwnerName, c.Days, c.TatDays, c.LateDays, band, c.People?.NcCount ?? 0, c.People?.DesktopAssessorName ?? c.People?.DesktopAssessorId,
-        c.People?.SiteAssessorName ?? c.People?.SiteAssessorId);
+        c.People?.SiteAssessorName ?? c.People?.SiteAssessorId, c.People?.Milestone);
 }

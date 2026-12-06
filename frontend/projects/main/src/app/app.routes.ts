@@ -607,6 +607,13 @@ const CONSULTANCY_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/mis-dashboard')],
     loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
   },
+  // 2026-12-06 (the product owner, after the Consultant Organisation audit): the organisation's own milestones against the TAT.
+  {
+    path: 'agency-tat',
+    title: 'ZED | My cases against TAT',
+    canActivate: [staffMenuGuard('/staff/agency-tat')],
+    loadComponent: () => import('./staff/agency-tat/agency-tat').then((m) => m.AgencyTatPage),
+  },
   // >>> Further Consultancy staff routes of other packages go here.
 ];
 

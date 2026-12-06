@@ -125,6 +125,44 @@ public sealed class ConsultancyMasterAdminTests : IDisposable
     }
 
     [Fact]
+    public async Task A_consultant_organisation_sees_its_own_milestones_against_the_tat()
+    {
+        // 2026-12-06 (the product owner, after the Consultant Organisation audit): "My cases against TAT", as on main, for its handholding.
+        var q = _host.Sql.Queries;
+        q[Zed.Portal.Features.Staff.Tat.TatStore.StatusDaysSql] = _ =>
+            [new { Certification = "Gold", StatusCode = "13", Days = 7 }, new { Certification = "Silver", StatusCode = "8", Days = 7 }];
+        q[Zed.Portal.Features.Staff.Tat.TatStore.RelationsSql] = _ => Array.Empty<object>();
+        q[TatDashboardData.CasesSql(Zed.Core.Http.PortalSystem.Consultancy)] = _ =>
+        [
+            // Milestone 1 with the lead consultant for 9 days (7 allowed): past TAT.
+            new { Id = 1L, ZedId = "ZEDM22", Certification = "Gold", CertificationStatus = 13, NcCount = 1, CertificationStatusDate = DateTime.Now.AddDays(-9),
+                  CreatedDate = DateTime.Now.AddDays(-20), CertificationBodyUserId = "CO1", AgencyName = "Acme Consultants", SiteAssessorId = "CONS1",
+                  SiteAssessorName = "Harsha", StateCode = "24", StateName = "GUJARAT", UnitName = "Dipak Textile", ApplicationReceived = DateTime.Now.AddDays(-20) },
+            // Milestone 2 waiting for the organisation's consultants for a day.
+            new { Id = 2L, ZedId = "ZEDM5", Certification = "Silver", CertificationStatus = 8, NcCount = 2, CertificationStatusDate = DateTime.Now.AddDays(-1),
+                  CreatedDate = DateTime.Now.AddDays(-30), CertificationBodyUserId = "CO1", AgencyName = "Acme Consultants", StateCode = "9",
+                  ApplicationReceived = DateTime.Now.AddDays(-30), CoAlloted = DateTime.Now.AddDays(-1) },
+            // Another organisation's milestone: never shown.
+            new { Id = 3L, ZedId = "ZEDM9", Certification = "Gold", CertificationStatus = 13, NcCount = 1, CertificationStatusDate = DateTime.Now.AddDays(-30),
+                  CreatedDate = DateTime.Now.AddDays(-40), CertificationBodyUserId = "CO2", SiteAssessorId = "CONS9", StateCode = "9", ApplicationReceived = DateTime.Now.AddDays(-40) },
+        ];
+        var co = await ConsultancyLogin.SignInAsync(_host, "CO1");
+        var json = await co.GetFromJsonAsync<JsonElement>("/api/staff/agency-tat");
+        Assert.Equal(2, json.GetProperty("counts").GetProperty("open").GetInt32());
+        Assert.Equal(1, json.GetProperty("counts").GetProperty("late").GetInt32());
+        var rows = json.GetProperty("rows").EnumerateArray().ToList();
+        Assert.Equal(["ZEDM22", "ZEDM5"], rows.Select(r => r.GetProperty("zedId").GetString()));
+        Assert.Equal(("consultant", "Harsha", 1), (rows[0].GetProperty("ownerType").GetString(), rows[0].GetProperty("ownerName").GetString(), rows[0].GetProperty("milestone").GetInt32()));
+        Assert.Equal(("co", 2), (rows[1].GetProperty("ownerType").GetString(), rows[1].GetProperty("milestone").GetInt32()));
+
+        // Its sub-users can be given the screen; a consultant cannot open it.
+        Assert.Contains(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions.For(2, [Zed.Core.Security.SubRoles.SiteVerification], Zed.Core.Http.PortalSystem.Consultancy),
+            p => p.Key == "agency-tat");
+        var consultant = await ConsultancyLogin.SignInAsync(_host, "CONS1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await consultant.GetAsync("/api/staff/agency-tat")).StatusCode);
+    }
+
+    [Fact]
     public async Task The_master_admin_opens_zed_id_history()
     {
         var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");

@@ -146,8 +146,9 @@ public static class SubUserPermissions
             ["/api/staff/assessment/completed", "/api/staff/assessment/rejected", DaDetails, SiteReview, AppFormValues, Milestones, QualityObservations]),
         new("reports", "Reports", UserRole.Agency, All, None,
             ["/staff/reports"], ["/api/staff/reports"]),
-        // 2026-12-05 (agency audit): the agency's own cases against the TAT (assessment, main portal).
-        new("agency-tat", "My cases against TAT", UserRole.Agency, Main, SiteOrDesktop,
+        // 2026-12-05 (agency audit): the agency's own cases against the TAT (assessment, main portal); 2026-12-06 also a consultant
+        // organisation's handholding milestones (Consultancy).
+        new("agency-tat", "My cases against TAT", UserRole.Agency, [PortalSystem.Main, PortalSystem.Consultancy], SiteOrDesktop,
             [TatDashboard.AgencyTatController.Route], [TatDashboard.AgencyTatController.Api]),
         new("financial-assistance", "Financial Assistance verification", UserRole.Agency, Main, [SubRoles.FinancialVerification],
             ["/staff/financial-assistance"], ["/api/staff/schemes/fa"]),

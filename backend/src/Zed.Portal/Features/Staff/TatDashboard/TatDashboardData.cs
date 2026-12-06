@@ -39,7 +39,9 @@ public sealed record TatDashboardCase(
 }
 
 /// <summary>The assessors (consultants on Handholding) named on a case and how many NC rounds it has had.</summary>
-public sealed record TatCasePeople(string? DesktopAssessorId, string? DesktopAssessorName, string? SiteAssessorId, string? SiteAssessorName, int NcCount);
+/// <param name="Milestone">2026-12-06: Handholding's current milestone (1-3; NcCount there); null elsewhere.</param>
+public sealed record TatCasePeople(string? DesktopAssessorId, string? DesktopAssessorName, string? SiteAssessorId, string? SiteAssessorName, int NcCount,
+    int? Milestone = null);
 
 /// <summary>The cases of every module and the modules that could not be read (their database not reachable from here).</summary>
 public sealed record TatDashboardSet(DateTime GeneratedAt, IReadOnlyList<TatDashboardCase> Cases, IReadOnlyList<string> Unavailable);
@@ -340,7 +342,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         var agencyOf = (Text(r.CertificationBodyUserId), Text(r.AgencyName));
         (string?, string?) agency(string? track) => agencyOf;
         var people = new TatCasePeople(Text(r.DesktopAssessorId), Text(r.DesktopAssessorName), Text(r.SiteAssessorId), Text(r.SiteAssessorName),
-            system == PortalSystem.Consultancy ? 0 : Math.Max(0, r.NcCount ?? 0));
+            system == PortalSystem.Consultancy ? 0 : Math.Max(0, r.NcCount ?? 0),
+            system == PortalSystem.Consultancy ? Math.Clamp(r.NcCount ?? 1, 1, 3) : null);
 
         if (point.Final)
         {

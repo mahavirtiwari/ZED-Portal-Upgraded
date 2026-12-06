@@ -22,8 +22,11 @@ public static class AgencyTat
     public static readonly IReadOnlySet<string> SiteStatuses = new HashSet<string> { "8", "9", "13" };
 
     /// <summary>The agency's assessment cases (open, and certified in the last <see cref="TatDashboardData.ClosedMonths"/> months).</summary>
-    public static IReadOnlyList<TatDashboardCase> Cases(TatDashboardSet set, string agencyId) =>
-        set.Cases.Where(c => c.Module == TatDashboardData.Assessment && string.Equals(c.AgencyId?.Trim(), agencyId.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+    public static IReadOnlyList<TatDashboardCase> Cases(TatDashboardSet set, string agencyId) => Cases(set, agencyId, TatDashboardData.Assessment);
+
+    /// <summary>2026-12-06: the cases of one module: the assessment agency's (main) or the consultant organisation's handholding (Consultancy).</summary>
+    public static IReadOnlyList<TatDashboardCase> Cases(TatDashboardSet set, string agencyId, string module) =>
+        set.Cases.Where(c => c.Module == module && string.Equals(c.AgencyId?.Trim(), agencyId.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
 
     /// <summary>The band of an open case: the unit's turn first (not the agency's delay), then against the TAT.</summary>
     public static string Band(TatDashboardCase c) =>

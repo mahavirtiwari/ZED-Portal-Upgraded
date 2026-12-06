@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AgencyTatPage, AgencyTatResponse } from './agency-tat';
+import { STAFF_SYSTEM } from '../staff-menu';
 
 describe('AgencyTatPage (2026-12-05)', () => {
   let fixture: ComponentFixture<AgencyTatPage>;
@@ -72,5 +73,45 @@ describe('AgencyTatPage (2026-12-05)', () => {
     expect(again.request.params.get('band')).toBe('late');
     again.flush(response);
     await settle();
+  });
+});
+
+describe('AgencyTatPage on Consultancy (2026-12-06)', () => {
+  it("shows the consultant organisation's milestones with the milestone, not the NC rounds", async () => {
+    await TestBed.configureTestingModule({
+      imports: [AgencyTatPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: STAFF_SYSTEM, useValue: 'consultancy' }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AgencyTatPage);
+    const http = TestBed.inject(HttpTestingController);
+    const el: HTMLElement = fixture.nativeElement;
+    const settle = async () => {
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/agency-tat').flush({
+      generatedAt: '2026-12-06T10:00:00', dueSoonDays: 2, total: 2,
+      counts: { open: 2, late: 1, dueSoon: 0, within: 0, noTat: 0, unit: 1 },
+      rows: [
+        { zedId: 'ZEDM22', unit: 'Dipak Textile', state: 'GUJARAT', level: 'Gold', levelName: 'Gold', status: '13', statusName: 'Submitted by the consultant (closing meeting done)',
+          ownerType: 'consultant', ownerName: 'harsha', days: 9, tatDays: 7, lateDays: 2, band: 'late', ncCount: 0, desktopAssessor: null, siteAssessor: 'harsha', milestone: 1 },
+        { zedId: 'ZEDM5', unit: 'Pump Enterprise', state: null, level: 'Silver', levelName: 'Silver', status: '8', statusName: 'Allotted to the consulting organisation',
+          ownerType: 'co', ownerName: 'abc1', days: 1, tatDays: 7, lateDays: -6, band: 'within', ncCount: 0, desktopAssessor: null, siteAssessor: null, milestone: 2 },
+      ],
+    } satisfies AgencyTatResponse);
+    await settle();
+    const heads = [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads).toContain('Milestone');
+    expect(heads).not.toContain('NC rounds');
+    const rows = el.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toContain('Consultant');
+    expect(rows[0].lastElementChild!.textContent!.trim()).toBe('1');
+    expect(rows[1].textContent).toContain('Consultant Organisation');
+    expect(rows[1].lastElementChild!.textContent!.trim()).toBe('2');
+    expect(el.textContent).toContain("the unit has to accept the deliverables of the milestone");
+    http.verify();
   });
 });
