@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11560,
+  "count": 11579,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -119502,6 +119502,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.checkpoints.match",
+      "standard": "Match",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.checkpoints.number",
       "standard": "Checkpoint {number}",
       "kind": "text",
@@ -119511,6 +119523,18 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.checkpoints.same",
+      "standard": "Same",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -119531,6 +119555,18 @@
       "key": "staff.saDetails.params.desktopRemarks.label",
       "standard": "Desktop assessor remarks",
       "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.differs",
+      "standard": "Differs",
+      "kind": "text",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -119588,8 +119624,92 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.filter.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.filter.aria",
+      "standard": "Show parameters",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.filter.differ",
+      "standard": "Differ",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.filter.empty",
+      "standard": "No parameter matches this filter.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.filter.no",
+      "standard": "Not conforming",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.filter.pending",
+      "standard": "Pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.head.conformance.label",
       "standard": "Conformance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.head.desktop.label",
+      "standard": "Desktop",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -119612,6 +119732,18 @@
       ]
     },
     {
+      "key": "staff.saDetails.params.head.site.label",
+      "standard": "Site",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
       "key": "staff.saDetails.params.infoAria",
       "standard": "Information",
       "kind": "tooltip",
@@ -119619,6 +119751,20 @@
       "page": "saDetails",
       "pageName": "Sa details",
       "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.nav.desktop",
+      "standard": "D: {value}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "value"
+      ],
       "files": [
         "staff/site-review/sa-details.html"
       ]
@@ -119660,6 +119806,20 @@
       "placeholders": [
         "done",
         "total"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.nav.site",
+      "standard": "S: {value}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "value"
       ],
       "files": [
         "staff/site-review/sa-details.html"
@@ -119909,6 +120069,80 @@
       "key": "staff.saDetails.params.stage.site.title",
       "standard": "Site assessment",
       "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.desktopYes",
+      "standard": "Desktop: conforms",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.differ",
+      "standard": "Desktop and site differ",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.done",
+      "standard": "Parameters done",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.exempted",
+      "standard": "Exempted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.of",
+      "standard": "of {total}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [
+        "total"
+      ],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.params.sum.siteYes",
+      "standard": "Site: conforms",
+      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",

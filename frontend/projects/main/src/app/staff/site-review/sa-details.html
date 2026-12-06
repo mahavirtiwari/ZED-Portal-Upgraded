@@ -48,7 +48,7 @@
         @for (c of cps; track c.id) {
           @let ctext = checkpointText(r, c);
           @let subs = subPointsOf(r, c, options, subOptions);
-          <div class="zp-cp zp-cp-item" [attr.data-checkpoint]="c.id">
+          <div class="zp-cp zp-cp-item" [attr.data-checkpoint]="c.id" [class.zc-cp-diff]="cpDiffers(c)">
             <div class="zp-cp-line">
               <span class="zp-cp-no">{{ $index + 1 }}</span>
               <div class="zp-cp-text">
@@ -67,6 +67,13 @@
                     <div data-desktop-actions>
                       <dt>{{ 'Desktop action items' | t: 'staff.saDetails.params.checkpoints.desktopActions' }}</dt>
                       <dd><ul class="zm-items">@for (a of actionItems(c.desktop); track $index) { <li>{{ a }}</li> }</ul></dd>
+                    </div>
+                  }
+                  <!-- 2026-12-06 (approved design): desktop against site, once both answered. -->
+                  @if (c.desktop?.value && c.site?.value) {
+                    <div data-match>
+                      <dt>{{ 'Match' | t: 'staff.saDetails.params.checkpoints.match' }}</dt>
+                      <dd><span class="zp-chip" [class.zc-differs]="cpDiffers(c)" [attr.data-v]="cpDiffers(c) ? null : 'Yes'">{{ cpDiffers(c) ? ('Differs' | t: 'staff.saDetails.params.differs') : ('Same' | t: 'staff.saDetails.params.checkpoints.same') }}</span></dd>
                     </div>
                   }
                   @if (c.site?.value === 'Yes') {
@@ -457,11 +464,27 @@
       @if (tab() === 6 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
           @let cur = pn.active();
+          @let pc = paramCounts();
+          <!-- 2026-12-06 (the user, approved design): the counts on top, desktop against site. -->
+          <dl class="zc-psum" data-param-counts>
+            <div><dt>{{ 'Parameters done' | t: 'staff.saDetails.params.sum.done' }}</dt><dd>{{ pc.done }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.total } }}</em></dd></div>
+            <div><dt>{{ 'Desktop: conforms' | t: 'staff.saDetails.params.sum.desktopYes' }}</dt><dd>{{ pc.desktopYes }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.total } }}</em></dd></div>
+            <div><dt>{{ 'Site: conforms' | t: 'staff.saDetails.params.sum.siteYes' }}</dt><dd>{{ pc.siteYes }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.assessed } }}</em></dd></div>
+            <div><dt>{{ 'Desktop and site differ' | t: 'staff.saDetails.params.sum.differ' }}</dt><dd [class.zc-bad]="pc.differ > 0">{{ pc.differ }}</dd></div>
+            <div><dt>{{ 'Exempted' | t: 'staff.saDetails.params.sum.exempted' }}</dt><dd>{{ pc.exempted }}</dd></div>
+          </dl>
           <div class="zp-layout">
             <nav class="zp-nav" aria-labelledby="saParamNavTitle">
               <div class="zp-nav-head" id="saParamNavTitle">{{ 'Parameters · {done} of {total} complete' | t: 'staff.saDetails.params.nav.heading' : { done: pn.complete(), total: d.sections.length } }}</div>
+              <div class="zc-pfilters" role="group" [attr.aria-label]="'Show parameters' | t: 'staff.saDetails.params.filter.aria'">
+                @for (f of [{ k: 'all', n: pc.total }, { k: 'differ', n: pc.differ }, { k: 'no', n: pc.no }, { k: 'pending', n: pc.pending }]; track f.k) {
+                  <button type="button" class="zc-pfilter" [class.on]="paramFilter() === f.k" [attr.aria-pressed]="paramFilter() === f.k" [attr.data-param-filter]="f.k" (click)="paramFilter.set($any(f.k))">
+                    {{ f.k === 'all' ? ('All' | t: 'staff.saDetails.params.filter.all') : f.k === 'differ' ? ('Differ' | t: 'staff.saDetails.params.filter.differ') : f.k === 'no' ? ('Not conforming' | t: 'staff.saDetails.params.filter.no') : ('Pending' | t: 'staff.saDetails.params.filter.pending') }} <b>{{ f.n }}</b>
+                  </button>
+                }
+              </div>
               <div class="zp-nav-list">
-                @for (s of d.sections; track t(s, 'Id')) {
+                @for (s of paramList(); track t(s, 'Id')) {
                   @let st = pn.chip(s);
                   @let pg = pn.progress(s);
                   <button type="button" class="zp-nav-item" [class.active]="s === cur" [attr.aria-current]="s === cur ? 'true' : null" [attr.data-section]="t(s, 'SectionCode')" (click)="pn.select(s)">
@@ -470,9 +493,17 @@
                       <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                       <span class="zp-nav-meta">{{ pn.exempted(s) ? ('Exempted' | t: 'staff.saDetails.params.nav.exempted.label') : ('{done} of {total} requirements' | t: 'staff.saDetails.params.nav.reqDone.label' : { done: pg.done, total: pg.total }) }}</span>
                       <span class="zp-bar" aria-hidden="true"><span [style.width.%]="pn.exempted(s) ? 100 : pg.percent"></span></span>
+                      <!-- 2026-12-06: the desktop (D) and site (S) result of the parameter, and a mark when they differ. -->
+                      <span class="zc-ds" data-param-ds>
+                        <span class="zp-chip zc-mini" [attr.data-v]="dn.chip(s)">{{ 'D: {value}' | t: 'staff.saDetails.params.nav.desktop' : { value: chipText(dn.chip(s)) } }}</span>
+                        @if (!pn.exempted(s)) { <span class="zp-chip zc-mini" [attr.data-v]="st">{{ 'S: {value}' | t: 'staff.saDetails.params.nav.site' : { value: chipText(st) } }}</span> }
+                        @if (paramDiffers(s)) { <span class="zp-chip zc-mini zc-differs" data-differs>{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
+                      </span>
                     </span>
                     <span class="zp-chip" [attr.data-v]="st">{{ chipText(st) }}</span>
                   </button>
+                } @empty {
+                  <p class="zp-muted zc-pnone">{{ 'No parameter matches this filter.' | t: 'staff.saDetails.params.filter.empty' }}</p>
                 }
               </div>
             </nav>
@@ -493,9 +524,14 @@
                       }
                       @if (pn.exempted(s)) { <span class="zp-tag">{{ 'Exempted' | t: 'staff.saDetails.params.head.exempted.chip' }}</span> }
                     </div>
-                    <div class="zp-head-status">
-                      <span class="zp-label">{{ 'Conformance' | t: 'staff.saDetails.params.head.conformance.label' }}</span>
-                      <span class="zp-chip" [attr.data-v]="sst">{{ chipText(sst) }}</span>
+                    <div class="zp-head-status" data-param-head>
+                      <span class="zp-label">{{ 'Desktop' | t: 'staff.saDetails.params.head.desktop.label' }}</span>
+                      <span class="zp-chip" [attr.data-v]="dn.chip(s)">{{ chipText(dn.chip(s)) }}</span>
+                      @if (!pn.exempted(s)) {
+                        <span class="zp-label">{{ 'Site' | t: 'staff.saDetails.params.head.site.label' }}</span>
+                        <span class="zp-chip" [attr.data-v]="sst">{{ chipText(sst) }}</span>
+                      }
+                      @if (paramDiffers(s)) { <span class="zp-chip zc-differs">{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
                     </div>
                   </div>
 
@@ -522,6 +558,7 @@
                         <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.saDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="no(s) + '.' + t(r, 'RequirementCode')" [compact]="true" />
+                        @if (!pn.exempted(s) && reqDiffers(r)) { <span class="zp-chip zc-differs" data-req-differs>{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
                         @if (canAssess() && checkpointsOf(r).length) {
                           @let hc = autoOf(r);
                           <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>

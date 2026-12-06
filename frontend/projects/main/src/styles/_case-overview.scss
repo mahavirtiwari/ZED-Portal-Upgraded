@@ -348,3 +348,24 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .zc-sum > div:nth-child(3) { border-left: 0; }
   .zc-sum > div:nth-child(n + 3) { border-top: 1px solid #e1eaeb; }
 }
+// 2026-12-06 (the user: "the desktop and on-site comparison also"): the Parameters tab's counts, filters, D/S chips and marks.
+.zc-psum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 14px; background: #fff; border: 1px solid #dde7e8; border-radius: 12px; overflow: hidden; }
+.zc-psum > div { padding: 10px 16px; }
+.zc-psum > div + div { border-left: 1px solid #e1eaeb; }
+.zc-psum dt { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: $zc-muted; }
+.zc-psum dd { margin: 0; font-size: 18px; font-weight: 700; color: $zc-ink; }
+.zc-psum dd em { font-style: normal; font-size: 12.5px; font-weight: 500; color: $zc-muted; }
+.zc-psum dd.zc-bad { color: #a8352b; }
+.zc-pfilters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-bottom: 1px solid #e3ecec; }
+.zc-pfilter { border: 1px solid #dde7e8; border-radius: 14px; background: #fff; padding: 2px 10px; font-size: 12px; color: #23474a; }
+.zc-pfilter b { margin-left: 3px; }
+.zc-pfilter.on { background: #24666b; border-color: #24666b; color: #fff; }
+.zc-pnone { padding: 10px 12px; margin: 0; }
+.zc-ds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.zp-chip.zc-mini { font-size: 11px; padding: 0 7px; }
+.zp-chip.zc-differs { background: #fdecea; color: #a3261b; border: 1px solid #f3c4bf; }
+.zp-cp-item.zc-cp-diff { background: #fff8f6; }
+@media (max-width: 991.98px) {
+  .zc-psum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zc-psum > div { border-left: 0 !important; border-top: 1px solid #e1eaeb; }
+}

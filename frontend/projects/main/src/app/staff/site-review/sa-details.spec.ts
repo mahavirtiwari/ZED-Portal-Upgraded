@@ -462,7 +462,7 @@ describe('SaDetailsPage', () => {
       ],
       requirements: [
         { Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: 'Yes', AssessorRemarks: 'Desk ok', SaConformance: 'Yes', SaAssessorRemarks: 'Seen on site', Photos: [photo(FILES + 'r/1.jpg', 'Policy board')] },
-        { Id: 12, SectionCode: '2', RequirementCode: '1', SaConformance: 'No', Photos: [] },
+        { Id: 12, SectionCode: '2', RequirementCode: '1', Conformance: 'Yes', SaConformance: 'No', Photos: [] },
         { Id: 13, SectionCode: '2', RequirementCode: '2', SaConformance: null, Photos: [] },
         { Id: 14, SectionCode: '3', RequirementCode: '1', SaConformance: null, Photos: [] },
       ],
@@ -471,7 +471,21 @@ describe('SaDetailsPage', () => {
     tab('Parameters');
     await settle();
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item'));
-    expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Yes', 'No', 'Exempt']);
+    expect(items.map((i) => i.querySelector(':scope > .zp-chip')!.textContent!.trim())).toEqual(['Yes', 'No', 'Exempt']);
+    // 2026-12-06 (the user: "the desktop and on-site comparison also"): each parameter's desktop and site result, a mark when
+    // they differ, the counts on top and the list's filters.
+    expect(items.map((i) => [...i.querySelectorAll('[data-param-ds] .zp-chip')].map((c) => c.textContent!.trim()).join(' | ')))
+      .toEqual(['D: Yes | S: Yes', 'D: Partial | S: No | Differs', 'D: Pending']);
+    expect([...el.querySelectorAll('[data-param-counts] dd')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['2 of 3', '1 of 3', '1 of 2', '1', '1']);
+    el.querySelector<HTMLButtonElement>('[data-param-filter="differ"]')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.zp-nav .zp-nav-name')].map((n) => n.textContent!.trim())).toEqual(['Safety']);
+    el.querySelector<HTMLButtonElement>('[data-param-filter="pending"]')!.click();
+    await settle();
+    expect(el.querySelectorAll('.zp-nav .zp-nav-item').length).toBe(0);
+    el.querySelector<HTMLButtonElement>('[data-param-filter="all"]')!.click();
+    await settle();
+    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Yes', 'Site', 'Yes']);
     expect(items.map((i) => i.querySelector('.zp-nav-meta')!.textContent!.trim())).toEqual(['1 of 1 requirements', '1 of 2 requirements', 'Exempted']);
     expect(el.querySelector('.zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Parameters · 2 of 3 complete');
 
@@ -493,9 +507,13 @@ describe('SaDetailsPage', () => {
     expect(sa.querySelector('.zp-conf.zp-sa')).not.toBeNull();
     expect(da.querySelector('.zp-conf.zp-da')).not.toBeNull();
 
-    items[1].click();
+    // (The list was drawn again by the filters.)
+    el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item')[1].click();
     await settle();
     expect(el.querySelector('.zp-head h5')!.textContent).toContain('Safety');
+    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Partial', 'Site', 'No', 'Differs']);
+    expect(el.querySelector('[data-requirement="12"] [data-req-differs]')).not.toBeNull();
+    expect(el.querySelector('[data-requirement="13"] [data-req-differs]')).toBeNull();
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.1', '2.2']);
     expect(el.querySelector('.zp-main')!.textContent).not.toContain('Has a quality policy');
   });
@@ -623,6 +641,10 @@ describe('SaDetailsPage', () => {
     expect(rows[1].querySelector('[data-desktop-actions]')!.textContent).toContain('Put it on the notice board');
     expect(rows[0].querySelector('.cpa-seg')).not.toBeNull();
     expect(rows[1].querySelector('.cpa-opt.on')!.getAttribute('data-answer')).toBe('No');
+    // 2026-12-06: desktop against site once both answered (checkpoint 1 has no site answer yet).
+    expect(rows[0].querySelector('[data-match]')).toBeNull();
+    expect(rows[1].querySelector('[data-match] .zp-chip')!.textContent!.trim()).toBe('Differs');
+    expect(rows[1].classList).toContain('zc-cp-diff');
     // The OFI block lists the checkpoint not answered Yes with its action items.
     const ofi = card.closest('.zp-section')!.querySelector('[data-ofi-points]')!;
     expect(Array.from(ofi.querySelectorAll('[data-ofi]')).map((o) => o.getAttribute('data-ofi'))).toEqual(['1.2.2']);

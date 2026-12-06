@@ -13,7 +13,7 @@ import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { SaSurveillanceTab, SurveillanceRemarks } from './sa-surveillance';
 import { Row, SaDetails, SaEvidencePhoto, SaNcProduct, SaNcRound, SaOriginal, SaPhoto, SiteReviewApi, siteLevel } from './site-review.api';
 import { RequirementVideo } from '../../msme/shared/requirement-video';
-import { ParameterChip, ParameterNav } from '../../msme/shared/parameter-status';
+import { ParameterChip, ParameterNav, requirementStatus } from '../../msme/shared/parameter-status';
 import { TextPipe, t } from '../../content/page-text';
 import { SiteTourCards } from '../site-tour-cards';
 import { PhotoMeta, PhotoName } from '../photo-caption';
@@ -343,6 +343,64 @@ export class SaDetailsPage {
     requirements: (s) => this.requirementsOf(s, this.round(this.ncRoundNumber())?.requirements),
     conformance: (r) => r['SaConformance'],
   });
+  /**
+   * 2026-12-06 (the user: "the desktop and on-site comparison also", approved design): the desktop assessment's result of each
+   * parameter (from the desktop conformance), next to the site's in the list and the parameter's header.
+   */
+  protected readonly dn = new ParameterNav<Row, Row>({
+    sections: () => this.data()?.sections ?? [],
+    id: (s) => text(s, 'Id'),
+    requirements: (s) => this.requirementsOf(s, this.data()?.requirements),
+    // (An exemption is from the remote / site assessment: the desktop result stays.)
+    conformance: (r) => r['Conformance'],
+  });
+
+  /** A checkpoint answered on both sides with different answers. */
+  protected cpDiffers(c: Checkpoint): boolean {
+    return !!c.desktop?.value && !!c.site?.value && c.desktop.value !== c.site.value;
+  }
+
+  /** A requirement whose desktop and site results (or a checkpoint's answers) differ, both given. */
+  protected reqDiffers(r: Row): boolean {
+    const da = requirementStatus(r['Conformance']);
+    const sa = requirementStatus(r['SaConformance']);
+    return (da !== 'Pending' && sa !== 'Pending' && da !== sa) || this.checkpointsOf(r).some((c) => this.cpDiffers(c));
+  }
+
+  /** A parameter (not exempted) with a requirement whose desktop and site results differ. */
+  protected paramDiffers(s: Row): boolean {
+    return !this.pn.exempted(s) && this.requirementsOf(s, this.data()?.requirements).some((r) => this.reqDiffers(r));
+  }
+
+  /** The list's filter: all, desktop and site differ, not conforming (site), pending (site). */
+  protected readonly paramFilter = signal<'all' | 'differ' | 'no' | 'pending'>('all');
+  protected readonly paramList = computed(() => {
+    const all = this.data()?.sections ?? [];
+    switch (this.paramFilter()) {
+      case 'differ': return all.filter((s) => this.paramDiffers(s));
+      case 'no': return all.filter((s) => !this.pn.exempted(s) && this.pn.status(s) === 'No');
+      case 'pending': return all.filter((s) => !this.pn.exempted(s) && this.pn.status(s) === 'Pending');
+      default: return all;
+    }
+  });
+
+  /** The counts over the Parameters tab. */
+  protected readonly paramCounts = computed(() => {
+    const all = this.data()?.sections ?? [];
+    const assessed = all.filter((s) => !this.pn.exempted(s));
+    return {
+      total: all.length,
+      done: this.pn.complete(),
+      desktopYes: all.filter((s) => this.dn.status(s) === 'Yes').length,
+      siteYes: assessed.filter((s) => this.pn.status(s) === 'Yes').length,
+      assessed: assessed.length,
+      differ: all.filter((s) => this.paramDiffers(s)).length,
+      no: assessed.filter((s) => this.pn.status(s) === 'No').length,
+      pending: assessed.filter((s) => this.pn.status(s) === 'Pending').length,
+      exempted: all.length - assessed.length,
+    };
+  });
+
   /** Parameters tab: the parameter list (status from the site conformance) and the selected parameter. */
   protected readonly pn = new ParameterNav<Row, Row>({
     sections: () => this.data()?.sections ?? [],
