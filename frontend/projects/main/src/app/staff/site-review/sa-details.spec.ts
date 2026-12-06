@@ -144,6 +144,17 @@ describe('SaDetailsPage', () => {
     expect(cards[2].querySelector('.tour-none')).not.toBeNull();
     expect(cards[3].querySelector('.sub-heading')!.textContent!.trim()).toBe('Old photo');
     expect(el.querySelector('.tour-section button.text-danger')).toBeNull();
+
+    // 2026-12-06 (approved design): the jump bar, each section with its photo count; a chip shows that section alone.
+    expect(el.querySelector('[data-tour-total]')!.textContent!.trim()).toBe('3 photos in 3 sections');
+    const chips = [...el.querySelectorAll<HTMLButtonElement>('.tour-chip')];
+    expect(chips.map((c) => c.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['All', '1. Unit Entrance & Signage 1', '2. Raw Material Inward & Store 1', '3. Quality Lab 0', 'Other photos 1']);
+    el.querySelector<HTMLButtonElement>('[data-tour-chip="lab"]')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.tour-section .tour-title')].map((x) => x.textContent!.trim())).toEqual(['Quality Lab']);
+    chips[0].click();
+    await settle();
+    expect(el.querySelectorAll('.tour-section').length).toBe(4);
   });
 
   it('opens with the header card (chips, the site stage as a centred status line), the two summary cards and the NC rounds (2026-12-02)', async () => {
@@ -292,11 +303,22 @@ describe('SaDetailsPage', () => {
     expect(pane.querySelector('[data-held]')!.textContent).toContain('December 02, 2026 05:48 PM');
     expect(pane.querySelector('[data-count]')!.textContent!.trim()).toBe('2 participants');
     // 2026-12-03 (the owner: "Make it in one line", "Captured on"): when and where on one line under the photo.
-    expect(pane.querySelector('[data-photo-meta]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:50 PM · Location 21.17020, 72.83110');
+    expect(pane.querySelector('[data-photo-meta]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Captured on 02 Dec 2026, 05:50 PM · Location 21.17020, 72.83110 · 936 km from the unit');
     expect(pane.querySelector('[data-photo-meta] .pm-loc')).not.toBeNull();
     expect(text).toContain('Owner');
     expect(text).not.toContain('Open map');
     expect(pane.querySelectorAll('tbody tr').length).toBe(2);
+  });
+
+  it('says how far from the unit address a meeting photo was taken (2026-12-06)', async () => {
+    const shot = FILES + 'mobileapi/SaPhotos/ZEDMSME000001/Silver/Opening Meeting Photo_1.jpg';
+    await open(details({
+      location: { Latitude: '21.1700', Longitude: '72.8311' },
+      openMeeting: { id: 71, comments: '', photos: [photo(shot, 'Opening Meeting Photo')], participants: [], heldOn: 'December 02, 2026 05:48 PM', latitude: '21.1704', longitude: '72.8311' },
+    }));
+    tab('Opening Meeting');
+    await settle();
+    expect(el.querySelector('[data-meeting="open"] [data-photo-far]')!.textContent!.trim()).toBe('44 m from the unit');
   });
 
   it('lets the agency edit OFI comments and certify after the quality check confirmation', async () => {

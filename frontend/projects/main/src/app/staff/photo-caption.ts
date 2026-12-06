@@ -1,5 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { TextPipe } from '../content/page-text';
+import { distanceM, distanceText } from './case-overview/case-overview';
 
 /**
  * 2026-12-03 (the owner: "restrict evidence Name maximum by 100 character"): a picture's name is typed with at most 100
@@ -101,6 +102,7 @@ export class PhotoName {
         } @else if (showNone()) {
           <span class="pm-loc pm-none">{{ 'No location' | t: 'staff.photoCaption.noLocation' }}</span>
         }
+        @if (away(); as far) { <span class="pm-sep" aria-hidden="true">{{ " · " }}</span><span class="pm-far" data-photo-far>{{ '{distance} from the unit' | t: 'staff.photoCaption.fromUnit' : { distance: far } }}</span> }
       </p>
     }`,
   styles: `
@@ -120,4 +122,12 @@ export class PhotoMeta {
   readonly showNone = input(false);
   protected readonly time = computed(() => photoTime(this.taken()));
   protected readonly coords = computed(() => photoCoordinates(this.lat(), this.lng()));
+  /** 2026-12-06 (the approved design): the unit's own point (its address); the caption then says how far away the photo was taken. */
+  readonly unit = input<{ lat: number; lng: number } | null>(null);
+  protected readonly away = computed(() => {
+    const u = this.unit();
+    const a = Number(this.lat());
+    const b = Number(this.lng());
+    return u && this.lat() && this.lng() && Number.isFinite(a) && Number.isFinite(b) ? distanceText(distanceM(u, { lat: a, lng: b })) : '';
+  });
 }

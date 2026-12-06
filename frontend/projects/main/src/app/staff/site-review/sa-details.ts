@@ -159,6 +159,14 @@ export class SaDetailsPage {
    * a row with lines between them. Every fact of the old card is kept; the desktop location is the address' map and the site
    * location a cell of its own (the two location boxes under the card are gone).
    */
+  /** 2026-12-06 (the approved design): the unit address's point, for "40 m from the unit" under the meeting and site tour photos. */
+  protected readonly unitPoint = computed(() => {
+    const loc = this.data()?.location;
+    const a = Number(loc?.['Latitude']);
+    const b = Number(loc?.['Longitude']);
+    return loc?.['Latitude'] && loc?.['Longitude'] && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+  });
+
   protected readonly summaryCards = computed<CaseCard[]>(() => {
     const d = this.data();
     const m = this.msme();

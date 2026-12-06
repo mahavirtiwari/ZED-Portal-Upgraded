@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { TextPipe } from '../content/page-text';
 import { PhotoMeta, PhotoName } from './photo-caption';
 
@@ -42,7 +42,20 @@ interface Card<P> {
   selector: 'zed-site-tour-cards',
   imports: [TextPipe, PhotoName, PhotoMeta],
   template: `
-    @for (g of cards(); track g.key) {
+    <!-- 2026-12-06 (the user, approved design): a jump bar on top, every section with its photo count; one section or all. -->
+    @if (cards().length > 1) {
+      <div class="tour-bar" role="group" [attr.aria-label]="'Site tour sections' | t: 'staff.siteTourCards.bar.aria'">
+        <span class="tour-total" data-tour-total>{{ '{photos} photos in {sections} sections' | t: 'staff.siteTourCards.total' : { photos: photos().length, sections: groups().length } }}</span>
+        <button type="button" class="tour-chip" [class.on]="!only()" [attr.aria-pressed]="!only()" (click)="only.set(null)">{{ 'All' | t: 'staff.siteTourCards.bar.all' }}</button>
+        @for (g of cards(); track g.key) {
+          <button type="button" class="tour-chip" [class.on]="only() === g.key" [class.short]="!!g.number && g.photos.length < g.min" [attr.aria-pressed]="only() === g.key"
+                  [attr.data-tour-chip]="g.key" (click)="only.set(g.key)">
+            {{ g.number ? g.number + '. ' : '' }}{{ g.title ?? ('Other photos' | t: 'staff.siteTourCards.other.title') }} <b>{{ g.photos.length }}</b>
+          </button>
+        }
+      </div>
+    }
+    @for (g of shown(); track g.key) {
       <section class="tour-section">
         <h6 class="tour-head">
           @if (g.number) { <span class="tour-num">{{ g.number }}</span> } @else { <span class="tour-num other">&middot;</span> }
@@ -62,7 +75,7 @@ interface Card<P> {
                   <zed-photo-name [name]="g.title ? remark(pp.name, g.title) : pp.name" />
                   @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0" [attr.aria-label]="'Remove photo' | t: 'staff.siteTourCards.removeAria'" (click)="remove.emit(pp)">&times;</button> }
                 </p>
-                <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
+                <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" [unit]="unit()" />
               </div>
             }
           </div>
@@ -73,6 +86,13 @@ interface Card<P> {
     }
   `,
   styles: `
+    .tour-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .tour-total { flex: 1 0 100%; font-size: 13px; color: #5c7072; }
+    .tour-chip { border: 1px solid #dde7e8; border-radius: 16px; background: #fff; padding: 4px 12px; font-size: 13px; color: #23474a; }
+    .tour-chip b { margin-left: 4px; }
+    .tour-chip.short b { color: #8a5a00; }
+    .tour-chip.on { background: #24666b; border-color: #24666b; color: #fff; }
+    .tour-chip.on b { color: #fff; }
     .tour-section { border: 1px solid #dfe9ea; border-radius: 8px; margin-bottom: 10px; }
     .tour-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; background: #eef6f6; border-radius: 8px 8px 0 0; font-size: 14px; color: #23474a; }
     .tour-num { min-width: 24px; height: 24px; border-radius: 6px; background: #23656b; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
@@ -91,9 +111,15 @@ interface Card<P> {
 export class SiteTourCards<P extends SiteTourPhoto = SiteTourPhoto> {
   readonly groups = input.required<readonly SiteTourGroup[]>();
   readonly photos = input.required<readonly P[]>();
+  /** The unit address's point: each photo says how far from it it was taken. */
+  readonly unit = input<{ lat: number; lng: number } | null>(null);
   /** A photo's address, to show it large. */
   readonly open = output<string>();
   readonly remove = output<P>();
+
+  /** The one section shown (its key), null: all. */
+  protected readonly only = signal<string | null>(null);
+  protected readonly shown = computed(() => (this.only() ? this.cards().filter((c) => c.key === this.only()) : this.cards()));
 
   protected readonly cards = computed(() => {
     const byId = new Map(this.photos().filter((p) => p.id != null).map((p) => [p.id as number, p]));

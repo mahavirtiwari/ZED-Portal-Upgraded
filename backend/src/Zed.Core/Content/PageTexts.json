@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11551,
+  "count": 11555,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -104578,6 +104578,20 @@
       ]
     },
     {
+      "key": "staff.photoCaption.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "photoCaption",
+      "pageName": "Photo caption",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/photo-caption.ts"
+      ]
+    },
+    {
       "key": "staff.photoCaption.location.label",
       "standard": "Location",
       "kind": "label",
@@ -127478,6 +127492,30 @@
       ]
     },
     {
+      "key": "staff.siteTourCards.bar.all",
+      "standard": "All",
+      "kind": "button",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.bar.aria",
+      "standard": "Site tour sections",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
       "key": "staff.siteTourCards.count",
       "standard": "{count} of min {min}",
       "kind": "label",
@@ -127536,6 +127574,21 @@
       "page": "siteTourCards",
       "pageName": "Site tour cards",
       "placeholders": [],
+      "files": [
+        "staff/site-tour-cards.ts"
+      ]
+    },
+    {
+      "key": "staff.siteTourCards.total",
+      "standard": "{photos} photos in {sections} sections",
+      "kind": "text",
+      "portal": "staff",
+      "page": "siteTourCards",
+      "pageName": "Site tour cards",
+      "placeholders": [
+        "photos",
+        "sections"
+      ],
       "files": [
         "staff/site-tour-cards.ts"
       ]
