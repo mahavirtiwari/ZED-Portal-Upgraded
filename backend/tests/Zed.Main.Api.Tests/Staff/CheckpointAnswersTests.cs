@@ -141,6 +141,25 @@ public sealed class CheckpointAnswersTests
         Assert.NotNull(Decide(two, Answers(new AnswerRequest(1, "Yes", null, null), new AnswerRequest(2, "Partial", ["Write it"], null)), Stage.Desktop).Decision!.Remarks);
     }
 
+    // 2026-12-07 (ZEDM000037 Bronze): checkpoint 1 was answered Partial with an action the Admin has since removed from its list.
+    [Fact]
+    public void A_stored_answer_with_actions_no_longer_listed_does_not_refuse_the_next_checkpoint()
+    {
+        var old = Point(1, "1", ["UDYAM", "GST"]) with { Desktop = new Answer(Partial, ["Roles are defined"], null) };
+        var (decision, one, problem) = DecideOne([old, Point(2, "2", ["UDYAM", "GST"])], new AnswerRequest(2, "Partial", ["GST"], null), Stage.Desktop, null);
+        Assert.Null(problem);
+        // Checkpoint 2 is saved; the requirement waits until checkpoint 1 is ticked again from the current list.
+        Assert.Null(decision);
+        Assert.Equal(2L, one!.Value.Checkpoint.Id);
+
+        // A stored answer that keeps one current action still counts (the retired one dropped).
+        var mixed = old with { Desktop = new Answer(Partial, ["Roles are defined", "udyam"], null) };
+        var full = DecideOne([mixed, Point(2, "2", ["UDYAM", "GST"])], new AnswerRequest(2, "Yes", null, null), Stage.Desktop, null);
+        Assert.Null(full.Problem);
+        Assert.Equal(No, full.Decision!.Conformance);
+        Assert.Equal(["UDYAM"], full.Decision.Answers[0].Answer.Actions);
+    }
+
     [Fact]
     public void Requirement_remarks_are_points_one_per_line()
     {

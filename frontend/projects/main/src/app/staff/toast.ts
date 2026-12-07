@@ -30,6 +30,11 @@ export class ToastService {
   }
 
   show(tone: ToastTone, title: string, message?: string | null, ms = 5000): number {
+    // 2026-12-07 (the same refusal shown twice, one under the other): a message already shown is not added again; its time restarts.
+    const same = this.toasts().find((t) => t.tone === tone && t.title === title && t.message === (message ?? null));
+    if (same) {
+      this.dismiss(same.id);
+    }
     const id = ++this.next;
     // At most three at a time: the oldest goes.
     this.toasts.update((list) => [...list.slice(-2), { id, tone, title, message: message ?? null }]);
@@ -77,16 +82,22 @@ export class ToastService {
       pointer-events: none; }
     .tt-live { display: flex; flex-direction: column; gap: 8px; }
     .tt-live:empty { display: none; }
-    .tt { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px 12px 20px; border-radius: 12px; background: #16292b; color: #fff;
-      box-shadow: 0 12px 32px rgba(16, 40, 42, 0.3); pointer-events: auto; animation: tt-in 0.18s ease-out; }
-    .tt-icon { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; }
+    /* 2026-12-07 (the user: "Black color is not looking good"): a light card with the tone's colour on its left edge and icon
+       (green success, red error) instead of the dark panel. */
+    .tt { display: flex; align-items: flex-start; gap: 12px; min-height: 60px; padding: 14px 14px 14px 16px; border-radius: 12px;
+      background: #f2faf5; color: #17373b; border: 1px solid #bfe3cc; border-left: 5px solid #2f9e58;
+      box-shadow: 0 10px 28px rgba(16, 40, 42, 0.18); pointer-events: auto; animation: tt-in 0.18s ease-out; }
+    .tt-error { background: #fdf3f2; border-color: #f2c9c4; border-left-color: #c8473c; }
+    .tt-icon { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #2f9e58; }
     .tt-error .tt-icon { background: #c8473c; }
     .tt-icon svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-    .tt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; overflow-wrap: break-word; }
-    .tt-text b { font-weight: 700; }
-    .tt-text small { font-size: 12px; font-weight: 500; color: #bcd8da; }
-    .tt-x { flex: none; border: 0; background: none; color: #bcd8da; font-size: 22px; line-height: 1; padding: 0 2px; }
-    .tt-x:hover, .tt-x:focus-visible { color: #fff; }
+    .tt-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 3px; font-size: 13.5px; line-height: 1.4; overflow-wrap: break-word; }
+    .tt-text b { font-weight: 700; color: #1e6b3a; }
+    .tt-error .tt-text b { color: #8f2a20; }
+    .tt-text small { font-size: 12.5px; font-weight: 500; color: #3d5558; }
+    .tt-error .tt-text small { color: #5b3b37; }
+    .tt-x { flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: #6f8487; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+    .tt-x:hover, .tt-x:focus-visible { background: rgba(0, 0, 0, 0.06); color: #17373b; }
     @keyframes tt-in { from { opacity: 0; transform: scale(.96); } }
     @media (prefers-reduced-motion: reduce) { .tt { animation: none; } }
   `,

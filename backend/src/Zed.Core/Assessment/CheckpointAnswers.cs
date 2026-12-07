@@ -309,9 +309,18 @@ public static class CheckpointAnswers
             Stage.Review1 => c.Review1 is { } r1 ? new Answer(r1, [], null) : null,
             _ => c.Review2 is { } r2 ? new Answer(r2, [], null) : null,
         };
+        // 2026-12-07 (ZEDM000037 Bronze: "Checkpoint 1: please choose the actions from the list" when answering checkpoint 2): the
+        // actions a stored answer ticked before the Admin changed the checkpoint's list are dropped; an answer left without the
+        // actions it needs counts as not answered (the requirement stays Pending until that checkpoint is ticked again).
+        AnswerRequest? Again(Checkpoint c, Answer s)
+        {
+            var kept = s.Actions.Where(x => c.Actions.Contains(x, StringComparer.OrdinalIgnoreCase)).ToList();
+            var again = new AnswerRequest(c.Id, s.Value, kept, s.Remarks);
+            return kept.Count == s.Actions.Count || Check(c, again, stage, hasPhoto).Answer is not null ? again : null;
+        }
         var answers = checkpoints.Where(c => !Carried(c, stage)).Select(c => c.Id == checkpoint.Id
             ? new AnswerRequest(c.Id, answer.Value, [.. answer.Actions], answer.Remarks)
-            : Stored(c) is { } s ? new AnswerRequest(c.Id, s.Value, [.. s.Actions], s.Remarks) : null).ToList();
+            : Stored(c) is { } s ? Again(c, s) : null).ToList();
         if (answers.Any(x => x is null)) return (null, (checkpoint, answer), null);
 
         var (decision, fullProblem) = Decide(checkpoints, new SaveRequest(answers!, requirementRemarks), stage, hasPhoto, summarise: false);
