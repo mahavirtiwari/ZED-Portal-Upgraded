@@ -78,7 +78,10 @@ const DEFAULT_STATUS = 3;
     .mo-q input { padding-left: 36px; background-image: none !important; }
     .mo-filters .mo-ag { flex-basis: 250px; }
     .mo-filters .mo-md { flex-basis: 160px; }
-    .mo-nc { display: flex; gap: 6px; flex: 0 1 260px; }
+    /* 2026-12-07 (the user: the NC closure date and its Search ran past the card): the pair keeps its own width and wraps whole. */
+    .mo-filters .mo-nc { display: flex; gap: 6px; flex: 0 0 auto; }
+    .mo-nc input { width: 160px; }
+    .mo-nc .btn { flex: none; }
     .mo-filters .mo-sort { flex: 0 0 auto; margin-left: auto; font-size: 13px; font-weight: 500; color: #24666b; }
     .mo-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
     .mo-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }

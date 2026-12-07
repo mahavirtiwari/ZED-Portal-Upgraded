@@ -234,6 +234,9 @@ $zp2-sep: #e3ecee;
 .zp-fold svg { width: 16px; fill: none; stroke: #17373b; stroke-width: 2; stroke-linecap: round; }
 .zp-closed .zp-req-body, .zp-closed .zp-foot { display: none; }
 .zp-closed .zp-fold svg { transform: rotate(180deg); }
+// 2026-12-07 (the user: a closed requirement's name ran one word to a line): the title row wraps, so the "N checkpoints · N
+// documents" note takes its own line instead of squeezing the name.
+.zp-req-title { flex-wrap: wrap; }
 .zp-fold-sum { flex-basis: 100%; text-align: right; font-size: 12px; color: $zp-muted; }
 .zp-req-body { padding: 0 12px 10px; gap: 8px; }
 .zp-cp-label { margin: 2px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: $zp-muted; }
