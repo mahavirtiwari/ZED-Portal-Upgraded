@@ -8,6 +8,7 @@ import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
 import { COMPLETED, SUBMITTED, type AllottedParameters, type AssessmentDetails, type RequirementDetails } from '../src/models';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
+import { C } from '../src/ui/zed';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
 jest.setTimeout(60000);
@@ -115,6 +116,22 @@ describe('Baseline Diagnostic Study checklist (2026-12-04, as ZED SA)', () => {
     expect(texts(r)).not.toContain('1 Question(s)');
     expect(has(r, 'module-footer-proceed')).toBe(true);
     expect(has(r, 'module-footer-back')).toBe(false);
+  });
+
+  it('the approved colours (2026-12-07): white cards with a state stripe, Pending in the light app colour, white count tiles', async () => {
+    const app = await open();
+    const r = render(app, 'Module', { module: 'baselineDiagnostic' });
+    await act(async () => undefined);
+    const style = (id: string) => JSON.stringify(r.root.findAll(n => n.props.testID === id && n.props.style !== undefined)[0]!.props.style);
+    expect(style('module-param-0')).toContain(`"borderLeftColor":"${C.primaryEdge}"`);
+    expect(style('module-param-0-header')).not.toContain(C.muted);
+    expect(style('module-param-0-number')).toContain(C.primaryDark);
+    expect(style('count-conforms')).toContain(`"borderTopColor":"${C.success}"`);
+    expect(style('count-inProgress')).toContain(`"borderTopColor":"${C.warning}"`);
+    expect(style('count-gap')).toContain(`"borderTopColor":"${C.danger}"`);
+    expect(style('count-pending')).toContain(`"borderTopColor":"${C.primary}"`);
+    expect(style('count-pending-value')).toContain(C.primaryDark);
+    expect(textOf(r, 'checklist-percent')).toBe('0%');
   });
 
   it('a requirement without checkpoints keeps its page; one with checkpoints opens them one per screen', async () => {

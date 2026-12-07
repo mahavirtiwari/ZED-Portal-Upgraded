@@ -37,7 +37,7 @@ public sealed class SaLoginTests : IDisposable
                 [new { Id = 7, SectionId = "1", SectionName = "Leadership", SectionCode = "A1", IsAssessmentExcempted = "Yes" }],
                 [new { Id = 11, ProductName = "Bolt", Exported = "No" }],
                 [new { Id = 12, RawMaterialName = "Steel", RawMaterialPercentage = "80", CountryName = "India" }],
-                [new { Id = 21, SectionCode = "A1", RequirementCode = "R1", AssessorRemarks = "ok" }, new { Id = 22, SectionCode = "B2", RequirementCode = "R9", AssessorRemarks = "" }],
+                [new { Id = 21, SectionCode = "A1", RequirementCode = "R1", RequirementName = "Trained safety staff", AssessorRemarks = "ok" }, new { Id = 22, SectionCode = "B2", RequirementCode = "R9", RequirementName = (string?)null, AssessorRemarks = "" }],
                 [new { Id = 31, SectionCode = "A1", RequirementCode = "R1", OptionCode = "O1", OptionName = "Yes" }],
                 [new { Id = 41, SectionCode = "A1", RequirementCode = "R1", OptionCode = "O1", SubOptionCode = "S1", SubOptionName = "Fully" }],
                 [new Dictionary<string, object?> { ["OpenMeetingSubmitted"] = _meeting, ["SelfieSubmitted"] = false, ["AllowFinalSubmitManual"] = DBNull.Value }]);
@@ -89,6 +89,7 @@ public sealed class SaLoginTests : IDisposable
         Assert.Equal("Mandatory", p.GetProperty("parameterType").GetString());
         var req = Assert.Single(p.GetProperty("requirements").EnumerateArray());
         Assert.Equal(21, req.GetProperty("id").GetInt32());
+        Assert.Equal("Trained safety staff", req.GetProperty("questionDescription").GetString());
         Assert.Equal(0, req.GetProperty("evidences").GetArrayLength());
         var opt = Assert.Single(req.GetProperty("options").EnumerateArray());
         Assert.Equal("Yes", opt.GetProperty("label").GetString());

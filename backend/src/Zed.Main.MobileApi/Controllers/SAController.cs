@@ -262,6 +262,7 @@ public sealed partial class SAController(
                     {
                         id = r.Int("Id"),
                         code = r.Text("RequirementCode"),
+                        questionDescription = r.Text("RequirementName").Trim() is { Length: > 0 } requirementName ? requirementName : null,
                         assessorRemarks = r.Text("AssessorRemarks"),
                         evidences = [],
                     };

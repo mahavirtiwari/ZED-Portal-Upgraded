@@ -103,4 +103,20 @@ describe('Requirement video (2026-11-08)', () => {
     mergeRequirementVideos(kept, loginAnswer());
     expect(req.videoUrl).toBeUndefined();
   });
+
+  it('a fresh sign-in brings the requirement text to an assessment downloaded before the server sent it (2026-12-07)', () => {
+    const kept = loginAnswer();
+    const req = kept.allottedParameters!.find(p => p.parameterId === '9102')!.requirements![0]!;
+    req.conformance = 'Yes';
+    delete req.questionDescription;
+    const fresh = loginAnswer();
+    fresh.allottedParameters!.find(p => p.parameterId === '9102')!.requirements![0]!.questionDescription = ' All energy sources are identified ';
+    mergeRequirementVideos(kept, fresh);
+    expect(req).toMatchObject({ conformance: 'Yes', questionDescription: 'All energy sources are identified' });
+    // A sign-in without the text keeps what the phone has.
+    const none = loginAnswer();
+    for (const p of none.allottedParameters ?? []) for (const q of p.requirements ?? []) delete q.questionDescription;
+    mergeRequirementVideos(kept, none);
+    expect(req.questionDescription).toBe('All energy sources are identified');
+  });
 });

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Consultant app – Baseline Diagnostic Study colours (proposal 2026-12-07)</title>
+<style>
+  :root {
+    --primary: #45A5AD; --primaryDark: #23686E; --primaryDeep: #37848A; --primaryBg: #E3F2F3; --primaryTrack: #D6EEF0; --primaryEdge: #A3D2D7;
+    --green: #59A021; --bg: #EEF6F7; --surface: #fff; --muted: #F1F3F6; --border: #D3D9E1; --divider: #E1E6EC;
+    --t1: #0B1621; --t2: #2E3644; --t3: #5D6779;
+    --ok: #23873D; --okBg: #E4F5E8; --okText: #1B6B31;
+    --warn: #D97706; --warnBg: #FEF3C7; --warnText: #92400E;
+    --bad: #C42B2B; --badBg: #FDECEC; --badText: #A32222;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #dfe5ea; color: var(--t1); }
+  h1 { font-size: 20px; text-align: center; margin: 24px 0 4px; }
+  .lead { text-align: center; font-size: 13px; color: var(--t2); margin: 0 0 20px; }
+  .row { display: flex; gap: 40px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 0 16px 40px; }
+  .col h2 { font-size: 15px; text-align: center; margin: 0 0 10px; }
+  .phone { width: 390px; border-radius: 28px; overflow: hidden; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 8px solid #1d2329; }
+  .hero { background: linear-gradient(135deg, var(--primary), var(--primaryDeep)); color: #fff; padding: 18px 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .hero .back { font-size: 24px; }
+  .hero b { display: block; font-size: 19px; }
+  .hero span { font-size: 13px; opacity: .95; }
+  .hero .logo { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.22); border: 2px solid #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+  .page { padding: 16px; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(11,22,33,.06); }
+
+  /* ---------- current ---------- */
+  .cur .pct { font-size: 32px; font-weight: 800; }
+  .cur .of { font-size: 13px; font-weight: 600; color: var(--t2); margin-left: 8px; }
+  .cur .track { height: 4px; background: var(--muted); border-radius: 2px; margin-top: 10px; }
+  .cur .boxes { display: flex; gap: 8px; margin-top: 14px; }
+  .cur .box { flex: 1; border-radius: 10px; padding: 10px 4px; text-align: center; }
+  .cur .box b { display: block; font-size: 18px; }
+  .cur .box small { font-size: 11px; font-weight: 700; }
+  .cur .cp { font-size: 12px; color: var(--t2); margin-top: 12px; }
+  .cur .note { display: flex; gap: 8px; background: var(--primaryBg); color: var(--primaryDark); font-size: 12px; font-weight: 600; border-radius: 10px; padding: 10px 12px; margin: 12px 0; }
+  .cur .param { background: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cur .num { width: 30px; height: 30px; border-radius: 8px; background: #fff; border: 1px solid var(--border); display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--t2); }
+  .cur .name { font-size: 14px; font-weight: 700; }
+  .cur .ptrack { flex: 1; height: 4px; background: #fff; border-radius: 2px; }
+  .cur .prow { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--t2); }
+  .cur .chip { font-size: 11px; font-weight: 800; color: var(--t2); }
+
+  /* ---------- proposed ---------- */
+  .new .sum { display: flex; gap: 16px; align-items: center; }
+  .ring { width: 84px; height: 84px; flex: none; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--primaryDark); }
+  .new .sumText b { font-size: 15px; display: block; }
+  .new .sumText span { font-size: 12px; color: var(--t3); display: block; margin-top: 4px; }
+  .new .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .tile { background: #fff; border: 1px solid var(--divider); border-radius: 12px; padding: 10px 4px 9px; text-align: center; border-top: 4px solid; }
+  .tile b { display: block; font-size: 20px; font-weight: 800; }
+  .tile small { font-size: 11px; font-weight: 700; color: var(--t2); }
+  .new .note { display: flex; align-items: center; gap: 8px; background: var(--primaryBg); color: var(--primaryDark); font-size: 12px; font-weight: 600; border-radius: 10px; padding: 10px 12px; margin: 14px 0; border-left: 4px solid var(--primary); }
+  .new .param { background: #fff; border: 1px solid var(--divider); border-left: 5px solid; border-radius: 12px; padding: 12px 12px 12px 10px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(11,22,33,.05); }
+  .new .num { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; }
+  .new .name { font-size: 14px; font-weight: 700; color: var(--t1); }
+  .new .prow { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--t2); }
+  .new .ptrack { flex: 1; height: 6px; background: var(--primaryTrack); border-radius: 3px; overflow: hidden; }
+  .new .ptrack i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--primary), var(--green)); }
+  .new .chip { font-size: 11px; font-weight: 800; border-radius: 11px; padding: 3px 9px; white-space: nowrap; }
+  .chev { color: var(--primary); font-size: 18px; font-weight: 700; }
+  .legend { max-width: 860px; margin: 0 auto 40px; background: #fff; border-radius: 12px; padding: 16px 20px; font-size: 13px; line-height: 1.6; }
+  .legend h3 { margin: 0 0 6px; font-size: 14px; }
+  .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<h1>Baseline Diagnostic Study – colour proposal</h1>
+<p class="lead">Left: the screen today. Right: the proposal, shown with a few requirements answered so every colour can be seen.</p>
+
+<div class="row">
+  <!-- ============ CURRENT ============ -->
+  <div class="col cur">
+    <h2>Today</h2>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Baseline Diagnostic Study</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="card">
+          <span class="pct">0%</span><span class="of">0 of 32 requirements</span>
+          <div class="track"></div>
+          <div class="boxes">
+            <div class="box" style="background:var(--okBg);color:var(--okText)"><b>0</b><small>Conforms</small></div>
+            <div class="box" style="background:var(--warnBg);color:var(--warnText)"><b>0</b><small>In progress</small></div>
+            <div class="box" style="background:var(--badBg);color:var(--badText)"><b>0</b><small>Gap identified</small></div>
+            <div class="box" style="background:var(--muted);color:var(--t2)"><b>32</b><small>Pending</small></div>
+          </div>
+          <div class="cp">Checkpoints: 0 of 33 answered</div>
+        </div>
+        <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
+        <div class="param"><div class="num">1</div><div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"></div>0/2</div></div><span class="chip">Pending</span><span>›</span></div>
+        <div class="param"><div class="num">2</div><div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"></div>0/2</div></div><span class="chip">Pending</span><span>›</span></div>
+        <div class="param"><div class="num">3</div><div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"></div>0/3</div></div><span class="chip">Pending</span><span>›</span></div>
+        <div class="param"><div class="num">4</div><div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div><span class="chip">Pending</span><span>›</span></div>
+        <div class="param"><div class="num">5</div><div style="flex:1"><div class="name">Quality Management</div><div class="prow"><div class="ptrack"></div>0/2</div></div><span class="chip">Pending</span><span>›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PROPOSED ============ -->
+  <div class="col new">
+    <h2>Proposed</h2>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Baseline Diagnostic Study</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="card">
+          <div class="sum">
+            <div class="ring">
+              <svg width="84" height="84" viewBox="0 0 84 84">
+                <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45A5AD"/><stop offset="1" stop-color="#59A021"/></linearGradient></defs>
+                <circle cx="42" cy="42" r="35" fill="none" stroke="#D6EEF0" stroke-width="9"/>
+                <circle cx="42" cy="42" r="35" fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="192.4"/>
+              </svg>
+              <b>13%</b>
+            </div>
+            <div class="sumText"><b>4 of 32 requirements</b><span>Checkpoints: 7 of 33 answered</span></div>
+          </div>
+          <div class="tiles">
+            <div class="tile" style="border-top-color:var(--ok)"><b style="color:var(--ok)">3</b><small>Conforms</small></div>
+            <div class="tile" style="border-top-color:var(--warn)"><b style="color:var(--warn)">1</b><small>In progress</small></div>
+            <div class="tile" style="border-top-color:var(--bad)"><b style="color:var(--bad)">1</b><small>Gap identified</small></div>
+            <div class="tile" style="border-top-color:var(--primary)"><b style="color:var(--primaryDark)">27</b><small>Pending</small></div>
+          </div>
+        </div>
+        <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
+
+        <!-- conforms -->
+        <div class="param" style="border-left-color:var(--ok)">
+          <div class="num" style="background:var(--ok);color:#fff">✓</div>
+          <div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>2/2</div></div>
+          <span class="chip" style="background:var(--okBg);color:var(--okText)">Conforms</span><span class="chev">›</span>
+        </div>
+        <!-- in progress -->
+        <div class="param" style="border-left-color:var(--warn)">
+          <div class="num" style="background:var(--warnBg);color:var(--warnText)">2</div>
+          <div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"><i style="width:50%"></i></div>1/2</div></div>
+          <span class="chip" style="background:var(--warnBg);color:var(--warnText)">In progress</span><span class="chev">›</span>
+        </div>
+        <!-- gap -->
+        <div class="param" style="border-left-color:var(--bad)">
+          <div class="num" style="background:var(--badBg);color:var(--badText)">3</div>
+          <div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>3/3</div></div>
+          <span class="chip" style="background:var(--badBg);color:var(--badText)">1 gap</span><span class="chev">›</span>
+        </div>
+        <!-- pending -->
+        <div class="param" style="border-left-color:var(--primaryEdge)">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">4</div>
+          <div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div>
+        <div class="param" style="border-left-color:var(--primaryEdge)">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">5</div>
+          <div style="flex:1"><div class="name">Quality Management</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <h3>What changes</h3>
+  • <b>Cards are white</b> instead of grey, with a coloured stripe on the left showing the state:
+    <span class="sw" style="background:#23873D"></span>Conforms,
+    <span class="sw" style="background:#D97706"></span>In progress,
+    <span class="sw" style="background:#C42B2B"></span>Gap,
+    <span class="sw" style="background:#A3D2D7"></span>Pending (light app teal).<br />
+  • <b>Number badge and chip</b> use the same colour as the stripe. Pending is light teal, not grey, so the list is in the app's colour from the start.<br />
+  • <b>In progress is amber everywhere.</b> Today the card band is teal while its chip is amber.<br />
+  • <b>Progress:</b> a ring for the overall % and thicker per-parameter bars, both teal → green (the app's own gradient), on a light teal track that can be seen when empty.<br />
+  • <b>Count tiles</b> are white with a coloured top edge and coloured number, so they are not four different pastel blocks.<br />
+  • The header, the texts and the layout stay the same. Same change in the assessor app, if you want.
+</div>
+</body>
+</html>

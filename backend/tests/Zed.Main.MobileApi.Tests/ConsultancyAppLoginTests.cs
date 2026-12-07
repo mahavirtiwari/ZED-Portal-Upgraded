@@ -203,7 +203,7 @@ public sealed class ConsultancyAppLoginTests : IDisposable
                 [new { Id = 12, RawMaterialName = "Steel", RawMaterialPercentage = "80", CountryName = "India" }],
                 [new Dictionary<string, object?>
                 {
-                    ["Id"] = 210, ["SectionCode"] = "1", ["RequirementCode"] = "R1", ["AssessorRemarks"] = "ok", ["PrevReqId"] = 21,
+                    ["Id"] = 210, ["SectionCode"] = "1", ["RequirementCode"] = "R1", ["RequirementName"] = " Regulatory compliances are identified ", ["AssessorRemarks"] = "ok", ["PrevReqId"] = 21,
                     ["SaConformance"] = "Yes", ["BaselineRemarks"] = "base", ["EstimatedTimeInDays"] = "30", ["HActionPlanRemarks"] = "hap",
                     ["Intervention"] = "Use IoT", ["InterventionRemarks"] = "int", ["IsProposedActivityCompleted"] = "No", ["ProgressReviewRemarks"] = "pr1",
                 }],
@@ -308,6 +308,8 @@ public sealed class ConsultancyAppLoginTests : IDisposable
         var p = Assert.Single(e.GetProperty("allottedParameters").EnumerateArray());
         var r = Assert.Single(p.GetProperty("requirements").EnumerateArray());
         Assert.Equal(210, r.GetProperty("id").GetInt32());
+        // 2026-12-07 (the user): the requirement's text, shown above its checkpoints.
+        Assert.Equal("Regulatory compliances are identified", r.GetProperty("questionDescription").GetString());
         Assert.Equal("30", r.GetProperty("estimatedTimeInDays").GetString());
         Assert.Equal("Use IoT", r.GetProperty("technologyInterventionRationale").GetString());
         Assert.Equal("Yes", r.GetProperty("conformance").GetString());

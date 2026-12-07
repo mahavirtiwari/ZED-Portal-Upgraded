@@ -381,8 +381,13 @@ export function mergeRequirementVideos(d: AssessmentDetails, fresh: AssessmentDe
   if (!fresh || d === fresh) return;
   const videos = new Map<string, string | null>();
   for (const p of fresh.allottedParameters ?? []) for (const r of p?.requirements ?? []) if (r) videos.set(String(r.id), r.videoUrl ?? null);
+  // 2026-12-07 (the user): the requirement's text too (shown above its checkpoints), for cases downloaded before the server sent it.
+  const texts = new Map<string, string>();
+  for (const p of fresh.allottedParameters ?? []) for (const r of p?.requirements ?? []) if (r?.questionDescription?.trim()) texts.set(String(r.id), r.questionDescription.trim());
   for (const p of d.allottedParameters ?? [])
     for (const r of p?.requirements ?? []) {
+      const text = r ? texts.get(String(r.id)) : undefined;
+      if (r && text) r.questionDescription = text;
       if (!r || !videos.has(String(r.id))) continue;
       const v = videos.get(String(r.id));
       if (v) r.videoUrl = v;

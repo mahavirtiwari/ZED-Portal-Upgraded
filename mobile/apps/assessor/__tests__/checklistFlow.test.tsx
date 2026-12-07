@@ -65,7 +65,7 @@ const textOf = (r: R, id: string) => {
   return Array.isArray(n.props.children) ? n.props.children.filter((c: unknown) => typeof c === 'string').join('') : String(n.props.children ?? '');
 };
 const texts = (r: R) => r.root.findAll(n => (n.type as unknown) === 'Text').map(n => (Array.isArray(n.props.children) ? n.props.children.filter((c: unknown) => typeof c === 'string').join('') : String(n.props.children ?? '')));
-const styleOf = (r: R, id: string) => JSON.stringify(byTestId(r, id)[0]!.props.style);
+const styleOf = (r: R, id: string) => JSON.stringify(byTestId(r, id).find(n => n.props.style !== undefined)!.props.style);
 const press = (r: R, id: string) => act(async () => handler(r, id).props.onPress());
 async function remark(r: R, text: string) {
   act(() => handler(r, 'cp-remark', 'onChangeText').props.onChangeText(text));
@@ -117,10 +117,15 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(['conforms', 'inProgress', 'nc', 'pending'].map(s => textOf(r, `count-${s}-value`))).toEqual(['1', '1', '1', '0']);
     expect(textOf(r, 'checklist-checkpoints')).toBe('Checkpoints: 3 of 4 answered');
     expect(texts(r)).toContain('Tap a requirement to answer its checkpoints.');
-    // Parameter 1: an NC (light red, "1 NC"); parameter 2: in progress (light orange), open as the first unfinished one.
-    expect(styleOf(r, 'param-0-header')).toContain(C.dangerBg);
+    // Parameter 1: an NC (red stripe, "1 NC"); parameter 2: in progress (blue stripe), open as the first unfinished one.
+    // 2026-12-07 (approved colours): white cards, the state in the left stripe, the badge and the count tiles.
+    expect(styleOf(r, 'param-0')).toContain(`"borderLeftColor":"${C.danger}"`);
+    expect(styleOf(r, 'param-0-header')).not.toContain(C.dangerBg);
+    expect(styleOf(r, 'count-nc')).toContain(`"borderTopColor":"${C.danger}"`);
+    expect(styleOf(r, 'count-pending')).toContain(`"borderTopColor":"${C.primary}"`);
     expect(textOf(r, 'param-0-nc')).toBe('1 NC');
-    expect(styleOf(r, 'param-1-header')).toContain(C.primaryBg);
+    expect(styleOf(r, 'param-1')).toContain(`"borderLeftColor":"${C.info}"`);
+    expect(styleOf(r, 'param-1-number')).toContain(C.infoText);
     expect(byTestId(r, 'param-0-req-0')).toHaveLength(0);
     expect(byTestId(r, 'param-1-req-0')).toHaveLength(1);
     expect(texts(r)).toEqual(expect.arrayContaining(['2.1', 'Staff who test products are trained', '1 of 2 checkpoints', 'In progress']));
@@ -236,7 +241,7 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(p.requirements![0]!.addedEvidences!.map(x => x!.photoId)).toEqual(['ph1', 'ph2']);
     expect(p.status).toBe(COMPLETED);
     // Back on the checklist: the parameter is green with a tick.
-    expect(styleOf(r, 'param-1-header')).toContain(C.successBg);
+    expect(styleOf(r, 'param-1')).toContain(`"borderLeftColor":"${C.success}"`);
   });
 
   it('the parameter band shows the number the parameter is shown as, else its code, not the list position (2026-12-03)', async () => {

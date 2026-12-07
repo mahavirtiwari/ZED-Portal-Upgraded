@@ -40,7 +40,7 @@ import {
 import { RequirementVideoButton } from '../components/RequirementVideoButton';
 import { useT, type T } from '../content/texts';
 import { usePresentPhotos } from '../ui/inputs';
-import { C, Card, HeroHeader, Page, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
+import { C, Card, HeroHeader, Page, ProgressBar, ProgressRing, useBottomInset, z, ZButton, ZIcon, ZScroll } from '../ui/zed';
 import { BulletComments, bulletText, type useBulletComment } from './MeetingScreens';
 import { moduleData, moduleTitle } from './ModuleScreens';
 
@@ -79,18 +79,22 @@ export function checklistCode(d: AssessmentDetails | null | undefined, p: Allott
   return requirementCode(parameterNo(p), at >= 0 ? at : index);
 }
 
-/** 2026-12-04: the checklist's colours and labels of a requirement / parameter state (text keys); "Gap identified" for an NC. */
-const STATE: Record<RequirementState, { band: string; edge: string; label: string }> = {
-  conforms: { band: C.successBg, edge: C.success, label: 'checklist.conforms' },
-  inProgress: { band: C.primaryBg, edge: C.primary, label: 'checklist.inProgress' },
-  gap: { band: C.dangerBg, edge: C.danger, label: 'checklist.gap' },
-  pending: { band: C.muted, edge: C.border, label: 'checklist.pending' },
+/**
+ * 2026-12-04: the checklist's colours and labels of a requirement / parameter state (text keys); "Gap identified" for an NC.
+ * 2026-12-07 (approved colours): white cards with a stripe in the state's colour; the number badge, the chip and the count
+ * tile in the same colour; In progress amber everywhere; Pending the light app colour instead of grey.
+ */
+const STATE: Record<RequirementState, { stripe: string; tile: string; value: string; label: string }> = {
+  conforms: { stripe: C.success, tile: C.success, value: C.success, label: 'checklist.conforms' },
+  inProgress: { stripe: C.warning, tile: C.warning, value: C.warning, label: 'checklist.inProgress' },
+  gap: { stripe: C.danger, tile: C.danger, value: C.danger, label: 'checklist.gap' },
+  pending: { stripe: C.primaryEdge, tile: C.primary, value: C.primaryDark, label: 'checklist.pending' },
 };
 const CHIP: Record<RequirementState, { bg: string; fg: string }> = {
   conforms: { bg: C.successBg, fg: C.successText },
   inProgress: { bg: C.warningBg, fg: C.warningText },
   gap: { bg: C.dangerBg, fg: C.dangerText },
-  pending: { bg: C.muted, fg: C.tSecondary },
+  pending: { bg: C.primaryBg, fg: C.primaryDark },
 };
 
 function StateChip({ state, label, testID }: { state: RequirementState; label?: string; testID?: string }) {
@@ -165,27 +169,26 @@ export function BaselineChecklist({ module = 'baselineDiagnostic', stage = 'base
       <ZScroll contentContainerStyle={[styles.pageContent, { paddingBottom: 32 + bottomInset }]}>
         <Card testID="checklist-summary">
           <View style={styles.summaryHead}>
-            <Text style={styles.bigPercent} testID="checklist-percent">{`${Math.round(share * 100)}%`}</Text>
-            <Text style={styles.summaryOf} testID="checklist-of">
-              {t('checklist.requirementsOf', { Done: decided, Total: states.length })}
-            </Text>
-          </View>
-          <View style={styles.track}>
-            <View style={[styles.trackFill, { width: `${Math.round(share * 100)}%` }]} />
+            <ProgressRing value={share} label={`${Math.round(share * 100)}%`} testID="checklist-percent" />
+            <View style={styles.flex}>
+              <Text style={styles.summaryOf} testID="checklist-of">
+                {t('checklist.requirementsOf', { Done: decided, Total: states.length })}
+              </Text>
+              <Text style={styles.cpLine} testID="checklist-checkpoints">
+                {t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
+              </Text>
+            </View>
           </View>
           <View style={styles.boxes}>
             {(['conforms', 'inProgress', 'gap', 'pending'] as RequirementState[]).map(s => (
-              <View key={s} style={[styles.box, { backgroundColor: CHIP[s].bg }]} testID={`count-${s}`}>
-                <Text style={[styles.boxValue, { color: CHIP[s].fg }]} testID={`count-${s}-value`}>
+              <View key={s} style={[styles.box, { borderTopColor: STATE[s].tile }]} testID={`count-${s}`}>
+                <Text style={[styles.boxValue, { color: STATE[s].value }]} testID={`count-${s}-value`}>
                   {String(counts[s])}
                 </Text>
-                <Text style={[styles.boxLabel, { color: CHIP[s].fg }]}>{t(STATE[s].label)}</Text>
+                <Text style={styles.boxLabel}>{t(STATE[s].label)}</Text>
               </View>
             ))}
           </View>
-          <Text style={styles.cpLine} testID="checklist-checkpoints">
-            {t('checklist.checkpoints', { Answered: cps.answered, Total: cps.total })}
-          </Text>
         </Card>
         <View style={styles.infoNote}>
           <ZIcon name="info" size={16} color={C.primaryDark} />
@@ -241,13 +244,13 @@ function ParameterCard({
   const gaps = reqStates.filter(s => s === 'gap').length;
   const look = STATE[state];
   return (
-    <View style={[styles.paramCard, { borderColor: look.edge }]} testID={testID}>
-      <Pressable style={[styles.band, { backgroundColor: look.band }]} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} testID={`${testID}-header`}>
-        <View style={[styles.numBox, { backgroundColor: state === 'pending' ? C.surface : look.edge }]}>
+    <View style={[styles.paramCard, { borderLeftColor: look.stripe }]} testID={testID}>
+      <Pressable style={[styles.band, expanded && reqs.length > 0 && styles.bandOpen]} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} testID={`${testID}-header`}>
+        <View style={[styles.numBox, { backgroundColor: state === 'conforms' ? C.success : CHIP[state].bg }]}>
           {state === 'conforms' ? (
             <ZIcon name="check" size={16} color={C.tInverse} strokeWidth={2.8} />
           ) : (
-            <Text style={[styles.numText, { color: state === 'pending' ? C.tSecondary : C.tInverse }]} testID={`${testID}-number`}>
+            <Text style={[styles.numText, { color: CHIP[state].fg }]} testID={`${testID}-number`}>
               {number}
             </Text>
           )}
@@ -258,7 +261,7 @@ function ParameterCard({
           </Text>
           <View style={styles.paramProgressRow}>
             <View style={styles.paramTrack}>
-              <View style={[styles.paramTrackFill, { width: `${reqs.length ? Math.round((done / reqs.length) * 100) : 0}%`, backgroundColor: look.edge }]} />
+              <ProgressBar value={reqs.length ? done / reqs.length : 0} height={6} />
             </View>
             <Text style={styles.paramDone} testID={`${testID}-done`}>
               {t('checklist.doneOf', { Done: done, Total: reqs.length })}
@@ -269,7 +272,7 @@ function ParameterCard({
           {gaps > 0 ? <StateChip state="gap" label={t('checklist.gapCount', { Count: gaps })} testID={`${testID}-gaps`} /> : null}
           {state !== 'gap' ? <StateChip state={state} testID={`${testID}-state`} /> : null}
         </View>
-        <ZIcon name={expanded ? 'chevron-down' : 'chevron-right'} size={18} color={C.tMuted} />
+        <ZIcon name={expanded ? 'chevron-down' : 'chevron-right'} size={18} color={C.primary} />
       </Pressable>
       {expanded
         ? reqs.map((q, j) => {
@@ -821,26 +824,23 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // checklist
   pageContent: { padding: 16, paddingBottom: 32 },
-  summaryHead: { flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' },
-  bigPercent: { fontSize: 32, fontWeight: '800', color: C.tPrimary },
-  summaryOf: { fontSize: 13, fontWeight: '600', color: C.tSecondary },
-  track: { height: 4, borderRadius: 2, backgroundColor: C.muted, marginTop: 10, overflow: 'hidden' },
-  trackFill: { height: 4, borderRadius: 2, backgroundColor: C.primary },
-  boxes: { flexDirection: 'row', gap: 8, marginTop: 14 },
-  box: { flex: 1, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center' },
-  boxValue: { fontSize: 18, fontWeight: '800' },
-  boxLabel: { fontSize: 11, fontWeight: '700', marginTop: 2, textAlign: 'center' },
-  cpLine: { fontSize: 12, fontWeight: '500', color: C.tSecondary, marginTop: 12 },
-  infoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 12 },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  summaryOf: { fontSize: 15, fontWeight: '800', color: C.tPrimary },
+  boxes: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  box: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: C.divider, borderTopWidth: 4, backgroundColor: C.surface, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center' },
+  boxValue: { fontSize: 20, fontWeight: '800' },
+  boxLabel: { fontSize: 11, fontWeight: '700', marginTop: 2, textAlign: 'center', color: C.tSecondary },
+  cpLine: { fontSize: 12, fontWeight: '500', color: C.tMuted, marginTop: 4 },
+  infoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, borderRadius: 10, borderLeftWidth: 4, borderLeftColor: C.primary, paddingHorizontal: 12, paddingVertical: 10, marginVertical: 14 },
   noteText: { flex: 1, fontSize: 12, fontWeight: '600', color: C.primaryDark },
-  paramCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, overflow: 'hidden', marginBottom: 10 },
-  band: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  numBox: { minWidth: 30, height: 30, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.border },
+  paramCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.divider, borderLeftWidth: 5, overflow: 'hidden', marginBottom: 10, elevation: 1 },
+  band: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, paddingRight: 12, paddingVertical: 12, backgroundColor: C.surface },
+  bandOpen: { borderBottomWidth: 1, borderBottomColor: C.divider },
+  numBox: { minWidth: 32, height: 32, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   numText: { fontSize: 13, fontWeight: '800' },
   paramName: { fontSize: 14, fontWeight: '700', color: C.tPrimary },
-  paramProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  paramTrack: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.surface, overflow: 'hidden' },
-  paramTrackFill: { height: 4, borderRadius: 2 },
+  paramProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 7 },
+  paramTrack: { flex: 1 },
   paramDone: { fontSize: 11, fontWeight: '700', color: C.tSecondary },
   paramChips: { alignItems: 'flex-end', gap: 4, flexShrink: 1 },
   chip: { borderRadius: 11, paddingHorizontal: 8, paddingVertical: 3 },

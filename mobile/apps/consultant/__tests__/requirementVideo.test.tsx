@@ -113,4 +113,19 @@ describe('Requirement video (2026-11-08)', () => {
     mergeRequirementVideos(d, removed);
     expect(copy.videoUrl).toBeUndefined();
   });
+
+  it('a fresh sign-in brings the requirement text to the consultancy on the phone and the copies of the screens (2026-12-07)', async () => {
+    const app = await appWith();
+    const d = app.details!;
+    for (const p of d.allottedParameters ?? []) for (const q of p?.requirements ?? []) if (q) delete q.questionDescription;
+    d.baselineDiagnosticStudyData = { status: 'TO_START' as never, parameters: JSON.parse(JSON.stringify(d.allottedParameters)) };
+    const copy = d.baselineDiagnosticStudyData.parameters[1]!.requirements![0]!;
+    copy.conformance = 'Yes';
+    const fresh = loginAnswer();
+    fresh.allottedParameters![1]!.requirements![0]!.questionDescription = 'Regulatory compliances are identified';
+    for (const p of fresh.allottedParameters ?? []) for (const q of p.requirements ?? []) q.id = String(q.id);
+    mergeRequirementVideos(d, fresh);
+    expect(d.allottedParameters![1]!.requirements![0]!.questionDescription).toBe('Regulatory compliances are identified');
+    expect(copy).toMatchObject({ conformance: 'Yes', questionDescription: 'Regulatory compliances are identified' });
+  });
 });

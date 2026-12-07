@@ -105,6 +105,9 @@ public sealed class RequirementDetails
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? videoUrl { get; set; }
     public string? code { get; set; }
+    /// <summary>2026-12-07 (the user): the requirement's text (MsmeRequirements.RequirementName), shown above its checkpoints.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? questionDescription { get; set; }
     public List<OptionInfo>? options { get; set; }
     public string? answerCode { get; set; }
     public string? remarks { get; set; }

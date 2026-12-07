@@ -515,6 +515,7 @@ public sealed partial class ConsultancySAController(
         {
             id = r.Int("Id"),
             code = r.Text("RequirementCode"),
+            questionDescription = r.Text("RequirementName").Trim() is { Length: > 0 } requirementName ? requirementName : null,
             assessorRemarks = r.Text("AssessorRemarks"),
             estimatedTimeInDays = r.Text("EstimatedTimeInDays"),
             technologyInterventionRationale = r.Text("Intervention"),

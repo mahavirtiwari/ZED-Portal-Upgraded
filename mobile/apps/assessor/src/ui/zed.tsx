@@ -581,6 +581,35 @@ export function ProgressBar({ value, color, height = 8 }: { value: number; color
   );
 }
 
+/**
+ * 2026-12-07 (approved colours): a progress ring, the app colour running into the theme's accent on a light track,
+ * with its label (the percentage) in the middle.
+ */
+export function ProgressRing({ value, size = 84, stroke = 9, label, testID }: { value: number; size?: number; stroke?: number; label: string; testID?: string }) {
+  const v = Math.max(0, Math.min(1, value));
+  const theme = useBrandTheme();
+  const r = (size - stroke) / 2;
+  const length = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Defs>
+          <LinearGradient id="zedRing" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={theme?.mid ?? C.primary} />
+            <Stop offset="1" stopColor={theme?.accent ?? C.green} />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={C.primaryTrack} strokeWidth={stroke} />
+        {v > 0 ? (
+          <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="url(#zedRing)" strokeWidth={stroke} strokeLinecap="round"
+            strokeDasharray={`${length} ${length}`} strokeDashoffset={length * (1 - v)} />
+        ) : null}
+      </Svg>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: C.primaryText }} testID={testID}>{label}</Text>
+    </View>
+  );
+}
+
 export function Avatar({ name, size = 44, color = C.primary }: { name: string; size?: number; color?: string }) {
   const initials = name
     .split(/\s+/)
