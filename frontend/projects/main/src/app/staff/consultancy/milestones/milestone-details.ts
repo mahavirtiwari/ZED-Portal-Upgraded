@@ -207,7 +207,7 @@ type Editing =
   | { kind: 'newBullet'; requirementId: unknown; type: BulletType }
   | { kind: 'training'; id: unknown };
 
-type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'reject' | 'meetingRemarks' | 'finalComments' | null;
+type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 'finalComments' | null;
 
 /**
  * The handholding milestone page of the Consultancy portal (old Assessment/SaDetails of ZEDCS_CONSULTANCY): the
@@ -689,8 +689,6 @@ export class MilestoneDetailsPage {
       case 'meetingRemarks':
       case 'finalComments':
         return this.dialogText().trim().length > 0;
-      case 'reject':
-        return this.confirmed();
       default:
         return false;
     }
@@ -710,9 +708,7 @@ export class MilestoneDetailsPage {
             ? this.api.sendBack(d.zedId, d.certification, remarks)
             : dlg === 'meetingRemarks'
               ? this.api.meetingRemarks(d.zedId, d.certification, this.meetingId ?? 0, remarks)
-              : dlg === 'finalComments'
-                ? this.api.finalComments(d.zedId, d.certification, remarks)
-                : this.api.reject(d.zedId, d.certification);
+              : this.api.finalComments(d.zedId, d.certification, remarks);
     this.busy.set(true);
     this.dialogError.set('');
     try {
@@ -864,6 +860,6 @@ function readOnly(d: MilestoneDetails): MilestoneDetails {
   return {
     ...(off(d) as MilestoneDetails),
     permissions: { ...p, canEdit: false, editableFields: [], canEditBullets: false, canConsultantFinalSubmit: false, canCoFinalSubmit: false,
-      canSendBack: false, canReject: false, canEditFinalComments: false },
+      canSendBack: false, canEditFinalComments: false },
   };
 }

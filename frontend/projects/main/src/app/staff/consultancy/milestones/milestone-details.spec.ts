@@ -45,7 +45,7 @@ function details(overrides: Partial<MilestoneDetails> = {}): MilestoneDetails {
     zedLocation: null,
     permissions: {
       canEdit: true, editableFields: ['BaselineRemarks', 'EstimatedTimeInDays', 'HActionPlanRemarks', 'Intervention', 'InterventionRemarks'],
-      canEditBullets: true, canConsultantFinalSubmit: true, canCoFinalSubmit: false, canSendBack: false, canReject: false,
+      canEditBullets: true, canConsultantFinalSubmit: true, canCoFinalSubmit: false, canSendBack: false,
       canEditFinalComments: false,
     },
     ...overrides,
@@ -324,12 +324,12 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('[data-waiting-co]')).toBeNull();
   });
 
-  it('shows the CO decisions the server allows, Reject included (2026-11-16)', async () => {
-    await open(details({ party: 'Co', status: 15, permissions: { ...details().permissions, canConsultantFinalSubmit: false, canCoFinalSubmit: true, canSendBack: true, canReject: true } }));
+  it('shows the CO decisions the server allows, never a Reject (2026-12-07)', async () => {
+    await open(details({ party: 'Co', status: 15, permissions: { ...details().permissions, canConsultantFinalSubmit: false, canCoFinalSubmit: true, canSendBack: true } }));
     await tab('Closing Meeting');
     expect(button('Send Back to Consultant')).toBeDefined();
     expect(button('Final Submit')).toBeDefined();
-    expect(button('Reject')).toBeDefined();
+    expect(button('Reject')).toBeUndefined();
     button('Final Submit')!.click();
     await settle();
     // No item in the Admin's consultant organisation checklist: the fixed review box is asked.
@@ -381,24 +381,6 @@ describe('MilestoneDetailsPage', () => {
     expect(el.querySelector('[data-sent-back]')!.textContent).toContain('16 Nov 2026');
   });
 
-  it('lets the CO reject after confirming (2026-11-16)', async () => {
-    await open(details({ party: 'Co', status: 15, permissions: { ...details().permissions, canConsultantFinalSubmit: false, canCoFinalSubmit: true, canSendBack: true, canReject: true } }));
-    await tab('Closing Meeting');
-    button('Reject')!.click();
-    await settle();
-    el.querySelector<HTMLInputElement>('#milestoneConfirm')!.click();
-    await settle();
-    // The dialog's Reject (the page's own Reject button reads the same since the labels are title case).
-    el.querySelector<HTMLInputElement>('input.btn-primary[value=Reject]')!.click();
-    await settle();
-    const req = http.expectOne(API + '/reject');
-    expect(req.request.body).toEqual({ confirmed: true });
-    req.flush({ message: 'Handholding rejected.' });
-    await settle();
-    http.expectOne(API).flush(details({ status: 99 }));
-    await settle();
-  });
-
   it('lets the CO edit the consultant final comments in its review (status 15)', async () => {
     const closing = { id: 8, ncCount: 1, comments: 'Closed', photos: [], participants: [], editable: false };
     const co = details({
@@ -428,7 +410,7 @@ describe('MilestoneDetailsPage', () => {
 
   it('shows no edit buttons to a viewer', async () => {
     const perms = {
-      canEdit: false, editableFields: [], canEditBullets: false, canConsultantFinalSubmit: false, canCoFinalSubmit: false, canSendBack: false, canReject: false,
+      canEdit: false, editableFields: [], canEditBullets: false, canConsultantFinalSubmit: false, canCoFinalSubmit: false, canSendBack: false,
       canEditFinalComments: false,
     };
     await open(details({ party: 'Viewer', permissions: perms, requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '1', Editable: false, Photos: [] }], bullets: [] }));

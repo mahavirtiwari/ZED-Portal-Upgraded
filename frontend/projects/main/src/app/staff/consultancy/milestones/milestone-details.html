@@ -547,15 +547,12 @@
           } @empty {
             <p class="ms-empty">{{ 'No meeting recorded yet.' | t: 'staff.milestoneDetails.meeting.empty' }}</p>
           }
-          @if (d.permissions.canSendBack || d.permissions.canReject || d.permissions.canConsultantFinalSubmit || d.permissions.canCoFinalSubmit) {
+          @if (d.permissions.canSendBack || d.permissions.canConsultantFinalSubmit || d.permissions.canCoFinalSubmit) {
             <div class="uv-card ms-actions">
               @if (d.permissions.canSendBack) {
                 <input type="button" [value]="'Send Back to Consultant' | t: 'staff.milestoneDetails.closing.sendBackButton'" class="btn btn-outline-danger" [disabled]="busy()" (click)="openDialog('sendBack')" />
               }
-              <!-- 2026-11-16 (approved): the CO's Reject (the old page had the dialog but no button). -->
-              @if (d.permissions.canReject) {
-                <input type="button" [value]="'Reject' | t: 'staff.milestoneDetails.closing.rejectButton'" class="btn btn-danger" [disabled]="busy()" (click)="openDialog('reject')" />
-              }
+              <!-- 2026-12-07 (the user): no Reject in the handholding quality check, for any user. -->
               @if (d.permissions.canConsultantFinalSubmit) {
                 <!-- 2026-12-04 (the user): the lead's final submit waits for every co-consultant's web final submit. -->
                 @if (d.pendingCoConsultants?.length) {
@@ -789,7 +786,6 @@
         <div class="modal-header">
           <h3 class="registration-title" id="milestoneDialogTitle">
             @switch (dlg) {
-              @case ('reject') { {{ 'Confirm Reject' | t: 'staff.milestoneDetails.dialog.rejectTitle' }} }
               @case ('sendBack') { {{ 'Send Back to Consultant' | t: 'staff.milestoneDetails.dialog.sendBackTitle' }} }
               @case ('meetingRemarks') { {{ 'Remarks' | t: 'staff.milestoneDetails.dialog.remarksTitle' }} }
               @case ('finalComments') { {{ 'Remarks' | t: 'staff.milestoneDetails.dialog.remarksTitle' }} }
@@ -809,7 +805,7 @@
             <div class="form-check">
               <input class="form-check-input" type="checkbox" id="milestoneConfirm" [ngModel]="confirmed()" (ngModelChange)="confirmed.set($event)" />
               <label class="form-check-label" for="milestoneConfirm">
-                <zed-text [key]="dlg === 'reject' ? 'staff.consultancy.milestone.reject.checkbox' : 'staff.consultancy.milestone.review.checkbox'" [inline]="true" />
+                <zed-text key="staff.consultancy.milestone.review.checkbox" [inline]="true" />
               </label>
             </div>
           }
@@ -825,7 +821,7 @@
         </div>
         <div class="modal-footer">
           <input type="button" class="btn btn-default" [value]="'Cancel' | t: 'staff.milestoneDetails.dialog.cancelButton'" (click)="dialog.set(null)" />
-          <input type="button" class="btn btn-primary" [value]="dlg === 'reject' ? ('Reject' | t: 'staff.milestoneDetails.dialog.rejectButton') : dlg === 'meetingRemarks' || dlg === 'finalComments' ? ('Update' | t: 'staff.milestoneDetails.dialog.updateButton') : ('Submit' | t: 'staff.milestoneDetails.dialog.submitButton')" [disabled]="!canSubmitDialog() || busy()" (click)="submitDialog()" />
+          <input type="button" class="btn btn-primary" [value]="dlg === 'meetingRemarks' || dlg === 'finalComments' ? ('Update' | t: 'staff.milestoneDetails.dialog.updateButton') : ('Submit' | t: 'staff.milestoneDetails.dialog.submitButton')" [disabled]="!canSubmitDialog() || busy()" (click)="submitDialog()" />
         </div>
       </div>
     </div>

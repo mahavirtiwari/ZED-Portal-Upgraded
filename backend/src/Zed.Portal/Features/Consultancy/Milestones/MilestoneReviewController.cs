@@ -135,7 +135,6 @@ public sealed class MilestoneReviewController(
         bool CanConsultantFinalSubmit,
         bool CanCoFinalSubmit,
         bool CanSendBack,
-        bool CanReject,
         bool CanEditFinalComments);
 
     public sealed record MilestoneDetails(
@@ -208,8 +207,6 @@ public sealed class MilestoneReviewController(
     public sealed record TextRequest(string? Text);
 
     public sealed record RemarksRequest(string? Remarks);
-
-    public sealed record ConfirmRequest(bool Confirmed);
 
     /// <param name="Checklist">2026-11-17 (approved): the ids of the ticked items of the Admin's consultant final submit checklist.</param>
     /// <param name="Digest">2026-12-04: the digest of the confirm step's summary (<see cref="CheckResponse.Summary"/>).</param>
@@ -315,7 +312,7 @@ public sealed class MilestoneReviewController(
         var tourGroups = Zed.Core.Assessment.SiteTourSections.Groups(tourSections, siteTour.Where(p => p.Id is not null).Select(p => (p.Id!.Value, p.Name)));
         var permissions = new Permissions(
             ctx.CanEdit, fields, bulletsEditable,
-            ctx.CanConsultantFinalSubmit, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview);
+            ctx.CanConsultantFinalSubmit, ctx.CoCanReview, ctx.CoCanReview, ctx.CoCanReview);
 
         return new MilestoneDetails(
             z, level, ctx.Milestone, ctx.Status, ctx.Party.ToString(), CurrentUser.RoleName,
@@ -699,7 +696,7 @@ public sealed class MilestoneReviewController(
         }
     }
 
-    // ================================================================== CO decisions (Monitoring/RaFinalSubmit, SendBackToAssessor, RejectFinalSubmit)
+    // ================================================================== CO decisions (Monitoring/RaFinalSubmit, SendBackToAssessor; no Reject since 2026-12-07)
 
     /// <summary>Completes the milestone (15 → 16) and mails the milestone report to the MSME, who accepts it on main.</summary>
     [HttpPost("final-submit")]
@@ -775,53 +772,8 @@ public sealed class MilestoneReviewController(
         }
     }
 
-    /// <summary>
-    /// Rejects the unit's handholding (status 99, the level's payment flag cleared: SP_MONITORING_REJECT_FINAL_SUBMIT),
-    /// mails the MSME with the reject report, and archives the rows (SP_MONITORING_REJECT_CERTIFICATION, ZedId_D).
-    /// </summary>
-    [HttpPost("reject")]
-    [StaffRoles(UserRole.Agency)]
-    public async Task<ActionResult<MessageResponse>> Reject(string zedId, string certification, ConfirmRequest req, CancellationToken ct)
-    {
-        if (!req.Confirmed) return this.Problem400("Please confirm the rejection.");
-        await using (await db.LockAsync(DecisionLock, ct))
-        {
-            var (ctx, error) = await ForDecision(zedId, certification, ct);
-            if (error is not null) return error;
-            var completion = MilestoneCompletion.Create(HttpContext.RequestServices);
-            var args = new
-            {
-                UserId = AssessmentInput.Ansi(UserId),
-                ZedId = AssessmentInput.Ansi(ctx!.ZedId),
-                CertificationType = AssessmentInput.Ansi(ctx.Level),
-                RoleId = AssessmentInput.Ansi(RoleId.ToString(CultureInfo.InvariantCulture)),
-            };
-            var since = await Staff.Monitoring.CaseHistory.MarkAsync(db, log, ct);
-            await db.ExecuteProcAsync("SP_MONITORING_REJECT_FINAL_SUBMIT", args, ct);
-            log.LogInformation("CO {UserId} rejected {ZedId} {Level} at milestone {Milestone}", UserId, ctx.ZedId, ctx.Level, ctx.Milestone);
-            // 2026-12-01: who rejected it, before SP_MONITORING_REJECT_CERTIFICATION archives the history under ZedId_D.
-            await Staff.Monitoring.CaseHistory.RecordAsync(db, log, since, ctx.ZedId, ctx.Level, Staff.Monitoring.CaseHistory.Rejected,
-                $"Handholding rejected at Milestone {ctx.Milestone} by {Staff.Monitoring.CaseHistory.Who("Consultant Organisation", ActorName, ActorId)}.",
-                Staff.Monitoring.CaseHistory.RejectedLines, ct);
-
-            // The report and the mail details are read before the rows are renamed (as the old action did).
-            var report = await completion.ReportAsync(ctx.ZedId, ctx.Level, ctx.Milestone, ct);
-            var details = await completion.DetailsAsync(ctx.ZedId, ctx.Level, ct);
-            var archived = true;
-            try
-            {
-                await db.ExecuteProcAsync("SP_MONITORING_REJECT_CERTIFICATION", args, ct);
-            }
-            catch (Microsoft.Data.SqlClient.SqlException ex)
-            {
-                log.LogError(ex, "{ZedId} {Level} rejected but its records could not be archived", ctx.ZedId, ctx.Level);
-                archived = false;
-            }
-            var mailed = await completion.RejectedAsync(ctx.ZedId, ctx.Level, ctx.Milestone, details, report, ct);
-            if (!archived) return this.Problem400("The handholding was rejected, but its records could not be archived. Please contact the ZED team.");
-            return new MessageResponse(mailed ? "Handholding rejected. The MSME has been informed." : "Handholding rejected. The mail to the MSME could not be sent.");
-        }
-    }
+    // 2026-12-07 (the user): no Reject in the handholding quality check, for any user (CO: send back or final submit only);
+    // migration 0148 put the cases the old Reject had archived back into the CO quality check.
 
     // ================================================================== helpers
 

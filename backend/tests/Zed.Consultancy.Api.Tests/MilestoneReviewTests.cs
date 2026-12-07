@@ -783,11 +783,10 @@ public sealed class MilestoneReviewTests : IDisposable
     }
 
     [Fact]
-    public async Task CO_sends_back_and_rejects_only_at_15()
+    public async Task CO_sends_back_only_at_15_and_has_no_reject()
     {
         var co = await As(Co, UserRole.Agency);
         Assert.Equal(HttpStatusCode.Forbidden, (await co.PostAsJsonAsync(Base + "/send-back", new { remarks = "x" })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await co.PostAsJsonAsync(Base + "/reject", new { confirmed = true })).StatusCode);
         Assert.True(NothingWritten());
 
         _status = 15;
@@ -809,18 +808,12 @@ public sealed class MilestoneReviewTests : IDisposable
         Assert.Contains("Please add bullets", back.HtmlBody);
         _host.Email.Sent.Clear();
 
-        Assert.Equal(HttpStatusCode.OK, (await co.PostAsJsonAsync(Base + "/reject", new { confirmed = true })).StatusCode);
-        Assert.Single(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
-        Assert.Single(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
-        var names = _host.Sql.Calls.Select(c => c.Name).ToList();
-        var rejected = CallsTo(CaseHistory.RecordSql).Last();
-        Assert.Equal("Unit Rejected due to NCs", FakeSql.Arg(rejected, "StatusType"));
-        Assert.StartsWith("Handholding rejected at Milestone 1 by Consultant Organisation ", FakeSql.Arg(rejected, "Descrip"));
-        Assert.True(names.LastIndexOf(CaseHistory.RecordSql) < names.IndexOf("SP_MONITORING_REJECT_CERTIFICATION"));
-        var mail = Assert.Single(_host.Email.Sent);
-        Assert.StartsWith("Rejection of your application", mail.Subject);
-        Assert.Equal($"{Zed}_Silver_Reject_Report.pdf", Assert.Single(mail.Attachments!).FileName);
-        Assert.DoesNotContain(mail.Bcc ?? [], b => b.Contains("geostat", StringComparison.OrdinalIgnoreCase));
+        // 2026-12-07 (the user): no Reject in the handholding quality check, for any user.
+        Assert.Equal(HttpStatusCode.NotFound, (await co.PostAsJsonAsync(Base + "/reject", new { confirmed = true })).StatusCode);
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_FINAL_SUBMIT"));
+        Assert.Empty(CallsTo("SP_MONITORING_REJECT_CERTIFICATION"));
+        var page = await co.GetFromJsonAsync<JsonElement>(Base);
+        Assert.False(page.GetProperty("permissions").TryGetProperty("canReject", out _));
     }
 
     /// <summary>2026-11-16 (approved): the ZED team's open major / critical observations hold the CO's final submit; handholding has its own categories.</summary>

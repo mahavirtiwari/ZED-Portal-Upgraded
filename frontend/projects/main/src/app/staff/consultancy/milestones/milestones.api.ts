@@ -92,7 +92,6 @@ export interface MilestonePermissions {
   canConsultantFinalSubmit: boolean;
   canCoFinalSubmit: boolean;
   canSendBack: boolean;
-  canReject: boolean;
   /** The CO may edit the consultant's final comments ("Edit Remarks", status 15). */
   canEditFinalComments: boolean;
 }
@@ -226,9 +225,5 @@ export class MilestonesApi {
 
   finalComments(zedId: string, level: string, remarks: string): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.base(zedId, level)}/final-comments`, { remarks });
-  }
-
-  reject(zedId: string, level: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base(zedId, level)}/reject`, { confirmed: true });
   }
 }

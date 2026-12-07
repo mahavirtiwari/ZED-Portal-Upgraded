@@ -370,8 +370,6 @@ public static partial class ContentCatalogue
         // staff/consultancy (consultancy build)
         Web("staff.consultancy.milestone.review.checkbox", "Milestone review: check box", StaffConsultancy, Consultancy,
             "I confirm that the review of the milestone has been done and relevant amendments made wherever applicable."),
-        Web("staff.consultancy.milestone.reject.checkbox", "Milestone reject: check box", StaffConsultancy, Consultancy,
-            "I confirm that the milestone has been reviewed and the handholding support is rejected."),
         Web("staff.consultancy.technologyRecommendation.note", "Technology recommendation: selection note", StaffConsultancy, Consultancy,
             "<strong>Note:</strong> Select minimum 1 and maximum {{Max}} technologies for recommendation.", "Max"),
         Web("staff.consultancy.technologyRecommendation.fairConfirm.checkbox", "Technology recommendation: submit check box", StaffConsultancy, Consultancy, FairConfirm),
