@@ -117,14 +117,15 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(['conforms', 'inProgress', 'nc', 'pending'].map(s => textOf(r, `count-${s}-value`))).toEqual(['1', '1', '1', '0']);
     expect(textOf(r, 'checklist-checkpoints')).toBe('Checkpoints: 3 of 4 answered');
     expect(texts(r)).toContain('Tap a requirement to answer its checkpoints.');
-    // Parameter 1: an NC (red stripe, "1 NC"); parameter 2: in progress (blue stripe), open as the first unfinished one.
-    // 2026-12-07 (approved colours): white cards, the state in the left stripe, the badge and the count tiles.
-    expect(styleOf(r, 'param-0')).toContain(`"borderLeftColor":"${C.danger}"`);
+    // Parameter 1: an NC (red badge, "1 NC"); parameter 2: in progress (blue badge), open as the first unfinished one.
+    // 2026-12-07 (approved colours; no coloured side or top lines, 2026-12-08): white cards, the state in the badge and the counts.
+    expect(styleOf(r, 'param-0')).not.toContain('borderLeftColor');
     expect(styleOf(r, 'param-0-header')).not.toContain(C.dangerBg);
-    expect(styleOf(r, 'count-nc')).toContain(`"borderTopColor":"${C.danger}"`);
-    expect(styleOf(r, 'count-pending')).toContain(`"borderTopColor":"${C.primary}"`);
+    expect(styleOf(r, 'param-0-number')).toContain(C.dangerText);
+    expect(styleOf(r, 'count-nc')).not.toContain('borderTopColor');
+    expect(styleOf(r, 'count-nc-value')).toContain(C.danger);
+    expect(styleOf(r, 'count-pending-value')).toContain(C.primaryText);
     expect(textOf(r, 'param-0-nc')).toBe('1 NC');
-    expect(styleOf(r, 'param-1')).toContain(`"borderLeftColor":"${C.info}"`);
     expect(styleOf(r, 'param-1-number')).toContain(C.infoText);
     expect(byTestId(r, 'param-0-req-0')).toHaveLength(0);
     expect(byTestId(r, 'param-1-req-0')).toHaveLength(1);
@@ -241,7 +242,7 @@ describe('Assessment checklist and checkpoint flow (2026-12-02)', () => {
     expect(p.requirements![0]!.addedEvidences!.map(x => x!.photoId)).toEqual(['ph1', 'ph2']);
     expect(p.status).toBe(COMPLETED);
     // Back on the checklist: the parameter is green with a tick.
-    expect(styleOf(r, 'param-1')).toContain(`"borderLeftColor":"${C.success}"`);
+    expect(texts(r)).toContain('Conforms');
   });
 
   it('the parameter band shows the number the parameter is shown as, else its code, not the list position (2026-12-03)', async () => {

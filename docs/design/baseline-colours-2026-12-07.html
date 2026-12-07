@@ -52,11 +52,11 @@
   .new .sumText b { font-size: 15px; display: block; }
   .new .sumText span { font-size: 12px; color: var(--t3); display: block; margin-top: 4px; }
   .new .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
-  .tile { background: #fff; border: 1px solid var(--divider); border-radius: 12px; padding: 10px 4px 9px; text-align: center; border-top: 4px solid; }
+  .tile { background: #fff; border: 1px solid var(--divider); border-radius: 12px; padding: 10px 4px 9px; text-align: center; }
   .tile b { display: block; font-size: 20px; font-weight: 800; }
   .tile small { font-size: 11px; font-weight: 700; color: var(--t2); }
-  .new .note { display: flex; align-items: center; gap: 8px; background: var(--primaryBg); color: var(--primaryDark); font-size: 12px; font-weight: 600; border-radius: 10px; padding: 10px 12px; margin: 14px 0; border-left: 4px solid var(--primary); }
-  .new .param { background: #fff; border: 1px solid var(--divider); border-left: 5px solid; border-radius: 12px; padding: 12px 12px 12px 10px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(11,22,33,.05); }
+  .new .note { display: flex; align-items: center; gap: 8px; background: var(--primaryBg); color: var(--primaryDark); font-size: 12px; font-weight: 600; border-radius: 10px; padding: 10px 12px; margin: 14px 0; }
+  .new .param { background: #fff; border: 1px solid var(--divider); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(11,22,33,.05); }
   .new .num { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; }
   .new .name { font-size: 14px; font-weight: 700; color: var(--t1); }
   .new .prow { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--t2); }
@@ -64,6 +64,8 @@
   .new .ptrack i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--primary), var(--green)); }
   .new .chip { font-size: 11px; font-weight: 800; border-radius: 11px; padding: 3px 9px; white-space: nowrap; }
   .chev { color: var(--primary); font-size: 18px; font-weight: 700; }
+  .asr { --primary: #F9A63A; --primaryDark: #965507; --primaryDeep: #E08A1E; --primaryBg: #FDF0DC; --primaryTrack: #FBE3C2; --primaryEdge: #EFC184; --green: #5BA53C; --bg: #FFF8EE; --warn: #1767A6; --warnBg: #E4F0FA; --warnText: #145A91; }
+  .asr .phone { background: var(--bg); }
   .legend { max-width: 860px; margin: 0 auto 40px; background: #fff; border-radius: 12px; padding: 16px 20px; font-size: 13px; line-height: 1.6; }
   .legend h3 { margin: 0 0 6px; font-size: 14px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
@@ -71,7 +73,7 @@
 </head>
 <body>
 <h1>Baseline Diagnostic Study – colour proposal</h1>
-<p class="lead">Left: the screen today. Right: the proposal, shown with a few requirements answered so every colour can be seen.</p>
+<p class="lead">Left: the screen today. Then the built design in the consultant app and in the assessor app, shown with a few requirements answered so every colour can be seen. In the assessor app In progress is blue, because amber is too close to its orange.</p>
 
 <div class="row">
   <!-- ============ CURRENT ============ -->
@@ -103,7 +105,7 @@
 
   <!-- ============ PROPOSED ============ -->
   <div class="col new">
-    <h2>Proposed</h2>
+    <h2>Consultant app (built)</h2>
     <div class="phone">
       <div class="hero"><span class="back">←</span><div><b>Baseline Diagnostic Study</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
       <div class="page">
@@ -120,39 +122,98 @@
             <div class="sumText"><b>4 of 32 requirements</b><span>Checkpoints: 7 of 33 answered</span></div>
           </div>
           <div class="tiles">
-            <div class="tile" style="border-top-color:var(--ok)"><b style="color:var(--ok)">3</b><small>Conforms</small></div>
-            <div class="tile" style="border-top-color:var(--warn)"><b style="color:var(--warn)">1</b><small>In progress</small></div>
-            <div class="tile" style="border-top-color:var(--bad)"><b style="color:var(--bad)">1</b><small>Gap identified</small></div>
-            <div class="tile" style="border-top-color:var(--primary)"><b style="color:var(--primaryDark)">27</b><small>Pending</small></div>
+            <div class="tile"><b style="color:var(--ok)">3</b><small>Conforms</small></div>
+            <div class="tile"><b style="color:var(--warn)">1</b><small>In progress</small></div>
+            <div class="tile"><b style="color:var(--bad)">1</b><small>Gap identified</small></div>
+            <div class="tile"><b style="color:var(--primaryDark)">27</b><small>Pending</small></div>
           </div>
         </div>
         <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
 
         <!-- conforms -->
-        <div class="param" style="border-left-color:var(--ok)">
+        <div class="param">
           <div class="num" style="background:var(--ok);color:#fff">✓</div>
           <div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>2/2</div></div>
           <span class="chip" style="background:var(--okBg);color:var(--okText)">Conforms</span><span class="chev">›</span>
         </div>
         <!-- in progress -->
-        <div class="param" style="border-left-color:var(--warn)">
+        <div class="param">
           <div class="num" style="background:var(--warnBg);color:var(--warnText)">2</div>
           <div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"><i style="width:50%"></i></div>1/2</div></div>
           <span class="chip" style="background:var(--warnBg);color:var(--warnText)">In progress</span><span class="chev">›</span>
         </div>
         <!-- gap -->
-        <div class="param" style="border-left-color:var(--bad)">
+        <div class="param">
           <div class="num" style="background:var(--badBg);color:var(--badText)">3</div>
           <div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>3/3</div></div>
           <span class="chip" style="background:var(--badBg);color:var(--badText)">1 gap</span><span class="chev">›</span>
         </div>
         <!-- pending -->
-        <div class="param" style="border-left-color:var(--primaryEdge)">
+        <div class="param">
           <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">4</div>
           <div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
           <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
         </div>
-        <div class="param" style="border-left-color:var(--primaryEdge)">
+        <div class="param">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">5</div>
+          <div style="flex:1"><div class="name">Quality Management</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ============ ASSESSOR APP ============ -->
+  <div class="col new asr">
+    <h2>Assessor app (built)</h2>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Parameters</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="card">
+          <div class="sum">
+            <div class="ring">
+              <svg width="84" height="84" viewBox="0 0 84 84">
+                <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F9A63A"/><stop offset="1" stop-color="#5BA53C"/></linearGradient></defs>
+                <circle cx="42" cy="42" r="35" fill="none" stroke="#FBE3C2" stroke-width="9"/>
+                <circle cx="42" cy="42" r="35" fill="none" stroke="url(#g2)" stroke-width="9" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="192.4"/>
+              </svg>
+              <b>13%</b>
+            </div>
+            <div class="sumText"><b>4 of 32 requirements</b><span>Checkpoints: 7 of 33 answered</span></div>
+          </div>
+          <div class="tiles">
+            <div class="tile"><b style="color:var(--ok)">3</b><small>Conforms</small></div>
+            <div class="tile"><b style="color:var(--warn)">1</b><small>In progress</small></div>
+            <div class="tile"><b style="color:var(--bad)">1</b><small>NC</small></div>
+            <div class="tile"><b style="color:var(--primaryDark)">27</b><small>Pending</small></div>
+          </div>
+        </div>
+        <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
+
+        <!-- conforms -->
+        <div class="param">
+          <div class="num" style="background:var(--ok);color:#fff">✓</div>
+          <div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>2/2</div></div>
+          <span class="chip" style="background:var(--okBg);color:var(--okText)">Conforms</span><span class="chev">›</span>
+        </div>
+        <!-- in progress -->
+        <div class="param">
+          <div class="num" style="background:var(--warnBg);color:var(--warnText)">2</div>
+          <div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"><i style="width:50%"></i></div>1/2</div></div>
+          <span class="chip" style="background:var(--warnBg);color:var(--warnText)">In progress</span><span class="chev">›</span>
+        </div>
+        <!-- gap -->
+        <div class="param">
+          <div class="num" style="background:var(--badBg);color:var(--badText)">3</div>
+          <div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"><i style="width:100%"></i></div>3/3</div></div>
+          <span class="chip" style="background:var(--badBg);color:var(--badText)">1 NC</span><span class="chev">›</span>
+        </div>
+        <!-- pending -->
+        <div class="param">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">4</div>
+          <div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div>
+        <div class="param">
           <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">5</div>
           <div style="flex:1"><div class="name">Quality Management</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
           <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
@@ -164,15 +225,11 @@
 
 <div class="legend">
   <h3>What changes</h3>
-  • <b>Cards are white</b> instead of grey, with a coloured stripe on the left showing the state:
-    <span class="sw" style="background:#23873D"></span>Conforms,
-    <span class="sw" style="background:#D97706"></span>In progress,
-    <span class="sw" style="background:#C42B2B"></span>Gap,
-    <span class="sw" style="background:#A3D2D7"></span>Pending (light app teal).<br />
-  • <b>Number badge and chip</b> use the same colour as the stripe. Pending is light teal, not grey, so the list is in the app's colour from the start.<br />
+  • <b>Cards are white</b> instead of grey, with no coloured side or top lines (2026-12-08). The state shows in the number badge and the chip.<br />
+  • <b>Number badge and chip</b> share the state's colour. Pending is light teal, not grey, so the list is in the app's colour from the start.<br />
   • <b>In progress is amber everywhere.</b> Today the card band is teal while its chip is amber.<br />
   • <b>Progress:</b> a ring for the overall % and thicker per-parameter bars, both teal → green (the app's own gradient), on a light teal track that can be seen when empty.<br />
-  • <b>Count tiles</b> are white with a coloured top edge and coloured number, so they are not four different pastel blocks.<br />
+  • <b>Count tiles</b> are white with a coloured number, so they are not four different pastel blocks.<br />
   • The header, the texts and the layout stay the same. Same change in the assessor app, if you want.
 </div>
 </body>

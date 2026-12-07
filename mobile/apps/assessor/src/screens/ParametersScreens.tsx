@@ -49,15 +49,15 @@ const requirementsOf = (p: AllottedParameters | null | undefined) => (p?.require
 
 /**
  * 2026-12-02: the checklist's colours and labels of a requirement / parameter state (text keys).
- * 2026-12-07 (approved colours, as the consultant app): white cards with a stripe in the state's colour; the number badge, the
- * chip and the count tile in the same colour; Pending the light app colour instead of grey. In this app In progress is blue,
+ * 2026-12-07 (approved colours, as the consultant app): white cards; the number badge, the chip and the count in the
+ * state's colour (2026-12-08, the user: no coloured side or top lines); Pending the light app colour instead of grey. In this app In progress is blue,
  * because amber is too close to the app's own orange (Pending).
  */
-const STATE: Record<RequirementState, { stripe: string; tile: string; value: string; label: string }> = {
-  conforms: { stripe: C.success, tile: C.success, value: C.success, label: 'checklist.conforms' },
-  inProgress: { stripe: C.info, tile: C.info, value: C.info, label: 'checklist.inProgress' },
-  nc: { stripe: C.danger, tile: C.danger, value: C.danger, label: 'checklist.nc' },
-  pending: { stripe: C.primaryEdge, tile: C.primary, value: C.primaryText, label: 'checklist.pending' },
+const STATE: Record<RequirementState, { value: string; label: string }> = {
+  conforms: { value: C.success, label: 'checklist.conforms' },
+  inProgress: { value: C.info, label: 'checklist.inProgress' },
+  nc: { value: C.danger, label: 'checklist.nc' },
+  pending: { value: C.primaryText, label: 'checklist.pending' },
 };
 const CHIP: Record<RequirementState, { bg: string; fg: string }> = {
   conforms: { bg: C.successBg, fg: C.successText },
@@ -184,7 +184,7 @@ export function ParametersPagerScreen() {
             </View>
             <View style={styles.boxes}>
               {(['conforms', 'inProgress', 'nc', 'pending'] as RequirementState[]).map(s => (
-                <View key={s} style={[styles.box, { borderTopColor: STATE[s].tile }]} testID={`count-${s}`}>
+                <View key={s} style={styles.box} testID={`count-${s}`}>
                   <Text style={[styles.boxValue, { color: STATE[s].value }]} testID={`count-${s}-value`}>
                     {String(counts[s])}
                   </Text>
@@ -241,9 +241,8 @@ function ParameterCard({
   const reqStates = reqs.map(requirementState);
   const done = reqStates.filter(s => s === 'conforms' || s === 'nc').length;
   const ncs = reqStates.filter(s => s === 'nc').length;
-  const look = STATE[state];
   return (
-    <View style={[styles.paramCard, { borderLeftColor: look.stripe }]} testID={testID}>
+    <View style={styles.paramCard} testID={testID}>
       <Pressable style={[styles.band, expanded && reqs.length > 0 && styles.bandOpen]} onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} testID={`${testID}-header`}>
         <View style={[styles.numBox, { backgroundColor: state === 'conforms' ? C.success : CHIP[state].bg }]}>
           {state === 'conforms' ? (
@@ -1041,14 +1040,14 @@ const styles = StyleSheet.create({
   summaryHead: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   summaryOf: { fontSize: 15, fontWeight: '800', color: C.tPrimary },
   boxes: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  box: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: C.divider, borderTopWidth: 4, backgroundColor: C.surface, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center' },
+  box: { flex: 1, borderRadius: 12, borderWidth: 1, borderColor: C.divider, backgroundColor: C.surface, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center' },
   boxValue: { fontSize: 20, fontWeight: '800' },
   boxLabel: { fontSize: 11, fontWeight: '700', marginTop: 2, textAlign: 'center', color: C.tSecondary },
   cpLine: { fontSize: 12, fontWeight: '500', color: C.tMuted, marginTop: 4 },
-  infoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, borderRadius: 10, borderLeftWidth: 4, borderLeftColor: C.primary, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
+  infoNote: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.primaryBg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
   noteText: { flex: 1, fontSize: 12, fontWeight: '600', color: C.primaryText },
-  paramCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.divider, borderLeftWidth: 5, overflow: 'hidden', marginBottom: 10, elevation: 1 },
-  band: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 10, paddingRight: 12, paddingVertical: 12, backgroundColor: C.surface },
+  paramCard: { backgroundColor: C.surface, borderRadius: 12, borderWidth: 1, borderColor: C.divider, overflow: 'hidden', marginBottom: 10, elevation: 1 },
+  band: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, backgroundColor: C.surface },
   bandOpen: { borderBottomWidth: 1, borderBottomColor: C.divider },
   numBox: { minWidth: 32, height: 32, paddingHorizontal: 4, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   numText: { fontSize: 13, fontWeight: '800' },
