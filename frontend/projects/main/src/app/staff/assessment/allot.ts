@@ -476,7 +476,7 @@ type Tab = 'allot' | 'reallot';
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
                   </td>
                 } @else {
-                  <td>
+                  <td class="al-agency">
                     <zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small>
                     <span class="status-badge" [class]="'status-badge ' + status(s).cls">{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
@@ -535,7 +535,11 @@ type Tab = 'allot' | 'reallot';
     .al-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
     .al-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
     .unit-cell { min-width: 200px; }
-    .al-reason { min-width: 180px; max-width: 320px; white-space: pre-wrap; }
+    .al-reason { min-width: 160px; max-width: 260px; white-space: pre-wrap; }
+    /* 2026-12-07 (the user: "fit in one page"): the agency's stage wraps under its name, so the row with its Re-allot button
+       fits the card (on one line it pushed the table past it). */
+    .al-agency { width: 230px; max-width: 230px; }
+    .al-agency .status-badge { display: block; width: fit-content; max-width: 100%; white-space: normal; text-align: left; }
     .al-remarks { display: block; margin-top: 4px; font-size: 12px; color: #6f8487; overflow-wrap: break-word; }
     td .status-badge { margin-top: 4px; }
     td .chip { margin-top: 4px; }
