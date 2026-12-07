@@ -565,7 +565,13 @@ export class DaDetailsPage {
       items.push({
         key: 'parameters',
         lead: open.length === 1 ? t('staff.daDetails.gate.parameterOne', '1 parameter is not complete:') : t('staff.daDetails.gate.parameterMany', '{count} parameters are not complete:', { count: open.length }),
-        links: shown.map((s) => ({ label: text(s, 'SectionName') || text(s, 'SectionCode'), go: () => { this.tab.set(3); this.selectSection(s); } })),
+        // 2026-12-07: the requirements still open are named ("Swachh Workplace (2.1)") and the link goes to the first of them.
+        links: shown.map((s) => {
+          const open = this.requirementsOf(s, d.requirements).filter((r) => num(r, 'NcCount') === 0 && !this.decided(r));
+          const codes = open.map((r) => `${paramNo(r)}.${text(r, 'RequirementCode')}`).join(', ');
+          const name = text(s, 'SectionName') || text(s, 'SectionCode');
+          return { label: codes ? `${name} (${codes})` : name, go: () => this.goToRequirement(s, open[0]) };
+        }),
         more: open.length > shown.length ? t('staff.daDetails.gate.more', 'and {count} more', { count: open.length - shown.length }) : undefined,
       });
     }
@@ -701,7 +707,22 @@ export class DaDetailsPage {
   }
   /** The assessor may answer this requirement's checkpoints (the old Validate rule: its documents opened, or already answered). */
   protected canAnswer(r: Row): boolean {
-    return this.canChange(0) && (this.f(r, 'OpenedFlag') || !!text(r, 'Conformance') || this.autoOf(r).open < checkpointsOf(this.data()?.checkpoints, r['Id']).length);
+    return this.canChange(0) && (this.f(r, 'OpenedFlag') || !!text(r, 'Conformance') || this.autoOf(r).open < checkpointsOf(this.data()?.checkpoints, r['Id']).length
+      || this.uploadedOpened(r));
+  }
+  /**
+   * 2026-12-07 (the user: "I have done the entire assessment but not able to submit", ZEDM000037 Bronze 2.1): the legacy
+   * OpenedFlag is set only once every document of the requirement is opened, so a requirement whose documents the unit never
+   * uploaded (the app's final submit allows it) could not be answered and blocked the final submit. Documents not uploaded
+   * cannot be opened and no longer hold it: every uploaded one opened (and, as the legacy rule, validated where required).
+   */
+  protected uploadedOpened(r: Row): boolean {
+    const uploaded = this.evidencesOf(r, this.data()?.evidences).filter((e) => num(e, 'NcCount') === 0 && !!text(e, 'SyncedDate'));
+    return uploaded.every((e) => flag(e, 'Opened') && (!flag(e, 'ValidationRequired') || !!text(e, 'IsVerified')));
+  }
+  /** The checkpoints are locked until the documents are opened: says so under the heading (none of them answerable yet). */
+  protected openFirst(r: Row): boolean {
+    return this.canChange(0) && this.hasCheckpoints(r) && !this.canAnswer(r);
   }
   protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
     const d = this.data();
@@ -734,6 +755,16 @@ export class DaDetailsPage {
 
   protected selectSection(s: Row): void {
     this.selectedSection.set(text(s, 'Id'));
+  }
+
+  /** Opens the parameter on the Parameters tab and brings the requirement's card (opened) into view. */
+  private goToRequirement(s: Row, r: Row | undefined): void {
+    this.tab.set(3);
+    this.selectSection(s);
+    if (!r) return;
+    const id = text(r, 'Id');
+    if (this.closedReqs().has(id)) this.toggleReq(id);
+    setTimeout(() => document.querySelector(`article.zp-req[data-requirement="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   /** Responses of the round being shown (NcCount = the round) for a requirement: its conformance and remarks are answered there. */

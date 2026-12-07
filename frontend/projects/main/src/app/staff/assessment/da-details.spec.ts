@@ -268,6 +268,52 @@ describe('DaDetailsPage', () => {
     expect([...el.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'Assessment details', 'ZEDMSME000001']);
   });
 
+  // 2026-12-07 (ZEDM000037 Bronze 2.1: "I have done the entire assessment but not able to submit").
+  describe('a requirement whose documents the unit did not upload', () => {
+    const cp = (id: number, desktop: { value: 'Yes' | 'Partial' | 'No'; actions: string[]; remarks: null } | null = null, actions = ['SOP 2', 'SOP 3']) => ({
+      id, requirementId: 11, optionCode: String(id - 500), text: 'SOPs for processes', actions, evidences: [], desktop, site: null, baseline: null, review1: null, review2: null,
+    });
+    const notUploaded = { Id: 31, SectionCode: '1', RequirementCode: '2', EvidenceName: 'SOP', ValidationRequired: false, Opened: false, SyncedDate: null, NcCount: 0, FileUrl: '', Screenshots: [] };
+
+    it('can be answered: documents not uploaded cannot be opened and no longer lock it', async () => {
+      await open(details({ requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: null }], evidences: [notUploaded], checkpoints: [cp(501)] }));
+      tab('Parameters');
+      await settle();
+      const card = el.querySelector('[data-requirement="11"]')!;
+      expect(card.querySelector('.zp-cp-label')!.textContent!.trim()).toBe('Checkpoints · answer each one');
+      expect([...card.querySelectorAll('[data-checkpoint="501"] .cpa-opt')].map((b) => b.textContent!.trim())).toEqual(['Yes', 'Partial', 'No']);
+      expect(card.querySelector('[data-open-first]')).toBeNull();
+    });
+
+    it('stays locked, with the reason, while an uploaded document is not opened', async () => {
+      const uploaded = { ...notUploaded, Id: 32, SyncedDate: 'Dec 1', FileUrl: BASE + '/files/mobileapi/Photos/ZEDMSME000001/Bronze/Evidences/1.pdf' };
+      await open(details({ requirements: [{ Id: 11, SectionCode: '1', RequirementCode: '2', Conformance: null, OpenedFlag: null }], evidences: [notUploaded, uploaded], checkpoints: [cp(501)] }));
+      tab('Parameters');
+      await settle();
+      const card = el.querySelector('[data-requirement="11"]')!;
+      expect(card.querySelector('[data-checkpoint="501"] .cpa-opt')).toBeNull();
+      expect(card.querySelector('[data-open-first]')!.textContent!.trim()).toBe('Open every uploaded document of this requirement to answer its checkpoints.');
+    });
+
+    it('shows actions ticked before the Admin changed the list, and sends only the current ones', async () => {
+      await open(details({ checkpoints: [cp(501, { value: 'Partial', actions: ['Old action'], remarks: null }, ['raw material area', 'production area'])] }));
+      tab('Parameters');
+      await settle();
+      const row = () => el.querySelector('[data-checkpoint="501"]')!;
+      expect(row().querySelector('[data-retired-action] label')!.textContent!.trim()).toBe('Old action');
+      expect(row().querySelector('[data-retired-action] small')!.textContent!.trim()).toBe('Ticked earlier; no longer in the actions list');
+      expect(row().querySelector('.cpa-err')).not.toBeNull();
+      row().querySelector<HTMLInputElement>('[data-actions-box] input[type=checkbox]:not([disabled])')!.click();
+      await settle();
+      const req = http.expectOne(BASE + '/requirements/11/checkpoints/501');
+      expect(req.request.body).toEqual({ answer: 'Partial', actions: ['raw material area'], remarks: null });
+      req.flush({ message: 'Data Updated', conformance: 'No' });
+      await settle();
+      http.expectOne(BASE).flush(details());
+      await settle();
+    });
+  });
+
   it('runs the final-submit check before the pop-up and shows its message', async () => {
     await open(details());
     tab('Parameters');
@@ -283,7 +329,7 @@ describe('DaDetailsPage', () => {
     expect(toasts.at(-1)).toMatchObject({ tone: 'error', title: 'Final submit not possible', message: 'You may have missed assessment of one or more products. Please review.' });
     const gate = el.querySelector('[data-submit-gate]')!;
     expect(gate.closest('zed-submit-gate')!.nextElementSibling!.classList).toContain('submit-bar');
-    expect(gate.querySelector('[data-gate="parameters"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 parameter is not complete: Leadership');
+    expect(gate.querySelector('[data-gate="parameters"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('1 parameter is not complete: Leadership (1.2)');
     expect(el.querySelector('[data-left]')!.textContent!.trim()).toBe('1 of 1 parameters left');
     gate.querySelector<HTMLButtonElement>('[data-gate="basic"] .zc-gate-link')!.click();
     await settle();

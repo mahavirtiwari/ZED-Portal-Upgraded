@@ -240,6 +240,7 @@ $zp2-sep: #e3ecee;
 .zp-fold-sum { flex-basis: 100%; text-align: right; font-size: 12px; color: $zp-muted; }
 .zp-req-body { padding: 0 12px 10px; gap: 8px; }
 .zp-cp-label { margin: 2px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: $zp-muted; }
+.zp-open-first { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid #e0a526; background: #fff8e6; border-radius: 4px; font-size: 12.5px; color: #6b4a00; }
 .zp-req .zp-checkpoints { border: 0; border-radius: 0; }
 .zp-req .zp-checkpoints > .zp-cp { padding: 10px 0; border-bottom: 1px solid $zp2-sep; }
 .zp-req .zp-checkpoints > .zp-cp:last-child { border-bottom: 0; }
@@ -278,6 +279,8 @@ zed-cp-answer { display: contents; }
 .cpa-acts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cpa-acts label { display: inline-flex; align-items: flex-start; gap: 6px; cursor: pointer; }
 .cpa-acts input { margin-top: 3px; }
+.cpa-acts .cpa-retired label { cursor: default; color: $zp-muted; }
+.cpa-acts .cpa-retired small { display: block; margin-left: 22px; font-size: 11px; color: $zp-muted; }
 .cpa-box textarea { width: 100%; min-height: 60px; font-size: 13px; }
 .cpa-err { display: block; margin-top: 4px; color: #a32d2d; font-weight: 600; }
 // 2026-12-04: an app Partial / No keeps Yes disabled (cp-answer.ts app); the reason under the checkpoint text, wrapped.

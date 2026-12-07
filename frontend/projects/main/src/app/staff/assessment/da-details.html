@@ -404,6 +404,7 @@
                       <div class="zp-req-body">
                         @if (optionsOf(r, d.options).length) {
                           <div class="zp-cp-label">{{ withCheckpoints && canAnswer(r) ? ('Checkpoints · answer each one' | t: 'staff.daDetails.params.req.answerEach.label') : ('Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading') }}</div>
+                          @if (openFirst(r)) { <p class="zp-open-first" data-open-first>{{ 'Open every uploaded document of this requirement to answer its checkpoints.' | t: 'staff.daDetails.params.req.openFirst' }}</p> }
                         }
                         <div class="zp-block zp-checkpoints">
                           @for (o of optionsOf(r, d.options); track $index) {

@@ -53,8 +53,12 @@ export function answerLabel(v: CheckpointValue): string {
               @for (a of actions(); track a) {
                 <li><label><input type="checkbox" [checked]="ticked().includes(a)" [disabled]="busy()" (change)="toggle(a)" /> {{ a }}</label></li>
               }
+              @for (a of retired(); track a) {
+                <li class="cpa-retired" data-retired-action><label><input type="checkbox" checked disabled /> {{ a }}</label>
+                  <small>{{ 'Ticked earlier; no longer in the actions list' | t: 'staff.cpAnswer.retiredAction' }}</small></li>
+              }
             </ul>
-            @if (!ticked().length) { <span class="cpa-err">{{ 'Tick at least one action to save this answer.' | t: 'staff.cpAnswer.actionsNeeded' }}</span> }
+            @if (!valid().length) { <span class="cpa-err">{{ 'Tick at least one action to save this answer.' | t: 'staff.cpAnswer.actionsNeeded' }}</span> }
           } @else {
             <!-- 2026-12-03 (assessor UI check): read only, the ticked action items as a list (was the "tick at least one" prompt with greyed boxes). -->
             <span class="cpa-box-title">{{ 'Action items' | t: 'staff.cpAnswer.actionsReadTitle' }}</span>
@@ -104,6 +108,12 @@ export class CheckpointAnswerRow {
   protected readonly remarkText = computed(() => (this.draft() ? this.remark() : this.remarks() ?? ''));
   protected readonly shown = computed(() => this.draft() ?? this.value());
   protected readonly ticked = computed(() => this.draftTicked() ?? (this.value() === 'Yes' ? [] : this.stored()));
+  /**
+   * 2026-12-07 (ZEDM000037 Bronze: Partial shown with nothing ticked): actions ticked before the Admin changed the checkpoint's
+   * list are shown, ticked and fixed, under the list. Only actions of the current list are sent (the server accepts no others).
+   */
+  protected readonly retired = computed(() => this.ticked().filter((a) => !this.actions().includes(a)));
+  protected readonly valid = computed(() => this.ticked().filter((a) => this.actions().includes(a)));
 
   protected label(v: CheckpointValue): string {
     return answerLabel(v);
@@ -120,17 +130,19 @@ export class CheckpointAnswerRow {
     if (v === this.value() && !this.draft()) return;
     // Partial ⇄ No keeps the ticked actions (or the remark) and saves at once; from Yes or nothing, the actions are asked first.
     const keep = this.value() && this.value() !== 'Yes' ? this.stored() : [];
+    const send = keep.filter((x) => this.actions().includes(x));
     this.draft.set(v);
     this.draftTicked.set(keep);
     this.remark.set(this.value() && this.value() !== 'Yes' ? this.remarks() ?? '' : '');
-    if (this.actions().length ? keep.length : !!this.remarks() && this.value() !== 'Yes' && !!this.value()) this.emit(v, keep, this.remarks());
+    if (this.actions().length ? send.length : !!this.remarks() && this.value() !== 'Yes' && !!this.value()) this.emit(v, send, this.remarks());
   }
 
   protected toggle(a: string): void {
     const list = this.ticked().includes(a) ? this.ticked().filter((x) => x !== a) : [...this.ticked(), a];
     this.draftTicked.set(list);
     const answer = this.shown();
-    if (list.length && answer && answer !== 'Yes') this.emit(answer, list, null);
+    const send = list.filter((x) => this.actions().includes(x));
+    if (send.length && answer && answer !== 'Yes') this.emit(answer, send, null);
   }
 
   protected editRemark(text: string): void {

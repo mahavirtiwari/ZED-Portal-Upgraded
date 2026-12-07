@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11576,
+  "count": 11578,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -42467,6 +42467,18 @@
       ]
     },
     {
+      "key": "staff.cpAnswer.retiredAction",
+      "standard": "Ticked earlier; no longer in the actions list",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpAnswer",
+      "pageName": "Cp answer",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-answer.ts"
+      ]
+    },
+    {
       "key": "staff.cpAnswer.saveButton",
       "standard": "Save",
       "kind": "button",
@@ -45345,6 +45357,18 @@
       "placeholders": [
         "code"
       ],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
+      "key": "staff.daDetails.params.req.openFirst",
+      "standard": "Open every uploaded document of this requirement to answer its checkpoints.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
       "files": [
         "staff/assessment/da-details.html"
       ]
