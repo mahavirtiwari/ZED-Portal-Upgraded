@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11579,
+  "count": 11573,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -47388,78 +47388,6 @@
       ],
       "files": [
         "staff/assessment/da-verification.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.column.agency",
-      "standard": "Agency",
-      "kind": "label",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.column.lapsed",
-      "standard": "Not accepted in time (all time)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.column.overdue",
-      "standard": "Overdue now",
-      "kind": "label",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.column.waiting",
-      "standard": "Waiting now",
-      "kind": "label",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.heading",
-      "standard": "Agency acceptance",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.acceptance.link",
-      "standard": "Units waiting for agency acceptance →",
-      "kind": "button",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/agency-acceptance-card.ts"
       ]
     },
     {

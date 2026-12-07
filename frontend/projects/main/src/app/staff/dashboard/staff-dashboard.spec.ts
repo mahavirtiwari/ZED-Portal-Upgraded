@@ -416,21 +416,13 @@ describe('StaffDashboardPage', () => {
     expect(el.querySelector('zed-attention-row section')).toBeNull();
   });
 
-  it('Agency acceptance: a Master Admin sees per agency the units not accepted in time, waiting and overdue (2026-12-04)', async () => {
+  it('shows the Master Admin no Agency acceptance card (2026-12-07)', async () => {
     await create('main', 7);
     analyticsCall().flush(analytics());
     for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
-    http.expectOne(acceptanceUrl).flush([
-      { agencyId: 'AG01', agencyName: 'Alpha Certifiers', lapsed: 3, waiting: 2, overdue: 1 },
-      { agencyId: 'AG02', agencyName: null, lapsed: 0, waiting: 1, overdue: 0 },
-    ]);
     await settle();
-    const card = el.querySelector('[data-agency-acceptance]')!;
-    expect(text(card.querySelector('h2'))).toBe('Agency acceptance');
-    expect(text(card.querySelector('tr[data-agency="AG01"]'))).toBe('Alpha CertifiersAG01321');
-    expect(text(card.querySelector('tr[data-agency="AG02"] td'))).toBe('AG02AG02');
-    expect(card.querySelector('a')!.getAttribute('href')).toBe('/staff/monitoring?acceptance=1');
-    expect(card.classList.contains('no-export')).toBe(true);
+    expect(http.match((x) => x.url === acceptanceUrl).length).toBe(0);
+    expect(el.querySelector('[data-agency-acceptance]')).toBeNull();
   });
 
   it('an agency sees its level cards as "under your charge" (its own allotments; 2026-11-26)', async () => {
