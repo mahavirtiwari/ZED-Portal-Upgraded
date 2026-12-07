@@ -40,6 +40,28 @@ public sealed class CheckpointAnswersTests
         Assert.Empty(decision.Answers[0].Answer.Actions);
     }
 
+    // 2026-12-07 (the product owner: "apply this for only desktop"): a mandatory evidence the Admin does not ask in the ZED MSME app.
+    [Fact]
+    public void A_mandatory_evidence_not_asked_from_the_unit_does_not_stop_the_desktop_yes_only()
+    {
+        var notAsked = new Evidence(5, "Policy", true, false, null) { NotAsked = true };
+        var point = Point(1, "1", null, notAsked, new Evidence(6, "Register", true, true, null));
+        var (decision, problem) = Decide([point], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Desktop);
+        Assert.Null(problem);
+        Assert.Equal(Yes, decision!.Conformance);
+        // The onsite assessor still needs it.
+        Assert.Contains("\"Policy\" is not uploaded", Decide([point], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Site).Problem);
+        // An asked mandatory evidence still stops the desktop Yes.
+        var asked = Point(1, "1", null, notAsked, new Evidence(6, "Register", true, false, null));
+        Assert.Contains("\"Register\" is not uploaded", Decide([asked], Answers(new AnswerRequest(1, "Yes", null, null)), Stage.Desktop).Problem);
+    }
+
+    [Fact]
+    public void The_loader_marks_the_evidences_not_asked_in_the_app()
+    {
+        Assert.Contains("X.Sc AS SectionCode, X.Rc AS RequirementCode", EvidenceSql("dbo"));
+    }
+
     [Fact]
     public void Handholding_needs_a_photo_for_a_yes_with_mandatory_evidence()
     {

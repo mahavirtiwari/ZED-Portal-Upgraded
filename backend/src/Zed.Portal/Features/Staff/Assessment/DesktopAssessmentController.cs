@@ -406,6 +406,13 @@ public sealed partial class DesktopAssessmentController(
         return new SavedResponse("Data Updated", await AnswerVersions.ReadAsync(db, zedId, level!, false, ct, id));
     }
 
+    /// <summary>
+    /// 2026-12-07 (migration 0132): the level's evidences not asked from the unit in the ZED MSME app (main portal only): a
+    /// mandatory one does not stop the desktop assessor's Yes (CheckpointAnswers.Check).
+    /// </summary>
+    private async Task<EvidenceAsk.Hidden> NotAskedAsync(string level, CancellationToken ct) =>
+        host.System == PortalSystem.Main ? await EvidenceAsk.LoadAsync(db, level, log, ct) : EvidenceAsk.Hidden.None;
+
     /// <summary>One checkpoint's answer from its own row on the web page (2026-12-02).</summary>
     /// <param name="Version">2026-12-04: the checkpoint's version the page shows; <paramref name="RequirementVersion"/> its requirement's.</param>
     public sealed record CheckpointOneRequest(string? Answer, List<string>? Actions, string? Remarks, string? Version = null, string? RequirementVersion = null);
@@ -434,7 +441,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
         var remarks = await RequirementRemarks.ReadAsync(db, id, zedId, level!, site: false, ct);
         CheckpointAnswers.AnswerRequest answer = new(optionId, req.Answer, req.Actions, req.Remarks, req.Version);
         var (decision, one, problem) = CheckpointAnswers.DecideOne(checkpoints, answer, CheckpointAnswers.Stage.Desktop, remarks);
@@ -510,7 +517,7 @@ public sealed partial class DesktopAssessmentController(
         var (level, record, error) = await ForAssessor(zedId, certification, ct);
         if (error is not null) return error;
         if (!await InCurrentRound(AssessmentRecords.RequirementSql, id, zedId, level!, record!, ct)) return NotFound();
-        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct);
+        var checkpoints = await CheckpointAnswers.LoadAsync(db, zedId, level!, id, "dbo", log, ct, await NotAskedAsync(level!, ct));
         var (decision, problem) = CheckpointAnswers.Decide(checkpoints, req, CheckpointAnswers.Stage.Desktop);
         if (decision is null) return this.Problem400(problem!);
 

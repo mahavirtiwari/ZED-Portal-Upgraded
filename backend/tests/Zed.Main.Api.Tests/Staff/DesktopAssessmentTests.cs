@@ -340,6 +340,23 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Equal(JsonValueKind.Null, list[0].GetProperty("desktop").ValueKind);
     }
 
+    // 2026-12-07 (the product owner: "apply this for only desktop"): a mandatory document not asked in the ZED MSME app.
+    [Fact]
+    public async Task A_mandatory_document_not_asked_from_the_unit_does_not_stop_the_desktop_yes()
+    {
+        Checkpoints();
+        _host.Sql.Queries[CheckpointAnswers.EvidenceSql("dbo")] = _ =>
+            [new { RequirementRowId = 11L, Id = 31L, OptionCode = "1", SectionCode = "1", RequirementCode = "2", EvidenceName = "Policy", Mandatory = true, Uploaded = false, IsVerified = (string?)null }];
+        var client = await As("ASSESSOR1");
+        var refused = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("\"Policy\" is not uploaded", await refused.ProblemTitle());
+
+        _host.Sql.Queries[EvidenceAsk.HiddenSql] = _ => [new { SectionCode = "1", RequirementCode = "2", EvidenceName = "Policy" }];
+        var ok = await client.PostAsJsonAsync(Base + "/requirements/11/checkpoints/501", new { answer = "Yes" });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+    }
+
     [Fact]
     public async Task Assessor_answers_the_checkpoints_and_the_conformance_follows()
     {

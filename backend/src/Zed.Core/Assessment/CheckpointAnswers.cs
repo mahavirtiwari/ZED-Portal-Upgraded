@@ -25,7 +25,15 @@ public static class CheckpointAnswers
     public enum Stage { Desktop, Site, Baseline, Review1, Review2 }
 
     /// <summary>An evidence of the checkpoint: <c>Uploaded</c> the unit sent its file, <c>Verified</c> the assessor's Yes / No.</summary>
-    public sealed record Evidence(long Id, string Name, bool Mandatory, bool Uploaded, string? Verified);
+    public sealed record Evidence(long Id, string Name, bool Mandatory, bool Uploaded, string? Verified)
+    {
+        /// <summary>
+        /// 2026-12-07 (migration 0132, the product owner: "apply this for only desktop"): the Admin does not ask it from the unit in
+        /// the ZED MSME app (Ask in MSME app unticked), so it is never uploaded. Set only by the desktop assessor's pages
+        /// (<see cref="LoadAsync"/> with the level's <see cref="EvidenceAsk.Hidden"/>); the desktop Yes does not wait for it.
+        /// </summary>
+        public bool NotAsked { get; init; }
+    }
 
     public sealed record Answer(string Value, IReadOnlyList<string> Actions, string? Remarks);
 
@@ -98,7 +106,7 @@ public static class CheckpointAnswers
     /// requirement: id and name, then number and name, then id, then name.
     /// </summary>
     public static string EvidenceSql(string master) => Rows(
-        "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(m.OptionCode)) AS OptionCode, X.EvidenceName, CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, " +
+        "CAST(X.Id AS bigint) AS Id, LTRIM(RTRIM(m.OptionCode)) AS OptionCode, X.Sc AS SectionCode, X.Rc AS RequirementCode, X.EvidenceName, CAST(ISNULL(X.EvidenceType, 0) AS bit) AS Mandatory, " +
         "CAST(CASE WHEN X.SyncedDate IS NULL THEN 0 ELSE 1 END AS bit) AS Uploaded, X.IsVerified",
         "MsmeEvidences",
         $"""
@@ -138,6 +146,8 @@ public static class CheckpointAnswers
         public long RequirementRowId { get; init; }
         public long Id { get; init; }
         public string? OptionCode { get; init; }
+        public string? SectionCode { get; init; }
+        public string? RequirementCode { get; init; }
         public string? EvidenceName { get; init; }
         public bool Mandatory { get; init; }
         public bool Uploaded { get; init; }
@@ -148,8 +158,10 @@ public static class CheckpointAnswers
     /// The checkpoints of the unit's requirement rows (one row when <paramref name="requirementId"/> is given). Empty before
     /// migration 0039 (or 0034): the pages then keep the old Yes / No conformance.
     /// </summary>
+    /// <param name="notAsked">2026-12-07: the desktop assessor's pages only: the level's evidences not asked in the ZED MSME app
+    /// (marked <see cref="Evidence.NotAsked"/>).</param>
     public static async Task<IReadOnlyList<Checkpoint>> LoadAsync(ISqlExecutor db, string zedId, string level, long? requirementId, string master,
-        ILogger log, CancellationToken ct)
+        ILogger log, CancellationToken ct, EvidenceAsk.Hidden? notAsked = null)
     {
         var args = new { ZedId = Ansi(zedId), Certification = Ansi(level), RequirementId = requirementId };
         try
@@ -157,7 +169,7 @@ public static class CheckpointAnswers
             var rows = await db.QuerySqlAsync<CheckpointRow>(CheckpointSql(master), args, ct);
             if (rows.Count == 0) return [];
             var evidences = await db.QuerySqlAsync<EvidenceRow>(EvidenceSql(master), args, ct);
-            return rows.Select(r => ToCheckpoint(r, evidences)).ToList();
+            return rows.Select(r => ToCheckpoint(r, evidences, notAsked ?? EvidenceAsk.Hidden.None)).ToList();
         }
         catch (Exception ex) when (ex is DbException or System.Data.DataException or InvalidCastException or FormatException)
         {
@@ -168,13 +180,14 @@ public static class CheckpointAnswers
         }
     }
 
-    private static Checkpoint ToCheckpoint(CheckpointRow r, IReadOnlyList<EvidenceRow> evidences)
+    private static Checkpoint ToCheckpoint(CheckpointRow r, IReadOnlyList<EvidenceRow> evidences, EvidenceAsk.Hidden notAsked)
     {
         var code = r.OptionCode?.Trim() ?? "";
         return new Checkpoint(
             r.Id, r.RequirementRowId, code, r.OptionName?.Trim() ?? "", Lines(r.ActionsNeeded),
             evidences.Where(e => e.RequirementRowId == r.RequirementRowId && e.OptionCode?.Trim() == code)
-                .Select(e => new Evidence(e.Id, e.EvidenceName?.Trim() ?? "", e.Mandatory, e.Uploaded, Normalise(e.IsVerified))).ToList(),
+                .Select(e => new Evidence(e.Id, e.EvidenceName?.Trim() ?? "", e.Mandatory, e.Uploaded, Normalise(e.IsVerified))
+                    { NotAsked = notAsked.Contains(e.SectionCode, e.RequirementCode, e.EvidenceName) }).ToList(),
             Stored(r.DaAnswer, r.DaActions, r.DaRemarks), Stored(r.SaAnswer, r.SaActions, r.SaRemarks), Stored(r.HhAnswer, r.HhActions, r.HhRemarks),
             Normalise(r.HhReview1), Normalise(r.HhReview2)) { Version = r.Version };
     }
@@ -253,7 +266,8 @@ public static class CheckpointAnswers
 
         if (value == Yes)
         {
-            var mandatory = c.Evidences.Where(e => e.Mandatory).ToList();
+            // 2026-12-07: at the desktop, a mandatory evidence the Admin does not ask from the unit (never uploaded) is not waited for.
+            var mandatory = c.Evidences.Where(e => e.Mandatory && !(stage == Stage.Desktop && e.NotAsked)).ToList();
             if (stage is Stage.Desktop or Stage.Site)
             {
                 if (mandatory.FirstOrDefault(e => !e.Uploaded) is { } missing)
