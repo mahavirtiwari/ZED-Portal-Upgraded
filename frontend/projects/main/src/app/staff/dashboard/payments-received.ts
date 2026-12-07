@@ -40,6 +40,8 @@ export const PAID_RANGES: readonly { readonly value: string; readonly label: str
   { value: '30', get label() { return t('staff.paymentsReceived.paid.last30', 'Last 30 days'); } },
   { value: '90', get label() { return t('staff.paymentsReceived.paid.last90', 'Last 90 days'); } },
   { value: 'fy', get label() { return t('staff.paymentsReceived.paid.thisYear', 'This financial year'); } },
+  // 2026-12-07 (the user: "Provide date range filter"): any From / To dates.
+  { value: 'custom', get label() { return t('staff.paymentsReceived.paid.custom', 'Choose dates'); } },
 ];
 
 function isoDay(d: Date): string {
@@ -108,6 +110,16 @@ export function rupees(n: number): string {
             @for (r of paidRanges; track r.value) { <option [value]="r.value" [selected]="paid() === r.value">{{ r.label }}</option> }
           </select>
         </div>
+        @if (paid() === 'custom') {
+          <div class="filter pr-date">
+            <label class="form-label" for="pr-from">{{ 'From' | t: 'staff.paymentsReceived.paid.from' }}</label>
+            <input type="date" class="form-control" id="pr-from" [value]="paidStart()" [max]="paidEnd() || today" (change)="onDates($any($event.target).value, paidEnd())" />
+          </div>
+          <div class="filter pr-date">
+            <label class="form-label" for="pr-to">{{ 'To' | t: 'staff.paymentsReceived.paid.to' }}</label>
+            <input type="date" class="form-control" id="pr-to" [value]="paidEnd()" [min]="paidStart()" [max]="today" (change)="onDates(paidStart(), $any($event.target).value)" />
+          </div>
+        }
       </zed-list-filters>
     </div>
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
@@ -183,6 +195,7 @@ export function rupees(n: number): string {
     /* 2026-11-21 (UI audit L5): wide enough for the whole placeholder; it shrinks only below the phone width. */
     .pr-filters .filter.pr-search { order: -1; flex: 0 0 330px; max-width: 100%; position: relative; }
     .pr-filters .filter.pr-paid { flex-basis: 200px; }
+    .pr-filters .filter.pr-date { flex-basis: 170px; }
     .pr-search .pr-ico { position: absolute; left: 12px; bottom: 12px; color: #6f8487; }
     .pr-search input { padding-left: 36px; background-image: none !important; }
     .pr-table > tbody > tr > td { font-size: 13.5px; font-weight: 500; color: #3d5559; vertical-align: middle; }
@@ -216,6 +229,10 @@ export class PaymentsReceivedPage {
   protected readonly paidRanges = PAID_RANGES;
   /** The "Paid between" choice ('' any date). */
   protected readonly paid = signal('');
+  /** "Choose dates": the From and To days (yyyy-MM-dd, '' open). */
+  protected readonly paidStart = signal('');
+  protected readonly paidEnd = signal('');
+  protected readonly today = paidFrom('1');
   // 2026-11-21 (UI audit C2): the staff pages' date format, "13 Nov 2025" (shortDate), with the year also for this year.
   protected readonly day = (v: unknown) => shortDate(v) || '—';
 
@@ -244,8 +261,10 @@ export class PaymentsReceivedPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      const from = paidFrom(this.paid());
-      const query = from ? { ...this.filter(), paidFrom: from, paidTo: paidFrom('1') } : this.filter();
+      const custom = this.paid() === 'custom';
+      const from = custom ? this.paidStart() : paidFrom(this.paid());
+      const to = custom ? this.paidEnd() : from ? paidFrom('1') : '';
+      const query = { ...this.filter(), ...(from ? { paidFrom: from } : {}), ...(to ? { paidTo: to } : {}) };
       this.pager.set(await firstValueFrom(this.api.paymentsReceived(query)));
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -256,6 +275,14 @@ export class PaymentsReceivedPage {
 
   protected onFilter(f: ListFilter): void {
     this.filter.set(f);
+    this.pager.setSearch('');
+    void this.load();
+  }
+
+  /** "Choose dates": a From after the To moves the To to it (the server refuses such a range). */
+  protected onDates(from: string, to: string): void {
+    this.paidStart.set(from);
+    this.paidEnd.set(from && to && from > to ? from : to);
     this.pager.setSearch('');
     void this.load();
   }

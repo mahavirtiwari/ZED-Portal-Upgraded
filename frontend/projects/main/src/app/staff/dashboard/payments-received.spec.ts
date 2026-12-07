@@ -75,6 +75,40 @@ describe('PaymentsReceivedPage (2026-11-17 redesign)', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
   });
 
+  it('asks the API for the payments between the dates chosen (2026-12-07)', async () => {
+    expect(el.querySelector('#pr-from')).toBeNull();
+    const select = el.querySelector('#pr-paid') as HTMLSelectElement;
+    select.value = 'custom';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    // Nothing chosen yet: every payment.
+    let req = http.expectOne((r) => r.url === '/api/staff/dashboard/payments-received');
+    expect(req.request.params.has('paidFrom')).toBe(false);
+    expect(req.request.params.has('paidTo')).toBe(false);
+    req.flush(rows);
+    await settle();
+    const from = el.querySelector('#pr-from') as HTMLInputElement;
+    from.value = '2025-11-01';
+    from.dispatchEvent(new Event('change'));
+    await settle();
+    req = http.expectOne((r) => r.url === '/api/staff/dashboard/payments-received');
+    expect(req.request.params.get('paidFrom')).toBe('2025-11-01');
+    expect(req.request.params.has('paidTo')).toBe(false);
+    req.flush(rows);
+    await settle();
+    const to = el.querySelector('#pr-to') as HTMLInputElement;
+    to.value = '2025-11-30';
+    to.dispatchEvent(new Event('change'));
+    await settle();
+    req = http.expectOne((r) => r.url === '/api/staff/dashboard/payments-received');
+    expect(req.request.params.get('paidFrom')).toBe('2025-11-01');
+    expect(req.request.params.get('paidTo')).toBe('2025-11-30');
+    req.flush([rows[1]]);
+    await settle();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    expect(to.min).toBe('2025-11-01');
+  });
+
   it('works out the range starts and short dates', () => {
     const today = new Date(2026, 10, 18);
     expect(paidFrom('', today)).toBe('');

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11573,
+  "count": 11576,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -104188,6 +104188,30 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.paid.custom",
+      "standard": "Choose dates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.paid.from",
+      "standard": "From",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.paid.label",
       "standard": "Paid between",
       "kind": "label",
@@ -104239,6 +104263,18 @@
       "key": "staff.paymentsReceived.paid.thisYear",
       "standard": "This financial year",
       "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.paid.to",
+      "standard": "To",
+      "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
