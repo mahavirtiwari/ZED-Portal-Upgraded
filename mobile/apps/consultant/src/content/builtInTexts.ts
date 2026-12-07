@@ -1677,6 +1677,10 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.punch.titleOut": "Punch out",
   // Punch in / out pop-up: subtitle (punch in, with the pair number) (Consultancy)
   "app.consultant.punch.subIn": "Starting punch pair {{Number}} of today.",
+  // Punch out pop-up: opened by itself after the closing meeting / final submission is sent (Consultancy)
+  "app.consultant.punch.afterClosing": "Closing meeting submitted. Capture a selfie to punch out; the milestone then closes on this phone.",
+  // Attendance: punch out after the closing meeting while entries still wait to be sent (alert) (Consultancy)
+  "app.consultant.attendance.closedPending": "Punched out. Some entries of this unit are still waiting to be sent, so the unit stays on this phone. Please open Sync Data when you are connected.",
   // Punch in / out pop-up: subtitle (punch out, with the pair number) (Consultancy)
   "app.consultant.punch.subOut": "Closing punch pair {{Number}} of today.",
   // Punch in / out pop-up: place (found by the phone) (Consultancy)

@@ -2450,6 +2450,8 @@ public static partial class ContentCatalogue
         App("app.consultant.punch.titleIn", "Punch in / out pop-up: title (punch in)", ConsultantApp, Consultancy, "Punch in"),
         App("app.consultant.punch.titleOut", "Punch in / out pop-up: title (punch out)", ConsultantApp, Consultancy, "Punch out"),
         App("app.consultant.punch.subIn", "Punch in / out pop-up: subtitle (punch in, with the pair number)", ConsultantApp, Consultancy, "Starting punch pair {{Number}} of today.", "Number"),
+        App("app.consultant.punch.afterClosing", "Punch out pop-up: opened by itself after the closing meeting / final submission is sent", ConsultantApp, Consultancy, "Closing meeting submitted. Capture a selfie to punch out; the milestone then closes on this phone."),
+        App("app.consultant.attendance.closedPending", "Attendance: punch out after the closing meeting while entries still wait to be sent (alert)", ConsultantApp, Consultancy, "Punched out. Some entries of this unit are still waiting to be sent, so the unit stays on this phone. Please open Sync Data when you are connected."),
         App("app.consultant.punch.subOut", "Punch in / out pop-up: subtitle (punch out, with the pair number)", ConsultantApp, Consultancy, "Closing punch pair {{Number}} of today.", "Number"),
         App("app.consultant.punch.place.autoDetected", "Punch in / out pop-up: place (found by the phone)", ConsultantApp, Consultancy, "{{Location}} · auto-detected", "Location"),
         App("app.consultant.punch.place.finding", "Punch in / out pop-up: place (still looking)", ConsultantApp, Consultancy, "Finding your location..."),

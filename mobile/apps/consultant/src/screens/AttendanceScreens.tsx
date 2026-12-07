@@ -106,7 +106,8 @@ export function AttendanceScreen() {
   const app = useSa();
   const ui = useUi();
   const nav = useNavigation();
-  const { params } = useRoute<{ onResult?: Result }>();
+  // 2026-12-07: autoPunchOut, sent right after the closing meeting / final submission reached the server (useSubmissionSuccess).
+  const { params } = useRoute<{ onResult?: Result; autoPunchOut?: boolean }>();
   const capturer = useSaPhotoCapture();
   const details = app.details!;
   const data = details.attendanceData!;
@@ -133,6 +134,13 @@ export function AttendanceScreen() {
   // 11f: before the milestone's scheduled date the actions are locked (milestone 4 has no schedule).
   const scheduled = saDateOf(details.companyProfile?.saDate);
   const locked = !m4 && scheduled != null && new Date(scheduled.getFullYear(), scheduled.getMonth(), scheduled.getDate()).getTime() > Date.now();
+
+  // 2026-12-07 (the product owner: "If closing meeting done, you automatically take this as a punch out and open the pop-up for
+  // selfie"): the punch out pop-up opens by itself once.
+  useEffect(() => {
+    if (params.autoPunchOut && open && !locked) openPopup('LOGOUT');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** The popup closes on back. */
   useBackHandler(() => {
@@ -205,11 +213,13 @@ export function AttendanceScreen() {
         {
           text: t('common.ok'),
           onPress: async () => {
-            // handleLogoutForTechUpgradation: in technology upgradation, punching out ends it on the phone.
-            if (isLogout && app.details && isFourthMilestone(app.details)) {
+            // handleLogoutForTechUpgradation: in technology upgradation, punching out ends it on the phone. 2026-12-07: so does the
+            // punch out after the closing meeting / final submission was sent (milestoneEnded).
+            const ended = !!app.details?.milestoneEnded;
+            if (isLogout && app.details && (isFourthMilestone(app.details) || ended)) {
               // 2026-12-04 (audit M10): the case stays on the phone while any of its entries still wait to be sent.
               if ((await app.queue.pendingCount(app.userId).catch(() => 1)) > 0) {
-                ui.alert(t('attendance.alert.title'), t('attendance.logoutPending'), [{ text: t('common.ok'), onPress: () => finish(true) }], false);
+                ui.alert(t('attendance.alert.title'), t(ended ? 'attendance.closedPending' : 'attendance.logoutPending'), [{ text: t('common.ok'), onPress: () => finish(true) }], false);
                 return;
               }
               await app.deleteAssessorData();
@@ -472,6 +482,11 @@ export function AttendanceScreen() {
               <Text style={styles.popSub} testID="punch-sub">
                 {popup === 'LOGOUT' ? t('punch.subOut', { Number: pairNo }) : t('punch.subIn', { Number: pairNo })}
               </Text>
+              {popup === 'LOGOUT' && details.milestoneEnded ? (
+                <Text style={styles.popSub} testID="punch-after-closing">
+                  {t('punch.afterClosing')}
+                </Text>
+              ) : null}
             </View>
             <Pressable onPress={closePopup} hitSlop={10} accessibilityLabel={t('common.close')} testID="punch-close">
               <ZIcon name="close" size={18} color={C.tMuted} />

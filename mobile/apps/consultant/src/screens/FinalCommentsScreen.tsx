@@ -4,7 +4,8 @@ import { isNetworkAvailable, isNetworkError, isSuccess, useNavigation, useRoute,
 import { useSa } from '../app/context';
 import { useT } from '../content/texts';
 import { basicInfoSubmitted, needsBasicInfoFirst, saveCloseMeeting, submitBasicInformation, submitEndAssessment } from '../flows/submissions';
-import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isLead, type SubmitAssessmentRequest } from '../models';
+import { openPairToday } from '../attendance';
+import { allowCloseMeetingSubmission, EVIDENCE_SITE_TOUR, isFourthMilestone, isLead, type SubmitAssessmentRequest } from '../models';
 import { C, CharCounter, HeroHeader, Page, SectionLabel, z, ZIcon, ZScroll } from '../ui/zed';
 import { showFailureWithRetry, shownError } from './common';
 import { base64Uri, BulletComments, Footer, geoText, ParticipantRow, SubmitButton, useBulletComment } from './MeetingScreens';
@@ -19,6 +20,17 @@ export function useSubmissionSuccess(message: string) {
   const nav = useNavigation();
   const t = useT();
   return async () => {
+    // 2026-12-07 (the product owner: "If closing meeting done, you automatically take this as a punch out and open the pop-up
+    // for selfie"): with today's punch pair open, the case stays on the phone and the punch out opens at once; that punch out
+    // removes the case (AttendanceScreen). Back from it lands on the milestone page, where Attendance still punches out.
+    const d = app.details;
+    if (d && !isFourthMilestone(d) && openPairToday(d.attendanceData)) {
+      d.isCloseMeetingSubmitted = true;
+      d.milestoneEnded = true;
+      await app.update();
+      nav.reset([{ name: 'AssessmentOptions' }, { name: 'Attendance', params: { autoPunchOut: true } }]);
+      return;
+    }
     if (await app.deleteAssessorData()) {
       ui.alert(null, message, [{ text: t('common.ok'), onPress: () => nav.reset([{ name: 'Login' }]) }], false);
     } else {

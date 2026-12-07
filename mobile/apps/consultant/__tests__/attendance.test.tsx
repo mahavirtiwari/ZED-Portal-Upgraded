@@ -7,6 +7,7 @@ import { C, ZIcon } from '../src/ui/zed';
 import { SaAppProvider } from '../src/app/context';
 import type { SaApp } from '../src/app/SaApp';
 import { newAttendance } from '../src/attendance';
+import { useSubmissionSuccess } from '../src/screens/FinalCommentsScreen';
 import { FakeServer, makeApp } from './helpers/harness';
 import { loginAnswer, SA_ID, ZED_ID } from './helpers/fixtures';
 
@@ -304,5 +305,91 @@ describe('Attendance (03a-03f): punch pairs, a selfie for every punch, the day l
     await act(async () => undefined);
     expect(app.details!.attendanceData!.attendanceList).toHaveLength(0);
     expect(alert).toHaveBeenLastCalledWith('Alert', 'The punch could not be saved. Please try again.', expect.anything(), expect.anything());
+  });
+});
+
+// 2026-12-07 (the product owner: "If closing meeting done, you automatically take this as a punch out and open the pop-up for selfie").
+describe('Attendance after the closing meeting is sent', () => {
+  let alert: jest.SpyInstance;
+  beforeEach(() => {
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    act(() => mounted.splice(0).forEach(r => r.unmount()));
+    jest.restoreAllMocks();
+  });
+
+  /** Stands in for the closing meeting screen at the moment SubmitEndAssessment answered "1". */
+  function Sent() {
+    const done = useSubmissionSuccess('Completed');
+    const { Pressable } = jest.requireActual('react-native');
+    return <Pressable testID="sent" onPress={done} />;
+  }
+  function renderSent(app: SaApp) {
+    let r!: R;
+    act(() => {
+      r = ReactTestRenderer.create(
+        <UiHost>
+          <SaAppProvider app={app}>
+            <StackNavigator screens={{ ...SCREENS, Sent }} initial={{ name: 'Sent' }} />
+          </SaAppProvider>
+        </UiHost>,
+      );
+    });
+    mounted.push(r);
+    return r;
+  }
+  const pressOk = async () => {
+    const buttons = alert.mock.lastCall![2] as Array<{ onPress?: () => unknown }>;
+    await act(async () => {
+      await buttons[0]!.onPress?.();
+    });
+    await act(async () => undefined);
+  };
+
+  it('opens the punch out pop-up by itself; the punch out then ends the case on the phone', async () => {
+    const { app, server } = await appWith([{ ...newAttendance(null, null, 'LOGIN', at(0, 10)), isSubmitted: true }]);
+    const r = renderSent(app);
+    await act(async () => handler(r, 'sent').props.onPress());
+    await act(async () => undefined);
+    expect(byTestId(r, 'attendance')).toHaveLength(1);
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(1);
+    expect(textOf(r, 'punch-sub')).toBe('Closing punch pair 1 of today.');
+    expect(textOf(r, 'punch-after-closing')).toBe('Closing meeting submitted. Capture a selfie to punch out; the milestone then closes on this phone.');
+    expect(app.details!.isCloseMeetingSubmitted).toBe(true);
+
+    jest.spyOn(zedDevice(), 'capturePhotoFront').mockResolvedValue({ uri: 'file:///cache/cam9.jpg', tempPath: '/cache/cam9.jpg' } as never);
+    await act(async () => handler(r, 'attendance-selfie').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-done').props.onPress());
+    await act(async () => undefined);
+    expect(server.last('SubmitAttendance')?.fields?.attendanceType).toBe('LOGOUT');
+    await pressOk();
+    expect(app.details).toBeNull();
+    expect(byTestId(r, 'attendance')).toHaveLength(0);
+  });
+
+  it('without an open punch pair the case is removed at once, as before', async () => {
+    const { app } = await appWith([
+      { ...newAttendance(null, null, 'LOGIN', at(0, 10)), isSubmitted: true },
+      { ...newAttendance(null, null, 'LOGOUT', at(1, 0)), isSubmitted: true },
+    ]);
+    const r = renderSent(app);
+    await act(async () => handler(r, 'sent').props.onPress());
+    await act(async () => undefined);
+    expect(app.details).toBeNull();
+    expect(byTestId(r, 'attendance')).toHaveLength(0);
+    expect(alert.mock.lastCall![1]).toBe('Completed');
+  });
+
+  it('Back from the pop-up leaves the case on the phone, with Attendance still able to punch out', async () => {
+    const { app } = await appWith([{ ...newAttendance(null, null, 'LOGIN', at(0, 10)), isSubmitted: true }]);
+    const r = renderSent(app);
+    await act(async () => handler(r, 'sent').props.onPress());
+    await act(async () => undefined);
+    await act(async () => handler(r, 'punch-cancel').props.onPress());
+    expect(byTestId(r, 'punch-sheet')).toHaveLength(0);
+    expect(app.details!.milestoneEnded).toBe(true);
+    expect(byTestId(r, 'punch-out')).toHaveLength(1);
   });
 });

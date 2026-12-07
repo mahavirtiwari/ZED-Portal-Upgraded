@@ -417,6 +417,12 @@ export type AssessmentDetails = BaseServiceResponse & {
   isOpenMeetingSubmitted: boolean;
   isSelfieSubmitted: boolean;
   isCloseMeetingSubmitted: boolean;
+  /**
+   * Phone only (2026-12-07, the product owner: "If closing meeting done, you automatically take this as a punch out and open the
+   * pop-up for selfie"): the closing meeting (a co-consultant: the final submission) reached the server while today's punch pair
+   * was open; the case stays on the phone for that punch out, which then removes it (as milestone 4's punch out).
+   */
+  milestoneEnded?: boolean;
   isSiteTourSubmitted: boolean;
   isBasicInfoSubmitted: boolean;
   certificationType?: string | null;
