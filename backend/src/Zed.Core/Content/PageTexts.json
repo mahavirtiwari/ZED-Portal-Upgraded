@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11598,
+  "count": 11603,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -83477,6 +83477,18 @@
       ]
     },
     {
+      "key": "staff.menu.group.agenciesAssessorsLabel",
+      "standard": "Agencies & Assessors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.group.agenciesLabel",
       "standard": "Agencies",
       "kind": "label",
@@ -83503,6 +83515,42 @@
     {
       "key": "staff.menu.group.assessmentLabel",
       "standard": "Assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.casesLabel",
+      "standard": "Cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.certificationLabel",
+      "standard": "Certification",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.checksLabel",
+      "standard": "Checks",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -83611,6 +83659,18 @@
     {
       "key": "staff.menu.group.levelsQuestionsLabel",
       "standard": "Levels and questions",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.loginsLabel",
+      "standard": "Logins",
       "kind": "label",
       "portal": "staff",
       "page": "menu",

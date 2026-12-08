@@ -192,31 +192,48 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-12-03 (approved TAT dashboard): the Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a Master Admin or an Incentives Master
   // Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin] },
-  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
+  // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
+  // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
+  { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // An Operation Admin is rated (the Master Admin itself is not: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a
   // Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.SuperAdmin] },
-  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Dashboards).
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin] },
-  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // An owner of indicators with a portal login: its own targets, values and notes.
-  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.MasterAdmin, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
 
   // Master admin: agencies, assessors and allocation
   // The live "Assessment" drop-down (Frontend/Shared/_Layout.cshtml, MasterAdmin), its labels and order; then the V4 additions.
-  { label: 'Assessment Agencies', legacyPath: '/User/AssessmentAgencies', route: '/staff/users/agencies', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'Agency Level Allocation', legacyPath: '/User/BronzeAssessmentAgencies', route: '/staff/users/bronze-agencies', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'Assessors', legacyPath: '/User/AssessorList', route: '/staff/users/assessors', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'Payment Received', legacyPath: '/Dashboard/PaymentReceived', route: '/staff/payments-received', roles: [R.MasterAdmin], group: 'Assessment' },
-  { label: 'Allot Assessment', legacyPath: '/Assessment/Allot', route: '/staff/assessment/allot', roles: [R.MasterAdmin], group: 'Assessment' },
-  { label: 'Assessment Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.MasterAdmin], group: 'Assessment' },
-  { label: 'Assessment Completed', legacyPath: '/Assessment/Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Assessment' },
-  { label: 'Rejected Certification', legacyPath: '/Assessment/Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], group: 'Assessment' },
-  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Agencies' },
+  // Certification: the case work in the order a case moves, then the checks.
+  { label: 'Payment Received', legacyPath: '/Dashboard/PaymentReceived', route: '/staff/payments-received', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
+  { label: 'Allot Assessment', legacyPath: '/Assessment/Allot', route: '/staff/assessment/allot', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
+  { label: 'Assessment Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
+  { label: 'Assessment Completed', legacyPath: '/Assessment/Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
+  { label: 'Rejected Certification', legacyPath: '/Assessment/Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], menu: 'Certification', group: 'Cases' },
+  // 2026-11-16: the ZED team's quality observations (the Incentives Master Admin's and the agencies' entry is below).
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], menu: 'Certification', group: 'Checks' },
+  { label: 'ZED ID History', legacyPath: '/Msme/History', route: '/staff/history', roles: [R.MasterAdmin], menu: 'Certification', group: 'Checks' },
+  // Agencies & Assessors: who does the work, and the logins the Master Admin looks after.
+  { label: 'Assessment Agencies', legacyPath: '/User/AssessmentAgencies', route: '/staff/users/agencies', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },
+  { label: 'Agency Level Allocation', legacyPath: '/User/BronzeAssessmentAgencies', route: '/staff/users/bronze-agencies', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },
+  { label: 'Assessors', legacyPath: '/User/AssessorList', route: '/staff/users/assessors', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },
+  // New in V4: the owners' own logins (the Incentives Master Admin's entry is below).
+  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
   // One NEFT Admin for financial assistance and Technology Upgradation, assigned by the Master Admin (2026-11-07).
-  { label: 'NEFT Admins', route: '/staff/users/neft-admins', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'ZED ID History', legacyPath: '/Msme/History', route: '/staff/history', roles: [R.MasterAdmin], group: 'Assessment' },
+  { label: 'NEFT Admins', route: '/staff/users/neft-admins', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
+  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
 
   // Assessment workflow
   { label: 'Monitoring', legacyPath: '/Monitoring/Index', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Assessment' },
@@ -358,10 +375,11 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // drop-down; a login with one of them a plain link.
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], agencyKinds: ALL_KINDS },
   // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], agencyKinds: WITH_INCENTIVES, onlyWithout: '/staff/settings/ratings' },
+  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY, onlyWithout: '/staff/settings/ratings' },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency], agencyKinds: ALL_KINDS },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency], agencyKinds: WITH_INCENTIVES },
-  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: WITH_INCENTIVES },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
+  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency], agencyKinds: ALL_KINDS },
 ];
 
@@ -702,6 +720,12 @@ const MENU_GROUP_TEXTS: Readonly<Record<string, () => string>> = {
   'Levels and questions': () => t('staff.menu.group.levelsQuestionsLabel', 'Levels and questions'),
   'Workflow rules': () => t('staff.menu.group.workflowRulesLabel', 'Workflow rules'),
   'Users': () => t('staff.menu.group.usersLabel', 'Users'),
+  // 2026-12-08 (approved Master Admin menu regroup).
+  'Certification': () => t('staff.menu.group.certificationLabel', 'Certification'),
+  'Cases': () => t('staff.menu.group.casesLabel', 'Cases'),
+  'Checks': () => t('staff.menu.group.checksLabel', 'Checks'),
+  'Agencies & Assessors': () => t('staff.menu.group.agenciesAssessorsLabel', 'Agencies & Assessors'),
+  'Logins': () => t('staff.menu.group.loginsLabel', 'Logins'),
   'System': () => t('staff.menu.group.systemLabel', 'System'),
   'Ratings': () => t('staff.menu.group.ratingsLabel', 'Ratings'),
   'Consultancy Monitoring': () => t('staff.menu.group.consultancyMonitoringLabel', 'Consultancy Monitoring'),

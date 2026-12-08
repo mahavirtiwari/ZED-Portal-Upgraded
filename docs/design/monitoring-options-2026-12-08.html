@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Assessment Monitoring – options (2026-12-08)</title>
+<style>
+  :root { --teal: #2C7A7B; --tealDark: #1F5F60; --tealBg: #E6F2F2; --t1: #0B1621; --t2: #2E3644; --t3: #5D6779; --line: #E1E6EC;
+    --late: #B03A2E; --lateBg: #FDECEA; --warn: #8A6100; --warnBg: #FFF4D6; --ok: #1E7A3C; --okBg: #E7F5EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #F4F7F8; color: var(--t1); }
+  .wrap { max-width: 1300px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { font-size: 14px; color: var(--t2); margin: 0 0 16px; line-height: 1.55; }
+  h2 { font-size: 17px; margin: 30px 0 4px; }
+  h2 .rec { font-size: 12px; font-weight: 700; color: #fff; background: var(--tealDark); border-radius: 10px; padding: 2px 9px; margin-left: 8px; vertical-align: middle; }
+  .why { font-size: 13px; color: var(--t3); margin: 0 0 10px; line-height: 1.5; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .notes { font-size: 14px; line-height: 1.6; }
+  .notes li { margin-bottom: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { background: var(--teal); color: #fff; text-align: left; padding: 9px 10px; font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.late td:first-child { box-shadow: inset 3px 0 0 var(--late); }
+  .u b { display: block; font-size: 14px; }
+  .u .id { color: var(--teal); font-weight: 700; font-size: 12px; }
+  .u small { color: var(--t3); font-size: 12px; }
+  .chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--tealBg); color: var(--tealDark); margin-right: 4px; white-space: nowrap; }
+  .chip.bronze { background: #F6E7DD; color: #8A4B22; } .chip.silver { background: #ECEFF1; color: #4A5560; }
+  .chip.late { background: var(--lateBg); color: var(--late); } .chip.warn { background: var(--warnBg); color: var(--warn); } .chip.ok { background: var(--okBg); color: var(--ok); }
+  .who b { display: block; font-size: 13px; } .who small { color: var(--t3); font-size: 12px; }
+  .dates small { display: block; color: var(--t3); font-size: 11px; } .dates span { font-size: 13px; font-weight: 600; }
+  .steps { display: flex; align-items: center; gap: 0; }
+  .steps i { width: 14px; height: 14px; border-radius: 7px; background: var(--ok); display: inline-block; flex: none; }
+  .steps i.now { background: #fff; border: 3px solid #E08A00; }
+  .steps i.todo { background: #D5DCDF; }
+  .steps em { width: 18px; height: 2px; background: #C9D3D6; display: inline-block; }
+  .stepTxt { font-size: 12px; color: var(--t2); margin-top: 4px; }
+  .stepTxt b { color: #B86E00; }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .ib { width: 32px; height: 32px; border-radius: 8px; background: #3d5a5e; color: #fff; display: grid; place-items: center; font-size: 15px; }
+  .pan { color: var(--late); font-weight: 700; text-decoration: underline; }
+  /* Option A side panel */
+  .split { display: grid; grid-template-columns: 1fr 360px; gap: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .split .card { border: 0; border-radius: 0; }
+  .drawer { border-left: 1px solid var(--line); background: #FBFCFC; padding: 16px; font-size: 13px; }
+  .drawer h3 { margin: 0 0 2px; font-size: 16px; }
+  .drawer h4 { margin: 14px 0 6px; font-size: 11px; letter-spacing: .5px; color: var(--t3); text-transform: uppercase; }
+  .drawer p { margin: 0 0 4px; color: var(--t2); line-height: 1.45; }
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { position: relative; padding: 0 0 10px 20px; }
+  .tl li::before { content: ''; position: absolute; left: 3px; top: 4px; width: 9px; height: 9px; border-radius: 5px; background: var(--ok); }
+  .tl li.now::before { background: #E08A00; } .tl li.todo::before { background: #D5DCDF; }
+  .tl small { color: var(--t3); display: block; }
+  .btn { display: inline-block; padding: 7px 12px; border-radius: 7px; background: var(--tealDark); color: #fff; font-size: 12.5px; font-weight: 700; margin: 8px 6px 0 0; }
+  /* Option B cards */
+  .case { display: grid; grid-template-columns: 280px 1fr 190px; gap: 16px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .case.late { border-left: 4px solid var(--late); }
+  .track { display: flex; align-items: flex-start; }
+  .track .st { flex: 1; text-align: center; font-size: 11.5px; color: var(--t3); position: relative; }
+  .track .st::before { content: ''; position: absolute; top: 7px; left: -50%; width: 100%; height: 2px; background: #C9D3D6; z-index: 0; }
+  .track .st:first-child::before { display: none; }
+  .track .st i { position: relative; z-index: 1; display: block; margin: 0 auto 4px; width: 16px; height: 16px; border-radius: 8px; background: var(--ok); }
+  .track .st.now i { background: #fff; border: 3px solid #E08A00; } .track .st.todo i { background: #D5DCDF; }
+  .track .st.now { color: #B86E00; font-weight: 700; }
+  .meta { font-size: 12px; color: var(--t3); margin-top: 4px; }
+  /* Option C board */
+  .board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .col { background: #EEF3F4; border-radius: 12px; padding: 10px; min-height: 220px; }
+  .col h4 { margin: 2px 4px 10px; font-size: 12.5px; color: var(--t2); display: flex; justify-content: space-between; }
+  .col h4 span { background: #fff; border-radius: 10px; padding: 0 8px; font-size: 12px; }
+  .mini { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-bottom: 8px; font-size: 12.5px; }
+  .mini.late { border-left: 4px solid var(--late); }
+  .mini b { display: block; font-size: 13px; } .mini small { color: var(--t3); display: block; margin-top: 2px; }
+  .cmp th, .cmp td { font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Assessment Monitoring – three options</h1>
+  <p class="lead">Today each case is a very tall row: the full plant address, 10 columns, agency and assessor names breaking word by word,
+  the progress as three long lines, and a "⋮" menu that covers the Due text when it opens. Below are three ways to show the same cases
+  (the three cases from your screenshot). Filters, stages, Export and Refresh stay above the list in every option.</p>
+
+  <h2>Option A – Compact table + side panel <span class="rec">Recommended</span></h2>
+  <p class="why">Best when there are many cases: about 3× more cases on the screen. One line of address (city, state); agency and assessor in one
+  column; level and mode as chips; progress as dots with the step that is waiting written out; the two actions as visible buttons (no pop-up
+  covering text). A click on a case opens the side panel (as History) with the full address, dates, every step and the actions.</p>
+  <div class="split">
+    <div class="card">
+      <table>
+        <thead><tr><th>Unit</th><th>Agency · Assessor</th><th>Dates</th><th>Progress</th><th>Due</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody>
+          <tr class="late" style="background:#F2F8F8">
+            <td class="u"><b>HETAL CREATION</b><span class="id">ZEDM000029</span> <span class="chip bronze">Bronze</span><span class="chip">Onsite</span><br><small>Surat, Gujarat</small></td>
+            <td class="who"><b>WTC Agency</b><small>Bronze Assessor · Desktop &amp; site</small></td>
+            <td class="dates"><small>Allotted</small><span>02 Dec</span><small>Assessment</small><span>02 Dec</span></td>
+            <td><div class="steps"><i></i><em></em><i></i><em></em><i class="now"></i></div><div class="stepTxt">Waiting: <b>Submitted (app)</b></div></td>
+            <td><span class="chip late">3 days late</span></td>
+            <td><div class="acts"><span class="ib" title="Assessment details">👁</span><span class="ib" title="MSME profile">👤</span></div></td>
+          </tr>
+          <tr class="late">
+            <td class="u"><b>BABA RAMDEV ENGG. CO</b><span class="id">ZEDM000032</span> <span class="chip bronze">Bronze</span><span class="chip">Onsite</span><br><small>Hisar, Haryana</small></td>
+            <td class="who"><b>Assessment Agency</b><small>Assessor 2 · Desktop &amp; site</small></td>
+            <td class="dates"><small>Allotted</small><span>02 Dec</span><small>Assessment</small><span>03 Dec</span></td>
+            <td><div class="steps"><i></i><em></em><i class="now"></i><em></em><i class="todo"></i></div><div class="stepTxt">Waiting: <b>Opening meeting</b></div></td>
+            <td><span class="chip late">3 days late</span></td>
+            <td><div class="acts"><span class="ib">👁</span><span class="ib">👤</span></div></td>
+          </tr>
+          <tr class="late">
+            <td class="u"><b>Pump Engineers</b><span class="id">ZEDM000005</span> <span class="chip silver">Silver</span><span class="chip">Onsite</span><br><small>New Delhi, Delhi · <span class="pan">3 same PAN</span></small></td>
+            <td class="who"><b>Mahavir Agency</b><small>MASTER ADMIN · Desktop &amp; site</small></td>
+            <td class="dates"><small>Allotted</small><span>18 Nov</span><small>Assessment</small><span>02 Dec</span></td>
+            <td><div class="steps"><i></i><em></em><i></i><em></em><i class="now"></i></div><div class="stepTxt">Waiting: <b>Submitted (app)</b></div></td>
+            <td><span class="chip late">2 days late</span></td>
+            <td><div class="acts"><span class="ib">👁</span><span class="ib">👤</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="drawer">
+      <h3>HETAL CREATION</h3>
+      <p><span class="id" style="color:var(--teal);font-weight:700">ZEDM000029</span> · Bronze · Onsite</p>
+      <h4>Plant address</h4>
+      <p>Flat No: First &amp; Second Floor, Plot No 4, Shiva Park Society 3, Mata Wadi Chowk, L H Road, near Varsha Society, Surat, Gujarat 395006</p>
+      <h4>Agency and assessor</h4>
+      <p>WTC Agency (ZEDAA0083)<br>Bronze Assessor (ZEDAS3657) · Desktop &amp; site</p>
+      <h4>Steps</h4>
+      <ul class="tl">
+        <li>Allotted<small>02 Dec 2026</small></li>
+        <li>Parameters distributed<small>02 Dec 2026</small></li>
+        <li>Opening meeting<small>02 Dec 2026</small></li>
+        <li class="now">Submitted (app)<small>3 days late · days allowed after "Parameters distributed"</small></li>
+        <li class="todo">Quality check</li>
+      </ul>
+      <span class="btn">Assessment details</span><span class="btn">MSME profile</span>
+    </div>
+  </div>
+
+  <h2>Option B – One card per case with its step track</h2>
+  <p class="why">Best to see at a glance where each case stands: every case shows its steps as a track, the waiting step in amber, late cases with a
+  red edge. Takes more height than A (about the same number of cases on the screen as today, but much easier to read).</p>
+  <div class="case late">
+    <div class="u"><b>HETAL CREATION</b><span class="id">ZEDM000029</span> <span class="chip bronze">Bronze</span><span class="chip">Onsite</span><div class="meta">Surat, Gujarat · WTC Agency · Bronze Assessor</div></div>
+    <div class="track"><div class="st"><i></i>Allotted<br>02 Dec</div><div class="st"><i></i>Parameters<br>02 Dec</div><div class="st"><i></i>Opening meeting<br>02 Dec</div><div class="st now"><i></i>Submitted (app)<br>waiting</div><div class="st todo"><i></i>Quality check</div></div>
+    <div style="text-align:right"><span class="chip late">3 days late</span><div class="acts" style="margin-top:8px"><span class="ib">👁</span><span class="ib">👤</span></div></div>
+  </div>
+  <div class="case late">
+    <div class="u"><b>BABA RAMDEV ENGG. CO</b><span class="id">ZEDM000032</span> <span class="chip bronze">Bronze</span><span class="chip">Onsite</span><div class="meta">Hisar, Haryana · Assessment Agency · Assessor 2</div></div>
+    <div class="track"><div class="st"><i></i>Allotted<br>02 Dec</div><div class="st"><i></i>Parameters<br>02 Dec</div><div class="st now"><i></i>Opening meeting<br>waiting</div><div class="st todo"><i></i>Submitted (app)</div><div class="st todo"><i></i>Quality check</div></div>
+    <div style="text-align:right"><span class="chip late">3 days late</span><div class="acts" style="margin-top:8px"><span class="ib">👁</span><span class="ib">👤</span></div></div>
+  </div>
+  <div class="case late">
+    <div class="u"><b>Pump Engineers</b><span class="id">ZEDM000005</span> <span class="chip silver">Silver</span><span class="chip">Onsite</span><div class="meta">New Delhi · Mahavir Agency · MASTER ADMIN · <span class="pan">3 same PAN</span></div></div>
+    <div class="track"><div class="st"><i></i>Allotted<br>18 Nov</div><div class="st"><i></i>Parameters<br>02 Dec</div><div class="st"><i></i>Opening meeting<br>02 Dec</div><div class="st now"><i></i>Submitted (app)<br>waiting</div><div class="st todo"><i></i>Quality check</div></div>
+    <div style="text-align:right"><span class="chip late">2 days late</span><div class="acts" style="margin-top:8px"><span class="ib">👁</span><span class="ib">👤</span></div></div>
+  </div>
+
+  <h2>Option C – Board by step</h2>
+  <p class="why">Best to see where cases pile up: a column per step, each case a small card, the most late first. A view switch "List | Board" could
+  sit beside Export, so the list (A or B) stays the default.</p>
+  <div class="board">
+    <div class="col"><h4>Allotted <span>0</span></h4></div>
+    <div class="col"><h4>Parameters distributed <span>0</span></h4></div>
+    <div class="col"><h4>Opening meeting <span>1</span></h4>
+      <div class="mini late"><b>BABA RAMDEV ENGG. CO</b><span class="chip bronze">Bronze</span><span class="chip late">3 days late</span><small>Assessment Agency · Assessor 2</small></div></div>
+    <div class="col"><h4>Submitted (app) <span>2</span></h4>
+      <div class="mini late"><b>HETAL CREATION</b><span class="chip bronze">Bronze</span><span class="chip late">3 days late</span><small>WTC Agency · Bronze Assessor</small></div>
+      <div class="mini late"><b>Pump Engineers</b><span class="chip silver">Silver</span><span class="chip late">2 days late</span><small>Mahavir Agency · MASTER ADMIN</small></div></div>
+    <div class="col"><h4>Quality check <span>0</span></h4></div>
+  </div>
+
+  <h2>Compare</h2>
+  <table class="cmp card" style="padding:0">
+    <thead><tr><th></th><th>A – Compact table + panel</th><th>B – Cards with track</th><th>C – Board</th></tr></thead>
+    <tbody>
+      <tr><td><b>Cases on one screen</b></td><td>~10–12</td><td>~5–6</td><td>All, by step</td></tr>
+      <tr><td><b>Where a case stands</b></td><td>Dots + waiting step</td><td>Full track (clearest)</td><td>Its column</td></tr>
+      <tr><td><b>Full address, all dates</b></td><td>Side panel</td><td>Side panel</td><td>Side panel</td></tr>
+      <tr><td><b>Sorting, Export, paging</b></td><td>As today</td><td>As today</td><td>Sorted by days late in each column</td></tr>
+      <tr><td><b>Effort</b></td><td>Medium</td><td>Medium</td><td>Larger (added as a second view)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>In every option</h2>
+  <div class="card notes"><ul>
+    <li>No "⋮" pop-up over the text: "Assessment details" and "MSME profile" are visible buttons (with their names on hover).</li>
+    <li>Names never break letter by letter; nothing is cut (no "…").</li>
+    <li>The same filters, stage tiles, sub-sections, Export and Refresh; the same for Handholding and Surveillance monitoring if you like it.</li>
+  </ul></div>
+</div>
+</body>
+</html>

@@ -142,8 +142,31 @@ describe('staff menu', () => {
 
     it('groups the long menus into a few drop-downs (V4)', () => {
       // 2026-11-25: no Schemes drop-down: the incentive screens are the Incentives Master Admin's.
-      expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Agencies (5)', 'Assessment (6)', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
-      expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (4)');
+      // 2026-12-08 (approved Master Admin menu regroup): three drop-downs and two links, nothing under "More"; the Dashboards drop-down
+      // with one screen is the Dashboard link.
+      expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Dashboard', 'Certification (7)', 'Agencies & Assessors (6)', 'Expenditure', 'Documents']);
+      const maSections = (menu: string, subRoles: string[] = []) => {
+        const e = menuEntries(menuFor(StaffRole.MasterAdmin, subRoles, 'main')).find((x) => 'group' in x && x.group === menu);
+        return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
+      };
+      expect(maSections('Certification')).toEqual([
+        'Cases: Payment Received, Allot Assessment, Assessment Monitoring, Assessment Completed, Rejected Certification',
+        'Checks: Quality Observations, ZED ID History',
+      ]);
+      expect(maSections('Agencies & Assessors')).toEqual([
+        'Agencies: Assessment Agencies, Agency Level Allocation, Assessors',
+        'Logins: Operation Admins, NEFT Admins, Password Reset Link',
+      ]);
+      expect(bar(StaffRole.MasterAdmin, 'main', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE])[0]).toBe('Dashboards (4)');
+      expect(maSections('Dashboards', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE]))
+        .toEqual(['Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, MIS Targets']);
+      // The Incentives Master Admin's menu as it was.
+      const incentives = bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE]);
+      expect(incentives).toContain('Schemes (4)');
+      expect(incentives).toEqual(expect.arrayContaining(['TAT Dashboard', 'Quality Observations', 'Operation Admins']));
+      expect(incentives.some((x) => x.startsWith('Dashboards') || x.startsWith('Certification') || x.startsWith('Agencies'))).toBe(false);
+      // An agency keeps its Quality Observations link.
+      expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'main').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
       // 2026-12-08 (approved Admin menu regroup): six drop-downs; "All settings" is the bar's search box.
       expect(bar(StaffRole.Admin, 'main')).toEqual([
         'Dashboards (10)', 'Admin Assessment (13)', 'Fees & Finance (4)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
