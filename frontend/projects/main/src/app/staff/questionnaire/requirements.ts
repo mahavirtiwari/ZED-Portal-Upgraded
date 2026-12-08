@@ -83,7 +83,8 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
         @if (data(); as d) {
           <h3 class="registration-title">{{ d.sectionCode }}. {{ d.sectionName }} <span class="lvl">· {{ levelLabel() }}</span></h3>
           <p class="page-sub summary">{{ count(stats().requirements, 'requirement') }} · {{ count(stats().checkpoints, 'checkpoint') }} ·
-            {{ count(stats().evidences, 'evidence') }} {{ '({count} mandatory)' | t: 'staff.requirements.summary.mandatory' : { count: stats().mandatory } }} · {{ count(stats().actions, 'action') }}</p>
+            {{ count(stats().evidences, 'evidence') }} {{ '({count} mandatory)' | t: 'staff.requirements.summary.mandatory' : { count: stats().mandatory } }} · {{ count(stats().actions, 'action') }}
+            @if (stats().disabled) { · <span class="sum-off">{{ '{count} disabled' | t: 'staff.requirements.summary.disabled' : { count: stats().disabled } }}</span> }</p>
         } @else {
           <h3 class="registration-title">{{ 'Requirements' | t: 'staff.requirements.title' }}</h3>
         }
@@ -119,11 +120,13 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
           <ul class="rq-items">
             @for (q of shown(); track q.id) {
               <li>
-                <button type="button" class="rq-item" [class.on]="!form() && selected()?.id === q.id" [class.editing]="form()?.id === q.id"
+                <button type="button" class="rq-item" [class.on]="!form() && selected()?.id === q.id" [class.editing]="form()?.id === q.id" [class.off]="q.isDisabled"
                         [attr.aria-current]="selected()?.id === q.id ? 'true' : null" (click)="select(q)">
                   <span class="rq-code">{{ d.sectionCode }}.{{ q.requirementCode }}</span>
                   <span class="rq-name">{{ titleOf(q) }}</span>
-                  @if (missing(q); as m) {
+                  @if (q.isDisabled) {
+                    <span class="rq-off">{{ 'Disabled' | t: 'staff.requirements.list.disabled.label' }}</span>
+                  } @else if (missing(q); as m) {
                     @if (m.length) {
                       <span class="rq-missing">{{ 'Missing: {items}' | t: 'staff.requirements.list.missing.label' : { items: m.join(', ') } }}</span>
                     } @else {
@@ -267,11 +270,21 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
                 <h4><span class="req-code">{{ d.sectionCode }}.{{ q.requirementCode }}</span> {{ q.requirementName?.trim() || ('Requirement {code}' | t: 'staff.requirements.card.untitled.title' : { code: d.sectionCode + '.' + q.requirementCode }) }}</h4>
                 <span class="det-actions">
                   <button type="button" class="btn btn-outline-primary btn-sm edit-requirement" [disabled]="d.checklistReady === false" (click)="edit(q)">{{ 'Edit' | t: 'staff.requirements.card.edit.button' }}</button>
+                  @if (d.disableReady) {
+                    @if (q.isDisabled) {
+                      <button type="button" class="btn btn-outline-primary btn-sm enable-requirement" [disabled]="saving()" (click)="setDisabled(q, false)">{{ 'Enable' | t: 'staff.requirements.card.enable.button' }}</button>
+                    } @else {
+                      <button type="button" class="btn btn-outline-primary btn-sm disable-requirement" [disabled]="saving()" (click)="setDisabled(q, true)">{{ 'Disable' | t: 'staff.requirements.card.disable.button' }}</button>
+                    }
+                  }
                   @if (q.canRemove) {
                     <button type="button" class="btn btn-outline-danger btn-sm remove-requirement" (click)="removeRequirement(q)">{{ 'Delete' | t: 'staff.requirements.card.delete.button' }}</button>
                   }
                 </span>
               </div>
+              @if (q.isDisabled) {
+                <div class="off-note" role="status">{{ 'Disabled: applications paid from now on do not get this requirement. Applications already paid keep it.' | t: 'staff.requirements.card.disabled.note' }}</div>
+              }
               <p class="req-meta">{{ count(q.points.length, 'checkpoint') }} ·
                 {{ count(q.mandatoryEvidences.length + q.optionalEvidences.length, 'evidence') }} · {{ count(actionsOf(q), 'action') }}</p>
               <div class="video-row">
@@ -362,13 +375,23 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
     .rq-item.on { background: #e4f3f4; border-color: #45a5ad; }
     .rq-item.editing { border-style: dashed; border-color: #45a5ad; }
     .rq-code { font-weight: 700; color: #fff; background: #45a5ad; border-radius: 12px; padding: 1px 9px; font-size: 12px; }
-    .rq-name { font-size: 13.5px; color: #23474a; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rq-name { font-size: 13.5px; color: #23474a; line-height: 1.35; overflow-wrap: break-word; max-width: 100%; }
     .rq-missing { font-size: 11.5px; color: #8a5a00; }
     .rq-ok { font-size: 11.5px; color: #1e7a3c; font-weight: 600; }
+    /* 2026-12-09: a disabled requirement, greyed in the list. */
+    .rq-item.off { background: #f4f5f5; border-color: #d9dede; }
+    .rq-item.off .rq-code { background: #8a9899; }
+    .rq-item.off .rq-name { color: #6b7778; }
+    .rq-item.off.on { border-color: #8a9899; }
+    .rq-off { font-size: 11.5px; font-weight: 700; color: #6b4a00; background: #fff4dc; border-radius: 4px; padding: 0 6px; }
+    .sum-off { color: #8a5a00; font-weight: 600; }
+    .off-note { background: #fff4dc; color: #6b4a00; border: 1px solid #f0d9a4; border-radius: 8px; padding: 7px 12px; font-size: 13px; margin: 6px 0 10px; }
     .rq-detail { background: #fff; border: 1px solid #dfe9ea; border-radius: 14px; padding: 16px 18px; min-width: 0; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.06); }
-    .det-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
-    .det-head h4 { margin: 0; font-size: 18px; font-weight: 700; color: #23474a; display: flex; align-items: center; gap: 8px; }
-    .det-actions { display: flex; gap: 8px; }
+    /* 2026-12-09 (the user: Edit "shifting with text"): the title takes the free width and wraps; the buttons stay at the top right. */
+    .det-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .det-head h4 { margin: 0; font-size: 18px; font-weight: 700; color: #23474a; display: flex; align-items: flex-start; gap: 8px; flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; line-height: 1.35; }
+    .det-head h4 .req-code { flex: none; margin-top: 1px; }
+    .det-actions { display: flex; flex: none; gap: 8px; }
     .req-code { font-weight: 700; color: #fff; background: #45a5ad; border-radius: 14px; padding: 2px 12px; font-size: 14px; }
     .req-meta { color: #5f6f70; font-size: 13px; margin: 0 0 10px; }
     .video-row { margin-bottom: 12px; }
@@ -451,6 +474,7 @@ const newCheckpoint = (): CheckpointForm => ({ optionCode: null, text: '', evide
       .two, .pb { grid-template-columns: minmax(0, 1fr); }
       .page-actions { width: 100%; }
       .page-actions .xl-group { width: 100%; }
+      .det-head { flex-wrap: wrap; }
       .det-head h4 { flex-wrap: wrap; }
     }
   `,
@@ -478,9 +502,12 @@ export class RequirementsPage {
   /** The search box above the list (purpose, benefits, checkpoints, evidences and actions). */
   protected readonly search = signal('');
   protected readonly shown = computed(() => searchRows(this.requirements(), this.search()));
+  /** The counts of the requirements in use (2026-12-09: the disabled ones are counted apart). */
   protected readonly stats = computed(() => {
-    const rows = this.requirements();
+    const all = this.requirements();
+    const rows = all.filter((q) => !q.isDisabled);
     return {
+      disabled: all.length - rows.length,
       requirements: rows.length,
       checkpoints: rows.reduce((n, q) => n + q.points.length, 0),
       evidences: rows.reduce((n, q) => n + q.mandatoryEvidences.length + q.optionalEvidences.length, 0),
@@ -728,6 +755,29 @@ export class RequirementsPage {
       await this.load();
     } catch (err) {
       this.formError.set(apiErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  /**
+   * 2026-12-09 (the user: "keep option to disable requirements also"): a disabled requirement is left out of applications paid
+   * from then on; those already paid keep it. Enabling puts it back for new applications.
+   */
+  protected async setDisabled(q: Requirement, disabled: boolean): Promise<void> {
+    const code = `${this.data()?.sectionCode}.${q.requirementCode}`;
+    if (disabled && !(await this.confirms.ask({
+      title: t('staff.requirements.disable.title', 'Disable Requirement {code}?', { code }),
+      message: t('staff.requirements.disable.message', 'Applications paid from now on will not have this requirement. Applications already paid keep it. You can enable it again at any time.'),
+      confirmLabel: t('staff.requirements.disable.button', 'Disable'), danger: true,
+    }))) return;
+    this.clearMessages();
+    this.saving.set(true);
+    try {
+      this.success.set((await firstValueFrom(this.api.setDisabled(this.sectionType, this.sectionCode, q.id, disabled))).message);
+      await this.load();
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
     } finally {
       this.saving.set(false);
     }

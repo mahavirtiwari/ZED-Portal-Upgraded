@@ -47,7 +47,9 @@ public sealed partial class QuestionnaireController
             if (nicSector is not null && sectors.Length > 0 && !sectors.Contains(nicSector, StringComparer.Ordinal)) continue;
             var section = new Section(level.Code, code, r.Text("SectionName"));
             parameters.Add(new PdfParameter(code, Zed.Core.Assessment.ParameterNumbers.Valid(r.Text("ShownAs")) ?? code, section.Name.Trim(),
-                r.Text("iButton").Trim() is { Length: > 0 } d ? d : null, await FullAsync(section, ct)));
+                r.Text("iButton").Trim() is { Length: > 0 } d ? d : null,
+                // 2026-12-09: a disabled requirement is not asked of new applications, so it is not in their PDF either.
+                (await FullAsync(section, ct)).Where(q => !q.IsDisabled).ToList()));
         }
         parameters = parameters.OrderBy(p => Order(p.Number)).ThenBy(p => Order(p.Code)).ThenBy(p => p.Code, StringComparer.OrdinalIgnoreCase).ToList();
         var sectorLabel = nicSector is null ? "All NIC sectors" : $"NIC sector {nicSector}" + (await SectorNameAsync(nicSector, ct) is { } n ? $" - {n}" : "");

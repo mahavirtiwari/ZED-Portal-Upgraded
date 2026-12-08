@@ -56,11 +56,12 @@ public sealed partial class QuestionnaireController(
         string? OptionCode = null, string? SampleFile = null, bool AskInApp = true);
     public sealed record Requirement(long Id, string RequirementCode, IReadOnlyList<Point> Points,
         IReadOnlyList<Evidence> MandatoryEvidences, IReadOnlyList<Evidence> OptionalEvidences, bool CanRemove,
-        string? Purpose = null, string? Benefits = null, string? VideoUrl = null, string? RequirementName = null);
+        string? Purpose = null, string? Benefits = null, string? VideoUrl = null, string? RequirementName = null, bool IsDisabled = false);
     /// <param name="ChecklistReady">False until migration 0034 is applied (purpose, benefits, checkpoints' evidence and actions).</param>
     /// <param name="AskInAppTick">2026-12-03: the page shows each evidence's "Ask in MSME app" tick (main portal, migration 0132).</param>
+    /// <param name="DisableReady">2026-12-09: a requirement can be disabled (migration 0150 applied on this portal's database).</param>
     public sealed record RequirementsResponse(string SectionType, string SectionCode, string SectionName, IReadOnlyList<Requirement> Requirements,
-        bool ChecklistReady = true, bool AskInAppTick = false);
+        bool ChecklistReady = true, bool AskInAppTick = false, bool DisableReady = false);
 
     [HttpGet]
     public async Task<ActionResult<RequirementsResponse>> Get(string sectionType, string sectionCode, CancellationToken ct)
@@ -70,7 +71,7 @@ public sealed partial class QuestionnaireController(
         var requirements = await LoadAsync(section, ct);
         var extras = await ExtrasAsync(section, ct);
         return new RequirementsResponse(section.Type, section.Code, section.Name, extras is null ? requirements : WithExtras(requirements, extras), extras is not null,
-            extras?.AskInAppReady == true);
+            extras?.AskInAppReady == true, await DisabledCodesAsync(section, ct) is not null);
     }
 
     public sealed record PointRequest(string? Name, List<string?>? Bullets);
@@ -185,6 +186,7 @@ public sealed partial class QuestionnaireController(
             new { SectionType = section.Type, SectionCode = section.Code, QuestionCode = (string?)null }, ct);
         var requirements = sets[0].Where(r => Long(r, "Id") > 0).ToList();
         var lastCode = requirements.Select(r => r.Text("RequirementCode")).OrderBy(Order).LastOrDefault();
+        var disabled = await DisabledCodesAsync(section, ct) ?? [];
 
         Evidence ToEvidence(IDictionary<string, object?> e) =>
             new(e.Text("EvidenceCode"), e.Text("EvidenceName"), e.Text("HelpText") is { Length: > 0 } h ? h : null, Bit(e, "ValidationRequired"));
@@ -201,7 +203,8 @@ public sealed partial class QuestionnaireController(
             return new Requirement(Long(r, "Id"), code, points,
                 sets[3].Where(e => e.Text("RequirementCode") == code).Select(ToEvidence).ToList(),
                 sets[4].Where(e => e.Text("RequirementCode") == code).Select(ToEvidence).ToList(),
-                code == lastCode, RequirementName: r.Text("RequirementName").Trim() is { Length: > 0 } name ? name : null);
+                code == lastCode, RequirementName: r.Text("RequirementName").Trim() is { Length: > 0 } name ? name : null,
+                IsDisabled: disabled.Contains(code.Trim()));
         }).ToList();
     }
 

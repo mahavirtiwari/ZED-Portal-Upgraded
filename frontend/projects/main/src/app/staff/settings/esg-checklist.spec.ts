@@ -31,7 +31,10 @@ describe('EsgChecklistPage', () => {
     levels: [{ code: 'Bronze', name: 'Bronze' }, { code: 'Silver', name: 'Silver' }, { code: 'Gold', name: 'Gold' }],
   });
   const sectors = '/api/staff/masters/sectors';
-  const nicMaster = [{ code: '24', name: 'Manufacture of basic metals' }, { code: '29', name: 'Manufacture of motor vehicles' }, { code: '10', name: 'Food', disabled: true }];
+  const nicMaster = [
+    { code: '24', name: 'Manufacture of basic metals', activity: 'Manufacturing' }, { code: '29', name: 'Manufacture of motor vehicles', activity: 'Manufacturing' },
+    { code: '10', name: 'Food', activity: 'Manufacturing', disabled: true }, { code: '55', name: 'Accommodation', activity: 'Services' },
+  ];
   /** A saved question as the page sends it back: no limits, in use. */
   const open4 = { levels: [], sectors: [], nicSectors: [], disabled: false };
 
@@ -167,12 +170,23 @@ describe('EsgChecklistPage', () => {
       (option.querySelector('input') as HTMLInputElement).click();
       await settle();
     };
+    const nicList = () => [...(el.querySelector('#nic-0-0')!.closest('.msd') as HTMLElement).querySelectorAll('label.option')].map((o) => o.textContent!.trim());
     expect(el.querySelector('#lv-0-0')!.textContent!.trim()).toBe('All levels');
+    (el.querySelector('#nic-0-0') as HTMLButtonElement).click();
+    await settle();
+    expect(nicList()).toEqual(['24 - Manufacture of basic metals', '29 - Manufacture of motor vehicles', '55 - Accommodation']);
+    (el.querySelector('#nic-0-0') as HTMLButtonElement).click();
+    await settle();
     await pick('lv-0-0', 'Gold');
+    // 2026-12-09: the NIC sectors follow the sector chosen (Services: only 55; a NIC sector of the other sector is dropped).
+    await pick('sc-0-0', 'Services');
+    await pick('nic-0-0', '55 - Accommodation');
+    expect(nicList()).toEqual(['55 - Accommodation']);
+    await pick('sc-0-0', 'Services');
     await pick('sc-0-0', 'Manufacturing');
+    expect(summary()).toBe('Gold · Manufacturing · All NIC sectors');
     await pick('nic-0-0', '24 - Manufacture of basic metals');
-    expect([...(el.querySelector('#nic-0-0')!.closest('.msd') as HTMLElement).querySelectorAll('label.option')].map((o) => o.textContent!.trim()))
-      .toEqual(['24 - Manufacture of basic metals', '29 - Manufacture of motor vehicles']);
+    expect(nicList()).toEqual(['24 - Manufacture of basic metals', '29 - Manufacture of motor vehicles']);
     expect(summary()).toBe('Gold · Manufacturing · NIC 24');
     expect(el.textContent).toContain('Not saved yet.');
 

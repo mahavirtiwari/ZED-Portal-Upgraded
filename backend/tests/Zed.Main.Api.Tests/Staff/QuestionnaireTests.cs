@@ -192,4 +192,39 @@ public sealed class QuestionnaireTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync(Base + "/12/points/203")).StatusCode);
         Assert.Equal("203", FakeSql.Arg(Call("SP_MASTER_REMOVE_OPTION").Args, "OptionId"));
     }
+
+    // 2026-12-09 (the user: "keep option to disable requirements also").
+    [Fact]
+    public async Task Marks_disabled_requirements_and_switches_them_off_and_on()
+    {
+        _host.Sql.Queries[QuestionnaireController.DisabledSql] = _ => [" 2 "];
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var body = await admin.GetFromJsonAsync<JsonElement>(Base);
+        Assert.True(body.GetProperty("disableReady").GetBoolean());
+        Assert.False(body.GetProperty("requirements")[0].GetProperty("isDisabled").GetBoolean());
+        Assert.True(body.GetProperty("requirements")[1].GetProperty("isDisabled").GetBoolean());
+
+        // Requirement 1 is the last one in use: the parameter is disabled instead.
+        var refused = await admin.PutAsJsonAsync(Base + "/11/disabled", new { disabled = true });
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == QuestionnaireController.DisableUpdateSql);
+
+        var enabled = await admin.PutAsJsonAsync(Base + "/12/disabled", new { disabled = false });
+        Assert.Equal(HttpStatusCode.OK, enabled.StatusCode);
+        var update = _host.Sql.Calls.Last(c => c.Name == QuestionnaireController.DisableUpdateSql);
+        Assert.Equal("12", FakeSql.Arg(update.Args, "Id"));
+        Assert.Equal("0", FakeSql.Arg(update.Args, "Disabled"));
+        Assert.Equal("P1", FakeSql.Arg(update.Args, "SectionCode"));
+
+        _host.Sql.Queries[QuestionnaireController.DisabledSql] = _ => [];
+        var disabled = await admin.PutAsJsonAsync(Base + "/12/disabled", new { disabled = true });
+        Assert.Equal(HttpStatusCode.OK, disabled.StatusCode);
+        Assert.Equal("1", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == QuestionnaireController.DisableUpdateSql).Args, "Disabled"));
+        Assert.Contains("already paid keep it", (await disabled.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+
+        // A requirement of another parameter is not found; other staff roles are refused.
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync(Base + "/999/disabled", new { disabled = true })).StatusCode);
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PutAsJsonAsync(Base + "/12/disabled", new { disabled = true })).StatusCode);
+    }
 }

@@ -185,6 +185,13 @@ describe('AppFormsPage', () => {
     (dialog.querySelector('#type-dropdown') as HTMLInputElement).click();
     await settle();
     expect(dialog.querySelector('.type-tile.active')!.textContent).toContain('Drop-down (one choice)');
+    // 2026-12-09: the only choice can be removed too (Save then asks for one).
+    (dialog.querySelector('[aria-label="Remove choice 1"]') as HTMLButtonElement).click();
+    await settle();
+    expect(dialog.querySelector('[aria-label="Choice 1"]')).toBeNull();
+    expect(dialog.textContent).toContain('No choices yet. Add at least one before saving.');
+    button('Add choice', dialog).click();
+    await settle();
     await type(dialog.querySelector('[aria-label="Choice 1"]') as HTMLInputElement, 'Auto');
     button('Add choice', dialog).click();
     await settle();

@@ -198,7 +198,7 @@ const SHOW_ON = ['Yes', 'No'] as const;
                         <div>
                           <label class="scope-label" [for]="'nic-' + si + '-' + qi">{{ 'NIC sectors' | t: 'staff.esgChecklist.scope.nicSectors' }}</label>
                           <zed-multi-select variant="dropdown" [inputId]="'nic-' + si + '-' + qi" [label]="'NIC sectors' | t: 'staff.esgChecklist.scope.nicSectors'" [noneText]="'All NIC sectors' | t: 'staff.esgChecklist.scope.allNic'"
-                                            [options]="nicOptions()" [value]="q.nicSectors" (valueChange)="setScope(q, 'nicSectors', $event)" />
+                                            [options]="nicFor(q.sectors)" [value]="q.nicSectors" (valueChange)="setScope(q, 'nicSectors', $event)" />
                         </div>
                       </div>
                     </div>
@@ -371,12 +371,28 @@ export class EsgChecklistPage {
     { value: 'Manufacturing', label: t('staff.esgChecklist.scope.manufacturing', 'Manufacturing') },
     { value: 'Services', label: t('staff.esgChecklist.scope.services', 'Services') },
   ]);
-  protected readonly nicOptions = signal<MultiSelectOption[]>([]);
+  /** The NIC sectors in use (Masters → Sectors) with their sector (Manufacturing / Services; null = not set). */
+  private readonly nicSectors = signal<{ code: string; name: string; activity: string | null }[]>([]);
+  /**
+   * 2026-12-09 (the user: Manufacturing chosen but NIC 55, a services sector, still offered): the NIC sectors of the sectors
+   * chosen on the card (both or none = every NIC sector), one list per choice so the drop-downs keep their options.
+   */
+  private readonly nicLists = computed(() => {
+    const all = this.nicSectors();
+    const option = (x: { code: string; name: string }): MultiSelectOption => ({ value: x.code, label: `${x.code} - ${x.name}` });
+    const of = (sector: string) => all.filter((x) => x.activity === sector).map(option);
+    return { all: all.map(option), Manufacturing: of('Manufacturing'), Services: of('Services') };
+  });
+
+  protected nicFor(sectors: readonly string[]): MultiSelectOption[] {
+    const lists = this.nicLists();
+    return sectors.length === 1 && (sectors[0] === 'Manufacturing' || sectors[0] === 'Services') ? lists[sectors[0]] : lists.all;
+  }
 
   constructor() {
     void this.load();
-    firstValueFrom(this.http.get<{ code: string; name: string; disabled?: boolean }[]>('/api/staff/masters/sectors'))
-      .then((list) => this.nicOptions.set(list.filter((x) => !x.disabled).map((x) => ({ value: x.code, label: `${x.code} - ${x.name}` }))))
+    firstValueFrom(this.http.get<{ code: string; name: string; activity?: string | null; disabled?: boolean }[]>('/api/staff/masters/sectors'))
+      .then((list) => this.nicSectors.set(list.filter((x) => !x.disabled).map((x) => ({ code: x.code, name: x.name, activity: x.activity ?? null }))))
       .catch(() => undefined);
   }
 
@@ -396,6 +412,11 @@ export class EsgChecklistPage {
 
   protected setScope(q: QuestionDraft, what: 'levels' | 'sectors' | 'nicSectors', values: string[]): void {
     q[what] = values;
+    // A NIC sector of a sector no longer chosen is dropped (e.g. NIC 55 when only Manufacturing is chosen).
+    if (what === 'sectors' && q.nicSectors.length && this.nicSectors().length) {
+      const allowed = new Set(this.nicFor(values).map((o) => o.value));
+      q.nicSectors = q.nicSectors.filter((c) => allowed.has(c));
+    }
     this.changed();
   }
 

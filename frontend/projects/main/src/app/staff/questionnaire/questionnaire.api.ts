@@ -46,6 +46,8 @@ export interface Requirement {
   benefits?: string | null;
   /** The video tutorial's link (migration 0056), null = none. */
   videoUrl?: string | null;
+  /** 2026-12-09 (migration 0150): disabled = left out of applications paid from then on (those already paid keep it). */
+  isDisabled?: boolean;
 }
 
 export interface RequirementsResponse {
@@ -57,6 +59,8 @@ export interface RequirementsResponse {
   checklistReady?: boolean;
   /** 2026-12-03: each evidence has the "Ask in MSME app" tick (the main portal's questionnaire, migration 0132). */
   askInAppTick?: boolean;
+  /** 2026-12-09: requirements can be disabled (migration 0150 applied on this portal). */
+  disableReady?: boolean;
 }
 
 export interface ChecklistEvidence {
@@ -117,6 +121,11 @@ export class QuestionnaireApi {
       mandatoryEvidences: mandatoryEvidences.map(strip),
       optionalEvidences: optionalEvidences.map(strip),
     });
+  }
+
+  /** 2026-12-09: disables a requirement (new applications do not get it) or puts it back in use. */
+  setDisabled(sectionType: string, sectionCode: string, id: number, disabled: boolean): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>(`${this.base(sectionType, sectionCode)}/${id}/disabled`, { disabled });
   }
 
   removeRequirement(sectionType: string, sectionCode: string, id: number): Observable<MessageResponse> {

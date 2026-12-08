@@ -348,6 +348,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                                 <button type="button" class="btn btn-link choice-remove" [title]="'Remove' | t: 'staff.appForms.dialog.removeTooltip'" [attr.aria-label]="'Remove choice {number}' | t: 'staff.appForms.dialog.choices.removeAria' : { number: i + 1 }" (click)="removeOption(e, i)">✕</button>
                               </div>
                             }
+                            @if (!e.options.length) { <p class="small text-muted mb-1">{{ 'No choices yet. Add at least one before saving.' | t: 'staff.appForms.dialog.choices.empty' }}</p> }
                             <button type="button" class="btn btn-outline-primary btn-sm add-choice" (click)="addOption(e)">{{ 'Add choice' | t: 'staff.appForms.dialog.choices.addButton' }}</button>
                           </div>
                         }
@@ -742,8 +743,8 @@ export class AppFormsPage {
   }
 
   protected removeOption(e: Editing, index: number): void {
+    // 2026-12-09 (the user could not delete the only choice): every choice can be removed; Save asks for at least one.
     e.options.splice(index, 1);
-    if (!e.options.length) e.options.push('');
   }
 
   protected async save(e: Editing): Promise<void> {

@@ -40,6 +40,33 @@ public static class ConsultancyParameters
         END
         """;
 
+    /// <summary>
+    /// 2026-12-09 (migration 0150): the requirements the Admin disabled in the Consultancy questionnaire
+    /// (ZED_CONSULTANT.dbo.Requirements.IsDisabled), out of the copy of the milestone just paid; not when all of a parameter's are
+    /// (the Admin disables the parameter itself). A separate statement, so the parameters are still removed before 0150.
+    /// </summary>
+    internal const string RemoveRequirementsSql = """
+        DECLARE @Nc int = (SELECT MAX(NcCount) FROM ZED_CONSULTANT.dbo.MsmeCertifications WHERE ZedId = @ZedId AND Certification = @Certification);
+        DECLARE @Off TABLE (SectionCode varchar(50) NOT NULL, RequirementCode varchar(50) NOT NULL, PRIMARY KEY (SectionCode, RequirementCode));
+        INSERT INTO @Off (SectionCode, RequirementCode)
+            SELECT DISTINCT LTRIM(RTRIM(SectionCode)), LTRIM(RTRIM(RequirementCode)) FROM ZED_CONSULTANT.dbo.Requirements
+            WHERE SectionType = @Certification AND ISNULL(IsDisabled, 0) = 1 AND SectionCode IS NOT NULL AND RequirementCode IS NOT NULL;
+        DELETE o FROM @Off o
+            WHERE NOT EXISTS (SELECT 1 FROM ZED_CONSULTANT.dbo.Requirements r WHERE r.SectionType = @Certification
+                              AND LTRIM(RTRIM(r.SectionCode)) = o.SectionCode AND ISNULL(r.IsDisabled, 0) = 0);
+        IF @Nc IS NOT NULL AND EXISTS (SELECT 1 FROM @Off)
+        BEGIN
+            DELETE x FROM ZED_CONSULTANT.dbo.MsmeEvidences x JOIN @Off o ON o.SectionCode = LTRIM(RTRIM(x.SectionCode)) AND o.RequirementCode = LTRIM(RTRIM(x.RequirementCode))
+                WHERE x.ZedId = @ZedId AND x.SectionType = @Certification AND x.NcCount = @Nc;
+            DELETE x FROM ZED_CONSULTANT.dbo.MsmeSubOptions x JOIN @Off o ON o.SectionCode = LTRIM(RTRIM(x.SectionCode)) AND o.RequirementCode = LTRIM(RTRIM(x.RequirementCode))
+                WHERE x.ZedId = @ZedId AND x.SectionType = @Certification AND x.NcCount = @Nc;
+            DELETE x FROM ZED_CONSULTANT.dbo.MsmeOptions x JOIN @Off o ON o.SectionCode = LTRIM(RTRIM(x.SectionCode)) AND o.RequirementCode = LTRIM(RTRIM(x.RequirementCode))
+                WHERE x.ZedId = @ZedId AND x.SectionType = @Certification AND x.NcCount = @Nc;
+            DELETE x FROM ZED_CONSULTANT.dbo.MsmeRequirements x JOIN @Off o ON o.SectionCode = LTRIM(RTRIM(x.SectionCode)) AND o.RequirementCode = LTRIM(RTRIM(x.RequirementCode))
+                WHERE x.ZedId = @ZedId AND x.SectionType = @Certification AND x.NcCount = @Nc;
+        END
+        """;
+
     /// <summary>Never fails the payment: an error (e.g. migration 0113 not applied) is logged and the full copy stays.</summary>
     public static async Task ApplyAsync(ISqlExecutor db, string zedId, string certification, ILogger log, CancellationToken ct)
     {
@@ -50,6 +77,14 @@ public static class ConsultancyParameters
         catch (DbException ex)
         {
             log.LogError(ex, "Disabled / other-sector parameters were not removed from the handholding copy of {ZedId}/{Level} (is migration 0113 applied?)", zedId, certification);
+        }
+        try
+        {
+            await db.ExecuteSqlAsync(RemoveRequirementsSql, new { ZedId = zedId, Certification = certification }, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Disabled requirements were not removed from the handholding copy of {ZedId}/{Level} (is migration 0150 applied?)", zedId, certification);
         }
     }
 }

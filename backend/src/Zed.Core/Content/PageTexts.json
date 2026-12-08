@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11646,
+  "count": 11655,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -32886,6 +32886,18 @@
       "placeholders": [
         "number"
       ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.choices.empty",
+      "standard": "No choices yet. Add at least one before saving.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
       "files": [
         "staff/settings/app-forms.ts"
       ]
@@ -116202,8 +116214,44 @@
       ]
     },
     {
+      "key": "staff.requirements.card.disable.button",
+      "standard": "Disable",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.card.disabled.note",
+      "standard": "Disabled: applications paid from now on do not get this requirement. Applications already paid keep it.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
       "key": "staff.requirements.card.edit.button",
       "standard": "Edit",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.card.enable.button",
+      "standard": "Enable",
       "kind": "button",
       "portal": "staff",
       "page": "requirements",
@@ -116517,6 +116565,44 @@
       "page": "requirements",
       "pageName": "Requirements",
       "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.disable.button",
+      "standard": "Disable",
+      "kind": "button",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.disable.message",
+      "standard": "Applications paid from now on will not have this requirement. Applications already paid keep it. You can enable it again at any time.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.disable.title",
+      "standard": "Disable Requirement {code}?",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [
+        "code"
+      ],
       "files": [
         "staff/questionnaire/requirements.ts"
       ]
@@ -117266,6 +117352,18 @@
       ]
     },
     {
+      "key": "staff.requirements.list.disabled.label",
+      "standard": "Disabled",
+      "kind": "label",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
       "key": "staff.requirements.list.empty",
       "standard": "No requirement yet.",
       "kind": "note",
@@ -117497,6 +117595,20 @@
       "page": "requirements",
       "pageName": "Requirements",
       "placeholders": [],
+      "files": [
+        "staff/questionnaire/requirements.ts"
+      ]
+    },
+    {
+      "key": "staff.requirements.summary.disabled",
+      "standard": "{count} disabled",
+      "kind": "text",
+      "portal": "staff",
+      "page": "requirements",
+      "pageName": "Requirements",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/questionnaire/requirements.ts"
       ]

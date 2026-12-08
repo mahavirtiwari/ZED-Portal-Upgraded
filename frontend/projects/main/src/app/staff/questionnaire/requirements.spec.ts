@@ -265,6 +265,32 @@ describe('RequirementsPage', () => {
     http.expectOne(BASE).flush(response);
   });
 
+  it('disables a requirement after confirmation and enables a disabled one (2026-12-09)', async () => {
+    const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    // Before migration 0150 (disableReady not sent): no Disable button.
+    expect(buttonByText(el, 'Disable')).toBeUndefined();
+    http.expectNone(BASE);
+    // Reload with the column in place and requirement 2 disabled.
+    void (fixture.componentInstance as unknown as { load(): Promise<void> }).load();
+    await settle(fixture);
+    http.expectOne(BASE).flush({ ...response, disableReady: true, requirements: [response.requirements[0], { ...response.requirements[1], isDisabled: true }] });
+    await settle(fixture);
+    expect(el.querySelectorAll('.rq-item')[1].classList).toContain('off');
+    expect(el.querySelector('.summary')!.textContent!.replace(/\s+/g, ' ')).toContain('1 disabled');
+    buttonByText(el, 'Disable').click();
+    await settle(fixture);
+    expect(ask).toHaveBeenCalled();
+    const put = http.expectOne(`${BASE}/11/disabled`);
+    expect([put.request.method, put.request.body]).toEqual(['PUT', { disabled: true }]);
+    put.flush({ message: 'Requirement P1.1 disabled.' });
+    await settle(fixture);
+    http.expectOne(BASE).flush({ ...response, disableReady: true });
+    await settle(fixture);
+    (el.querySelectorAll('.rq-item')[1] as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(buttonByText(el, 'Disable')).toBeTruthy();
+  });
+
   it('says when the database is not ready for checkpoints', async () => {
     fixture = TestBed.createComponent(RequirementsPage);
     el = fixture.nativeElement;
