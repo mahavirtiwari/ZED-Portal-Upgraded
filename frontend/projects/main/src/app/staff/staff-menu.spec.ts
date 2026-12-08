@@ -221,7 +221,23 @@ describe('staff menu', () => {
       expect(coSections('Dashboards', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE])).toEqual(['Dashboards: Dashboard, TAT Dashboard, MIS Dashboard']);
       // A Consultant Organisation keeps its Quality Observations link.
       expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'consultancy').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
-      expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (7)', 'Quality Observations', 'Operation Admins', 'Documents']);
+      // 2026-12-08 (the user: the same regrouping for the Surveillance Master Admin): three drop-downs and Documents, nothing under "More".
+      expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Dashboard', 'Surveillance (8)', 'Agencies & Assessors (4)', 'Documents']);
+      const svSections = (menu: string, subRoles: string[] = []) => {
+        const e = menuEntries(menuFor(StaffRole.MasterAdmin, subRoles, 'surveillance')).find((x) => 'group' in x && x.group === menu);
+        return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
+      };
+      expect(svSections('Surveillance')).toEqual([
+        'Cases: Surveillance Payment Received, Allot Surveillance, Surveillance Monitoring, Surveillance Completed, Surveillance Rejected',
+        'Checks: Quality Observations, Failed Transactions, ZED ID History',
+      ]);
+      expect(svSections('Agencies & Assessors')).toEqual([
+        'Agencies: Assessment Agencies, Assessors',
+        'Logins: Operation Admins, Password Reset Link',
+      ]);
+      expect(svSections('Dashboards', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE])).toEqual(['Dashboards: Dashboard, TAT Dashboard, MIS Dashboard']);
+      // A surveillance agency keeps its Quality Observations link.
+      expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'surveillance').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
     });
 
     it('puts the headings of a menu inside its drop-down', () => {

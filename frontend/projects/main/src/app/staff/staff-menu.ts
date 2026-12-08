@@ -518,28 +518,30 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
   { label: 'Certification Levels', route: '/staff/settings/levels', roles: [R.Admin], menu: 'Administration' },
 
-  // 2026-12-06 (the product owner, after the Surveillance audit): as the Consultancy Master Admin's, the TAT dashboard of its
-  // surveillance cases and the MIS dashboard (read only), when the Admin gave them.
-  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE] },
-  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE] },
-
-  // MasterAdmin
-  // As the live layout (ZEDCS_SURVEILLANCE Frontend/Shared/_Layout.cshtml): "Allot Surveillance", then the "Surveillance
-  // Monitoring" drop-down; Assessors (commented out there) and Password Reset Link are V4's.
-  { label: 'Allot Surveillance', route: '/staff/assessment/allot', roles: [R.MasterAdmin] },
-  // 2026-11-19 (the user could not find Block): every agency is on this list (block / unblock, Bronze surveillance), so it is
-  // named and grouped as on the main portal ("Agencies": Assessment Agencies, Assessors); before, "Bronze Surveillance Agencies".
-  { label: 'Assessment Agencies', route: '/staff/users/surveillance-agencies', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'Assessors', route: '/staff/users/surveillance-assessors', roles: [R.MasterAdmin], group: 'Agencies' },
-  { label: 'Surveillance Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  { label: 'Surveillance Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  { label: 'Surveillance Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  // 2026-12-06 (Surveillance audit): the page and its API already serve the Master Admin here (MayUseFailedTransactions), and
-  // ZED ID History serves all three portals; neither was in the menu.
-  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
-  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], group: 'Surveillance Monitoring' },
+  // 2026-12-08 (the user: "the same regrouping for surveillance master admin too", as the main and Consultancy Master Admins'):
+  // three drop-downs (Dashboards, Surveillance, Agencies & Assessors) and the Documents link, nothing under "More". Routes as before.
+  // Dashboards: the home, then the TAT and MIS dashboards the Admin gave it (2026-12-06, read only), and an Operation Admin's rating.
+  { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  // Surveillance: the case work in the order a case moves, then the checks.
+  { label: 'Surveillance Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
+  { label: 'Allot Surveillance', route: '/staff/assessment/allot', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
+  { label: 'Surveillance Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
+  { label: 'Surveillance Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
+  { label: 'Surveillance Rejected', route: '/staff/assessment/rejected', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Checks' },
+  // 2026-12-06 (Surveillance audit): the page and its API serve the Master Admin here (MayUseFailedTransactions); ZED ID History
+  // serves all three portals.
+  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Checks' },
+  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Checks' },
+  // Agencies & Assessors: every agency is on this list (block / unblock, Bronze surveillance; 2026-11-19), and the logins.
+  { label: 'Assessment Agencies', route: '/staff/users/surveillance-agencies', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },
+  { label: 'Assessors', route: '/staff/users/surveillance-assessors', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Agencies' },
+  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
+  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], menu: 'Agencies & Assessors', group: 'Logins' },
 
   // Agency
   { label: 'Monitoring', route: '/staff/monitoring', roles: [R.Agency], anySubRole: ['SiteVerification', 'DesktopVerification'], group: 'Surveillance' },
@@ -566,11 +568,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   // again: an agency, not its sub-users, rates its assessors / consultants / verification officers). An agency gets both in a Ratings
   // drop-down; a login with one of them a plain link.
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
-  // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings' },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency] },
-  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin] },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
   // 2026-11-08: the documents and videos the Admin gives to Surveillance accounts.
   { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.Ministry, R.SuperAdmin] },
