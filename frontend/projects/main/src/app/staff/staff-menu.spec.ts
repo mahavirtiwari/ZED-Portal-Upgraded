@@ -52,7 +52,7 @@ describe('staff menu', () => {
 
     it('gives the master admin allotment and the CO and consultant lists; no TU (moved to the incentive schemes, 2026-11-26)', () => {
       expect(c(StaffRole.MasterAdmin, [])).toEqual(expect.arrayContaining([
-        'Allot Consultancy', 'Consultant Organisations', 'Consultants', 'Payment Received', 'Monitoring', 'Consultancy Completed',
+        'Allot Consultancy', 'Consultant Organisations', 'Consultants', 'Payment Received', 'Consultancy Monitoring', 'Consultancy Completed',
       ]));
       expect(c(StaffRole.MasterAdmin, [])).not.toContain('Technology Upgradation');
     });
@@ -204,7 +204,23 @@ describe('staff menu', () => {
         'Financial Institution /staff/incentives/financial', 'Others /staff/incentives/others',
         'Main Dashboard Cards /staff/incentives/dashboard-cards',
       ]);
-      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (8)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
+      // 2026-12-08 (the user: the Consultancy Master Admin regrouped as the main one): three drop-downs and two links, nothing under "More".
+      expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Dashboard', 'Consultancy (8)', 'Organisations & Consultants (4)', 'Expenditure', 'Documents']);
+      const coSections = (menu: string, subRoles: string[] = []) => {
+        const e = menuEntries(menuFor(StaffRole.MasterAdmin, subRoles, 'consultancy')).find((x) => 'group' in x && x.group === menu);
+        return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
+      };
+      expect(coSections('Consultancy')).toEqual([
+        'Cases: Payment Received, Allot Consultancy, Consultancy Monitoring, Consultancy Completed, Old TU Applications',
+        'Checks: Quality Observations, Failed Transactions, ZED ID History',
+      ]);
+      expect(coSections('Organisations & Consultants')).toEqual([
+        'Organisations: Consultant Organisations, Consultants',
+        'Logins: Operation Admins, Password Reset Link',
+      ]);
+      expect(coSections('Dashboards', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE])).toEqual(['Dashboards: Dashboard, TAT Dashboard, MIS Dashboard']);
+      // A Consultant Organisation keeps its Quality Observations link.
+      expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'consultancy').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
       expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (7)', 'Quality Observations', 'Operation Admins', 'Documents']);
     });
 

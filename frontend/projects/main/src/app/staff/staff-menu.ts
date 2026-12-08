@@ -415,30 +415,32 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Texts', route: '/staff/settings/texts', roles: [R.Admin], menu: 'Administration' },
   { label: 'App Forms', route: '/staff/settings/app-forms', roles: [R.Admin], menu: 'Administration' },
 
-  // 2026-12-06 (the product owner): the Consultancy Master Admin the Admin gave them (and its Operation Admins given the screen): the TAT
-  // dashboard of its handholding cases and the MIS dashboard (read only).
-  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE] },
-  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE] },
-
-  // MasterAdmin: allotment and consultancy monitoring
-  // As the live layout (ZEDCS_CONSULTANCY Frontend/Shared/_Layout.cshtml): "Allot Consultancy", then the "Consultancy
-  // Monitoring" drop-down (its labels and order), then the V4 addition.
-  { label: 'Allot Consultancy', route: '/staff/assessment/allot', roles: [R.MasterAdmin] },
-  { label: 'Consultant Organisations', route: '/staff/users/agencies', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  { label: 'Consultants', route: '/staff/users/assessors', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  { label: 'Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  // 2026-12-06 (Consultancy Master Admin audit): the page and its API already serve the Master Admin here (the legacy filter
-  // "|SuperAdmin|MasterAdmin|"), but only a typed address reached it.
-  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  { label: 'Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
+  // 2026-12-08 (the user: "do the regrouping of consultancy master admin login also", as the main Master Admin's): three drop-downs
+  // (Dashboards, Consultancy, Organisations & Consultants) and two links (Expenditure, Documents), nothing under "More". Routes as before.
+  // Dashboards: the home, then the TAT and MIS dashboards the Admin gave it (2026-12-06, read only), and an Operation Admin's rating.
+  { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  // Consultancy: the case work in the order a case moves, then the checks.
+  { label: 'Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
+  { label: 'Allot Consultancy', route: '/staff/assessment/allot', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
+  { label: 'Consultancy Monitoring', route: '/staff/monitoring', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
+  { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
+  // 2026-11-26 (the user: Technology Upgradation "moved to incentive admin"): new applications come as the incentive scheme
+  // (Incentives Master Admin → Scheme Applications); 2026-11-27 ("finish old ones only"): shown only while old ones are open.
+  { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.MasterAdmin], whileOldTu: true, menu: 'Consultancy', group: 'Cases' },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Checks' },
+  // 2026-12-06 (Consultancy Master Admin audit): the page and its API serve the Master Admin here (the legacy filter "|SuperAdmin|MasterAdmin|").
+  { label: 'Failed Transactions', route: '/staff/failed-transactions', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Checks' },
   // 2026-12-06 (Consultancy Master Admin audit): as the main Master Admin's (the API serves all three portals).
-  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], group: 'Consultancy Monitoring' },
-  // 2026-11-26 (the user: Technology Upgradation "moved to incentive admin"): no longer on the consultancy portal; technology
-  // upgradation applications come as the incentive scheme (Incentives Master Admin → Scheme Applications).
-  // 2026-11-27 (the product owner: "finish old ones only"): the old applications are finished here; the entry shows only while some are open.
-  { label: 'Old TU Applications', route: '/staff/consultancy/technology', roles: [R.MasterAdmin], whileOldTu: true },
+  { label: 'ZED ID History', route: '/staff/history', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Checks' },
+  // Organisations & Consultants: who does the work, and the logins the Master Admin looks after.
+  { label: 'Consultant Organisations', route: '/staff/users/agencies', roles: [R.MasterAdmin], menu: 'Organisations & Consultants', group: 'Organisations' },
+  { label: 'Consultants', route: '/staff/users/assessors', roles: [R.MasterAdmin], menu: 'Organisations & Consultants', group: 'Organisations' },
+  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], menu: 'Organisations & Consultants', group: 'Logins' },
+  { label: 'Password Reset Link', route: '/staff/users/password-reset', roles: [R.MasterAdmin], menu: 'Organisations & Consultants', group: 'Logins' },
 
   // Consultant Organisation (Agency)
   { label: 'Consultancy Completed', route: '/staff/assessment/completed', roles: [R.Agency], subRoles: ['SiteVerification'], group: 'Consultancy' },
@@ -474,11 +476,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // again: an agency, not its sub-users, rates its assessors / consultants / verification officers). An agency gets both in a Ratings
   // drop-down; a login with one of them a plain link.
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
-  // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings' },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
-  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin, R.Agency], agencyKinds: WITH_INCENTIVES },
-  { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin] },
+  { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
 ];
 
@@ -726,6 +725,9 @@ const MENU_GROUP_TEXTS: Readonly<Record<string, () => string>> = {
   'Checks': () => t('staff.menu.group.checksLabel', 'Checks'),
   'Agencies & Assessors': () => t('staff.menu.group.agenciesAssessorsLabel', 'Agencies & Assessors'),
   'Logins': () => t('staff.menu.group.loginsLabel', 'Logins'),
+  // 2026-12-08 (Consultancy Master Admin menu regroup).
+  'Organisations & Consultants': () => t('staff.menu.group.organisationsConsultantsLabel', 'Organisations & Consultants'),
+  'Organisations': () => t('staff.menu.group.organisationsLabel', 'Organisations'),
   'System': () => t('staff.menu.group.systemLabel', 'System'),
   'Ratings': () => t('staff.menu.group.ratingsLabel', 'Ratings'),
   'Consultancy Monitoring': () => t('staff.menu.group.consultancyMonitoringLabel', 'Consultancy Monitoring'),
