@@ -250,13 +250,15 @@ public sealed class TatTests : IDisposable
 
         Assert.Equal("Assessment", body.GetProperty("module").GetString());
         var statuses = body.GetProperty("statuses").EnumerateArray().ToList();
-        Assert.Contains(statuses, s => s.GetProperty("code").GetString() == "13" && s.GetProperty("name").GetString() == "Assessment submitted through mobile app");
+        Assert.Contains(statuses, s => s.GetProperty("code").GetString() == "13" && s.GetProperty("name").GetString() == "SA submitted through mobile app");
         Assert.True(statuses.Single(s => s.GetProperty("code").GetString() == "16").GetProperty("final").GetBoolean());
         Assert.Equal("Quality Check", statuses.Single(s => s.GetProperty("code").GetString() == "15").GetProperty("systemText").GetString());
         Assert.Equal("Da Verification In Progress", statuses.Single(s => s.GetProperty("code").GetString() == "3").GetProperty("systemText").GetString());
         Assert.DoesNotContain(statuses, s => s.GetProperty("code").GetString() == "registered");
         Assert.Contains(body.GetProperty("points").EnumerateArray(), p => p.GetProperty("code").GetString() == "registered" && p.GetProperty("kind").GetString() == "milestone");
         Assert.Contains(body.GetProperty("levels").EnumerateArray(), l => l.GetProperty("code").GetString() == "Silver");
+        // 2026-12-08 (STATUS-NAMESv2): each main level gives its flow, by which the page names its statuses.
+        Assert.Contains(body.GetProperty("levels").EnumerateArray(), l => l.GetProperty("code").GetString() == "Silver" && l.GetProperty("flow").GetString() is { Length: > 0 });
         Assert.Equal(3, body.GetProperty("days").GetProperty("Silver").GetProperty("15").GetInt32());
         Assert.False(body.GetProperty("days").TryGetProperty("Platinum", out _));
         Assert.Equal(7, body.GetProperty("relations")[0].GetProperty("id").GetInt32());

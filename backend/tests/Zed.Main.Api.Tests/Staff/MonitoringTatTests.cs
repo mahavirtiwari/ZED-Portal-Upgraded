@@ -135,7 +135,7 @@ public sealed class MonitoringTatTests : IDisposable
         Assert.Equal("site", late.GetProperty("Track").GetString());
         Assert.Equal(TatEvaluator.OverTen, late.GetProperty("TatBucket").GetString());
         Assert.Equal("13 days late", late.GetProperty("TatLabel").GetString());
-        Assert.Equal("Days allowed in Site assessment quality check", late.GetProperty("TatRule").GetString());
+        Assert.Equal("Days allowed in Quality check (SA) pending", late.GetProperty("TatRule").GetString());
         var desk = Unit(body, "ZEDA");
         Assert.Equal("desktop", desk.GetProperty("Track").GetString());
         Assert.Equal(TatEvaluator.OnTime, desk.GetProperty("TatBucket").GetString());

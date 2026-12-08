@@ -13,6 +13,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { TatAcceptanceCard } from './tat-acceptance';
 import { TatBandsCard } from './tat-bands';
 import { TatOverdueMailCard } from './tat-overdue-mail';
+import { caseStatusName } from '../case-status';
 
 export const TAT_API = '/api/staff/settings/tat';
 /** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, set by the Admin (IncentiveTatController). */
@@ -26,7 +27,8 @@ export interface TatSuggestion { name: string; fromStatus: string; toStatus: str
 /** GET api/staff/settings/tat (Zed.Portal TatController). */
 export interface TatResponse {
   module: string;
-  levels: { code: string; name: string }[];
+  /** flow: main's level flow (2026-12-08, STATUS-NAMESv2), by which its statuses are named. */
+  levels: { code: string; name: string; flow?: string | null }[];
   statuses: TatStatus[];
   points: TatPoint[];
   /** level → status → days. */
@@ -83,12 +85,12 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
             <tbody>
               @for (s of d.statuses; track s.code) {
                 <tr [attr.data-status]="s.code" [class.is-off]="s.final">
-                  <td><b>{{ s.name }}</b>@if (s.systemText && s.systemText.toLowerCase() !== s.name.toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
+                  <td><b>{{ statusName(s) }}</b>@if (s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
                   <td>@if (s.track) { <span class="chip is-info">{{ s.track === 'desktop' ? ('Desktop' | t: 'staff.tat.days.chip.desktop') : ('Site' | t: 'staff.tat.days.chip.site') }}</span> }</td>
                   <td class="tat-days">
                     @if (s.final) { <span class="text-muted">{{ 'Final status' | t: 'staff.tat.days.final' }}</span> }
                     @else {
-                      <input type="number" class="form-control" min="1" max="365" [placeholder]="'No TAT' | t: 'staff.tat.days.placeholder'" [attr.aria-label]="'Days allowed: {status}' | t: 'staff.tat.days.aria' : { status: s.name }"
+                      <input type="number" class="form-control" min="1" max="365" [placeholder]="'No TAT' | t: 'staff.tat.days.placeholder'" [attr.aria-label]="'Days allowed: {status}' | t: 'staff.tat.days.aria' : { status: statusName(s) }"
                         [ngModel]="draft()[s.code] ?? null" (ngModelChange)="setDays(s.code, $event)" />
                     }
                   </td>
@@ -363,6 +365,12 @@ export class TatPage {
     this.busy.set(false);
     await this.load();
     return true;
+  }
+
+  /** A status's name for the level shown: main names it by the level's flow (case-status.ts), else as the API sends it. */
+  protected statusName(s: TatStatus): string {
+    const flow = this.data()?.levels.find((l) => l.code === this.level())?.flow;
+    return flow && /^\d+$/.test(s.code) ? caseStatusName(Number(s.code), flow) : s.name;
   }
 
   protected pointName(code: string): string {

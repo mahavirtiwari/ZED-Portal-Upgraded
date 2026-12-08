@@ -18,6 +18,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
+import { caseStatusName } from '../case-status';
 
 /**
  * Registered MSMEs. Port of Views/Dashboard/RegisteredMsme.cshtml (paged by the procedure). SuperAdmin also
@@ -162,6 +163,17 @@ export class RegisteredMsmePage {
 
   protected status(row: Row): number {
     return Number(row['CertificationStatus'] ?? 0) || 0;
+  }
+
+  /**
+   * Main's status name (2026-12-08, STATUS-NAMESv2): by the code and the case's flow (CaseFlow); a unit without a status code
+   * is registered (its fee not paid: the procedure's "Payment Pending By MSME") or paid.
+   */
+  protected statusName(row: Row): string {
+    const code = row['CertificationStatus'] == null || row['CertificationStatus'] === ''
+      ? (/pending/i.test(text(row, 'AssessmentStatus')) ? 0 : 1)
+      : this.status(row);
+    return caseStatusName(code, row['CaseFlow']);
   }
 
   protected legacy(path: string): string {

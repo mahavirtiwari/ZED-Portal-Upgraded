@@ -175,6 +175,18 @@ describe('TatPage', () => {
     await settle();
   });
 
+  // 2026-12-08 (STATUS-NAMESv2): main's levels give their flow, and the statuses of the level shown are named by it.
+  it('names the statuses by the flow of the level shown', async () => {
+    const page = fixture.componentInstance as unknown as { data: { set(v: TatResponse): void } };
+    page.data.set({ ...data(), levels: [{ code: 'Bronze', name: 'Bronze', flow: 'Desktop' }, { code: 'Silver', name: 'Silver', flow: 'DesktopRemote' }] });
+    await settle();
+    const names = () => [...el.querySelector('.tat-table')!.querySelectorAll('tbody tr td:first-child b')].map((b) => b.textContent!.trim());
+    expect(names()).toEqual(['Desktop assessment done', 'Quality check (SA) pending', 'Certified']);
+    chip('Silver').click();
+    await settle();
+    expect(names()).toEqual(['Quality check (DV) pending', 'Quality check (RA) pending', 'Certified']);
+  });
+
   it('lists every status per level with its days; a final status takes none', async () => {
     const days = (code: string) => el.querySelector(`tr[data-status="${code}"] input`) as HTMLInputElement | null;
     expect(el.textContent).toContain('Days allowed per status · Assessment');

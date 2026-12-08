@@ -48,7 +48,7 @@ namespace Zed.Portal.Features.Staff.Monitoring;
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 [Route("api/staff/monitoring")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.Agency)]
-public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogger<MonitoringController> log) : StaffApiController
+public sealed class MonitoringController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<MonitoringController> log) : StaffApiController
 {
     /// <summary>Status tabs of the page (SP_MONITORING_GET_LIST @Status).</summary>
     public static readonly int[] Statuses = [2, 3, 4, 5, 7];
@@ -162,13 +162,19 @@ public sealed class MonitoringController(ISqlExecutor db, PortalHost host, ILogg
             .Select(f => (Fact: (MonitoringInsights.Fact?)f, Insight: (MonitoringInsights.Insight?)MonitoringInsights.Of(host.System, f, rules, manDays, now))).ToList();
         var byId = cases.Where(c => c.Fact!.Id > 0).GroupBy(c => c.Fact!.Id).ToDictionary(g => g.Key, g => g.First());
         var byKey = cases.GroupBy(c => MonitoringInsights.Key(c.Fact!.ZedId, c.Fact!.Certification)).ToDictionary(g => g.Key, g => g.First());
+        // 2026-12-08 (STATUS-NAMESv2): main names a status (the TAT rule's "Days allowed in …") by the case's flow.
+        var names = host.System == PortalSystem.Main ? await CaseStatusNames.LoadAsync(store, ct) : null;
+        var flowOf = names is null ? null : await CaseFlowRows.LookupAsync(db, scoped.Select(r => r.Text("ZedId")), log, ct);
         foreach (var row in scoped)
         {
             var match = Int(row, "Id") is var id && id > 0 && byId.TryGetValue(id, out var m1) ? m1
                 : byKey.TryGetValue(MonitoringInsights.Key(row.Text("RejectedZedId") is { Length: > 0 } rz ? rz : row.Text("ZedId"), row.Text("Certification")), out var m2) ? m2
                 : default;
             var stage = status ?? match.Insight?.Stage ?? 0;
-            MonitoringInsights.Enrich(host.System, row, stage, match.Fact, match.Insight);
+            var (rowZedId, rowLevel) = (row.Text("ZedId"), row.Text("Certification"));
+            MonitoringInsights.Enrich(host.System, row, stage, match.Fact, match.Insight, names is null || flowOf is null ? null
+                : code => int.TryParse(code, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var c)
+                    ? names.Name(c, flowOf(rowZedId, rowLevel)) : null);
         }
         var units = Pick(scoped.Where(r => MonitoringInsights.InRange(r["StageDate"], fromDate, toDate)),
             (master ? fields.Concat(MasterAdminFields) : fields).Concat(InsightFields));

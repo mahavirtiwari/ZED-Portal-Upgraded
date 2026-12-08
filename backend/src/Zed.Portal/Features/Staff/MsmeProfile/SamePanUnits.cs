@@ -55,21 +55,25 @@ public static class SamePanUnits
     }
 
     /// <summary>"Silver · Desktop assessment in progress" (the TAT page's status names); "Registered" without an assessment row.</summary>
+    /// <param name="names">Main (2026-12-08, STATUS-NAMESv2): the status names by the case's flow; null: TatCatalog's (the other portals).</param>
     public static async Task<IReadOnlyDictionary<string, string>> StatusesAsync(ISqlExecutor db, PortalSystem system, IReadOnlyCollection<string> zedIds,
-        ILogger log, CancellationToken ct)
+        ILogger log, CancellationToken ct, CaseStatusNames.Namer? names = null)
     {
         // A ZED ID given twice is counted once (ToDictionary refused it, 2026-11-26).
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var z in zedIds) result[z] = "Registered";
+        foreach (var z in zedIds) result[z] = names?.Name(0, null) ?? "Registered";
         if (result.Count == 0) return result;
         try
         {
+            var flowOf = names is null ? null : await CaseFlowRows.LookupAsync(db, result.Keys, log, ct);
             foreach (var g in (await db.QuerySqlAsync<StatusRow>(StatusSql, new { Ids = result.Keys.ToList() }, ct))
                          .Where(r => r.ZedId is { Length: > 0 }).GroupBy(r => r.ZedId!, StringComparer.OrdinalIgnoreCase))
             {
                 var latest = g.OrderByDescending(r => r.Id).First();
                 var code = latest.CertificationStatus?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                var name = code is null ? null : TatCatalog.Find(system, code)?.Name;
+                var name = code is null ? null
+                    : names is not null && flowOf is not null ? names.Name(latest.CertificationStatus!.Value, flowOf(g.Key, latest.Certification))
+                    : TatCatalog.Find(system, code)?.Name;
                 var level = LevelRegistry.NameOf(latest.Certification);
                 result[g.Key] = string.Join(" · ", new[] { level, name ?? (code is null ? null : $"Status {code}") }.Where(s => !string.IsNullOrWhiteSpace(s)));
             }

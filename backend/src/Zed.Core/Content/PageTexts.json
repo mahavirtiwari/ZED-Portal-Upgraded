@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11620,
+  "count": 11644,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -41025,6 +41025,320 @@
       "placeholders": [],
       "files": [
         "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.allottedToAgency.label",
+      "standard": "Allocated to AA",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.certified.label",
+      "standard": "Certified",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopApprovedOnsite.label",
+      "standard": "QC Completed (DV) – SA schedule is pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopApprovedRemote.label",
+      "standard": "QC Completed (DV) – RA schedule is pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopDone.label",
+      "standard": "Desktop assessment done",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopNc.label",
+      "standard": "NC raised",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopQualityCheck.label",
+      "standard": "Quality check (DV) pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.desktopVerification.label",
+      "standard": "Desktop verification in progress",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.documentsSubmitted.label",
+      "standard": "Documents submitted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.finalRejected.label",
+      "standard": "Final Rejected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteInProgress.label",
+      "standard": "SA in progress (parameter distributed)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteNc.label",
+      "standard": "NC raised (SA)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteQualityCheck.label",
+      "standard": "Quality check (SA) pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteSchedulePending.label",
+      "standard": "SA schedule is pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteScheduled.label",
+      "standard": "SA scheduled",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.onsiteSubmitted.label",
+      "standard": "SA submitted through mobile app",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.other.label",
+      "standard": "Status {code}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [
+        "code"
+      ],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.partialRejected.label",
+      "standard": "Partial Rejected",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.paymentDone.label",
+      "standard": "Payment done",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.registered.label",
+      "standard": "Registered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteInProgress.label",
+      "standard": "RA in progress (parameter distributed)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteNc.label",
+      "standard": "NC raised (RA)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteQualityCheck.label",
+      "standard": "Quality check (RA) pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteSchedulePending.label",
+      "standard": "RA schedule is pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteScheduled.label",
+      "standard": "RA scheduled",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
+      ]
+    },
+    {
+      "key": "staff.caseStatus.remoteSubmitted.label",
+      "standard": "RA submitted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "caseStatus",
+      "pageName": "Case status",
+      "placeholders": [],
+      "files": [
+        "staff/case-status.ts"
       ]
     },
     {
@@ -110371,30 +110685,6 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/registered-msme.ts"
-      ]
-    },
-    {
-      "key": "staff.registeredMsme.status.onsiteOnly",
-      "standard": "Allotted to agency · site assessor to be allotted (Onsite only)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "registeredMsme",
-      "pageName": "Registered msme",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/registered-msme.html"
-      ]
-    },
-    {
-      "key": "staff.registeredMsme.status.remoteOnly",
-      "standard": "Allotted to agency · remote assessor to be allotted (Remote only)",
-      "kind": "label",
-      "portal": "staff",
-      "page": "registeredMsme",
-      "pageName": "Registered msme",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/registered-msme.html"
       ]
     },
     {

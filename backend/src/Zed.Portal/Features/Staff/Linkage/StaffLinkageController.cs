@@ -34,7 +34,7 @@ namespace Zed.Portal.Features.Staff.Linkage;
 [Route("api/staff/linkage")]
 [StaffRoles(UserRole.MasterAdmin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILogger<StaffLinkageController> log) : StaffApiController
+public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<StaffLinkageController> log) : StaffApiController
 {
     /// <summary>The shortest text searched.</summary>
     public const int MinSearch = 3;
@@ -177,8 +177,10 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILo
                 .Where(c => InScope(c, scope)).ToList();
             var open = rows.Where(IsOpen).ToList();
             var cases = await ViewsAsync(open.Take(OrganisationCasesShown).ToList(), [], ct);
-            var byStatus = open.GroupBy(c => c.CertificationStatus ?? 0).OrderBy(g => Order(g.Key))
-                .Select(g => new StatusCount(g.Key, StatusName(g.Key), g.Count())).ToList();
+            // 2026-12-08 (STATUS-NAMESv2): main names each case's status by its flow, so a code may give two groups (SA / RA scheduled).
+            var nameOf = await CaseNamesAsync(open, ct);
+            var byStatus = open.GroupBy(c => (Status: c.CertificationStatus ?? 0, Name: nameOf(c))).OrderBy(g => Order(g.Key.Status)).ThenBy(g => g.Key.Name)
+                .Select(g => new StatusCount(g.Key.Status, g.Key.Name, g.Count())).ToList();
             var members = await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = Arg(id, 50) }, ct);
             var counts = await OpenCountsAsync(ct);
             return new UserView("organisation", id, NameOf(user.UserName, id), 2, active, blockReason, Clean(user.Email), Clean(user.MobileNo), Clean(user.PanNo),
@@ -288,6 +290,15 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILo
     private static bool InScope(LinkageSql.CaseRow c, LoginScope scope) =>
         scope.AllowsState(c.PStateName) && scope.AllowsLevel(c.Certification) && scope.AllowsAgency(c.CertificationBodyUserId);
 
+    /// <summary>The status names of these cases: main's by each case's flow (<see cref="CaseStatusNames"/>), the other portals' TatCatalog's.</summary>
+    private async Task<Func<LinkageSql.CaseRow, string>> CaseNamesAsync(IReadOnlyList<LinkageSql.CaseRow> rows, CancellationToken ct)
+    {
+        if (host.System != PortalSystem.Main) return c => StatusName(c.CertificationStatus ?? 0);
+        var flowOf = await CaseFlowRows.LookupAsync(db, rows.Select(r => r.ZedId), log, ct);
+        var namer = await CaseStatusNames.LoadAsync(store, ct);
+        return c => namer.Name(c.CertificationStatus ?? 0, flowOf(c.ZedId, c.Certification));
+    }
+
     private string StatusName(int status) =>
         TatCatalog.Find(host.System, status.ToString(System.Globalization.CultureInfo.InvariantCulture))?.Name ?? $"Status {status}";
 
@@ -331,6 +342,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILo
             log.LogWarning(ex, "Linkage panel: the names of the cases' people could not be read");
         }
         string Name(string id) => names.GetValueOrDefault(id) ?? id;
+        var nameOf = await CaseNamesAsync(rows, ct);
         return rows.Select(r =>
         {
             var people = new List<PersonRef>();
@@ -346,7 +358,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, ILo
                 Add(c.CoAssessorId, "Co");
             var level = Clean(r.Certification) ?? "";
             var status = r.CertificationStatus ?? 0;
-            return new CaseView(r.ZedId!.Trim(), Clean(r.PUnitName), level, LevelRegistry.NameOf(level), status, StatusName(status), IsOpen(r), Clean(r.PStateName),
+            return new CaseView(r.ZedId!.Trim(), Clean(r.PUnitName), level, LevelRegistry.NameOf(level), status, nameOf(r), IsOpen(r), Clean(r.PStateName),
                 Clean(r.CertificationBodyUserId) is { } o ? new Ref(o, Name(o)) : null, people, r.AssessmentDate, r.CertificationStatusDate);
         }).ToList();
     }

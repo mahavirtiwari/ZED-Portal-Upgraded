@@ -233,7 +233,9 @@ public static class MonitoringInsights
     /// SubmissionPending and the TAT (TatDue, TatLateHours, TatBucket, TatLabel, TatRule). A row without its case keeps the
     /// sub-section of its status only.
     /// </summary>
-    public static void Enrich(PortalSystem system, IDictionary<string, object?> row, int stage, Fact? fact, Insight? insight)
+    /// <param name="statusName">Main (2026-12-08, STATUS-NAMESv2): a status code's name in this case's flow; null: TatCatalog's.</param>
+    public static void Enrich(PortalSystem system, IDictionary<string, object?> row, int stage, Fact? fact, Insight? insight,
+        Func<string, string?>? statusName = null)
     {
         var status = Int(row, "CertificationStatus") ?? fact?.Status ?? 0;
         row["Track"] = insight?.Track ?? TrackOf(system, status, Int(row, "NcCount"));
@@ -246,7 +248,7 @@ public static class MonitoringInsights
         row["TatLateHours"] = primary is null ? null : Math.Round(primary.LateHours, 1);
         row["TatBucket"] = TatEvaluator.Bucket(primary?.LateHours);
         row["TatLabel"] = primary is null ? null : TatEvaluator.Label(primary.LateHours);
-        row["TatRule"] = primary is null ? null : RuleName(system, primary);
+        row["TatRule"] = primary is null ? null : RuleName(system, primary, statusName);
         var (response, on) = NcResponse(system, status, row);
         row["NcResponse"] = response;
         row["NcResponseOn"] = on;
@@ -280,8 +282,8 @@ public static class MonitoringInsights
     };
 
     /// <summary>The relation's name, or "Days allowed in {status}" for the current status's rule.</summary>
-    public static string RuleName(PortalSystem system, TatItem item) =>
-        item.Kind == "relation" ? item.Name : $"Days allowed in {TatCatalog.Find(system, item.From)?.Name ?? item.From}";
+    public static string RuleName(PortalSystem system, TatItem item, Func<string, string?>? statusName = null) =>
+        item.Kind == "relation" ? item.Name : $"Days allowed in {statusName?.Invoke(item.From) ?? TatCatalog.Find(system, item.From)?.Name ?? item.From}";
 
     /// <summary>The rows whose stage date is within the range (inclusive dates); a row without one is left out once a range is set.</summary>
     public static bool InRange(object? stageDate, DateOnly? from, DateOnly? to)

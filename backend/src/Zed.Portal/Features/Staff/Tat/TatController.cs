@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.CertLevels;
 
 namespace Zed.Portal.Features.Staff.Tat;
 
@@ -18,9 +19,10 @@ namespace Zed.Portal.Features.Staff.Tat;
 [Route("api/staff/settings/tat")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class TatController(ISqlExecutor db, PortalHost host, ILogger<TatController> log) : StaffApiController
+public sealed class TatController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<TatController> log) : StaffApiController
 {
-    public sealed record LevelView(string Code, string Name);
+    /// <param name="Flow">Main (2026-12-08, STATUS-NAMESv2): the level's assessment flow, by which the page names its statuses.</param>
+    public sealed record LevelView(string Code, string Name, string? Flow = null);
 
     /// <param name="SystemText">The status's text in the portal's status master (dbo.CertificationStatuses), when it has one.</param>
     public sealed record StatusView(string Code, string Name, string? Track, bool Final, string? SystemText);
@@ -60,10 +62,22 @@ public sealed class TatController(ISqlExecutor db, PortalHost host, ILogger<TatC
             (days.TryGetValue(level, out var map) ? map : days[level] = new(StringComparer.OrdinalIgnoreCase))[p.Code] = r.Days;
         }
         var relations = await TatStore.RelationsAsync(db, log, ct);
-        var catalog = TatCatalog.For(system);
+        // 2026-12-08 (STATUS-NAMESv2): main's statuses with the Admin's names, Desktop + Onsite's where no level is chosen; each level
+        // gives its flow, and the page names the statuses of the level shown by it.
+        var main = system == PortalSystem.Main;
+        var catalog = main ? (await CaseStatusNames.LoadAsync(store, ct)).Points(LevelFlows.DesktopOnsite) : TatCatalog.For(system);
+        var stored = main ? await LevelFlows.StoredAsync(db, log, ct) : null;
+        string? FlowOf(string level)
+        {
+            if (stored is null) return null;
+            var entry = LevelRegistry.Find(level);
+            return LevelFlows.FlowOf(stored.GetValueOrDefault(entry?.Code ?? level)?.AssessmentFlow,
+                entry?.AssessmentMode ?? (LevelRegistry.IsDesktop(level) ? CertificationLevels.Desktop : CertificationLevels.Site));
+        }
+        var levels = TatStore.Levels(system).Select(c => new LevelView(c, LevelRegistry.NameOf(c), FlowOf(c))).ToList();
         return new TatResponse(
             TatCatalog.ModuleOf(system),
-            TatStore.Levels(system).Select(c => new LevelView(c, LevelRegistry.NameOf(c))).ToList(),
+            levels,
             catalog.Where(p => p.IsStatus).OrderBy(p => p.Order).Select(p => new StatusView(p.Code, p.Name, p.Track, p.Final, texts.GetValueOrDefault(p.Code))).ToList(),
             catalog.OrderBy(p => p.Order).Select(p => new PointView(p.Code, p.Name, p.Kind, p.Track)).ToList(),
             days,

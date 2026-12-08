@@ -192,11 +192,23 @@ describe('RegisteredMsmePage', () => {
   });
 
   it('says an Onsite only unit is with its agency, the site assessor to be allotted, with no desktop details link (2026-11-26)', async () => {
-    await render(10, { Certification: 'Bronze', CertificationStatus: 6, AssessmentStatus: 'Agency Final submit done for DA', DesktopSkipped: 'Onsite' });
-    const badge = el.querySelector('[data-desktop-skipped]')!;
-    expect(badge.textContent!.trim()).toBe('Allotted to agency · site assessor to be allotted (Onsite only)');
+    await render(10, { Certification: 'Bronze', CertificationStatus: 6, AssessmentStatus: 'Agency Final submit done for DA', DesktopSkipped: 'Onsite', CaseFlow: 'Onsite' });
+    expect(el.querySelector('[data-case-status]')!.textContent!.trim()).toBe('SA schedule is pending');
     expect(el.textContent).not.toContain('Agency Final submit done for DA');
     expect(button('Assessment')).toBeUndefined();
+  });
+
+  it('names the status by its code and the case flow (2026-12-08, STATUS-NAMESv2)', async () => {
+    const names = async (row: Record<string, unknown>) => {
+      await render(10, row);
+      return el.querySelector('[data-case-status]')!.textContent!.trim();
+    };
+    expect(await names({ Certification: 'Bronze', CertificationStatus: 6, CaseFlow: 'Desktop', AssessmentStatus: 'x' })).toBe('Certified');
+    expect(await names({ Certification: 'Silver', CertificationStatus: 6, CaseFlow: 'DesktopRemote', AssessmentStatus: 'x' })).toBe('QC Completed (DV) – RA schedule is pending');
+    expect(await names({ Certification: 'Gold', CertificationStatus: 9, CaseFlow: 'DesktopOnsite', AssessmentStatus: 'x' })).toBe('SA in progress (parameter distributed)');
+    expect(await names({ Certification: 'Silver', CertificationStatus: 2, CaseFlow: 'Remote', AssessmentStatus: 'x' })).toBe('Allocated to AA');
+    expect(await names({ Certification: 'Bronze', CertificationStatus: null, AssessmentStatus: 'Payment Pending By MSME' })).toBe('Registered');
+    expect(await names({ Certification: 'Bronze', CertificationStatus: null, AssessmentStatus: 'Payment done By MSME' })).toBe('Payment done');
   });
 
   it('searches by the chosen field from page 1', async () => {

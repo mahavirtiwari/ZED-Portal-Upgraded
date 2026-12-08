@@ -5,6 +5,7 @@ using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Portal.Features.Documents;
 using Zed.Portal.Features.Incentives;
+using Zed.Portal.Features.CertLevels;
 using Zed.Portal.Features.Staff.Tat;
 
 namespace Zed.Portal.Features.Staff.TatDashboard;
@@ -116,6 +117,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         return $"""
             SELECT CAST(C.Id AS bigint) AS Id, C.ZedId, C.Certification, CAST(C.CertificationStatus AS int) AS CertificationStatus, C.CertificationStatusDate,
                 C.CreatedDate, C.CertificationBodyUserId, C.DesktopAssessorId, C.SiteAssessorId, CAST(C.NcCount AS int) AS NcCount,
+                {(system == PortalSystem.Main ? "C.AssessmentFlow" : "CAST(NULL AS varchar(20)) AS AssessmentFlow")},
                 CAST(CASE C.NcCount WHEN 1 THEN C.Nc1Status WHEN 2 THEN C.Nc2Status WHEN 3 THEN C.Nc3Status WHEN 4 THEN C.Nc4Status WHEN 5 THEN C.Nc5Status END AS int) AS NcRoundStatus,
                 M.StateCode, M.StateName, M.UnitName, UA.UserName AS AgencyName, UD.UserName AS DesktopAssessorName, US.UserName AS SiteAssessorName,
                 MT.OpenMeetingOn, MT.CloseMeetingOn, H.DistributedOn, {string.Join(", ", HistoryColumns.Select(c => "H." + c))}
@@ -170,6 +172,8 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         public string? SiteAssessorId { get; init; }
         public int? NcCount { get; init; }
         public int? NcRoundStatus { get; init; }
+        /// <summary>Main: the case's flow (migration 0117); the other portals have no such column (NULL).</summary>
+        public string? AssessmentFlow { get; init; }
         public string? StateCode { get; init; }
         public string? StateName { get; init; }
         public string? UnitName { get; init; }
@@ -307,7 +311,9 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
         {
             var rules = await TatStore.RulesAsync(db, log, ct);
             var rows = await db.QuerySqlAsync<CaseRow>(CasesSql(system), new { Since = since }, ct);
-            return (module, rows.Select(r => FromCase(system, r, rules, now)).Where(c => c is not null).Select(c => c!).ToList());
+            // 2026-12-08 (STATUS-NAMESv2): main's statuses named by each case's flow.
+            var names = system == PortalSystem.Main ? await CaseStatusNames.LoadAsync(services.GetRequiredService<Zed.Core.Content.IContentBlockStore>(), ct) : null;
+            return (module, rows.Select(r => FromCase(system, r, rules, now, names)).Where(c => c is not null).Select(c => c!).ToList());
         }
         catch (DbException ex)
         {
@@ -335,12 +341,14 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
     // ------------------------------------------------------------------ one case
 
     /// <summary>The dashboard's case of a MsmeCertifications row; null when its status is not timed nor a success.</summary>
-    public static TatDashboardCase? FromCase(PortalSystem system, CaseRow r, TatRules rules, DateTime now)
+    /// <param name="names">Main: the status names by the case's flow (<see cref="CaseStatusNames"/>); null: TatCatalog's.</param>
+    public static TatDashboardCase? FromCase(PortalSystem system, CaseRow r, TatRules rules, DateTime now, CaseStatusNames.Namer? names = null)
     {
         var module = TatCatalog.ModuleOf(system);
         var status = r.CertificationStatus ?? 0;
         var code = status.ToString(CultureInfo.InvariantCulture);
-        var point = TatCatalog.Find(system, code);
+        var catalog = names is null ? TatCatalog.For(system) : names.Points(CaseFlows.Stored(r.AssessmentFlow) ?? CaseFlowRows.LevelFallback(r.Certification));
+        var point = catalog.FirstOrDefault(p => p.Code == code);
         if (point is null || !point.IsStatus) return null;
         var level = r.Certification?.Trim() ?? "";
         var levelName = LevelRegistry.NameOf(level) + (system == PortalSystem.Consultancy && r.NcCount is > 0 ? $" · M{r.NcCount}" : "");
@@ -360,7 +368,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             var closedOn = r.CertificationStatusDate ?? tatCase.Reached.GetValueOrDefault(code);
             return Measured(new TatDashboardCase(module, r.Id, r.ZedId?.Trim() ?? "", unit.Length == 0 ? null : unit, r.StateCode?.Trim(), r.StateName?.Trim(), level, levelName,
                 code, point.Name, point.Order, "", null, null, started, false, 0, null, null, null, closedOn == default ? null : closedOn,
-                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), TatCatalog.For(system), tatCase, rules, now, agency) with { People = people };
+                ClosedWithin(rules, tatCase, code, closedOn == default ? null : closedOn)), catalog, tatCase, rules, now, agency) with { People = people };
         }
 
         var facts = new TatDashboardOwners.CaseFacts(status, r.BasicInfoStatus is not null, r.CertificationBodyUserId, r.DesktopAssessorId, r.SiteAssessorId, r.NcRoundStatus);
@@ -376,7 +384,7 @@ public sealed class TatDashboardData(IServiceProvider services, IMemoryCache cac
             : string.Equals(o.Id, r.DesktopAssessorId?.Trim(), StringComparison.OrdinalIgnoreCase) ? r.DesktopAssessorName
             : r.SiteAssessorName;
         return Measured(Open(module, r.Id, r.ZedId, unit, r.StateCode, r.StateName, level, levelName, point, o, ownerName, started, since, tatCase, rules, now),
-            TatCatalog.For(system), AtStatus(tatCase, code, since), rules, now, agency) with { People = people };
+            catalog, AtStatus(tatCase, code, since), rules, now, agency) with { People = people };
     }
 
     /// <summary>The dashboard's case of an incentive application; null for a draft or a rejected one.</summary>

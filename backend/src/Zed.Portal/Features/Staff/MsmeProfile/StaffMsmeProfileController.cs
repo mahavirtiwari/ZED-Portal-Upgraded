@@ -26,7 +26,7 @@ namespace Zed.Portal.Features.Staff.MsmeProfile;
 [Route("api/staff/msme-profile")]
 [StaffRoles(UserRole.MasterAdmin, UserRole.SuperAdmin, UserRole.Ministry, UserRole.CitizenFeedback, UserRole.QC, UserRole.Agency, UserRole.DesktopAssessor)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host, ILogger<StaffMsmeProfileController> log) : StaffApiController
+public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host, Zed.Core.Content.IContentBlockStore store, ILogger<StaffMsmeProfileController> log) : StaffApiController
 {
     /// <summary>Unit fields of Views/Msme/Profile.cshtml (Msme).</summary>
     public static readonly string[] UnitFields =
@@ -158,7 +158,8 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         // and which one is a duplicate; an agency, an assessor and the other logins see the unit name and address only.
         var full = IsRole(UserRole.MasterAdmin);
         var statuses = full
-            ? await SamePanUnits.StatusesAsync(db, host.System, rows.Select(r => r.ZedId?.Trim() ?? "").Where(z => z.Length > 0).ToList(), log, ct)
+            ? await SamePanUnits.StatusesAsync(db, host.System, rows.Select(r => r.ZedId?.Trim() ?? "").Where(z => z.Length > 0).ToList(), log, ct,
+                host.System == PortalSystem.Main ? await Tat.CaseStatusNames.LoadAsync(store, ct) : null)
             : null;
         SamePanUnit Unit(SamePanRow r)
         {

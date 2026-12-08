@@ -163,8 +163,8 @@ public sealed class StaffMsmeProfileTests : IDisposable
         Assert.Equal("12 MG Road, Lucknow, UTTAR PRADESH 226001", r.Others[1].Address);
         // 2026-11-22 (the product owner): the Master Admin also sees the ZED ID, the current status (the latest row) and the duplicate
         // (the same Udyam registration and plant address, any case and spacing).
-        Assert.Equal(("ZEDMSME000001", "Silver · Desktop assessment scheduled, not started", false), (r.This.ZedId, r.This.Status, r.This.Duplicate));
-        Assert.Equal(("ZEDMSME000002", "Silver · Site assessment scheduled, not started", true), (r.Others[0].ZedId, r.Others[0].Status, r.Others[0].Duplicate));
+        Assert.Equal(("ZEDMSME000001", "Silver · Documents submitted", false), (r.This.ZedId, r.This.Status, r.This.Duplicate));
+        Assert.Equal(("ZEDMSME000002", "Silver · SA scheduled", true), (r.Others[0].ZedId, r.Others[0].Status, r.Others[0].Duplicate));
         Assert.Equal(("ZEDMSME000003", "Registered", false), (r.Others[1].ZedId, r.Others[1].Status, r.Others[1].Duplicate));
 
         // An agency sees it for its own units only, without the ZED IDs, statuses or duplicates.

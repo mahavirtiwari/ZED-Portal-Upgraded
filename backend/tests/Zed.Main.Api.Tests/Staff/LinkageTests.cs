@@ -169,7 +169,8 @@ public sealed class LinkageTests : IDisposable
         Assert.Equal(["ZEDASA1"], view.Members.Select(m => m.Id));
         Assert.Equal(3, view.OpenCases);
         Assert.Equal([(3, 1), (8, 2)], view.ByStatus.Select(s => (s.Status, s.Cases)));
-        Assert.Equal("Site assessment scheduled, not started", view.ByStatus.Single(s => s.Status == 8).Name);
+        // 2026-12-08 (STATUS-NAMESv2): named by the case's flow (Silver: Desktop + Onsite).
+        Assert.Equal("SA scheduled", view.ByStatus.Single(s => s.Status == 8).Name);
         Assert.Equal("9876543210", view.Mobile);
 
         var person = (await master.GetFromJsonAsync<StaffLinkageController.UserView>("/api/staff/linkage/users/ZEDASA1"))!;

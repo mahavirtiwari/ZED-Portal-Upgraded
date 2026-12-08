@@ -101,7 +101,12 @@ public sealed class RegisteredMsmeController(
         var page = DashboardFilters.Pick(paged ? rows.Skip(Math.Max(0, (pageNo - 1) * pageSize)).Take(pageSize).ToList() : rows, columns);
         // 2026-11-26 (the user: Onsite only Bronze, allotted to its agency, read "Agency Final submit done for DA"): main's units at
         // status 6 without a desktop step are marked (Assessment.DesktopSkip.Field), and the page says the agency allots the visit.
-        if (host.System == PortalSystem.Main) await Assessment.DesktopSkip.MarkAsync(db, page, log, ct);
+        if (host.System == PortalSystem.Main)
+        {
+            await Assessment.DesktopSkip.MarkAsync(db, page, log, ct);
+            // 2026-12-08 (STATUS-NAMESv2): the page names the status by the case's flow (Tat.CaseStatusNames).
+            await Tat.CaseFlowRows.MarkAsync(db, page, log, ct);
+        }
         return new ListResponse(page, paged ? rows.Count : DashboardFilters.Int(sets[1].FirstOrDefault(), "TotalCounts"), pageNo, pageSize);
     }
 

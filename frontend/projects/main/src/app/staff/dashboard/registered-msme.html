@@ -71,13 +71,12 @@
             }
             <span class="muted">{{ $any(s['RegisteredDate']) | date: 'medium' }}</span>
           </td>
-          <!-- 2026-11-26 (the user): an Onsite / Remote only unit at its agency read "Agency Final submit done for DA" (the legacy
-               name of status 6) though it has no desktop step: it says the agency allots the visit (DesktopSkipped). -->
+          <!-- 2026-12-08 (STATUS-NAMESv2): main names the status by its code and the case's flow (case-status.ts); an Onsite / Remote
+               only unit at its agency reads "SA / RA schedule is pending" (it read the legacy "Agency Final submit done for DA").
+               The other portals show their procedure's name. -->
           <td class="text-center">
-            @if (s['DesktopSkipped']) {
-              <span class="status-badge is-info wrap" data-desktop-skipped>{{ s['DesktopSkipped'] === 'Remote'
-                ? ('Allotted to agency · remote assessor to be allotted (Remote only)' | t: 'staff.registeredMsme.status.remoteOnly')
-                : ('Allotted to agency · site assessor to be allotted (Onsite only)' | t: 'staff.registeredMsme.status.onsiteOnly') }}</span>
+            @if (main && (s['CertificationStatus'] !== null || s['AssessmentStatus'])) {
+              <span class="status-badge is-info wrap" data-case-status>{{ statusName(s) }}</span>
             } @else if (s['AssessmentStatus']) { <span class="status-badge is-info wrap">{{ s['AssessmentStatus'] }}</span> }
           </td>
           @if (main) {

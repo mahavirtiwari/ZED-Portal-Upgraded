@@ -110,7 +110,7 @@
 
         <h4>{{ 'Open cases by status ({n})' | t: 'staff.linkage.byStatus.title' : { n: u.openCases } }}</h4>
         @if (u.byStatus.length) {
-          <ul class="lk-status-list">@for (s of u.byStatus; track s.status) { <li><span>{{ s.name }}</span><b>{{ s.cases }}</b></li> }</ul>
+          <ul class="lk-status-list">@for (s of u.byStatus; track s.status + s.name) { <li><span>{{ s.name }}</span><b>{{ s.cases }}</b></li> }</ul>
           <details class="lk-more">
             <summary>{{ u.cases.length < u.openCases ? ('Show the latest {shown} of {n} open cases' | t: 'staff.linkage.cases.showSome' : { shown: u.cases.length, n: u.openCases }) : ('Show the open cases' | t: 'staff.linkage.cases.show') }}</summary>
             <ng-container *ngTemplateOutlet="caseList; context: { $implicit: u.cases }" />
