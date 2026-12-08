@@ -81,52 +81,34 @@
 <div class="table-responsive">
   <table class="table table-zed">
     <thead>
-      @if (consultancy) {
-        <tr>
-          <th>{{ 'Unit' | t: 'staff.monitoring.column.unit' }}</th>
-          <th>{{ 'Level' | t: 'staff.monitoring.column.level' }}</th>
-          @if (!ownUnitsOnly) { <th><abbr [title]="'Consultant Organisation' | t: 'staff.monitoring.column.coTitle'">{{ 'CO' | t: 'staff.monitoring.column.co' }}</abbr></th> }
-          <th>{{ 'Milestone' | t: 'staff.monitoring.column.milestone' }}</th>
-          <th>{{ 'Consultants / expert' | t: 'staff.monitoring.column.consultants' }}</th>
-          <th>{{ 'Site visit dates' | t: 'staff.monitoring.column.siteVisitDates' }}</th>
-          <th class="text-end mo-act">{{ 'Actions' | t: 'staff.monitoring.column.actions' }}</th>
-        </tr>
-      } @else {
-        <!-- 2026-12-08 (approved monitoring option A): one compact row per case: the level, mode and same PAN in the unit cell; agency
-             and assessors in one column; the steps as dots; the two routine actions as buttons; a click on the row opens the side panel. -->
-        <tr>
-          <th>{{ 'Unit' | t: 'staff.monitoring.column.unit' }}</th>
-          <th>{{ ownUnitsOnly ? ('Assessor' | t: 'staff.monitoring.column.assessor') : ('Agency · Assessor' | t: 'staff.monitoring.column.agencyAssessor') }}</th>
-          <th>{{ surveillance ? ('Surveillance dates' | t: 'staff.monitoring.column.surveillanceDates') : ('Assessment dates' | t: 'staff.monitoring.column.assessmentDates') }}</th>
-          @if (showSteps()) { <th>{{ 'Progress' | t: 'staff.monitoring.column.progress' }}</th> }
-          <!-- 2026-11-21 (audit item 7): the Due column only when a unit of the list has a due date or a TAT. -->
-          @if (showDue()) {
-          <th [attr.aria-sort]="dueSort() === 1 ? 'ascending' : dueSort() === -1 ? 'descending' : 'none'">
-            <button type="button" class="mo-due-h" [title]="dueSort() === 1 ? ('Sorted by days left' | t: 'staff.monitoring.due.sortedTooltip') : dueSort() === -1 ? ('Most days left first' | t: 'staff.monitoring.due.reverseTooltip') : ('Sort by days left' | t: 'staff.monitoring.due.sortTooltip')" (click)="toggleDueSort()">{{ showDelays() ? ('Delay' | t: 'staff.monitoring.column.delay') : ('Due' | t: 'staff.monitoring.column.due') }}</button>
-          </th>
-          }
-          <th class="text-end mo-act">{{ 'Actions' | t: 'staff.monitoring.column.actions' }}</th>
-        </tr>
-      }
+      <!-- 2026-12-08 (approved monitoring option A, the user: "apply the same layout to consultancy module also and surveillance also"):
+           one compact row per case on every portal: level, mode / milestone and same PAN in the unit cell; agency (CO) and assessors
+           (consultants) in one column; the steps as dots; the two routine actions as buttons; a click on the row opens the side panel. -->
+      <tr>
+        <th>{{ 'Unit' | t: 'staff.monitoring.column.unit' }}</th>
+        <th>{{ whoHeader() }}</th>
+        <th>{{ consultancy ? ('Site visit dates' | t: 'staff.monitoring.column.siteVisitDates') : surveillance ? ('Surveillance dates' | t: 'staff.monitoring.column.surveillanceDates') : ('Assessment dates' | t: 'staff.monitoring.column.assessmentDates') }}</th>
+        @if (showSteps()) { <th>{{ 'Progress' | t: 'staff.monitoring.column.progress' }}</th> }
+        <!-- 2026-11-21 (audit item 7): the Due column only when a unit of the list has a due date or a TAT. -->
+        @if (showDue()) {
+        <th [attr.aria-sort]="dueSort() === 1 ? 'ascending' : dueSort() === -1 ? 'descending' : 'none'">
+          <button type="button" class="mo-due-h" [title]="dueSort() === 1 ? ('Sorted by days left' | t: 'staff.monitoring.due.sortedTooltip') : dueSort() === -1 ? ('Most days left first' | t: 'staff.monitoring.due.reverseTooltip') : ('Sort by days left' | t: 'staff.monitoring.due.sortTooltip')" (click)="toggleDueSort()">{{ showDelays() ? ('Delay' | t: 'staff.monitoring.column.delay') : ('Due' | t: 'staff.monitoring.column.due') }}</button>
+        </th>
+        }
+        <th class="text-end mo-act">{{ 'Actions' | t: 'staff.monitoring.column.actions' }}</th>
+      </tr>
     </thead>
     <tbody>
       @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
         <!-- An open NC (NcStatus 2, status 4 or 14) marked, as the old pages coloured it. -->
-        <tr [class.mo-nc-open]="highlighted(s)" [class]="delayClass(s)" [class.mo-row]="!consultancy" [class.mo-picked]="opened() === s" (click)="rowClick($event, s)">
-          @if (consultancy) {
-          <td class="unit-cell">
-            <b>{{ s['PUnitName'] }}</b>
-            <span class="dash-text-clr mo-id">{{ s['ZedId'] }}</span>
-            <small [title]="address(s)">{{ address(s) }}</small>
-          </td>
-          <td><zed-level-medal [level]="col(s, 'Certification')" /></td>
-          } @else {
+        <tr [class.mo-nc-open]="highlighted(s)" [class]="delayClass(s)" class="mo-row" [class.mo-picked]="opened() === s" (click)="rowClick($event, s)">
           <td class="mo-unit">
             <button type="button" class="mo-open" [attr.aria-label]="'Open the case of {unit}' | t: 'staff.monitoring.row.openAria' : { unit: s['PUnitName'] || s['ZedId'] }" (click)="openCase(s)">{{ s['PUnitName'] || s['ZedId'] }}</button>
             <div class="mo-tags">
               <span class="mo-id">{{ s['ZedId'] }}</span>
               <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
-              @if (track() !== 'desktop') { <span class="mo-md">{{ mode(s) }}</span> }
+              @if (consultancy) { <span class="mo-md">{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</span> }
+              @else if (track() !== 'desktop') { <span class="mo-md">{{ mode(s) }}</span> }
               @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
             </div>
             <small class="mo-place" [title]="address(s)">{{ place(s) }}</small>
@@ -142,32 +124,17 @@
             }
             @for (p of assessors(s); track $index) { <div class="mo-as"><zed-person-link [id]="p.id" [name]="p.name" [bold]="false" />@if (p.role) { <small class="sub">{{ p.role }}</small> }</div> }
           </td>
-          }
-          @if (consultancy && !ownUnitsOnly) {
-          <td class="mo-name">
-            <zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" />
-            <small class="sub">{{ s['CertificationBodyUserId'] }}</small>
-          </td>
-          }
-          @if (consultancy) {
-            <td><span class="chip is-info">{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</span>
-              @if (showSteps() && s['Step']) { <small class="sub">{{ stepNames()['' + s['Step']] }}</small> }
-              @if (s['TatLabel']) { <small class="sub" [title]="col(s, 'TatRule')">{{ s['TatLabel'] }}</small> }
-            </td>
-            <td class="stack mo-name">
-              @for (p of assessors(s); track $index) { <div><zed-person-link [id]="p.id" [name]="p.name" />@if (p.name) { <small class="sub">{{ p.id }}</small> }</div> }
-            </td>
-            <!-- 2026-11-21 (UI audit): the row's font size; the abbreviations spelt out on hover (and for screen readers). -->
-            <td class="stack text-nowrap mo-dates">
+          <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover (and for screen readers). -->
+          <td class="stack text-nowrap" [class.mo-dates]="consultancy">
+            @if (consultancy) {
               @if (num(s, 'NcCount') > 1) {
-                <div>{{ s['DocVerifiAllot'] }}</div><div><abbr [title]="'Progress review {round}' | t: 'staff.monitoring.row.reviewDate.title' : { round: num(s, 'NcCount') - 1 }">{{ 'PR{round}' | t: 'staff.monitoring.row.reviewDate.abbr' : { round: num(s, 'NcCount') - 1 } }}</abbr>: {{ s['SaAssessmentDate'] }}</div>
+                <div><small class="sub">{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div>
+                <div><small class="sub"><abbr [title]="'Progress review {round}' | t: 'staff.monitoring.row.reviewDate.title' : { round: num(s, 'NcCount') - 1 }">{{ 'PR{round}' | t: 'staff.monitoring.row.reviewDate.abbr' : { round: num(s, 'NcCount') - 1 } }}</abbr></small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</div>
               } @else {
-                <div><abbr [title]="'Baseline Diagnostic Study' | t: 'staff.monitoring.row.bds.title'">{{ 'BDS' | t: 'staff.monitoring.row.bds.abbr' }}</abbr>: {{ span(s['BdsFromDate'], s['BdsToDate']) }}</div>
-                <div><abbr [title]="'Handholding Action Plan' | t: 'staff.monitoring.row.hap.title'">{{ 'HAP' | t: 'staff.monitoring.row.hap.abbr' }}</abbr>: {{ span(s['HapFromDate'], s['HapToDate']) }}</div>
+                <div><small class="sub"><abbr [title]="'Baseline Diagnostic Study' | t: 'staff.monitoring.row.bds.title'">{{ 'BDS' | t: 'staff.monitoring.row.bds.abbr' }}</abbr></small>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</div>
+                <div><small class="sub"><abbr [title]="'Handholding Action Plan' | t: 'staff.monitoring.row.hap.title'">{{ 'HAP' | t: 'staff.monitoring.row.hap.abbr' }}</abbr></small>{{ span(s['HapFromDate'], s['HapToDate']) }}</div>
               }
-            </td>
-          } @else {
-            <td class="stack text-nowrap">
+            } @else {
               <!-- Surveillance: the master admin's column has no allotment date (that portal's page). -->
               <!-- 2026-12-04 (Master Admin audit): each date says what it is, in the portal's "02 Dec 2026" form. -->
               @if ((!surveillance || !canManage()) && s['DocVerifiAllot']) { <div><small class="sub">{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div> }
@@ -175,34 +142,30 @@
               @if (canManage() && s['NcFinalClosureDt']) {
                 <div><small class="sub">{{ 'NC closure by' | t: 'staff.monitoring.row.ncClosureBy' }}</small><b>{{ shortDate(s['NcFinalClosureDt']) || s['NcFinalClosureDt'] }}</b></div>
               }
+            }
+          </td>
+          @if (showSteps()) {
+            <td>
+              <div class="mo-dots" role="img" [attr.aria-label]="stepsAria(s)">
+                @for (st of stepOrder; track st; let last = $last) {
+                  <i [class]="dot(s, st)" [title]="stepNames()[st]"></i>@if (!last) { <em></em> }
+                }
+              </div>
+              <div class="mo-wait">@if (waiting(s); as w) { {{ 'Waiting:' | t: 'staff.monitoring.row.waiting' }} <b>{{ w }}</b> } @else { {{ 'All steps done' | t: 'staff.monitoring.row.allSteps' }} }</div>
+              @if (!consultancy && s['SubmissionPending']) { <span class="mo-pend">{{ 'Submission pending through mobile app' | t: 'staff.monitoring.row.pending.text' }}</span> }
             </td>
-            @if (showSteps()) {
-              <td>
-                <div class="mo-dots" role="img" [attr.aria-label]="stepsAria(s)">
-                  @for (st of stepOrder; track st; let last = $last) {
-                    <i [class]="dot(s, st)" [title]="stepNames()[st]"></i>@if (!last) { <em></em> }
-                  }
-                </div>
-                <div class="mo-wait">@if (waiting(s); as w) { {{ 'Waiting:' | t: 'staff.monitoring.row.waiting' }} <b>{{ w }}</b> } @else { {{ 'All steps done' | t: 'staff.monitoring.row.allSteps' }} }</div>
-                @if (s['SubmissionPending']) { <span class="mo-pend">{{ 'Submission pending through mobile app' | t: 'staff.monitoring.row.pending.text' }}</span> }
-              </td>
-            }
-            @if (showDue()) {
-              <td>@if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span>@if (s['TatRule']) { <small class="mo-rule">{{ s['TatRule'] }}</small> } }
-                @else { <small class="mo-rule">{{ 'No TAT set' | t: 'staff.monitoring.due.none' }}</small> }
-                @if (responseChip(s); as rc) { <span class="mo-resp chip" [class]="'mo-resp chip ' + rc.cls">{{ rc.label }}</span> }</td>
-            }
           }
-          @if (consultancy) {
-          <td class="text-end mo-act"><zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.monitoring.row.menuAria' : { zedId: s['ZedId'] }" (picked)="act(s, $event)" /></td>
-          } @else {
+          @if (showDue()) {
+            <td>@if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span>@if (s['TatRule']) { <small class="mo-rule">{{ s['TatRule'] }}</small> } }
+              @else { <small class="mo-rule">{{ 'No TAT set' | t: 'staff.monitoring.due.none' }}</small> }
+              @if (responseChip(s); as rc) { <span class="mo-resp chip" [class]="'mo-resp chip ' + rc.cls">{{ rc.label }}</span> }</td>
+          }
           <td class="text-end mo-act">
             <div class="mo-btns">
-              <button type="button" class="mo-ib" data-act="details" [title]="'Assessment details' | t: 'staff.monitoring.menu.assessmentDetails.label'" [attr.aria-label]="'Assessment details of {zedId}' | t: 'staff.monitoring.row.detailsAria' : { zedId: s['ZedId'] }" (click)="act(s, 'details')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></button>
+              <button type="button" class="mo-ib" data-act="details" [title]="detailsLabel()" [attr.aria-label]="'{action}: {zedId}' | t: 'staff.monitoring.row.actionAria' : { action: detailsLabel(), zedId: s['ZedId'] }" (click)="act(s, 'details')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></button>
               <button type="button" class="mo-ib" data-act="profile" [title]="'View MSME profile' | t: 'staff.monitoring.menu.profile.label'" [attr.aria-label]="'MSME profile of {zedId}' | t: 'staff.monitoring.row.profileAria' : { zedId: s['ZedId'] }" (click)="act(s, 'profile')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6" /></svg></button>
             </div>
           </td>
-          }
         </tr>
       } @empty {
         <tr>
@@ -226,12 +189,17 @@
       <div class="mc-tags">
         <span class="mc-tag">{{ s['ZedId'] }}</span>
         <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
-        @if (trackOf(s) !== 'desktop' && s['ModeOfAssessment']) { <span class="mo-md">{{ mode(s) }}</span> }
+        @if (consultancy) { <span class="mo-md">{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</span> }
+        @else if (trackOf(s) !== 'desktop' && s['ModeOfAssessment']) { <span class="mo-md">{{ mode(s) }}</span> }
         @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
         @if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span> }
       </div>
       <div class="mc-stats">
-        <div><small>{{ 'Assessment' | t: 'staff.monitoring.panel.assessment' }}</small><b>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] || '—' }}</b></div>
+        @if (consultancy) {
+          <div><small>{{ 'Milestone' | t: 'staff.monitoring.column.milestone' }}</small><b>{{ 'Milestone {number}' | t: 'staff.monitoring.row.milestone.chip' : { number: s['NcCount'] } }}</b></div>
+        } @else {
+          <div><small>{{ 'Assessment' | t: 'staff.monitoring.panel.assessment' }}</small><b>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] || '—' }}</b></div>
+        }
         <div><small>{{ 'Waiting for' | t: 'staff.monitoring.panel.waitingFor' }}</small><b>{{ panelWaiting(s) }}</b></div>
         <div><small>{{ showDelays() ? ('Delay' | t: 'staff.monitoring.column.delay') : ('Due' | t: 'staff.monitoring.column.due') }}</small><b [class.mc-bad]="due(s)?.cls === 'is-bad'">{{ due(s)?.label || '—' }}</b></div>
       </div>
@@ -245,11 +213,11 @@
         </dl>
       </section>
       <section class="mc-card">
-        <h4>{{ ownUnitsOnly ? ('Assessors' | t: 'staff.monitoring.panel.assessors') : ('Agency and assessors' | t: 'staff.monitoring.panel.agencyAssessors') }}</h4>
+        <h4>{{ panelPeopleTitle() }}</h4>
         @if (!ownUnitsOnly && (s['AgencyName'] || s['CertificationBodyUserId'])) {
           <div class="mc-person"><span class="mc-av" aria-hidden="true">{{ initials(col(s, 'AgencyName') || col(s, 'CertificationBodyUserId')) }}</span>
             <div><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" /><small>{{ s['CertificationBodyUserId'] }}</small></div>
-            <span class="mc-role">{{ 'Agency' | t: 'staff.monitoring.column.agency' }}</span></div>
+            <span class="mc-role">{{ consultancy ? ('CO' | t: 'staff.monitoring.column.co') : ('Agency' | t: 'staff.monitoring.column.agency') }}</span></div>
         }
         @for (p of assessors(s); track $index) {
           <div class="mc-person"><span class="mc-av" aria-hidden="true">{{ initials(p.name || p.id) }}</span>
@@ -263,7 +231,14 @@
         <h4>{{ 'Dates and steps' | t: 'staff.monitoring.panel.steps' }}</h4>
         <ol class="mc-tl">
           @if (s['DocVerifiAllot']) { <li class="done"><b>{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</b><small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</small></li> }
-          @if (s['SaAssessmentDate']) { <li class="done"><b>{{ 'Assessment' | t: 'staff.monitoring.row.assessmentOn' }}</b><small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</small></li> }
+          @if (consultancy) {
+            @if (num(s, 'NcCount') > 1) {
+              @if (s['SaAssessmentDate']) { <li class="done"><b>{{ 'Progress review {round}' | t: 'staff.monitoring.row.reviewDate.title' : { round: num(s, 'NcCount') - 1 } }}</b><small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</small></li> }
+            } @else {
+              @if (s['BdsFromDate']) { <li class="done"><b>{{ 'Baseline Diagnostic Study' | t: 'staff.monitoring.row.bds.title' }}</b><small>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</small></li> }
+              @if (s['HapFromDate']) { <li class="done"><b>{{ 'Handholding Action Plan' | t: 'staff.monitoring.row.hap.title' }}</b><small>{{ span(s['HapFromDate'], s['HapToDate']) }}</small></li> }
+            }
+          } @else if (s['SaAssessmentDate']) { <li class="done"><b>{{ 'Assessment' | t: 'staff.monitoring.row.assessmentOn' }}</b><small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</small></li> }
           @if (showSteps()) {
             @for (st of stepOrder; track st) {
               <li [class]="dot(s, st)"><b>{{ stepNames()[st] }}</b>
@@ -281,7 +256,7 @@
     </div>
     <div drawer-foot class="mc-foot">
       <div class="mc-row">
-        <button type="button" class="btn btn-primary" data-panel-act="details" (click)="act(s, 'details')">{{ 'Assessment details' | t: 'staff.monitoring.menu.assessmentDetails.label' }}</button>
+        <button type="button" class="btn btn-primary" data-panel-act="details" (click)="act(s, 'details')">{{ detailsLabel() }}</button>
         <button type="button" class="btn btn-primary" data-panel-act="profile" (click)="act(s, 'profile')">{{ 'View MSME profile' | t: 'staff.monitoring.menu.profile.label' }}</button>
       </div>
       @if (moreActions(s); as more) {

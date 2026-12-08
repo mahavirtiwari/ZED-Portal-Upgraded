@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11617,
+  "count": 11620,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93100,7 +93100,7 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -93124,7 +93124,7 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -93140,15 +93140,15 @@
       ]
     },
     {
-      "key": "staff.monitoring.column.coTitle",
-      "standard": "Consultant Organisation",
-      "kind": "heading",
+      "key": "staff.monitoring.column.coConsultants",
+      "standard": "CO · Consultants",
+      "kind": "label",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -93160,7 +93160,7 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -93178,18 +93178,6 @@
     {
       "key": "staff.monitoring.column.due",
       "standard": "Due",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.column.level",
-      "standard": "Level",
       "kind": "label",
       "portal": "staff",
       "page": "monitoring",
@@ -93287,6 +93275,42 @@
       "key": "staff.monitoring.consultancy.title",
       "standard": "Consultancy Monitoring",
       "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.consultantRole.co",
+      "standard": "Co-consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.consultantRole.expert",
+      "standard": "Technical expert",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.consultantRole.lead",
+      "standard": "Lead consultant",
+      "kind": "note",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -93878,7 +93902,6 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html",
         "staff/monitoring/monitoring.ts"
       ]
     },
@@ -94130,13 +94153,13 @@
     {
       "key": "staff.monitoring.panel.agencyAssessors",
       "standard": "Agency and assessors",
-      "kind": "heading",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -94154,13 +94177,37 @@
     {
       "key": "staff.monitoring.panel.assessors",
       "standard": "Assessors",
-      "kind": "heading",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
-        "staff/monitoring/monitoring.html"
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.coConsultants",
+      "standard": "Consultant organisation and consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.consultants",
+      "standard": "Consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.ts"
       ]
     },
     {
@@ -94372,6 +94419,21 @@
       ]
     },
     {
+      "key": "staff.monitoring.row.actionAria",
+      "standard": "{action}: {zedId}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "action",
+        "zedId"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.allSteps",
       "standard": "All steps done",
       "kind": "text",
@@ -94433,20 +94495,6 @@
       ]
     },
     {
-      "key": "staff.monitoring.row.detailsAria",
-      "standard": "Assessment details of {zedId}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "zedId"
-      ],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
       "key": "staff.monitoring.row.hap.abbr",
       "standard": "HAP",
       "kind": "text",
@@ -94466,20 +94514,6 @@
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.row.menuAria",
-      "standard": "More actions for {zedId}",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "zedId"
-      ],
       "files": [
         "staff/monitoring/monitoring.html"
       ]

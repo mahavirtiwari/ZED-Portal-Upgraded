@@ -524,10 +524,10 @@ describe('MonitoringPage per system', () => {
     const rows = el.querySelectorAll('tbody tr');
     expect(rows[0].textContent).toContain('Milestone 1');
     // 2026-11-22: the visit's first to last day; HAP without its last day shows the one day.
-    expect(rows[0].textContent).toContain('BDS: May 1 – 3, 2026');
-    expect(rows[0].textContent).toContain('HAP: May 9, 2026');
-    expect(rows[0].textContent).toContain('Expert One');
-    expect(rows[1].textContent).toContain('PR1: June 2, 2026');
+    // 2026-12-08 (option A on Consultancy): each date's label beside it; the consultants with their role.
+    expect([...rows[0].querySelectorAll('td')[2].querySelectorAll('div')].map(words)).toEqual(['BDS May 1 – 3, 2026', 'HAP May 9, 2026']);
+    expect(words(rows[0].querySelector('.mo-who')!)).toContain('Expert One Technical expert');
+    expect([...rows[1].querySelectorAll('td')[2].querySelectorAll('div')].map(words)).toEqual(['Allotted 20 May 2026', 'PR1 02 Jun 2026']);
     expect(el.querySelector('thead')!.textContent).not.toContain('Same PAN');
     expect((await menu(rows[0])).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
   });

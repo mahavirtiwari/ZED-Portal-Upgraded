@@ -52,6 +52,8 @@
   tr.mo-row > td.stack > div { font-size: 13px; color: #17373b; }
   tr.mo-row > td.stack > div + div { margin-top: 3px; }
   tr.mo-row > td.stack .sub { display: inline-block; min-width: 78px; font-size: 11.5px; color: #6f8487; }
+  tr.mo-row > td.stack b { display: inline; }
+  tr.mo-row > td.stack abbr { text-decoration: underline dotted; cursor: help; }
 
   // the case panel
   .mc { display: flex; flex-direction: column; gap: 12px; }

@@ -17,10 +17,9 @@ import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
-import { RowMenu, RowMenuItem } from '../row-menu';
+import { RowMenuItem } from '../row-menu';
 import { ToastService } from '../toast';
 import { daysUntil, shortDate } from '../assessment/allot';
-import { LevelMedal } from '../assessment/level-medal';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress } from '../address';
@@ -61,7 +60,7 @@ const DEFAULT_STATUS = 3;
  */
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink, SideDrawer],
+  imports: [FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink, SideDrawer],
   // 2026-12-08 (approved monitoring option A): the compact list and the case panel are styled in styles/_monitoring.scss (.mo-page).
   host: { class: 'list-v2 d-block mo-page' },
   templateUrl: './monitoring.html',
@@ -86,13 +85,10 @@ const DEFAULT_STATUS = 3;
     .mo-nc .btn { flex: none; }
     .mo-filters .mo-sort { flex: 0 0 auto; margin-left: auto; font-size: 13px; font-weight: 500; color: #24666b; }
     .mo-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
-    .mo-name b { font-size: 13.5px; font-weight: 700; color: #17373b; }
     .mo-dupn { color: #6f8487; }
-    .unit-cell { min-width: 190px; }
     .stack > div + div { margin-top: 6px; }
     .stack b { display: block; }
     .mo-role { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: #6f8487; }
-    .mo-dates { font-size: 13.5px; color: #17373b; }
     .mo-dates abbr, th abbr { text-decoration: underline dotted; cursor: help; }
     tr.mo-nc-open > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
     .mo-dupn.mo-dup { color: #c8473c; }
@@ -456,8 +452,12 @@ export class MonitoringPage {
    */
   protected assessors(r: Row): { name: string; id: string; role?: string }[] {
     if (this.consultancy) {
-      const list = ['SiteAssessor', 'CoAssessor'].map((p) => ({ name: text(r, p + 'Name'), id: text(r, p + 'Id') }));
-      list.push({ name: text(r, 'TechExpertName'), id: text(r, 'TechExpert') });
+      // 2026-12-08 (option A on Consultancy): each consultant says what they are, as on the main portal.
+      const list: { name: string; id: string; role?: string }[] = [
+        { name: text(r, 'SiteAssessorName'), id: text(r, 'SiteAssessorId'), role: t('staff.monitoring.consultantRole.lead', 'Lead consultant') },
+        { name: text(r, 'CoAssessorName'), id: text(r, 'CoAssessorId'), role: t('staff.monitoring.consultantRole.co', 'Co-consultant') },
+        { name: text(r, 'TechExpertName'), id: text(r, 'TechExpert'), role: t('staff.monitoring.consultantRole.expert', 'Technical expert') },
+      ];
       return list.filter((p) => p.name || p.id);
     }
     return caseAssessors(r);
@@ -522,7 +522,6 @@ export class MonitoringPage {
 
   /** A click on the row opens the panel; a click on a link or button of the row does its own thing. */
   protected rowClick(e: Event, r: Row): void {
-    if (this.consultancy) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest('a, button, input, select, label')) return;
     this.opened.set(r);
@@ -538,7 +537,8 @@ export class MonitoringPage {
 
   /** The row's step: done, the one it waits for ("now"), or to do. Step is the last step done (the chips say "… conducted"). */
   protected dot(r: Row, step: string): 'done' | 'now' | 'todo' {
-    const at = STEP_ORDER.indexOf(String(r['Step'] ?? '') as (typeof STEP_ORDER)[number]);
+    // Consultancy: a milestone in progress has its consultants allotted (the step chips count it so, inStep).
+    const at = STEP_ORDER.indexOf(String(r['Step'] ?? (this.consultancy ? 'distributed' : '')) as (typeof STEP_ORDER)[number]);
     const i = STEP_ORDER.indexOf(step as (typeof STEP_ORDER)[number]);
     return i <= at ? 'done' : i === at + 1 ? 'now' : 'todo';
   }
@@ -562,6 +562,17 @@ export class MonitoringPage {
     const status = this.status();
     return status === null ? '—' : this.stageLabel(status);
   }
+
+  /** The people column's head: agency (CO) and assessors (consultants); an agency's (CO's) own login: its people only. */
+  protected readonly whoHeader = computed(() => this.consultancy
+    ? this.ownUnitsOnly ? t('staff.monitoring.column.consultants', 'Consultants / expert') : t('staff.monitoring.column.coConsultants', 'CO · Consultants')
+    : this.ownUnitsOnly ? t('staff.monitoring.column.assessor', 'Assessor') : t('staff.monitoring.column.agencyAssessor', 'Agency · Assessor'));
+  protected readonly panelPeopleTitle = computed(() => this.consultancy
+    ? this.ownUnitsOnly ? t('staff.monitoring.panel.consultants', 'Consultants') : t('staff.monitoring.panel.coConsultants', 'Consultant organisation and consultants')
+    : this.ownUnitsOnly ? t('staff.monitoring.panel.assessors', 'Assessors') : t('staff.monitoring.panel.agencyAssessors', 'Agency and assessors'));
+  /** The first action's name: the milestone review (Consultancy) or the assessment details. */
+  protected readonly detailsLabel = computed(() => this.consultancy ? t('staff.monitoring.menu.viewDetails.label', 'View details')
+    : t('staff.monitoring.menu.assessmentDetails.label', 'Assessment details'));
 
   /** Two letters for a person's badge. */
   protected initials(name: string): string {
@@ -599,7 +610,7 @@ export class MonitoringPage {
   /** The row's actions: as its old buttons (the master admin's per stage). */
   menu(r: Row): RowMenuItem[] {
     const items: RowMenuItem[] = [
-      { key: 'details', label: this.consultancy ? t('staff.monitoring.menu.viewDetails.label', 'View details') : t('staff.monitoring.menu.assessmentDetails.label', 'Assessment details'), icon: 'eye' },
+      { key: 'details', label: this.detailsLabel(), icon: 'eye' },
       { key: 'profile', label: t('staff.monitoring.menu.profile.label', 'View MSME profile'), icon: 'people' },
     ];
     if (this.canManage() && !this.consultancy) {
