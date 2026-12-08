@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService, PORTAL_LINK_DEFAULTS, PortalLinkKey, PortalLinksService } from '@zed/shared';
@@ -99,6 +100,25 @@ describe('StaffLayout (2026-11-18 designs)', () => {
     const first = el.querySelector('#staff-menu .nav > li:first-child')!.textContent!.trim();
     expect(first).toBe('Dashboard');
     expect(el.querySelector('#staff-menu .nav')!.textContent).not.toContain('Home');
+  });
+
+  // 2026-12-08 (approved Admin menu regroup): the Admin's Dashboard is in its Dashboards drop-down; "All settings" is a search box.
+  it('gives the Admin six drop-downs, no separate home link, and the Find a screen box', async () => {
+    const el = await render({}, { userId: 'ZEDV4AD01', userName: 'ADMIN', roleId: 1, role: 'Admin' });
+    const tops = [...el.querySelectorAll('#staff-menu .nav > li.dropdown:not(.user-menu):not(.more) > button')].map((b) => b.textContent!.trim());
+    expect(tops).toEqual(['Dashboards', 'Assessment', 'Fees & Finance', 'Incentives & TU', 'Content & Messages', 'Users & System']);
+    expect(el.querySelector('#staff-menu .nav > li:first-child button')!.textContent!.trim()).toBe('Dashboards');
+    expect(el.querySelector('#staff-menu')!.textContent).not.toContain('All settings');
+    const box = el.querySelector('.nav-tools zed-screen-search input') as HTMLInputElement;
+    expect(box.placeholder).toBe('Find a screen');
+    box.value = 'incentive tat';
+    box.dispatchEvent(new Event('input'));
+    TestBed.inject(ApplicationRef).tick();
+    const hits = [...el.querySelectorAll('.ss-list li[role="option"] a')];
+    expect(hits.map((a) => a.querySelector('b')!.textContent!.trim())).toEqual(['Incentive TAT']);
+    expect(hits[0].querySelector('small')!.textContent!.trim()).toBe('Dashboards › TAT (turnaround time)');
+    expect(hits[0].getAttribute('href')).toBe('/staff/settings/tat/incentives');
+    expect(el.querySelector('.ss-all a')!.getAttribute('href')).toBe('/staff/administration?q=incentive%20tat');
   });
 
   // 2026-11-23 (the user, staff dashboard: "remove highlighted part"): the footer has the copyright and the logo, no links.

@@ -1,4 +1,4 @@
-import { DESKTOP_SCHEME_SUB_ROLE, INCENTIVES_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuScreenAllows, staffRoleName } from './staff-menu';
+import { DESKTOP_SCHEME_SUB_ROLE, INCENTIVES_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuGroupText, menuScreenAllows, staffRoleName } from './staff-menu';
 import { setAllLevels } from '../msme/shared/levels';
 
 describe('staff menu', () => {
@@ -144,17 +144,42 @@ describe('staff menu', () => {
       // 2026-11-25: no Schemes drop-down: the incentive screens are the Incentives Master Admin's.
       expect(bar(StaffRole.MasterAdmin, 'main')).toEqual(['Agencies (5)', 'Assessment (6)', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE])).toContain('Schemes (4)');
+      // 2026-12-08 (approved Admin menu regroup): six drop-downs; "All settings" is the bar's search box.
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'TAT Dashboard', 'MIS Dashboard', 'All settings', 'Master (7)', 'Questionnaire (5)', 'Technology Upgradation (2)', 'Incentives (6)', 'User Management', 'Administration (24)', 'Expenditure',
+        'Dashboards (10)', 'Admin Assessment (13)', 'Fees & Finance (4)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
       ]);
+      const sections = (menu: string) => {
+        const e = menuEntries(menuFor(StaffRole.Admin, [], 'main')).find((x) => 'group' in x && x.group === menu);
+        return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
+      };
+      expect(sections('Dashboards')).toEqual([
+        'Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, MIS Targets, Expenditure, Data health',
+        'TAT: TAT (Turnaround Time), Incentive TAT',
+        'Feedback and ratings: Feedback, Ratings',
+      ]);
+      expect(sections('Admin Assessment')).toEqual([
+        'Levels and questions: Certification Levels, Bronze, Silver, Gold, ZED-X, ESG Checklist, Sectors',
+        'Workflow rules: Submission Checklists, Observation Reasons, Rejection Reasons, Site Tour Sections, App Forms, Face Check',
+      ]);
+      expect(sections('Fees & Finance')).toEqual(['-: Payments, Expenditure Rates, Payment Gateway and Invoices, Subsidy Regions']);
+      expect(sections('Incentives & TU')).toEqual([
+        'Incentives: Incentive Schemes, Ministry of MSME, State Government, Financial Institution, Others, Main Dashboard Cards',
+        'Technology Upgradation: Categories, Technologies',
+      ]);
+      expect(sections('Content & Messages')).toEqual(['-: Texts, Email Templates, Branding, Upload Image, Documents/Videos, Links']);
+      expect(sections('Users & System')).toEqual([
+        'Users: User Management, Professional Verification',
+        'System: Email Settings, Captcha Settings, API Integrations, LG Directory, Maintenance mode, Server Logs',
+      ]);
+      expect(menuGroupText('Admin Assessment')).toBe('Assessment');
       expect(bar(StaffRole.Admin, 'consultancy')).toEqual(['All settings', 'Master (4)', 'User Management', 'Administration (7)']);
       expect(bar(StaffRole.Admin, 'surveillance')).toEqual(['All settings', 'Master (2)', 'Questionnaire (5)', 'User Management', 'Administration (10)']);
       // The incentives in four groups, a page each (the state is chosen on the State Government page), and the MSME dashboard's cards.
       expect(menuFor(StaffRole.Admin, [], 'main').filter((i) => i.group === 'Incentives').map((i) => `${i.label} ${i.route}`)).toEqual([
+        'Incentive Schemes /staff/incentives/schemes',
         'Ministry of MSME /staff/incentives/ministry', 'State Government /staff/incentives/state',
         'Financial Institution /staff/incentives/financial', 'Others /staff/incentives/others',
         'Main Dashboard Cards /staff/incentives/dashboard-cards',
-        'Incentive Schemes /staff/incentives/schemes',
       ]);
       expect(bar(StaffRole.MasterAdmin, 'consultancy')).toEqual(['Allot Consultancy', 'Consultancy Monitoring (8)', 'Old TU Applications', 'Expenditure', 'Documents', 'Quality Observations', 'Operation Admins']);
       expect(bar(StaffRole.MasterAdmin, 'surveillance')).toEqual(['Allot Surveillance', 'Agencies (2)', 'Surveillance Monitoring (7)', 'Quality Observations', 'Operation Admins', 'Documents']);
@@ -281,7 +306,7 @@ describe('staff menu', () => {
   describe('questionnaire menu (2026-11-08: one entry per level of Administration → Certification Levels)', () => {
     afterEach(() => setAllLevels(null));
     const questionnaire = (system: 'main' | 'surveillance') =>
-      menuFor(StaffRole.Admin, [], system).filter((i) => i.menu === 'Questionnaire').map((i) => `${i.label} ${i.route}${i.legacyPath ? ' ' + i.legacyPath : ''}`);
+      menuFor(StaffRole.Admin, [], system).filter((i) => i.route?.startsWith('/staff/masters/parameters/') || i.route === '/staff/settings/esg-checklist').map((i) => `${i.label} ${i.route}${i.legacyPath ? ' ' + i.legacyPath : ''}`);
 
     it('lists the built-in levels until the levels arrive', () => {
       expect(questionnaire('main')).toEqual([
@@ -389,7 +414,7 @@ describe('staff menu', () => {
       const has = (route: string, roleId: number, subRoles: string[], routes?: string[]) => menuFor(roleId, subRoles, 'main', routes).some((i) => i.route === route);
       const dash = '/staff/mis-dashboard', targets = '/staff/mis-targets', mine = '/staff/mis-my-targets';
       expect(has(dash, StaffRole.Admin, [])).toBe(true);
-      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === targets)?.menu).toBe('Administration');
+      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === targets)?.menu).toBe('Dashboards');
       expect(has(dash, StaffRole.SuperAdmin, [], ['/staff/registered-msme'])).toBe(false);
       expect(has(dash, StaffRole.SuperAdmin, [], [dash])).toBe(true);
       expect(has(targets, StaffRole.SuperAdmin, [], [targets])).toBe(true);
@@ -407,8 +432,8 @@ describe('staff menu', () => {
       expect(menuFor(StaffRole.Admin, [MIS_OWNER_SUB_ROLE], 'consultancy').some((i) => i.route === mine || i.route === dash)).toBe(false);
     });
 
-    it('gives the Admin the Incentive TAT under Administration ("keep in admin"), not the Incentives Master Admin', () => {
-      expect(menuFor(StaffRole.Admin, [], 'main').some((i) => i.route === '/staff/settings/tat/incentives' && i.menu === 'Administration')).toBe(true);
+    it('gives the Admin the Incentive TAT under Dashboards → TAT ("keep in admin"), not the Incentives Master Admin', () => {
+      expect(menuFor(StaffRole.Admin, [], 'main').some((i) => i.route === '/staff/settings/tat/incentives' && i.menu === 'Dashboards' && i.group === 'TAT')).toBe(true);
       expect(menuFor(StaffRole.MasterAdmin, [INCENTIVES_SUB_ROLE]).some((i) => i.route === '/staff/settings/tat/incentives')).toBe(false);
     });
   });
@@ -417,8 +442,8 @@ describe('staff menu', () => {
     const routes = (roleId: number, subRoles: string[], system: 'main' | 'consultancy' | 'surveillance' = 'main', granted: string[] | null = null) =>
       menuFor(roleId, subRoles, system, granted).map((i) => i.route).filter((r) => (r ?? '').includes('ratings'));
 
-    it('gives the Admin Administration → Ratings on main only', () => {
-      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === '/staff/settings/ratings')?.menu).toBe('Administration');
+    it('gives the Admin Dashboards → Ratings on main only', () => {
+      expect(menuFor(StaffRole.Admin, [], 'main').find((i) => i.route === '/staff/settings/ratings')?.menu).toBe('Dashboards');
       expect(routes(StaffRole.Admin, [], 'consultancy')).toEqual([]);
       expect(routes(StaffRole.Admin, [], 'surveillance')).toEqual([]);
     });

@@ -293,3 +293,7 @@ input[type='file'].form-control::file-selector-button { margin: 0 12px 0 0; marg
 // While it is off, the level cards' "Joining reward ₹ x" chips are greyed and struck through (the rows stay as set, for when it
 // is switched on again); no change to the fee cards' own markup.
 zed-staff-fee-structure:has(.jr-switch.is-off) .lv-reward { background: #eef1f1; color: #7a8889; text-decoration: line-through; }
+
+// 2026-12-08 (approved Admin menu regroup): a menu drop-down that is the bar's first entry (the Admin's Dashboards) opens
+// rightwards from its tab; the old layout's right-aligned drop-down went past the left edge of the page.
+.zed-navbar .nav > li.dropdown:first-child > .dropdown-menu { left: 0; right: auto; }

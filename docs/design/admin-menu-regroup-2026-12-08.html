@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Admin menu regrouping – proposal (2026-12-08)</title>
+<style>
+  :root { --teal: #2C7A7B; --tealDark: #1F5F60; --tealBg: #E6F2F2; --t1: #0B1621; --t2: #2E3644; --t3: #5D6779; --line: #E1E6EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #F4F7F8; color: var(--t1); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { font-size: 14px; color: var(--t2); margin: 0 0 20px; }
+  h2 { font-size: 16px; margin: 26px 0 10px; }
+  .bar { background: var(--teal); border-radius: 10px; display: flex; align-items: center; gap: 4px; padding: 0 16px; min-height: 58px; flex-wrap: wrap; }
+  .bar span { color: #fff; font-size: 15px; padding: 18px 12px; white-space: nowrap; }
+  .bar span.on { font-weight: 700; box-shadow: inset 0 -4px 0 #fff; }
+  .bar .search { margin-left: auto; background: rgba(255,255,255,.15); border-radius: 18px; padding: 8px 14px; font-size: 13px; }
+  .bar.old span { font-size: 14px; padding: 18px 9px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .menu { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .menu h3 { margin: 0 0 2px; font-size: 15px; color: var(--tealDark); }
+  .menu p.why { margin: 0 0 10px; font-size: 12px; color: var(--t3); }
+  .menu h4 { margin: 10px 0 4px; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--t3); }
+  .menu ul { margin: 0; padding: 0; list-style: none; }
+  .menu li { font-size: 14px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .menu li:last-child { border-bottom: 0; }
+  .menu li small { color: var(--t3); font-size: 12px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--tealDark); background: var(--tealBg); border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+  .notes { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 14px; line-height: 1.6; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th { background: var(--teal); color: #fff; text-align: left; padding: 9px 12px; font-size: 12px; letter-spacing: .4px; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Admin menu – regrouping proposal</h1>
+  <p class="lead">Today the Admin has 9 tabs; the same kinds of screens are spread over several of them, and "More" hides about 25 settings in one long list.
+  Proposal: 6 tabs named by the job the Admin is doing, and a search box for any screen. Every screen stays; only its place changes.</p>
+
+  <h2>Today</h2>
+  <div class="bar old">
+    <span>Dashboard</span><span>TAT Dashboard</span><span>MIS Dashboard</span><span>All settings</span><span>Master ▾</span><span>Questionnaire ▾</span>
+    <span>Technology Upgradation ▾</span><span>Incentives ▾</span><span>More ▾</span>
+  </div>
+
+  <h2>Proposed</h2>
+  <div class="bar">
+    <span class="on">Dashboards ▾</span><span>Assessment ▾</span><span>Fees &amp; Finance ▾</span><span>Incentives &amp; TU ▾</span><span>Content &amp; Messages ▾</span><span>Users &amp; System ▾</span>
+    <span class="search">🔍 Find a screen…</span>
+  </div>
+
+  <div class="grid">
+    <div class="menu">
+      <h3>1. Dashboards</h3>
+      <p class="why">Everything the Admin looks at to see how the scheme is running, and the targets it is measured against.</p>
+      <h4>Dashboards</h4>
+      <ul>
+        <li>Dashboard <small>(home)</small></li>
+        <li>TAT Dashboard</li>
+        <li>MIS Dashboard</li>
+        <li>MIS Targets <small>(now in More)</small></li>
+        <li>My Targets <small>(only when the Admin owns indicators)</small></li>
+        <li>Expenditure <small>(now in More)</small></li>
+        <li>Data health <small>(now in More)</small></li>
+      </ul>
+      <h4>TAT (turnaround time)</h4>
+      <ul>
+        <li>TAT <span class="tag">Certification</span><span class="tag">Handholding</span><span class="tag">Surveillance</span> <small>(now in More)</small></li>
+        <li>Incentive TAT <small>(next to TAT; now in More)</small></li>
+      </ul>
+      <h4>Feedback and ratings</h4>
+      <ul>
+        <li>Feedback <small>(now in More)</small></li>
+        <li>Ratings <small>(now in More)</small></li>
+      </ul>
+    </div>
+
+    <div class="menu">
+      <h3>2. Assessment</h3>
+      <p class="why">How a certification is assessed: levels, questions and the rules of the workflow.</p>
+      <h4>Levels and questions</h4>
+      <ul>
+        <li>Certification Levels <small>(now in More)</small></li>
+        <li>Questionnaire: Bronze, Silver, Gold, ZED-X… <small>(now Questionnaire)</small></li>
+        <li>ESG Checklist</li>
+        <li>Sectors <small>(now Master)</small></li>
+      </ul>
+      <h4>Workflow rules</h4>
+      <ul>
+        <li>Submission Checklists</li>
+        <li>Observation Reasons</li>
+        <li>Rejection Reasons</li>
+        <li>Site Tour Sections</li>
+        <li>App Forms</li>
+        <li>Face Check</li>
+      </ul>
+    </div>
+
+    <div class="menu">
+      <h3>3. Fees &amp; Finance</h3>
+      <p class="why">What units pay, and what agencies and consultants are paid.</p>
+      <ul>
+        <li>Payments <small>(fee sets; now Master)</small></li>
+        <li>Expenditure Rates <small>(now Master)</small></li>
+        <li>Payment Gateway and Invoices <small>(now More)</small></li>
+        <li>Subsidy Regions <small>(now Master)</small></li>
+      </ul>
+    </div>
+
+    <div class="menu">
+      <h3>4. Incentives &amp; TU</h3>
+      <p class="why">Incentive schemes and Technology Upgradation together, as both reward the unit after certification.</p>
+      <h4>Incentives</h4>
+      <ul>
+        <li>Incentive Schemes</li>
+        <li>Ministry of MSME</li>
+        <li>State Government</li>
+        <li>Financial Institution</li>
+        <li>Others</li>
+        <li>Main Dashboard Cards</li>
+      </ul>
+      <h4>Technology Upgradation</h4>
+      <ul>
+        <li>Categories</li>
+        <li>Technologies</li>
+      </ul>
+    </div>
+
+    <div class="menu">
+      <h3>5. Content &amp; Messages</h3>
+      <p class="why">What people read: page wording, mails, images, documents and links.</p>
+      <ul>
+        <li>Texts <small>(page wording)</small></li>
+        <li>Email Templates</li>
+        <li>Branding</li>
+        <li>Upload Image <small>(now Master)</small></li>
+        <li>Documents/Videos <small>(now Master)</small></li>
+        <li>Links</li>
+      </ul>
+    </div>
+
+    <div class="menu">
+      <h3>6. Users &amp; System</h3>
+      <p class="why">Who can sign in, and how the portal itself is set up.</p>
+      <h4>Users</h4>
+      <ul>
+        <li>User Management</li>
+        <li>Professional Verification</li>
+      </ul>
+      <h4>System</h4>
+      <ul>
+        <li>Email Settings</li>
+        <li>Captcha Settings</li>
+        <li>API Integrations</li>
+        <li>LG Directory <small>(now Master)</small></li>
+        <li>Maintenance mode</li>
+        <li>Server Logs</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Notes</h2>
+  <div class="notes">
+    • <b>"All settings" becomes the search box</b> at the right of the bar: type "email" or "TAT" and pick the screen. The All settings tile page stays (the search opens it), with its tiles in the same 6 groups as the menu.<br />
+    • <b>"Master" and "More" go away.</b> "Master" mixed images, sectors, fees and LGD; "More" held about 25 unrelated settings.<br />
+    • <b>Long drop-downs are split by small headings</b> (e.g. Assessment: "Levels and questions" and "Workflow rules"), so nothing is a long flat list.<br />
+    • Only the Admin's menu changes. Master Admin, agencies, assessors and the other logins keep theirs. Page addresses stay the same, so bookmarks still work.<br />
+    • 2026-12-08 (your answers): TAT, Feedback and Ratings are under Dashboards; Incentive TAT sits next to TAT. The TAT screen keeps its switch for the three modules; its first option, today called "Assessment", will read "Certification" (Certification, Handholding, Surveillance).<br />
+    • Still open: Expenditure stays under Dashboards unless you want it under Fees &amp; Finance.
+  </div>
+</div>
+</body>
+</html>

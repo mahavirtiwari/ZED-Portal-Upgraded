@@ -25,14 +25,17 @@ describe('StaffHomePage', () => {
   it('shows each menu as a card with its headings', async () => {
     const el = await render(1, 'Admin');
     expect(el.querySelector('h3')!.textContent).toContain('Welcome, Test User');
+    // 2026-12-08 (approved Admin menu regroup): the tiles follow the menu's six drop-downs and their headings.
     const cards = [...el.querySelectorAll('.group-card h4')].map((h) => h.textContent!.trim());
-    expect(cards).toEqual(['Master', 'Questionnaire', 'Technology Upgradation', 'Incentives', 'Administration']);
-    const questionnaire = [...el.querySelectorAll('.group-card')].find((c) => c.querySelector('h4')!.textContent!.trim() === 'Questionnaire')!;
-    expect([...questionnaire.querySelectorAll('li')].map((li) => li.textContent!.replace('›', '').trim())).toEqual(['Bronze', 'Silver', 'Gold', 'ZED-X', 'ESG Checklist']);
-    expect(el.querySelector('.group-card')!.textContent).toContain('Sectors');
-    // The incentives in their four groups.
-    const incentives = [...el.querySelectorAll('.group-card')].find((c) => c.querySelector('h4')!.textContent!.trim() === 'Incentives')!;
-    expect([...incentives.querySelectorAll('li')].map((li) => li.textContent!.replace('›', '').trim())).toEqual(['Ministry of MSME', 'State Government', 'Financial Institution', 'Others', 'Main Dashboard Cards', 'Incentive Schemes']);
+    expect(cards).toEqual(['Dashboards', 'Assessment', 'Fees & Finance', 'Incentives & TU', 'Content & Messages', 'Users & System']);
+    const card = (name: string) => [...el.querySelectorAll('.group-card')].find((c) => c.querySelector('h4')!.textContent!.trim() === name)!;
+    const assessment = card('Assessment');
+    expect([...assessment.querySelectorAll('h5')].map((h) => h.textContent!.trim())).toEqual(['Levels and questions', 'Workflow rules']);
+    expect([...assessment.querySelectorAll('ul')][0].textContent!.replace(/›/g, ' ').replace(/\s+/g, ' ').trim())
+      .toBe('Certification Levels Bronze Silver Gold ZED-X ESG Checklist Sectors');
+    // The incentives in their four groups, with the schemes and the MSME dashboard's cards.
+    expect([...card('Incentives & TU').querySelectorAll('ul')][0].querySelectorAll('li').length).toBe(6);
+    expect(el.querySelectorAll('a.tile').length).toBe(0);
   });
 
   it('shows the single screens of a role as tiles', async () => {

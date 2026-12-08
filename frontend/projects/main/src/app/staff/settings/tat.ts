@@ -38,7 +38,7 @@ export interface TatResponse {
 /** The switch's names for the modules each portal's TAT is for. */
 export function tatModules(): Partial<Record<AdminPortal, string>> {
   return {
-    main: t('staff.tat.module.main', 'Assessment'),
+    main: t('staff.tat.module.main', 'Certification'),
     consultancy: t('staff.tat.module.consultancy', 'Handholding'),
     surveillance: t('staff.tat.module.surveillance', 'Surveillance'),
   };
@@ -50,7 +50,7 @@ type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
 
 /**
  * Administration → TAT (Turnaround Time), 2026-11-18 (the user's decisions "TAT and monitoring"): for the module of the
- * portal chosen on the switch (Assessment, Handholding, Surveillance), the days a case may stay in each status, per
+ * portal chosen on the switch (Certification, Handholding, Surveillance), the days a case may stay in each status, per
  * certification level (blank = no TAT), and the relations "from → to in N days" the Admin names (per level or all levels).
  * The monitoring pages decide from these which case is delayed. "Add suggested relations" adds the examples on a click only.
  */

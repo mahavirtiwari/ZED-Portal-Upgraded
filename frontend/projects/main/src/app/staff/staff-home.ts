@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService, ClientConfigService } from '@zed/shared';
 import { StaffMenuItem, StaffMenuSection, menuEntries, menuFor, menuGroupText, menuText, staffRoleName } from './staff-menu';
 import { TextPipe } from '../content/page-text';
@@ -179,7 +179,8 @@ export class StaffHomePage {
     return menuEntries(u ? this.oldTu.filter(this.remote.filter(menuFor(u.roleId, u.subRoles ?? [], undefined, u.permissionRoutes))) : []);
   });
   /** 2026-11-14: the search box: only the screens whose label (or menu) has the words typed. */
-  protected readonly query = signal('');
+  // 2026-12-08: the words typed in the menu bar's "Find a screen" box (?q=) when it opened this page.
+  protected readonly query = signal((inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '').slice(0, 60));
   private matches(label: string, also = ''): boolean {
     const q = this.query().trim().toLowerCase();
     return !q || (label + ' ' + also).toLowerCase().includes(q);

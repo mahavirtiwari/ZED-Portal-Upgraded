@@ -189,19 +189,19 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // Customer History is reached from Registered MSMEs (each ZED ID links to its history), 2026-10-27.
   // A Dashboard Admin given History without Registered MSMEs (2026-11-07) still needs a way in; the menu shows it only then.
   { label: 'Customer History', route: '/staff/history', roles: [R.SuperAdmin], onlyWithout: '/staff/registered-msme' },
-  // 2026-12-03 (approved TAT dashboard): the Admin always; a Dashboard Admin given the screen; a Master Admin or an Incentives Master
+  // 2026-12-03 (approved TAT dashboard): the Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a Master Admin or an Incentives Master
   // Admin the Admin gave it (and its Operation Admins given the screen).
-  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Admin, R.SuperAdmin] },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin] },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
-  // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always; a Dashboard Admin given the screen; a
+  // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a
   // Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
-  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.Admin, R.SuperAdmin] },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.SuperAdmin] },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
-  // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Administration).
+  // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Dashboards).
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin] },
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
   // An owner of indicators with a portal login: its own targets, values and notes.
-  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.Admin, R.StateCoordinator, R.MasterAdmin, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.MasterAdmin, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
 
   // Master admin: agencies, assessors and allocation
   // The live "Assessment" drop-down (Frontend/Shared/_Layout.cshtml, MasterAdmin), its labels and order; then the V4 additions.
@@ -259,79 +259,93 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'NEFT: Approved Transactions', legacyPath: '/Neft/ApprovedTransactions', route: '/staff/neft/approved', roles: [R.StateCoordinator] },
   { label: 'NEFT: Rejected Transactions', legacyPath: '/Neft/RejectedTransactions', route: '/staff/neft/rejected', roles: [R.StateCoordinator] },
 
-  // Admin: as the live layout (Frontend/Shared/_Layout.cshtml, Admin), labels and order; Questionnaire and Technology
-  // Upgradation are drop-downs of their own rather than headings under Masters (V4, 2026-10-27).
-  // 2026-11-14 (approved frame A): every Admin screen as tiles in groups, with a search (the staff home page).
-  { label: 'All settings', route: '/staff/administration', roles: [R.Admin] },
-  { label: 'Upload Image', legacyPath: '/Home/PageSettings', route: '/staff/masters/page-settings', roles: [R.Admin], menu: 'Master' },
-  { label: 'Documents/Videos', legacyPath: '/MyDocuments/Index', route: '/staff/masters/documents', roles: [R.Admin], menu: 'Master' },
-  { label: 'Sectors', legacyPath: '/Sector/List', route: '/staff/masters/sectors', roles: [R.Admin], menu: 'Master' },
-  { label: 'Payments', legacyPath: '/Assessment/PaymentDetails', route: '/staff/fees', roles: [R.Admin], menu: 'Master' },
-  { label: 'Expenditure Rates', route: '/staff/fees/expenditure-rates', roles: [R.Admin], menu: 'Master' },
-  // New in V4: the regions of the additional subsidy, and the states and districts from the LG Directory.
-  { label: 'Subsidy Regions', route: '/staff/masters/regions', roles: [R.Admin], menu: 'Master' },
-  { label: 'LG Directory', route: '/staff/masters/lgd', roles: [R.Admin], menu: 'Master' },
+  // Admin (main portal). 2026-12-08 (approved design docs/design/admin-menu-regroup-2026-12-08.html, the user: the tabs were
+  // "confusing"): six drop-downs by what the Admin is doing, with headings; "All settings" is the "Find a screen" box at the right of
+  // the bar (staff-layout; the tiles page stays and follows the same groups); "Master" and "Administration" are gone. Routes as before.
+  // Dashboards: the dashboards, then the TAT settings (Certification / Handholding / Surveillance, then the incentives'), then the
+  // units' feedback and the ratings.
+  { label: 'Dashboard', route: '/staff/dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-03 (approved MIS module): the MIS goals, indicators, owners and targets, the monthly snapshot and mail.
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  // An Admin that owns indicators: its own targets, values and notes.
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.Admin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-11-18 (approved design "Expenditure monitoring"): cases, payable, POs and invoices; the agencies' monthly invoices.
+  { label: 'Expenditure', route: '/staff/expenditure', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-05 (after the Master Admin audit): the records that need attention (main portal only).
+  { label: 'Data health', route: '/staff/settings/data-health', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-11-18: turnaround times per status and between statuses, per module (Certification / Handholding / Surveillance switch).
+  { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Dashboards', group: 'TAT' },
+  // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
+  { label: 'Incentive TAT', route: '/staff/settings/tat/incentives', roles: [R.Admin], menu: 'Dashboards', group: 'TAT' },
+  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback, tickets and their settings (main only).
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.Admin], menu: 'Dashboards', group: 'Feedback and ratings' },
+  // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use and the Admin's stars.
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.Admin], menu: 'Dashboards', group: 'Feedback and ratings' },
+  // Assessment: the levels and their questions, then the rules of the workflow.
+  // New in V4: the certification levels' boxes (ZED-X included) and their certificate settings.
+  { label: 'Certification Levels', route: '/staff/settings/levels', roles: [R.Admin], menu: 'Admin Assessment', group: 'Levels and questions' },
   // A questionnaire per level: Bronze, Silver, Gold, ZED-X (NIC sector-wise) and the levels the Admin adds (2026-11-08).
   {
     label: '{level}', legacyPath: '/Questionaire/Index?SectionType={level}', route: '/staff/masters/parameters/{level}', roles: [R.Admin],
-    menu: 'Questionnaire', perLevel: true,
+    menu: 'Admin Assessment', group: 'Levels and questions', perLevel: true,
   },
   // New in V4: the ESG checklist of the MSME app's assessment (before, a fixed file).
-  { label: 'ESG Checklist', route: '/staff/settings/esg-checklist', roles: [R.Admin], menu: 'Questionnaire' },
-  { label: 'Categories', legacyPath: '/Category/list', route: '/staff/masters/categories', roles: [R.Admin], menu: 'Technology Upgradation' },
-  { label: 'Technologies', legacyPath: '/Technology/list', route: '/staff/masters/technologies', roles: [R.Admin], menu: 'Technology Upgradation' },
-  // The four groups of incentives (V4, as the LEAN portal; the old menu listed every type and each state).
-  ...INCENTIVE_GROUPS.map((g) => ({ label: g.label, legacyPath: '/Incentive/Index', route: `/staff/incentives/${g.key}`, roles: [R.Admin as number], group: 'Incentives' })),
-  // New in V4: "My Incentives" of the MSME dashboard (the built-in cards and the incentives put there).
-  { label: 'Main Dashboard Cards', route: '/staff/incentives/dashboard-cards', roles: [R.Admin], group: 'Incentives' },
-  { label: 'Incentive Schemes', route: '/staff/incentives/schemes', roles: [R.Admin], group: 'Incentives' },
-  // New in V4: the Admin's logins (Master Admin, Ministry, MSME DFO, dashboard), a tab of its own, and the settings.
-  { label: 'User Management', route: '/staff/user-management', roles: [R.Admin] },
-  { label: 'Captcha Settings', route: '/staff/settings/captcha', roles: [R.Admin], menu: 'Administration' },
-  { label: 'Email Settings', route: '/staff/settings/email', roles: [R.Admin], menu: 'Administration' },
-  // 2026-11-13: how agencies' certified professionals are verified (per portal).
-  { label: 'Professional Verification', route: '/staff/settings/professional-verification', roles: [R.Admin], menu: 'Administration' },
-  // New in V4: the CCAvenue account and the invoice switch (main portal only: payments run there).
-  { label: 'Payment Gateway and Invoices', route: '/staff/settings/payment-gateway', roles: [R.Admin], menu: 'Administration' },
-  { label: 'Email Templates', route: '/staff/settings/email-templates', roles: [R.Admin], menu: 'Administration' },
-  // 2026-11-21 (the user: "add logger"): the portal's warnings and errors, readable without access to the server.
-  { label: 'Server Logs', route: '/staff/settings/server-logs', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-05 (after the Master Admin audit): the records that need attention (main portal only).
-  { label: 'Data health', route: '/staff/settings/data-health', roles: [R.Admin], menu: 'Administration' },
-  // 2026-11-15: each portal and app up or down (main portal only).
-  { label: 'Maintenance mode', route: '/staff/settings/maintenance', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-04: the punch selfie face check of the ZED SA and ZED Consultant apps (main portal only).
-  { label: 'Face Check', route: '/staff/settings/face-check', roles: [R.Admin], menu: 'Administration' },
-  // 2026-11-15: the logos and colour themes of each portal and app (main portal only).
-  { label: 'Branding', route: '/staff/settings/branding', roles: [R.Admin], menu: 'Administration' },
-  { label: 'Texts', route: '/staff/settings/texts', roles: [R.Admin], menu: 'Administration' },
-  { label: 'App Forms', route: '/staff/settings/app-forms', roles: [R.Admin], menu: 'Administration' },
-  // New in V4: the site tour sections of the site assessor app (main and surveillance only).
-  { label: 'Site Tour Sections', route: '/staff/settings/site-tour-sections', roles: [R.Admin], menu: 'Administration' },
+  { label: 'ESG Checklist', route: '/staff/settings/esg-checklist', roles: [R.Admin], menu: 'Admin Assessment', group: 'Levels and questions' },
+  { label: 'Sectors', legacyPath: '/Sector/List', route: '/staff/masters/sectors', roles: [R.Admin], menu: 'Admin Assessment', group: 'Levels and questions' },
   // 2026-11-17 (approved): what is ticked before a final submit / quality check, and the quality observation reasons (each portal's).
-  { label: 'Submission Checklists', route: '/staff/settings/submission-checklists', roles: [R.Admin], menu: 'Administration' },
-  { label: 'Observation Reasons', route: '/staff/settings/observation-reasons', roles: [R.Admin], menu: 'Administration' },
+  { label: 'Submission Checklists', route: '/staff/settings/submission-checklists', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  { label: 'Observation Reasons', route: '/staff/settings/observation-reasons', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
   // 2026-11-19 (approved): the reasons an agency picks when it rejects a unit allotted to it (each portal's, main and surveillance).
-  { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback, tickets and their settings (main only).
-  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use and the Admin's stars.
-  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.Admin], menu: 'Administration' },
-  // 2026-11-18: turnaround times per status and between statuses, per module (portal switch); the monitoring pages' delays.
-  { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
-  { label: 'Incentive TAT', route: '/staff/settings/tat/incentives', roles: [R.Admin], menu: 'Administration' },
-  // 2026-12-03 (approved MIS module): the MIS goals, indicators, owners and targets, the monthly snapshot and mail.
-  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.Admin], menu: 'Administration' },
-  // New in V4: the partners calling ZED's APIs, with a switch per partner and per API.
-  { label: 'API Integrations', route: '/staff/settings/api-integrations', roles: [R.Admin], menu: 'Administration' },
+  { label: 'Rejection Reasons', route: '/staff/settings/rejection-reasons', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  // New in V4: the site tour sections of the site assessor app (main and surveillance only).
+  { label: 'Site Tour Sections', route: '/staff/settings/site-tour-sections', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  { label: 'App Forms', route: '/staff/settings/app-forms', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  // 2026-12-04: the punch selfie face check of the ZED SA and ZED Consultant apps (main portal only).
+  { label: 'Face Check', route: '/staff/settings/face-check', roles: [R.Admin], menu: 'Admin Assessment', group: 'Workflow rules' },
+  // Fees & Finance.
+  { label: 'Payments', legacyPath: '/Assessment/PaymentDetails', route: '/staff/fees', roles: [R.Admin], menu: 'Fees & Finance' },
+  { label: 'Expenditure Rates', route: '/staff/fees/expenditure-rates', roles: [R.Admin], menu: 'Fees & Finance' },
+  // New in V4: the CCAvenue account and the invoice switch (main portal only: payments run there).
+  { label: 'Payment Gateway and Invoices', route: '/staff/settings/payment-gateway', roles: [R.Admin], menu: 'Fees & Finance' },
+  // New in V4: the regions of the additional subsidy.
+  { label: 'Subsidy Regions', route: '/staff/masters/regions', roles: [R.Admin], menu: 'Fees & Finance' },
+  // Incentives & TU.
+  { label: 'Incentive Schemes', route: '/staff/incentives/schemes', roles: [R.Admin], menu: 'Incentives & TU', group: 'Incentives' },
+  // The four groups of incentives (V4, as the LEAN portal; the old menu listed every type and each state).
+  ...INCENTIVE_GROUPS.map((g) => ({
+    label: g.label, legacyPath: '/Incentive/Index', route: `/staff/incentives/${g.key}`, roles: [R.Admin as number], menu: 'Incentives & TU', group: 'Incentives',
+  })),
+  // New in V4: "My Incentives" of the MSME dashboard (the built-in cards and the incentives put there).
+  { label: 'Main Dashboard Cards', route: '/staff/incentives/dashboard-cards', roles: [R.Admin], menu: 'Incentives & TU', group: 'Incentives' },
+  { label: 'Categories', legacyPath: '/Category/list', route: '/staff/masters/categories', roles: [R.Admin], menu: 'Incentives & TU', group: 'Technology Upgradation' },
+  { label: 'Technologies', legacyPath: '/Technology/list', route: '/staff/masters/technologies', roles: [R.Admin], menu: 'Incentives & TU', group: 'Technology Upgradation' },
+  // Content & Messages.
+  { label: 'Texts', route: '/staff/settings/texts', roles: [R.Admin], menu: 'Content & Messages' },
+  { label: 'Email Templates', route: '/staff/settings/email-templates', roles: [R.Admin], menu: 'Content & Messages' },
+  // 2026-11-15: the logos and colour themes of each portal and app (main portal only).
+  { label: 'Branding', route: '/staff/settings/branding', roles: [R.Admin], menu: 'Content & Messages' },
+  { label: 'Upload Image', legacyPath: '/Home/PageSettings', route: '/staff/masters/page-settings', roles: [R.Admin], menu: 'Content & Messages' },
+  { label: 'Documents/Videos', legacyPath: '/MyDocuments/Index', route: '/staff/masters/documents', roles: [R.Admin], menu: 'Content & Messages' },
   // New in V4: where "Contact ZED" goes (the ZED website's contact page).
-  { label: 'Links', route: '/staff/settings/links', roles: [R.Admin], menu: 'Administration' },
-  // New in V4: the certification levels' boxes (ZED-X included) and their certificate settings.
-  { label: 'Certification Levels', route: '/staff/settings/levels', roles: [R.Admin], menu: 'Administration' },
-  // New in V4: the documents and videos the Admin gave to the account type.
-  // 2026-11-18 (approved design "Expenditure monitoring"): cases, payable, POs and invoices; the agencies' monthly invoices.
-  { label: 'Expenditure', route: '/staff/expenditure', roles: [R.MasterAdmin, R.Admin] },
+  { label: 'Links', route: '/staff/settings/links', roles: [R.Admin], menu: 'Content & Messages' },
+  // Users & System. New in V4: the Admin's logins (Master Admin, Ministry, MSME DFO, dashboard).
+  { label: 'User Management', route: '/staff/user-management', roles: [R.Admin], menu: 'Users & System', group: 'Users' },
+  // 2026-11-13: how agencies' certified professionals are verified (per portal).
+  { label: 'Professional Verification', route: '/staff/settings/professional-verification', roles: [R.Admin], menu: 'Users & System', group: 'Users' },
+  { label: 'Email Settings', route: '/staff/settings/email', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  { label: 'Captcha Settings', route: '/staff/settings/captcha', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  // New in V4: the partners calling ZED's APIs, with a switch per partner and per API.
+  { label: 'API Integrations', route: '/staff/settings/api-integrations', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  // New in V4: the states and districts from the LG Directory.
+  { label: 'LG Directory', route: '/staff/masters/lgd', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  // 2026-11-15: each portal and app up or down (main portal only).
+  { label: 'Maintenance mode', route: '/staff/settings/maintenance', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  // 2026-11-21 (the user: "add logger"): the portal's warnings and errors, readable without access to the server.
+  { label: 'Server Logs', route: '/staff/settings/server-logs', roles: [R.Admin], menu: 'Users & System', group: 'System' },
+  // 2026-11-18 (approved design "Expenditure monitoring"): the Master Admin's (the Admin's is under Dashboards).
+  { label: 'Expenditure', route: '/staff/expenditure', roles: [R.MasterAdmin] },
   { label: 'Expenditure', route: '/staff/expenditure/invoices', roles: [R.Agency] },
   // 2026-11-26 (the user: "put document section", "Observation is missing"): the Incentives Master Admin has both too (Admin
   // gives it its own documents; Quality Observations as it is). It signs in on the main portal only.
@@ -622,6 +636,8 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Observation Reasons': () => t('staff.menu.item.observationReasonsLabel', 'Observation Reasons'),
   'Rejection Reasons': () => t('staff.menu.item.rejectionReasonsLabel', 'Rejection Reasons'),
   'TAT (Turnaround Time)': () => t('staff.menu.item.tatTurnaroundTimeLabel', 'TAT (Turnaround Time)'),
+  // 2026-12-08: the Admin's dashboard entry, worded as the home link before it.
+  'Dashboard': () => t('staff.layout.menu.dashboardLink', 'Dashboard'),
   'TAT Dashboard': () => t('staff.menu.item.tatDashboardLabel', 'TAT Dashboard'),
   'MIS Dashboard': () => t('staff.menu.item.misDashboardLabel', 'MIS Dashboard'),
   'MIS Targets': () => t('staff.menu.item.misTargetsLabel', 'MIS Targets'),
@@ -674,6 +690,19 @@ const MENU_GROUP_TEXTS: Readonly<Record<string, () => string>> = {
   'Technology Upgradation': () => t('staff.menu.group.technologyUpgradationLabel', 'Technology Upgradation'),
   'Incentives': () => t('staff.menu.group.incentivesLabel', 'Incentives'),
   'Administration': () => t('staff.menu.group.administrationLabel', 'Administration'),
+  // 2026-12-08 (approved Admin menu regroup): the Admin's drop-downs and their headings.
+  'Dashboards': () => t('staff.menu.group.dashboardsLabel', 'Dashboards'),
+  'Admin Assessment': () => t('staff.menu.group.adminAssessmentLabel', 'Assessment'),
+  'Fees & Finance': () => t('staff.menu.group.feesFinanceLabel', 'Fees & Finance'),
+  'Incentives & TU': () => t('staff.menu.group.incentivesTuLabel', 'Incentives & TU'),
+  'Content & Messages': () => t('staff.menu.group.contentMessagesLabel', 'Content & Messages'),
+  'Users & System': () => t('staff.menu.group.usersSystemLabel', 'Users & System'),
+  'TAT': () => t('staff.menu.group.tatLabel', 'TAT (turnaround time)'),
+  'Feedback and ratings': () => t('staff.menu.group.feedbackRatingsLabel', 'Feedback and ratings'),
+  'Levels and questions': () => t('staff.menu.group.levelsQuestionsLabel', 'Levels and questions'),
+  'Workflow rules': () => t('staff.menu.group.workflowRulesLabel', 'Workflow rules'),
+  'Users': () => t('staff.menu.group.usersLabel', 'Users'),
+  'System': () => t('staff.menu.group.systemLabel', 'System'),
   'Ratings': () => t('staff.menu.group.ratingsLabel', 'Ratings'),
   'Consultancy Monitoring': () => t('staff.menu.group.consultancyMonitoringLabel', 'Consultancy Monitoring'),
   'Consultancy': () => t('staff.menu.group.consultancyLabel', 'Consultancy'),

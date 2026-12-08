@@ -14,6 +14,7 @@ import { ASSESSOR_ROLE_IDS, ProfileOrganisation, StaffProfileData, subRoleNames 
 import { FindAnyone } from './linkage/find-anyone';
 import { LinkagePanel } from './linkage/linkage-panel';
 import { LinkageService } from './linkage/linkage.api';
+import { ScreenSearch } from './screen-search';
 
 /**
  * Frame of the staff pages: header, role-based menu and footer. Port of the staff branches of
@@ -90,7 +91,7 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
 
 @Component({
   selector: 'zed-staff-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ZedIdSearch, AttentionBell, ToastHost, ConfirmHost, TextPipe, FindAnyone, LinkagePanel],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ZedIdSearch, AttentionBell, ToastHost, ConfirmHost, TextPipe, FindAnyone, LinkagePanel, ScreenSearch],
   // 2026-11-19 (the user, Admin login: 'make the buttons in dark color'): .zed-admin while the signed-in role is Admin
   // (RoleId 1), the scope of the dark buttons (styles/_admin-skin.scss); the other staff roles keep the designs' buttons.
   host: { class: 'zed-legacy zed-v4 d-block', '[class.zed-admin]': 'darkButtons()' },
@@ -115,8 +116,9 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
           </button>
           <div class="collapse navbar-collapse" id="staff-menu" [class.show]="menuOpen()">
             <ul class="navbar-nav nav mb-2 mb-lg-0" #bar>
-              <!-- 2026-11-25: not for the Incentives Master Admin, whose home is its Dashboard entry (both opened the same page). -->
-              @if (!incentivesAdmin()) {
+              <!-- 2026-11-25: not for the Incentives Master Admin, whose home is its Dashboard entry (both opened the same page);
+                   2026-12-08: nor for a login whose menu has its home (the Admin's Dashboards drop-down). -->
+              @if (showHome()) {
                 <li class="nav-item tag">
                   <!-- 2026-11-27 (UI review): named "Dashboard" when the login's home is the dashboard (as the incentive logins' entry), else "Home". -->
                   <a class="nav-link" [routerLink]="homeRoute()" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">{{ homeIsDashboard() ? ('Dashboard' | t: 'staff.layout.menu.dashboardLink') : ('Home' | t: 'staff.layout.menu.homeLink') }}</a>
@@ -187,8 +189,10 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
                   </ul>
                 </li>
               }
-              @if (canSearch() || canBell() || canFind()) {
+              @if (canSearch() || canBell() || canFind() || screenSearch()) {
                 <li class="nav-item nav-tools">
+                  <!-- 2026-12-08 (approved Admin menu regroup): "All settings" is this box. -->
+                  @if (screenSearch()) { <zed-screen-search [items]="menu()" /> }
                   <!-- 2026-12-05 (people / organisation linkage): Find anyone (Master Admin and its operation admins with the agencies screen). -->
                   @if (canFind()) { <zed-find-anyone /> }
                   @if (canSearch()) { <zed-zed-id-search /> }
@@ -371,6 +375,11 @@ export class StaffLayout {
     return (u && homeFor(u.roleId, undefined, u.subRoles ?? [])) || '/staff';
   });
   protected readonly homeIsDashboard = computed(() => this.homeRoute() === '/staff/dashboard');
+  /** The home link before the entries: not when the home is an entry of the menu (2026-12-08: the Admin's Dashboards drop-down). */
+  protected readonly showHome = computed(() => !this.incentivesAdmin() && !this.menu().some((i) => i.route === this.homeRoute()));
+  /** 2026-12-08 (approved Admin menu regroup): the Admin's "Find a screen" box, where its menu has no "All settings" entry. */
+  protected readonly screenSearch = computed(() =>
+    this.user()?.roleId === StaffRole.Admin && !this.user()?.actingUserId && !this.menu().some((i) => i.route === '/staff/administration'));
   /** The wording shown for the menu's labels and drop-downs (Admin → Texts → Page wording). */
   protected readonly menuText = menuText;
   protected readonly menuGroupText = menuGroupText;
@@ -412,8 +421,8 @@ export class StaffLayout {
     const bar = this.bar()?.nativeElement;
     if (!bar || window.innerWidth < 992) return;
     const items = Array.from(bar.children) as HTMLElement[];
-    // Home icon first (none for the Incentives Master Admin), then the entries, then "More" (absent while all are shown) and the user menu.
-    const first = this.incentivesAdmin() ? 0 : 1;
+    // Home link first (none for the Incentives Master Admin, nor when the home is an entry), then the entries, then "More" (absent while all are shown) and the user menu.
+    const first = this.showHome() ? 1 : 0;
     const widths = items.slice(first, first + this.entries().length).map((li) => li.getBoundingClientRect().width);
     if (widths.length !== this.entries().length || widths.some((w) => w === 0)) return;
     this.widths = widths;
@@ -438,7 +447,7 @@ export class StaffLayout {
     const brand = (nav.querySelector('.navbar-brand') as HTMLElement | null)?.getBoundingClientRect().width ?? 0;
     const style = getComputedStyle(nav);
     const available = nav.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - brand - 24;
-    const home = this.incentivesAdmin() ? 0 : ((bar.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? 60);
+    const home = !this.showHome() ? 0 : ((bar.firstElementChild as HTMLElement | null)?.getBoundingClientRect().width ?? 60);
     // The user menu, with the search box and bell beside it.
     const user = ((bar.querySelector('.user-menu') as HTMLElement | null)?.getBoundingClientRect().width ?? 160)
       + ((bar.querySelector('.nav-tools') as HTMLElement | null)?.getBoundingClientRect().width ?? 0);

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11575,
+  "count": 11590,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -76715,7 +76715,8 @@
       "pageName": "Layout",
       "placeholders": [],
       "files": [
-        "staff/staff-layout.ts"
+        "staff/staff-layout.ts",
+        "staff/staff-menu.ts"
       ]
     },
     {
@@ -83452,6 +83453,18 @@
       ]
     },
     {
+      "key": "staff.menu.group.adminAssessmentLabel",
+      "standard": "Assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.group.administrationLabel",
       "standard": "Administration",
       "kind": "label",
@@ -83524,8 +83537,80 @@
       ]
     },
     {
+      "key": "staff.menu.group.contentMessagesLabel",
+      "standard": "Content & Messages",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.dashboardsLabel",
+      "standard": "Dashboards",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.feedbackRatingsLabel",
+      "standard": "Feedback and ratings",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.feesFinanceLabel",
+      "standard": "Fees & Finance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.group.incentivesLabel",
       "standard": "Incentives",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.incentivesTuLabel",
+      "standard": "Incentives & TU",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.levelsQuestionsLabel",
+      "standard": "Levels and questions",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -83608,8 +83693,68 @@
       ]
     },
     {
+      "key": "staff.menu.group.systemLabel",
+      "standard": "System",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.tatLabel",
+      "standard": "TAT (turnaround time)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.group.technologyUpgradationLabel",
       "standard": "Technology Upgradation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.usersLabel",
+      "standard": "Users",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.usersSystemLabel",
+      "standard": "Users & System",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.workflowRulesLabel",
+      "standard": "Workflow rules",
       "kind": "label",
       "portal": "staff",
       "page": "menu",
@@ -125069,6 +125214,44 @@
       ]
     },
     {
+      "key": "staff.screenSearch.allLink",
+      "standard": "All settings",
+      "kind": "button",
+      "portal": "staff",
+      "page": "screenSearch",
+      "pageName": "Screen search",
+      "placeholders": [],
+      "files": [
+        "staff/screen-search.ts"
+      ]
+    },
+    {
+      "key": "staff.screenSearch.empty",
+      "standard": "No screen matches “{query}”.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "screenSearch",
+      "pageName": "Screen search",
+      "placeholders": [
+        "query"
+      ],
+      "files": [
+        "staff/screen-search.ts"
+      ]
+    },
+    {
+      "key": "staff.screenSearch.placeholder",
+      "standard": "Find a screen",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "screenSearch",
+      "pageName": "Screen search",
+      "placeholders": [],
+      "files": [
+        "staff/screen-search.ts"
+      ]
+    },
+    {
       "key": "staff.sectorsAndCategories.activity.manufacturing.label",
       "standard": "Manufacturing",
       "kind": "label",
@@ -133149,7 +133332,7 @@
     },
     {
       "key": "staff.tat.module.main",
-      "standard": "Assessment",
+      "standard": "Certification",
       "kind": "text",
       "portal": "staff",
       "page": "tat",

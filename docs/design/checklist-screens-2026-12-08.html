@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Checklist and checkpoint screens (2026-12-08)</title>
+<style>
+  :root {
+    --primary: #45A5AD; --primaryDark: #23686E; --primaryDeep: #37848A; --primaryBg: #E3F2F3; --primaryTrack: #D6EEF0;
+    --green: #59A021; --bg: #EEF6F7; --divider: #E1E6EC; --border: #D3D9E1; --muted: #F1F3F6;
+    --t1: #0B1621; --t2: #2E3644; --t3: #5D6779;
+    --ok: #23873D; --okBg: #E4F5E8; --okText: #1B6B31;
+    --prog: #B45309; --progBg: #FEF3C7; --progText: #92400E;
+    --bad: #C42B2B; --badBg: #FDECEC; --badText: #A32222;
+    --amberBg: #FEF3C7; --amberText: #92400E;
+  }
+  .asr { --primary: #F9A63A; --primaryDark: #965507; --primaryDeep: #E08A1E; --primaryBg: #FDF0DC; --primaryTrack: #FBE3C2; --green: #5BA53C; --bg: #FFF8EE;
+         --prog: #1767A6; --progBg: #E4F0FA; --progText: #145A91; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #dfe5ea; color: var(--t1); }
+  h1 { font-size: 20px; text-align: center; margin: 24px 0 4px; }
+  .lead { text-align: center; font-size: 13px; color: var(--t2); margin: 0 auto 20px; max-width: 900px; }
+  h2.app { text-align: center; font-size: 17px; margin: 10px 0 14px; }
+  .row { display: flex; gap: 40px; justify-content: center; align-items: flex-start; flex-wrap: wrap; padding: 0 16px 40px; }
+  .col h3 { font-size: 14px; text-align: center; margin: 0 0 10px; color: var(--t2); }
+  .phone { width: 390px; min-height: 844px; border-radius: 28px; overflow: hidden; background: var(--bg); box-shadow: 0 10px 30px rgba(0,0,0,.18); border: 8px solid #1d2329; display: flex; flex-direction: column; }
+  .hero { background: linear-gradient(135deg, var(--primary), var(--primaryDeep)); color: #fff; padding: 18px 16px 20px; display: flex; align-items: center; gap: 12px; }
+  .hero .back { font-size: 24px; }
+  .hero b { display: block; font-size: 19px; }
+  .hero span { font-size: 13px; opacity: .95; }
+  .hero .logo { margin-left: auto; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.22); border: 2px solid #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; }
+  .page { padding: 16px; flex: 1; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(11,22,33,.06); margin-bottom: 12px; }
+
+  /* checklist */
+  .note { display: flex; align-items: center; gap: 8px; background: var(--primaryBg); color: var(--primaryDark); font-size: 12px; font-weight: 600; border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+  .param { background: #fff; border: 1px solid var(--divider); border-radius: 12px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(11,22,33,.05); }
+  .band { display: flex; align-items: center; gap: 10px; padding: 12px; }
+  .band.open { border-bottom: 1px solid var(--divider); }
+  .num { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 13px; font-weight: 800; flex: none; }
+  .name { font-size: 14px; font-weight: 700; }
+  .prow { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 11px; font-weight: 700; color: var(--t2); }
+  .ptrack { flex: 1; height: 6px; background: var(--primaryTrack); border-radius: 3px; overflow: hidden; }
+  .ptrack i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--primary), var(--green)); }
+  .chip { font-size: 11px; font-weight: 800; border-radius: 11px; padding: 3px 9px; white-space: nowrap; }
+  .chev { color: var(--primaryDark); font-size: 18px; font-weight: 700; }
+  .req { display: flex; align-items: center; gap: 8px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--divider); }
+  .req:last-child { border-bottom: 0; }
+  .clause { font-size: 12px; font-weight: 800; color: var(--primaryDark); letter-spacing: .3px; }
+  .rtitle { font-size: 13px; font-weight: 500; margin-top: 3px; line-height: 19px; }
+  .rmeta { font-size: 11px; color: var(--t3); margin-top: 4px; font-weight: 500; }
+  .play { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--primary); color: var(--primaryDark); display: grid; place-items: center; font-size: 11px; flex: none; }
+
+  /* checkpoint */
+  .reqHead { display: flex; align-items: center; justify-content: space-between; }
+  .reqHead b { font-size: 13px; font-weight: 800; color: var(--primaryDark); }
+  .reqText { font-size: 14px; font-weight: 600; line-height: 20px; margin-top: 6px; }
+  .steps { display: flex; gap: 4px; margin-top: 12px; }
+  .steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--muted); }
+  .steps i.cur { border: 1.5px solid var(--primary); height: 8px; margin-top: -1px; }
+  .caps { font-size: 12px; font-weight: 800; color: var(--t2); letter-spacing: .5px; }
+  .star { color: var(--bad); }
+  .cpText { font-size: 15px; font-weight: 600; line-height: 21px; margin-top: 6px; }
+  .answers { display: flex; gap: 8px; margin-top: 12px; }
+  .answers span { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--border); display: grid; place-items: center; font-size: 14px; font-weight: 700; }
+  .section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--divider); }
+  .sectionHead { display: flex; justify-content: space-between; align-items: center; }
+  .sectionHead small { font-size: 11px; color: var(--t3); }
+  .points { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .point { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; padding: 4px 0; }
+  .point i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); margin-top: 7px; flex: none; }
+  .point em { margin-left: auto; font-style: normal; color: var(--t3); }
+  .addRow { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  .addRow .in { flex: 1; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 13px; color: var(--t3); }
+  .mic { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--primaryDark); display: grid; place-items: center; font-size: 14px; color: var(--primaryDark); flex: none; }
+  .addBtn { border: 1px solid var(--primary); color: var(--primaryDark); border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; }
+  .amber { display: flex; gap: 8px; background: var(--amberBg); color: var(--amberText); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; line-height: 17px; margin-top: 12px; }
+  .footer { background: #fff; border-top: 1px solid var(--border); padding: 10px 16px 14px; display: flex; gap: 10px; }
+  .footer span { flex: 1; min-height: 48px; border-radius: 12px; display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .legend { max-width: 900px; margin: 0 auto 40px; background: #fff; border-radius: 12px; padding: 16px 20px; font-size: 13px; line-height: 1.6; }
+  .legend h3 { margin: 0 0 6px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Checklist with requirements, and the checkpoint screen</h1>
+<p class="lead">As built (commit b9c48c31, no coloured side or top lines). Left: the checklist with Leadership opened to show its requirements.
+Right: a requirement's checkpoint screen; the requirement's own text now shows under "Requirement 1.2". The requirement and checkpoint wording here are samples; the apps show the Admin's questionnaire text.</p>
+
+<!-- ======================= CONSULTANT ======================= -->
+<h2 class="app">Consultant app</h2>
+<div class="row">
+  <div class="col">
+    <h3>Baseline Diagnostic Study – a parameter opened</h3>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Baseline Diagnostic Study</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
+        <div class="param">
+          <div class="band open">
+            <div class="num" style="background:var(--progBg);color:var(--progText)">1</div>
+            <div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"><i style="width:50%"></i></div>1/2</div></div>
+            <span class="chip" style="background:var(--progBg);color:var(--progText)">In progress</span><span class="chev">⌄</span>
+          </div>
+          <div class="req">
+            <div style="flex:1"><div class="clause">1.1</div><div class="rtitle">Top management has a documented quality policy and communicates it to all employees</div><div class="rmeta">2 of 2 checkpoints</div></div>
+            <span class="play">▶</span>
+            <span class="chip" style="background:var(--okBg);color:var(--okText)">Conforms</span><span class="chev">›</span>
+          </div>
+          <div class="req">
+            <div style="flex:1"><div class="clause">1.2</div><div class="rtitle">The unit identifies and meets the legal and regulatory requirements that apply to it</div><div class="rmeta">0 of 2 checkpoints</div></div>
+            <span class="play">▶</span>
+            <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+          </div>
+        </div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">2</div>
+          <div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">3</div>
+          <div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"></div>0/3</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">4</div>
+          <div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3>Checkpoint screen – requirement text shown</h3>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Leadership · 1.2</b><span>Checkpoint 1 of 2</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="card">
+          <div class="reqHead"><b>Requirement 1.2</b><span class="play">▶</span></div>
+          <div class="reqText">The unit identifies and meets the legal and regulatory requirements that apply to it</div>
+          <div class="steps"><i class="cur" style="background:var(--bad)"></i><i></i></div>
+        </div>
+        <div class="card">
+          <div class="caps">CHECKPOINT 1 <span class="star">*</span></div>
+          <div class="cpText">Regulatory compliances are reviewed periodically</div>
+          <div class="answers"><span>Yes</span><span>Partial</span><span style="background:var(--bad);border-color:var(--bad);color:#fff">No</span></div>
+          <div class="section">
+            <div class="sectionHead"><span class="caps">GAP IDENTIFIED <span class="star">*</span></span><small>38/500</small></div>
+            <div class="points">
+              <div class="point"><i></i><span>No register of applicable licences and renewals</span><em>✕</em></div>
+              <div class="addRow"><span class="in">Add another point</span><span class="mic">🎙</span><span class="addBtn">Add</span></div>
+            </div>
+            <div class="amber">ⓘ <span>Actions for this gap are planned in the Handholding Action Plan.</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span style="background:var(--muted);color:var(--t2)">Previous</span><span style="background:var(--primary);color:#fff">Save and next</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= ASSESSOR ======================= -->
+<h2 class="app">Assessor app</h2>
+<div class="row asr">
+  <div class="col">
+    <h3>Parameters – a parameter opened</h3>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Parameters</b><span>ZEDM000022</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="note">ⓘ Tap a requirement to answer its checkpoints.</div>
+        <div class="param">
+          <div class="band open">
+            <div class="num" style="background:var(--progBg);color:var(--progText)">1</div>
+            <div style="flex:1"><div class="name">Leadership</div><div class="prow"><div class="ptrack"><i style="width:50%"></i></div>1/2</div></div>
+            <span class="chip" style="background:var(--progBg);color:var(--progText)">In progress</span><span class="chev">⌄</span>
+          </div>
+          <div class="req">
+            <div style="flex:1"><div class="clause">1.1</div><div class="rtitle">Top management has a documented quality policy and communicates it to all employees</div><div class="rmeta">2 of 2 checkpoints</div></div>
+            <span class="play">▶</span>
+            <span class="chip" style="background:var(--okBg);color:var(--okText)">Conforms</span><span class="chev">›</span>
+          </div>
+          <div class="req">
+            <div style="flex:1"><div class="clause">1.2</div><div class="rtitle">The unit identifies and meets the legal and regulatory requirements that apply to it</div><div class="rmeta">0 of 2 checkpoints</div></div>
+            <span class="play">▶</span>
+            <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+          </div>
+        </div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">2</div>
+          <div style="flex:1"><div class="name">Swachh Workplace</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">3</div>
+          <div style="flex:1"><div class="name">Occupational (Workplace) Safety</div><div class="prow"><div class="ptrack"></div>0/3</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+        <div class="param"><div class="band">
+          <div class="num" style="background:var(--primaryBg);color:var(--primaryDark)">4</div>
+          <div style="flex:1"><div class="name">Measurement of Timely Delivery</div><div class="prow"><div class="ptrack"></div>0/2</div></div>
+          <span class="chip" style="background:var(--primaryBg);color:var(--primaryDark)">Pending</span><span class="chev">›</span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <h3>Checkpoint screen – requirement text shown</h3>
+    <div class="phone">
+      <div class="hero"><span class="back">←</span><div><b>Leadership · 1.2</b><span>Checkpoint 1 of 2</span></div><div class="logo">Zed</div></div>
+      <div class="page">
+        <div class="card">
+          <div class="reqHead"><b>Requirement 1.2</b><span class="play">▶</span></div>
+          <div class="reqText">The unit identifies and meets the legal and regulatory requirements that apply to it</div>
+          <div class="steps"><i class="cur" style="background:var(--ok)"></i><i></i></div>
+        </div>
+        <div class="card">
+          <div class="caps">CHECKPOINT 1 <span class="star">*</span></div>
+          <div class="cpText">Regulatory compliances are reviewed periodically</div>
+          <div class="answers"><span style="background:var(--ok);border-color:var(--ok);color:#fff">Yes</span><span>Partial</span><span>No</span></div>
+          <div class="section">
+            <div class="sectionHead"><span class="caps">EVIDENCE <span class="star">*</span></span><small>Required for Yes</small></div>
+            <div class="points">
+              <div class="point"><span style="flex:1;font-weight:600">Compliance register</span><span class="addBtn" style="background:var(--primaryDark);color:#fff;border-color:var(--primaryDark)">📷 Capture</span></div>
+            </div>
+          </div>
+          <div class="section">
+            <div class="sectionHead"><span class="caps">REMARKS <span class="star">*</span></span><small>21/500</small></div>
+            <div class="points">
+              <div class="point"><i></i><span>Register seen and current</span><em>✕</em></div>
+              <div class="addRow"><span class="in">Add another point</span><span class="mic">🎙</span><span class="addBtn">Add</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="footer"><span style="background:var(--muted);color:var(--t2)">Previous</span><span style="background:var(--primary);color:#fff">Save and next</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="legend">
+  <h3>Notes</h3>
+  • <b>Requirement rows</b> (when a parameter is opened): the requirement number, its text, how many checkpoints are answered, the video button when the Admin added one, and its state.<br />
+  • <b>Checkpoint screen</b>: "Requirement 1.2" is now followed by the requirement's own text. It was missing before because the server did not send it; it comes with the next sign-in after the server deploy.<br />
+  • The checkpoint screens themselves (answers, evidence, remarks, Previous / Save and next) keep their existing layout and colours. The assessor app's evidence and remarks steps are drawn simply here.
+</div>
+</body>
+</html>
