@@ -92,13 +92,11 @@
           <th class="text-end mo-act">{{ 'Actions' | t: 'staff.monitoring.column.actions' }}</th>
         </tr>
       } @else {
+        <!-- 2026-12-08 (approved monitoring option A): one compact row per case: the level, mode and same PAN in the unit cell; agency
+             and assessors in one column; the steps as dots; the two routine actions as buttons; a click on the row opens the side panel. -->
         <tr>
           <th>{{ 'Unit' | t: 'staff.monitoring.column.unit' }}</th>
-          <th>{{ surveillance ? ('Level / Surveillance No' | t: 'staff.monitoring.column.levelSurveillance') : ('Level' | t: 'staff.monitoring.column.level') }}</th>
-          @if (!ownUnitsOnly) { <th>{{ 'Agency' | t: 'staff.monitoring.column.agency' }}</th> }
-          @if (track() !== 'desktop') { <th>{{ 'Mode' | t: 'staff.monitoring.column.mode' }}</th> }
-          <th>{{ 'Assessor' | t: 'staff.monitoring.column.assessor' }}</th>
-          @if (main) { <th class="text-center" [title]="'Other units registered with the same PAN; duplicates (same Udyam and plant address) are marked in the list' | t: 'staff.monitoring.column.samePan.tooltip'">{{ 'Same PAN' | t: 'staff.monitoring.column.samePan' }}</th> }
+          <th>{{ ownUnitsOnly ? ('Assessor' | t: 'staff.monitoring.column.assessor') : ('Agency · Assessor' | t: 'staff.monitoring.column.agencyAssessor') }}</th>
           <th>{{ surveillance ? ('Surveillance dates' | t: 'staff.monitoring.column.surveillanceDates') : ('Assessment dates' | t: 'staff.monitoring.column.assessmentDates') }}</th>
           @if (showSteps()) { <th>{{ 'Progress' | t: 'staff.monitoring.column.progress' }}</th> }
           <!-- 2026-11-21 (audit item 7): the Due column only when a unit of the list has a due date or a TAT. -->
@@ -114,17 +112,38 @@
     <tbody>
       @for (s of view.page(); track s['ZedId'] + '|' + s['Certification']) {
         <!-- An open NC (NcStatus 2, status 4 or 14) marked, as the old pages coloured it. -->
-        <tr [class.mo-nc-open]="highlighted(s)" [class]="delayClass(s)">
+        <tr [class.mo-nc-open]="highlighted(s)" [class]="delayClass(s)" [class.mo-row]="!consultancy" [class.mo-picked]="opened() === s" (click)="rowClick($event, s)">
+          @if (consultancy) {
           <td class="unit-cell">
             <b>{{ s['PUnitName'] }}</b>
             <span class="dash-text-clr mo-id">{{ s['ZedId'] }}</span>
             <small [title]="address(s)">{{ address(s) }}</small>
           </td>
-          <td>
-            <zed-level-medal [level]="col(s, 'Certification')" />
-            @if (surveillance) { <small class="sub">{{ s['SurveillanceNo'] }}</small> }
+          <td><zed-level-medal [level]="col(s, 'Certification')" /></td>
+          } @else {
+          <td class="mo-unit">
+            <button type="button" class="mo-open" [attr.aria-label]="'Open the case of {unit}' | t: 'staff.monitoring.row.openAria' : { unit: s['PUnitName'] || s['ZedId'] }" (click)="openCase(s)">{{ s['PUnitName'] || s['ZedId'] }}</button>
+            <div class="mo-tags">
+              <span class="mo-id">{{ s['ZedId'] }}</span>
+              <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
+              @if (track() !== 'desktop') { <span class="mo-md">{{ mode(s) }}</span> }
+              @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
+            </div>
+            <small class="mo-place" [title]="address(s)">{{ place(s) }}</small>
+            @if (main && (num(s, 'SamePanCount') > 0 || num(s, 'SameUdyamAddress') > 0)) {
+              <small class="mo-pan">{{ 'Same PAN:' | t: 'staff.monitoring.row.samePan' }} <zed-same-pan-count [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" />
+                @if (num(s, 'SameUdyamAddress') > 0) { · <span class="mo-dup" [title]="'Units with the same Udyam registration and plant address' | t: 'staff.monitoring.duplicates.tooltip'">{{ '{count} duplicate(s)' | t: 'staff.monitoring.duplicates.count' : { count: num(s, 'SameUdyamAddress') } }}</span> }
+              </small>
+            }
           </td>
-          @if (!ownUnitsOnly) {
+          <td class="mo-who">
+            @if (!ownUnitsOnly) {
+              <div class="mo-ag"><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" /></div>
+            }
+            @for (p of assessors(s); track $index) { <div class="mo-as"><zed-person-link [id]="p.id" [name]="p.name" [bold]="false" />@if (p.role) { <small class="sub">{{ p.role }}</small> }</div> }
+          </td>
+          }
+          @if (consultancy && !ownUnitsOnly) {
           <td class="mo-name">
             <zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" />
             <small class="sub">{{ s['CertificationBodyUserId'] }}</small>
@@ -148,16 +167,6 @@
               }
             </td>
           } @else {
-            @if (track() !== 'desktop') { <td><span class="chip is-info">{{ mode(s) }}</span></td> }
-            <td class="stack mo-name">
-              @for (p of assessors(s); track $index) { <div>@if (p.role) { <small class="sub mo-role">{{ p.role }}</small> }<zed-person-link [id]="p.id" [name]="p.name" />@if (p.name) { <small class="sub">{{ p.id }}</small> }</div> }
-            </td>
-            @if (main) {
-              <!-- 2026-11-22 (the product owner): the units of the same PAN, clickable (the side panel marks the duplicates). -->
-              <td class="text-center"><zed-same-pan-count [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" />
-                @if (num(s, 'SameUdyamAddress') > 0) { <small class="mo-dup d-block" [title]="'Units with the same Udyam registration and plant address' | t: 'staff.monitoring.duplicates.tooltip'">{{ '{count} duplicate(s)' | t: 'staff.monitoring.duplicates.count' : { count: num(s, 'SameUdyamAddress') } }}</small> }
-              </td>
-            }
             <td class="stack text-nowrap">
               <!-- Surveillance: the master admin's column has no allotment date (that portal's page). -->
               <!-- 2026-12-04 (Master Admin audit): each date says what it is, in the portal's "02 Dec 2026" form. -->
@@ -169,11 +178,12 @@
             </td>
             @if (showSteps()) {
               <td>
-                <div class="mo-steps">
+                <div class="mo-dots" role="img" [attr.aria-label]="stepsAria(s)">
                   @for (st of stepOrder; track st; let last = $last) {
-                    <span [class]="stepState(s['Step'], st)">{{ stepNames()[st] }}</span>@if (!last) { <i aria-hidden="true"></i> }
+                    <i [class]="dot(s, st)" [title]="stepNames()[st]"></i>@if (!last) { <em></em> }
                   }
                 </div>
+                <div class="mo-wait">@if (waiting(s); as w) { {{ 'Waiting:' | t: 'staff.monitoring.row.waiting' }} <b>{{ w }}</b> } @else { {{ 'All steps done' | t: 'staff.monitoring.row.allSteps' }} }</div>
                 @if (s['SubmissionPending']) { <span class="mo-pend">{{ 'Submission pending through mobile app' | t: 'staff.monitoring.row.pending.text' }}</span> }
               </td>
             }
@@ -183,7 +193,16 @@
                 @if (responseChip(s); as rc) { <span class="mo-resp chip" [class]="'mo-resp chip ' + rc.cls">{{ rc.label }}</span> }</td>
             }
           }
+          @if (consultancy) {
           <td class="text-end mo-act"><zed-row-menu [items]="menu(s)" [label]="'More actions for {zedId}' | t: 'staff.monitoring.row.menuAria' : { zedId: s['ZedId'] }" (picked)="act(s, $event)" /></td>
+          } @else {
+          <td class="text-end mo-act">
+            <div class="mo-btns">
+              <button type="button" class="mo-ib" data-act="details" [title]="'Assessment details' | t: 'staff.monitoring.menu.assessmentDetails.label'" [attr.aria-label]="'Assessment details of {zedId}' | t: 'staff.monitoring.row.detailsAria' : { zedId: s['ZedId'] }" (click)="act(s, 'details')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></button>
+              <button type="button" class="mo-ib" data-act="profile" [title]="'View MSME profile' | t: 'staff.monitoring.menu.profile.label'" [attr.aria-label]="'MSME profile of {zedId}' | t: 'staff.monitoring.row.profileAria' : { zedId: s['ZedId'] }" (click)="act(s, 'profile')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6" /></svg></button>
+            </div>
+          </td>
+          }
         </tr>
       } @empty {
         <tr>
@@ -198,6 +217,85 @@
 
 <zed-pager [pager]="view" />
 </div>
+
+<!-- 2026-12-08 (approved monitoring option A): the case in the side panel: tags, the key facts, unit with its contact, agency and
+     assessors, the dates and steps; the actions at the foot (the Master Admin's per stage, the risky ones in red outline). -->
+@if (opened(); as s) {
+  <zed-side-drawer id="monitoring-case" tone="teal" [title]="col(s, 'PUnitName') || col(s, 'ZedId')" [subtitle]="caseSubtitle()" (closed)="opened.set(null)">
+    <div class="mc">
+      <div class="mc-tags">
+        <span class="mc-tag">{{ s['ZedId'] }}</span>
+        <span class="mo-lv" [attr.data-level]="s['Certification']">{{ levelName(col(s, 'Certification')) }}</span>
+        @if (trackOf(s) !== 'desktop' && s['ModeOfAssessment']) { <span class="mo-md">{{ mode(s) }}</span> }
+        @if (surveillance && s['SurveillanceNo']) { <span class="mo-md">{{ s['SurveillanceNo'] }}</span> }
+        @if (due(s); as d) { <span class="chip" [class]="'chip ' + d.cls">{{ d.label }}</span> }
+      </div>
+      <div class="mc-stats">
+        <div><small>{{ 'Assessment' | t: 'staff.monitoring.panel.assessment' }}</small><b>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] || '—' }}</b></div>
+        <div><small>{{ 'Waiting for' | t: 'staff.monitoring.panel.waitingFor' }}</small><b>{{ panelWaiting(s) }}</b></div>
+        <div><small>{{ showDelays() ? ('Delay' | t: 'staff.monitoring.column.delay') : ('Due' | t: 'staff.monitoring.column.due') }}</small><b [class.mc-bad]="due(s)?.cls === 'is-bad'">{{ due(s)?.label || '—' }}</b></div>
+      </div>
+      <section class="mc-card">
+        <h4>{{ 'Unit' | t: 'staff.monitoring.panel.unit' }}</h4>
+        <p>{{ address(s) || '—' }}</p>
+        <dl class="mc-kv">
+          @if (s['UnitSpocName'] || s['UnitSpocMobileNo']) { <dt>{{ 'Contact' | t: 'staff.monitoring.panel.contact' }}</dt><dd>{{ s['UnitSpocName'] }}@if (s['UnitSpocName'] && s['UnitSpocMobileNo']) { · }{{ s['UnitSpocMobileNo'] }}</dd> }
+          @if (s['UnitSpocEmailId']) { <dt>{{ 'E-mail' | t: 'staff.monitoring.panel.email' }}</dt><dd>{{ s['UnitSpocEmailId'] }}</dd> }
+          @if (main) { <dt>{{ 'Same PAN' | t: 'staff.monitoring.column.samePan' }}</dt><dd><zed-same-pan-count variant="chip" [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" /></dd> }
+        </dl>
+      </section>
+      <section class="mc-card">
+        <h4>{{ ownUnitsOnly ? ('Assessors' | t: 'staff.monitoring.panel.assessors') : ('Agency and assessors' | t: 'staff.monitoring.panel.agencyAssessors') }}</h4>
+        @if (!ownUnitsOnly && (s['AgencyName'] || s['CertificationBodyUserId'])) {
+          <div class="mc-person"><span class="mc-av" aria-hidden="true">{{ initials(col(s, 'AgencyName') || col(s, 'CertificationBodyUserId')) }}</span>
+            <div><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" /><small>{{ s['CertificationBodyUserId'] }}</small></div>
+            <span class="mc-role">{{ 'Agency' | t: 'staff.monitoring.column.agency' }}</span></div>
+        }
+        @for (p of assessors(s); track $index) {
+          <div class="mc-person"><span class="mc-av" aria-hidden="true">{{ initials(p.name || p.id) }}</span>
+            <div><zed-person-link [id]="p.id" [name]="p.name" />@if (p.name) { <small>{{ p.id }}</small> }</div>
+            @if (p.role) { <span class="mc-role">{{ p.role }}</span> }</div>
+        } @empty {
+          @if (ownUnitsOnly) { <p>{{ 'No assessor yet.' | t: 'staff.monitoring.panel.noAssessor' }}</p> }
+        }
+      </section>
+      <section class="mc-card">
+        <h4>{{ 'Dates and steps' | t: 'staff.monitoring.panel.steps' }}</h4>
+        <ol class="mc-tl">
+          @if (s['DocVerifiAllot']) { <li class="done"><b>{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</b><small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</small></li> }
+          @if (s['SaAssessmentDate']) { <li class="done"><b>{{ 'Assessment' | t: 'staff.monitoring.row.assessmentOn' }}</b><small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</small></li> }
+          @if (showSteps()) {
+            @for (st of stepOrder; track st) {
+              <li [class]="dot(s, st)"><b>{{ stepNames()[st] }}</b>
+                @if (dot(s, st) === 'now') {
+                  @if (s['TatRule']) { <small>{{ s['TatRule'] }}</small> }
+                  @if (s['SubmissionPending'] || due(s)?.cls === 'is-bad') { <span class="mc-flag">{{ s['SubmissionPending'] ? ('Submission pending through mobile app' | t: 'staff.monitoring.row.pending.text') : due(s)?.label }}</span> }
+                }
+              </li>
+            }
+          }
+          @if (canManage() && s['NcFinalClosureDt']) { <li class="now"><b>{{ 'NC closure by' | t: 'staff.monitoring.row.ncClosureBy' }}</b><small>{{ shortDate(s['NcFinalClosureDt']) || s['NcFinalClosureDt'] }}</small></li> }
+          @if (responseChip(s); as rc) { <li [class]="rc.cls === 'is-good' ? 'done' : 'now'"><b>{{ rc.label }}</b></li> }
+        </ol>
+      </section>
+    </div>
+    <div drawer-foot class="mc-foot">
+      <div class="mc-row">
+        <button type="button" class="btn btn-primary" data-panel-act="details" (click)="act(s, 'details')">{{ 'Assessment details' | t: 'staff.monitoring.menu.assessmentDetails.label' }}</button>
+        <button type="button" class="btn btn-primary" data-panel-act="profile" (click)="act(s, 'profile')">{{ 'View MSME profile' | t: 'staff.monitoring.menu.profile.label' }}</button>
+      </div>
+      @if (moreActions(s); as more) {
+        @if (more.length) {
+          <div class="mc-row">
+            @for (m of more; track m.key) {
+              <button type="button" class="btn" [class.btn-outline-danger]="m.danger" [class.btn-outline-primary]="!m.danger" [attr.data-panel-act]="m.key" (click)="act(s, m.key)">{{ m.label }}</button>
+            }
+          </div>
+        }
+      }
+    </div>
+  </zed-side-drawer>
+}
 
 @if (action(); as a) {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="monitoring-action-title" (click)="close()">

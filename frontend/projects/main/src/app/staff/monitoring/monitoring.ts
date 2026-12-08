@@ -9,7 +9,7 @@ import { MonitoringApi, MonitoringCounts, Row, StageCount } from './monitoring.a
 import { ChipFilter, FilterChip } from '../chip-filter';
 import { TableExport } from '../table-export';
 import {
-  PENDING, STEP_ORDER, dateLabel, delayChips, delayClass, stepChips, stepLabels, stepState, tatDaysLeft, trackOf, trackTabs,
+  PENDING, STEP_ORDER, dateLabel, delayChips, delayClass, stepChips, stepLabels, tatDaysLeft, trackOf, trackTabs,
 } from './monitoring-tat';
 import { PagedView, PagerComponent } from '../pager';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
@@ -28,6 +28,7 @@ import { dateSpan } from '../site-assessment/site-assessment.api';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
 import { AcceptanceWaiting } from './acceptance-drawer';
+import { SideDrawer } from '../side-drawer';
 
 type Action = { kind: 'extend'; unit: Row; days: number } | { kind: 'stepBack'; unit: Row } | { kind: 'sendBack'; unit: Row };
 
@@ -60,8 +61,9 @@ const DEFAULT_STATUS = 3;
  */
 @Component({
   selector: 'zed-staff-monitoring',
-  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink],
-  host: { class: 'list-v2 d-block' },
+  imports: [FormsModule, PagerComponent, PageHead, ListCounts, RowMenu, LevelMedal, DashIcon, ChipFilter, SamePanCount, TextPipe, AcceptanceWaiting, PersonLink, SideDrawer],
+  // 2026-12-08 (approved monitoring option A): the compact list and the case panel are styled in styles/_monitoring.scss (.mo-page).
+  host: { class: 'list-v2 d-block mo-page' },
   templateUrl: './monitoring.html',
   styles: `
     .mo-hb { display: inline-flex; align-items: center; gap: 8px; }
@@ -99,25 +101,12 @@ const DEFAULT_STATUS = 3;
     .mo-pop .modal-content { border: 0; border-radius: 14px; }
     .mo-pop .modal-title { font-size: 18px; font-weight: 700; color: var(--zt-ink, #173f44); }
     .mo-empty { padding: 28px 12px; text-align: center; color: #5f6f70; }
-    .mo-sec { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; padding: 4px 16px 14px; margin-bottom: 14px; }
-    .mo-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #dde7e8; margin-bottom: 12px; }
-    .mo-tab { border: 0; background: none; padding: 12px 18px 10px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; }
-    .mo-tab.on { color: var(--zt-ink, #173f44); border-bottom-color: var(--zt-dark, #24666b); font-weight: 700; }
-    .mo-tab .cf-n { display: inline-block; min-width: 22px; margin-left: 8px; padding: 1px 7px; border-radius: 10px; background: #ecf0f0; font-size: 11px; color: #3d5559; }
-    .mo-tab.on .cf-n { background: var(--zt-dark, #24666b); color: #fff; }
     .mo-chips { margin-bottom: 10px; }
     .mo-sec .mo-filters { padding: 0; margin: 0; }
     .mo-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 auto !important; }
     .mo-range label { font-size: 12.5px; font-weight: 600; color: #6f8487; margin: 0; }
     .mo-range input { width: 150px; }
     .mo-clear { border: 0; background: none; font-weight: 700; font-size: 13px; color: var(--zt-dark, #24666b); margin-left: auto; }
-    .mo-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #8a9899; }
-    .mo-steps > span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c3cdce; margin-right: 5px; }
-    .mo-steps .done { color: #1e7a3c; }
-    .mo-steps .done::before { background: #2f9e58; }
-    .mo-steps .current { color: #9a5f06; }
-    .mo-steps .current::before { background: #e0912b; }
-    .mo-steps i { width: 14px; height: 1px; background: #c3cdce; }
     .mo-pend { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #c8473c; }
     .mo-rule { display: block; font-size: 11px; color: #6f8487; margin-top: 2px; }
     .mo-resp { display: table; margin-top: 4px; white-space: normal; }
@@ -194,7 +183,6 @@ export class MonitoringPage {
   protected readonly trackTabs = computed(() => trackTabs(this.system));
   protected readonly stepNames = computed(() => stepLabels(this.system));
   protected readonly stepOrder = STEP_ORDER;
-  protected readonly stepState = stepState;
   protected readonly delayClass = delayClass;
   protected readonly dateLabel = computed(() => dateLabel(this.status(), this.system));
   /** The stage tiles (clickable: they choose the stage), with their sub-sections and delayed cases. */
@@ -515,6 +503,77 @@ export class MonitoringPage {
 
   protected readonly shortDate = shortDate;
 
+  // ----- 2026-12-08 (approved monitoring option A): the compact row and the case panel -----
+
+  /** The case open in the side panel. */
+  protected readonly opened = signal<Row | null>(null);
+  protected readonly trackOf = (r: Row) => trackOf(r, this.system);
+  /** The panel's line under the unit: the stage and the sub-section. */
+  protected readonly caseSubtitle = computed(() => {
+    const status = this.status();
+    const stage = status === null ? '' : this.stageLabel(status);
+    const tab = this.trackTabs().find((x) => x.key === this.track())?.label ?? '';
+    return [stage, tab].filter((x) => x).join(' · ');
+  });
+
+  protected openCase(r: Row): void {
+    this.opened.set(r);
+  }
+
+  /** A click on the row opens the panel; a click on a link or button of the row does its own thing. */
+  protected rowClick(e: Event, r: Row): void {
+    if (this.consultancy) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('a, button, input, select, label')) return;
+    this.opened.set(r);
+  }
+
+  /** "District, State" from the unit's address (the procedures end it with district, state and PIN); else the address. */
+  protected place(r: Row): string {
+    const parts = String(r['UnitAddress'] ?? '').split(',').map((p) => p.trim());
+    while (parts.length && (!parts[parts.length - 1] || /^\d{6}$/.test(parts[parts.length - 1]))) parts.pop();
+    const tail = parts.slice(-2).filter((p) => p && !/^[-–.]+$/.test(p) && !p.includes(':'));
+    return tail.length === 2 ? tail.join(', ') : this.address(r);
+  }
+
+  /** The row's step: done, the one it waits for ("now"), or to do. Step is the last step done (the chips say "… conducted"). */
+  protected dot(r: Row, step: string): 'done' | 'now' | 'todo' {
+    const at = STEP_ORDER.indexOf(String(r['Step'] ?? '') as (typeof STEP_ORDER)[number]);
+    const i = STEP_ORDER.indexOf(step as (typeof STEP_ORDER)[number]);
+    return i <= at ? 'done' : i === at + 1 ? 'now' : 'todo';
+  }
+
+  /** The step the case waits for (null: all done). */
+  protected waiting(r: Row): string | null {
+    const step = STEP_ORDER.find((st) => this.dot(r, st) === 'now');
+    return step ? this.stepNames()[step] : null;
+  }
+
+  protected stepsAria(r: Row): string {
+    const w = this.waiting(r);
+    return w ? t('staff.monitoring.row.stepsAria', 'Steps: waiting for {step}', { step: w }) : t('staff.monitoring.row.allSteps', 'All steps done');
+  }
+
+  /** The panel's "Waiting for": the step (site assessment in progress), else the stage. */
+  protected panelWaiting(r: Row): string {
+    if (this.showSteps()) return this.waiting(r) ?? t('staff.monitoring.row.allSteps', 'All steps done');
+    const rc = this.responseChip(r);
+    if (rc) return rc.label;
+    const status = this.status();
+    return status === null ? '—' : this.stageLabel(status);
+  }
+
+  /** Two letters for a person's badge. */
+  protected initials(name: string): string {
+    const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter((w) => w);
+    return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2)).toUpperCase();
+  }
+
+  /** The panel's further actions (the Master Admin's per stage): the row menu without details and profile. */
+  protected moreActions(r: Row): RowMenuItem[] {
+    return this.menu(r).filter((m) => m.key !== 'details' && m.key !== 'profile');
+  }
+
   /** Main only: the re-allocation procedure is missing in the consultancy and surveillance databases. */
   protected canSendBack(r: Row): boolean {
     if (!this.main) return false;
@@ -553,6 +612,8 @@ export class MonitoringPage {
   }
 
   protected act(r: Row, key: string): void {
+    // The confirmation pop-up opens without the side panel over it.
+    if (key !== 'details' && key !== 'profile') this.opened.set(null);
     switch (key) {
       case 'details': this.newTab.open(this.detailsLink(r)); break;
       case 'profile': this.newTab.open(this.profileLink(r)); break;

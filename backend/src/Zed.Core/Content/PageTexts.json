@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11603,
+  "count": 11617,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -93092,6 +93092,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.column.agencyAssessor",
+      "standard": "Agency · Assessor",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.column.assessmentDates",
       "standard": "Assessment dates",
       "kind": "label",
@@ -93188,32 +93200,8 @@
       ]
     },
     {
-      "key": "staff.monitoring.column.levelSurveillance",
-      "standard": "Level / Surveillance No",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
       "key": "staff.monitoring.column.milestone",
       "standard": "Milestone",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.column.mode",
-      "standard": "Mode",
       "kind": "label",
       "portal": "staff",
       "page": "monitoring",
@@ -93239,18 +93227,6 @@
       "key": "staff.monitoring.column.samePan",
       "standard": "Same PAN",
       "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.column.samePan.tooltip",
-      "standard": "Other units registered with the same PAN; duplicates (same Udyam and plant address) are marked in the list",
-      "kind": "tooltip",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -93902,6 +93878,7 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
+        "staff/monitoring/monitoring.html",
         "staff/monitoring/monitoring.ts"
       ]
     },
@@ -93926,6 +93903,7 @@
       "pageName": "Monitoring",
       "placeholders": [],
       "files": [
+        "staff/monitoring/monitoring.html",
         "staff/monitoring/monitoring.ts"
       ]
     },
@@ -94150,6 +94128,114 @@
       ]
     },
     {
+      "key": "staff.monitoring.panel.agencyAssessors",
+      "standard": "Agency and assessors",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.assessment",
+      "standard": "Assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.assessors",
+      "standard": "Assessors",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.contact",
+      "standard": "Contact",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.email",
+      "standard": "E-mail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.noAssessor",
+      "standard": "No assessor yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.steps",
+      "standard": "Dates and steps",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.unit",
+      "standard": "Unit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.panel.waitingFor",
+      "standard": "Waiting for",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.range.allotted.label",
       "standard": "Allotted between",
       "kind": "label",
@@ -94286,6 +94372,19 @@
       ]
     },
     {
+      "key": "staff.monitoring.row.allSteps",
+      "standard": "All steps done",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html",
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.allottedOn",
       "standard": "Allotted",
       "kind": "note",
@@ -94329,6 +94428,20 @@
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.detailsAria",
+      "standard": "Assessment details of {zedId}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "zedId"
+      ],
       "files": [
         "staff/monitoring/monitoring.html"
       ]
@@ -94398,6 +94511,20 @@
       ]
     },
     {
+      "key": "staff.monitoring.row.openAria",
+      "standard": "Open the case of {unit}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "unit"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.row.pending.text",
       "standard": "Submission pending through mobile app",
       "kind": "note",
@@ -94405,6 +94532,20 @@
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.profileAria",
+      "standard": "MSME profile of {zedId}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "zedId"
+      ],
       "files": [
         "staff/monitoring/monitoring.html"
       ]
@@ -94433,6 +94574,44 @@
       "placeholders": [
         "round"
       ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.samePan",
+      "standard": "Same PAN:",
+      "kind": "note",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.stepsAria",
+      "standard": "Steps: waiting for {step}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "step"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.waiting",
+      "standard": "Waiting:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
       "files": [
         "staff/monitoring/monitoring.html"
       ]

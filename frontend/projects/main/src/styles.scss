@@ -11,6 +11,8 @@
 @use 'styles/meeting-card';
 // 2026-12-03: the surveillance fee per round on Admin → Master → Payments (migration 0125).
 @use 'styles/fee-rounds';
+// 2026-12-08: Assessment / Surveillance Monitoring (option A): tabs, chips, the compact rows and the case panel.
+@use 'styles/monitoring';
 
 body {
   font-family: 'Work Sans', sans-serif;

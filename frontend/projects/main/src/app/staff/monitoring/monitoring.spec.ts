@@ -57,14 +57,15 @@ describe('MonitoringPage', () => {
     await settle();
   }
 
+  /** 2026-12-08 (approved monitoring option A): the row opens the side panel, whose foot has the case's actions. */
   async function openMenu(row: Element): Promise<string[]> {
-    (row.querySelector('.rm-btn') as HTMLButtonElement).click();
+    (row.querySelector('.mo-open') as HTMLButtonElement).click();
     await settle();
-    return [...row.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim());
+    return [...el.querySelectorAll('[data-drawer="monitoring-case"] [data-panel-act]')].map((b) => b.textContent!.trim());
   }
 
   async function pick(label: string) {
-    ([...el.querySelectorAll<HTMLButtonElement>('.rm-item')].find((b) => b.textContent!.trim().startsWith(label))!).click();
+    ([...el.querySelectorAll<HTMLButtonElement>('[data-drawer="monitoring-case"] [data-panel-act]')].find((b) => b.textContent!.trim().startsWith(label))!).click();
     await settle();
   }
 
@@ -174,7 +175,7 @@ describe('MonitoringPage', () => {
       unit(2, { NcFinalClosureDt: inDays(-2) }),
       unit(3, { NcFinalClosureDt: null }),
     ]);
-    const due = () => [...el.querySelectorAll('tbody tr')].map((r) => r.querySelectorAll('td')[7].textContent!.trim());
+    const due = () => [...el.querySelectorAll('tbody tr')].map((r) => r.querySelectorAll('td')[3].textContent!.trim());
     // 2026-11-21 (audit item 7): a unit without a due date says so.
     expect(due()).toEqual(['Overdue 2 days', '8 days left', 'No TAT set']);
     (el.querySelector('.mo-due-h') as HTMLButtonElement).click();
@@ -258,6 +259,29 @@ describe('MonitoringPage', () => {
     expect(await openMenu(rows[2])).not.toContain('Send back to agency');
   });
 
+  it('option A: the row shows district and state; a click on the row opens the case panel with the contact in full (2026-12-08)', async () => {
+    await setup();
+    await openNcTab(true, [unit(1, {
+      UnitAddress: 'Plot 4, Shiva Park, L H Road, Surat, Gujarat, 395006', UnitSpocName: 'Hetal Patel', UnitSpocMobileNo: '9825012345',
+      UnitSpocEmailId: 'hetal@example.com', AgencyName: 'WTC Agency', CertificationBodyUserId: 'ZEDAA0083',
+    })]);
+    const row = el.querySelector('tbody tr')!;
+    expect(row.querySelector('.mo-place')!.textContent!.trim()).toBe('Surat, Gujarat');
+    expect(row.querySelector('.rm-btn')).toBeNull();
+    (row.querySelector('.mo-place') as HTMLElement).click();
+    await settle();
+    const panel = el.querySelector('[data-drawer="monitoring-case"]')!;
+    expect(panel.textContent).toContain('Plot 4, Shiva Park, L H Road, Surat, Gujarat, 395006');
+    expect(panel.textContent).toContain('Hetal Patel · 9825012345');
+    expect(panel.textContent).toContain('hetal@example.com');
+    expect(panel.textContent).toContain('ZEDAA0083');
+    expect(panel.querySelector('h3')!.textContent).toContain('Unit 1');
+    // A confirmation closes the panel first, so the pop-up is not under it.
+    await pick('Extend NC');
+    expect(el.querySelector('[data-drawer="monitoring-case"]')).toBeNull();
+    expect(el.querySelector('.modal')).not.toBeNull();
+  });
+
   it('renders unit data as text', async () => {
     await setup();
     await openNcTab(false, [unit(1, { PUnitName: '<img src=x onerror=alert(1)>' })]);
@@ -313,8 +337,10 @@ describe('MonitoringPage', () => {
     expect(chip('Parameters distributed').textContent).toContain('1');
     expect(chip('Submission pending through mobile app').textContent).toContain('1');
     expect(el.querySelector('thead')!.textContent).toContain('Progress');
-    const steps = [...el.querySelectorAll('tbody tr')[1].querySelectorAll('.mo-steps > span')].map((x) => x.className);
-    expect(steps).toEqual(['done', 'current', 'todo']);
+    // 2026-12-08 (option A): the steps as dots; Step is the last step done, so the next one is the one waited for.
+    const steps = [...el.querySelectorAll('tbody tr')[1].querySelectorAll('.mo-dots > i')].map((x) => x.className);
+    expect(steps).toEqual(['done', 'done', 'now']);
+    expect(el.querySelectorAll('tbody tr')[1].querySelector('.mo-wait')!.textContent).toContain('Submitted (app)');
     expect(el.querySelectorAll('tbody tr')[0].textContent).toContain('Submission pending through mobile app');
     chip('Submission pending through mobile app').click();
     await settle();
@@ -463,10 +489,12 @@ describe('MonitoringPage per system', () => {
     const el: HTMLElement = fixture.nativeElement;
     const s = el.querySelector('#certification') as HTMLSelectElement;
     const tile = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.lc-btn')].find((b) => b.textContent!.includes(label))!;
+    // 2026-12-08 (option A): Surveillance opens the case panel (its foot has the actions); Consultancy keeps the row menu.
     const menu = async (row: Element) => {
-      (row.querySelector('.rm-btn') as HTMLButtonElement).click();
+      const open = row.querySelector('.mo-open') as HTMLButtonElement | null;
+      (open ?? (row.querySelector('.rm-btn') as HTMLButtonElement)).click();
       await settle();
-      return [...el.querySelectorAll<HTMLButtonElement>('.rm-item')];
+      return open ? [...el.querySelectorAll<HTMLButtonElement>('[data-drawer="monitoring-case"] [data-panel-act]')] : [...el.querySelectorAll<HTMLButtonElement>('.rm-item')];
     };
     return { fixture, el, settle, select: s, tile, menu };
   }
@@ -564,7 +592,7 @@ describe('MonitoringPage per system', () => {
     const row = el.querySelector('tbody tr')!;
     expect(row.classList).toContain('mo-nc-open');
     // The two dates are one line each, the allotment date first, each with what it is (2026-12-04).
-    const cell = row.querySelectorAll('td')[5];
+    const cell = row.querySelectorAll('td')[2];
     expect([...cell.querySelectorAll('div')].map(words)).toEqual(['Allotted 20 May 2026', 'Assessment 02 Jun 2026']);
   });
 
@@ -579,9 +607,10 @@ describe('MonitoringPage per system', () => {
       canManage: true,
     });
     await settle();
-    const cells = [...el.querySelectorAll('td.mo-name')].map((c) => [...c.querySelectorAll(':scope > div')].map(words));
-    expect(cells).toContainEqual(['Desktop & site Asha ZEDAS1', 'Co-assessor Ravi ZEDAS2']);
-    expect(cells).toContainEqual(['Desktop Asha ZEDAS1', 'Site Mira ZEDAS3']);
+    // 2026-12-08 (option A): each assessor's name then role on one line in the Agency · Assessor column (IDs in the panel).
+    const cells = [...el.querySelectorAll('td.mo-who')].map((c) => [...c.querySelectorAll('.mo-as')].map(words));
+    expect(cells).toContainEqual(['Asha Desktop & site', 'Ravi Co-assessor']);
+    expect(cells).toContainEqual(['Asha Desktop', 'Mira Site']);
   });
 
   it('shows an assessor whose name is not known by the ID once (2026-12-06)', async () => {
@@ -593,8 +622,8 @@ describe('MonitoringPage per system', () => {
       canManage: true,
     });
     await settle();
-    const cells = [...el.querySelectorAll('td.mo-name')].map((c) => [...c.querySelectorAll(':scope > div')].map(words));
-    expect(cells).toContainEqual(['Desktop DAX1', 'Site Mira ZEDAS3']);
+    const cells = [...el.querySelectorAll('td.mo-who')].map((c) => [...c.querySelectorAll('.mo-as')].map(words));
+    expect(cells).toContainEqual(['DAX1 Desktop', 'Mira Site']);
   });
 
   it('surveillance: the master admin sees the assessment and NC closure dates only', async () => {
@@ -605,7 +634,7 @@ describe('MonitoringPage per system', () => {
       canManage: true,
     });
     await settle();
-    const dates = [...el.querySelectorAll('tbody tr td')[5].querySelectorAll('div')].map((d) => d.textContent!.trim());
+    const dates = [...el.querySelectorAll('tbody tr td')[2].querySelectorAll('div')].map((d) => d.textContent!.trim());
     expect(dates).toEqual(['Assessment02 Jun 2026', 'NC closure by01 Jul 2026']);
   });
   it('consultancy: the stages split by milestone, all milestones first', async () => {

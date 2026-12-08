@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Assessment Monitoring – Option A, full page (2026-12-08)</title>
+<style>
+  :root { --teal: #2C7A7B; --tealDark: #1F5F60; --tealBg: #E6F2F2; --t1: #0B1621; --t2: #2E3644; --t3: #5D6779; --line: #E1E6EC;
+    --late: #B03A2E; --lateBg: #FDECEA; --warn: #8A6100; --warnBg: #FFF4D6; --ok: #1E7A3C; --okBg: #E7F5EC; --dark: #3d5a5e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #E9EEF0; color: var(--t1); font-size: 13px; }
+  .note { max-width: 1340px; margin: 18px auto 0; padding: 0 20px; font-size: 14px; color: var(--t2); line-height: 1.55; }
+  .note h1 { font-size: 20px; margin: 0 0 4px; color: var(--t1); }
+  .frameTitle { max-width: 1340px; margin: 22px auto 8px; padding: 0 20px; font-size: 15px; font-weight: 700; }
+  .screen { max-width: 1340px; margin: 0 auto; background: #F4F7F8; border: 1px solid #CBD5DA; border-radius: 10px; overflow: hidden; position: relative; }
+  /* navbar */
+  .nav { background: var(--tealDark); color: #fff; display: flex; align-items: center; gap: 22px; padding: 0 22px; height: 52px; font-size: 13.5px; }
+  .nav b { font-size: 16px; margin-right: 12px; }
+  .nav span { opacity: .9; } .nav span.on { opacity: 1; font-weight: 700; border-bottom: 3px solid #fff; padding: 15px 0 12px; }
+  .nav .me { margin-left: auto; opacity: .9; }
+  .page { padding: 16px 22px 22px; }
+  /* head */
+  .crumbs { font-size: 12px; color: var(--t3); margin-bottom: 4px; }
+  .head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .head h2 { margin: 0; font-size: 22px; margin-right: auto; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 7px; background: var(--dark); color: #fff; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .btn.ghost { background: #fff; color: var(--tealDark); border: 1px solid #B9CFD0; }
+  .btn .n { background: #fff; color: var(--late); border-radius: 9px; padding: 0 7px; font-size: 11.5px; }
+  /* stage tiles */
+  .stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 14px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; position: relative; }
+  .tile.on { border: 2px solid var(--teal); box-shadow: 0 0 0 3px var(--tealBg); }
+  .tile .lbl { font-size: 13px; color: var(--t2); font-weight: 600; }
+  .tile .num { font-size: 26px; font-weight: 800; margin: 2px 0; }
+  .tile .sub { font-size: 12px; color: var(--t3); }
+  .tile .sub b { color: var(--late); }
+  .tile::after { content: '›'; position: absolute; right: 12px; top: 10px; color: var(--t3); font-size: 18px; }
+  /* section card with tabs + filters */
+  .sec { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 0 16px 12px; margin-bottom: 12px; }
+  .sec { padding-top: 12px; }
+  .tabs { display: flex; gap: 0; margin-bottom: 12px; background: var(--tealBg); border: 1px solid #B9D5D6; border-radius: 8px; padding: 4px; width: max-content; }
+  .tab { padding: 9px 22px; font-weight: 700; color: var(--tealDark); border-radius: 6px; }
+  .tab.on { color: #fff; background: var(--tealDark); }
+  .cnt { display: inline-block; background: #EEF3F4; color: var(--t2); border-radius: 4px; padding: 0 7px; font-size: 11.5px; margin-left: 4px; font-weight: 700; }
+  .tab.on .cnt { background: var(--teal); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .chips .t { font-weight: 700; color: var(--t2); margin-right: 4px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #C9D6D8; border-radius: 5px; padding: 4px 11px; font-size: 12.5px; color: var(--t2); background: #fff; white-space: nowrap; }
+  .chip.on { background: var(--tealDark); color: #fff; border-color: var(--tealDark); }
+  .chip.on .cnt { background: #fff; color: var(--tealDark); }
+  .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .in { border: 1px solid #C9D3D6; border-radius: 7px; padding: 8px 10px; background: #fff; color: var(--t3); font-size: 13px; white-space: nowrap; }
+  .in.q { width: 300px; } .in.sel { min-width: 140px; } .in.sel::after { content: ' ▾'; float: right; margin-left: 10px; }
+  .range { display: flex; align-items: center; gap: 6px; color: var(--t2); font-weight: 600; }
+  .sort { margin-left: auto; color: var(--t3); font-size: 12.5px; }
+  /* list */
+  .list { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  table { border-collapse: collapse; width: 100%; }
+  th { background: var(--teal); color: #fff; text-align: left; padding: 10px; font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th + th { border-left: 1px solid rgba(255,255,255,.35); }
+  td + td { border-left: 1px solid var(--line); }
+  tr.sel td { background: #F2F8F8; }
+  tr.late td:first-child { box-shadow: inset 3px 0 0 var(--late); }
+  .u b { display: block; font-size: 13.5px; }
+  .u .id { color: var(--teal); font-weight: 700; font-size: 12px; }
+  .u small { display: block; color: var(--t3); font-size: 12px; margin-top: 2px; }
+  .lv { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; margin-left: 4px; }
+  .lv.bronze { background: #F6E7DD; color: #8A4B22; } .lv.silver { background: #ECEFF1; color: #4A5560; } .lv.gold { background: #FBF0C9; color: #7A5B00; }
+  .md { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--tealBg); color: var(--tealDark); }
+  .who b { display: block; font-size: 13px; } .who small { display: block; color: var(--t3); font-size: 12px; }
+  .dates div { white-space: nowrap; } .dates small { color: var(--t3); font-size: 11px; display: inline-block; width: 70px; }
+  .steps { display: flex; align-items: center; }
+  .steps i { width: 14px; height: 14px; border-radius: 7px; background: var(--ok); flex: none; }
+  .steps i.now { background: #fff; border: 3px solid #E08A00; } .steps i.todo { background: #D5DCDF; }
+  .steps em { width: 22px; height: 2px; background: #C9D3D6; }
+  .stepTxt { font-size: 12px; color: var(--t2); margin-top: 4px; } .stepTxt b { color: #B86E00; }
+  .pend { display: block; font-size: 11.5px; color: var(--late); margin-top: 2px; }
+  .due { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 10px; white-space: nowrap; }
+  .due.late { background: var(--lateBg); color: var(--late); } .due.warn { background: var(--warnBg); color: var(--warn); } .due.ok { background: var(--okBg); color: var(--ok); }
+  .rule { display: block; font-size: 11px; color: var(--t3); margin-top: 3px; }
+  .pan { color: var(--late); font-weight: 700; text-decoration: underline; }
+  .acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .ib { width: 32px; height: 32px; border-radius: 8px; background: var(--dark); color: #fff; display: grid; place-items: center; }
+  .ib svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; }
+  .pager { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; color: var(--t3); }
+  .pg { display: flex; gap: 6px; } .pg span { border: 1px solid #C9D3D6; border-radius: 6px; padding: 4px 10px; color: var(--t2); }
+  .pg span.on { background: var(--tealDark); color: #fff; border-color: var(--tealDark); }
+  /* drawer */
+  .shade { position: absolute; inset: 0; background: rgba(11,22,33,.32); }
+  .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 470px; background: #F4F7F8; box-shadow: -10px 0 28px rgba(0,0,0,.2); display: flex; flex-direction: column; }
+  .dh { background: linear-gradient(135deg, #1F5F60, #2C7A7B); color: #fff; padding: 16px 20px 14px; position: relative; }
+  .dh .x { position: absolute; right: 14px; top: 12px; width: 30px; height: 30px; border-radius: 6px; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 15px; }
+  .dh .kick { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; opacity: .8; }
+  .dh h3 { margin: 2px 0 6px; font-size: 19px; }
+  .dh .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .dh .tg { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 5px; padding: 2px 8px; font-size: 11.5px; font-weight: 700; }
+  .dh .tg.late { background: #FDECEA; color: var(--late); border-color: #FDECEA; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; background: #fff; border-bottom: 1px solid var(--line); }
+  .stats div { padding: 10px 12px; border-left: 1px solid var(--line); } .stats div:first-child { border-left: 0; }
+  .stats small { display: block; color: var(--t3); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+  .stats b { font-size: 14px; } .stats b.r { color: var(--late); }
+  .dbody { flex: 1; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .dc { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .dc h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .5px; color: var(--tealDark); text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
+  .dc h4 i { width: 22px; height: 22px; border-radius: 6px; background: var(--tealBg); display: grid; place-items: center; font-style: normal; font-size: 12px; }
+  .dc p { margin: 0; color: var(--t2); line-height: 1.45; }
+  .kv { display: grid; grid-template-columns: 96px 1fr; gap: 5px 10px; } .kv span { color: var(--t3); }
+  .person { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+  .person:first-of-type { border-top: 0; }
+  .av { width: 32px; height: 32px; border-radius: 16px; background: var(--tealBg); color: var(--tealDark); font-weight: 800; display: grid; place-items: center; font-size: 12px; flex: none; }
+  .person b { display: block; } .person small { color: var(--t3); font-size: 12px; }
+  .person .role { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--tealDark); background: var(--tealBg); border-radius: 5px; padding: 2px 7px; white-space: nowrap; }
+  .tl { list-style: none; margin: 0; padding: 0; }
+  .tl li { position: relative; padding: 0 0 12px 26px; }
+  .tl li::before { content: '✓'; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 9px; background: var(--ok); color: #fff; font-size: 11px; display: grid; place-items: center; z-index: 1; }
+  .tl li::after { content: ''; position: absolute; left: 8px; top: 18px; bottom: 0; width: 2px; background: #CFE3D6; }
+  .tl li:last-child::after { display: none; } .tl li:last-child { padding-bottom: 0; }
+  .tl li.now::before { content: '!'; background: #E08A00; } .tl li.now::after { background: #E1E6EC; }
+  .tl li.todo::before { content: ''; background: #D5DCDF; }
+  .tl li b { display: block; } .tl small { color: var(--t3); }
+  .tl .flag { display: inline-block; margin-top: 3px; background: var(--lateBg); color: var(--late); font-size: 11.5px; font-weight: 700; border-radius: 5px; padding: 2px 7px; }
+  .dfoot { background: #fff; border-top: 1px solid var(--line); padding: 12px 14px; }
+  .dfoot .row { display: flex; gap: 8px; }
+  .dbtn { flex: 1; text-align: center; padding: 9px 10px; border-radius: 7px; background: var(--dark); color: #fff; font-weight: 700; font-size: 12.5px; }
+  .dfoot .more { margin-top: 8px; font-size: 12px; color: var(--t3); }
+  .dfoot .more b { color: var(--t2); }
+  .dbtn.danger { background: #fff; color: var(--late); border: 1px solid #E3B4AE; }
+  .link { color: var(--teal); font-weight: 700; text-decoration: underline; }
+  .points { max-width: 1340px; margin: 18px auto 40px; padding: 0 20px; font-size: 14px; line-height: 1.6; }
+  .points li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="note">
+  <h1>Assessment Monitoring – Option A, the whole page</h1>
+  Everything on the page today stays: Export, Refresh and the "waiting for agency" button in the header, the five stage boxes with their
+  Desktop / Site / delayed numbers, the Desktop and Site tabs, the Progress (or Delay / Applicant response) chips, the filters and the pager.
+  Only the list changes. Screen 1 is the page; screen 2 is the same page after a click on a unit.<br>
+  <b>Updated:</b> a new side panel (screen 2); vertical lines between the columns; the Desktop / Site assessment tabs on a teal band (the chosen one filled);
+  the Progress chips with square corners instead of round pills.
+</div>
+
+<!-- ============ SCREEN 1 ============ -->
+<div class="frameTitle">1 · The page (Assessment in progress → Site assessment)</div>
+<div class="screen">
+  <div class="nav"><b>ZED</b><span>Dashboard</span><span class="on">Certification ▾</span><span>Agencies &amp; Assessors ▾</span><span>Expenditure ▾</span><span>Documents ▾</span><span class="me">MASTER ADMIN ▾</span></div>
+  <div class="page">
+    <div class="crumbs">Home › Certification › Assessment Monitoring</div>
+    <div class="head">
+      <h2>Assessment Monitoring</h2>
+      <span class="btn ghost">Waiting for agency <span class="n">2</span></span>
+      <span class="btn">⬇ Export</span>
+      <span class="btn">↻ Refresh</span>
+    </div>
+
+    <div class="stages">
+      <div class="tile"><div class="lbl">Scheduled, not started</div><div class="num">4</div><div class="sub">Desktop 1 · Site 3</div></div>
+      <div class="tile on"><div class="lbl">Assessment in progress</div><div class="num">7</div><div class="sub">Desktop 2 · Site 5 · <b>3 delayed</b></div></div>
+      <div class="tile"><div class="lbl">Quality check</div><div class="num">3</div><div class="sub">Desktop 1 · Site 2 · <b>1 delayed</b></div></div>
+      <div class="tile"><div class="lbl">Non-conformance</div><div class="num">6</div><div class="sub">Desktop 0 · Site 6</div></div>
+      <div class="tile"><div class="lbl">Rejected</div><div class="num">2</div><div class="sub">Desktop 1 · Site 1</div></div>
+    </div>
+
+    <div class="sec">
+      <div class="tabs"><span class="tab">Desktop assessment <span class="cnt">2</span></span><span class="tab on">Site assessment <span class="cnt">5</span></span></div>
+      <div class="chips"><span class="t">Progress</span>
+        <span class="chip on">All <span class="cnt">5</span></span>
+        <span class="chip">Parameters distributed <span class="cnt">1</span></span>
+        <span class="chip">Opening meeting conducted <span class="cnt">1</span></span>
+        <span class="chip">Assessment submitted through mobile app <span class="cnt">0</span></span>
+        <span class="chip">Submission pending through mobile app <span class="cnt">3</span></span>
+      </div>
+      <div class="filters">
+        <span class="in q">🔍 Search ZED ID, unit, agency or assessor</span>
+        <span class="in sel">All levels</span>
+        <span class="in sel">All agencies</span>
+        <span class="in sel">All modes</span>
+        <span class="range">Assessment between <span class="in">dd-mm-yyyy</span> to <span class="in">dd-mm-yyyy</span></span>
+        <span class="sort">Sorted by days left</span>
+      </div>
+    </div>
+
+    <div class="list">
+      <table>
+        <thead><tr><th>Unit</th><th>Agency · Assessor</th><th>Dates</th><th>Progress</th><th>Due</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody>
+          <tr class="late">
+            <td class="u"><b>HETAL CREATION</b><span class="id">ZEDM000029</span><span class="lv bronze">Bronze</span> <span class="md">Onsite</span><small>Surat, Gujarat</small></td>
+            <td class="who"><b>WTC Agency</b><small>Bronze Assessor · Desktop &amp; site</small></td>
+            <td class="dates"><div><small>Allotted</small>02 Dec 2026</div><div><small>Assessment</small>02 Dec 2026</div></td>
+            <td><div class="steps"><i></i><em></em><i></i><em></em><i class="now"></i></div><div class="stepTxt">Waiting: <b>Submitted (app)</b></div><span class="pend">Submission pending through mobile app</span></td>
+            <td><span class="due late">3 days late</span><span class="rule">after Opening meeting</span></td>
+            <td><div class="acts"><span class="ib" title="Assessment details"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="ib" title="View MSME profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span></div></td>
+          </tr>
+          <tr class="late">
+            <td class="u"><b>BABA RAMDEV ENGG. CO</b><span class="id">ZEDM000032</span><span class="lv bronze">Bronze</span> <span class="md">Onsite</span><small>Hisar, Haryana</small></td>
+            <td class="who"><b>Assessment Agency</b><small>Assessor 2 · Desktop &amp; site</small></td>
+            <td class="dates"><div><small>Allotted</small>02 Dec 2026</div><div><small>Assessment</small>03 Dec 2026</div></td>
+            <td><div class="steps"><i></i><em></em><i class="now"></i><em></em><i class="todo"></i></div><div class="stepTxt">Waiting: <b>Opening meeting</b></div></td>
+            <td><span class="due late">3 days late</span><span class="rule">after Parameters distributed</span></td>
+            <td><div class="acts"><span class="ib"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span></div></td>
+          </tr>
+          <tr class="late">
+            <td class="u"><b>Pump Engineers</b><span class="id">ZEDM000005</span><span class="lv silver">Silver</span> <span class="md">Onsite</span><small>New Delhi, Delhi · <span class="pan">3 same PAN</span></small></td>
+            <td class="who"><b>Mahavir Agency</b><small>MASTER ADMIN · Desktop &amp; site</small></td>
+            <td class="dates"><div><small>Allotted</small>18 Nov 2026</div><div><small>Assessment</small>02 Dec 2026</div></td>
+            <td><div class="steps"><i></i><em></em><i></i><em></em><i class="now"></i></div><div class="stepTxt">Waiting: <b>Submitted (app)</b></div><span class="pend">Submission pending through mobile app</span></td>
+            <td><span class="due late">2 days late</span><span class="rule">after Opening meeting</span></td>
+            <td><div class="acts"><span class="ib"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span></div></td>
+          </tr>
+          <tr>
+            <td class="u"><b>SHREE GANESH PLASTICS</b><span class="id">ZEDM000041</span><span class="lv gold">Gold</span> <span class="md">Onsite</span><small>Pune, Maharashtra</small></td>
+            <td class="who"><b>WTC Agency</b><small>Lead Assessor · Site</small></td>
+            <td class="dates"><div><small>Allotted</small>01 Dec 2026</div><div><small>Assessment</small>09 Dec 2026</div></td>
+            <td><div class="steps"><i class="now"></i><em></em><i class="todo"></i><em></em><i class="todo"></i></div><div class="stepTxt">Waiting: <b>Parameters distributed</b></div></td>
+            <td><span class="due warn">Due today</span><span class="rule">after Allotted</span></td>
+            <td><div class="acts"><span class="ib"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span></div></td>
+          </tr>
+          <tr>
+            <td class="u"><b>KRISHNA AUTO COMPONENTS</b><span class="id">ZEDM000047</span><span class="lv bronze">Bronze</span> <span class="md">Remote</span><small>Ludhiana, Punjab</small></td>
+            <td class="who"><b>Assessment Agency</b><small>Assessor 2 · Site</small></td>
+            <td class="dates"><div><small>Allotted</small>05 Dec 2026</div><div><small>Assessment</small>10 Dec 2026</div></td>
+            <td><div class="steps"><i></i><em></em><i class="now"></i><em></em><i class="todo"></i></div><div class="stepTxt">Waiting: <b>Opening meeting</b></div></td>
+            <td><span class="due ok">4 days left</span><span class="rule">after Parameters distributed</span></td>
+            <td><div class="acts"><span class="ib"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span></div></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pager"><span>Showing 1–5 of 5</span><div class="pg"><span>‹</span><span class="on">1</span><span>›</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SCREEN 2 ============ -->
+<div class="frameTitle">2 · After a click on HETAL CREATION: the side panel</div>
+<div class="screen">
+  <div class="nav"><b>ZED</b><span>Dashboard</span><span class="on">Certification ▾</span><span>Agencies &amp; Assessors ▾</span><span>Expenditure ▾</span><span>Documents ▾</span><span class="me">MASTER ADMIN ▾</span></div>
+  <div class="page" style="min-height:920px">
+    <div class="crumbs">Home › Certification › Assessment Monitoring</div>
+    <div class="head"><h2>Assessment Monitoring</h2><span class="btn ghost">Waiting for agency <span class="n">2</span></span><span class="btn">⬇ Export</span><span class="btn">↻ Refresh</span></div>
+    <div class="stages">
+      <div class="tile"><div class="lbl">Scheduled, not started</div><div class="num">4</div><div class="sub">Desktop 1 · Site 3</div></div>
+      <div class="tile on"><div class="lbl">Assessment in progress</div><div class="num">7</div><div class="sub">Desktop 2 · Site 5 · <b>3 delayed</b></div></div>
+      <div class="tile"><div class="lbl">Quality check</div><div class="num">3</div><div class="sub">Desktop 1 · Site 2</div></div>
+      <div class="tile"><div class="lbl">Non-conformance</div><div class="num">6</div><div class="sub">Desktop 0 · Site 6</div></div>
+      <div class="tile"><div class="lbl">Rejected</div><div class="num">2</div><div class="sub">Desktop 1 · Site 1</div></div>
+    </div>
+    <div class="sec" style="height:150px"></div>
+    <div class="list" style="height:200px"></div>
+  </div>
+  <div class="shade"></div>
+  <div class="drawer">
+    <div class="dh">
+      <span class="x">✕</span>
+      <div class="kick">Assessment in progress · Site assessment</div>
+      <h3>HETAL CREATION</h3>
+      <div class="tags"><span class="tg">ZEDM000029</span><span class="tg">Bronze</span><span class="tg">Onsite</span><span class="tg late">3 days late</span></div>
+    </div>
+    <div class="stats">
+      <div><small>Assessment</small><b>02 Dec 2026</b></div>
+      <div><small>Waiting for</small><b>Submitted (app)</b></div>
+      <div><small>Due</small><b class="r">05 Dec 2026</b></div>
+    </div>
+    <div class="dbody">
+      <div class="dc">
+        <h4><i>🏭</i>Unit</h4>
+        <p>Flat No: First &amp; Second Floor, Plot No 4, Shiva Park Society 3, Mata Wadi Chowk, L H Road, near Varsha Society, Surat, Gujarat 395006</p>
+        <div class="kv" style="margin-top:8px"><span>Contact</span><b>Hetal Patel · 9825012345</b><span>E-mail</span><b>hetalcreation@gmail.com</b><span>Same PAN</span><span class="link">None</span></div>
+      </div>
+      <div class="dc">
+        <h4><i>👥</i>Agency and assessors</h4>
+        <div class="person"><span class="av">WT</span><div><b>WTC Agency</b><small>ZEDAA0083</small></div><span class="role">Agency</span></div>
+        <div class="person"><span class="av">BA</span><div><b>Bronze Assessor</b><small>ZEDAS3657</small></div><span class="role">Desktop &amp; site</span></div>
+      </div>
+      <div class="dc">
+        <h4><i>⏱</i>Steps</h4>
+        <ul class="tl">
+          <li><b>Allotted</b><small>02 Dec 2026</small></li>
+          <li><b>Parameters distributed</b><small>02 Dec 2026</small></li>
+          <li><b>Opening meeting</b><small>02 Dec 2026</small></li>
+          <li class="now"><b>Submitted (app)</b><small>Allowed 3 days after Opening meeting</small><br><span class="flag">3 days late · submission pending through mobile app</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="dfoot">
+      <div class="row"><span class="dbtn">👁 Assessment details</span><span class="dbtn">👤 View MSME profile</span></div>
+      <div class="more">At <b>Non-conformance</b> a second row adds "Extend NC final closure date", and "Step back to NC…" / "Send back to agency" in red outline, each with today's confirmation.</div>
+    </div>
+  </div>
+</div>
+
+<div class="points"><ul>
+  <li>The two buttons in each row are "Assessment details" (eye) and "View MSME profile" (person); their names show on hover. No pop-up menu over the text.</li>
+  <li>The rarer actions (Extend, Step back, Send back) move into the side panel, so the row stays short.</li>
+  <li>The Due column keeps the reason in small text ("after Opening meeting"), under the chip, so nothing overlaps.</li>
+  <li>On Quality check the chips are "Delay"; on Non-conformance "Applicant response" — same place as today. Desktop assessment has no Mode column and no Progress (as today).</li>
+  <li>Handholding and Surveillance monitoring can use the same layout if you want.</li>
+</ul></div>
+</body>
+</html>
