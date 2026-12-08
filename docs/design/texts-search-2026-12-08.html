@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Admin → Texts: easier search – proposal (2026-12-08)</title>
+<style>
+  :root { --teal: #2C7A7B; --tealDark: #1F5F60; --tealBg: #E6F2F2; --t1: #0B1621; --t2: #2E3644; --t3: #5D6779; --line: #E1E6EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #F4F7F8; color: var(--t1); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { font-size: 14px; color: var(--t2); margin: 0 0 18px; line-height: 1.55; }
+  h2 { font-size: 16px; margin: 26px 0 10px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .notes { font-size: 14px; line-height: 1.65; }
+  .notes li { margin-bottom: 4px; }
+  .pill { display: inline-block; padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; background: var(--tealBg); color: var(--tealDark); margin-right: 6px; }
+  .pill.on { background: var(--tealDark); color: #fff; }
+  .big { display: flex; align-items: center; gap: 10px; border: 2px solid var(--teal); border-radius: 10px; padding: 12px 14px; font-size: 16px; background: #fff; }
+  .big svg { width: 20px; height: 20px; stroke: var(--teal); fill: none; stroke-width: 2; }
+  .big .x { margin-left: auto; color: var(--t3); font-size: 13px; }
+  .hint { font-size: 12px; color: var(--t3); margin: 6px 2px 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 16px 0 12px; }
+  .tabs span { padding: 9px 16px; font-weight: 700; font-size: 14px; color: var(--t3); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs span.on { color: var(--t1); border-bottom-color: var(--tealDark); }
+  .tabs b { display: inline-block; min-width: 22px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: #FFE58F; color: #5C4600; font-size: 12px; text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .chip { border: 1px solid #CFE3E5; background: #EEF6F6; border-radius: 16px; padding: 4px 12px; font-size: 13px; color: var(--t2); }
+  .chip.sel { background: var(--tealDark); color: #fff; border-color: var(--tealDark); }
+  .chip.clear { background: none; border: 0; color: #B03A2E; font-weight: 700; }
+  .sel-page { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--t2); background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { background: var(--teal); color: #fff; text-align: left; padding: 9px 12px; font-size: 12px; letter-spacing: .4px; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td small { display: block; color: var(--t3); font-size: 12px; margin-top: 2px; }
+  td .snip { display: block; color: var(--t2); font-size: 12.5px; margin-top: 4px; background: #FAFBFC; border-left: 3px solid #CFE3E5; padding: 4px 8px; }
+  mark { background: #FFE58F; color: inherit; padding: 0 1px; border-radius: 2px; }
+  .where { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: #F1F0FB; color: #3F3A7A; margin-right: 6px; }
+  .where.www { background: #EEF6F6; color: var(--tealDark); }
+  .btn { display: inline-block; padding: 4px 12px; border-radius: 6px; background: var(--tealDark); color: #fff; font-size: 12px; font-weight: 700; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .before li { color: var(--t2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Admin → Texts: easier search</h1>
+  <p class="lead">Today you must first know <i>where</i> a text lives (Messages and documents or Page wording, then Website or Mobile app), and the
+  Messages search looks only at the text's name, not at the words in it. Proposal: one search box for the whole page that finds the words you
+  see on the screen, wherever they are.</p>
+
+  <div class="two">
+    <div class="card notes before">
+      <b>Why it is hard today</b>
+      <ul>
+        <li>Two separate search boxes (Messages and documents / Page wording); each searches only its own tab.</li>
+        <li>Messages: only the name is searched (e.g. "Certification payment: disclaimer"), not the sentence on the page.</li>
+        <li>Website and Mobile app (1,202 texts) are separate tabs: a search on one tab does not show the other's.</li>
+        <li>Words must be typed exactly in order ("payment disclaimer" does not find "disclaimer … payment").</li>
+        <li>Page wording (11,590) shows only 300 matches and no way to pick a single page; nothing marks the words found.</li>
+      </ul>
+    </div>
+    <div class="card notes">
+      <b>What changes</b>
+      <ul>
+        <li><b>One search box</b> on top, for both tabs, Website and Mobile app together.</li>
+        <li><b>Searches the text itself</b>: type or paste any words you see on a screen.</li>
+        <li><b>Words in any order</b>, capitals and punctuation ignored.</li>
+        <li><b>Counts on the tabs</b> (yellow) say where the matches are; the tab with matches opens by itself.</li>
+        <li><b>Words found are highlighted</b>, with the line of the text where they appear.</li>
+        <li>Page wording: a <b>"Page"</b> chooser (with its own search) and <b>"Show more"</b> instead of stopping at 300.</li>
+        <li>Filters as chips with <b>Clear all</b>; the search stays when you switch tabs or Save.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Proposed screen</h2>
+  <div class="card">
+    <div style="margin-bottom:12px"><span style="font-size:12px;color:var(--t3);font-weight:700;margin-right:8px">PORTAL</span><span class="pill on">ZED Certification</span><span class="pill">Consultancy</span><span class="pill">Surveillance</span></div>
+    <div class="big">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>payment refund</span>
+      <span class="x">✕ Clear</span>
+    </div>
+    <p class="hint">Search every text of this portal: names, the words in the texts, page names and keys. Words can be in any order.</p>
+
+    <div class="tabs">
+      <span class="on">Messages and documents <b>3</b></span>
+      <span>Page wording <b>14</b></span>
+    </div>
+
+    <div class="chips">
+      <span class="chip sel">All 3</span><span class="chip">Website 2</span><span class="chip">Mobile app 1</span>
+      <span style="width:12px"></span>
+      <span class="chip sel">Any status</span><span class="chip">Shown</span><span class="chip">Hidden</span><span class="chip">Changed</span>
+      <span class="chip clear">Clear all</span>
+    </div>
+
+    <table>
+      <thead><tr><th style="width:48px">S.NO</th><th>TEXT</th><th style="width:120px">STATUS</th><th style="width:150px">LAST CHANGE</th><th style="width:90px">ACTION</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><span class="where www">WWW</span><b>Certification <mark>payment</mark>: disclaimer</b><small>Certification payment page</small>
+            <span class="snip">… the fee once paid is not <mark>refund</mark>ed except when the <mark>payment</mark> fails and the amount is debited …</span></td>
+          <td><span style="color:#1e7a3c;font-weight:700">Shown</span></td><td>—</td><td><span class="btn">Edit</span></td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><span class="where www">WWW</span><b>Handholding fee: terms</b><small>Handholding payment page</small>
+            <span class="snip">… <mark>Refund</mark> of the consultancy fee after the <mark>payment</mark> of milestone 1 …</span></td>
+          <td><span style="color:#1e7a3c;font-weight:700">Shown</span><br><small>Changed by Admin</small></td><td>05-12-2026<small>ZEDV4AD01</small></td><td><span class="btn">Edit</span></td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><span class="where">APP</span><b>Payment status: help</b><small>ZED MSME app · Payments</small>
+            <span class="snip">… if the <mark>payment</mark> failed, a <mark>refund</mark> reaches your account in 5–7 working days …</span></td>
+          <td><span style="color:#1e7a3c;font-weight:700">Shown</span></td><td>—</td><td><span class="btn">Edit</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Page wording tab with the same search</h2>
+  <div class="card">
+    <div class="chips">
+      <span class="sel-page">Page: All pages ▾ <small style="color:var(--t3)">(type to find a page)</small></span>
+      <span class="sel-page">Kind: All kinds ▾</span>
+      <span class="chip">Changed only</span>
+      <span style="margin-left:auto;font-size:13px;color:var(--t3)">14 of 11,590 wordings</span>
+    </div>
+    <table>
+      <thead><tr><th>WORDING</th><th style="width:260px">PAGE</th><th style="width:90px">ACTION</th></tr></thead>
+      <tbody>
+        <tr><td><b><mark>Refund</mark> after a failed <mark>payment</mark></b><small>Heading · msme.payment.refundTitle</small></td><td>MSME pages › Payment</td><td><span class="btn">Edit</span></td></tr>
+        <tr><td><b>The <mark>payment</mark> was not completed. Any amount debited is <mark>refund</mark>ed by the bank.</b><small>Message · msme.payment.failedNote</small></td><td>MSME pages › Payment result</td><td><span class="btn">Edit</span></td></tr>
+        <tr><td><b><mark>Refund</mark> requests for <mark>payment</mark>s</b><small>Label · staff.fees.refundLabel</small></td><td>Staff pages › Payments</td><td><span class="btn">Edit</span></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Matches are listed flat with their page beside them (no need to open each page group). "Show more" loads the next 300.</p>
+  </div>
+
+  <h2>Not changing</h2>
+  <div class="card notes">
+    Editing, Reset, the preview and the per-portal switch stay as they are. Example texts above are illustrative; the real list comes from the portal.
+  </div>
+</div>
+</body>
+</html>

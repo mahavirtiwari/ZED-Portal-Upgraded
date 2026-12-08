@@ -55,19 +55,72 @@ describe('PageTextsPanel (Texts → Page wording)', () => {
     expect(rows()[1].textContent).toContain('Standard: Refresh');
     expect(rows()[1].textContent).toContain('Changed by ADMIN1 on 19-11-2026 10:00');
 
-    // A search opens every group with a match.
-    const search = el.querySelector('.pt-search') as HTMLInputElement;
-    search.value = 'search';
-    search.dispatchEvent(new Event('input'));
+    // 2026-12-08: the Texts page's search (any order, start of words): the matches in one list with their page, the words marked.
+    fixture.componentRef.setInput('query', 'agencies SEARCH');
     await settle();
-    expect(heads()).toEqual(['Agencies']);
+    expect(heads()).toEqual([]);
     expect(rows().map((r) => r.querySelector('code')!.textContent)).toEqual(['staff.agencies.search.placeholder']);
+    expect(rows()[0].querySelector('.pt-where')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Staff pages › Agencies');
+    expect([...rows()[0].querySelectorAll('.pt-text mark')].map((m) => m.textContent)).toEqual(['Search', 'agencies']);
+    expect(el.querySelector('.pt-count')!.textContent).toContain('1 of 4 wordings');
+    expect((fixture.componentInstance as unknown as { matchCount: () => number }).matchCount()).toBe(1);
+    fixture.componentRef.setInput('query', 'arch');
+    await settle();
+    expect(rows().length).toBe(0);
+
+    // The page chooser: a page picked from the list, or words of pages' names.
+    fixture.componentRef.setInput('query', '');
+    const page = el.querySelector('.pt-page') as HTMLInputElement;
+    page.value = 'MSME pages › Dashboard';
+    page.dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows().map((r) => r.querySelector('code')!.textContent)).toEqual(['msme.dashboard.welcome', 'msme.dashboard.refreshButton']);
+    page.value = 'agen';
+    page.dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows().length).toBe(2);
+    button('Clear filters').click();
+    await settle();
+    expect(heads()).toEqual(['Dashboard', 'Agencies']);
+  });
+
+  it('shows the first matches and more on asking', async () => {
+    fixture.componentRef.setInput('query', '');
+    http.verify();
+    const many = Array.from({ length: 650 }, (_, n) => item(`staff.big.line${n}`, `Line ${n}`));
+    (fixture.componentInstance as unknown as { items: { set: (v: PageTextItem[]) => void } }).items.set(many);
+    fixture.componentRef.setInput('query', 'line');
+    await settle();
+    expect(rows().length).toBe(300);
+    button('Show more').click();
+    await settle();
+    expect(rows().length).toBe(600);
+    button('Show more').click();
+    await settle();
+    expect(rows().length).toBe(650);
+    expect(button('Show more')).toBeUndefined();
+  });
+
+  it('loads the wording only when its tab is open or words are typed', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({ imports: [PageTextsPanel], providers: [provideHttpClient(), provideHttpClientTesting()] }).compileComponents();
+    const f = TestBed.createComponent(PageTextsPanel);
+    const h = TestBed.inject(HttpTestingController);
+    f.componentRef.setInput('active', false);
+    f.detectChanges();
+    await f.whenStable();
+    h.expectNone(url);
+    f.componentRef.setInput('query', 'welcome');
+    f.detectChanges();
+    await f.whenStable();
+    h.expectOne(url).flush([item('msme.dashboard.welcome', 'Welcome, {name}')]);
+    await f.whenStable();
+    expect((f.componentInstance as unknown as { matchCount: () => number }).matchCount()).toBe(1);
+    h.verify();
   });
 
   it('saves the wording as plain text with its values and shows a refusal in the row', async () => {
-    const search = el.querySelector('.pt-search') as HTMLInputElement;
-    search.value = 'welcome';
-    search.dispatchEvent(new Event('input'));
+    fixture.componentRef.setInput('query', 'welcome');
     await settle();
     button('Edit').click();
     await settle();
@@ -106,6 +159,9 @@ describe('PageTextsPanel (Texts → Page wording)', () => {
     http.expectOne({ method: 'DELETE', url: `${url}/msme.dashboard.refreshButton` }).flush(item('msme.dashboard.refreshButton', 'Refresh', { kind: 'button' }));
     await settle();
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
+    expect(rows().length).toBe(0);
+    (el.querySelector('input[type=checkbox]') as HTMLInputElement).click();
+    await settle();
     expect(el.querySelector('.pt-count')!.textContent).toContain('0 changed');
   });
 });

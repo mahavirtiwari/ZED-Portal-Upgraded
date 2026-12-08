@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { IndianTimePipe } from '../utc-time';
+import { Highlight, matchesWords, searchWords } from './text-search';
 
 /** A page wording as the API lists it (api/staff/settings/page-texts). */
 export interface PageTextItem {
@@ -40,7 +42,7 @@ interface Editing {
   error: string;
 }
 
-/** Rows drawn at most while searching (each page group draws all of its own when opened). */
+/** Matches drawn at a time while searching or filtering ("Show more" adds as many again). */
 const SEARCH_LIMIT = 300;
 
 /**
@@ -52,82 +54,109 @@ const SEARCH_LIMIT = 300;
  */
 @Component({
   selector: 'zed-page-texts',
-  imports: [IndianTimePipe, FormsModule, ConfirmDialog, TextPipe],
+  imports: [IndianTimePipe, FormsModule, ConfirmDialog, TextPipe, Highlight, NgTemplateOutlet],
   template: `
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
     @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+    <!-- 2026-12-08 (approved Texts search): the words are typed in the Texts page's search box (the query input). -->
     <div class="pt-bar">
-      <input type="search" class="form-control pt-search" [placeholder]="'Search wording, page or key' | t: 'staff.pageTexts.search.placeholder'"
-             [attr.aria-label]="'Search page wording' | t: 'staff.pageTexts.search.aria'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       <select class="form-select" [attr.aria-label]="'Portal' | t: 'staff.pageTexts.filter.portal'" [ngModel]="portal()" (ngModelChange)="portal.set($event)">
         <option value="">{{ 'All pages' | t: 'staff.pageTexts.filter.allPages' }}</option>
         @for (p of portals; track p.key) { <option [value]="p.key">{{ p.label() }}</option> }
       </select>
+      <input type="search" class="form-control pt-page" list="pt-pages" maxlength="80" [placeholder]="'Page: type to find one' | t: 'staff.pageTexts.filter.pagePlaceholder'"
+             [attr.aria-label]="'Page' | t: 'staff.pageTexts.filter.page'" [ngModel]="pageText()" (ngModelChange)="pageText.set($event)" />
+      <datalist id="pt-pages">@for (p of pages(); track p.id) { <option [value]="p.label"></option> }</datalist>
       <select class="form-select" [attr.aria-label]="'Kind' | t: 'staff.pageTexts.filter.kind'" [ngModel]="kind()" (ngModelChange)="kind.set($event)">
         <option value="">{{ 'All kinds' | t: 'staff.pageTexts.filter.allKinds' }}</option>
         @for (k of kinds; track k.key) { <option [value]="k.key">{{ k.label() }}</option> }
       </select>
       <label class="pt-changed"><input type="checkbox" [ngModel]="changedOnly()" (ngModelChange)="changedOnly.set($event)" />
         {{ 'Changed only' | t: 'staff.pageTexts.filter.changedOnly' }}</label>
+      @if (filtering()) { <button type="button" class="btn btn-link btn-sm pt-clear" (click)="clearFilters()">{{ 'Clear filters' | t: 'staff.pageTexts.filter.clearButton' }}</button> }
       <!-- 2026-12-03 (admin audit): the list is ~2.4 MB; say so while it loads instead of "0 wordings". -->
       @if (busy() && !items().length) { <span class="pt-count" data-pt-loading>{{ 'Loading wordings…' | t: 'staff.pageTexts.loading' }}</span> }
+      @else if (filtering()) { <span class="pt-count">{{ '{count} of {total} wordings' | t: 'staff.pageTexts.countOf' : { count: hits().length, total: items().length } }}</span> }
       @else { <span class="pt-count">{{ '{count} wordings · {changed} changed' | t: 'staff.pageTexts.count' : { count: items().length, changed: changedCount() } }}</span> }
     </div>
 
-    @for (g of groups(); track g.id) {
-      <section class="zed-card pt-group">
-        <button type="button" class="pt-head" [attr.aria-expanded]="isOpen(g)" (click)="toggle(g)">
-          <span class="pt-arrow" [class.open]="isOpen(g)" aria-hidden="true">›</span>
-          <span class="pt-portal">{{ portalName(g.portal) }}</span>
-          <strong>{{ g.pageName }}</strong>
-          <small>{{ '{count} wordings' | t: 'staff.pageTexts.group.count' : { count: g.total } }}@if (g.changed) { · {{ '{changed} changed' | t: 'staff.pageTexts.group.changed' : { changed: g.changed } }} }</small>
-        </button>
-        @if (isOpen(g)) {
-          <ul class="pt-rows">
-            @for (r of g.rows; track r.key) {
-              <li class="pt-row" [class.is-changed]="!!r.text">
-                <div class="pt-meta"><span class="pt-kind">{{ kindName(r.kind) }}</span><code>{{ r.key }}</code></div>
-                @if (editing()?.key === r.key) {
-                  @let e = editing()!;
-                  <div class="pt-edit">
-                    <textarea class="form-control" [rows]="r.maxLength > 300 ? 3 : 2" [attr.maxlength]="r.maxLength" [id]="'pt-' + r.key"
-                              [attr.aria-label]="'Wording' | t: 'staff.pageTexts.edit.aria'" [ngModel]="e.text" (ngModelChange)="setText($event)"></textarea>
-                    @if (r.placeholders.length) {
-                      <div class="pt-chips">
-                        <small>{{ 'Values filled in by the page:' | t: 'staff.pageTexts.edit.values' }}</small>
-                        @for (p of r.placeholders; track p) {
-                          <button type="button" class="pt-chip" (mousedown)="$event.preventDefault()" (click)="insert(r, p)">{{ braces(p) }}</button>
-                        }
-                      </div>
-                    }
-                    <small class="pt-std">{{ 'Standard: {text}' | t: 'staff.pageTexts.edit.standard' : { text: r.standard } }}</small>
-                    @if (e.error) { <div class="text-danger small" role="alert">{{ e.error }}</div> }
-                    <div class="pt-actions">
-                      <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="save(r)">{{ 'Save' | t: 'staff.pageTexts.edit.saveButton' }}</button>
-                      <button type="button" class="btn btn-default btn-sm" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.pageTexts.edit.cancelButton' }}</button>
-                      <small class="pt-len">{{ e.text.length }} / {{ r.maxLength }}</small>
-                    </div>
-                  </div>
-                } @else {
-                  <p class="pt-text">{{ r.text ?? r.standard }}</p>
-                  @if (r.text) {
-                    <small class="pt-std">{{ 'Standard: {text}' | t: 'staff.pageTexts.edit.standard' : { text: r.standard } }}</small>
-                    <small class="pt-std">{{ 'Changed by {user} on {date}' | t: 'staff.pageTexts.row.changedBy' : { user: r.updatedBy ?? '', date: (r.updatedOn | indianTime) } }}</small>
-                  }
-                  <div class="pt-actions">
-                    <button type="button" class="btn btn-outline-primary btn-sm" (click)="edit(r)">{{ 'Edit' | t: 'staff.pageTexts.row.editButton' }}</button>
-                    @if (r.text) { <button type="button" class="btn btn-outline-danger btn-sm" (click)="askReset(r)">{{ 'Reset to standard' | t: 'staff.pageTexts.row.resetButton' }}</button> }
-                  </div>
+    <ng-template #row let-r>
+      <li class="pt-row" [class.is-changed]="!!r.text">
+        <div class="pt-meta">
+          <span class="pt-kind">{{ kindName(r.kind) }}</span><code><zed-hl [text]="r.key" [words]="words()" /></code>
+          @if (filtering()) { <span class="pt-where">{{ portalName(r.portal) }} › <zed-hl [text]="r.pageName" [words]="words()" /></span> }
+        </div>
+        @if (editing()?.key === r.key) {
+          @let e = editing()!;
+          <div class="pt-edit">
+            <textarea class="form-control" [rows]="r.maxLength > 300 ? 3 : 2" [attr.maxlength]="r.maxLength" [id]="'pt-' + r.key"
+                      [attr.aria-label]="'Wording' | t: 'staff.pageTexts.edit.aria'" [ngModel]="e.text" (ngModelChange)="setText($event)"></textarea>
+            @if (r.placeholders.length) {
+              <div class="pt-chips">
+                <small>{{ 'Values filled in by the page:' | t: 'staff.pageTexts.edit.values' }}</small>
+                @for (p of r.placeholders; track p) {
+                  <button type="button" class="pt-chip" (mousedown)="$event.preventDefault()" (click)="insert(r, p)">{{ braces(p) }}</button>
                 }
-              </li>
+              </div>
             }
-          </ul>
+            <small class="pt-std">{{ 'Standard: {text}' | t: 'staff.pageTexts.edit.standard' : { text: r.standard } }}</small>
+            @if (e.error) { <div class="text-danger small" role="alert">{{ e.error }}</div> }
+            <div class="pt-actions">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="busy()" (click)="save(r)">{{ 'Save' | t: 'staff.pageTexts.edit.saveButton' }}</button>
+              <button type="button" class="btn btn-default btn-sm" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.pageTexts.edit.cancelButton' }}</button>
+              <small class="pt-len">{{ e.text.length }} / {{ r.maxLength }}</small>
+            </div>
+          </div>
+        } @else {
+          <p class="pt-text"><zed-hl [text]="r.text ?? r.standard" [words]="words()" /></p>
+          @if (r.text) {
+            <small class="pt-std">{{ 'Standard: {text}' | t: 'staff.pageTexts.edit.standard' : { text: r.standard } }}</small>
+            <small class="pt-std">{{ 'Changed by {user} on {date}' | t: 'staff.pageTexts.row.changedBy' : { user: r.updatedBy ?? '', date: (r.updatedOn | indianTime) } }}</small>
+          }
+          <div class="pt-actions">
+            <button type="button" class="btn btn-outline-primary btn-sm" (click)="edit(r)">{{ 'Edit' | t: 'staff.pageTexts.row.editButton' }}</button>
+            @if (r.text) { <button type="button" class="btn btn-outline-danger btn-sm" (click)="askReset(r)">{{ 'Reset to standard' | t: 'staff.pageTexts.row.resetButton' }}</button> }
+          </div>
         }
-      </section>
-    } @empty {
-      @if (!busy()) { <div class="zed-card no-data">{{ 'No page wording found' | t: 'staff.pageTexts.empty' }}</div> }
+      </li>
+    </ng-template>
+
+    @if (filtering()) {
+      <!-- 2026-12-08: the matches in one list, each with its page (no group to open). -->
+      @if (hits().length) {
+        <section class="zed-card pt-group">
+          <ul class="pt-rows pt-flat">
+            @for (r of shownHits(); track r.key) { <ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /> }
+          </ul>
+        </section>
+        @if (hits().length > shownHits().length) {
+          <div class="pt-more">
+            <span>{{ '{shown} of {count} matches shown.' | t: 'staff.pageTexts.moreText' : { shown: shownHits().length, count: hits().length } }}</span>
+            <button type="button" class="btn btn-outline-primary btn-sm" (click)="showMore()">{{ 'Show more' | t: 'staff.pageTexts.moreButton' }}</button>
+          </div>
+        }
+      } @else if (!busy()) {
+        <div class="zed-card no-data">{{ 'No page wording found' | t: 'staff.pageTexts.empty' }}</div>
+      }
+    } @else {
+      @for (g of groups(); track g.id) {
+        <section class="zed-card pt-group">
+          <button type="button" class="pt-head" [attr.aria-expanded]="isOpen(g)" (click)="toggle(g)">
+            <span class="pt-arrow" [class.open]="isOpen(g)" aria-hidden="true">›</span>
+            <span class="pt-portal">{{ portalName(g.portal) }}</span>
+            <strong>{{ g.pageName }}</strong>
+            <small>{{ '{count} wordings' | t: 'staff.pageTexts.group.count' : { count: g.total } }}@if (g.changed) { · {{ '{changed} changed' | t: 'staff.pageTexts.group.changed' : { changed: g.changed } }} }</small>
+          </button>
+          @if (isOpen(g)) {
+            <ul class="pt-rows">
+              @for (r of g.rows; track r.key) { <ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /> }
+            </ul>
+          }
+        </section>
+      } @empty {
+        @if (!busy()) { <div class="zed-card no-data">{{ 'No page wording found' | t: 'staff.pageTexts.empty' }}</div> }
+      }
     }
-    @if (truncated()) { <p class="pt-more">{{ 'The first {count} matches are shown. Refine the search to see the rest.' | t: 'staff.pageTexts.more' : { count: limit } }}</p> }
 
     @if (resetting(); as r) {
       <zed-confirm-dialog [ask]="resetAsk(r)" [busy]="busy()" [failed]="resetError()" (confirmed)="reset(r)" (cancel)="resetting.set(null)" />
@@ -135,7 +164,9 @@ const SEARCH_LIMIT = 300;
   `,
   styles: `
     .pt-bar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 14px; }
-    .pt-search { flex: 1 1 260px; max-width: 420px; }
+    .pt-page { flex: 1 1 220px; max-width: 320px; }
+    .pt-clear { padding: 0; font-weight: 700; }
+    .pt-where { margin-left: auto; font-size: 12px; font-weight: 600; color: #4f6668; text-align: right; overflow-wrap: anywhere; }
     .pt-bar .form-select { width: auto; min-width: 150px; }
     .pt-changed { display: inline-flex; gap: 6px; align-items: center; margin: 0; font-weight: 600; text-transform: none; }
     .pt-count { margin-left: auto; font-size: 13px; color: #5f6f70; }
@@ -151,7 +182,7 @@ const SEARCH_LIMIT = 300;
     .pt-row { padding: 10px 16px; border-bottom: 1px solid #eef3f3; }
     .pt-row:last-child { border-bottom: 0; }
     .pt-row.is-changed { background: #fbfaf2; }
-    .pt-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
+    .pt-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
     .pt-meta code { font-size: 11px; color: #6f8487; overflow-wrap: break-word; }
     .pt-kind { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; background: #e6f2f3; color: #24666b; white-space: nowrap; }
     .pt-text { margin: 0 0 4px; color: #17373b; white-space: pre-line; overflow-wrap: break-word; }
@@ -162,7 +193,7 @@ const SEARCH_LIMIT = 300;
     .pt-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
     .pt-chip { padding: 1px 9px; border: 1px solid #cfe3e5; border-radius: 12px; background: #eef6f6; color: #23474a; font: 600 12px/1.5 Consolas, monospace; cursor: pointer; }
     .pt-chip:hover { border-color: #45a5ad; }
-    .pt-more { color: #6f8487; font-size: 13px; }
+    .pt-more { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; color: #6f8487; font-size: 13px; margin: 4px 0 12px; }
     @media (max-width: 767.98px) { .pt-count { margin-left: 0; flex-basis: 100%; } .pt-head { flex-wrap: wrap; } .pt-head small { margin-left: 22px; flex-basis: 100%; } }
   `,
 })
@@ -170,7 +201,10 @@ export class PageTextsPanel {
   private readonly http = inject(HttpClient);
   private static readonly url = '/api/staff/settings/page-texts';
 
-  protected readonly limit = SEARCH_LIMIT;
+  /** 2026-12-08: the words typed in the Texts page's search box. */
+  readonly query = input('');
+  /** The tab is open: the wording is loaded then (or as soon as words are typed, for the count on the tab). */
+  readonly active = input(true);
   protected readonly portals = [
     { key: 'msme', label: () => t('staff.pageTexts.portal.msme', 'MSME pages') },
     { key: 'staff', label: () => t('staff.pageTexts.portal.staff', 'Staff pages') },
@@ -189,7 +223,13 @@ export class PageTextsPanel {
   ];
 
   protected readonly items = signal<PageTextItem[]>([]);
-  protected readonly search = signal('');
+  /** The wording has been loaded (the count on the Texts page's tab is known). */
+  readonly loaded = signal(false);
+  protected readonly words = computed(() => searchWords(this.query()));
+  /** The page chooser: a page's "Portal › Page" (from the list), or words of pages' names. */
+  protected readonly pageText = signal('');
+  /** How many matches are drawn ("Show more" adds SEARCH_LIMIT). */
+  protected readonly limit = signal(SEARCH_LIMIT);
   protected readonly portal = signal('');
   protected readonly kind = signal('');
   protected readonly changedOnly = signal(false);
@@ -203,42 +243,99 @@ export class PageTextsPanel {
   protected readonly success = signal('');
 
   protected readonly changedCount = computed(() => this.items().filter((i) => i.text).length);
-  private readonly filtering = computed(() => !!this.search().trim() || !!this.kind() || this.changedOnly());
+  protected readonly filtering = computed(() => !!this.words().length || !!this.kind() || this.changedOnly() || !!this.pageText().trim() || !!this.portal());
 
-  /** The groups (portal → page) of the wording that matches, in the catalogue's order; while searching, SEARCH_LIMIT rows at most. */
-  private readonly matched = computed(() => {
-    const q = this.search().trim().toLowerCase();
+  /** Whether the wording has the words typed (its text, standard, key or page). */
+  private hasWords(i: PageTextItem, words: readonly string[]): boolean {
+    return matchesWords(words, i.text, i.standard, i.key, i.pageName);
+  }
+
+  /** The search's matches, whatever the filters (the count on the Texts page's tab). */
+  readonly matchCount = computed(() => {
+    const words = this.words();
+    return words.length ? this.items().filter((i) => this.hasWords(i, words)).length : 0;
+  });
+
+  /** The pages of the portal chosen, for the page chooser. */
+  protected readonly pages = computed(() => {
+    const portal = this.portal();
+    const pages = new Map<string, { id: string; label: string }>();
+    for (const i of this.items()) {
+      if (portal && i.portal !== portal) continue;
+      const id = `${i.portal}.${i.page}`;
+      if (!pages.has(id)) pages.set(id, { id, label: `${this.portalName(i.portal)} › ${i.pageName}` });
+    }
+    return [...pages.values()];
+  });
+
+  /** The pages the chooser picks: the one chosen from the list, else those whose name has the words typed in it. */
+  private readonly pageIds = computed<ReadonlySet<string> | null>(() => {
+    const text = this.pageText().trim();
+    if (!text) return null;
+    const exact = this.pages().find((p) => p.label.toLowerCase() === text.toLowerCase());
+    if (exact) return new Set([exact.id]);
+    const words = searchWords(text);
+    return new Set(this.pages().filter((p) => matchesWords(words, p.label)).map((p) => p.id));
+  });
+
+  /** The wording that matches the search and filters, in the catalogue's order. */
+  protected readonly hits = computed(() => {
+    const words = this.words();
     const portal = this.portal();
     const kind = this.kind();
     const changed = this.changedOnly();
+    const pages = this.pageIds();
+    return this.items().filter((i) => (!portal || i.portal === portal) && (!kind || i.kind === kind) && (!changed || !!i.text)
+      && (!pages || pages.has(`${i.portal}.${i.page}`)) && this.hasWords(i, words));
+  });
+  protected readonly shownHits = computed(() => this.hits().slice(0, this.limit()));
+
+  /** Without a search or filter: the groups (portal → page), in the catalogue's order, closed until opened. */
+  protected readonly groups = computed(() => {
     const groups = new Map<string, Group>();
-    let shown = 0;
-    let truncated = false;
     for (const i of this.items()) {
-      if (portal && i.portal !== portal) continue;
       const id = `${i.portal}.${i.page}`;
       let g = groups.get(id);
       if (!g) groups.set(id, (g = { id, portal: i.portal, pageName: i.pageName, rows: [], total: 0, changed: 0 }));
       g.total++;
       if (i.text) g.changed++;
-      const hit = (!kind || i.kind === kind) && (!changed || !!i.text)
-        && (!q || `${i.text ?? ''}\n${i.standard}\n${i.key}\n${i.pageName}`.toLowerCase().includes(q));
-      if (!hit) continue;
-      if (q && shown >= SEARCH_LIMIT) {
-        truncated = true;
-        continue;
-      }
       g.rows.push(i);
-      shown++;
     }
-    return { groups: [...groups.values()].filter((g) => g.rows.length), truncated };
+    return [...groups.values()];
   });
-  protected readonly groups = computed(() => this.matched().groups);
-  protected readonly truncated = computed(() => this.matched().truncated);
 
   constructor() {
-    void this.load();
+    // Loaded when the tab is opened, or when words are typed (the count on the tab); once.
+    effect(() => {
+      const wanted = this.active() || !!this.words().length;
+      untracked(() => {
+        if (wanted && !this.loaded() && !this.loading) void this.load();
+      });
+    });
+    // A new search or filter starts at the first matches.
+    effect(() => {
+      this.words();
+      this.kind();
+      this.changedOnly();
+      this.pageText();
+      this.portal();
+      untracked(() => this.limit.set(SEARCH_LIMIT));
+    });
   }
+
+  private loading = false;
+
+  protected showMore(): void {
+    this.limit.update((n) => n + SEARCH_LIMIT);
+  }
+
+  protected clearFilters(): void {
+    this.portal.set('');
+    this.pageText.set('');
+    this.kind.set('');
+    this.changedOnly.set(false);
+  }
+
 
   /** Loads the wording again (the portal switch of the Texts page). */
   reload(): void {
@@ -246,11 +343,12 @@ export class PageTextsPanel {
     this.error.set('');
     this.success.set('');
     this.items.set([]);
-    void this.load();
+    this.loaded.set(false);
+    if (this.active() || this.words().length) void this.load();
   }
 
   protected isOpen(g: Group): boolean {
-    return this.filtering() || this.opened().has(g.id);
+    return this.opened().has(g.id);
   }
 
   protected toggle(g: Group): void {
@@ -358,12 +456,15 @@ export class PageTextsPanel {
   }
 
   private async load(): Promise<void> {
+    this.loading = true;
     this.busy.set(true);
     try {
       this.items.set(await firstValueFrom(this.http.get<PageTextItem[]>(PageTextsPanel.url)));
+      this.loaded.set(true);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
+      this.loading = false;
       this.busy.set(false);
     }
   }

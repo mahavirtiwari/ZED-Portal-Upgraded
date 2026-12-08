@@ -59,6 +59,10 @@ public sealed class TextsTests : IDisposable
         var success = items.Single(i => i.Key == "app.msme.payment.success");
         Assert.Equal("Mobile app", success.Channel);
         Assert.Equal(["Certification"], success.Placeholders);
+        // 2026-12-08 (Texts search): the words shown, without the HTML (the Admin's text, else the standard).
+        Assert.Equal("Paid for {{Certification}}", success.SearchText);
+        Assert.DoesNotContain(items, i => i.SearchText.Contains('<'));
+        Assert.Contains("our community and to our planet.", items.Single(i => i.Key == "msme.registration.pledge").SearchText);
         Assert.True(items.All(i => i.Customised == (i.Key is "msme.login.newUserEligibility" or "app.msme.payment.success")));
     }
 

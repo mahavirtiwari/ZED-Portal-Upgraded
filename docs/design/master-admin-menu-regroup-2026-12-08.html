@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Master Admin menu regrouping – proposal (2026-12-08)</title>
+<style>
+  :root { --teal: #2C7A7B; --tealDark: #1F5F60; --tealBg: #E6F2F2; --t1: #0B1621; --t2: #2E3644; --t3: #5D6779; --line: #E1E6EC; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Roboto, "Segoe UI", Arial, sans-serif; background: #F4F7F8; color: var(--t1); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { font-size: 14px; color: var(--t2); margin: 0 0 20px; line-height: 1.55; }
+  h2 { font-size: 16px; margin: 26px 0 10px; }
+  .bar { background: var(--teal); border-radius: 10px; display: flex; align-items: center; gap: 4px; padding: 0 16px; min-height: 58px; flex-wrap: wrap; }
+  .bar span { color: #fff; font-size: 15px; padding: 18px 12px; white-space: nowrap; }
+  .bar span.on { font-weight: 700; box-shadow: inset 0 -4px 0 #fff; }
+  .bar .tool { margin-left: auto; background: rgba(255,255,255,.15); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .bar .tool + .tool { margin-left: 6px; }
+  .bar.old span { font-size: 14px; padding: 18px 10px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 14px; }
+  .menu { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .menu h3 { margin: 0 0 2px; font-size: 15px; color: var(--tealDark); }
+  .menu p.why { margin: 0 0 10px; font-size: 12px; color: var(--t3); }
+  .menu h4 { margin: 10px 0 4px; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--t3); }
+  .menu ul { margin: 0; padding: 0; list-style: none; }
+  .menu li { font-size: 14px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .menu li:last-child { border-bottom: 0; }
+  .menu li small { color: var(--t3); font-size: 12px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--tealDark); background: var(--tealBg); border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+  .notes { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; font-size: 14px; line-height: 1.6; }
+  table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 12px; overflow: hidden; font-size: 13px; }
+  th { background: var(--teal); color: #fff; text-align: left; padding: 9px 12px; font-size: 12px; letter-spacing: .4px; }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Master Admin menu (ZED Certification portal) – regrouping proposal</h1>
+  <p class="lead">Today the bar has four dashboard links side by side, then "Agencies", and the daily case work ("Assessment": allot, monitoring,
+  completed, rejected), Expenditure, Documents, Quality Observations and Operation Admins are hidden under "More".
+  Proposal: 3 drop-downs and 2 links named by the job, so nothing is hidden under "More". Every screen stays; only its place changes.</p>
+
+  <h2>Today</h2>
+  <div class="bar old">
+    <span>Dashboard</span><span>TAT Dashboard</span><span>MIS Dashboard</span><span>MIS Targets</span><span>Agencies ▾</span><span>More ▾</span>
+    <span class="tool">Find anyone</span><span class="tool">Search ZED ID</span>
+  </div>
+  <p class="lead" style="margin-top:8px">Under "More": Assessment ▾ (6), Expenditure, Documents, Quality Observations, Operation Admins, My rating.</p>
+
+  <h2>Proposed</h2>
+  <div class="bar">
+    <span class="on">Dashboards ▾</span><span>Certification ▾</span><span>Agencies &amp; Assessors ▾</span><span>Expenditure</span><span>Documents</span>
+    <span class="tool">Find anyone</span><span class="tool">Search ZED ID</span>
+  </div>
+
+  <div class="grid">
+    <div class="menu">
+      <h3>Dashboards</h3>
+      <p class="why">Everything that shows numbers. The separate "Dashboard" link at the start goes away (it is the first entry here).</p>
+      <ul>
+        <li>Dashboard</li>
+        <li>TAT Dashboard <small>(when the Admin gave it)</small></li>
+        <li>MIS Dashboard <small>(when given)</small></li>
+        <li>MIS Targets <small>(when given "Edit targets")</small></li>
+        <li>My Targets <small>(an owner of indicators)</small></li>
+        <li>My rating</li>
+      </ul>
+    </div>
+    <div class="menu">
+      <h3>Certification</h3>
+      <p class="why">The daily case work, in the order a case moves (was "Assessment" under More).</p>
+      <h4>Cases</h4>
+      <ul>
+        <li>Payment Received</li>
+        <li>Allot Assessment</li>
+        <li>Assessment Monitoring</li>
+        <li>Assessment Completed</li>
+        <li>Rejected Certification</li>
+      </ul>
+      <h4>Checks</h4>
+      <ul>
+        <li>Quality Observations <span class="tag">moved from More</span></li>
+        <li>ZED ID History</li>
+      </ul>
+    </div>
+    <div class="menu">
+      <h3>Agencies &amp; Assessors</h3>
+      <p class="why">Who does the work, and the logins the Master Admin looks after.</p>
+      <h4>Agencies</h4>
+      <ul>
+        <li>Assessment Agencies</li>
+        <li>Agency Level Allocation</li>
+        <li>Assessors</li>
+      </ul>
+      <h4>Logins</h4>
+      <ul>
+        <li>Operation Admins <span class="tag">moved from More</span></li>
+        <li>NEFT Admins</li>
+        <li>Password Reset Link</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Kept as links</h2>
+  <div class="notes">
+    <b>Expenditure</b> (cases, payable, POs and invoices) and <b>Documents</b> stay as single links on the bar: each is one screen.
+    <b>Find anyone</b>, <b>Search ZED ID</b> and the bell stay at the right.
+  </div>
+
+  <h2>Not changing</h2>
+  <div class="notes">
+    Only the Master Admin of the ZED Certification portal. Operation Admins see the same tabs, with only the screens given to them.
+    The Incentives Master Admin's menu, and the Handholding and Surveillance Master Admins' menus, stay as they are (the same idea can follow if you like it).
+    Every address stays the same.
+  </div>
+</div>
+</body>
+</html>

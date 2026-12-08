@@ -17,8 +17,10 @@ namespace Zed.Portal.Features.Staff.Settings;
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed partial class TextsController(IContentBlockStore store, PortalHost host, ILogger<TextsController> log) : StaffApiController
 {
+    /// <param name="SearchText">2026-12-08 (approved Texts search): the words of the text shown (the Admin's or the standard), without
+    /// the HTML, so the list can be searched by what is on the screen.</param>
     public sealed record TextItem(string Key, string Name, string Group, string Channel, bool Enabled, bool Customised,
-        IReadOnlyList<string> Placeholders, string? UpdatedBy, DateTime? UpdatedOn);
+        IReadOnlyList<string> Placeholders, string? UpdatedBy, DateTime? UpdatedOn, string SearchText = "");
 
     public sealed record TextDetails(TextItem Item, string BodyHtml, string StandardHtml);
 
@@ -74,7 +76,14 @@ public sealed partial class TextsController(IContentBlockStore store, PortalHost
 
     private static TextItem Item(ContentBlock b, ContentBlockOverride? saved) =>
         new(b.Key, b.Name, b.Group, b.Channel == ContentChannel.App ? "Mobile app" : "Website", saved?.Enabled ?? true, saved is not null,
-            b.Placeholders, saved?.UpdatedBy, saved?.UpdatedOn);
+            b.Placeholders, saved?.UpdatedBy, saved?.UpdatedOn, PlainText(saved?.BodyHtml is { Length: > 0 } html ? html : b.DefaultHtml));
+
+    /// <summary>The words of an HTML text: no tags, entities decoded, spaces collapsed.</summary>
+    internal static string PlainText(string html) =>
+        SpacesPattern().Replace(System.Net.WebUtility.HtmlDecode(TagPattern().Replace(html, " ")), " ").Trim();
+
+    [GeneratedRegex(@"<[^>]*>")] private static partial Regex TagPattern();
+    [GeneratedRegex(@"\s+")] private static partial Regex SpacesPattern();
 
     [GeneratedRegex(@"<\s*(script|iframe|object|embed)|javascript:|\son[a-z]+\s*=", RegexOptions.IgnoreCase)] private static partial Regex ScriptPattern();
 }

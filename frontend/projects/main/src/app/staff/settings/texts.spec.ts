@@ -14,7 +14,7 @@ describe('TextsPage', () => {
     key, name, group: 'Payment', channel, enabled: true, customised: false, placeholders: [], updatedBy: null, updatedOn: null, ...more,
   });
   const items = [
-    item('msme.payment.disclaimer', 'Payment disclaimer', 'Website', { placeholders: ['Fee'] }),
+    item('msme.payment.disclaimer', 'Payment disclaimer', 'Website', { placeholders: ['Fee'], searchText: 'The fee once paid is not refunded, except when the payment fails.' }),
     item('msme.payment.instructions', 'Payment instructions', 'Website', { enabled: false, customised: true, updatedBy: 'Admin', updatedOn: '2026-11-18T23:01:55' }),
     item('app.msme.undertaking', 'Undertaking', 'Mobile app', { group: 'MSME app' }),
   ];
@@ -42,12 +42,52 @@ describe('TextsPage', () => {
 
   afterEach(() => http.verify());
 
-  it('lists the website and the app texts on their tabs', async () => {
-    expect([...el.querySelectorAll('.tx-tab[role=tab]')].map((t) => t.textContent!.trim())).toEqual(['Website (2)', 'Mobile app (1)']);
+  const channelChips = () => [...el.querySelectorAll('.tx-chips .seg')[0].querySelectorAll('button')] as HTMLElement[];
+
+  it('lists the website and the app texts together, with chips to narrow them', async () => {
+    expect(channelChips().map((t) => t.textContent!.trim())).toEqual(['All (3)', 'Website (2)', 'Mobile app (1)']);
+    expect(rows().length).toBe(3);
     expect(rows()[1]).toContain('Hidden');
-    (el.querySelectorAll('.tx-tab[role=tab]')[1] as HTMLElement).click();
+    channelChips()[2].click();
     await settle();
     expect(rows()).toEqual([expect.stringContaining('Undertaking')]);
+  });
+
+  // 2026-12-08 (approved Texts search): one box for both tabs; the words in the texts; any order; the words marked.
+  it('searches the words in the texts, counts the matches on both tabs and opens the tab that has them', async () => {
+    const find = el.querySelector('.tx-find-input') as HTMLInputElement;
+    const search = async (value: string) => {
+      find.value = value;
+      find.dispatchEvent(new Event('input'));
+      await new Promise((r) => setTimeout(r, 250));
+      await settle();
+    };
+    await search('Refund FEE');
+    // The page wording is loaded for its count.
+    http.expectOne('/api/staff/settings/page-texts').flush([
+      { key: 'msme.dashboard.welcome', portal: 'msme', page: 'dashboard', pageName: 'Dashboard', kind: 'heading', standard: 'Welcome back', text: null,
+        placeholders: [], maxLength: 300, updatedBy: null, updatedOn: null },
+    ]);
+    await settle();
+    expect(rows()).toEqual([expect.stringContaining('Payment disclaimer')]);
+    expect([...el.querySelectorAll('[data-snippet] mark')].map((m) => m.textContent)).toEqual(['fee', 'refund']);
+    expect(el.querySelector('[data-hits-texts]')!.textContent).toBe('1');
+    expect(el.querySelector('[data-hits-wording]')!.textContent).toBe('0');
+    expect(channelChips().map((t) => t.textContent!.trim())).toEqual(['All (1)', 'Website (1)', 'Mobile app (0)']);
+
+    // Nothing here, a match in the page wording: that tab opens.
+    await search('welcome');
+    expect(el.querySelector('[data-hits-texts]')!.textContent).toBe('0');
+    expect(el.querySelector('.tx-kind.active')!.textContent).toContain('Page wording');
+    expect((el.querySelector('zed-page-texts') as HTMLElement).hidden).toBe(false);
+    expect(el.querySelector('zed-page-texts .pt-row .pt-text mark')!.textContent).toBe('Welcome');
+
+    (el.querySelectorAll('.tx-kind')[0] as HTMLElement).click();
+    await settle();
+    button('Clear all').click();
+    await settle();
+    expect(find.value).toBe('');
+    expect(rows().length).toBe(3);
   });
 
   it('edits a text with its fields, goes back to the standard text and saves', async () => {
@@ -105,8 +145,8 @@ describe('TextsPage', () => {
   });
 
   it('shows the counts, filters by status, and previews an app text at phone width with whether it is the standard', async () => {
-    // Website: 2 texts, 1 shown, 1 hidden, 1 changed.
-    expect([...el.querySelectorAll('.stat-value')].map((v) => v.textContent!.trim())).toEqual(['2', '1', '1', '1']);
+    // Both channels: 3 texts, 2 shown, 1 hidden, 1 changed.
+    expect([...el.querySelectorAll('.stat-value')].map((v) => v.textContent!.trim())).toEqual(['3', '2', '1', '1']);
     button('Hidden').click();
     await settle();
     expect(rows()).toEqual([expect.stringContaining('Payment instructions')]);
@@ -114,7 +154,7 @@ describe('TextsPage', () => {
     await settle();
     expect(rows()[0]).toContain('fields: Fee');
 
-    (el.querySelectorAll('.tx-tab[role=tab]')[1] as HTMLElement).click();
+    channelChips()[2].click();
     await settle();
     button('Edit').click();
     await settle();

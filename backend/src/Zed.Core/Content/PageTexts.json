@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11590,
+  "count": 11598,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -100800,6 +100800,21 @@
       ]
     },
     {
+      "key": "staff.pageTexts.countOf",
+      "standard": "{count} of {total} wordings",
+      "kind": "text",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [
+        "count",
+        "total"
+      ],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
       "key": "staff.pageTexts.edit.aria",
       "standard": "Wording",
       "kind": "tooltip",
@@ -100910,9 +100925,45 @@
       ]
     },
     {
+      "key": "staff.pageTexts.filter.clearButton",
+      "standard": "Clear filters",
+      "kind": "button",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
       "key": "staff.pageTexts.filter.kind",
       "standard": "Kind",
       "kind": "label",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
+      "key": "staff.pageTexts.filter.page",
+      "standard": "Page",
+      "kind": "label",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
+      "key": "staff.pageTexts.filter.pagePlaceholder",
+      "standard": "Page: type to find one",
+      "kind": "placeholder",
       "portal": "staff",
       "page": "pageTexts",
       "pageName": "Page texts",
@@ -101166,13 +101217,26 @@
       ]
     },
     {
-      "key": "staff.pageTexts.more",
-      "standard": "The first {count} matches are shown. Refine the search to see the rest.",
-      "kind": "note",
+      "key": "staff.pageTexts.moreButton",
+      "standard": "Show more",
+      "kind": "button",
+      "portal": "staff",
+      "page": "pageTexts",
+      "pageName": "Page texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/page-texts.ts"
+      ]
+    },
+    {
+      "key": "staff.pageTexts.moreText",
+      "standard": "{shown} of {count} matches shown.",
+      "kind": "text",
       "portal": "staff",
       "page": "pageTexts",
       "pageName": "Page texts",
       "placeholders": [
+        "shown",
         "count"
       ],
       "files": [
@@ -101332,30 +101396,6 @@
       "key": "staff.pageTexts.savedStandard",
       "standard": "This is the standard wording: it is shown again.",
       "kind": "text",
-      "portal": "staff",
-      "page": "pageTexts",
-      "pageName": "Page texts",
-      "placeholders": [],
-      "files": [
-        "staff/settings/page-texts.ts"
-      ]
-    },
-    {
-      "key": "staff.pageTexts.search.aria",
-      "standard": "Search page wording",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "pageTexts",
-      "pageName": "Page texts",
-      "placeholders": [],
-      "files": [
-        "staff/settings/page-texts.ts"
-      ]
-    },
-    {
-      "key": "staff.pageTexts.search.placeholder",
-      "standard": "Search wording, page or key",
-      "kind": "placeholder",
       "portal": "staff",
       "page": "pageTexts",
       "pageName": "Page texts",
@@ -137319,6 +137359,44 @@
       ]
     },
     {
+      "key": "staff.texts.channel.all",
+      "standard": "All ({count})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.texts.channel.aria",
+      "standard": "Where",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.texts.clearAllButton",
+      "standard": "Clear all",
+      "kind": "button",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
       "key": "staff.texts.column.action",
       "standard": "Action",
       "kind": "button",
@@ -137741,6 +137819,54 @@
       ]
     },
     {
+      "key": "staff.texts.find.aria",
+      "standard": "Search every text",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.texts.find.clearButton",
+      "standard": "✕ Clear",
+      "kind": "button",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.texts.find.hint",
+      "standard": "Names, the words in the texts, page names and keys of this portal. Words can be in any order.",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
+      "key": "staff.texts.find.placeholder",
+      "standard": "Search every text: type or paste words you see on a page",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "texts",
+      "pageName": "Texts",
+      "placeholders": [],
+      "files": [
+        "staff/settings/texts.ts"
+      ]
+    },
+    {
       "key": "staff.texts.kinds.aria",
       "standard": "Kind of text",
       "kind": "tooltip",
@@ -137892,30 +138018,6 @@
       "key": "staff.texts.row.shown",
       "standard": "Shown",
       "kind": "text",
-      "portal": "staff",
-      "page": "texts",
-      "pageName": "Texts",
-      "placeholders": [],
-      "files": [
-        "staff/settings/texts.ts"
-      ]
-    },
-    {
-      "key": "staff.texts.search.aria",
-      "standard": "Search texts",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "texts",
-      "pageName": "Texts",
-      "placeholders": [],
-      "files": [
-        "staff/settings/texts.ts"
-      ]
-    },
-    {
-      "key": "staff.texts.search.placeholder",
-      "standard": "Search text or page",
-      "kind": "placeholder",
       "portal": "staff",
       "page": "texts",
       "pageName": "Texts",

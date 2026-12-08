@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, DOCUMENT, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
@@ -10,6 +10,7 @@ import { IndianTimePipe } from '../utc-time';
 import { fillSampleFields, insertAtCursor, portalBaseUrl } from './email-templates';
 import { PageTextsPanel } from './page-texts';
 import { TextPipe, t } from '../../content/page-text';
+import { Highlight, matchesWords, searchWords, snippet } from './text-search';
 
 export interface TextItem {
   key: string;
@@ -23,6 +24,8 @@ export interface TextItem {
   placeholders: string[];
   updatedBy: string | null;
   updatedOn: string | null;
+  /** 2026-12-08: the words of the text shown, without the HTML (searched). */
+  searchText?: string;
 }
 
 interface TextDetails {
@@ -41,6 +44,9 @@ interface Editing {
 /** Which texts the list shows (the buttons beside the search box). */
 type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
 
+/** Which channel the list shows (2026-12-08: both by default). */
+type ChannelFilter = 'all' | 'Website' | 'Mobile app';
+
 /**
  * Admin → Texts (new in V4): the disclaimers, instructions, undertakings and pledges of this portal's pages and of its
  * mobile apps. An Admin can hide a text, change its wording (HTML, with the {{Fields}} the page fills in), or reset it. V4
@@ -50,7 +56,7 @@ type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
  */
 @Component({
   selector: 'zed-staff-texts',
-  imports: [IndianTimePipe, FormsModule, PagerComponent, PortalSwitchComponent, PageTextsPanel, TextPipe],
+  imports: [IndianTimePipe, FormsModule, PagerComponent, PortalSwitchComponent, PageTextsPanel, TextPipe, Highlight],
   template: `
     <div class="page-head">
       <div>
@@ -67,15 +73,26 @@ type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
       <div class="alert alert-success" role="status">{{ success() }}</div>
     }
 
-    <!-- 2026-11-19 (the user: "all the text are configurable"): the pages' wording (headings, labels, buttons, notes) beside
-         the HTML texts. -->
-    <div class="tx-kinds" role="tablist" [attr.aria-label]="'Kind of text' | t: 'staff.texts.kinds.aria'">
-      <button type="button" role="tab" class="tx-kind" [class.active]="kind() === 'texts'" [attr.aria-selected]="kind() === 'texts'" (click)="kind.set('texts')">{{ 'Messages and documents' | t: 'staff.texts.kinds.textsButton' }}</button>
-      <button type="button" role="tab" class="tx-kind" [class.active]="kind() === 'wording'" [attr.aria-selected]="kind() === 'wording'" (click)="kind.set('wording')">{{ 'Page wording' | t: 'staff.texts.kinds.wordingButton' }}</button>
+    <!-- 2026-12-08 (approved design docs/design/texts-search-2026-12-08.html): one search for the whole page: both tabs, the website
+         and the apps, the words in the texts, page names and keys; words in any order. -->
+    <div class="tx-find">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      <input type="search" class="tx-find-input" maxlength="120" autocomplete="off" spellcheck="false"
+             [placeholder]="'Search every text: type or paste words you see on a page' | t: 'staff.texts.find.placeholder'"
+             [attr.aria-label]="'Search every text' | t: 'staff.texts.find.aria'" [value]="typed()" (input)="type($any($event.target).value)" (keydown.escape)="clearSearch()" />
+      @if (typed()) { <button type="button" class="btn btn-link btn-sm tx-find-clear" (click)="clearSearch()">{{ '✕ Clear' | t: 'staff.texts.find.clearButton' }}</button> }
     </div>
-    @if (kind() === 'wording') {
-      <zed-page-texts />
-    } @else {
+    <p class="tx-find-hint">{{ 'Names, the words in the texts, page names and keys of this portal. Words can be in any order.' | t: 'staff.texts.find.hint' }}</p>
+
+    <!-- 2026-11-19 (the user: "all the text are configurable"): the pages' wording (headings, labels, buttons, notes) beside
+         the HTML texts. 2026-12-08: while searching, each tab shows how many matches it has. -->
+    <div class="tx-kinds" role="tablist" [attr.aria-label]="'Kind of text' | t: 'staff.texts.kinds.aria'">
+      <button type="button" role="tab" class="tx-kind" [class.active]="kind() === 'texts'" [attr.aria-selected]="kind() === 'texts'" (click)="pickKind('texts')">{{ 'Messages and documents' | t: 'staff.texts.kinds.textsButton' }}@if (words().length) {<b class="tx-hits" data-hits-texts>{{ textMatches() }}</b>}</button>
+      <button type="button" role="tab" class="tx-kind" [class.active]="kind() === 'wording'" [attr.aria-selected]="kind() === 'wording'" (click)="pickKind('wording')">{{ 'Page wording' | t: 'staff.texts.kinds.wordingButton' }}@if (words().length) {<b class="tx-hits" data-hits-wording>{{ wordingPanel()?.loaded() ? wordingPanel()?.matchCount() : '…' }}</b>}</button>
+    </div>
+    <!-- Always there (hidden on the other tab), so its matches can be counted; it loads its list when opened or searched. -->
+    <zed-page-texts [hidden]="kind() !== 'wording'" [query]="query()" [active]="kind() === 'wording'" />
+    @if (kind() === 'texts') {
     <div class="tx-stats">
       <div class="stat"><span class="stat-value">{{ stats().total }}</span><span class="stat-label">{{ 'Texts' | t: 'staff.texts.count.total' }}</span></div>
       <div class="stat"><span class="stat-value is-shown">{{ stats().shown }}</span><span class="stat-label">{{ 'Shown' | t: 'staff.texts.count.shown' }}</span></div>
@@ -84,19 +101,21 @@ type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
     </div>
 
     <div class="zed-card list-card">
-      <div class="tx-tabs" role="tablist">
-        @for (c of channels; track c) {
-          <button type="button" role="tab" class="tx-tab" [class.active]="channel() === c" [attr.aria-selected]="channel() === c"
-                  (click)="channel.set(c)">{{ c === 'Website' ? ('Website ({count})' | t: 'staff.texts.tab.website' : { count: count(c) }) : ('Mobile app ({count})' | t: 'staff.texts.tab.app' : { count: count(c) }) }}</button>
-        }
-      </div>
-      <div class="list-toolbar">
-        <input type="search" class="form-control search" [placeholder]="'Search text or page' | t: 'staff.texts.search.placeholder'" [attr.aria-label]="'Search texts' | t: 'staff.texts.search.aria'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <!-- 2026-12-08: the website's and the apps' texts together, chips to narrow them (each with its count). -->
+      <div class="tx-chips">
+        <div class="seg" role="group" [attr.aria-label]="'Where' | t: 'staff.texts.channel.aria'">
+          @for (c of channelChips(); track c.key) {
+            <button type="button" [class.active]="channel() === c.key" [attr.aria-pressed]="channel() === c.key" (click)="channel.set(c.key)">{{ c.label }}</button>
+          }
+        </div>
         <div class="seg" role="group" [attr.aria-label]="'Show' | t: 'staff.texts.filter.aria'">
           @for (f of filters(); track f.key) {
             <button type="button" [class.active]="filter() === f.key" [attr.aria-pressed]="filter() === f.key" (click)="filter.set(f.key)">{{ f.label }}</button>
           }
         </div>
+        @if (typed() || channel() !== 'all' || filter() !== 'all') {
+          <button type="button" class="btn btn-link btn-sm tx-clear" (click)="clearAll()">{{ 'Clear all' | t: 'staff.texts.clearAllButton' }}</button>
+        }
       </div>
       <div class="table-responsive">
         <table class="table table-zed tx-table">
@@ -117,8 +136,9 @@ type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
                   <div class="tx">
                     <span class="tx-icon" [class.app]="tx.channel !== 'Website'" aria-hidden="true">{{ tx.channel === 'Website' ? 'WWW' : 'APP' }}</span>
                     <div class="tx-text">
-                      <strong>{{ tx.name }}</strong>
-                      <small class="muted d-block">{{ tx.group }}@if (tx.placeholders.length) { · {{ 'fields: {fields}' | t: 'staff.texts.row.fields' : { fields: tx.placeholders.join(', ') } }} }</small>
+                      <strong><zed-hl [text]="tx.name" [words]="words()" /></strong>
+                      <small class="muted d-block"><zed-hl [text]="tx.group" [words]="words()" />@if (tx.placeholders.length) { · {{ 'fields: {fields}' | t: 'staff.texts.row.fields' : { fields: tx.placeholders.join(', ') } }} }</small>
+                      @if (snippetOf(tx); as snip) { <span class="tx-snip" data-snippet><zed-hl [text]="snip" [words]="words()" /></span> }
                     </div>
                   </div>
                 </td>
@@ -234,15 +254,20 @@ type StatusFilter = 'all' | 'shown' | 'hidden' | 'changed';
     .stat-label { font-size: 13px; color: #5f6f70; }
 
     .list-card { padding: 16px; }
-    .tx-tabs { display: flex; gap: 4px; border-bottom: 1px solid #dfe9ea; margin: -4px 0 14px; }
+    .tx-find { display: flex; align-items: center; gap: 10px; padding: 0 12px; margin-top: 4px; border: 2px solid var(--zt-mid2, #2f7c83); border-radius: 10px; background: #fff; }
+    .tx-find:focus-within { box-shadow: 0 0 0 3px rgba(69, 165, 173, .25); }
+    .tx-find svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--zt-mid2, #2f7c83); stroke-width: 2; stroke-linecap: round; }
+    .tx-find-input { flex: 1; min-width: 0; height: 46px; border: 0; outline: none; background: transparent; font-size: 15px; }
+    .tx-find-input::-webkit-search-cancel-button { display: none; }
+    .tx-find-clear { flex: none; padding: 0; font-weight: 700; color: #5f6f70; }
+    .tx-find-hint { margin: 6px 2px 12px; font-size: 12px; color: #5f6f70; }
+    .tx-hits { display: inline-block; min-width: 22px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: #ffe58f; color: #5c4600; font-size: 12px; text-align: center; }
+    .tx-chips { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+    .tx-clear { padding: 0; font-weight: 700; color: #b03a2e; }
+    .tx-snip { display: block; margin-top: 4px; padding: 3px 8px; border-left: 3px solid #cfe3e5; background: #fafbfc; font-size: 12.5px; color: #3c4a4c; overflow-wrap: break-word; }
     .tx-kinds { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #dfe9ea; }
     .tx-kind { border: 0; background: none; padding: 9px 18px; font-weight: 700; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; }
     .tx-kind.active { color: #23474a; border-bottom-color: var(--zt-dark, #24666b); }
-    .tx-tab { border: 0; background: none; padding: 8px 16px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; margin-bottom: -1px; cursor: pointer; }
-    .tx-tab:hover { color: var(--zt-mid2, #2f7c83); }
-    .tx-tab.active { color: #23474a; border-bottom-color: #45a5ad; }
-    .list-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .list-toolbar .search { flex: 1 1 260px; max-width: 420px; }
 
     .tx-table { min-width: 720px; margin-bottom: 8px; }
     .tx-table td { vertical-align: middle; }
@@ -323,12 +348,17 @@ export class TextsPage {
   private readonly bodyBox = viewChild<ElementRef<HTMLTextAreaElement>>('bodyBox');
   /** Messages and documents (the HTML texts) or the pages' wording. */
   protected readonly kind = signal<'texts' | 'wording'>('texts');
-  private readonly wordingPanel = viewChild(PageTextsPanel);
+  protected readonly wordingPanel = viewChild(PageTextsPanel);
 
-  protected readonly channels = ['Website', 'Mobile app'];
   protected readonly items = signal<TextItem[]>([]);
-  protected readonly channel = signal('Website');
-  protected readonly search = signal('');
+  protected readonly channel = signal<ChannelFilter>('all');
+  /** 2026-12-08: what is typed in the search box, and (a moment later) what is searched. */
+  protected readonly typed = signal('');
+  protected readonly query = signal('');
+  protected readonly words = computed(() => searchWords(this.query()));
+  private typing: ReturnType<typeof setTimeout> | undefined;
+  /** The search the tab was last picked for (the tab with matches opens by itself once per search). */
+  private tabFor = '';
   protected readonly filters = computed<readonly { key: StatusFilter; label: string }[]>(() => [
     { key: 'all', label: t('staff.texts.filter.all', 'All') },
     { key: 'shown', label: t('staff.texts.filter.shown', 'Shown') },
@@ -336,16 +366,31 @@ export class TextsPage {
     { key: 'changed', label: t('staff.texts.filter.changed', 'Changed') },
   ]);
   protected readonly filter = signal<StatusFilter>('all');
-  protected readonly shown = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    const f = this.filter();
-    return this.items().filter((x) => x.channel === this.channel()
-      && (f === 'all' || (f === 'shown' && x.enabled) || (f === 'hidden' && !x.enabled) || (f === 'changed' && x.customised))
-      && (!q || `${x.name} ${x.group}`.toLowerCase().includes(q)));
+  /** The texts with the words searched (name, place, words of the text, key, fields), on both channels. */
+  private readonly found = computed(() => {
+    const words = this.words();
+    return words.length ? this.items().filter((x) => matchesWords(words, x.name, x.group, x.searchText, x.key, x.placeholders.join(' '))) : this.items();
   });
-  /** The counts of the tab shown. */
+  /** The matches of the search (the count on the tab). */
+  protected readonly textMatches = computed(() => this.found().length);
+  private statusOk(x: TextItem): boolean {
+    const f = this.filter();
+    return f === 'all' || (f === 'shown' && x.enabled) || (f === 'hidden' && !x.enabled) || (f === 'changed' && x.customised);
+  }
+  protected readonly shown = computed(() => this.found().filter((x) => (this.channel() === 'all' || x.channel === this.channel()) && this.statusOk(x)));
+  /** All / Website / Mobile app, each with how many it would show. */
+  protected readonly channelChips = computed<readonly { key: ChannelFilter; label: string }[]>(() => {
+    const rows = this.found().filter((x) => this.statusOk(x));
+    const n = (c: string) => rows.filter((x) => x.channel === c).length;
+    return [
+      { key: 'all', label: t('staff.texts.channel.all', 'All ({count})', { count: rows.length }) },
+      { key: 'Website', label: t('staff.texts.tab.website', 'Website ({count})', { count: n('Website') }) },
+      { key: 'Mobile app', label: t('staff.texts.tab.app', 'Mobile app ({count})', { count: n('Mobile app') }) },
+    ];
+  });
+  /** The counts of the channel shown. */
   protected readonly stats = computed(() => {
-    const rows = this.items().filter((x) => x.channel === this.channel());
+    const rows = this.items().filter((x) => this.channel() === 'all' || x.channel === this.channel());
     return { total: rows.length, shown: rows.filter((x) => x.enabled).length, hidden: rows.filter((x) => !x.enabled).length, changed: rows.filter((x) => x.customised).length };
   });
   /** The preview at a phone's width (first for the apps' texts). */
@@ -364,10 +409,55 @@ export class TextsPage {
 
   constructor() {
     void this.load();
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.typing));
+    // A new search opens the tab that has matches when the one shown has none (once per search, so a tab picked stays).
+    effect(() => {
+      const key = this.words().join(' ');
+      const texts = this.textMatches();
+      const panel = this.wordingPanel();
+      const wording = panel?.loaded() ? panel.matchCount() : null;
+      untracked(() => {
+        if (!key || this.tabFor === key) return;
+        const here = this.kind() === 'texts' ? texts : wording;
+        const there = this.kind() === 'texts' ? wording : texts;
+        if (here) this.tabFor = key;
+        else if (here === 0 && there) {
+          this.kind.set(this.kind() === 'texts' ? 'wording' : 'texts');
+          this.tabFor = key;
+        }
+      });
+    });
   }
 
-  protected count(channel: string): number {
-    return this.items().filter((x) => x.channel === channel).length;
+  /** The search follows the typing a moment later (the page wording is a long list). */
+  protected type(value: string): void {
+    this.typed.set(value);
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => this.query.set(value), 200);
+  }
+
+  protected clearSearch(): void {
+    clearTimeout(this.typing);
+    this.typed.set('');
+    this.query.set('');
+  }
+
+  protected clearAll(): void {
+    this.clearSearch();
+    this.channel.set('all');
+    this.filter.set('all');
+  }
+
+  protected pickKind(kind: 'texts' | 'wording'): void {
+    this.kind.set(kind);
+    this.tabFor = this.words().join(' ');
+  }
+
+  /** The line of the text where the words are, when they are not all in its name. */
+  protected snippetOf(tx: TextItem): string {
+    const words = this.words();
+    if (!words.length || !tx.searchText || matchesWords(words, tx.name)) return '';
+    return snippet(tx.searchText, words);
   }
 
   protected braces(name: string): string {
