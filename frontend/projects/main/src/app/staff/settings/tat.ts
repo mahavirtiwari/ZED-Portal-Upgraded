@@ -6,14 +6,15 @@ import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ALL_PORTALS, AdminPortal, PortalSwitchComponent } from '../admin-portal';
 import { PageHead } from '../../msme/shared/page-head';
+import { ChipFilter, FilterChip } from '../chip-filter';
 import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
-import { SideDrawer } from '../side-drawer';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { TatAcceptanceCard } from './tat-acceptance';
 import { TatBandsCard } from './tat-bands';
 import { TatOverdueMailCard } from './tat-overdue-mail';
 import { caseStatusName } from '../case-status';
+import { SideDrawer } from '../side-drawer';
 
 export const TAT_API = '/api/staff/settings/tat';
 /** 2026-12-03 (approved TAT dashboard): the incentive statuses' TAT per scheme, set by the Admin (IncentiveTatController). */
@@ -48,22 +49,212 @@ export function tatModules(): Partial<Record<AdminPortal, string>> {
 
 interface Editing { id: number | null; name: string; certification: string; fromStatus: string; toStatus: string; days: number | null; isActive: boolean }
 
-type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' } | { kind: 'discard'; level: string };
+type Ask = { kind: 'delete'; relation: TatRelation } | { kind: 'suggested' };
+
+/** 2026-12-09 (the user: "Please improve the design of this page"): the page's sections, one shown at a time. */
+type Section = 'days' | 'relations' | 'acceptance' | 'bands' | 'mail';
+
+/** The statuses of one stage (before the assessment, desktop, site, final) with the stage's days. */
+interface StatusGroup { key: string; label: string; statuses: TatStatus[]; days: number }
 
 /**
  * Administration → TAT (Turnaround Time), 2026-11-18 (the user's decisions "TAT and monitoring"): for the module of the
  * portal chosen on the switch (Certification, Handholding, Surveillance), the days a case may stay in each status, per
  * certification level (blank = no TAT), and the relations "from → to in N days" the Admin names (per level or all levels).
  * The monitoring pages decide from these which case is delayed. "Add suggested relations" adds the examples on a click only.
- * 2026-12-09 redesign: the levels as a list on the left (statuses with a TAT and their days), the statuses as a numbered flow with a
- * bar per status, the level's totals on top, the days checked as typed, one save bar with the unsaved changes (switching level asks
- * first), the relations as "from → N days → to" and the relation's form in the side panel.
+ * 2026-12-09 (the user: "Please improve the design of this page"): one section at a time (tabs: days, relations, agency
+ * acceptance, rating bands, overdue mail); the days grouped by stage with a summary (statuses with a TAT, days per stage, the
+ * longest), a "days" unit and a sticky save bar with Discard; the relation form in the side panel; dark filled buttons.
  */
 @Component({
   selector: 'zed-staff-tat',
-  imports: [FormsModule, RouterLink, PortalSwitchComponent, PageHead, ConfirmDialog, SideDrawer, TextPipe, TatAcceptanceCard, TatBandsCard, TatOverdueMailCard],
-  templateUrl: './tat.html',
-  styleUrl: './tat.scss',
+  imports: [FormsModule, RouterLink, PortalSwitchComponent, PageHead, ChipFilter, ConfirmDialog, SideDrawer, TextPipe, TatAcceptanceCard, TatBandsCard, TatOverdueMailCard],
+  template: `
+    @if (incentives) {
+      <zed-page-head [title]="'Incentive TAT (Turnaround Time)' | t: 'staff.tat.incentives.title'"
+        [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat', link: '/staff/settings/tat' }, { label: 'Incentive TAT' | t: 'staff.tat.incentives.crumb.tat' }]"
+        [subtitle]="'Days allowed per incentive status and between statuses, per scheme; the TAT dashboard shows the delayed applications from these.' | t: 'staff.tat.incentives.sub'" />
+    } @else {
+      <zed-page-head [title]="'TAT (Turnaround Time)' | t: 'staff.tat.title'"
+        [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat' }]"
+        [subtitle]="'Days allowed per status and between statuses; the monitoring pages show the delayed cases from these.' | t: 'staff.tat.sub'" />
+      <div class="tat-bar">
+        <zed-portal-switch [portals]="portals" [title]="'Module' | t: 'staff.tat.switch.label'" [labels]="modules()" />
+        <a class="btn btn-secondary btn-sm" routerLink="/staff/settings/tat/incentives" data-incentive-tat>{{ 'Incentive TAT (days per scheme) →' | t: 'staff.tat.incentives.link' }}</a>
+      </div>
+    }
+    @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+    @if (data(); as d) {
+      <div class="tat-tabs" role="tablist" [attr.aria-label]="'TAT sections' | t: 'staff.tat.tabsAria'">
+        @for (x of sections(); track x.key) {
+          <button type="button" role="tab" [class.active]="section() === x.key" [attr.aria-selected]="section() === x.key" (click)="section.set(x.key)">{{ x.label + ' ' }}@if (x.count !== null) { <span class="tat-count">{{ x.count }}</span> }</button>
+        }
+      </div>
+
+      <div class="zed-card tat-card" [hidden]="section() !== 'days'">
+        <div class="tat-head">
+          <div>
+            <h3 class="tat-h">{{ 'Days allowed per status · {module}' | t: 'staff.tat.days.heading' : { module: d.module } }}</h3>
+            <small class="text-muted">{{ 'Blank = no TAT for that status. Days count from the date the case reached the status.' | t: 'staff.tat.days.note' }}</small>
+          </div>
+          <zed-chip-filter [label]="incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.filter.level')" [chips]="levelChips()" [value]="level()" (valueChange)="pickLevel($event)" />
+        </div>
+        <dl class="tat-kpis">
+          @for (k of kpis(); track k.label) { <div><dt>{{ k.label }}</dt><dd>{{ k.value + ' ' }}@if (k.sub) { <small>{{ k.sub }}</small> }</dd></div> }
+        </dl>
+        <div class="table-responsive">
+          <table class="table table-zed tat-table">
+            <thead><tr><th>{{ 'Status' | t: 'staff.tat.days.column.status' }}</th><th class="tat-days">{{ 'Days allowed' | t: 'staff.tat.days.column.days' }}</th></tr></thead>
+            @for (g of groups(); track g.key) {
+              <tbody>
+                <tr class="tat-group"><th colspan="2" scope="colgroup">{{ g.label + ' ' }}@if (g.days) { <small>{{ '{days} days in all' | t: 'staff.tat.days.groupDays' : { days: g.days } }}</small> }</th></tr>
+                @for (s of g.statuses; track s.code) {
+                  <tr [attr.data-status]="s.code" [class.is-off]="s.final">
+                    <td><b>{{ statusName(s) }}</b>@if (s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small class="sub">{{ s.systemText }}</small> }</td>
+                    <td class="tat-days">
+                      @if (s.final) { <span class="text-muted">{{ 'Final status' | t: 'staff.tat.days.final' }}</span> }
+                      @else {
+                        <div class="tat-input" [class.changed]="changed(s.code)">
+                          <input type="number" class="form-control" min="1" max="365" [placeholder]="'No TAT' | t: 'staff.tat.days.placeholder'" [attr.aria-label]="'Days allowed: {status}' | t: 'staff.tat.days.aria' : { status: statusName(s) }"
+                            [ngModel]="draft()[s.code] ?? null" (ngModelChange)="setDays(s.code, $event)" />
+                          <span>{{ 'days' | t: 'staff.tat.days.unit' }}</span>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+        <div class="tat-foot" [class.dirty]="dirty()">
+          <small>@if (dirty()) { {{ 'Unsaved changes for {level}' | t: 'staff.tat.days.unsaved' : { level: levelLabel(level()) } }} }</small>
+          <div class="tat-acts">
+            @if (dirty()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="resetDraft()">{{ 'Discard' | t: 'staff.tat.days.discardButton' }}</button> }
+            <button type="button" class="btn btn-primary" [disabled]="!dirty() || busy()" (click)="saveDays()">{{ 'Save days' | t: 'staff.tat.days.saveButton' }}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="zed-card tat-card" [hidden]="section() !== 'relations'">
+        <div class="tat-head">
+          <div>
+            <h3 class="tat-h">{{ 'Relations' | t: 'staff.tat.relations.heading' }}</h3>
+            <small class="text-muted">{{ 'A relation gives the days from one status to another, for one level or all levels.' | t: 'staff.tat.relations.note' }}</small>
+          </div>
+          <div class="tat-acts">
+            <button type="button" class="btn btn-secondary" [disabled]="!missing().length || busy()" (click)="ask.set({ kind: 'suggested' })">{{ 'Add Suggested Relations' | t: 'staff.tat.relations.suggestedButton' }}</button>
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="add()">{{ 'Add Relation' | t: 'staff.tat.relations.addButton' }}</button>
+          </div>
+        </div>
+        @if (d.relations.length) {
+          <div class="table-responsive">
+            <table class="table table-zed tat-table">
+              <thead><tr><th>{{ 'Name' | t: 'staff.tat.relations.column.name' }}</th><th>{{ incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.relations.column.level') }}</th><th>{{ 'From → To' | t: 'staff.tat.relations.column.fromTo' }}</th><th class="text-end">{{ 'Days' | t: 'staff.tat.relations.column.days' }}</th><th>{{ 'Actions' | t: 'staff.tat.relations.column.actions' }}</th></tr></thead>
+              <tbody>
+                @for (r of d.relations; track r.id) {
+                  <tr [attr.data-id]="r.id" [class.is-off]="!r.isActive">
+                    <td><b>{{ r.name }}</b>@if (!r.isActive) { <span class="status-badge is-inactive ms-1">{{ 'Inactive' | t: 'staff.tat.relations.inactive' }}</span> }</td>
+                    <td>{{ levelLabel(r.certification) }}</td>
+                    <td><span class="tat-pt">{{ pointName(r.fromStatus) }}</span><span class="tat-arrow"> → </span><span class="tat-pt">{{ pointName(r.toStatus) }}</span></td>
+                    <td class="text-end"><b>{{ r.days }}</b></td>
+                    <td>
+                      <div class="tat-acts">
+                        <button type="button" class="btn btn-sm btn-primary" [disabled]="busy()" (click)="edit(r)">{{ 'Edit' | t: 'staff.tat.relations.editButton' }}</button>
+                        <button type="button" class="btn btn-sm btn-secondary" [disabled]="busy()" (click)="toggle(r)">{{ r.isActive ? ('Deactivate' | t: 'staff.tat.relations.deactivateButton') : ('Activate' | t: 'staff.tat.relations.activateButton') }}</button>
+                        <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="ask.set({ kind: 'delete', relation: r })">{{ 'Delete' | t: 'staff.tat.relations.deleteButton' }}</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="no-data">{{ 'No relations yet. Add one, or add the suggested relations.' | t: 'staff.tat.relations.empty' }}</div>
+        }
+      </div>
+      @if (!incentives) {
+        <div [hidden]="section() !== 'acceptance'"><zed-tat-acceptance /></div>
+        <div [hidden]="section() !== 'bands'"><zed-tat-bands /></div>
+      }
+      <div [hidden]="section() !== 'mail'"><zed-tat-overdue-mail [incentives]="incentives" /></div>
+    } @else if (!busy()) {
+      <div class="no-data">{{ 'The TAT could not be loaded' | t: 'staff.tat.loadError' }}</div>
+    }
+
+    @if (editing(); as e) {
+      <zed-side-drawer id="tat-relation" [title]="e.id ? ('Edit Relation' | t: 'staff.tat.dialog.editTitle') : ('Add Relation' | t: 'staff.tat.dialog.addTitle')" [subtitle]="'Days from one status to another' | t: 'staff.tat.dialog.sub'" (closed)="editing.set(null)">
+        <label class="form-label" for="tatName">{{ 'Name' | t: 'staff.tat.dialog.name.label' }}<span class="req">*</span></label>
+        <input id="tatName" class="form-control" maxlength="100" [placeholder]="'e.g. Allocation to desktop assessment' | t: 'staff.tat.dialog.name.placeholder'" [(ngModel)]="e.name" />
+        <label class="form-label mt-3" for="tatLevel">{{ incentives ? ('Scheme' | t: 'staff.tat.incentives.scheme') : ('Level' | t: 'staff.tat.dialog.level.label') }}</label>
+        <select id="tatLevel" class="form-select" [(ngModel)]="e.certification">
+          <option value="">{{ allLevelsText() }}</option>
+          @for (l of data()?.levels ?? []; track l.code) { <option [value]="l.code">{{ l.name }}</option> }
+        </select>
+        <label class="form-label mt-3" for="tatFrom">{{ 'From' | t: 'staff.tat.dialog.from.label' }}<span class="req">*</span></label>
+        <select id="tatFrom" class="form-select" [(ngModel)]="e.fromStatus">
+          <option value="">{{ 'Choose' | t: 'staff.tat.dialog.choose.label' }}</option>
+          @for (p of startPoints(); track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+        </select>
+        <label class="form-label mt-3" for="tatTo">{{ 'To' | t: 'staff.tat.dialog.to.label' }}<span class="req">*</span></label>
+        <select id="tatTo" class="form-select" [(ngModel)]="e.toStatus">
+          <option value="">{{ 'Choose' | t: 'staff.tat.dialog.choose.label' }}</option>
+          @for (p of data()?.points ?? []; track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+        </select>
+        <label class="form-label mt-3" for="tatDays">{{ 'Days' | t: 'staff.tat.dialog.days.label' }}<span class="req">*</span></label>
+        <input id="tatDays" type="number" class="form-control" min="1" max="999" [(ngModel)]="e.days" />
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="tatActive" [(ngModel)]="e.isActive" />
+          <label class="form-check-label" for="tatActive">{{ 'Active' | t: 'staff.tat.dialog.active.label' }}</label>
+        </div>
+        @if (modalError()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ modalError() }}</div> }
+        <div drawer-foot class="tat-acts justify-content-end">
+          <button type="button" class="btn btn-secondary" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.tat.dialog.cancelButton' }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(e)">{{ 'Save' | t: 'staff.tat.dialog.saveButton' }}</button>
+        </div>
+      </zed-side-drawer>
+    }
+
+    @if (ask(); as a) {
+      <zed-confirm-dialog [ask]="confirmAsk(a)" [busy]="busy()" [failed]="modalError()" (confirmed)="confirm(a)" (cancel)="closeAsk()" />
+    }
+    @if (busy()) { <div class="loadingdiv"><div class="loader"></div></div> }
+  `,
+  styles: `
+    .tat-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .tat-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #dde7e8; margin-bottom: 14px; }
+    .tat-tabs > button { border: 0; background: none; padding: 10px 16px 9px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; }
+    .tat-tabs > button.active { color: var(--zt-ink, #173f44); border-bottom-color: var(--zt-dark, #24666b); font-weight: 700; }
+    .tat-count { margin-left: 6px; padding: 0 7px; border-radius: 9px; background: #e3f0f1; color: #24666b; font-size: 11px; }
+    .tat-card { padding: 16px 18px; margin-bottom: 18px; }
+    .tat-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .tat-h { margin: 0 0 2px; font-size: 17px; font-weight: 700; color: var(--zt-ink, #173f44); }
+    .tat-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tat-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0 0 14px; }
+    .tat-kpis > div { padding: 10px 14px; border-radius: 10px; background: #f2f7f7; border-left: 4px solid var(--zt-dark, #24666b); }
+    .tat-kpis dt { font-size: 12px; font-weight: 600; color: #3d5559; }
+    .tat-kpis dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: var(--zt-dark, #24666b); overflow-wrap: anywhere; }
+    .tat-kpis small { display: block; font-size: 12px; font-weight: 600; color: #5f6f70; }
+    .tat-table { margin-bottom: 0; }
+    .tat-table td { vertical-align: middle; overflow-wrap: break-word; padding-top: 8px; padding-bottom: 8px; }
+    .tat-table .status-badge { white-space: nowrap; }
+    .tat-table tr.is-off td { color: #8a9899; }
+    .tat-table .sub { display: block; color: #6f8487; font-size: 11.5px; }
+    .tat-group > th { background: #e3f0f1 !important; color: #173f44 !important; font-size: 13px; font-weight: 700; padding: 7px 12px; }
+    .tat-group small { margin-left: 8px; font-weight: 600; color: #5f6f70; }
+    .tat-days { width: 190px; }
+    .tat-input { display: flex; align-items: center; gap: 8px; }
+    .tat-input input { max-width: 110px; }
+    .tat-input span { font-size: 12px; color: #5f6f70; }
+    .tat-input.changed input { border-color: #d99a00; background: #fffaf0; }
+    .tat-pt { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #f2f7f7; font-size: 12px; }
+    .tat-arrow { color: #24666b; font-weight: 700; }
+    .tat-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px -18px -16px; padding: 12px 18px; background: #fff; border-top: 1px solid #dde7e8; border-radius: 0 0 12px 12px; }
+    .tat-foot.dirty { background: #fffaf0; border-top-color: #e8c97a; }
+    .tat-foot small { font-weight: 600; color: #6b5a1e; }
+  `,
 })
 export class TatPage {
   private readonly http = inject(HttpClient);
@@ -84,46 +275,55 @@ export class TatPage {
   protected readonly modalError = signal('');
   protected readonly editing = signal<Editing | null>(null);
   protected readonly ask = signal<Ask | null>(null);
+  protected readonly section = signal<Section>('days');
 
-  /** The levels (schemes) with how many statuses have days and their sum (the level shown: as edited). */
-  protected readonly levelList = computed(() => {
-    const d = this.data();
-    return (d?.levels ?? []).map((l) => {
-      const days = l.code === this.level() ? this.draft() : (d?.days[l.code] ?? {});
-      const values = Object.values(days).filter((n): n is number => typeof n === 'number' && n > 0);
-      return { code: l.code, name: l.name, set: values.length, days: values.reduce((a, b) => a + b, 0) };
-    });
+  protected readonly sections = computed(() => {
+    const list: { key: Section; label: string; count: number | null }[] = [
+      { key: 'days', label: t('staff.tat.tab.days', 'Days per status'), count: null },
+      { key: 'relations', label: t('staff.tat.tab.relations', 'Relations'), count: this.data()?.relations.length ?? 0 },
+    ];
+    if (!this.incentives) {
+      list.push({ key: 'acceptance', label: t('staff.tat.tab.acceptance', 'Agency acceptance'), count: null });
+      list.push({ key: 'bands', label: t('staff.tat.tab.bands', 'Agency rating bands'), count: null });
+    }
+    list.push({ key: 'mail', label: t('staff.tat.tab.mail', 'Daily overdue mail'), count: null });
+    return list;
   });
 
-  /** The level shown, as edited: statuses with a TAT, the sum of their days (and per stage), the active relations, the longest status. */
-  protected readonly summary = computed(() => {
-    const d = this.data();
+  /** The level's statuses by stage: before the assessment (or all, without stages), desktop, site, then the final ones. */
+  protected readonly groups = computed<StatusGroup[]>(() => {
+    const statuses = this.data()?.statuses ?? [];
     const draft = this.draft();
-    const open = (d?.statuses ?? []).filter((s) => !s.final);
-    const valid = (code: string) => { const n = draft[code]; return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 365 ? n : 0; };
-    const timed = open.filter((s) => valid(s.code) > 0);
-    const byTrack = (track: string) => timed.filter((s) => s.track === track).reduce((n, s) => n + valid(s.code), 0);
-    const tracks = [
-      { key: 'desktop', label: t('staff.tat.days.chip.desktop', 'Desktop'), days: byTrack('desktop') },
-      { key: 'site', label: t('staff.tat.days.chip.site', 'Site'), days: byTrack('site') },
-    ].filter((g) => g.days > 0);
-    const longest = timed.reduce<TatStatus | null>((m, s) => (!m || valid(s.code) > valid(m.code) ? s : m), null);
-    return {
-      open: open.length, set: timed.length, total: timed.reduce((n, s) => n + valid(s.code), 0), tracks,
-      relations: (d?.relations ?? []).filter((r) => r.isActive && (!r.certification || r.certification === this.level())).length,
-      longest: longest ? { name: this.statusName(longest), days: valid(longest.code) } : null,
-    };
+    const staged = statuses.some((s) => s.track);
+    const sum = (list: TatStatus[]) => list.reduce((n, s) => n + (draft[s.code] ?? 0), 0);
+    const open = statuses.filter((s) => !s.final);
+    const groups: StatusGroup[] = [
+      { key: 'start', label: staged ? t('staff.tat.group.start', 'Before the assessment') : t('staff.tat.group.all', 'Statuses'), statuses: open.filter((s) => !s.track), days: 0 },
+      { key: 'desktop', label: t('staff.tat.group.desktop', 'Desktop stage'), statuses: open.filter((s) => s.track === 'desktop'), days: 0 },
+      { key: 'site', label: t('staff.tat.group.site', 'Site stage'), statuses: open.filter((s) => s.track === 'site'), days: 0 },
+      { key: 'final', label: t('staff.tat.group.final', 'Final statuses (no TAT)'), statuses: statuses.filter((s) => s.final), days: 0 },
+    ];
+    return groups.filter((g) => g.statuses.length).map((g) => ({ ...g, days: g.key === 'final' ? 0 : sum(g.statuses) }));
   });
 
-  /** How many statuses differ from the saved days. */
-  protected readonly changes = computed(() => {
-    const saved = this.data()?.days[this.level()] ?? {};
+  /** The summary of the level shown (as edited): statuses with a TAT, the days in all, and the longest. */
+  protected readonly kpis = computed(() => {
+    const open = (this.data()?.statuses ?? []).filter((s) => !s.final);
     const draft = this.draft();
-    return (this.data()?.statuses ?? []).filter((s) => !s.final && (saved[s.code] ?? null) !== (draft[s.code] ?? null)).length;
+    const set = open.filter((s) => (draft[s.code] ?? null) !== null);
+    const longest = set.reduce<TatStatus | null>((a, s) => (!a || (draft[s.code] ?? 0) > (draft[a.code] ?? 0) ? s : a), null);
+    const total = set.reduce((n, s) => n + (draft[s.code] ?? 0), 0);
+    return [
+      { label: t('staff.tat.kpi.withTat', 'Statuses with a TAT'), value: `${set.length}`, sub: t('staff.tat.kpi.ofOpen', 'of {count}', { count: open.length }) },
+      { label: t('staff.tat.kpi.total', 'Days if every status takes its TAT'), value: `${total}`, sub: '' },
+      { label: t('staff.tat.kpi.longest', 'Longest TAT'), value: longest ? t('staff.tat.kpi.days', '{days} days', { days: draft[longest.code] ?? 0 }) : '-', sub: longest ? this.statusName(longest) : '' },
+    ];
   });
 
-  protected readonly anyInvalid = computed(() => (this.data()?.statuses ?? []).some((s) => !s.final && this.invalid(s.code)));
-  private readonly maxDays = computed(() => Math.max(1, ...Object.values(this.draft()).filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n <= 365)));
+  protected readonly levelChips = computed<FilterChip[]>(() => {
+    const d = this.data();
+    return (d?.levels ?? []).map((l) => ({ key: l.code, label: l.name, count: Object.keys(d?.days[l.code] ?? {}).length || null }));
+  });
   protected readonly missing = computed(() => (this.data()?.suggestions ?? []).filter((s) => !s.added));
   /** A relation cannot start from a final status. */
   protected readonly startPoints = computed(() => {
@@ -150,34 +350,19 @@ export class TatPage {
     }
   }
 
+  /** A status's days differ from the saved ones. */
+  protected changed(code: string): boolean {
+    return (this.draft()[code] ?? null) !== (this.data()?.days[this.level()]?.[code] ?? null);
+  }
+
   protected resetDraft(): void {
     this.draft.set({ ...(this.data()?.days[this.level()] ?? {}) });
     this.dirty.set(false);
   }
 
   protected pickLevel(code: string): void {
-    if (code === this.level()) return;
-    if (this.dirty() && this.changes()) {
-      this.ask.set({ kind: 'discard', level: code });
-      return;
-    }
     this.level.set(code);
     this.resetDraft();
-  }
-
-  /** A typed value that is not a whole number of 1 to 365 days (blank is fine: no TAT). */
-  protected invalid(code: string): boolean {
-    const n = this.draft()[code];
-    return n !== null && n !== undefined && !(Number.isInteger(n) && n >= 1 && n <= 365);
-  }
-
-  protected barWidth(code: string): number {
-    const n = this.draft()[code];
-    return typeof n === 'number' && !this.invalid(code) ? (100 * n) / this.maxDays() : 0;
-  }
-
-  protected levelWord(): string {
-    return this.incentives ? t('staff.tat.incentives.scheme', 'Scheme') : t('staff.tat.filter.level', 'Level');
   }
 
   protected setDays(code: string, value: unknown): void {
@@ -236,13 +421,6 @@ export class TatPage {
   }
 
   protected confirmAsk(a: Ask): ConfirmAsk {
-    if (a.kind === 'discard') {
-      return {
-        title: t('staff.tat.discardDialog.title', 'Discard unsaved changes?'),
-        message: t('staff.tat.discardDialog.message', 'The days you changed for {level} are not saved yet. Show {next} without saving them?', { level: this.levelLabel(this.level()), next: this.levelLabel(a.level) }),
-        confirmLabel: t('staff.tat.discardDialog.confirmButton', 'Discard'), danger: true,
-      };
-    }
     if (a.kind === 'delete') {
       return {
         title: t('staff.tat.deleteDialog.title', 'Delete Relation'),
@@ -267,12 +445,6 @@ export class TatPage {
   }
 
   protected async confirm(a: Ask): Promise<void> {
-    if (a.kind === 'discard') {
-      this.ask.set(null);
-      this.level.set(a.level);
-      this.resetDraft();
-      return;
-    }
     const call = a.kind === 'delete'
       ? this.http.delete<MessageResponse>(`${this.api}/relations/${a.relation.id}`)
       : this.http.post<MessageResponse>(`${this.api}/relations/suggested`, null);
