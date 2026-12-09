@@ -51,6 +51,13 @@ public static class DashboardScreens
     public const string Feedback = "feedback";
     public const string Ratings = "ratings";
 
+    /// <summary>
+    /// 2026-12-09 (approved Financial dashboard): fee subsidies, reimbursements, incentives (and, when the Admin switches them on, the
+    /// payouts) module by module, served by the main portal; the Admin can also give it to a Master Admin or an Incentives Master Admin
+    /// (dbo.Users.DashboardAccess 'main:financial') and they to their Operation Admins (Staff/FinancialDashboard/FinancialDashboardAccess).
+    /// </summary>
+    public const string Financial = "financial";
+
     /// <summary>2026-12-03: a permission of the MIS dashboard (Admin → MIS Targets: goals, indicators, owners, targets, entries for owners without a login), not a dashboard screen.</summary>
     public const string MisEdit = "mis-edit";
 
@@ -93,6 +100,9 @@ public static class DashboardScreens
         // 2026-12-03 (approved MIS module): the scorecard, heat-map and notes, and its printable report.
         new(MisDashboard, "MIS dashboard", "Dashboards", "Goals, targets and achievement by indicator and state", [PortalSystem.Main],
             ["/api/staff/mis-dashboard"], ["/staff/mis-dashboard", "/staff/mis-report"]),
+        // 2026-12-09 (approved Financial dashboard): subsidies, reimbursements and incentives module by module (view only).
+        new(Financial, "Financial dashboard", "Dashboards", "Fee subsidies, reimbursements and incentives, module by module", [PortalSystem.Main],
+            ["/api/staff/financial-dashboard"], ["/staff/financial-dashboard"]),
         // 2026-12-09: the feedback answers and the ratings, view only (Feedback/FeedbackViewAccess).
         new(Feedback, "Feedback", "Dashboards", "The units' feedback answers, summary and Excel (view only)", [PortalSystem.Main],
             ["/api/staff/feedback/responses"], ["/staff/settings/feedback"]),

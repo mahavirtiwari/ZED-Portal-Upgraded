@@ -1,0 +1,300 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'Financial Dashboard' | t: 'staff.finDashboard.title'" [subtitle]="updated()" [level]="1">
+  <button type="button" class="btn btn-primary fd-btn" [disabled]="loading()" (click)="load(true)">
+    <zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.finDashboard.refreshButton' }}
+  </button>
+</zed-page-head>
+
+@if (error()) {
+  <div class="alert alert-danger" role="alert">
+    {{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.finDashboard.tryAgainButton' }}</button>
+  </div>
+}
+
+<!-- The filters in one row (wrapping), the amount type last. -->
+<div class="fd-box fd-filters">
+  <div class="filter">
+    <label class="form-label" for="fd-fy">{{ 'Financial year' | t: 'staff.finDashboard.filter.fy' }}</label>
+    <select id="fd-fy" class="form-select" [ngModel]="fy()" (ngModelChange)="set('fy', $event)">
+      @for (y of data()?.options?.years ?? []; track y.code) { <option [value]="y.code">{{ y.name }}</option> }
+      <option value="all">{{ 'All years' | t: 'staff.finDashboard.allYears' }}</option>
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-period">{{ 'Period' | t: 'staff.finDashboard.filter.period' }}</label>
+    <select id="fd-period" class="form-select" [ngModel]="filter().period" (ngModelChange)="set('period', $event)" [disabled]="!periods().length">
+      <option value="">{{ 'Whole year' | t: 'staff.finDashboard.filter.wholeYear' }}</option>
+      @for (p of periods(); track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-module">{{ 'Module' | t: 'staff.finDashboard.filter.module' }}</label>
+    <select id="fd-module" class="form-select" [ngModel]="filter().module" (ngModelChange)="set('module', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (m of data()?.options?.modules ?? []; track m.key) { <option [value]="m.key">{{ m.label }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-state">{{ 'State' | t: 'staff.finDashboard.filter.state' }}</label>
+    <select id="fd-state" class="form-select" [ngModel]="filter().state" (ngModelChange)="set('state', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (s of data()?.options?.states ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-district">{{ 'District' | t: 'staff.finDashboard.filter.district' }}</label>
+    <select id="fd-district" class="form-select" [ngModel]="filter().district" (ngModelChange)="set('district', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (o of data()?.options?.districts ?? []; track o) { <option [value]="o">{{ o }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-level">{{ 'Level' | t: 'staff.finDashboard.filter.level' }}</label>
+    <select id="fd-level" class="form-select" [ngModel]="filter().level" (ngModelChange)="set('level', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (o of data()?.options?.levels ?? []; track o) { <option [value]="o">{{ o }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-size">{{ 'Size' | t: 'staff.finDashboard.filter.size' }}</label>
+    <select id="fd-size" class="form-select" [ngModel]="filter().size" (ngModelChange)="set('size', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (o of data()?.options?.sizes ?? []; track o) { <option [value]="o">{{ o }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-gender">{{ 'Gender' | t: 'staff.finDashboard.filter.gender' }}</label>
+    <select id="fd-gender" class="form-select" [ngModel]="filter().gender" (ngModelChange)="set('gender', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (o of data()?.options?.genders ?? []; track o) { <option [value]="o">{{ o }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-category">{{ 'Social category' | t: 'staff.finDashboard.filter.category' }}</label>
+    <select id="fd-category" class="form-select" [ngModel]="filter().category" (ngModelChange)="set('category', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (o of data()?.options?.categories ?? []; track o) { <option [value]="o">{{ o }}</option> }
+    </select>
+  </div>
+  <div class="filter">
+    <label class="form-label" for="fd-scheme">{{ 'Scheme' | t: 'staff.finDashboard.filter.scheme' }}</label>
+    <select id="fd-scheme" class="form-select" [ngModel]="filter().scheme" (ngModelChange)="set('scheme', $event)">
+      <option value="">{{ 'All' | t: 'staff.finDashboard.filter.all' }}</option>
+      @for (s of data()?.options?.schemes ?? []; track s.code) { <option [value]="s.code">{{ s.name }}</option> }
+    </select>
+  </div>
+  <div class="filter fd-measure-box">
+    <span class="form-label" id="fd-measure-label">{{ 'Amounts' | t: 'staff.finDashboard.filter.measure' }}</span>
+    <div class="fd-measure" role="radiogroup" aria-labelledby="fd-measure-label">
+      @for (m of measures; track m.key) {
+        <button type="button" role="radio" [class.on]="filter().measure === m.key" [attr.aria-checked]="filter().measure === m.key" [attr.data-measure]="m.key"
+                (click)="set('measure', m.key)">{{ m.label() }}</button>
+      }
+    </div>
+  </div>
+  <button type="button" class="btn btn-link fd-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.finDashboard.filter.clear' }}</button>
+</div>
+
+@if (data(); as d) {
+  <p class="fd-unit">{{ 'Amounts in {unit}. Fee subsidies are counted when the fee is paid.' | t: 'staff.finDashboard.unitNote' : { unit: unitName() } }}</p>
+  @if (d.unavailable.length) {
+    <p class="fd-note" data-unavailable>{{ 'Not available now: {sources}. The other figures are complete.' | t: 'staff.finDashboard.unavailable' : { sources: unavailable() } }}</p>
+  }
+
+  <div [class.is-busy]="loading()">
+  @let c = d.summary.cards;
+  <div class="fd-kpis" role="group" [attr.aria-label]="'Headline figures' | t: 'staff.finDashboard.cards.aria'">
+    @if (shows('card-total')) {
+      <button type="button" class="fd-box fd-kpi" data-card="total" [disabled]="!c.total"
+              (click)="openCard('total', c.total)">
+        <span class="fd-kpi-icon"><zed-dash-icon name="rupee" [size]="18" /></span>
+        <span class="fd-kpi-label">{{ 'Total government support' | t: 'staff.finDashboard.card.total' }}</span>
+        <b class="fd-kpi-val">{{ amount(c.total) }}</b>
+        <span class="fd-kpi-note">{{ measureName() }}@if (payouts()) { · {{ 'Payouts {amount} not included' | t: 'staff.finDashboard.card.payoutsNote' : { amount: amount(c.payouts) } }} }</span>
+      </button>
+    }
+    @if (shows('card-subsidies') && kinds().includes('subsidy')) {
+      <button type="button" class="fd-box fd-kpi k-subsidy" data-card="subsidy" [disabled]="!c.subsidies"
+              (click)="openCard('subsidy', c.subsidies)">
+        <span class="fd-kpi-icon"><zed-dash-icon name="shield" [size]="18" /></span>
+        <span class="fd-kpi-label">{{ 'Fee subsidies' | t: 'staff.finDashboard.kind.subsidy' }}</span>
+        <b class="fd-kpi-val">{{ amount(c.subsidies) }}</b>
+        <span class="fd-kpi-note">{{ 'Fee less what the unit paid' | t: 'staff.finDashboard.card.subsidiesNote' }}</span>
+      </button>
+    }
+    @if (shows('card-reimbursements') && kinds().includes('reimbursement')) {
+      <button type="button" class="fd-box fd-kpi k-reimbursement" data-card="reimbursement" [disabled]="!c.reimbursements"
+              (click)="openCard('reimbursement', c.reimbursements)">
+        <span class="fd-kpi-icon"><zed-dash-icon name="bank" [size]="18" /></span>
+        <span class="fd-kpi-label">{{ 'Reimbursements' | t: 'staff.finDashboard.kind.reimbursement' }}</span>
+        <b class="fd-kpi-val">{{ amount(c.reimbursements) }}</b>
+        <span class="fd-kpi-note">{{ 'Financial Assistance and TU' | t: 'staff.finDashboard.card.reimbursementsNote' }}</span>
+      </button>
+    }
+    @if (shows('card-incentives') && kinds().includes('incentive')) {
+      <button type="button" class="fd-box fd-kpi k-incentive" data-card="incentive" [disabled]="!c.incentives"
+              (click)="openCard('incentive', c.incentives)">
+        <span class="fd-kpi-icon"><zed-dash-icon name="gift" [size]="18" /></span>
+        <span class="fd-kpi-label">{{ 'Incentives' | t: 'staff.finDashboard.kind.incentive' }}</span>
+        <b class="fd-kpi-val">{{ amount(c.incentives) }}</b>
+        <span class="fd-kpi-note">{{ 'Incentive schemes' | t: 'staff.finDashboard.card.incentivesNote' }}</span>
+      </button>
+    }
+    @if (shows('card-pending')) {
+      <button type="button" class="fd-box fd-kpi warn" data-card="pending" [disabled]="!c.pending"
+              (click)="openCard('pending', c.pending)">
+        <span class="fd-kpi-icon"><zed-dash-icon name="clock" [size]="18" /></span>
+        <span class="fd-kpi-label">{{ 'Pending payouts' | t: 'staff.finDashboard.card.pending' }}</span>
+        <b class="fd-kpi-val">{{ amount(c.pending) }}</b>
+        <span class="fd-kpi-note">{{ '{count} sanctioned, not paid yet' | t: 'staff.finDashboard.card.pendingNote' : { count: c.pendingCases } }}</span>
+      </button>
+    }
+  </div>
+
+  @if (shownKinds().length > 1) {
+    <ul class="fd-legend fd-legend-top" [attr.aria-label]="'Colours' | t: 'staff.finDashboard.legend.aria'">
+      @for (k of shownKinds(); track k) { <li><span [class]="'sw k-' + k"></span>{{ kindName(k) }}</li> }
+    </ul>
+  }
+
+  @if (shows('chart-modules')) {
+    <section class="fd-box fd-card" aria-labelledby="fd-modules-h">
+      <div class="fd-card-head">
+        <h3 id="fd-modules-h">{{ 'Module wise' | t: 'staff.finDashboard.modules.heading' }}</h3>
+        <span class="fd-head-note">{{ measureName() }} · {{ unitName() }}</span>
+      </div>
+      <div class="fd-bar-row fd-bar-head">
+        <span>{{ 'Module' | t: 'staff.finDashboard.modules.column.module' }}</span><span></span>
+        <span class="num">{{ 'Amount' | t: 'staff.finDashboard.modules.column.amount' }}</span>
+        <span class="num">{{ 'Cases' | t: 'staff.finDashboard.modules.column.cases' }}</span>
+        <span class="num">{{ 'Pending' | t: 'staff.finDashboard.modules.column.pending' }}</span>
+      </div>
+      @for (m of modules(); track m.key) {
+        <div class="fd-bar-row" [attr.data-module]="m.key">
+          <span class="fd-bar-name"><span [class]="'sw k-' + m.kind"></span>{{ m.label }}</span>
+          <button type="button" class="fd-bar-track" [disabled]="!m.amount" [title]="moduleAria(m)" [attr.aria-label]="moduleAria(m)" (click)="open(m.label, { pickModule: m.key }, m.amount)">
+            @if (m.amount) { <span [class]="'fd-bar k-' + m.kind" [style.width.%]="m.width"></span> }
+          </button>
+          <button type="button" class="fd-count" [disabled]="!m.amount" (click)="open(m.label, { pickModule: m.key }, m.amount)">{{ amount(m.amount) }}</button>
+          <span class="num">{{ m.cases }}</span>
+          <button type="button" class="fd-count warn" [disabled]="!m.pending"
+                  (click)="openModulePending(m.key, m.label, m.pending)">{{ m.pending ? amount(m.pending) : '–' }}</button>
+        </div>
+      } @empty {
+        <p class="fd-none">{{ 'No module is switched on for this login.' | t: 'staff.finDashboard.modules.empty' }}</p>
+      }
+    </section>
+  }
+
+  <div class="fd-mid">
+    @if (shows('chart-months')) {
+      <section class="fd-box fd-card" aria-labelledby="fd-months-h">
+        <div class="fd-card-head">
+          <h3 id="fd-months-h">{{ d.fy === 'all' ? ('Year by year' | t: 'staff.finDashboard.months.headingYears') : ('Month by month' | t: 'staff.finDashboard.months.heading') }}</h3>
+          <span class="fd-head-note">{{ measureName() }} · {{ unitName() }}</span>
+        </div>
+        <div class="fd-plot">
+          <div class="fd-cols">
+            @for (col of columns(); track col.key) {
+              <button type="button" class="fd-col" [attr.data-month]="col.key" [disabled]="!col.total" [title]="columnAria(col)" [attr.aria-label]="columnAria(col)"
+                      (click)="open(col.label, { month: col.key }, col.total)">
+                <span class="fd-col-bar"><span class="stk" [style.height.%]="col.height">
+                  @if (col.total) { <span class="fd-col-val">{{ amount(col.total) }}</span> }
+                  @for (p of col.parts; track p.kind) { <span [class]="'fill k-' + p.kind" [style.flex-grow]="p.value"></span> }
+                </span></span>
+                <span class="fd-col-label">{{ col.short }}@if (col.year) { <small>{{ col.year }}</small> }</span>
+              </button>
+            }
+          </div>
+          @if (!columnsTotal()) {
+            <p class="fd-plot-empty">{{ 'No amounts in this period' | t: 'staff.finDashboard.months.empty' }}</p>
+          }
+        </div>
+      </section>
+    }
+
+    @if (shows('chart-states')) {
+      <section class="fd-box fd-card" aria-labelledby="fd-states-h">
+        <div class="fd-card-head">
+          <h3 id="fd-states-h">{{ 'Top states' | t: 'staff.finDashboard.states.heading' }}</h3>
+          <span class="fd-head-note">{{ measureName() }} · {{ unitName() }}</span>
+        </div>
+        @for (s of topStates(); track s.code) {
+          <div class="fd-state-row" [attr.data-state]="s.code">
+            <span class="fd-bar-name">{{ s.name }}</span>
+            <button type="button" class="fd-bar-track" [title]="stateAria(s)" [attr.aria-label]="stateAria(s)" (click)="open(s.name, { pickState: s.code }, s.total)">
+              <span class="fd-stack" [style.width.%]="s.width">
+                @for (p of s.parts; track p.kind) { <span [class]="'seg k-' + p.kind" [style.flex-grow]="p.value"></span> }
+              </span>
+            </button>
+            <b class="num">{{ amount(s.total) }}</b>
+          </div>
+        } @empty {
+          <p class="fd-none">{{ 'No amounts in this period' | t: 'staff.finDashboard.months.empty' }}</p>
+        }
+        @if (moreStates()) {
+          <p class="fd-hint">{{ '{count} more states in the table below.' | t: 'staff.finDashboard.states.more' : { count: moreStates() } }}</p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (shows('chart-ageing')) {
+    <section class="fd-box fd-card fd-ageing" aria-labelledby="fd-ageing-h">
+      <div class="fd-card-head">
+        <h3 id="fd-ageing-h">{{ 'Pending payouts by age' | t: 'staff.finDashboard.ageing.heading' }}</h3>
+        <span class="fd-head-note">{{ 'Days since sanctioned' | t: 'staff.finDashboard.ageing.note' }} · {{ unitName() }}</span>
+      </div>
+      <div class="fd-ages">
+        @for (a of ageing(); track a.band; let i = $index) {
+          <button type="button" [class]="'fd-age a' + i" [attr.data-age]="a.band" [disabled]="!a.amount" [title]="ageAria(a.band, a.amount, a.cases)"
+                  [attr.aria-label]="ageAria(a.band, a.amount, a.cases)"
+                  (click)="openAge(a.band, a.amount)">
+            <span class="fd-age-band">{{ '{band} days' | t: 'staff.finDashboard.ageing.band' : { band: a.band } }}</span>
+            <b>{{ amount(a.amount) }}</b>
+            <small>{{ '{count} cases' | t: 'staff.finDashboard.ageing.cases' : { count: a.cases } }}</small>
+            <span class="fd-age-meter"><span [style.width.%]="a.height"></span></span>
+          </button>
+        }
+      </div>
+      @if (!ageingTotal()) {
+        <p class="fd-hint">{{ 'Nothing pending in this period.' | t: 'staff.finDashboard.ageing.empty' }}</p>
+      }
+    </section>
+  }
+
+  @if (shows('chart-states') && d.summary.states.length) {
+    <section class="fd-box fd-card" aria-labelledby="fd-table-h">
+      <div class="fd-card-head">
+        <h3 id="fd-table-h">{{ 'All states' | t: 'staff.finDashboard.table.heading' }}</h3>
+        <span class="fd-head-note">{{ measureName() }} · {{ unitName() }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-zed fd-table">
+          <thead><tr>
+            <th>{{ 'State' | t: 'staff.finDashboard.filter.state' }}</th>
+            @for (k of shownKinds(); track k) { <th class="num">{{ kindName(k) }}</th> }
+            <th class="num">{{ 'Total' | t: 'staff.finDashboard.table.total' }}</th>
+            <th class="num">{{ 'Cases' | t: 'staff.finDashboard.modules.column.cases' }}</th>
+          </tr></thead>
+          <tbody>
+            @for (s of d.summary.states; track s.code) {
+              <tr [attr.data-state-row]="s.code">
+                <td><button type="button" class="fd-link" (click)="open(s.name, { pickState: s.code }, s.total)">{{ s.name }}</button></td>
+                @for (k of shownKinds(); track k) { <td class="num">{{ amount(s[k]) }}</td> }
+                <td class="num"><b>{{ amount(s.total) }}</b></td>
+                <td class="num">{{ s.cases }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+  </div>
+} @else if (loading()) {
+  <p class="fd-none">{{ 'Loading the dashboard…' | t: 'staff.finDashboard.loading' }}</p>
+}
+
+@if (drill(); as dr) {
+  <zed-fin-cases-drawer [title]="dr.title" [subtitle]="dr.subtitle" [query]="dr.query" [unit]="unit()" (closed)="drill.set(null)" />
+}

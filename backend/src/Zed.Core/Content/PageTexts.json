@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11759,
+  "count": 11898,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -67483,6 +67483,1725 @@
       "placeholders": [],
       "files": [
         "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.aria",
+      "standard": "Pending {band} days: {amount}, {cases} cases",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "band",
+        "amount",
+        "cases"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.band",
+      "standard": "{band} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "band"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.cases",
+      "standard": "{count} cases",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.drill",
+      "standard": "Pending {band} days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "band"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.empty",
+      "standard": "Nothing pending in this period.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.heading",
+      "standard": "Pending payouts by age",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.ageing.note",
+      "standard": "Days since sanctioned",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.allYears",
+      "standard": "All years",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.amount.crore",
+      "standard": "Rs. {amount} crore",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.amount.lakh",
+      "standard": "Rs. {amount} lakh",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.amount.rupees",
+      "standard": "Rs. {amount}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.incentivesNote",
+      "standard": "Incentive schemes",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.payoutsNote",
+      "standard": "Payouts {amount} not included",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.pending",
+      "standard": "Pending payouts",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.pendingNote",
+      "standard": "{count} sanctioned, not paid yet",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.reimbursementsNote",
+      "standard": "Financial Assistance and TU",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.subsidiesNote",
+      "standard": "Fee less what the unit paid",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.card.total",
+      "standard": "Total government support",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cards.aria",
+      "standard": "Headline figures",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.amount",
+      "standard": "Amount ({unit})",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "unit"
+      ],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.amountRupees",
+      "standard": "Amount (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.date",
+      "standard": "Date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.district",
+      "standard": "District",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.kind",
+      "standard": "Type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.level",
+      "standard": "Level / scheme",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.module",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.paid",
+      "standard": "Paid (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.party",
+      "standard": "Agency / organisation",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.sanctioned",
+      "standard": "Sanctioned (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.status",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.unit",
+      "standard": "Unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.column.zedId",
+      "standard": "ZED ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.count",
+      "standard": "{total} cases · {sum}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "total",
+        "sum"
+      ],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.countCut",
+      "standard": "Showing the {shown} largest of {total} cases · {sum}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "shown",
+        "total",
+        "sum"
+      ],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.empty",
+      "standard": "No cases",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.export",
+      "standard": "Export to Excel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.exporting",
+      "standard": "Exporting…",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.loading",
+      "standard": "Loading the cases…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.milestone",
+      "standard": "Milestone {n}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.cases.sheet",
+      "standard": "Cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/fin-cases-drawer.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.crumb",
+      "standard": "Financial Dashboard",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.all",
+      "standard": "All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.category",
+      "standard": "Social category",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.clear",
+      "standard": "Clear filters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.district",
+      "standard": "District",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.fy",
+      "standard": "Financial year",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.gender",
+      "standard": "Gender",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.measure",
+      "standard": "Amounts",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.module",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.period",
+      "standard": "Period",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.quarter",
+      "standard": "{quarter} ({months})",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "quarter",
+        "months"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.scheme",
+      "standard": "Scheme",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.size",
+      "standard": "Size",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.state",
+      "standard": "State",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.filter.wholeYear",
+      "standard": "Whole year",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.fyShort",
+      "standard": "FY {fy}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "fy"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.kind.incentive",
+      "standard": "Incentives",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.kind.payout",
+      "standard": "Agency and consultant payouts",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.kind.reimbursement",
+      "standard": "Reimbursements",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.kind.subsidy",
+      "standard": "Fee subsidies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/financial-dashboard/financial-dashboard.html",
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.legend.aria",
+      "standard": "Colours",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.loading",
+      "standard": "Loading the dashboard…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.measure.paid",
+      "standard": "Paid",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.measure.pending",
+      "standard": "Pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.measure.sanctioned",
+      "standard": "Sanctioned",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.aria",
+      "standard": "{module}: {amount}, {cases} cases",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "module",
+        "amount",
+        "cases"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.column.amount",
+      "standard": "Amount",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.column.cases",
+      "standard": "Cases",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.column.module",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.column.pending",
+      "standard": "Pending",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.empty",
+      "standard": "No module is switched on for this login.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.modules.heading",
+      "standard": "Module wise",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.months.ariaNone",
+      "standard": "{when}: none",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "when"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.months.empty",
+      "standard": "No amounts in this period",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.months.heading",
+      "standard": "Month by month",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.months.headingYears",
+      "standard": "Year by year",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.noStates",
+      "standard": "no state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.refreshButton",
+      "standard": "Refresh",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.states.heading",
+      "standard": "Top states",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.states.more",
+      "standard": "{count} more states in the table below.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.table.heading",
+      "standard": "All states",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.table.total",
+      "standard": "Total",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.title",
+      "standard": "Financial Dashboard",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tryAgainButton",
+      "standard": "Try Again",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.unavailable",
+      "standard": "Not available now: {sources}. The other figures are complete.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "sources"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.unit.crore",
+      "standard": "Rs. crore",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.unit.lakh",
+      "standard": "Rs. lakh",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.unit.rupees",
+      "standard": "Rs.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.unitNote",
+      "standard": "Amounts in {unit}. Fee subsidies are counted when the fee is paid.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "unit"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.updatedAll",
+      "standard": "Updated {at} · All India",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "at"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.updatedStates",
+      "standard": "Updated {at} · {states}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [
+        "at",
+        "states"
+      ],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.amount.govt",
+      "standard": "Government of India share",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.amount.paid",
+      "standard": "Paid",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.amount.pending",
+      "standard": "Pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.amount.sanctioned",
+      "standard": "Sanctioned",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.amount.state",
+      "standard": "State share",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.column.amounts",
+      "standard": "Amounts counted",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.column.kind",
+      "standard": "Type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.column.label",
+      "standard": "Label",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.column.on",
+      "standard": "On",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.column.order",
+      "standard": "Order",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.defaults.title",
+      "standard": "Defaults",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.labelAria",
+      "standard": "Label of {module}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.loading",
+      "standard": "Loading…",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.modules.note",
+      "standard": "Switch a module on or off, change the label shown on the dashboard and tick the amounts it counts. Use the arrows to change the order.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.modules.title",
+      "standard": "Modules",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.moveDown",
+      "standard": "Move down: {module}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.moveUp",
+      "standard": "Move up: {module}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.needAmount",
+      "standard": "Tick at least one amount for {module}, or switch it off.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.note",
+      "standard": "Fee subsidies are counted when the fee is paid: the fee less what the unit paid (the state share apart). Pending is sanctioned and not paid yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.onAria",
+      "standard": "Show {module}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "module"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.openButton",
+      "standard": "Open the dashboard",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.paidWhen",
+      "standard": "An amount counts as paid",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.paidWhenOption.reference",
+      "standard": "When marked paid and the payment reference is recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.paidWhenOption.status",
+      "standard": "When marked paid",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.cardIncentives",
+      "standard": "Card: Incentives",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.cardPending",
+      "standard": "Card: Pending payouts",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.cardReimbursements",
+      "standard": "Card: Reimbursements",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.cardSubsidies",
+      "standard": "Card: Fee subsidies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.cardTotal",
+      "standard": "Card: Total government support",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.chartAgeing",
+      "standard": "Chart: Pending payouts by age",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.chartModules",
+      "standard": "Chart: Module wise",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.chartMonths",
+      "standard": "Chart: Month by month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panel.chartStates",
+      "standard": "Chart: Top states and the state table",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.panels.title",
+      "standard": "Cards and charts",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.period",
+      "standard": "Period shown first",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.periodOption.all",
+      "standard": "All years",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.periodOption.current",
+      "standard": "Current financial year",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.periodOption.previous",
+      "standard": "Previous financial year",
+      "kind": "text",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.saveButton",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.standardLabel",
+      "standard": "Standard: {label}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [
+        "label"
+      ],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.sub",
+      "standard": "What the Financial dashboard shows: the modules and their amounts, the cards and charts, the unit and the default period.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.title",
+      "standard": "Financial dashboard settings",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.undoButton",
+      "standard": "Undo changes",
+      "kind": "button",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.finSettings.unit",
+      "standard": "Amount unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finSettings",
+      "pageName": "Fin settings",
+      "placeholders": [],
+      "files": [
+        "staff/settings/financial-dashboard.ts"
       ]
     },
     {
@@ -144473,6 +146192,30 @@
     {
       "key": "staff.userManagement.form.feedbackViewTick",
       "standard": "Can view the feedback answers",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.form.financialLabel",
+      "standard": "Financial dashboard",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.form.financialTick",
+      "standard": "Can open the Financial dashboard",
       "kind": "label",
       "portal": "staff",
       "page": "userManagement",

@@ -102,6 +102,9 @@ public sealed class StaffAccountsController(
         /// <summary>2026-12-09: a Master Admin type given the feedback answers / the ratings, view only (dbo.Users.DashboardAccess).</summary>
         public bool FeedbackView { get; init; }
         public bool RatingsView { get; init; }
+
+        /// <summary>2026-12-09 (approved Financial dashboard): a Master Admin type given the Financial dashboard (dbo.Users.DashboardAccess).</summary>
+        public bool FinancialDashboard { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -127,7 +130,7 @@ public sealed class StaffAccountsController(
     public sealed record AccountRequest(string? UserId, int RoleId, string? UserName, string? Email, string? MobileNo, string? StateCode,
         string? SectorActivity = null, List<string>? Levels = null, List<string>? States = null, List<string>? Screens = null,
         List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null,
-        bool? MisDashboard = null, bool? MisEdit = null, bool? FeedbackView = null, bool? RatingsView = null);
+        bool? MisDashboard = null, bool? MisEdit = null, bool? FeedbackView = null, bool? RatingsView = null, bool? FinancialDashboard = null);
 
     public sealed record CreatedAccountResponse(string Message, string UserId);
 
@@ -166,6 +169,7 @@ public sealed class StaffAccountsController(
             MisEdit = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisEdit),
             FeedbackView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Feedback),
             RatingsView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Ratings),
+            FinancialDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Financial),
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions };
@@ -283,7 +287,7 @@ public sealed class StaffAccountsController(
         // with the TAT dashboard's (comma-separated "main:{key}").
         if (!(type.HasTatDashboard || type.HasDashboardStates)
             || (req.TatDashboard is null && req.DashboardStates is null && req.MisDashboard is null && req.MisEdit is null
-                && req.FeedbackView is null && req.RatingsView is null)) return (true, null, null, null);
+                && req.FeedbackView is null && req.RatingsView is null && req.FinancialDashboard is null)) return (true, null, null, null);
         var states = new List<string>();
         foreach (var st in type.HasDashboardStates ? req.DashboardStates ?? [] : [])
         {
@@ -299,6 +303,8 @@ public sealed class StaffAccountsController(
         // 2026-12-09: the feedback answers and the ratings, view only (main).
         if (type.HasTatDashboard && !type.NoFeedbackViews && req.FeedbackView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Feedback));
         if (type.HasTatDashboard && !type.NoFeedbackViews && req.RatingsView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Ratings));
+        // 2026-12-09 (approved Financial dashboard): main's (not the Consultancy / Surveillance Master Admin's).
+        if (type.HasTatDashboard && !type.NoFeedbackViews && req.FinancialDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Financial));
         var access = ticks.Count > 0 ? string.Join(',', ticks) : null;
         return (false, access, LoginScope.Join(states), null);
     }

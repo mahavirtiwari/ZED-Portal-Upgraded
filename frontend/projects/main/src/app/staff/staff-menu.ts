@@ -21,13 +21,21 @@ export const StaffRole = {
 export const STAFF_ROLE_IDS: number[] = Object.values(StaffRole);
 
 export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE
-  | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE | typeof FEEDBACK_VIEW_SUB_ROLE | typeof RATINGS_VIEW_SUB_ROLE;
+  | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE | typeof FEEDBACK_VIEW_SUB_ROLE | typeof RATINGS_VIEW_SUB_ROLE
+  | typeof FINANCIAL_DASHBOARD_SUB_ROLE;
 
 /**
  * 2026-12-03 (approved TAT dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the TAT
  * dashboard (User Management; TatDashboardAccess.SubRole), and of its Operation Admins given the screen.
  */
 export const TAT_DASHBOARD_SUB_ROLE = 'TatDashboard';
+
+/**
+ * 2026-12-09 (approved Financial dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the
+ * Financial dashboard (User Management; FinancialDashboardAccess.SubRole), and of its Operation Admins given the screen.
+ */
+export const FINANCIAL_DASHBOARD_SUB_ROLE = 'FinancialDashboard';
+export const FINANCIAL_DASHBOARD_ROUTE = '/staff/financial-dashboard';
 
 /**
  * 2026-12-03 (approved MIS module): the pseudo sub-roles of the sign-in (MisAccess): a Master Admin or an Incentives Master Admin the
@@ -197,6 +205,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // dashboard's portal switch); Feedback / Ratings (view only).
   { label: 'Dashboard', route: '/staff/dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'Incentives dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
@@ -217,12 +226,15 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Registered MSMEs', legacyPath: '/Dashboard/RegisteredMsme', route: '/staff/registered-msme', roles: [R.CitizenFeedback, R.QC, R.Ministry] },
   { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.CitizenFeedback] },
   { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator] },
+  // 2026-12-09 (approved Financial dashboard): a Ministry login and an MSME DFO, their own states (the API keeps them to them).
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator] },
   // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
   // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
   // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
   { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // 2026-12-09: the units' feedback and the ratings, view only, when the Admin gave them (User Management → Dashboards ticks).
@@ -234,6 +246,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen
   // (its Dashboards drop-down); a Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
+  // 2026-12-09 (approved Financial dashboard): its reimbursements and incentives only (the API keeps it to them).
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // The goals, indicators, owners and targets: a Master Admin given it (the Admin's and the Dashboard Admin's are in Dashboards).
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // An owner of indicators with a portal login: its own targets, values and notes.
@@ -309,6 +323,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Dashboard', route: '/staff/dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
   // 2026-12-03 (approved MIS module): the MIS goals, indicators, owners and targets, the monthly snapshot and mail.
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.Admin], menu: 'Dashboards', group: 'Dashboards' },
   // An Admin that owns indicators: its own targets, values and notes.
@@ -349,6 +364,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // Fees & Finance.
   { label: 'Payments', legacyPath: '/Assessment/PaymentDetails', route: '/staff/fees', roles: [R.Admin], menu: 'Fees & Finance' },
   { label: 'Expenditure Rates', route: '/staff/fees/expenditure-rates', roles: [R.Admin], menu: 'Fees & Finance' },
+  // 2026-12-09 (approved Financial dashboard): what it shows (modules, amounts, cards and charts, unit, default period).
+  { label: 'Financial dashboard settings', route: '/staff/settings/financial-dashboard', roles: [R.Admin], menu: 'Fees & Finance' },
   // New in V4: the CCAvenue account and the invoice switch (main portal only: payments run there).
   { label: 'Payment Gateway and Invoices', route: '/staff/settings/payment-gateway', roles: [R.Admin], menu: 'Fees & Finance' },
   // New in V4: the regions of the additional subsidy.

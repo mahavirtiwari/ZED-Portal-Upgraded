@@ -1,0 +1,101 @@
+import { t } from '../../content/page-text';
+
+/** GET api/staff/financial-dashboard (Zed.Portal FinancialDashboardController). */
+export const FIN_DASHBOARD_API = '/api/staff/financial-dashboard';
+export const FIN_DASHBOARD_ROUTE = '/staff/financial-dashboard';
+export const FIN_SETTINGS_ROUTE = '/staff/settings/financial-dashboard';
+
+/** subsidy / reimbursement / incentive / payout. */
+export type FinKind = 'subsidy' | 'reimbursement' | 'incentive' | 'payout';
+export const FIN_KINDS: FinKind[] = ['subsidy', 'reimbursement', 'incentive', 'payout'];
+export type FinMeasure = 'paid' | 'sanctioned' | 'pending';
+
+export interface FinModuleBar { key: string; label: string; kind: FinKind; amount: number; cases: number; pending: number }
+export interface FinCards { total: number; subsidies: number; reimbursements: number; incentives: number; payouts: number; pending: number; pendingCases: number }
+export interface FinColumn { key: string; subsidy: number; reimbursement: number; incentive: number; payout: number }
+export interface FinStateRow { code: string; name: string; subsidy: number; reimbursement: number; incentive: number; payout: number; total: number; cases: number }
+export interface FinAgeBar { band: string; amount: number; cases: number }
+export interface FinOption { code: string; name: string }
+
+export interface FinDashboardResponse {
+  generatedAt: string;
+  /** "2026-27" or "all". */
+  fy: string;
+  period: string | null;
+  measure: FinMeasure;
+  /** lakh / crore / rupees: the Admin's unit (the amounts are in rupees). */
+  unit: string;
+  panels: string[];
+  kinds: FinKind[];
+  summary: { cards: FinCards; modules: FinModuleBar[]; columns: FinColumn[]; states: FinStateRow[]; ageing: FinAgeBar[] };
+  options: {
+    years: FinOption[];
+    modules: { key: string; label: string; kind: FinKind }[];
+    states: FinOption[];
+    districts: string[];
+    levels: string[];
+    sizes: string[];
+    genders: string[];
+    categories: string[];
+    schemes: FinOption[];
+  };
+  scopeStates: string[] | null;
+  unavailable: string[];
+  hideNames: boolean;
+}
+
+export interface FinCaseRow {
+  zedId: string; unit: string | null; module: string; kind: FinKind; level: string | null; scheme: string | null; state: string; district: string | null;
+  date: string | null; amount: number; sanctioned: number; paid: number; status: string; party: string | null; milestone: number | null;
+}
+export interface FinCasesResponse { rows: FinCaseRow[]; total: number; shown: number; sum: number; hideNames: boolean }
+
+/** The page's filters (FinancialDashboardController.Get); '' = not set (fy '' = the Admin's default period). */
+export interface FinFilter {
+  fy: string; period: string; measure: FinMeasure; module: string; state: string; district: string; level: string; size: string; gender: string; category: string; scheme: string;
+}
+export const NO_FIN_FILTER: FinFilter = { fy: '', period: '', measure: 'paid', module: '', state: '', district: '', level: '', size: '', gender: '', category: '', scheme: '' };
+
+/** A figure clicked (FinancialDashboardController.Cases). */
+export interface FinPick { pickModule?: string; kind?: FinKind | 'total' | 'pending'; month?: string; pickState?: string; age?: string }
+
+export function finQuery(f: FinFilter, pick: FinPick = {}): Record<string, string> {
+  const q: Record<string, string> = {};
+  for (const [k, v] of Object.entries(f)) if (v && !(k === 'measure' && v === 'paid')) q[k] = v;
+  for (const [k, v] of Object.entries(pick)) if (v) q[k] = v;
+  return q;
+}
+
+/** The words of a kind (Admin → Texts). */
+export function finKindName(kind: string): string {
+  switch (kind) {
+    case 'subsidy': return t('staff.finDashboard.kind.subsidy', 'Fee subsidies');
+    case 'reimbursement': return t('staff.finDashboard.kind.reimbursement', 'Reimbursements');
+    case 'incentive': return t('staff.finDashboard.kind.incentive', 'Incentives');
+    case 'payout': return t('staff.finDashboard.kind.payout', 'Agency and consultant payouts');
+    default: return kind;
+  }
+}
+
+export function finUnitName(unit: string): string {
+  switch (unit) {
+    case 'crore': return t('staff.finDashboard.unit.crore', 'Rs. crore');
+    case 'rupees': return t('staff.finDashboard.unit.rupees', 'Rs.');
+    default: return t('staff.finDashboard.unit.lakh', 'Rs. lakh');
+  }
+}
+
+/** An amount in the Admin's unit: 1,05,000 → "1.05" (lakh), "0.01" (crore), "1,05,000" (rupees). */
+export function finAmount(rupees: number, unit: string): string {
+  if (unit === 'rupees') return Math.round(rupees).toLocaleString('en-IN');
+  const v = rupees / (unit === 'crore' ? 1e7 : 1e5);
+  return v.toLocaleString('en-IN', { minimumFractionDigits: v === 0 ? 0 : 2, maximumFractionDigits: 2 });
+}
+
+/** An amount with its unit, for tooltips and the cases panel: "Rs. 1.05 lakh". */
+export function finAmountText(rupees: number, unit: string): string {
+  if (unit === 'rupees') return t('staff.finDashboard.amount.rupees', 'Rs. {amount}', { amount: finAmount(rupees, unit) });
+  return unit === 'crore'
+    ? t('staff.finDashboard.amount.crore', 'Rs. {amount} crore', { amount: finAmount(rupees, unit) })
+    : t('staff.finDashboard.amount.lakh', 'Rs. {amount} lakh', { amount: finAmount(rupees, unit) });
+}

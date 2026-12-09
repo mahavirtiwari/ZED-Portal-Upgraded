@@ -1,4 +1,4 @@
-import { DESKTOP_SCHEME_SUB_ROLE, FEEDBACK_VIEW_SUB_ROLE, INCENTIVES_SUB_ROLE, RATINGS_VIEW_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuGroupText, menuScreenAllows, staffRoleName } from './staff-menu';
+import { DESKTOP_SCHEME_SUB_ROLE, FEEDBACK_VIEW_SUB_ROLE, FINANCIAL_DASHBOARD_SUB_ROLE, INCENTIVES_SUB_ROLE, RATINGS_VIEW_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuGroupText, menuScreenAllows, staffRoleName } from './staff-menu';
 import { setAllLevels } from '../msme/shared/levels';
 
 describe('staff menu', () => {
@@ -25,6 +25,8 @@ describe('staff menu', () => {
   it('gives state coordinators the NEFT screens and reports only', () => {
     expect(labels(StaffRole.StateCoordinator, ['DesktopVerification', 'SiteVerification', 'FinancialVerification'])).toEqual([
       'Reports',
+      // 2026-12-09 (approved Financial dashboard): its own states.
+      'Financial Dashboard',
       'NEFT: New Transactions',
       'NEFT: Approved Transactions',
       'NEFT: Rejected Transactions',
@@ -164,6 +166,12 @@ describe('staff menu', () => {
       expect(maSections('Dashboards', [FEEDBACK_VIEW_SUB_ROLE, RATINGS_VIEW_SUB_ROLE]))
         .toEqual(['Dashboards: Dashboard', 'Feedback and ratings: Feedback, Ratings']);
       expect(maSections('Dashboards', [RATINGS_VIEW_SUB_ROLE])).toEqual(['Dashboards: Dashboard', 'Feedback and ratings: Ratings']);
+      // 2026-12-09 (approved Financial dashboard): the Admin's tick.
+      expect(maSections('Dashboards', [FINANCIAL_DASHBOARD_SUB_ROLE])).toEqual(['Dashboards: Dashboard, Financial Dashboard']);
+      expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, FINANCIAL_DASHBOARD_SUB_ROLE])).toContain('Financial Dashboard');
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.MasterAdmin, [], 'main')).toBe(false);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.StateCoordinator, [], 'main')).toBe(true);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.Agency, [], 'main')).toBe(false);
       // The Incentives Master Admin's menu as it was.
       const incentives = bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE]);
       expect(incentives).toContain('Schemes (4)');
@@ -173,14 +181,14 @@ describe('staff menu', () => {
       expect(menuFor(StaffRole.Agency, ['SiteVerification'], 'main').some((i) => i.label === 'Quality Observations' && !i.menu)).toBe(true);
       // 2026-12-08 (approved Admin menu regroup): six drop-downs; "All settings" is the bar's search box.
       expect(bar(StaffRole.Admin, 'main')).toEqual([
-        'Dashboards (10)', 'Admin Assessment (13)', 'Fees & Finance (4)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
+        'Dashboards (11)', 'Admin Assessment (13)', 'Fees & Finance (5)', 'Incentives & TU (8)', 'Content & Messages (6)', 'Users & System (8)',
       ]);
       const sections = (menu: string) => {
         const e = menuEntries(menuFor(StaffRole.Admin, [], 'main')).find((x) => 'group' in x && x.group === menu);
         return e && 'sections' in e ? e.sections.map((x) => `${x.heading ?? '-'}: ${x.items.map((i) => i.label).join(', ')}`) : [];
       };
       expect(sections('Dashboards')).toEqual([
-        'Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, MIS Targets, Expenditure, Data health',
+        'Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, Financial Dashboard, MIS Targets, Expenditure, Data health',
         'TAT: TAT (Turnaround Time), Incentive TAT',
         'Feedback and ratings: Feedback, Ratings',
       ]);
@@ -188,7 +196,7 @@ describe('staff menu', () => {
         'Levels and questions: Certification Levels, Bronze, Silver, Gold, ZED-X, ESG Checklist, Sectors',
         'Workflow rules: Submission Checklists, Observation Reasons, Rejection Reasons, Site Tour Sections, App Forms, Face Check',
       ]);
-      expect(sections('Fees & Finance')).toEqual(['-: Payments, Expenditure Rates, Payment Gateway and Invoices, Subsidy Regions']);
+      expect(sections('Fees & Finance')).toEqual(['-: Payments, Expenditure Rates, Financial dashboard settings, Payment Gateway and Invoices, Subsidy Regions']);
       expect(sections('Incentives & TU')).toEqual([
         'Incentives: Incentive Schemes, Ministry of MSME, State Government, Financial Institution, Others, Main Dashboard Cards',
         'Technology Upgradation: Categories, Technologies',
@@ -359,9 +367,9 @@ describe('staff menu', () => {
       };
 
       it('has every screen (no ticks) in Dashboards, Finance and Reports & Documents, with Registered MSMEs as a link', () => {
-        expect(names(null)).toEqual(['Dashboards (7)', 'Registered MSMEs', 'Finance (3)', 'Reports & Documents (2)']);
+        expect(names(null)).toEqual(['Dashboards (8)', 'Registered MSMEs', 'Finance (3)', 'Reports & Documents (2)']);
         expect(sections(null, 'Dashboards')).toEqual([
-          'Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, Incentives dashboard, MIS Targets',
+          'Dashboards: Dashboard, TAT Dashboard, Financial Dashboard, MIS Dashboard, Incentives dashboard, MIS Targets',
           'Feedback and ratings: Feedback, Ratings',
         ]);
         expect(sections(null, 'Finance')).toEqual(['-: Failed Transactions, Financial Support, Incentive Submissions']);
@@ -390,7 +398,7 @@ describe('staff menu', () => {
         expect(menuEntries(menuFor(StaffRole.CitizenFeedback, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label)))
           .toEqual(['Registered MSMEs', 'Financial Support', 'Reports', 'Documents']);
         expect(menuEntries(menuFor(StaffRole.QC, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Documents']);
-        expect(menuEntries(menuFor(StaffRole.Ministry, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.Ministry, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Financial Dashboard', 'Documents']);
         expect(menuEntries(menuFor(StaffRole.Ministry, [MIS_OWNER_SUB_ROLE], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toContain('My Targets');
         // The route guards still find the Dashboard Admin's entries.
         for (const r of ['/staff/registered-msme', '/staff/incentives/submissions', '/staff/documents', '/staff/settings/ratings', '/staff/incentives/dashboard'])

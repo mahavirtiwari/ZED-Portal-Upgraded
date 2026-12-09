@@ -1,6 +1,7 @@
 ﻿using Zed.Core.Data;
 using Zed.Portal.Features.Msme;
 using Zed.Portal.Features.Staff.MsmeProfile;
+using Zed.Portal.Features.Staff.FinancialDashboard;
 
 namespace Zed.Main.Api.Tests;
 
@@ -698,5 +699,45 @@ public sealed class RowMappingDbTests
         foreach (var form in new[] { Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo, Zed.Core.Forms.AppFormCatalogue.AssessorBasicInfo, Zed.Core.Forms.AppFormCatalogue.MsmeRemoteAssessment })
             await db.QuerySqlAsync<Zed.Core.Forms.AppFormFieldRow>(Zed.Core.Forms.SqlAppFormStore.FieldsSql, new { FormKey = form });
         Assert.NotNull(await store.FieldsAsync(Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo));
+    }
+
+    /// <summary>
+    /// 2026-12-09 (approved Financial dashboard): the fee payments, claims, TU claims, counted cases, approved invoices and agency names
+    /// read as the dashboard reads them, on ZED_TEST_SQL's database and its ZED_CONSULTANT and ZED_SURVEILLANCE namesakes.
+    /// </summary>
+    [Fact]
+    public async Task The_financial_dashboard_rows_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        foreach (var (system, catalog) in new[]
+                 {
+                     (Zed.Core.Http.PortalSystem.Main, main),
+                     (Zed.Core.Http.PortalSystem.Consultancy, main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase)),
+                     (Zed.Core.Http.PortalSystem.Surveillance, main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase)),
+                 })
+        {
+            if (system != Zed.Core.Http.PortalSystem.Main && catalog == main) continue;
+            b.InitialCatalog = catalog;
+            var db = new SqlExecutor(b.ConnectionString);
+            foreach (var r in await db.QuerySqlAsync<FinancialDashboardData.FeeRow>(FinancialDashboardData.FeesSql(system)))
+                if (!string.IsNullOrWhiteSpace(r.ZedId)) FinancialDashboardData.FromFee(FinancialDashboardSettings.FeeAssessment, r);
+            var claims = system switch
+            {
+                Zed.Core.Http.PortalSystem.Main => FinancialDashboardData.ClaimsSql,
+                Zed.Core.Http.PortalSystem.Consultancy => FinancialDashboardData.TuSql,
+                _ => null,
+            };
+            if (claims is not null)
+                foreach (var r in await db.QuerySqlAsync<FinancialDashboardData.ClaimRow>(claims))
+                    if (!string.IsNullOrWhiteSpace(r.ZedId)) FinancialDashboardData.FromClaim(null, r);
+            await db.QuerySqlAsync<FinancialDashboardData.CaseRow>(system == Zed.Core.Http.PortalSystem.Consultancy
+                ? FinancialDashboardData.ConsultantCasesSql : FinancialDashboardData.AgencyCasesSql);
+            // ZED_SURVEILLANCE's payouts are invoiced on main (its agencies are main's).
+            if (system == Zed.Core.Http.PortalSystem.Surveillance) continue;
+            await db.QuerySqlAsync<FinancialDashboardData.InvoiceRow>(FinancialDashboardData.InvoicesSql);
+            await db.QuerySqlAsync<FinancialDashboardData.PartyRow>(FinancialDashboardData.PartiesSql);
+        }
     }
 }

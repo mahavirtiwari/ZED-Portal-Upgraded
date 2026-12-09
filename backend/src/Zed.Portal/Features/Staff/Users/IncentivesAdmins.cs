@@ -52,7 +52,7 @@ public static class IncentivesAdmins
     /// </summary>
     /// <remarks>2026-12-03: and the TAT dashboard, when the Admin gave it (TatDashboard/TatDashboardAccess; its catalogue entry needs
     /// the sign-in's pseudo sub-role TatDashboard).</remarks>
-    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations", "tat-dashboard", "mis-dashboard", "mis-targets" };
+    public static readonly IReadOnlySet<string> Keys = new HashSet<string>(IncentiveKeys, StringComparer.OrdinalIgnoreCase) { "quality-observations", "tat-dashboard", "mis-dashboard", "mis-targets", "financial-dashboard" };
 
     /// <summary>The incentive screens of the Master Admins' catalogue on this system (none off the main portal).</summary>
     public static IReadOnlyList<SubUserPermission> Screens(PortalSystem system) =>
@@ -136,6 +136,8 @@ public static class IncentivesAdmins
         if (system == PortalSystem.Main && (SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.FeedbackApi)
             || SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.RatingsApi) || SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.RatingsCardApi))) return true;
         if (system == PortalSystem.Main && AgencyTicks.IsMatch(path)) return true;
+        // 2026-12-09 (approved Financial dashboard): its controller checks who has it (and shows the Incentives Master Admin its incentive parts only).
+        if (system == PortalSystem.Main && SubUserPermissions.Under(path, FinancialDashboard.FinancialDashboardAccess.Api)) return true;
         return SubUserPermissions.Covers(SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system), path);
     }
 }

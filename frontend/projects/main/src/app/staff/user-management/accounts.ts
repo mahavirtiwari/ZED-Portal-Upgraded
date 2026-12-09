@@ -98,6 +98,8 @@ interface Account {
   /** 2026-12-09 (the user: "Feedback and rating is missing"): a Master Admin type given the units' feedback / the ratings, view only. */
   feedbackView?: boolean;
   ratingsView?: boolean;
+  /** 2026-12-09 (approved Financial dashboard): a Master Admin type given the Financial dashboard (main portal). */
+  financialDashboard?: boolean;
 }
 
 interface AccountsResponse {
@@ -128,6 +130,7 @@ interface AccountForm {
   misEdit: boolean;
   feedbackView: boolean;
   ratingsView: boolean;
+  financialDashboard: boolean;
 }
 
 const API = '/api/staff/accounts';
@@ -596,6 +599,14 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                             </label>
                           </div>
                         </div>
+                        <!-- 2026-12-09 (approved Financial dashboard): fee subsidies, reimbursements and incentives (the Incentives Master Admin: its parts only). -->
+                        <div class="acc-scope-row" data-financial-tick>
+                          <span class="acc-scope-label">{{ 'Financial dashboard' | t: 'staff.userManagement.form.financialLabel' }}</span>
+                          <label class="acc-level" [class.on]="f.financialDashboard">
+                            <input type="checkbox" class="form-check-input" name="acc-financial-dashboard" [checked]="f.financialDashboard" (change)="patch('financialDashboard', !f.financialDashboard)" />
+                            {{ 'Can open the Financial dashboard' | t: 'staff.userManagement.form.financialTick' }}
+                          </label>
+                        </div>
                       }
                     }
                     @if (dt.hasDashboardStates) {
@@ -959,7 +970,7 @@ export class AccountsPage {
     this.form.set({
       // One login type (the NEFT Admins page): chosen already.
       userId: '', roleId: this.filter() || (this.addableTypes().length === 1 ? this.addableTypes()[0].roleId : null), userName: '', email: '', mobileNo: '', stateCode: '', sectorActivity: 'Both', levels: this.allLevels(), states: [],
-      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false, feedbackView: false, ratingsView: false,
+      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false, feedbackView: false, ratingsView: false, financialDashboard: false,
     });
   }
 
@@ -975,6 +986,7 @@ export class AccountsPage {
       districts: [...(a.districts ?? [])],
       neftLists: a.roleId === 6 ? (a.screens?.filter((x) => x.endsWith(':neft')).map((x) => x.split(':')[0]) ?? ['main']) : [],
       tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])], misDashboard: !!a.misDashboard, misEdit: !!a.misEdit, feedbackView: !!a.feedbackView, ratingsView: !!a.ratingsView,
+      financialDashboard: !!a.financialDashboard,
     });
     void this.loadDistricts(a.states ?? []);
   }
@@ -1025,7 +1037,7 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, feedbackView, ratingsView, ...details } = f;
+    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, feedbackView, ratingsView, financialDashboard, ...details } = f;
     const dash = this.dashboardType();
     const type = this.types().find((x) => x.roleId === f.roleId);
     const body = {
@@ -1043,7 +1055,7 @@ export class AccountsPage {
       // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
       ...(dash?.hasTatDashboard ? { misDashboard, misEdit: !dash.noMisEdit && misEdit } : {}),
       // 2026-12-09: the Feedback / Ratings view ticks, kept with them.
-      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView } : {}),
+      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView, financialDashboard } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),

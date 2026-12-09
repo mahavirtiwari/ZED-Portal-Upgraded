@@ -127,6 +127,14 @@ const MAIN_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/tat-dashboard')],
     loadComponent: () => import('./staff/tat-dashboard/tat-dashboard').then((m) => m.TatDashboardPage),
   },
+  // 2026-12-09 (approved Financial dashboard): fee subsidies, reimbursements and incentives module by module (the logins its menu entries
+  // are for; the API checks again).
+  {
+    path: 'financial-dashboard',
+    title: 'ZED | Financial Dashboard',
+    canActivate: [staffMenuGuard('/staff/financial-dashboard')],
+    loadComponent: () => import('./staff/financial-dashboard/financial-dashboard').then((m) => m.FinancialDashboardPage),
+  },
   // 2026-12-05 (agency audit, approved): the agency's own open cases against the TAT (the menu's agencies; the API checks again).
   {
     path: 'agency-tat',

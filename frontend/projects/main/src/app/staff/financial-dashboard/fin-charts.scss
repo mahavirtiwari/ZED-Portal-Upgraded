@@ -1,0 +1,67 @@
+/* 2026-12-09 Financial dashboard charts. Kind colours (subsidy #008f94, reimbursement #f47230, incentive #6a4ce2, payout #c2185b) pass
+   the colour-blind and normal-vision checks; the orange is under 3:1, so every bar has its amount as text and the legend names each.
+   Pending by age: one amber hue, lighter to darker (#e6a23c, #c47a10, #8a4b00). */
+:host { --k-subsidy: #008f94; --k-reimbursement: #f47230; --k-incentive: #6a4ce2; --k-payout: #c2185b; --ink: #17373b; --mute: #5d7275; }
+.sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--k-subsidy); }
+.k-subsidy { --k: var(--k-subsidy); }
+.k-reimbursement { --k: var(--k-reimbursement); }
+.k-incentive { --k: var(--k-incentive); }
+.k-payout { --k: var(--k-payout); }
+.sw[class*='k-'], .fd-bar, .seg, .fill { background: var(--k); }
+.fd-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0 0 14px; padding: 0; font-size: 12px; font-weight: 600; color: #3d5559; }
+.fd-legend li { display: flex; align-items: center; }
+
+/* Module wise: one row per module, its bar in its kind's colour, the amount at the end. */
+.fd-bar-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 96px 56px 96px; align-items: center; gap: 10px; padding: 6px 0;
+  font-size: 12.5px; border-bottom: 1px solid #f0f4f4; }
+.fd-bar-head { padding: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); border-bottom-color: #dde7e8; }
+.fd-bar-row .num, .fd-count { text-align: right; font-variant-numeric: tabular-nums; }
+.fd-bar-name { display: flex; align-items: center; color: var(--ink); overflow-wrap: anywhere; min-width: 0; }
+.fd-bar-track { display: block; height: 16px; border: 0; padding: 0; background: #f2f6f6; border-radius: 0 4px 4px 0; text-align: left; }
+.fd-bar-track:not(:disabled):hover { background: #e7efef; }
+.fd-bar { display: block; height: 100%; min-width: 3px; border-radius: 0 4px 4px 0; }
+.fd-count { border: 0; background: none; padding: 0; font-weight: 700; color: var(--ink); }
+.fd-count:not(:disabled) { text-decoration: underline dotted #9fbfc1; text-underline-offset: 3px; }
+.fd-count.warn { color: #8a4b00; }
+.fd-count:disabled { color: #8fa1a3; text-decoration: none; }
+
+/* Top states: stacked by kind, 2px gaps. */
+.fd-state-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 90px; align-items: center; gap: 10px; padding: 5px 0; font-size: 12.5px;
+  border-bottom: 1px solid #f0f4f4; }
+.fd-state-row .num { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fd-stack { display: flex; gap: 2px; height: 100%; min-width: 4px; border-radius: 0 4px 4px 0; overflow: hidden; }
+.seg { flex: 1 1 0; min-width: 2px; }
+
+/* Month by month: stacked columns. */
+.fd-plot { position: relative; }
+.fd-cols { display: flex; align-items: stretch; height: 210px; }
+.fd-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; border: 0; background: none; padding: 0; }
+.fd-col:not(:disabled):hover .fd-col-bar { background-color: #f3f8f8; }
+.fd-col-bar { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-top: 24px; border-bottom: 1px solid #c2cfd0;
+  background: linear-gradient(to bottom, #e9efef 1px, transparent 1px) content-box 0 0 / 100% 25%; }
+.stk { position: relative; display: flex; flex-direction: column; gap: 2px; width: 60%; max-width: 28px; min-height: 0; }
+.stk .fill:nth-child(2) { border-radius: 4px 4px 0 0; }
+.fill { flex: 1 1 0; min-height: 2px; }
+.fd-col-val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.fd-col-label { font-size: 11px; line-height: 13px; color: var(--mute); text-align: center; overflow-wrap: anywhere; }
+.fd-col-label small { display: block; font-size: 11px; color: #8a9c9e; }
+.fd-plot-empty { position: absolute; inset: 30% 10% auto; margin: 0; padding: 10px; text-align: center; font-size: 13px; font-weight: 600; color: var(--mute);
+  background: rgba(255, 255, 255, .92); border: 1px dashed #c2cfd0; border-radius: 10px; }
+
+/* Pending by age: a strip of three, darker is older. */
+.fd-ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.fd-age { display: grid; gap: 4px; padding: 12px 14px; text-align: left; border: 1px solid #ecdcc4; border-left: 6px solid var(--a); border-radius: 10px; background: #fffaf2; color: var(--ink); }
+.fd-age.a0 { --a: #e6a23c; }
+.fd-age.a1 { --a: #c47a10; }
+.fd-age.a2 { --a: #8a4b00; }
+.fd-age:not(:disabled):hover { box-shadow: 0 4px 12px rgba(138, 75, 0, .14); }
+.fd-age-band { font-size: 12px; font-weight: 700; color: #6a4a1c; }
+.fd-age b { font-size: 22px; line-height: 26px; font-variant-numeric: tabular-nums; }
+.fd-age small { font-size: 11.5px; color: var(--mute); }
+.fd-age-meter { display: block; height: 6px; border-radius: 3px; background: #f3e6d2; overflow: hidden; }
+.fd-age-meter span { display: block; height: 100%; background: var(--a); }
+@media (max-width: 767.98px) {
+  .fd-bar-row { grid-template-columns: minmax(0, 1fr) 80px 44px 80px; }
+  .fd-bar-row .fd-bar-track, .fd-bar-head > span:nth-child(2) { display: none; }
+  .fd-ages { grid-template-columns: 1fr; }
+}
