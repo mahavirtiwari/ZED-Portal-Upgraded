@@ -38,6 +38,48 @@ public sealed class RowMappingDbTests
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf.Value.Bytes, 0, 4));
     }
 
+    /// <summary>
+    /// 2026-12-09 (Expenditure rates: "When each rate applies"): the sweep's statements with the Admin's rules run on the real tables
+    /// (inside a transaction that is rolled back). With the standard rules they count the same cases as before the change.
+    /// </summary>
+    [Fact]
+    public async Task The_expenditure_sweep_follows_the_count_rules()
+    {
+        if (Db() is not { } db) return;
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        var surveillance = catalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase) + ".dbo.";
+        var log = Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
+        var flows = await Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.LevelFlowsAsync(db, log, default);
+        static string Counted(string update) => "SET NOCOUNT ON; BEGIN TRAN; " + update.TrimEnd(';') + "; SELECT @@ROWCOUNT; ROLLBACK;";
+        async Task<int> MainAsync(Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules rules) =>
+            (await db.QuerySqlAsync<int>(Counted(Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MainSql),
+                Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MainArgs(rules, flows))).Single();
+
+        // Before 2026-12-09 (the level's desktop flow decided which assessor a rejection needed; the case's own flow now).
+        const string before =
+            "UPDATE C SET ExpCountedOn = GETDATE() FROM dbo.MsmeCertifications C WHERE C.ExpCountedOn IS NULL AND ISNULL(C.CertificationBodyUserId, '') <> '' " +
+            "AND (" + Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.MainCertified + " OR (C.CertificationStatus = 99 AND " +
+            "(CASE WHEN dbo.FN_V4_FLOW_OF(C.AssessmentFlow, C.Certification) = 'Desktop' THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL));";
+        var standard = await MainAsync(Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.Defaults);
+        Assert.Equal((await db.QuerySqlAsync<int>(Counted(before))).Single(), standard);
+
+        // Counting earlier (the onsite quality check) and any rejection can only add cases.
+        var early = new Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules
+        {
+            Completed = new() { ["DesktopOnsite"] = 15, ["Onsite"] = 13 },
+            Rejected = new() { ["DesktopOnsite"] = "any", ["Desktop"] = "desktop" },
+        };
+        Assert.True(await MainAsync(early) >= standard);
+
+        var survRules = new Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules { SurveillanceAt = 13, SurveillanceRejected = false };
+        var survSql = Counted(Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.SurveillanceSql.Replace("ZED_SURVEILLANCE.dbo.", surveillance));
+        await db.QuerySqlAsync<int>(survSql, Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.SurveillanceArgs(survRules));
+        await db.QuerySqlAsync<int>(survSql, Zed.Portal.Features.Staff.Expenditure.ExpenditureSweep.SurveillanceArgs(Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.Defaults));
+        // The rules' setting reads (none stored: the standard rules).
+        var host = new Zed.Core.Http.PortalHost(Zed.Core.Http.PortalSystem.Main);
+        Assert.NotNull(await Zed.Portal.Features.Staff.Expenditure.ExpenditureCountRules.ReadAsync(db, host, log, default));
+    }
+
     private sealed class TestWebHost(string root) : Microsoft.AspNetCore.Hosting.IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = root;

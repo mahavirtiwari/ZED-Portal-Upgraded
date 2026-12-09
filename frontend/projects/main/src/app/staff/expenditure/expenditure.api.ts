@@ -269,7 +269,38 @@ export interface RatesResponse {
   agencyLevels: AgencyRateLevel[];
   consultantLevels: ConsultantRateLevel[];
   sets: RateSet[];
+  /** 2026-12-09: when each rate applies (Admin-editable) and what may be chosen. */
+  rules?: RulesView | null;
 }
+
+export type RejectRule = 'last' | 'desktop' | 'any';
+
+/** When each rate applies (main setting Expenditure.CountRules; absent entries = the standard rule). */
+export interface CountRules {
+  /** Per flow: the status from which a case counts "Completed" (null = when certified). */
+  completed: Record<string, number | null>;
+  /** Per flow: which final rejections count at the "Rejected after assessment" rate. */
+  rejected: Record<string, RejectRule>;
+  /** The surveillance status from which a visit counts (null = when completed). */
+  surveillanceAt: number | null;
+  surveillanceRejected: boolean;
+  milestone: 'nextPaid' | 'ownPaid';
+  lastMilestone: 'certified' | 'ownPaid';
+}
+
+export interface StatusOption { code: number; name: string }
+
+export interface FlowChoices {
+  flow: string;
+  label: string;
+  /** The levels whose assessment flow it is (Admin → Certification Levels). */
+  levels: string[];
+  certifiedCode: number;
+  hasDesktopStep: boolean;
+  statuses: StatusOption[];
+}
+
+export interface RulesView { rules: CountRules; flows: FlowChoices[]; surveillanceStatuses: StatusOption[] }
 
 export interface RateHistoryEntry {
   kind: PayeeKind;
@@ -383,6 +414,10 @@ export class ExpenditureApi {
 
   saveRates(req: SaveRates): Observable<MessageResponse> {
     return this.http.put<MessageResponse>('/api/staff/expenditure-rates', req);
+  }
+
+  saveRules(rules: CountRules): Observable<MessageResponse> {
+    return this.http.put<MessageResponse>('/api/staff/expenditure-rates/rules', rules);
   }
 }
 

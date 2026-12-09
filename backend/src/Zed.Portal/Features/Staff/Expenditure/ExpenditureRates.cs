@@ -160,7 +160,8 @@ public static class ExpenditureRates
 [PortalSystems(PortalSystem.Main)]
 [Route("api/staff/expenditure-rates")]
 [StaffRoles(UserRole.Admin)]
-public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host, ILogger<ExpenditureRatesController> log) : StaffApiController
+public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host, IPortalSettings settings, Zed.Core.Content.IContentBlockStore texts,
+    ILogger<ExpenditureRatesController> log) : StaffApiController
 {
     /// <summary>The largest rate accepted (₹ 10 crore).</summary>
     public const decimal MaxRate = 100_000_000m;
@@ -177,7 +178,55 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
         IReadOnlyList<SetLevel> Levels);
 
     public sealed record RatesResponse(decimal GstPercent, string Today, IReadOnlyList<AgencyLevel> AgencyLevels,
-        IReadOnlyList<ConsultantLevel> ConsultantLevels, IReadOnlyList<RateSet> Sets);
+        IReadOnlyList<ConsultantLevel> ConsultantLevels, IReadOnlyList<RateSet> Sets, RulesView? Rules = null);
+
+    public sealed record StatusOption(int Code, string Name);
+
+    /// <summary>A flow's choices: its levels (by Admin → Certification Levels), its statuses with their names, its certified status.</summary>
+    public sealed record FlowChoices(string Flow, string Label, IReadOnlyList<string> Levels, int CertifiedCode, bool HasDesktopStep,
+        IReadOnlyList<StatusOption> Statuses);
+
+    /// <summary>2026-12-09: "When each rate applies" (<see cref="ExpenditureCountRules"/>) and what may be chosen.</summary>
+    public sealed record RulesView(ExpenditureCountRules Rules, IReadOnlyList<FlowChoices> Flows, IReadOnlyList<StatusOption> SurveillanceStatuses);
+
+    private async Task<RulesView> RulesViewAsync(CancellationToken ct)
+    {
+        var rules = await ExpenditureCountRules.ReadAsync(db, host, log, ct);
+        var levelFlows = await ExpenditureSweep.LevelFlowsAsync(db, log, ct);
+        var namer = await Tat.CaseStatusNames.LoadAsync(texts, ct);
+        var flows = LevelFlows.Flows.Select(f => new FlowChoices(f, LevelFlows.Label(f),
+            levelFlows.Where(l => l.Value == f).Select(l => LevelRegistry.NameOf(l.Key)).ToList(), ExpenditureCountRules.CertifiedCode(f),
+            f is LevelFlows.DesktopOnsite or LevelFlows.DesktopRemote,
+            ExpenditureCountRules.CaseFlowCodes(f).Select(c => new StatusOption(c, namer.Name(c, f))).ToList())).ToList();
+        var surveillance = Tat.TatCatalog.Surveillance
+            .Where(p => p.IsStatus && int.TryParse(p.Code, NumberStyles.None, CultureInfo.InvariantCulture, out var c) && ExpenditureCountRules.SurveillanceCodes.Contains(c))
+            .Select(p => new StatusOption(int.Parse(p.Code, CultureInfo.InvariantCulture), p.Name)).ToList();
+        return new RulesView(rules, flows, surveillance);
+    }
+
+    /// <summary>
+    /// PUT api/staff/expenditure-rates/rules — when each rate applies (2026-12-09). The cases not counted yet follow the new rules from
+    /// the next count (run now on main; the Consultancy portal's milestones at its next count); a counted case keeps its count and rate.
+    /// </summary>
+    [HttpPut("rules")]
+    public async Task<ActionResult<MessageResponse>> SaveRules(ExpenditureCountRules req, CancellationToken ct)
+    {
+        if (ExpenditureCountRules.Problem(req, out var clean) is { } problem) return this.Problem400(problem);
+        var standard = clean.Completed.Count == 0 && clean.Rejected.Count == 0 && clean.SurveillanceAt is null && clean.SurveillanceRejected
+            && clean.Milestone == ExpenditureCountRules.NextPaid && clean.LastMilestone == ExpenditureCountRules.Certified;
+        try
+        {
+            await settings.SetAsync(ExpenditureCountRules.Key, standard ? null : clean.Serialize(), ActorId, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Expenditure count rules not saved");
+            return this.Problem400("The rules could not be saved. Please try again.");
+        }
+        log.LogInformation("{Actor} saved the expenditure count rules: {Rules}", ActorId, standard ? "standard" : clean.Serialize());
+        await ExpenditureSweep.RunAsync(db, host, log, ct, force: true);
+        return new MessageResponse("Rules saved. Cases not counted yet follow them; counted cases keep their count and rate.");
+    }
 
     [HttpGet]
     public async Task<ActionResult<RatesResponse>> Get(CancellationToken ct)
@@ -207,7 +256,7 @@ public sealed class ExpenditureRatesController(ISqlExecutor db, PortalHost host,
             LevelFlows.Label(LevelFlows.FlowOf(flows.GetValueOrDefault(l.Code)?.AssessmentFlow, l.AssessmentMode)))).ToList();
         var consultantLevels = LevelRegistry.Handholding.Select(code =>
             new ConsultantLevel(code, LevelRegistry.NameOf(code), counts.GetValueOrDefault(code, Documents.DocumentLevels.Milestones))).ToList();
-        return new RatesResponse(gst, Day(today), agencyLevels, consultantLevels, sets);
+        return new RatesResponse(gst, Day(today), agencyLevels, consultantLevels, sets, await RulesViewAsync(ct));
     }
 
     public sealed record LevelInput(string? Level, decimal? Completed, decimal? Rejected, decimal? Surveillance, IReadOnlyList<decimal?>? Milestones);

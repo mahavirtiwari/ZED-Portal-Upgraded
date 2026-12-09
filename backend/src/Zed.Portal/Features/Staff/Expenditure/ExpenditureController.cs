@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.CertLevels;
 using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.Expenditure;
@@ -104,14 +105,14 @@ public sealed class ExpenditureController(
     /// </summary>
     internal const string EarlyCountsSql =
         "SELECT C.ZedId, M.PUnitName AS UnitName, C.Certification AS Level, LTRIM(RTRIM(C.ExpAgencyId)) AS PartyId, C.ExpCountedOn AS CountedOn, " +
-        "C.ExpRate AS Rate, C.CertificationStatus AS Status, I.InvoiceNo, I.Status AS InvoiceStatus " +
+        "C.ExpRate AS Rate, C.CertificationStatus AS Status, I.InvoiceNo, I.Status AS InvoiceStatus, C.AssessmentFlow AS CaseFlow " +
         "FROM dbo.MsmeCertifications C OUTER APPLY (SELECT TOP (1) PUnitName FROM dbo.Msme WHERE ZedId = C.ZedId) M " +
         "LEFT JOIN dbo.ExpenditureInvoices I ON I.PartyId = C.ExpAgencyId AND I.InvoiceMonth = DATEFROMPARTS(YEAR(C.ExpCountedOn), MONTH(C.ExpCountedOn), 1) " +
         "AND I.Status IN ('Submitted', 'Approved') " +
         "WHERE C.ExpCaseKind = 'Completed' AND NOT " + ExpenditureSweep.MainCertified + " ORDER BY C.ExpCountedOn;";
 
     public sealed record EarlyCountRow(string? ZedId, string? UnitName, string? Level, string? PartyId, DateTime? CountedOn, decimal? Rate, int? Status,
-        string? InvoiceNo, string? InvoiceStatus);
+        string? InvoiceNo, string? InvoiceStatus, string? CaseFlow = null);
 
     public sealed record EarlyCountView(string ZedId, string? UnitName, string Level, string PartyId, string PartyName, string? CountedOn, decimal? Rate,
         int? Status, string? InvoiceNo, string? InvoiceStatus);
@@ -132,7 +133,12 @@ public sealed class ExpenditureController(
             log.LogWarning(ex, "Cases counted before their visit not read");
             return Array.Empty<EarlyCountView>();
         }
-        return rows.Where(r => r.PartyId is not null && visible.ContainsKey(r.PartyId))
+        // 2026-12-09: a case counted at the status the Admin chose for its flow (Expenditure rates → "When each rate applies") is not early.
+        var rules = await ExpenditureCountRules.ReadAsync(db, host, log, ct);
+        var flows = rules.Completed.Count == 0 ? null : await ExpenditureSweep.LevelFlowsAsync(db, log, ct);
+        bool ByRule(EarlyCountRow r) => flows is not null && r.Status is { } s
+            && rules.ReachedCodes(CaseFlows.FlowOf(r.CaseFlow, flows.GetValueOrDefault(r.Level?.Trim() ?? "", LevelFlows.DesktopOnsite))) is { } reached && reached.Contains(s);
+        return rows.Where(r => r.PartyId is not null && visible.ContainsKey(r.PartyId) && !ByRule(r))
             .Select(r => new EarlyCountView(r.ZedId?.Trim() ?? "", r.UnitName, r.Level ?? "", r.PartyId!, visible[r.PartyId!].Name,
                 r.CountedOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), r.Rate, r.Status, r.InvoiceNo, r.InvoiceStatus)).ToList();
     }

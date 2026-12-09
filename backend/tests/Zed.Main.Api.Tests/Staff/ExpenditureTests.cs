@@ -53,8 +53,11 @@ public sealed class ExpenditureTests : IDisposable
         Assert.DoesNotContain("C.CertificationStatus IN (6, 16)", ExpenditureSweep.MainSql);
         Assert.Contains("C.CertificationStatus = 6 AND (NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '') IS NOT NULL", ExpenditureSweep.MainCertified);
         Assert.Contains("ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED')", ExpenditureSweep.MainCertified);
-        Assert.Contains("C.CertificationStatus = 99 AND (CASE WHEN C.Certification IN @DesktopLevels THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL",
+        // 2026-12-09: the case's own flow (else its level's) and the Admin's rules (Expenditure rates → "When each rate applies").
+        Assert.Contains("F.Flow IN @RejectLast AND (CASE WHEN F.Flow = 'Desktop' THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL",
             ExpenditureSweep.MainSql);
+        Assert.Contains("F.Flow IN @CertifiedFlows AND " + ExpenditureSweep.MainCertified, ExpenditureSweep.MainSql);
+        Assert.Contains("LTRIM(RTRIM(C.AssessmentFlow)) IN ('Desktop', 'Remote', 'Onsite', 'DesktopRemote', 'DesktopOnsite')", ExpenditureSweep.MainSql);
         Assert.Contains("WHERE C.ExpCountedOn IS NULL", ExpenditureSweep.MainSql);
         // The rate in force on the date it counted (current rows of the sets only).
         Assert.Contains("R.SupersededOn IS NULL", ExpenditureSweep.MainSql);
@@ -88,6 +91,54 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Equal(["ZEDX"], (List<string>)first.GetType().GetProperty("LastLevels")!.GetValue(first)!);
         // A finished milestone waiting for the next payment stays committed to the organisation's PO.
         Assert.Contains("CASE WHEN C.NcCount >= 1 AND C.ExpM1CountedOn IS NULL THEN 1 ELSE 0 END", PoLimits.ConsultancyInProgressSql);
+    }
+
+    /// <summary>2026-12-09 (the user: "I want to see the rules also for applicability of rates here and can amend the same based on the statuses").</summary>
+    [Fact]
+    public void The_admins_count_rules_choose_the_statuses_and_payments()
+    {
+        var standard = ExpenditureCountRules.Defaults;
+        // The standard rules: every flow certified, a rejection after the last step, a visit at 6 / 16 or rejected after it.
+        var args = ExpenditureSweep.MainArgs(standard, new Dictionary<string, string> { ["Bronze"] = "Desktop", ["Silver"] = "DesktopOnsite" });
+        List<string> Get(string name) => args.Get<List<string>>(name);
+        Assert.Equal(["Desktop", "Remote", "Onsite", "DesktopRemote", "DesktopOnsite"], Get("CertifiedFlows"));
+        Assert.Equal(5, Get("RejectLast").Count);
+        Assert.Empty(Get("RejectAny"));
+        Assert.Equal(["Bronze"], Get("LvDesktop"));
+        Assert.Empty(args.Get<List<int>>("ReachDesktopOnsite"));
+        Assert.Equal([6, 16], standard.SurveillanceReached());
+
+        // Desktop + Onsite counts from the onsite quality check (15 and the later 16); any rejection of Onsite only counts.
+        var input = new ExpenditureCountRules
+        {
+            Completed = new() { ["DesktopOnsite"] = 15, ["Desktop"] = 6 },
+            Rejected = new() { ["Onsite"] = ExpenditureCountRules.RejectAny },
+            SurveillanceAt = 13,
+            SurveillanceRejected = false,
+            Milestone = ExpenditureCountRules.OwnPaid,
+        };
+        Assert.Null(ExpenditureCountRules.Problem(input, out var rules));
+        Assert.False(rules.Completed.ContainsKey("Desktop"));   // its certified status: the standard rule
+        Assert.Equal([15, 16], rules.ReachedCodes("DesktopOnsite"));
+        Assert.Null(rules.ReachedCodes("Remote"));
+        args = ExpenditureSweep.MainArgs(rules, new Dictionary<string, string>());
+        Assert.DoesNotContain("DesktopOnsite", Get("CertifiedFlows"));
+        Assert.Equal([15, 16], args.Get<List<int>>("ReachDesktopOnsite"));
+        Assert.Equal(["Onsite"], Get("RejectAny"));
+        Assert.Equal([6, 16, 13, 14, 15], rules.SurveillanceReached());
+        var surv = ExpenditureSweep.SurveillanceArgs(rules);
+        Assert.False((bool)surv.GetType().GetProperty("Rejected")!.GetValue(surv)!);
+        // A milestone counts when it is paid: Silver's milestone 2 by its own payment; Gold's last one still when certified.
+        var m = ExpenditureSweep.MilestoneArgs(new Dictionary<string, int> { ["Silver"] = 3, ["Gold"] = 2 }, 2, rules);
+        Assert.Equal(["Silver"], (List<string>)m.GetType().GetProperty("OwnLevels")!.GetValue(m)!);
+        Assert.Equal(["Gold"], (List<string>)m.GetType().GetProperty("LastLevels")!.GetValue(m)!);
+        Assert.Contains("WHEN C.Certification IN @OwnLevels THEN (SELECT MIN(P.CreatedDate) FROM dbo.MsmePaymentInfo P", ExpenditureSweep.MilestoneSql(2));
+
+        // Stored and read back; nonsense is refused, and an unreadable setting is the standard rules.
+        Assert.Equal([15, 16], ExpenditureCountRules.Parse(rules.Serialize()).ReachedCodes("DesktopOnsite"));
+        Assert.NotNull(ExpenditureCountRules.Problem(input with { Completed = new() { ["DesktopOnsite"] = 4 } }, out _));   // not a status of that flow
+        Assert.NotNull(ExpenditureCountRules.Problem(input with { Milestone = "later" }, out _));
+        Assert.Null(ExpenditureCountRules.Parse("{not json").ReachedCodes("DesktopOnsite"));
     }
 
     [Fact]
@@ -141,6 +192,36 @@ public sealed class ExpenditureTests : IDisposable
         Assert.Contains(rates.AgencyLevels, l => l.Level == "Bronze" && l.Flow == "Desktop only");
         // Milestones per level come from the Consultancy fee master; 3 without rows.
         Assert.All(rates.ConsultantLevels, l => Assert.Equal(3, l.Milestones));
+        // 2026-12-09: "When each rate applies": the standard rules, each flow's statuses with their names, the surveillance statuses.
+        var flow = rates.Rules!.Flows.Single(f => f.Flow == "DesktopOnsite");
+        Assert.Equal(16, flow.CertifiedCode);
+        Assert.Contains(flow.Statuses, s => s.Code == 15);
+        Assert.DoesNotContain(flow.Statuses, s => s.Code is 0 or 1 or 7 or 17 or 99);
+        Assert.Contains("Bronze", rates.Rules.Flows.Single(f => f.Flow == "Desktop").Levels);
+        Assert.Contains(rates.Rules.SurveillanceStatuses, s => s.Code == 13);
+        Assert.Empty(rates.Rules.Rules.Completed);
+    }
+
+    [Fact]
+    public async Task The_admin_changes_when_a_rate_applies()
+    {
+        var admin = await SignIn("ADMIN1");
+        var r = await admin.PutAsJsonAsync("/api/staff/expenditure-rates/rules", new
+        {
+            completed = new Dictionary<string, int?> { ["DesktopOnsite"] = 15 },
+            rejected = new Dictionary<string, string> { ["Onsite"] = "any" },
+            surveillanceAt = (int?)null, surveillanceRejected = true, milestone = "ownPaid", lastMilestone = "certified",
+        });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var saved = _host.Sql.Calls.Last(c => c.Name.Contains("V4Settings") && FakeSql.Arg(c.Args, "SettingKey") == ExpenditureCountRules.Key);
+        Assert.Contains("\"DesktopOnsite\":15", FakeSql.Arg(saved.Args, "SettingValue"));
+        // The cases not counted yet are counted now with the new rules.
+        Assert.Contains(_host.Sql.Calls, c => c.Name == ExpenditureSweep.MainSql);
+        // Not a status of the flow: refused; another login: refused.
+        var bad = await admin.PutAsJsonAsync("/api/staff/expenditure-rates/rules", new { completed = new Dictionary<string, int?> { ["Desktop"] = 15 }, milestone = "nextPaid", lastMilestone = "certified" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var master = await SignIn("MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PutAsJsonAsync("/api/staff/expenditure-rates/rules", new { milestone = "nextPaid", lastMilestone = "certified" })).StatusCode);
     }
 
     [Fact]

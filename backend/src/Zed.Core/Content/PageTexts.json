@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11721,
+  "count": 11759,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -59038,18 +59038,6 @@
       ]
     },
     {
-      "key": "staff.expenditureRates.agency.note",
-      "standard": "A case counts when the last assessment step of the level's flow is done; \"rejected after assessment\" only after that step.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "expenditureRates",
-      "pageName": "Expenditure rates",
-      "placeholders": [],
-      "files": [
-        "staff/fees/expenditure-rates.ts"
-      ]
-    },
-    {
       "key": "staff.expenditureRates.agency.title",
       "standard": "Assessment agency · per case",
       "kind": "heading",
@@ -59162,8 +59150,8 @@
       ]
     },
     {
-      "key": "staff.expenditureRates.consultant.note",
-      "standard": "The columns follow the level's handholding milestones. A milestone counts when the MSME pays the next milestone; the last milestone counts when the unit is certified at the level.",
+      "key": "staff.expenditureRates.consultant.columnsNote",
+      "standard": "The columns follow the level's handholding milestones.",
       "kind": "note",
       "portal": "staff",
       "page": "expenditureRates",
@@ -59704,6 +59692,482 @@
       "placeholders": [
         "level"
       ],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.certified",
+      "standard": "When the unit is certified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.changed",
+      "standard": "changed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.column.completed",
+      "standard": "Completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.column.flow",
+      "standard": "Assessment flow",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.column.rejected",
+      "standard": "Rejected after assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.agencyTitle",
+      "standard": "When the agency rates apply",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.cancel",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.certifiedShort",
+      "standard": "Certified (standard)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.completedStatusLabel",
+      "standard": "\"Completed\" rate from this status onward",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.consultantTitle",
+      "standard": "When the milestone rates apply",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.lastMilestoneTitle",
+      "standard": "The level's last milestone",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.milestoneTitle",
+      "standard": "A milestone before the last",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.rejectedLabel",
+      "standard": "\"Rejected after assessment\" rate for",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.save",
+      "standard": "Save rules",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.standardSuffix",
+      "standard": "(standard)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.subtitle",
+      "standard": "A change applies to the cases not counted yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.surveillanceCompletedShort",
+      "standard": "Completed (standard)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.surveillanceRejected",
+      "standard": "Pay a visit rejected after the assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.surveillanceStatusLabel",
+      "standard": "Rate from this status onward",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.drawer.surveillanceTitle",
+      "standard": "Surveillance visit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.editButton",
+      "standard": "Edit rules",
+      "kind": "button",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.fromStatus",
+      "standard": "From \"{status}\" onward",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [
+        "status"
+      ],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.lastMilestoneLabel",
+      "standard": "The level's last milestone:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.levels",
+      "standard": "Levels: {levels}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [
+        "levels"
+      ],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.milestoneLabel",
+      "standard": "A milestone before the last:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.nextPaid",
+      "standard": "When the MSME pays the next milestone",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.noLevels",
+      "standard": "No level uses it now; only cases set to this flow.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.note",
+      "standard": "A change applies to the cases not counted yet; a counted case keeps its count and rate.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.ownPaid",
+      "standard": "When the MSME pays this milestone",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.rejectAny",
+      "standard": "Any rejection after the agency was allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.rejectDesktop",
+      "standard": "A rejection after the desktop assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.rejectLast",
+      "standard": "A rejection after the last assessment step",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.surveillanceCompleted",
+      "standard": "When the visit is completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.surveillanceLabel",
+      "standard": "Surveillance visit:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.surveillanceNoRejected",
+      "standard": "{from}; a rejected visit is not paid.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.surveillanceWithRejected",
+      "standard": "{from}; also a visit rejected after the assessment.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [
+        "from"
+      ],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.title",
+      "standard": "When each rate applies",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.toast.notSaved",
+      "standard": "Rules not saved",
+      "kind": "message",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
+      "files": [
+        "staff/fees/expenditure-rates.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditureRates.rules.whenCertified",
+      "standard": "When the unit is certified at the level",
+      "kind": "text",
+      "portal": "staff",
+      "page": "expenditureRates",
+      "pageName": "Expenditure rates",
+      "placeholders": [],
       "files": [
         "staff/fees/expenditure-rates.ts"
       ]

@@ -96,4 +96,52 @@ describe('ExpenditureRatesPage', () => {
     expect(button('Save rates', card)!.disabled).toBe(true);
     expect(card.textContent).toContain('Read-only');
   });
+
+  // 2026-12-09 (the user: "I want to see the rules also for applicability of rates here and can amend the same based on the statuses").
+  const withRules = (): RatesResponse => ({
+    ...rates(),
+    rules: {
+      rules: { completed: { DesktopOnsite: 15 }, rejected: {}, surveillanceAt: null, surveillanceRejected: true, milestone: 'nextPaid', lastMilestone: 'certified' },
+      flows: [
+        { flow: 'Desktop', label: 'Desktop only', levels: ['Bronze'], certifiedCode: 6, hasDesktopStep: false, statuses: [{ code: 2, name: 'Desktop scheduled' }, { code: 6, name: 'Certified' }] },
+        { flow: 'DesktopOnsite', label: 'Desktop + Onsite', levels: ['Silver'], certifiedCode: 16, hasDesktopStep: true,
+          statuses: [{ code: 13, name: 'Submitted through app' }, { code: 15, name: 'Onsite quality check' }, { code: 16, name: 'Certified' }] },
+      ],
+      surveillanceStatuses: [{ code: 6, name: 'Desktop completed' }, { code: 13, name: 'Submitted through app' }, { code: 16, name: 'Surveillance completed' }],
+    },
+  });
+
+  it('shows when each rate applies per flow and edits the rules in a side panel', async () => {
+    await create(withRules());
+    const agency = el.querySelector('[data-rules="Agency"]')!;
+    expect(agency.textContent).toContain('When the unit is certified');
+    expect(agency.textContent).toContain('From "Onsite quality check" onward');
+    expect(agency.textContent).toContain('A rejection after the last assessment step');
+    expect(agency.textContent).toContain('When the visit is completed');
+    expect(el.querySelector('[data-rules="Consultant"]')!.textContent).toContain('When the MSME pays the next milestone');
+
+    button('Edit rules', agency)!.click();
+    await settle();
+    const drawer = el.querySelector('[data-drawer="xr-rules"]')!;
+    expect(drawer).toBeTruthy();
+    // The certified status is the standard option, not listed twice; "after the desktop assessment" only for flows with one.
+    const desktop = drawer.querySelector('#xr-c-Desktop') as HTMLSelectElement;
+    expect([...desktop.options].map((o) => o.textContent!.trim())).toEqual(['Certified (standard)', 'Desktop scheduled']);
+    expect(drawer.querySelectorAll('[data-reject="Desktop"] input').length).toBe(2);
+    expect(drawer.querySelectorAll('[data-reject="DesktopOnsite"] input').length).toBe(3);
+    const any = drawer.querySelector('#xr-r-DesktopOnsite-any') as HTMLInputElement;
+    any.click();
+    await settle();
+    button('Save rules', drawer as HTMLElement)!.click();
+    await settle();
+    const req = http.expectOne({ method: 'PUT', url: '/api/staff/expenditure-rates/rules' });
+    expect(req.request.body.completed).toEqual({ Desktop: null, DesktopOnsite: 15 });
+    expect(req.request.body.rejected).toEqual({ Desktop: 'last', DesktopOnsite: 'any' });
+    expect(req.request.body.milestone).toBe('nextPaid');
+    req.flush({ message: 'Rules saved.' });
+    await settle();
+    http.expectOne('/api/staff/expenditure-rates').flush(withRules());
+    await settle();
+    expect(el.querySelector('[data-drawer="xr-rules"]')).toBeNull();
+  });
 });

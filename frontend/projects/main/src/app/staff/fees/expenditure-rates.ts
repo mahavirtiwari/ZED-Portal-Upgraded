@@ -4,8 +4,9 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PageHead } from '../../msme/shared/page-head';
 import {
-  ExpenditureApi, PayeeKind, RateHistoryEntry, RateSet, RatesResponse, SetLevel, dmy, rupees,
+  CountRules, ExpenditureApi, FlowChoices, PayeeKind, RateHistoryEntry, RateSet, RatesResponse, RejectRule, SetLevel, dmy, rupees,
 } from '../expenditure/expenditure.api';
+import { SideDrawer } from '../side-drawer';
 import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { TextPipe, t } from '../../content/page-text';
@@ -29,10 +30,13 @@ const NEW = '';
  * consultant organisation per counted handholding milestone (as many columns as the level has milestones), before GST. Each
  * rate set has a date of effect (future dates allowed); a case keeps the rate of the set in force on the day it counted. A set
  * becomes read-only once an approved invoice includes a case priced with it. "Rate history" lists every save.
+ * 2026-12-09 (the user: "I want to see the rules also for applicability of rates here and can amend the same based on the statuses"):
+ * each card shows when its rates apply, per assessment flow and status; "Edit rules" opens a side panel. A change applies to the
+ * cases not counted yet.
  */
 @Component({
   selector: 'zed-staff-expenditure-rates',
-  imports: [FormsModule, PageHead, TextPipe],
+  imports: [FormsModule, PageHead, SideDrawer, TextPipe],
   styleUrl: '../expenditure/exp-dialog.scss',
   styles: `
     .xr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 16px; }
@@ -61,6 +65,18 @@ const NEW = '';
     .rh-c-payee { width: 170px; } .rh-c-date { width: 150px; } .rh-c-gst { width: 64px; } .rh-c-by { width: 120px; } .rh-c-on { width: 110px; }
     .rh-replaced { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #eef1f1; color: #5f6f70; font-size: 11px; }
     .rh-line { display: block; white-space: nowrap; }
+    .xr-rules { padding: 12px 16px; border-top: 1px solid #dde7e8; font-size: 13px; }
+    .xr-rules-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .xr-rules-h h4 { flex: 1 1 auto; margin: 0; font-size: 14px; font-weight: 700; color: #17373b; }
+    .xr-rules table { margin: 0 0 8px; }
+    .xr-rules td, .xr-rules th { white-space: normal; overflow-wrap: break-word; }
+    .xr-rules p { margin: 4px 0 0; }
+    .xr-chg { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #fff3d6; color: #7a5300; font-size: 11px; }
+    .xr-sub { display: block; color: #6f8487; font-size: 12px; }
+    .xr-flow-box { padding: 12px 0; border-bottom: 1px solid #eef1f1; }
+    .xr-flow-box h4 { margin: 0; font-size: 14px; font-weight: 700; }
+    .xr-flow-box label { display: block; margin: 8px 0 4px; font-size: 12.5px; color: #405a5d; }
+    .xr-flow-box .form-check label { display: inline; margin: 0; }
     @media (max-width: 575.98px) { .xr-two { grid-template-columns: 1fr; } }
   `,
   template: `
@@ -121,10 +137,34 @@ const NEW = '';
                 }
               </table>
             </div>
+            @if (d.rules; as rv) {
+              <div class="xr-rules" [attr.data-rules]="kind">
+                <div class="xr-rules-h">
+                  <h4>{{ 'When each rate applies' | t: 'staff.expenditureRates.rules.title' }}</h4>
+                  <button type="button" class="btn btn-sm btn-outline-primary" (click)="openRules(kind)">{{ 'Edit rules' | t: 'staff.expenditureRates.rules.editButton' }}</button>
+                </div>
+                @if (kind === 'Agency') {
+                  <table class="table table-zed">
+                    <thead><tr><th>{{ 'Assessment flow' | t: 'staff.expenditureRates.rules.column.flow' }}</th><th>{{ 'Completed' | t: 'staff.expenditureRates.rules.column.completed' }}</th><th>{{ 'Rejected after assessment' | t: 'staff.expenditureRates.rules.column.rejected' }}</th></tr></thead>
+                    <tbody>
+                      @for (f of rv.flows; track f.flow) {
+                        <tr><td>{{ f.label }}<small class="xr-sub">{{ levelsText(f) }}</small></td>
+                          <td>{{ completedText(f) }}@if (rv.rules.completed[f.flow] != null) { <span class="xr-chg">{{ 'changed' | t: 'staff.expenditureRates.rules.changed' }}</span> }</td>
+                          <td>{{ rejectedText(rv.rules.rejected[f.flow]) }}@if ((rv.rules.rejected[f.flow] ?? 'last') !== 'last') { <span class="xr-chg">{{ 'changed' | t: 'staff.expenditureRates.rules.changed' }}</span> }</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                  <p><b>{{ 'Surveillance visit:' | t: 'staff.expenditureRates.rules.surveillanceLabel' }}</b> {{ surveillanceText() }}</p>
+                } @else {
+                  <p><b>{{ 'A milestone before the last:' | t: 'staff.expenditureRates.rules.milestoneLabel' }}</b> {{ milestoneText(rv.rules.milestone) }}</p>
+                  <p><b>{{ "The level's last milestone:" | t: 'staff.expenditureRates.rules.lastMilestoneLabel' }}</b> {{ milestoneText(rv.rules.lastMilestone) }}</p>
+                }
+                <p class="xr-sub">{{ 'A change applies to the cases not counted yet; a counted case keeps its count and rate.' | t: 'staff.expenditureRates.rules.note' }}</p>
+              </div>
+            }
             <div class="xr-foot">
               @if (locked) { <span>{{ 'Read-only: an approved invoice includes cases priced with this set. Add a new rate set to change the rates from a later date.' | t: 'staff.expenditureRates.lockedNote' }}</span> }
-              @else if (kind === 'Agency') { <span>{{ agencyNote() }}</span> }
-              @else { <span>{{ "The columns follow the level's handholding milestones. A milestone counts when the MSME pays the next milestone; the last milestone counts when the unit is certified at the level." | t: 'staff.expenditureRates.consultant.note' }}</span> }
+              @else if (kind === 'Consultant') { <span>{{ "The columns follow the level's handholding milestones." | t: 'staff.expenditureRates.consultant.columnsNote' }}</span> }
               @if (set?.savedBy) { <span>{{ 'Saved by {name}, {date}' | t: 'staff.expenditureRates.savedBy' : { name: set!.savedBy, date: date(set!.savedOn) } }}</span> }
               <button type="button" class="btn btn-primary" [disabled]="locked || busy()" (click)="save(kind)">{{ e.pick === '' ? ('Add rate set' | t: 'staff.expenditureRates.addButton') : ('Save rates' | t: 'staff.expenditureRates.saveButton') }}</button>
             </div>
@@ -135,6 +175,62 @@ const NEW = '';
         <input id="xr-gst" type="number" min="0" max="100" step="0.01" class="form-control" [(ngModel)]="gst" /></div>
     } @else if (!error()) {
       <p role="status">{{ 'Loading…' | t: 'staff.expenditureRates.loading' }}</p>
+    }
+
+    @if (rulesKind(); as kind) {
+      @let rv = data()!.rules!;
+      @let dr = draft()!;
+      <zed-side-drawer id="xr-rules" [title]="kind === 'Agency' ? ('When the agency rates apply' | t: 'staff.expenditureRates.rules.drawer.agencyTitle') : ('When the milestone rates apply' | t: 'staff.expenditureRates.rules.drawer.consultantTitle')"
+                       [subtitle]="'A change applies to the cases not counted yet.' | t: 'staff.expenditureRates.rules.drawer.subtitle'" (closed)="rulesKind.set(null)">
+        @if (kind === 'Agency') {
+          @for (f of rv.flows; track f.flow) {
+            <div class="xr-flow-box">
+              <h4>{{ f.label }}</h4><small class="xr-sub">{{ levelsText(f) }}</small>
+              <label [for]="'xr-c-' + f.flow">{{ '"Completed" rate from this status onward' | t: 'staff.expenditureRates.rules.drawer.completedStatusLabel' }}</label>
+              <select class="form-select" [id]="'xr-c-' + f.flow" [(ngModel)]="dr.completed[f.flow]">
+                <option [ngValue]="null">{{ 'Certified (standard)' | t: 'staff.expenditureRates.rules.drawer.certifiedShort' }}</option>
+                @for (s of f.statuses; track s.code) {
+                  @if (s.code !== f.certifiedCode) { <option [ngValue]="s.code">{{ s.name }}</option> }
+                }
+              </select>
+              <label>{{ '"Rejected after assessment" rate for' | t: 'staff.expenditureRates.rules.drawer.rejectedLabel' }}</label>
+              <div role="radiogroup" [attr.data-reject]="f.flow">
+                @for (o of rejectOptions(f); track o) {
+                  <div class="form-check"><input class="form-check-input" type="radio" [name]="'xr-r-' + f.flow" [id]="'xr-r-' + f.flow + '-' + o" [value]="o" [(ngModel)]="dr.rejected[f.flow]" />
+                    <label class="form-check-label" [for]="'xr-r-' + f.flow + '-' + o">{{ rejectedText(o) }}@if (o === 'last') {  {{ '(standard)' | t: 'staff.expenditureRates.rules.drawer.standardSuffix' }} }</label></div>
+                }
+              </div>
+            </div>
+          }
+          <div class="xr-flow-box">
+            <h4>{{ 'Surveillance visit' | t: 'staff.expenditureRates.rules.drawer.surveillanceTitle' }}</h4>
+            <label for="xr-s">{{ 'Rate from this status onward' | t: 'staff.expenditureRates.rules.drawer.surveillanceStatusLabel' }}</label>
+            <select class="form-select" id="xr-s" [(ngModel)]="dr.surveillanceAt">
+              <option [ngValue]="null">{{ 'Completed (standard)' | t: 'staff.expenditureRates.rules.drawer.surveillanceCompletedShort' }}</option>
+              @for (s of rv.surveillanceStatuses; track s.code) {
+                @if (s.code !== 6 && s.code !== 16) { <option [ngValue]="s.code">{{ s.name }}</option> }
+              }
+            </select>
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="xr-sr" [(ngModel)]="dr.surveillanceRejected" />
+              <label class="form-check-label" for="xr-sr">{{ 'Pay a visit rejected after the assessment' | t: 'staff.expenditureRates.rules.drawer.surveillanceRejected' }}</label></div>
+          </div>
+        } @else {
+          <div class="xr-flow-box">
+            <h4>{{ 'A milestone before the last' | t: 'staff.expenditureRates.rules.drawer.milestoneTitle' }}</h4>
+            <div class="form-check"><input class="form-check-input" type="radio" name="xr-m" id="xr-m-next" value="nextPaid" [(ngModel)]="dr.milestone" /><label class="form-check-label" for="xr-m-next">{{ milestoneText('nextPaid') }} {{ '(standard)' | t: 'staff.expenditureRates.rules.drawer.standardSuffix' }}</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="xr-m" id="xr-m-own" value="ownPaid" [(ngModel)]="dr.milestone" /><label class="form-check-label" for="xr-m-own">{{ milestoneText('ownPaid') }}</label></div>
+          </div>
+          <div class="xr-flow-box">
+            <h4>{{ "The level's last milestone" | t: 'staff.expenditureRates.rules.drawer.lastMilestoneTitle' }}</h4>
+            <div class="form-check"><input class="form-check-input" type="radio" name="xr-l" id="xr-l-cert" value="certified" [(ngModel)]="dr.lastMilestone" /><label class="form-check-label" for="xr-l-cert">{{ milestoneText('certified') }} {{ '(standard)' | t: 'staff.expenditureRates.rules.drawer.standardSuffix' }}</label></div>
+            <div class="form-check"><input class="form-check-input" type="radio" name="xr-l" id="xr-l-own" value="ownPaid" [(ngModel)]="dr.lastMilestone" /><label class="form-check-label" for="xr-l-own">{{ milestoneText('ownPaid') }}</label></div>
+          </div>
+        }
+        <div drawer-foot>
+          <button type="button" class="btn btn-default" (click)="rulesKind.set(null)">{{ 'Cancel' | t: 'staff.expenditureRates.rules.drawer.cancel' }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveRules()">{{ 'Save rules' | t: 'staff.expenditureRates.rules.drawer.save' }}</button>
+        </div>
+      </zed-side-drawer>
     }
 
     @if (history(); as h) {
@@ -169,13 +265,14 @@ export class ExpenditureRatesPage {
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.expenditureRates.crumb.fees', 'Fees'), link: '/staff/fees' },
     { label: t('staff.expenditureRates.crumb.rates', 'Expenditure rates') }));
-  protected readonly agencyNote = computed(() => t('staff.expenditureRates.agency.note',
-    'A case counts when the last assessment step of the level\'s flow is done; "rejected after assessment" only after that step.'));
   protected readonly kinds: PayeeKind[] = ['Agency', 'Consultant'];
   protected readonly data = signal<RatesResponse | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
   protected readonly history = signal<RateHistoryEntry[] | null>(null);
+  /** The card whose rules are being edited in the side panel, and the rules as chosen there. */
+  protected readonly rulesKind = signal<PayeeKind | null>(null);
+  protected readonly draft = signal<CountRules | null>(null);
   private readonly editors = signal<Record<PayeeKind, Editor> | null>(null);
   protected gst: number | null = 18;
   protected readonly dmy = dmy;
@@ -290,6 +387,78 @@ export class ExpenditureRatesPage {
     if (s.effectiveFrom > today) return s.locked ? t('staff.expenditureRates.set.futureLocked', '{date} (future) · read-only', { date })
       : t('staff.expenditureRates.set.future', '{date} (future)', { date });
     return s.locked ? t('staff.expenditureRates.set.locked', '{date} · read-only', { date }) : date;
+  }
+
+  protected openRules(kind: PayeeKind): void {
+    const rv = this.data()?.rules;
+    if (!rv) return;
+    const r = rv.rules;
+    this.draft.set({
+      completed: Object.fromEntries(rv.flows.map((f) => [f.flow, r.completed?.[f.flow] ?? null])),
+      rejected: Object.fromEntries(rv.flows.map((f) => [f.flow, r.rejected?.[f.flow] ?? 'last'])),
+      surveillanceAt: r.surveillanceAt ?? null,
+      surveillanceRejected: r.surveillanceRejected ?? true,
+      milestone: r.milestone ?? 'nextPaid',
+      lastMilestone: r.lastMilestone ?? 'certified',
+    });
+    this.rulesKind.set(kind);
+  }
+
+  protected async saveRules(): Promise<void> {
+    const dr = this.draft();
+    if (!dr) return;
+    this.busy.set(true);
+    try {
+      const r = await firstValueFrom(this.api.saveRules(dr));
+      this.toast.success(r.message);
+      this.rulesKind.set(null);
+      await this.load();
+    } catch (err) {
+      this.toast.error(t('staff.expenditureRates.rules.toast.notSaved', 'Rules not saved'), apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected levelsText(f: FlowChoices): string {
+    return f.levels.length ? t('staff.expenditureRates.rules.levels', 'Levels: {levels}', { levels: f.levels.join(', ') })
+      : t('staff.expenditureRates.rules.noLevels', 'No level uses it now; only cases set to this flow.');
+  }
+
+  protected completedText(f: FlowChoices): string {
+    const code = this.data()?.rules?.rules.completed?.[f.flow];
+    const status = code == null ? undefined : f.statuses.find((s) => s.code === code);
+    return status ? t('staff.expenditureRates.rules.fromStatus', 'From "{status}" onward', { status: status.name })
+      : t('staff.expenditureRates.rules.certified', 'When the unit is certified');
+  }
+
+  /** "After the desktop assessment" only for the flows that have one. */
+  protected rejectOptions(f: FlowChoices): RejectRule[] {
+    return f.hasDesktopStep ? ['last', 'desktop', 'any'] : ['last', 'any'];
+  }
+
+  protected rejectedText(rule: RejectRule | undefined): string {
+    if (rule === 'desktop') return t('staff.expenditureRates.rules.rejectDesktop', 'A rejection after the desktop assessment');
+    if (rule === 'any') return t('staff.expenditureRates.rules.rejectAny', 'Any rejection after the agency was allotted');
+    return t('staff.expenditureRates.rules.rejectLast', 'A rejection after the last assessment step');
+  }
+
+  protected surveillanceText(): string {
+    const rv = this.data()?.rules;
+    if (!rv) return '';
+    const at = rv.rules.surveillanceAt;
+    const status = at == null ? undefined : rv.surveillanceStatuses.find((s) => s.code === at);
+    const from = status ? t('staff.expenditureRates.rules.fromStatus', 'From "{status}" onward', { status: status.name })
+      : t('staff.expenditureRates.rules.surveillanceCompleted', 'When the visit is completed');
+    return rv.rules.surveillanceRejected === false
+      ? t('staff.expenditureRates.rules.surveillanceNoRejected', '{from}; a rejected visit is not paid.', { from })
+      : t('staff.expenditureRates.rules.surveillanceWithRejected', '{from}; also a visit rejected after the assessment.', { from });
+  }
+
+  protected milestoneText(rule: string): string {
+    if (rule === 'ownPaid') return t('staff.expenditureRates.rules.ownPaid', 'When the MSME pays this milestone');
+    if (rule === 'certified') return t('staff.expenditureRates.rules.whenCertified', 'When the unit is certified at the level');
+    return t('staff.expenditureRates.rules.nextPaid', 'When the MSME pays the next milestone');
   }
 
   protected payee(kind: PayeeKind): string {

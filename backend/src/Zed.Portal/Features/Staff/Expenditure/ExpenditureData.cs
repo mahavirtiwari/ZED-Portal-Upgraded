@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using Dapper;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -154,26 +155,69 @@ public static class ExpenditureSweep
         "(C.CertificationStatus = 16 OR (C.CertificationStatus = 6 AND (NULLIF(LTRIM(RTRIM(C.DaCertificateNo)), '') IS NOT NULL " +
         "OR ISNULL(C.CertificationPhase, 'PENDING') NOT IN ('PENDING', 'REJECTED'))))";
 
-    /// <summary>Main: an assessment case (one row per unit and level).</summary>
+    /// <summary>
+    /// The case's flow (2026-12-09): its own (MsmeCertifications.AssessmentFlow, migration 0117), else its level's (@Lv{flow}: the levels
+    /// of each flow, Admin → Certification Levels), as dbo.FN_V4_FLOW_OF without a function call per row.
+    /// </summary>
+    internal const string FlowSql =
+        "CASE WHEN LTRIM(RTRIM(C.AssessmentFlow)) IN ('Desktop', 'Remote', 'Onsite', 'DesktopRemote', 'DesktopOnsite') THEN LTRIM(RTRIM(C.AssessmentFlow)) " +
+        "WHEN C.Certification IN @LvDesktop THEN 'Desktop' WHEN C.Certification IN @LvRemote THEN 'Remote' WHEN C.Certification IN @LvOnsite THEN 'Onsite' " +
+        "WHEN C.Certification IN @LvDesktopRemote THEN 'DesktopRemote' ELSE 'DesktopOnsite' END";
+
+    /// <summary>
+    /// "Completed" by the Admin's rules (<see cref="ExpenditureCountRules"/>): certified for the flows in @CertifiedFlows (the standard
+    /// rule), else at one of the statuses @Reach{flow} (the flow's status chosen and the later ones).
+    /// </summary>
+    internal const string CompletedSql =
+        "((F.Flow IN @CertifiedFlows AND " + MainCertified + ") " +
+        "OR (F.Flow = 'Desktop' AND C.CertificationStatus IN @ReachDesktop) OR (F.Flow = 'Remote' AND C.CertificationStatus IN @ReachRemote) " +
+        "OR (F.Flow = 'Onsite' AND C.CertificationStatus IN @ReachOnsite) OR (F.Flow = 'DesktopRemote' AND C.CertificationStatus IN @ReachDesktopRemote) " +
+        "OR (F.Flow = 'DesktopOnsite' AND C.CertificationStatus IN @ReachDesktopOnsite))";
+
+    /// <summary>
+    /// "Rejected after assessment" by the Admin's rules: a final rejection (99) after the flow's last step (@RejectLast: that step's
+    /// assessor on the record), after the desktop assessment (@RejectDesktop: an assessor on the record) or any (@RejectAny).
+    /// </summary>
+    internal const string RejectedSql =
+        "(C.CertificationStatus = 99 AND ((F.Flow IN @RejectLast AND (CASE WHEN F.Flow = 'Desktop' THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL) " +
+        "OR (F.Flow IN @RejectDesktop AND COALESCE(C.DesktopAssessorId, C.SiteAssessorId) IS NOT NULL) OR F.Flow IN @RejectAny))";
+
+    /// <summary>Main: an assessment case (one row per unit and level); arguments <see cref="MainArgs"/>.</summary>
     internal const string MainSql =
         "UPDATE C SET ExpCountedOn = ISNULL(C.CertificationStatusDate, GETDATE()), " +
-        "ExpCaseKind = CASE WHEN " + MainCertified + " THEN 'Completed' ELSE 'Rejected' END, " +
+        "ExpCaseKind = CASE WHEN C.CertificationStatus = 99 THEN 'Rejected' ELSE 'Completed' END, " +
         "ExpAgencyId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
-        "ExpRate = (SELECT TOP (1) CASE WHEN " + MainCertified + " THEN R.RateCompleted ELSE R.RateRejected END " +
+        "ExpRate = (SELECT TOP (1) CASE WHEN C.CertificationStatus = 99 THEN R.RateRejected ELSE R.RateCompleted END " +
         "FROM dbo.ExpenditureRates R WHERE R.Kind = 'Agency' AND R.SupersededOn IS NULL AND R.Level = C.Certification " +
         "AND R.EffectiveFrom <= CAST(ISNULL(C.CertificationStatusDate, GETDATE()) AS date) ORDER BY R.EffectiveFrom DESC) " +
-        "FROM dbo.MsmeCertifications C WHERE C.ExpCountedOn IS NULL AND ISNULL(C.CertificationBodyUserId, '') <> '' " +
-        "AND (" + MainCertified + " OR (C.CertificationStatus = 99 AND " +
-        "(CASE WHEN C.Certification IN @DesktopLevels THEN C.DesktopAssessorId ELSE C.SiteAssessorId END) IS NOT NULL));";
+        "FROM dbo.MsmeCertifications C CROSS APPLY (SELECT " + FlowSql + " AS Flow) F " +
+        "WHERE C.ExpCountedOn IS NULL AND ISNULL(C.CertificationBodyUserId, '') <> '' AND (" + CompletedSql + " OR " + RejectedSql + ");";
 
-    /// <summary>Main, ZED_SURVEILLANCE's rows: one per surveillance visit.</summary>
+    /// <summary>The arguments of <see cref="MainSql"/>: each flow's levels and the rules.</summary>
+    internal static DynamicParameters MainArgs(ExpenditureCountRules rules, IReadOnlyDictionary<string, string> levelFlows)
+    {
+        var p = new DynamicParameters();
+        foreach (var flow in LevelFlows.Flows)
+        {
+            p.Add("Lv" + flow, levelFlows.Where(l => l.Value == flow).Select(l => l.Key).ToList());
+            p.Add("Reach" + flow, (rules.ReachedCodes(flow) ?? []).ToList());
+        }
+        p.Add("CertifiedFlows", LevelFlows.Flows.Where(f => rules.ReachedCodes(f) is null).ToList());
+        foreach (var (name, option) in new[] { ("RejectLast", ExpenditureCountRules.RejectLast), ("RejectDesktop", ExpenditureCountRules.RejectDesktop), ("RejectAny", ExpenditureCountRules.RejectAny) })
+            p.Add(name, LevelFlows.Flows.Where(f => rules.RejectedOf(f) == option).ToList());
+        return p;
+    }
+
+    /// <summary>Main, ZED_SURVEILLANCE's rows: one per surveillance visit (@Reached, @Rejected: <see cref="ExpenditureCountRules"/>).</summary>
     internal const string SurveillanceSql =
         "UPDATE C SET ExpCountedOn = ISNULL(C.CertificationStatusDate, GETDATE()), ExpCaseKind = 'Surveillance', " +
         "ExpAgencyId = LTRIM(RTRIM(C.CertificationBodyUserId)), " +
         "ExpRate = (SELECT TOP (1) R.RateSurveillance FROM dbo.ExpenditureRates R WHERE R.Kind = 'Agency' AND R.SupersededOn IS NULL AND R.Level = C.Certification " +
         "AND R.EffectiveFrom <= CAST(ISNULL(C.CertificationStatusDate, GETDATE()) AS date) ORDER BY R.EffectiveFrom DESC) " +
         "FROM ZED_SURVEILLANCE.dbo.MsmeCertifications C WHERE C.ExpCountedOn IS NULL AND ISNULL(C.CertificationBodyUserId, '') <> '' " +
-        "AND (C.CertificationStatus IN (6, 16) OR (C.CertificationStatus = 99 AND COALESCE(C.SiteAssessorId, C.DesktopAssessorId) IS NOT NULL));";
+        "AND (C.CertificationStatus IN @Reached OR (@Rejected = 1 AND C.CertificationStatus = 99 AND COALESCE(C.SiteAssessorId, C.DesktopAssessorId) IS NOT NULL));";
+
+    internal static object SurveillanceArgs(ExpenditureCountRules rules) => new { Reached = rules.SurveillanceReached().ToList(), Rejected = rules.SurveillanceRejected };
 
     /// <summary>When the MSME's payment of milestone <paramref name="m"/> of the row's level succeeded (its first record).</summary>
     internal static string PaidSql(int m) =>
@@ -200,25 +244,37 @@ public static class ExpenditureSweep
         "AND R.SupersededOn IS NULL AND R.Level = C.Certification AND R.EffectiveFrom <= CAST(D.CountedOn AS date) ORDER BY R.EffectiveFrom DESC) " +
         "FROM dbo.MsmeCertifications C CROSS APPLY (SELECT CASE " +
         $"WHEN C.Certification IN @PaidLevels THEN {PaidSql(n + 1)} " +
+        $"WHEN C.Certification IN @OwnLevels THEN {PaidSql(n)} " +
         "WHEN C.Certification IN @LastLevels THEN (SELECT CASE WHEN X.CertifiedOn IS NULL THEN NULL WHEN X.PaidOn > X.CertifiedOn THEN X.PaidOn " +
         $"ELSE X.CertifiedOn END FROM (SELECT {PaidSql(n)} AS PaidOn, {CertifiedSql} AS CertifiedOn) X) " +
         "END AS CountedOn) D " +
         $"WHERE C.ExpM{n}CountedOn IS NULL AND ISNULL(C.CertificationBodyUserId, '') <> '' AND C.NcCount >= {n} AND D.CountedOn IS NOT NULL;";
 
-    /// <summary>The arguments of <see cref="MilestoneSql"/> from the milestones of each level.</summary>
-    internal static object MilestoneArgs(IReadOnlyDictionary<string, int> milestones, int n) => new
+    /// <summary>
+    /// The arguments of <see cref="MilestoneSql"/> from the milestones of each level and the rules: @PaidLevels count milestone n when
+    /// n+1 is paid, @OwnLevels when n is paid (2026-12-09, the Admin's "when it is paid"), @LastLevels when certified.
+    /// </summary>
+    internal static object MilestoneArgs(IReadOnlyDictionary<string, int> milestones, int n, ExpenditureCountRules? rules = null)
     {
-        PaidLevels = milestones.Where(l => l.Value > n).Select(l => l.Key).ToList(),
-        LastLevels = milestones.Where(l => l.Value == n).Select(l => l.Key).ToList(),
-    };
+        rules ??= ExpenditureCountRules.Defaults;
+        var notLast = milestones.Where(l => l.Value > n).Select(l => l.Key).ToList();
+        var last = milestones.Where(l => l.Value == n).Select(l => l.Key).ToList();
+        var ownNotLast = rules.Milestone == ExpenditureCountRules.OwnPaid;
+        var ownLast = rules.LastMilestone == ExpenditureCountRules.OwnPaid;
+        return new
+        {
+            PaidLevels = ownNotLast ? [] : notLast,
+            OwnLevels = (ownNotLast ? notLast : []).Concat(ownLast ? last : []).ToList(),
+            LastLevels = ownLast ? [] : last,
+        };
+    }
 
-    /// <summary>The levels whose last assessment step is the desktop ("Desktop only", Admin → Certification Levels).</summary>
-    public static async Task<List<string>> DesktopLevelsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
+    /// <summary>Each level's assessment flow (Admin → Certification Levels): the flow of a case that has none of its own.</summary>
+    public static async Task<Dictionary<string, string>> LevelFlowsAsync(ISqlExecutor db, ILogger log, CancellationToken ct)
     {
         var stored = await LevelFlows.StoredAsync(db, log, ct);
-        return LevelRegistry.All
-            .Where(l => LevelFlows.FlowOf(stored.GetValueOrDefault(l.Code)?.AssessmentFlow, l.AssessmentMode) == LevelFlows.Desktop)
-            .Select(l => l.Code).ToList();
+        return LevelRegistry.All.ToDictionary(l => l.Code, l => LevelFlows.FlowOf(stored.GetValueOrDefault(l.Code)?.AssessmentFlow, l.AssessmentMode),
+            StringComparer.OrdinalIgnoreCase);
     }
 
     public static async Task RunAsync(ISqlExecutor db, PortalHost host, ILogger log, CancellationToken ct, bool force = false)
@@ -230,17 +286,18 @@ public static class ExpenditureSweep
         try
         {
             if (!force && DateTime.UtcNow - gate.Last < Every) return;
+            var rules = await ExpenditureCountRules.ReadAsync(db, host, log, ct);
             if (host.System == PortalSystem.Consultancy)
             {
                 var milestones = await ExpenditureRates.MilestoneCountsAsync(db, log, ct);
                 for (var n = 1; n <= Expenditure.MaxMilestones; n++)
-                    await TryAsync(db, MilestoneSql(n), MilestoneArgs(milestones, n), log, "milestone " + n, ct);
+                    await TryAsync(db, MilestoneSql(n), MilestoneArgs(milestones, n, rules), log, "milestone " + n, ct);
             }
             else
             {
-                var desktop = await DesktopLevelsAsync(db, log, ct);
-                await TryAsync(db, MainSql, new { DesktopLevels = desktop }, log, "assessment cases", ct);
-                await TryAsync(db, SurveillanceSql, null, log, "surveillance visits", ct);
+                var flows = await LevelFlowsAsync(db, log, ct);
+                await TryAsync(db, MainSql, MainArgs(rules, flows), log, "assessment cases", ct);
+                await TryAsync(db, SurveillanceSql, SurveillanceArgs(rules), log, "surveillance visits", ct);
             }
             gate.Last = DateTime.UtcNow;
         }
