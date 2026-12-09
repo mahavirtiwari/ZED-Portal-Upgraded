@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { apiErrorMessage } from '@zed/shared';
+import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
+import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { RateTeam } from './rate-team';
 import { RatingDrawer } from './rating-drawer';
@@ -32,7 +33,10 @@ type Tab = 'leaderboard' | 'weights' | 'allotment' | 'rate';
 export class AdminRatingsPage {
   private readonly http = inject(HttpClient);
   private readonly exporter = inject(TableExport);
+  private readonly auth = inject(AuthService);
 
+  /** 2026-12-09 (the user: Ratings "view only" for the logins the Admin gives it): weights, allotment, Rate and Recalculate are the Admin's. */
+  protected readonly isAdmin = computed(() => this.auth.currentUser()?.roleId === StaffRole.Admin);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.ratings.admin.crumb', 'Ratings') }));
   protected readonly tab = signal<Tab>('leaderboard');
   protected readonly error = signal('');

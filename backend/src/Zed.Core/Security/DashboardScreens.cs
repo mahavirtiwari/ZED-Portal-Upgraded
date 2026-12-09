@@ -44,6 +44,13 @@ public static class DashboardScreens
     /// </summary>
     public const string MisDashboard = "mis-dashboard";
 
+    /// <summary>
+    /// 2026-12-09 (the user: "Feedback and rating is missing"): the feedback answers (view only: list, summary, Excel) and the ratings
+    /// (view only: leaderboard, cards, comments), served by the main portal; the forms, settings, weights and allotment stay the Admin's.
+    /// </summary>
+    public const string Feedback = "feedback";
+    public const string Ratings = "ratings";
+
     /// <summary>2026-12-03: a permission of the MIS dashboard (Admin → MIS Targets: goals, indicators, owners, targets, entries for owners without a login), not a dashboard screen.</summary>
     public const string MisEdit = "mis-edit";
 
@@ -86,6 +93,11 @@ public static class DashboardScreens
         // 2026-12-03 (approved MIS module): the scorecard, heat-map and notes, and its printable report.
         new(MisDashboard, "MIS dashboard", "Dashboards", "Goals, targets and achievement by indicator and state", [PortalSystem.Main],
             ["/api/staff/mis-dashboard"], ["/staff/mis-dashboard", "/staff/mis-report"]),
+        // 2026-12-09: the feedback answers and the ratings, view only (Feedback/FeedbackViewAccess).
+        new(Feedback, "Feedback", "Dashboards", "The units' feedback answers, summary and Excel (view only)", [PortalSystem.Main],
+            ["/api/staff/feedback/responses"], ["/staff/settings/feedback"]),
+        new(Ratings, "Ratings", "Dashboards", "Leaderboard, rating cards and comments (view only)", [PortalSystem.Main],
+            ["/api/staff/ratings/admin/leaderboard", "/api/staff/ratings/admin/comments", "/api/staff/ratings/card"], ["/staff/settings/ratings"]),
         // Admin → MIS Targets (goals, indicators, owners, targets, values for owners without a login).
         new(MisEdit, "Edit targets", "Permissions", "MIS targets, owners and values", [PortalSystem.Main],
             ["/api/staff/mis-targets"], ["/staff/mis-targets"]),

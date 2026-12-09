@@ -1,16 +1,19 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'Ratings' | t: 'staff.ratings.admin.title'"
                [subtitle]="'Monthly ratings out of 5 from MSME feedback, performance and the supervisor, and how allotment uses them.' | t: 'staff.ratings.admin.sub'" [level]="1">
-  @if (tab() === 'leaderboard') {
+  @if (tab() === 'leaderboard' && isAdmin()) {
     <button type="button" class="btn btn-primary ra-btn" [disabled]="busy()" (click)="recalculate()">{{ 'Recalculate this month' | t: 'staff.ratings.admin.recalculate' }}</button>
   }
 </zed-page-head>
 
+<!-- 2026-12-09: a Master Admin or Dashboard Admin given Ratings sees the leaderboard (and the cards) only. -->
+@if (isAdmin()) {
 <div class="ra-tabs" role="tablist" [attr.aria-label]="'Rating sections' | t: 'staff.ratings.admin.tabsAria'">
   <button type="button" role="tab" [class.active]="tab() === 'leaderboard'" [attr.aria-selected]="tab() === 'leaderboard'" (click)="show('leaderboard')">{{ 'Leaderboard' | t: 'staff.ratings.tab.leaderboard' }}</button>
   <button type="button" role="tab" [class.active]="tab() === 'weights'" [attr.aria-selected]="tab() === 'weights'" (click)="show('weights')">{{ 'Weights and measures' | t: 'staff.ratings.tab.weights' }}</button>
   <button type="button" role="tab" [class.active]="tab() === 'allotment'" [attr.aria-selected]="tab() === 'allotment'" (click)="show('allotment')">{{ 'Allotment use' | t: 'staff.ratings.tab.allotment' }}</button>
   <button type="button" role="tab" [class.active]="tab() === 'rate'" [attr.aria-selected]="tab() === 'rate'" (click)="show('rate')">{{ 'Rate' | t: 'staff.ratings.tab.rate' }}</button>
 </div>
+}
 
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }

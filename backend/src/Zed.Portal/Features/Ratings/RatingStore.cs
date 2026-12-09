@@ -123,7 +123,7 @@ public static class RatingStore
         SELECT s.SubjectKind, s.SubjectSystem, LTRIM(RTRIM(s.UserId)) AS UserId, COUNT(*) AS Answers, CAST(AVG(CAST(r.Stars AS decimal(6, 2))) AS decimal(6, 2)) AS Average
         FROM ZEDCS_V2_LIVE.dbo.FeedbackResponses r
         JOIN ZEDCS_V2_LIVE.dbo.FeedbackSubjects s ON s.DueId = r.DueId
-        WHERE r.AnsweredOn >= @From AND r.AnsweredOn < @To
+        WHERE r.AnsweredOn >= @From AND r.AnsweredOn < @To AND r.Stars IS NOT NULL
         GROUP BY s.SubjectKind, s.SubjectSystem, LTRIM(RTRIM(s.UserId));
         """;
 
@@ -139,40 +139,8 @@ public static class RatingStore
         ORDER BY r.AnsweredOn DESC;
         """;
 
-    public sealed record FeedbackCommentRow(byte Stars, string? Comment, DateTime AnsweredOn);
-
-    // ------------------------------------------------------------------ complaints
-
-    public const string ComplaintsSql = """
-        SELECT AboutKind, AboutSystem, LTRIM(RTRIM(AboutUserId)) AS AboutUserId, COUNT(*) AS N
-        FROM ZEDCS_V2_LIVE.dbo.FeedbackTickets
-        WHERE Category = 'Complaint' AND AboutUserId IS NOT NULL AND AboutKind IS NOT NULL AND AboutSystem IS NOT NULL
-          AND OpenedOn >= @From AND OpenedOn < @To
-        GROUP BY AboutKind, AboutSystem, LTRIM(RTRIM(AboutUserId));
-        """;
-
-    public sealed record ComplaintRow(string AboutKind, string AboutSystem, string AboutUserId, int N);
-
-    public const string TicketSql =
-        "SELECT Id, ZedId, Category, AboutKind, AboutSystem, AboutUserId FROM ZEDCS_V2_LIVE.dbo.FeedbackTickets WHERE Id = @Id;";
-
-    public sealed record TicketRow(int Id, string ZedId, string Category, string? AboutKind, string? AboutSystem, string? AboutUserId);
-
-    /// <summary>The entities the unit's feedback was asked about (the complaint picker's first options).</summary>
-    public const string TicketSubjectsSql = """
-        SELECT DISTINCT s.SubjectKind, s.SubjectSystem, LTRIM(RTRIM(s.UserId)) AS UserId, s.UserName
-        FROM ZEDCS_V2_LIVE.dbo.FeedbackSubjects s
-        JOIN ZEDCS_V2_LIVE.dbo.FeedbackDue d ON d.Id = s.DueId
-        WHERE d.ZedId = @ZedId;
-        """;
-
-    public sealed record TicketSubjectRow(string SubjectKind, string SubjectSystem, string UserId, string? UserName);
-
-    public const string SetAboutSql = """
-        UPDATE ZEDCS_V2_LIVE.dbo.FeedbackTickets SET AboutKind = @Kind, AboutSystem = @System, AboutUserId = @UserId, AboutSetBy = @SetBy,
-            AboutSetOn = CASE WHEN @UserId IS NULL THEN NULL ELSE SYSDATETIME() END
-        WHERE Id = @Id AND Category = 'Complaint';
-        """;
+    /// <remarks>2026-12-09: Stars may be empty (a form without a star rating, migration 0152).</remarks>
+    public sealed record FeedbackCommentRow(byte? Stars, string? Comment, DateTime AnsweredOn);
 
     // ------------------------------------------------------------------ helpers
 

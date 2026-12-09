@@ -386,7 +386,6 @@ const MAIN_ROUTES: Routes = [
       // 2026-11-20: the incentive schemes the Admin defines (Features/Incentives).
       { path: 'incentive-schemes', loadChildren: () => import('./msme/incentive-schemes/incentive-schemes.routes').then((m) => m.INCENTIVE_SCHEME_ROUTES) },
       { path: 'contact', title: 'ZED | Contact', loadComponent: () => import('./msme/contact/contact').then((m) => m.ContactPage) },
-      { path: 'feedback', title: 'ZED | My feedback', loadComponent: () => import('./msme/feedback/my-feedback').then((m) => m.MyFeedbackPage) },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
     ],
   },

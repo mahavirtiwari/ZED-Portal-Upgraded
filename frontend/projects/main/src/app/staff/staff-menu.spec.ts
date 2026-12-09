@@ -1,4 +1,4 @@
-import { DESKTOP_SCHEME_SUB_ROLE, INCENTIVES_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuGroupText, menuScreenAllows, staffRoleName } from './staff-menu';
+import { DESKTOP_SCHEME_SUB_ROLE, FEEDBACK_VIEW_SUB_ROLE, INCENTIVES_SUB_ROLE, RATINGS_VIEW_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE, MIS_OWNER_SUB_ROLE, ONSITE_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE, StaffMenuEntry, StaffMenuItem, StaffRole, homeFor, menuEntries, menuFor, menuGroupText, menuScreenAllows, staffRoleName } from './staff-menu';
 import { setAllLevels } from '../msme/shared/levels';
 
 describe('staff menu', () => {
@@ -160,6 +160,10 @@ describe('staff menu', () => {
       expect(bar(StaffRole.MasterAdmin, 'main', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE])[0]).toBe('Dashboards (4)');
       expect(maSections('Dashboards', [TAT_DASHBOARD_SUB_ROLE, MIS_DASHBOARD_SUB_ROLE, MIS_EDIT_SUB_ROLE]))
         .toEqual(['Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, MIS Targets']);
+      // 2026-12-09: the Feedback and Ratings view ticks (User Management).
+      expect(maSections('Dashboards', [FEEDBACK_VIEW_SUB_ROLE, RATINGS_VIEW_SUB_ROLE]))
+        .toEqual(['Dashboards: Dashboard', 'Feedback and ratings: Feedback, Ratings']);
+      expect(maSections('Dashboards', [RATINGS_VIEW_SUB_ROLE])).toEqual(['Dashboards: Dashboard', 'Feedback and ratings: Ratings']);
       // The Incentives Master Admin's menu as it was.
       const incentives = bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE]);
       expect(incentives).toContain('Schemes (4)');

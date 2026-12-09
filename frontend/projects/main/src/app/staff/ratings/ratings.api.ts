@@ -68,11 +68,6 @@ export interface RatingComments {
   supervisor: { month: string; stars: number; comment: string | null; ratedByName: string | null; ratedOn: string }[];
 }
 
-export interface ComplaintAbout {
-  ticketId: number; type: string | null; system: string | null; id: string | null;
-  options: { type: string; system: string; id: string; name: string; fromUnit: boolean }[];
-}
-
 /** The name of a type of rated login (Admin → Texts). */
 export function ratingTypeName(type: string): string {
   switch (type) {
@@ -94,7 +89,6 @@ export function ratingMeasureName(key: string): string {
     case 'rejection': return t('staff.ratings.measure.rejection', 'Allotments rejected');
     case 'sentback': return t('staff.ratings.measure.sentback', 'Cases sent back');
     case 'quality': return t('staff.ratings.measure.quality', 'Quality observations');
-    case 'complaints': return t('staff.ratings.measure.complaints', 'Complaints');
     default: return key;
   }
 }
@@ -107,7 +101,6 @@ export function ratingMeasureHint(key: string): string {
     case 'rejection': return t('staff.ratings.measureHint.rejection', '5 × (1 − allotments rejected ÷ allotted)');
     case 'sentback': return t('staff.ratings.measureHint.sentback', '5 × (1 − cases sent back ÷ cases handled)');
     case 'quality': return t('staff.ratings.measureHint.quality', '5 − points per case (minor 1, major 3, critical 5)');
-    case 'complaints': return t('staff.ratings.measureHint.complaints', '5 − complaints about the login in the month');
     default: return '';
   }
 }

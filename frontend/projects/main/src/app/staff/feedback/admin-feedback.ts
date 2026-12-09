@@ -1,12 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageResponse, apiErrorMessage } from '@zed/shared';
+import { AuthService, MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
+import { FeedbackField, FeedbackFieldType, StoredFeedbackAnswer } from '../../msme/feedback/feedback-api';
 import { levelName } from '../../msme/shared/levels';
-import { ComplaintAboutPicker } from '../ratings/complaint-about';
 import { SideDrawer } from '../side-drawer';
+import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { IndianTimePipe, indianTime } from '../utc-time';
 
@@ -30,6 +31,8 @@ export interface ResponseRow {
   comment: string | null;
   channel: string | null;
   answeredOn: string | null;
+  /** 2026-12-09: the form's answers as asked (JSON of StoredFeedbackAnswer); null for an answer from before the forms. */
+  answers: string | null;
   /** "kind|system|userId|name" per line. */
   subjects: string | null;
 }
@@ -47,72 +50,51 @@ interface OptionsResponse {
   entities: EntityRow[];
 }
 
-export interface TicketListRow {
-  id: number;
-  ticketNo: string | null;
-  zedId: string;
-  unitName: string | null;
-  stateName: string | null;
-  category: string;
-  categoryName: string | null;
-  subject: string;
-  channel: string;
-  status: string;
-  ownerUserId: string | null;
-  ownerName: string | null;
-  openedOn: string;
-  assignedOn: string | null;
-  firstReplyOn: string | null;
-  resolvedOn: string | null;
-  updatedOn: string | null;
-  replies: number;
-}
-
-interface TicketDetail {
-  ticket: {
-    id: number; ticketNo: string | null; zedId: string; category: string; categoryName: string | null; subject: string; message: string;
-    attachmentName: string | null; channel: string; status: string; ownerUserId: string | null; openedOn: string; assignedOn: string | null;
-    firstReplyOn: string | null; resolvedOn: string | null;
-  };
-  unit: { enterpriseName: string | null; emailId: string | null; mobileNo: string | null; stateName: string | null } | null;
-  ownerName: string | null;
-  replies: { id: number; reply: string; repliedBy: string; repliedByName: string | null; repliedOn: string; statusAfter: string }[];
-}
-
-interface OwnerRow {
-  userId: string;
-  userName: string | null;
-  roleId: number;
-}
-
-export interface StepRow {
+/** A step with its form (the Admin's settings). */
+export interface StepForm {
   stepKey: string;
   enabled: boolean;
-  question: string;
-  reasons: string | null;
-  sortOrder: number;
+  fields: FeedbackField[];
   updatedBy: string | null;
   updatedOn: string | null;
 }
 
-export interface CategoryRow {
-  id: number;
-  category: string;
-  name: string;
-  enabled: boolean;
-  sortOrder: number;
+interface FormLimits {
+  fields: number;
+  label: number;
+  options: number;
+  option: number;
+  minOptions: number;
 }
 
 interface SettingsResponse {
-  steps: StepRow[];
-  categories: CategoryRow[];
+  steps: StepForm[];
   linkDays: number;
   maxLinkDays: number;
+  limits: FormLimits;
 }
 
-type Tab = 'responses' | 'tickets' | 'settings';
+/** A field in the side panel's form builder (choices edited one per line). */
+interface DraftField {
+  uid: number;
+  key: string;
+  label: string;
+  type: FeedbackFieldType;
+  choices: string;
+  required: boolean;
+  enabled: boolean;
+}
+
+/** One shown answer of a response: the question and the answer as text. */
+interface ShownAnswer {
+  label: string;
+  text: string;
+  stars: number | null;
+}
+
+type Tab = 'responses' | 'forms';
 const STEPS = ['assessment', 'certificate', 'milestone', 'surveillance', 'incentive'];
-const CATEGORIES = ['Feedback', 'Suggestion', 'Complaint'];
+const FIELD_TYPES: FeedbackFieldType[] = ['rating', 'yesno', 'choice', 'multichoice', 'comment'];
 
 /** One bar of the trends: a label, the average stars and the number of answers. */
 interface Trend {
@@ -123,24 +105,28 @@ interface Trend {
 
 /**
  * 2026-12-03 (the product owner approved the Feedback module): Administration → Feedback (main portal; the Admin of all three
- * portals). Responses: every step item with the unit's rating, reasons and comment and who it was about, filtered by step,
- * stars, date, state, level or scheme and entity, the satisfaction trends (average stars by month and by step) and the Excel
- * download. Tickets: the units' feedback, suggestions and complaints; open one in the side panel to assign it, reply and
- * resolve it (the reply is e-mailed to the unit). Settings: each step's question, reason ticks and on / off, the
- * sub-categories of the ticket form and how long a mail's link works.
+ * portals). Responses: every step item with the unit's answers and who it was about, filtered by step, stars, date, state, level or
+ * scheme and entity, the satisfaction trends (average stars by month and by step) and the Excel download.
+ * 2026-12-09 (the user: feedback on the processes, "not a ticketing system"; "create a section for feedback form where we can
+ * customize the fields. It can be rating, it can be yes, no, it can be multiple options"): no tickets; Forms: one form per step, on
+ * or off, built in the side panel (star rating, Yes / No, one choice, several choices, comment; required or optional; on or off;
+ * in order), and how long a mail's link works. A Master Admin or Dashboard Admin the Admin gave Feedback sees the responses only.
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, ComplaintAboutPicker],
+  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })
 export class AdminFeedbackPage implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly exporter = inject(TableExport);
+  private readonly auth = inject(AuthService);
 
   protected readonly steps = STEPS;
-  protected readonly categories = CATEGORIES;
+  protected readonly fieldTypes = FIELD_TYPES;
+  /** The forms and settings are the Admin's; a login given the Feedback tick sees the responses only. */
+  protected readonly isAdmin = computed(() => this.auth.currentUser()?.roleId === StaffRole.Admin);
   protected readonly tab = signal<Tab>('responses');
   protected readonly error = signal('');
   protected readonly success = signal('');
@@ -177,36 +163,12 @@ export class AdminFeedbackPage implements OnInit {
       .map(([m, list]) => ({ label: indianTime(list[0].answeredOn ?? list[0].createdOn, 'MMM yyyy'), average: avg(list), count: list.length }));
   });
 
-  // ----- tickets
-  protected readonly tickets = signal<TicketListRow[]>([]);
-  protected readonly owners = signal<OwnerRow[]>([]);
-  protected readonly ticketStatus = signal('');
-  protected readonly tCategory = signal('');
-  protected readonly ticketSearch = signal('');
-  protected readonly shownTickets = computed(() => {
-    const status = this.ticketStatus();
-    const category = this.tCategory();
-    const q = this.ticketSearch().trim().toLowerCase();
-    return this.tickets().filter((k) => (!status || k.status === status) && (!category || k.category === category)
-      && (!q || [k.ticketNo, k.zedId, k.unitName, k.subject, k.ownerName].some((v) => (v ?? '').toLowerCase().includes(q))));
-  });
-  protected readonly openTicket = signal<TicketDetail | null>(null);
-  protected readonly ticketError = signal('');
-  protected ownerPick = '';
-  protected replyText = '';
-  protected replyStatus = 'InProgress';
-
-  // ----- settings
+  // ----- forms
   protected readonly settings = signal<SettingsResponse | null>(null);
-  protected readonly editStep = signal<StepRow | null>(null);
+  protected readonly editStep = signal<StepForm | null>(null);
   protected stepEnabled = true;
-  protected stepQuestion = '';
-  protected stepReasons = '';
-  protected readonly editCategory = signal<CategoryRow | 'new' | null>(null);
-  protected catCategory = 'Feedback';
-  protected catName = '';
-  protected catEnabled = true;
-  protected catOrder = 0;
+  protected readonly draft = signal<DraftField[]>([]);
+  private nextUid = 1;
   protected linkDays = 30;
   protected readonly drawerError = signal('');
 
@@ -219,8 +181,7 @@ export class AdminFeedbackPage implements OnInit {
     this.tab.set(tab);
     this.error.set('');
     this.success.set('');
-    if (tab === 'tickets' && !this.tickets().length) void this.loadTickets();
-    if (tab === 'settings' && !this.settings()) void this.loadSettings();
+    if (tab === 'forms' && !this.settings()) void this.loadSettings();
   }
 
   // ------------------------------------------------------------------ responses
@@ -271,9 +232,6 @@ export class AdminFeedbackPage implements OnInit {
       case 'Pending': return t('staff.feedback.status.pending', 'Waiting');
       case 'Answered': return t('staff.feedback.status.answered', 'Answered');
       case 'Skipped': return t('staff.feedback.status.skipped', 'Skipped');
-      case 'Open': return t('staff.feedback.status.open', 'Open');
-      case 'InProgress': return t('staff.feedback.status.inProgress', 'In progress');
-      case 'Resolved': return t('staff.feedback.status.resolved', 'Resolved');
       default: return status;
     }
   }
@@ -301,6 +259,17 @@ export class AdminFeedbackPage implements OnInit {
     }
   }
 
+  protected typeLabel(type: string): string {
+    switch (type) {
+      case 'rating': return t('staff.feedback.type.rating', 'Star rating (1 to 5)');
+      case 'yesno': return t('staff.feedback.type.yesno', 'Yes / No');
+      case 'choice': return t('staff.feedback.type.choice', 'One choice from a list');
+      case 'multichoice': return t('staff.feedback.type.multichoice', 'Several choices from a list');
+      case 'comment': return t('staff.feedback.type.comment', 'Written comment');
+      default: return type;
+    }
+  }
+
   protected subjectsOf(r: ResponseRow): { kind: string; name: string }[] {
     return (r.subjects ?? '').split('\n').filter((x) => x).map((line) => {
       const [kind, , id, name] = line.split('|');
@@ -308,8 +277,24 @@ export class AdminFeedbackPage implements OnInit {
     });
   }
 
-  protected reasonsOf(r: ResponseRow): string[] {
-    return (r.reasons ?? '').split('\n').filter((x) => x);
+  /** The answers as asked (an answer from before the forms: its stars, reasons and comment). */
+  protected answersOf(r: ResponseRow): ShownAnswer[] {
+    const stored = parseAnswers(r.answers);
+    if (stored.length) {
+      return stored.map((a) => {
+        const stars = a.type === 'rating' ? Number(a.value) || null : null;
+        const text = a.values?.length ? a.values.join(', ')
+          : a.type === 'yesno' ? (a.value === 'Yes' ? t('staff.feedback.answer.yes', 'Yes') : a.value === 'No' ? t('staff.feedback.answer.no', 'No') : a.value ?? '')
+          : stars ? `${stars} / 5` : a.value ?? '';
+        return { label: a.label, text, stars };
+      });
+    }
+    const out: ShownAnswer[] = [];
+    if (r.stars) out.push({ label: t('staff.feedback.answer.stars', 'Stars'), text: `${r.stars} / 5`, stars: r.stars });
+    const reasons = (r.reasons ?? '').split('\n').filter((x) => x);
+    if (reasons.length) out.push({ label: t('staff.feedback.answer.reasons', 'Reasons'), text: reasons.join(', '), stars: null });
+    if (r.comment) out.push({ label: t('staff.feedback.answer.comment', 'Comment'), text: r.comment, stars: null });
+    return out;
   }
 
   protected entityLabel(e: EntityRow): string {
@@ -328,13 +313,12 @@ export class AdminFeedbackPage implements OnInit {
     const columns = [
       t('staff.feedback.export.date', 'Date'), t('staff.feedback.export.zedId', 'ZED ID'), t('staff.feedback.export.unit', 'Unit'),
       t('staff.feedback.export.state', 'State'), t('staff.feedback.export.step', 'Step'), t('staff.feedback.export.about', 'About'),
-      t('staff.feedback.export.status', 'Status'), t('staff.feedback.export.stars', 'Stars'), t('staff.feedback.export.reasons', 'Reasons'),
-      t('staff.feedback.export.comment', 'Comment'), t('staff.feedback.export.channel', 'Channel'), t('staff.feedback.export.answeredOn', 'Answered on'),
-      t('staff.feedback.export.subjects', 'About whom'),
+      t('staff.feedback.export.status', 'Status'), t('staff.feedback.export.stars', 'Stars'), t('staff.feedback.export.answers', 'Answers'),
+      t('staff.feedback.export.channel', 'Channel'), t('staff.feedback.export.answeredOn', 'Answered on'), t('staff.feedback.export.subjects', 'About whom'),
     ];
     const rows = this.rows().map((r) => [
       indianTime(r.createdOn, 'dd-MM-yyyy HH:mm'), r.zedId, r.unitName, r.stateName, this.stepLabel(r.stepKey), this.about(r), this.statusLabel(r.status),
-      r.stars, this.reasonsOf(r).join('; '), r.comment, this.channelLabel(r.channel), indianTime(r.answeredOn, 'dd-MM-yyyy HH:mm'),
+      r.stars, this.answersOf(r).map((a) => `${a.label}: ${a.text}`).join('; '), this.channelLabel(r.channel), indianTime(r.answeredOn, 'dd-MM-yyyy HH:mm'),
       this.subjectsOf(r).map((s) => `${s.kind}: ${s.name}`).join('; '),
     ]);
     try {
@@ -344,82 +328,7 @@ export class AdminFeedbackPage implements OnInit {
     }
   }
 
-  // ------------------------------------------------------------------ tickets
-
-  protected async loadTickets(): Promise<void> {
-    try {
-      this.tickets.set(await firstValueFrom(this.http.get<TicketListRow[]>('/api/staff/feedback/tickets')));
-      if (!this.owners().length) this.owners.set(await firstValueFrom(this.http.get<OwnerRow[]>('/api/staff/feedback/owners')));
-    } catch (e) {
-      this.error.set(apiErrorMessage(e));
-    }
-  }
-
-  protected categoryLabel(category: string): string {
-    switch (category) {
-      case 'Feedback': return t('staff.feedback.category.feedback', 'Feedback');
-      case 'Suggestion': return t('staff.feedback.category.suggestion', 'Suggestion');
-      case 'Complaint': return t('staff.feedback.category.complaint', 'Complaint');
-      default: return category;
-    }
-  }
-
-  protected async open(k: TicketListRow): Promise<void> {
-    this.ticketError.set('');
-    try {
-      const d = await firstValueFrom(this.http.get<TicketDetail>(`/api/staff/feedback/tickets/${k.id}`));
-      this.ownerPick = d.ticket.ownerUserId ?? '';
-      this.replyText = '';
-      this.replyStatus = d.ticket.status === 'Resolved' ? 'Resolved' : 'InProgress';
-      this.openTicket.set(d);
-    } catch (e) {
-      this.error.set(apiErrorMessage(e));
-    }
-  }
-
-  protected async assign(): Promise<void> {
-    const d = this.openTicket();
-    if (!d) return;
-    await this.ticketAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/tickets/${d.ticket.id}/owner`, { ownerUserId: this.ownerPick })));
-  }
-
-  protected async update(): Promise<void> {
-    const d = this.openTicket();
-    if (!d) return;
-    await this.ticketAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/tickets/${d.ticket.id}/update`, { status: this.replyStatus, reply: this.replyText })));
-  }
-
-  private async ticketAction(call: () => Promise<MessageResponse>): Promise<void> {
-    const d = this.openTicket();
-    if (!d) return;
-    this.busy.set(true);
-    this.ticketError.set('');
-    try {
-      const r = await call();
-      this.success.set(r.message);
-      await this.loadTickets();
-      const row = this.tickets().find((x) => x.id === d.ticket.id);
-      if (row) await this.open(row);
-    } catch (e) {
-      this.ticketError.set(apiErrorMessage(e));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  protected async attachment(d: TicketDetail): Promise<void> {
-    try {
-      await this.exporter.file(`/api/staff/feedback/tickets/${d.ticket.id}/attachment`, d.ticket.attachmentName ?? 'attachment');
-    } catch (e) {
-      this.ticketError.set(apiErrorMessage(e));
-    }
-  }
-
-  protected ownerLabel(o: OwnerRow): string {
-    return o.userName ? `${o.userName} (${o.userId})` : o.userId;
-  }
-
-  // ------------------------------------------------------------------ settings
+  // ------------------------------------------------------------------ forms (the Admin's)
 
   protected async loadSettings(): Promise<void> {
     try {
@@ -431,50 +340,60 @@ export class AdminFeedbackPage implements OnInit {
     }
   }
 
-  protected reasonCount(s: StepRow): number {
-    return (s.reasons ?? '').split('\n').filter((x) => x.trim()).length;
+  protected onFields(s: StepForm): FeedbackField[] {
+    return s.fields.filter((f) => f.enabled !== false);
   }
 
-  protected startStep(s: StepRow): void {
+  protected startStep(s: StepForm): void {
     this.drawerError.set('');
     this.stepEnabled = s.enabled;
-    this.stepQuestion = s.question;
-    this.stepReasons = s.reasons ?? '';
+    this.draft.set(s.fields.map((f) => ({
+      uid: this.nextUid++, key: f.key, label: f.label, type: f.type, choices: f.options.join('\n'), required: f.required, enabled: f.enabled !== false,
+    })));
     this.editStep.set(s);
+  }
+
+  protected hasChoices(type: FeedbackFieldType): boolean {
+    return type === 'choice' || type === 'multichoice';
+  }
+
+  protected addField(): void {
+    this.draft.update((d) => [...d, { uid: this.nextUid++, key: '', label: '', type: 'rating', choices: '', required: false, enabled: true }]);
+  }
+
+  protected removeField(uid: number): void {
+    this.draft.update((d) => d.filter((f) => f.uid !== uid));
+  }
+
+  protected moveField(index: number, by: -1 | 1): void {
+    this.draft.update((d) => {
+      const to = index + by;
+      if (to < 0 || to >= d.length) return d;
+      const next = [...d];
+      [next[index], next[to]] = [next[to], next[index]];
+      return next;
+    });
+  }
+
+  /** A change of one field in the side panel (the list is kept as a new array so the panel redraws). */
+  protected patchField(uid: number, change: Partial<DraftField>): void {
+    this.draft.update((d) => d.map((f) => (f.uid === uid ? { ...f, ...change } : f)));
   }
 
   protected async saveStep(): Promise<void> {
     const s = this.editStep();
     if (!s) return;
-    const reasons = this.stepReasons.split('\n').map((x) => x.trim()).filter((x) => x);
+    const fields = this.draft().map((f) => ({
+      key: f.key, label: f.label.trim(), type: f.type, required: f.required, enabled: f.enabled,
+      options: this.hasChoices(f.type) ? f.choices.split('\n').map((x) => x.trim()).filter((x) => x) : [],
+    }));
     await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/settings/steps/${s.stepKey}`,
-      { enabled: this.stepEnabled, question: this.stepQuestion, reasons })), () => this.editStep.set(null));
+      { enabled: this.stepEnabled, fields })), () => this.editStep.set(null));
   }
 
-  protected async toggleStep(s: StepRow): Promise<void> {
+  protected async toggleStep(s: StepForm): Promise<void> {
     await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/settings/steps/${s.stepKey}`,
-      { enabled: !s.enabled, question: s.question, reasons: (s.reasons ?? '').split('\n').filter((x) => x.trim()) })));
-  }
-
-  protected categoriesOf(category: string): CategoryRow[] {
-    return (this.settings()?.categories ?? []).filter((c) => c.category === category);
-  }
-
-  protected startCategory(c: CategoryRow | null, category = 'Feedback'): void {
-    this.drawerError.set('');
-    this.catCategory = c?.category ?? category;
-    this.catName = c?.name ?? '';
-    this.catEnabled = c?.enabled ?? true;
-    this.catOrder = c?.sortOrder ?? (this.categoriesOf(category).length + 1);
-    this.editCategory.set(c ?? 'new');
-  }
-
-  protected async saveCategory(): Promise<void> {
-    const c = this.editCategory();
-    if (!c) return;
-    const body = { category: this.catCategory, name: this.catName, enabled: this.catEnabled, sortOrder: Number(this.catOrder) || 0 };
-    const url = c === 'new' ? '/api/staff/feedback/settings/categories' : `/api/staff/feedback/settings/categories/${c.id}`;
-    await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(url, body)), () => this.editCategory.set(null));
+      { enabled: !s.enabled, fields: s.fields })));
   }
 
   protected async saveLinkDays(): Promise<void> {
@@ -491,11 +410,21 @@ export class AdminFeedbackPage implements OnInit {
       done?.();
       await this.loadSettings();
     } catch (e) {
-      if (this.editStep() || this.editCategory()) this.drawerError.set(apiErrorMessage(e));
+      if (this.editStep()) this.drawerError.set(apiErrorMessage(e));
       else this.error.set(apiErrorMessage(e));
     } finally {
       this.busy.set(false);
     }
+  }
+}
+
+function parseAnswers(json: string | null): StoredFeedbackAnswer[] {
+  if (!json) return [];
+  try {
+    const list = JSON.parse(json) as StoredFeedbackAnswer[];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
   }
 }
 

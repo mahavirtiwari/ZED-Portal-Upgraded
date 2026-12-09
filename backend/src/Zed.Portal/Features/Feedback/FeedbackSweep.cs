@@ -8,7 +8,7 @@ namespace Zed.Portal.Features.Feedback;
 
 /// <summary>
 /// 2026-12-03 (Feedback module): finds the step events of the three systems and records a "feedback due" item for each, then
-/// sends the request mails and the app tickets' "received" mails. A scan of the current case rows (status and the date it was
+/// sends the request mails. A scan of the current case rows (status and the date it was
 /// set) instead of hooks in each final submit: one place reads all three databases (three-part names, as the MSME bell), and an
 /// event is never missed when a case moves on twice between two sweeps.
 /// <list type="bullet">
@@ -76,12 +76,12 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         "AND c.CertificationStatusDate >= @Since AND c.ZedId NOT LIKE '%[_]%' " +
         "AND NOT EXISTS (SELECT 1 FROM dbo.FeedbackDue d WHERE d.StepKey = 'surveillance' AND d.SourceSystem = 'Surveillance' AND d.SourceId = c.Id);";
 
-    public sealed record SweepResult(int Recorded, int Requests, int Receipts);
+    public sealed record SweepResult(int Recorded, int Requests);
 
     public async Task<SweepResult> RunAsync(CancellationToken ct)
     {
         var since = await StartAsync(ct);
-        if (since is null) return new SweepResult(0, 0, 0);
+        if (since is null) return new SweepResult(0, 0);
         IReadOnlyList<FeedbackStepRow> steps;
         try
         {
@@ -90,7 +90,7 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
         catch (DbException ex)
         {
             log.LogWarning(ex, "Feedback sweep skipped: the feedback tables are not there (migration 0128)");
-            return new SweepResult(0, 0, 0);
+            return new SweepResult(0, 0);
         }
         var on = steps.Where(s => s.Enabled).Select(s => s.StepKey).ToHashSet(StringComparer.Ordinal);
         var recorded = 0;
@@ -102,12 +102,10 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             recorded += await ScanAsync(SurveillancesSql, since.Value, "surveillance rounds", SurveillanceEvents, ct);
 
         var requests = 0;
-        var receipts = 0;
         await mailer.SafelyAsync(async () => requests = await mailer.SendRequestsAsync(ct), "request mails");
-        await mailer.SafelyAsync(async () => receipts = await mailer.SendReceiptsAsync(ct), "ticket received mails");
-        if (recorded + requests + receipts > 0)
-            log.LogInformation("Feedback sweep: {Recorded} items recorded, {Requests} request mails, {Receipts} ticket mails", recorded, requests, receipts);
-        return new SweepResult(recorded, requests, receipts);
+        if (recorded + requests > 0)
+            log.LogInformation("Feedback sweep: {Recorded} items recorded, {Requests} request mails", recorded, requests);
+        return new SweepResult(recorded, requests);
     }
 
     /// <summary>The start of the module (events before it are never asked about); set to now when missing.</summary>

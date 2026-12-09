@@ -27,7 +27,7 @@ import {
 import { PaymentScreen } from './src/screens/PaymentScreen';
 import { HandholdingPaymentScreen, HandholdingScreen } from './src/screens/HandholdingScreens';
 import { EditHistoryScreen } from './src/screens/EditHistoryScreen';
-import { FeedbackScreen, MyFeedbackScreen } from './src/screens/FeedbackScreens';
+import { FeedbackScreen } from './src/screens/FeedbackScreens';
 import { PendingUploadsScreen } from './src/screens/PendingUploadsScreen';
 import { FinancialAssistanceScreen } from './src/screens/FinancialAssistanceScreen';
 import { IncentivesScreen } from './src/screens/IncentivesScreen';
@@ -72,7 +72,6 @@ export const SCREENS: ScreenMap = {
   PendingUploads: PendingUploadsScreen,
   // 2026-12-03 (the Feedback module): the step feedback cards and My Feedback (tickets), as on the web.
   Feedback: FeedbackScreen,
-  MyFeedback: MyFeedbackScreen,
 };
 
 /** Retry of queued sends whose back-off has passed, while the app is open. */

@@ -6,11 +6,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Zed.Core.Feedback;
 using Zed.Core.Http;
 using Zed.Main.Api.Tests.Staff;
+using Zed.Core.Security;
 using Zed.Portal.Features.Feedback;
+using Zed.Portal.Features.Staff.SubUsers;
+using Zed.Portal.Features.Staff.TatDashboard;
 
 namespace Zed.Main.Api.Tests;
 
-/// <summary>2026-12-03 (the product owner approved the Feedback module): step feedback, tickets, the e-mail link, Admin -> Feedback.</summary>
+/// <summary>
+/// 2026-12-03 (the product owner approved the Feedback module): step feedback, the e-mail link, Admin -> Feedback. 2026-12-09 (the user):
+/// process feedback only (no tickets), one Admin form per step, the "Feedback" view tick of a Master Admin.
+/// </summary>
 public sealed class FeedbackTests : IDisposable
 {
     private const string Me = "ZEDMSME000001";
@@ -21,6 +27,24 @@ public sealed class FeedbackTests : IDisposable
         StepKey = "assessment", Enabled = true, Question = "How was your assessment?", Reasons = "Clear communication\nOn time\nProfessional assessor",
         SortOrder = 1, UpdatedBy = (string?)null, UpdatedOn = (DateTime?)null,
     };
+
+    /// <summary>The assessment step's form: stars (required), Yes / No, one choice, several choices, a comment; and one field switched off.</summary>
+    private static object[] AssessmentFields() =>
+    [
+        Field(1, "overall", "How was your assessment?", "rating", null, true),
+        Field(2, "on_time", "Did the assessor come on time?", "yesno", null, false),
+        Field(3, "best", "What was best?", "choice", "Communication\nKnowledge", false),
+        Field(4, "reasons", "What stood out?", "multichoice", "Clear communication\nOn time\nProfessional assessor", false),
+        Field(5, "comment", "Anything else?", "comment", null, false),
+        Field(6, "old", "An old question", "yesno", null, true, enabled: false),
+    ];
+
+    private static object Field(int id, string key, string label, string type, string? options, bool required, bool enabled = true, string step = "assessment") => new
+    {
+        Id = id, StepKey = step, FieldKey = key, Label = label, FieldType = type, Options = options, Required = required, Enabled = enabled, SortOrder = id,
+    };
+
+    private string? _masterAccess;
 
     private static object Due(int id, string zedId, string status = "Pending", string step = "assessment") => new
     {
@@ -50,12 +74,10 @@ public sealed class FeedbackTests : IDisposable
             _ => [],
         };
         _host.Sql.Queries[FeedbackStore.AnswerSql] = _ => [1];
-        _host.Sql.Queries[FeedbackStore.CategoriesSql] = _ =>
-        [
-            new { Id = 1, Category = "Complaint", Name = "Payment", Enabled = true, SortOrder = 1 },
-            new { Id = 2, Category = "Complaint", Name = "Old option", Enabled = false, SortOrder = 2 },
-        ];
-        _host.Sql.Queries[FeedbackStore.CreateTicketSql] = _ => [new { Id = 31, TicketNo = "FB000031" }];
+        _host.Sql.Queries[FeedbackForms.FieldsSql] = _ => AssessmentFields();
+        _host.Sql.Queries[TatDashboardAccess.AccessSql] = args => FakeSql.Arg(args, "RoleId") == "7"
+            ? [new { DashboardAccess = _masterAccess, DashboardStates = (string?)null }]
+            : [];
         _host.Sql.Queries[FeedbackMailer.UnitSql] = _ => [new { EnterpriseName = "Acme Unit", EmailId = "unit@acme.test", MobileNo = "9876543210", StateName = "Delhi" }];
     }
 
@@ -72,37 +94,62 @@ public sealed class FeedbackTests : IDisposable
     // ------------------------------------------------------------------ MSME: step cards
 
     [Fact]
-    public async Task The_dashboard_cards_are_the_signed_in_unit_s_with_the_admin_s_question_and_reasons()
+    public async Task The_dashboard_cards_are_the_signed_in_unit_s_with_the_step_s_form()
     {
         var client = await MsmeAsync();
         var cards = await client.GetFromJsonAsync<JsonElement>("/api/msme/feedback/pending");
         var card = Assert.Single(cards.EnumerateArray());
-        Assert.Equal((7, "assessment", "How was your assessment?", 3),
-            (card.GetProperty("id").GetInt32(), card.GetProperty("step").GetString(), card.GetProperty("question").GetString(), card.GetProperty("reasons").GetArrayLength()));
+        Assert.Equal((7, "assessment", "How was your assessment?"),
+            (card.GetProperty("id").GetInt32(), card.GetProperty("step").GetString(), card.GetProperty("question").GetString()));
+        // The fields that are on, in order, with their choices.
+        var fields = card.GetProperty("fields").EnumerateArray().ToList();
+        Assert.Equal(["rating", "yesno", "choice", "multichoice", "comment"], fields.Select(f => f.GetProperty("type").GetString()));
+        Assert.Equal(3, fields[3].GetProperty("options").GetArrayLength());
+        Assert.True(fields[0].GetProperty("required").GetBoolean());
         // Nothing about who handled the case, nor the unit's own details.
         Assert.False(card.TryGetProperty("zedId", out _));
         Assert.Equal(Me, FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.PendingSql).Args, "ZedId"));
     }
 
     [Fact]
-    public async Task An_answer_is_checked_and_saved_once_for_the_unit_s_own_item()
+    public async Task A_step_whose_fields_are_all_off_shows_no_card()
+    {
+        _host.Sql.Queries[FeedbackForms.FieldsSql] = _ => [Field(6, "old", "An old question", "yesno", null, true, enabled: false)];
+        var client = await MsmeAsync();
+        Assert.Empty((await client.GetFromJsonAsync<JsonElement>("/api/msme/feedback/pending")).EnumerateArray());
+    }
+
+    private static object Answers(object answers) => new { answers };
+
+    [Fact]
+    public async Task An_answer_is_checked_against_the_form_and_saved_once_for_the_unit_s_own_item()
     {
         var client = await MsmeAsync();
-        var bad = await client.PostAsJsonAsync("/api/msme/feedback/pending/7", new { stars = 6 });
-        Assert.Equal("Please choose from 1 to 5 stars.", await bad.ProblemTitle());
-        bad = await client.PostAsJsonAsync("/api/msme/feedback/pending/7", new { stars = 4, reasons = new[] { "Invented reason" } });
-        Assert.Equal("Please choose the reasons from the list.", await bad.ProblemTitle());
-        bad = await client.PostAsJsonAsync("/api/msme/feedback/pending/7", new { stars = 4, comment = "Great \U0001F600" });
-        Assert.Equal(FeedbackRules.EmojiMessage, await bad.ProblemTitle());
-        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/msme/feedback/pending/8", new { stars = 4 })).StatusCode);
-        Assert.Equal("Thank you, this feedback was already given.", await (await client.PostAsJsonAsync("/api/msme/feedback/pending/9", new { stars = 4 })).ProblemTitle());
+        async Task<string?> Problem(object answers) => await (await client.PostAsJsonAsync("/api/msme/feedback/pending/7", Answers(answers))).ProblemTitle();
+        Assert.Equal("\"How was your assessment?\": please choose from 1 to 5 stars.", await Problem(new { on_time = "Yes" }));
+        Assert.Equal("\"How was your assessment?\": please choose from 1 to 5 stars.", await Problem(new { overall = 6 }));
+        Assert.Equal("\"Did the assessor come on time?\": please answer Yes or No.", await Problem(new { overall = 4, on_time = "Maybe" }));
+        Assert.Equal("\"What was best?\": please choose from the list.", await Problem(new { overall = 4, best = "Invented" }));
+        Assert.Equal("\"What stood out?\": please choose from the list.", await Problem(new { overall = 4, reasons = new[] { "Invented reason" } }));
+        Assert.Equal(FeedbackRules.EmojiMessage, await Problem(new { overall = 4, comment = "Great \U0001F600" }));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/msme/feedback/pending/8", Answers(new { overall = 4 }))).StatusCode);
+        Assert.Equal("Thank you, this feedback was already given.", await (await client.PostAsJsonAsync("/api/msme/feedback/pending/9", Answers(new { overall = 4 }))).ProblemTitle());
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == FeedbackStore.AnswerSql);
 
-        var ok = await client.PostAsJsonAsync("/api/msme/feedback/pending/7", new { stars = 4, reasons = new[] { "On time", "On time", "Clear communication" }, comment = "  Smooth visit  " });
+        var ok = await client.PostAsJsonAsync("/api/msme/feedback/pending/7", Answers(new
+        {
+            overall = 4, on_time = "no", best = "Knowledge", reasons = new[] { "On time", "On time", "Clear communication" }, comment = "  Smooth visit  ",
+            old = "Yes", invented = "x",
+        }));
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var saved = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.AnswerSql).Args;
         Assert.Equal(("7", "4", "On time\nClear communication", "Smooth visit", "Web"),
             (FakeSql.Arg(saved, "Id"), FakeSql.Arg(saved, "Stars"), FakeSql.Arg(saved, "Reasons"), FakeSql.Arg(saved, "Comment"), FakeSql.Arg(saved, "Channel")));
+        var answers = FeedbackForms.Parse(FakeSql.Arg(saved, "Answers"));
+        // Every field as asked (an off field and an unknown key are not kept), Yes / No in its own spelling.
+        Assert.Equal(["overall", "on_time", "best", "reasons", "comment"], answers.Select(a => a.Key));
+        Assert.Equal(("No", "Did the assessor come on time?"), (answers[1].Value, answers[1].Label));
+        Assert.Equal(["On time", "Clear communication"], answers[3].Values!);
     }
 
     [Fact]
@@ -116,65 +163,14 @@ public sealed class FeedbackTests : IDisposable
     }
 
     [Fact]
-    public async Task Needs_a_signed_in_msme()
+    public async Task Needs_a_signed_in_msme_and_takes_no_tickets()
     {
         var client = await _host.CreateBrowserAsync();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/msme/feedback/pending")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/msme/feedback/tickets")).StatusCode);
-    }
-
-    // ------------------------------------------------------------------ MSME: tickets
-
-    private static MultipartFormDataContent Ticket(string category = "Complaint", string? categoryId = "1", string subject = "Late refund",
-        string message = "My refund has not come.", byte[]? file = null)
-    {
-        var form = new MultipartFormDataContent { { new StringContent(category), "category" }, { new StringContent(subject), "subject" }, { new StringContent(message), "message" } };
-        if (categoryId is not null) form.Add(new StringContent(categoryId), "categoryId");
-        if (file is not null) form.Add(new ByteArrayContent(file), "file", "proof.pdf");
-        return form;
-    }
-
-    [Fact]
-    public async Task A_ticket_gets_a_number_and_a_received_mail()
-    {
-        var client = await MsmeAsync();
-        Assert.Equal("Please choose a sub-category.", await (await client.PostAsync("/api/msme/feedback/tickets", Ticket(categoryId: null))).ProblemTitle());
-        Assert.Equal("Please choose a sub-category.", await (await client.PostAsync("/api/msme/feedback/tickets", Ticket(categoryId: "2"))).ProblemTitle());
-        Assert.Equal("Please choose Feedback, Suggestion or Complaint.", await (await client.PostAsync("/api/msme/feedback/tickets", Ticket(category: "Praise"))).ProblemTitle());
-        Assert.Equal(FeedbackAttachments.Problem, await (await client.PostAsync("/api/msme/feedback/tickets", Ticket(file: "MZ not a pdf"u8.ToArray()))).ProblemTitle());
-
-        var r = await client.PostAsync("/api/msme/feedback/tickets", Ticket(file: "%PDF-1.4 test"u8.ToArray()));
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("FB000031", body.GetProperty("ticketNo").GetString());
-        var create = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.CreateTicketSql).Args;
-        Assert.Equal((Me, "Complaint", "1", "Web"), (FakeSql.Arg(create, "ZedId"), FakeSql.Arg(create, "Category"), FakeSql.Arg(create, "CategoryId"), FakeSql.Arg(create, "Channel")));
-        var stored = FakeSql.Arg(create, "AttachmentName")!;
-        Assert.True(File.Exists(Path.Combine(_host.StorageRoot, "mobileapi", "Photos", Me, "Feedback", stored)));
-        Assert.Contains(_host.Sql.Calls, c => c.Name == FeedbackMailer.MarkReceiptedSql);
-        var mail = Assert.Single(_host.Email.Sent);
-        Assert.Equal(("unit@acme.test", "Complaint received: FB000031"), (mail.To, mail.Subject));
-        Assert.Contains("FB000031", mail.HtmlBody);
-    }
-
-    [Fact]
-    public async Task My_feedback_lists_the_unit_s_tickets_with_replies_without_staff_names()
-    {
-        _host.Sql.Queries[FeedbackStore.UnitTicketsSql] = _ =>
-        [
-            new
-            {
-                Id = 31, TicketNo = "FB000031", ZedId = Me, Category = "Complaint", CategoryId = (int?)1, CategoryName = "Payment", Subject = "Late refund",
-                Message = "Text", AttachmentName = (string?)null, Channel = "Web", Status = "Resolved", OwnerUserId = "ADMIN1",
-                OpenedOn = new DateTime(2026, 12, 1), AssignedOn = (DateTime?)null, FirstReplyOn = (DateTime?)null, ResolvedOn = (DateTime?)new DateTime(2026, 12, 2), UpdatedOn = (DateTime?)null,
-            },
-        ];
-        _host.Sql.Queries[FeedbackStore.UnitRepliesSql] = _ => [new { Id = 1, TicketId = 31, Reply = "Paid today.", RepliedBy = "ADMIN1", RepliedOn = new DateTime(2026, 12, 2), StatusAfter = "Resolved" }];
-        var client = await MsmeAsync();
-        var raw = await client.GetStringAsync("/api/msme/feedback/tickets");
-        var t = Assert.Single(JsonDocument.Parse(raw).RootElement.EnumerateArray());
-        Assert.Equal(("FB000031", "Payment", "Paid today."), (t.GetProperty("ticketNo").GetString(), t.GetProperty("subCategory").GetString(), t.GetProperty("replies")[0].GetProperty("reply").GetString()));
-        Assert.DoesNotContain("ADMIN1", raw);
+        // 2026-12-09: feedback on the processes only; the ticket endpoints are gone.
+        var msme = await MsmeAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await msme.GetAsync("/api/msme/feedback/tickets")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await msme.GetAsync("/api/msme/feedback/categories")).StatusCode);
     }
 
     // ------------------------------------------------------------------ e-mail link
@@ -189,9 +185,10 @@ public sealed class FeedbackTests : IDisposable
         var item = await client.GetFromJsonAsync<JsonElement>("/api/feedback-link?t=" + Uri.EscapeDataString(token));
         Assert.Equal((7, false), (item.GetProperty("item").GetProperty("id").GetInt32(), item.GetProperty("answered").GetBoolean()));
         Assert.Equal(FeedbackLinkController.ExpiredMessage, await (await client.GetAsync("/api/feedback-link?t=forged")).ProblemTitle());
-        Assert.Equal(FeedbackLinkController.ExpiredMessage, await (await client.PostAsJsonAsync("/api/feedback-link", new { t = token + "x", stars = 5 })).ProblemTitle());
+        Assert.Equal(5, item.GetProperty("item").GetProperty("fields").GetArrayLength());
+        Assert.Equal(FeedbackLinkController.ExpiredMessage, await (await client.PostAsJsonAsync("/api/feedback-link", new { t = token + "x", answers = new { overall = 5 } })).ProblemTitle());
 
-        (await client.PostAsJsonAsync("/api/feedback-link", new { t = token, stars = 5, reasons = new[] { "On time" } })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/feedback-link", new { t = token, answers = new { overall = 5, reasons = new[] { "On time" } } })).EnsureSuccessStatusCode();
         Assert.Equal("Email", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackStore.AnswerSql).Args, "Channel"));
     }
 
@@ -295,16 +292,27 @@ public sealed class FeedbackTests : IDisposable
     // ------------------------------------------------------------------ Admin -> Feedback
 
     [Fact]
-    public async Task Only_the_admin_opens_admin_feedback()
+    public async Task Only_the_admin_and_the_feedback_tick_open_the_answers()
     {
         foreach (var user in new[] { "AGENCY1", "ASSESSOR1", "MASTER1" })
         {
             var other = await UsersMastersLogin.SignInAsync(_host, user);
             Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/api/staff/feedback/responses")).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/api/staff/feedback/tickets")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/api/staff/feedback/settings")).StatusCode);
         }
         var msme = await MsmeAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await msme.GetAsync("/api/staff/feedback/responses")).StatusCode);
+
+        // A Master Admin the Admin gave "Feedback": the answers and their filters, never the forms or settings.
+        _masterAccess = "main:tat-dashboard,main:feedback";
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/feedback/responses")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/feedback/responses/options")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/feedback/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsJsonAsync("/api/staff/feedback/settings/steps/assessment", new { enabled = false, fields = Array.Empty<object>() })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/feedback/tickets")).StatusCode);
+        var me = await master.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        Assert.Contains(me.GetProperty("subRoles").EnumerateArray(), r => r.GetString() == FeedbackViewAccess.FeedbackSubRole);
     }
 
     [Fact]
@@ -320,57 +328,61 @@ public sealed class FeedbackTests : IDisposable
         Assert.Equal(("AGENCY1", "Main", "Delhi"), (FakeSql.Arg(call.Args, "Entity"), FakeSql.Arg(call.Args, "EntitySystem"), FakeSql.Arg(call.Args, "State")));
     }
 
-    private void TicketRow(string status = "Open") =>
-        _host.Sql.Queries[FeedbackAdminController.TicketSql] = _ =>
-        [
-            new
-            {
-                Id = 31, TicketNo = "FB000031", ZedId = Me, Category = "Complaint", CategoryId = (int?)1, CategoryName = "Payment", Subject = "Late refund",
-                Message = "Text", AttachmentName = (string?)null, Channel = "App", Status = status, OwnerUserId = (string?)null,
-                OpenedOn = new DateTime(2026, 12, 1), AssignedOn = (DateTime?)null, FirstReplyOn = (DateTime?)null, ResolvedOn = (DateTime?)null, UpdatedOn = (DateTime?)null,
-            },
-        ];
-
     [Fact]
-    public async Task A_ticket_is_assigned_replied_and_resolved_with_the_reply_mailed()
+    public async Task The_settings_give_each_step_its_form_and_keep_it_clean()
     {
-        TicketRow();
-        _host.Sql.Queries[FeedbackAdminController.OwnersSql] = _ => [new { UserId = "ADMIN1", UserName = "Admin", RoleId = 1 }];
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var settings = await admin.GetFromJsonAsync<JsonElement>("/api/staff/feedback/settings");
+        var step = Assert.Single(settings.GetProperty("steps").EnumerateArray());
+        Assert.Equal(6, step.GetProperty("fields").GetArrayLength());
+        Assert.False(settings.TryGetProperty("categories", out _));
 
-        Assert.Equal("Please choose who handles this ticket.", await (await admin.PostAsJsonAsync("/api/staff/feedback/tickets/31/owner", new { ownerUserId = "AGENCY1" })).ProblemTitle());
-        (await admin.PostAsJsonAsync("/api/staff/feedback/tickets/31/owner", new { ownerUserId = "admin1" })).EnsureSuccessStatusCode();
-        Assert.Equal("ADMIN1", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackAdminController.AssignSql).Args, "Owner"));
+        object F(string? key, string label, string type, string[]? options = null, bool required = false, bool enabled = true) =>
+            new { key, label, type, options = options ?? [], required, enabled };
+        async Task<HttpResponseMessage> Save(string stepKey, bool enabled, params object[] fields) =>
+            await admin.PostAsJsonAsync($"/api/staff/feedback/settings/steps/{stepKey}", new { enabled, fields });
 
-        Assert.Equal("Please write the reply that resolves this ticket.",
-            await (await admin.PostAsJsonAsync("/api/staff/feedback/tickets/31/update", new { status = "Resolved" })).ProblemTitle());
-        Assert.Equal("Please choose In progress or Resolved.",
-            await (await admin.PostAsJsonAsync("/api/staff/feedback/tickets/31/update", new { status = "Open", reply = "x" })).ProblemTitle());
-        Assert.Empty(_host.Email.Sent);
+        Assert.Equal(HttpStatusCode.NotFound, (await Save("other", true, F(null, "Q", "rating"))).StatusCode);
+        Assert.Equal("Please add at least one question that is on, or switch the form off.", await (await Save("milestone", true)).ProblemTitle());
+        Assert.Equal("Please add at least one question that is on, or switch the form off.", await (await Save("milestone", true, F(null, "Q", "rating", enabled: false))).ProblemTitle());
+        Assert.StartsWith("Every field needs its question", await (await Save("milestone", true, F(null, " ", "rating"))).ProblemTitle());
+        Assert.Equal("\"Pick\": choose the type of the answer.", await (await Save("milestone", true, F(null, "Pick", "dropdown"))).ProblemTitle());
+        Assert.Equal("\"Pick\": add 2 to 12 choices.", await (await Save("milestone", true, F(null, "Pick", "choice", ["Only one", " "]))).ProblemTitle());
+        Assert.Equal("\"Pick\": the choice \"a\" is listed twice.", await (await Save("milestone", true, F(null, "Pick", "multichoice", ["A", "a"]))).ProblemTitle());
 
-        (await admin.PostAsJsonAsync("/api/staff/feedback/tickets/31/update", new { status = "Resolved", reply = "The refund was paid today." })).EnsureSuccessStatusCode();
-        var reply = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackAdminController.ReplySql).Args;
-        Assert.Equal(("ADMIN1", "Resolved"), (FakeSql.Arg(reply, "By"), FakeSql.Arg(reply, "Status")));
-        Assert.Equal("1", FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackAdminController.StatusSql).Args, "Replied"));
-        var mail = Assert.Single(_host.Email.Sent);
-        Assert.Equal(("unit@acme.test", "Ticket resolved: FB000031"), (mail.To, mail.Subject));
-        Assert.Contains("The refund was paid today.", mail.HtmlBody);
+        (await Save("milestone", true,
+            F(null, "How helpful was the consultant?", "rating", required: true),
+            F(null, "How helpful was the consultant?", "comment"),
+            F("kept_key", " Timely? ", "yesno", ["ignored"]),
+            F(null, "Best part", "choice", ["Visits", " Guidance "]))).EnsureSuccessStatusCode();
+        var update = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackAdminController.UpdateStepSql).Args;
+        Assert.Equal(("milestone", "True", "How helpful was the consultant?", "ADMIN1"),
+            (FakeSql.Arg(update, "Step"), FakeSql.Arg(update, "Enabled"), FakeSql.Arg(update, "Question"), FakeSql.Arg(update, "By")));
+        var saved = JsonDocument.Parse(FakeSql.Arg(Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackForms.SaveSql).Args, "Fields")!).RootElement.EnumerateArray().ToList();
+        // Keys made from the question (the second made different), a key kept, choices only for choice fields, order 1..n.
+        Assert.Equal(["how_helpful_was_the_consultant", "how_helpful_was_the_consultant_2", "kept_key", "best_part"], saved.Select(f => f.GetProperty("k").GetString()));
+        Assert.Equal(JsonValueKind.Null, saved[2].GetProperty("o").ValueKind);
+        Assert.Equal("Visits\nGuidance", saved[3].GetProperty("o").GetString());
+        Assert.Equal([1, 2, 3, 4], saved.Select(f => f.GetProperty("s").GetInt32()));
+
+        // Switched off: may be saved without a field.
+        (await Save("surveillance", false)).EnsureSuccessStatusCode();
+        Assert.Equal("Please enter from 1 to 90 days.", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/link-days", new { days = 0 })).ProblemTitle());
     }
 
     [Fact]
-    public async Task The_settings_keep_the_step_wording_and_the_sub_categories_clean()
+    public void The_feedback_and_ratings_ticks_are_stored_read_and_given_to_operation_admins_only_from_an_owner_that_has_them()
     {
-        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/other", new { enabled = true, question = "Q" })).StatusCode);
-        Assert.StartsWith("Please enter the question", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/milestone", new { enabled = true, question = " " })).ProblemTitle());
-        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/steps/milestone", new { enabled = false, question = "How was the milestone?", reasons = new[] { "Helpful", " helpful ", "", "Timely" } }))
-            .EnsureSuccessStatusCode();
-        var step = Assert.Single(_host.Sql.Calls, c => c.Name == FeedbackAdminController.UpdateStepSql).Args;
-        Assert.Equal(("milestone", "False", "Helpful\nTimely", "ADMIN1"), (FakeSql.Arg(step, "Step"), FakeSql.Arg(step, "Enabled"), FakeSql.Arg(step, "Reasons"), FakeSql.Arg(step, "By")));
-
-        Assert.Equal("This sub-category is already in the list.",
-            await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/categories", new { category = "Complaint", name = "payment", enabled = true, sortOrder = 1 })).ProblemTitle());
-        (await admin.PostAsJsonAsync("/api/staff/feedback/settings/categories", new { category = "Suggestion", name = "New idea", enabled = true, sortOrder = 1 })).EnsureSuccessStatusCode();
-        Assert.Equal("Please enter from 1 to 90 days.", await (await admin.PostAsJsonAsync("/api/staff/feedback/settings/link-days", new { days = 0 })).ProblemTitle());
+        // 2026-12-09 (the user: "Feedback and rating is missing" in User Management's Dashboards ticks).
+        Assert.True(FeedbackViewAccess.HasTick("main:tat-dashboard,main:feedback", DashboardScreens.Feedback));
+        Assert.False(FeedbackViewAccess.HasTick("main:tat-dashboard,main:feedback", DashboardScreens.Ratings));
+        Assert.False(FeedbackViewAccess.HasTick(null, DashboardScreens.Feedback));
+        static string[] Keys(params string[] subRoles) =>
+            [.. SubUserPermissions.For((int)UserRole.MasterAdmin, subRoles, PortalSystem.Main).Select(p => p.Key).Where(k => k is "feedback" or "ratings")];
+        Assert.Empty(Keys());
+        Assert.Equal(["ratings"], Keys(FeedbackViewAccess.RatingsSubRole));
+        Assert.Equal(["feedback", "ratings"], Keys(FeedbackViewAccess.FeedbackSubRole, FeedbackViewAccess.RatingsSubRole));
+        Assert.Empty(SubUserPermissions.For((int)UserRole.MasterAdmin, [FeedbackViewAccess.FeedbackSubRole], PortalSystem.Consultancy).Where(p => p.Key == "feedback"));
+        Assert.Equal([FeedbackViewAccess.FeedbackRoute], FeedbackViewAccess.Routes([FeedbackViewAccess.FeedbackSubRole]));
     }
 }

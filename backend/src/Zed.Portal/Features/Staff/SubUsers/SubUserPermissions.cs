@@ -131,6 +131,11 @@ public static class SubUserPermissions
             [Mis.MisAccess.DashboardRoute, Mis.MisAccess.ReportRoute], [Mis.MisAccess.DashboardApi]),
         new("mis-targets", "MIS targets", UserRole.MasterAdmin, Main, [Mis.MisAccess.EditSubRole],
             [Mis.MisAccess.TargetsRoute], [Mis.MisAccess.TargetsApi]),
+        // 2026-12-09: the feedback answers and the ratings, view only, when the Admin gave them to the Master Admin (Feedback/FeedbackViewAccess).
+        new("feedback", "Feedback", UserRole.MasterAdmin, Main, [Feedback.FeedbackViewAccess.FeedbackSubRole],
+            [Feedback.FeedbackViewAccess.FeedbackRoute], [Feedback.FeedbackViewAccess.FeedbackApi]),
+        new("ratings", "Ratings", UserRole.MasterAdmin, Main, [Feedback.FeedbackViewAccess.RatingsSubRole],
+            [Feedback.FeedbackViewAccess.RatingsRoute], [Feedback.FeedbackViewAccess.RatingsApi, Feedback.FeedbackViewAccess.RatingsCardApi]),
 
         // Agencies, consultant organisations and surveillance agencies
         new("monitoring", "Monitoring", UserRole.Agency, All, SiteOrDesktop,

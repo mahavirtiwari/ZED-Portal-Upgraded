@@ -1,7 +1,7 @@
 namespace Zed.Portal.Features.Ratings;
 
 /// <summary>One performance measure of a month: its 0-5 sub-score (null = no data), the Admin's weight and the counts behind it.</summary>
-/// <param name="Count">The measure's own count (cases within TAT, rejections, send-backs, quality points, complaints; NC: NCs raised).</param>
+/// <param name="Count">The measure's own count (cases within TAT, rejections, send-backs, quality points; NC: NCs raised).</param>
 /// <param name="Of">What it is counted against (cases with a TAT, allotments, active cases; NC: assessments).</param>
 public sealed record MeasureResult(string Key, decimal? Score, int Weight, bool Enabled, int Count, int Of);
 
@@ -20,7 +20,6 @@ public sealed record SourceWeights(int Feedback, int Performance, int Supervisor
 /// <item>rejection: 5 × (1 − rejected ÷ allotted), the allotments and rejections of the month (rejected never above allotted).</item>
 /// <item>sentback: 5 × (1 − sent back ÷ active cases), send-backs to the entity in the month against the cases it worked on.</item>
 /// <item>quality: 5 − quality points ÷ active cases (Minor 1, Major 3, Critical 5), not below 0.</item>
-/// <item>complaints: 5 − complaints linked to the entity in the month, not below 0 (only when the entity has other data or a complaint).</item>
 /// </list>
 /// </summary>
 public static class RatingMath
@@ -55,9 +54,6 @@ public static class RatingMath
         if (points <= 0 && active <= 0) return null;
         return Clamp(Max - (decimal)points / Math.Max(active, 1));
     }
-
-    public static decimal? Complaints(int complaints, bool otherData) =>
-        complaints <= 0 && !otherData ? null : Clamp(Max - complaints);
 
     public static int QualityPoints(string? severity) => severity?.Trim().ToLowerInvariant() switch
     {

@@ -33,7 +33,7 @@ import {
   type PhotoData,
   type RequestContext,
 } from '@zed/shared';
-import type { FeedbackResponse } from './feedback';
+import type { FeedbackAnswers, FeedbackResponse } from './feedback';
 import type { FinancialAssistance } from './financialAssistance';
 import type { SchemeAccount, SchemePage, SchemesDashboard, SchemeUpload } from './incentiveSchemes';
 import type { BasicInformation, CertificationType, Element, LoginResponse, MsmeStatus, NcDetails, ProductDetailsNc } from './models';
@@ -731,41 +731,19 @@ export class MsmeApi {
 
   // ----- Feedback (2026-12-03, the product owner approved the Feedback module): mobileapi/msme, the app token -----
 
-  /** The cards waiting for an answer, the unit's tickets with the replies, and the ticket form's sub-categories. */
+  /** The cards waiting for an answer, each with its step's form (2026-12-09: no tickets). */
   getFeedback(username: string) {
     return this.http.postJson<FeedbackResponse>(this.msme + 'GetFeedback', this.req(username, {}));
   }
 
-  /** The answer to one card: 1 to 5 stars, the ticked reasons and an optional comment. */
-  submitFeedback(username: string, id: number, stars: number, reasons: string[], comment: string) {
-    return this.http.postJson<BaseServiceResponse>(this.msme + 'SubmitFeedback', this.req(username, { id, stars, reasons, comment }));
+  /** The answers to one card, question key by question key (2026-12-09: the step's form). */
+  submitFeedback(username: string, id: number, answers: FeedbackAnswers) {
+    return this.http.postJson<BaseServiceResponse>(this.msme + 'SubmitFeedback', this.req(username, { id, answers }));
   }
 
   /** "Not now" on a card (it can still be answered from the mail's link). */
   skipFeedback(username: string, id: number) {
     return this.http.postJson<BaseServiceResponse>(this.msme + 'SkipFeedback', this.req(username, { id }));
-  }
-
-  /** A feedback, suggestion or complaint (multipart); the optional photo or PDF in `file_data`. */
-  submitFeedbackTicket(
-    username: string,
-    ticket: { category: string; categoryId: number | null; subject: string; message: string },
-    photo: PhotoData | null,
-  ) {
-    const fields: MultipartField[] = [
-      { name: 'userName', value: username },
-      { name: 'category', value: ticket.category },
-      { name: 'subject', value: ticket.subject },
-      { name: 'message', value: ticket.message },
-    ];
-    if (ticket.categoryId !== null) fields.push({ name: 'categoryId', value: String(ticket.categoryId) });
-    fields.push(...contextFields(this.ctx()));
-    if (photo)
-      fields.push({
-        name: 'file_data',
-        file: { uri: fileUri(photo.photoPath ?? ''), name: uploadFileName(photo), type: photo.isPdf ? 'application/pdf' : 'image/jpeg' },
-      });
-    return this.http.postMultipart<BaseServiceResponse & { ticketNo?: string | null }>(this.msme + 'SubmitFeedbackTicket', fields);
   }
 
   // ----- Incentive schemes, as on the web (portal Msme/AppIncentiveSchemes, sign-in token; 2026-11-25) -----

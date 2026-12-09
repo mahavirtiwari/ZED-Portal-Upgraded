@@ -216,7 +216,6 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
     {
         public Dictionary<(string Kind, string System, string Id), (int Answers, decimal Average)> Feedback { get; } = new(KeyComparer.Instance3);
         public Dictionary<(string System, string Role, string Id, string Measure), int> Counts { get; } = new(KeyComparer.Instance4);
-        public Dictionary<(string Type, string System, string Id), int> Complaints { get; } = new(KeyComparer.Instance3);
         public Dictionary<(string Type, string System, string Id), (int Within, int Delayed)> Tat { get; } = new(KeyComparer.Instance3);
         public Dictionary<(string Type, string System, string Id), decimal> Supervisor { get; } = new(KeyComparer.Instance3);
         /// <summary>The stored rows of the month (a month already over keeps its TAT figure).</summary>
@@ -263,8 +262,6 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
         {
             foreach (var f in await db.QuerySqlAsync<RatingStore.FeedbackRow>(RatingStore.FeedbackSql, new { From = fromUtc, To = toUtc }, ct))
                 data.Feedback[(f.SubjectKind, f.SubjectSystem, f.UserId.Trim())] = (f.Answers, f.Average);
-            foreach (var c in await db.QuerySqlAsync<RatingStore.ComplaintRow>(RatingStore.ComplaintsSql, new { From = fromUtc, To = toUtc }, ct))
-                data.Complaints[(c.AboutKind, c.AboutSystem, c.AboutUserId.Trim())] = c.N;
         }
         catch (DbException ex)
         {
@@ -394,7 +391,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
 
         var active = Count("active");
         var results = new List<MeasureResult>();
-        foreach (var m in RatingCatalog.MeasuresOf(e.Type).Where(m => m != RatingCatalog.Complaints))
+        foreach (var m in RatingCatalog.MeasuresOf(e.Type))
         {
             var (enabled, weight) = settings.MeasureOf(e.Type, m);
             results.Add(m switch
@@ -405,13 +402,6 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
                 RatingCatalog.SentBack => new(m, RatingMath.SentBack(Count("sentback"), active), weight, enabled, Count("sentback"), active),
                 _ => new(m, RatingMath.Quality(Count("quality"), active), weight, enabled, Count("quality"), active),
             });
-        }
-        if (RatingCatalog.MeasuresOf(e.Type).Contains(RatingCatalog.Complaints))
-        {
-            var complaints = data.Complaints.GetValueOrDefault(key);
-            var other = results.Any(r => r.Score is not null) || feedbackScore is not null || supervisor is not null;
-            var (enabled, weight) = settings.MeasureOf(e.Type, RatingCatalog.Complaints);
-            results.Add(new(RatingCatalog.Complaints, RatingMath.Complaints(complaints, other), weight, enabled, complaints, 0));
         }
 
         var performance = RatingMath.Performance(results);
@@ -424,6 +414,7 @@ public sealed class RatingEngine(IServiceProvider services, ISqlExecutor db, ILo
     public static (decimal? Overall, decimal? Performance, string Measures) Recombine(RatingScoreRow row, decimal? supervisor, RatingSettings settings)
     {
         var measures = RatingStore.ParseMeasures(row.Measures)
+            .Where(m => RatingCatalog.Measures.Contains(m.Key))   // 2026-12-09: a stored "complaints" sub-score is dropped
             .Select(m => { var (enabled, weight) = settings.MeasureOf(row.EntityType, m.Key); return m with { Enabled = enabled, Weight = weight }; })
             .ToList();
         var performance = measures.Count == 0 ? row.PerformanceScore : RatingMath.Performance(measures);

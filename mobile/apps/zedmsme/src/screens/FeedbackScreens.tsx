@@ -2,11 +2,11 @@
  * New (2026-12-03, the product owner approved the Feedback module): the unit's feedback in the app.
  *  - FeedbackHomeCard: the Dashboard's "Your feedback" card while steps wait for an answer (assessment completed, certificate
  *    issued, handholding milestone, surveillance, incentive paid); it opens the answer screen.
- *  - FeedbackScreen: one card per step: the Admin's question, 1 to 5 stars, the reason ticks, an optional comment; Submit or
- *    "Not now" (the card can still be answered on the web or from the mail's link).
- *  - MyFeedbackScreen: the unit's feedback, suggestions and complaints with their ticket number, status and the ZED team's
- *    replies, and the form for a new one (type, sub-category, subject, message, an optional photo or PDF of less than 5 MB).
- * The same items and tickets as the web (MSME dashboard, My feedback). Every wording is an Admin text (app.msme.feedback.*).
+ *  - FeedbackScreen: one card per step; Submit or "Not now" (the card can still be answered on the web or from the mail's link).
+ *    2026-12-09 (the user: "create a section for feedback form where we can customize the fields"): the card is the step's form
+ *    of the Admin, question by question: 1 to 5 stars, Yes / No, one choice, several choices or a comment, required or optional.
+ *    No tickets (the user: "It is not an ticketing system"): the My Feedback screen is gone; the menu item opens this screen.
+ * The same cards as the web (MSME dashboard). Every wording is an Admin text (app.msme.feedback.*).
  */
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +14,6 @@ import {
   CheckBox,
   colors,
   dimens,
-  FieldLabel,
   GradientFill,
   Icon,
   isAppTokenRefused,
@@ -23,34 +22,27 @@ import {
   OutlinedButton,
   OutlinedInput,
   RadioButton,
-  removePhoto,
   ScreenFrame,
   useFocusEffect,
   useNavigation,
-  useUi,
   ZedButton,
   type BaseServiceResponse,
   type IconDefinition,
-  type PhotoData,
-  type PhotoSource,
 } from '@zed/shared';
-import { useOpenDrawer } from '../app/AppDrawer';
 import { useMsme } from '../app/context';
-import { useScreenCapture } from '../components/capture';
 import { plainText } from '../components/documents';
 import {
   aboutText,
-  categoryName,
-  FEEDBACK_CATEGORIES,
+  answersProblem,
+  cleanAnswers,
+  formOf,
   starWords,
   stepName,
-  ticketProblem,
-  ticketStatusName,
   useFeedbackTexts,
-  type FeedbackCategory,
+  type FeedbackAnswers,
+  type FeedbackField,
   type FeedbackItem,
   type FeedbackT,
-  type FeedbackTicket,
 } from '../feedback';
 
 const SIGN_IN_AGAIN = 'app.msme.documents.signInAgain';
@@ -117,63 +109,99 @@ function FeedbackCard({
   t: FeedbackT;
   busy: boolean;
   error: string | null;
-  onSend: (stars: number, reasons: string[], comment: string) => void;
+  onSend: (answers: FeedbackAnswers) => void;
   onSkip: () => void;
 }) {
-  const [stars, setStars] = useState(0);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [comment, setComment] = useState('');
+  const [answers, setAnswers] = useState<FeedbackAnswers>({});
   const [note, setNote] = useState<string | null>(null);
+  const fields = formOf(t, item);
   const about = aboutText(t, item);
   const id = `feedback-${item.id}`;
+  const set = (key: string, v: number | string | string[]) => setAnswers(a => ({ ...a, [key]: v }));
 
   const send = () => {
-    if (!stars) return setNote(t('card.pickStars'));
+    const problem = answersProblem(t, fields, answers);
+    if (problem) return setNote(problem);
     setNote(null);
-    onSend(stars, picked, comment.trim());
+    onSend(cleanAnswers(answers));
   };
 
   return (
     <View style={styles.card} testID={id}>
       <Text style={styles.step}>{stepName(t, item.step).toUpperCase()}</Text>
       {about ? <Text style={styles.about}>{about}</Text> : null}
-      <Text style={styles.question}>{item.question}</Text>
-      <View style={styles.stars} accessibilityRole="radiogroup">
-        {[1, 2, 3, 4, 5].map(n => (
-          <Pressable
-            key={n}
-            onPress={() => setStars(n)}
-            hitSlop={4}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: stars === n }}
-            accessibilityLabel={t('card.starLabel', { Count: n })}
-            testID={`${id}-star-${n}`}>
-            <Icon icon={n <= stars ? STAR_ON : STAR} />
-          </Pressable>
-        ))}
-        {stars ? <Text style={styles.starWords}>{starWords(t, stars)}</Text> : null}
-      </View>
-      {item.reasons.length ? (
-        <View>
-          <FieldLabel label={t('card.reasons')} />
-          {item.reasons.map(r => (
-            <CheckBox
-              key={r}
-              label={r}
-              checked={picked.includes(r)}
-              onChange={c => setPicked(p => (c ? [...p, r] : p.filter(x => x !== r)))}
-              testID={`${id}-reason-${r}`}
-            />
-          ))}
-        </View>
-      ) : null}
-      <FieldLabel label={t('card.comment')} />
-      <OutlinedInput value={comment} onChangeText={setComment} multiline maxLength={1000} testID={`${id}-comment`} />
+      {fields.map(f => (
+        <FeedbackQuestion key={f.key} field={f} value={answers[f.key]} t={t} testID={`${id}-${f.key}`} onChange={v => set(f.key, v)} />
+      ))}
       {note || error ? <Text style={styles.error}>{note || error}</Text> : null}
       <View style={styles.actions}>
         <OutlinedButton title={t('card.skip')} onPress={() => !busy && onSkip()} style={styles.actionButton} testID={`${id}-skip`} />
         <ZedButton title={t('card.submit')} onPress={send} disabled={busy} allCaps={false} style={styles.actionButton} testID={`${id}-submit`} />
       </View>
+    </View>
+  );
+}
+
+/** One question of a card, by its type. */
+function FeedbackQuestion({
+  field,
+  value,
+  t,
+  testID,
+  onChange,
+}: {
+  field: FeedbackField;
+  value: number | string | string[] | undefined;
+  t: FeedbackT;
+  testID: string;
+  onChange: (v: number | string | string[]) => void;
+}) {
+  const stars = typeof value === 'number' ? value : 0;
+  const text = typeof value === 'string' ? value : '';
+  const picked = Array.isArray(value) ? value : [];
+  return (
+    <View style={styles.question} testID={testID}>
+      <Text style={styles.questionText}>
+        {field.label}
+        {field.required ? '' : <Text style={styles.optional}>{'  ' + t('card.optional')}</Text>}
+      </Text>
+      {field.type === 'rating' ? (
+        <View style={styles.stars} accessibilityRole="radiogroup">
+          {[1, 2, 3, 4, 5].map(n => (
+            <Pressable
+              key={n}
+              onPress={() => onChange(n)}
+              hitSlop={4}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: stars === n }}
+              accessibilityLabel={t('card.starLabel', { Count: n })}
+              testID={`${testID}-star-${n}`}>
+              <Icon icon={n <= stars ? STAR_ON : STAR} />
+            </Pressable>
+          ))}
+          {stars ? <Text style={styles.starWords}>{starWords(t, stars)}</Text> : null}
+        </View>
+      ) : field.type === 'yesno' || field.type === 'choice' ? (
+        <View style={styles.choices}>
+          {(field.type === 'yesno' ? [['Yes', t('card.yes')], ['No', t('card.no')]] : field.options.map(o => [o, o])).map(([v, label]) => (
+            <RadioButton key={v} label={label!} selected={text === v} onPress={() => onChange(v!)} style={styles.choice} testID={`${testID}-${v}`} />
+          ))}
+        </View>
+      ) : field.type === 'multichoice' ? (
+        <View>
+          {field.options.map(o => (
+            <CheckBox
+              key={o}
+              label={o}
+              checked={picked.includes(o)}
+              onChange={c => onChange(c ? [...picked, o] : picked.filter(x => x !== o))}
+              testID={`${testID}-${o}`}
+            />
+          ))}
+        </View>
+      ) : (
+        <OutlinedInput value={text} onChangeText={onChange} multiline maxLength={1000} placeholder={t('card.commentPlaceholder')} testID={`${testID}-text`} />
+      )}
     </View>
   );
 }
@@ -249,209 +277,11 @@ export function FeedbackScreen() {
             t={t}
             busy={busy === item.id}
             error={errors[item.id] || null}
-            onSend={(stars, reasons, comment) => act(item, () => app.api.submitFeedback(app.loginId ?? '', item.id, stars, reasons, comment), true)}
+            onSend={answers => act(item, () => app.api.submitFeedback(app.loginId ?? '', item.id, answers), true)}
             onSkip={() => act(item, () => app.api.skipFeedback(app.loginId ?? '', item.id), false)}
           />
         ))}
         {!loading && !loadError && items.length === 0 ? <Text style={styles.empty}>{t('answer.none')}</Text> : null}
-        {loading ? <ActivityIndicator color={colors.appColor} style={{ margin: dimens.padding4 }} /> : null}
-        <Pressable onPress={() => nav.push('MyFeedback')} style={styles.link} testID="feedback-my">
-          <Text style={styles.linkText}>{t('answer.myLink')}</Text>
-        </Pressable>
-      </ScrollView>
-    </ScreenFrame>
-  );
-}
-
-// ------------------------------------------------------------------------------------------------- My Feedback
-
-export function MyFeedbackScreen() {
-  const app = useMsme();
-  const nav = useNavigation();
-  const ui = useUi();
-  const t = useFeedbackTexts();
-  const openDrawer = useOpenDrawer('feedback');
-  const [tickets, setTickets] = useState<FeedbackTicket[]>([]);
-  const [options, setOptions] = useState<FeedbackCategory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [form, setForm] = useState(false);
-  const [category, setCategory] = useState<string>('Feedback');
-  const [subId, setSubId] = useState<number | null>(null);
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [photo, setPhoto] = useState<PhotoData | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
-  const capturer = useScreenCapture('snackbar', undefined, 5);
-  const subOptions = options.filter(o => o.category === category);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const r = await app.api.getFeedback(app.loginId ?? '');
-      if (!isSuccess(r)) setLoadError(r?.errorMessage?.trim() || t('error.load'));
-      else {
-        setTickets(r.tickets ?? []);
-        setOptions(r.categories ?? []);
-      }
-    } catch (e) {
-      setLoadError(isAppTokenRefused(e) ? plainText(app, SIGN_IN_AGAIN) : t('error.load'));
-    } finally {
-      setLoading(false);
-    }
-  }, [app, t]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
-
-  const dropPhoto = async () => {
-    if (photo) await removePhoto(app.photos, photo).catch(() => undefined);
-    setPhoto(null);
-  };
-
-  const attach = async () => {
-    const choices = [t('form.takePhoto'), t('form.pickPhoto'), t('form.pickPdf'), t('form.cancelPick')];
-    const i = await ui.pickItem(t('form.sheetTitle'), choices, { icons: ['camera', 'gallery', 'pdf', null], cancelIndex: 3 });
-    const source: PhotoSource | null = i === 0 ? 'camera' : i === 1 ? 'gallery' : i === 2 ? 'pdf' : null;
-    if (!source) return;
-    const picked = await capturer.capture(source);
-    if (!picked) return;
-    await dropPhoto();
-    setPhoto(picked);
-  };
-
-  const cancel = async () => {
-    await dropPhoto();
-    setForm(false);
-    setFormError(null);
-  };
-
-  const send = async () => {
-    const problem = ticketProblem(t, { subCategories: subOptions.length, subId, subject, message });
-    if (problem) return setFormError(problem);
-    setFormError(null);
-    ui.showLoading();
-    try {
-      const r = await app.api.submitFeedbackTicket(app.loginId ?? '', { category, categoryId: subId, subject: subject.trim(), message: message.trim() }, photo);
-      if (!isSuccess(r)) return setFormError(r?.errorMessage?.trim() || t('error.failed'));
-      setCreated(t('form.created', { TicketNo: r.ticketNo ?? '' }));
-      await dropPhoto();
-      setForm(false);
-      setSubject('');
-      setMessage('');
-      setSubId(null);
-      await load();
-    } catch (e) {
-      setFormError(failure(t, app, e));
-    } finally {
-      ui.hideLoading();
-    }
-  };
-
-  return (
-    <ScreenFrame title={t('my.title')} onMenu={openDrawer} backBar={{ zedId: app.user?.MsmeDetails?.ZedId, onBack: () => nav.pop() }} testID="my-feedback">
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-        <Text style={styles.intro}>{t('my.intro')}</Text>
-        {created ? (
-          <Text style={styles.success} testID="ticket-created">
-            {created}
-          </Text>
-        ) : null}
-        {form ? (
-          <View style={styles.card} testID="ticket-form">
-            <Text style={styles.formTitle}>{t('form.title')}</Text>
-            <FieldLabel label={t('form.category')} />
-            <View style={styles.choices}>
-              {FEEDBACK_CATEGORIES.map(c => (
-                <RadioButton
-                  key={c}
-                  label={categoryName(t, c)}
-                  selected={category === c}
-                  onPress={() => {
-                    setCategory(c);
-                    setSubId(null);
-                  }}
-                  style={styles.choice}
-                  testID={`ticket-category-${c}`}
-                />
-              ))}
-            </View>
-            {subOptions.length ? (
-              <>
-                <FieldLabel label={t('form.subCategory')} />
-                <View style={styles.choices}>
-                  {subOptions.map(o => (
-                    <RadioButton key={o.id} label={o.name} selected={subId === o.id} onPress={() => setSubId(o.id)} style={styles.choice} testID={`ticket-sub-${o.id}`} />
-                  ))}
-                </View>
-              </>
-            ) : null}
-            <FieldLabel label={t('form.subject')} />
-            <OutlinedInput value={subject} onChangeText={setSubject} maxLength={200} testID="ticket-subject" />
-            <FieldLabel label={t('form.message')} />
-            <OutlinedInput value={message} onChangeText={setMessage} multiline maxLength={4000} testID="ticket-message" />
-            {photo ? (
-              <View style={styles.fileRow}>
-                <Text style={styles.fileText}>{t('form.attached')}</Text>
-                <Pressable onPress={dropPhoto} hitSlop={8} testID="ticket-remove-file">
-                  <Text style={styles.linkText}>{t('form.removeFile')}</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <Pressable onPress={attach} style={styles.link} testID="ticket-attach">
-                <Text style={styles.linkText}>{t('form.attach')}</Text>
-              </Pressable>
-            )}
-            {formError ? <Text style={styles.error}>{formError}</Text> : null}
-            <View style={styles.actions}>
-              <OutlinedButton title={t('form.cancel')} onPress={cancel} style={styles.actionButton} testID="ticket-cancel" />
-              <ZedButton title={t('form.send')} onPress={send} allCaps={false} style={styles.actionButton} testID="ticket-send" />
-            </View>
-          </View>
-        ) : (
-          <ZedButton
-            title={t('my.newButton')}
-            allCaps={false}
-            onPress={() => {
-              setCreated(null);
-              setForm(true);
-            }}
-            style={{ marginBottom: dimens.padding3 }}
-            testID="ticket-new"
-          />
-        )}
-        {loadError ? (
-          <Pressable onPress={load} testID="my-feedback-retry">
-            <Text style={styles.error}>{loadError}</Text>
-          </Pressable>
-        ) : null}
-        {tickets.map(k => (
-          <View key={k.id} style={styles.ticket} testID="ticket">
-            <View style={styles.ticketHead}>
-              <Text style={styles.ticketNo}>{k.ticketNo}</Text>
-              <Text style={[styles.badge, k.status === 'Resolved' ? styles.badgeDone : styles.badgeOpen]}>{ticketStatusName(t, k.status)}</Text>
-            </View>
-            <Text style={styles.meta}>{k.subCategory ? `${categoryName(t, k.category)} · ${k.subCategory}` : categoryName(t, k.category)}</Text>
-            <Text style={styles.subject}>{k.subject}</Text>
-            <Text style={styles.message}>{k.message}</Text>
-            <Text style={styles.meta}>
-              {t('my.sentOn', { Date: k.openedOn })}
-              {k.hasAttachment ? ` · ${t('my.attachment')}` : ''}
-            </Text>
-            {k.replies.map((r, i) => (
-              <View key={i} style={styles.reply}>
-                <Text style={styles.replyHead}>{t('my.reply', { Date: r.repliedOn })}</Text>
-                <Text style={styles.message}>{r.reply}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
-        {!loading && !loadError && tickets.length === 0 ? <Text style={styles.empty}>{t('my.empty')}</Text> : null}
         {loading ? <ActivityIndicator color={colors.appColor} style={{ margin: dimens.padding4 }} /> : null}
       </ScrollView>
     </ScreenFrame>
@@ -467,30 +297,16 @@ const styles = StyleSheet.create({
   card: { borderWidth: 1, borderColor: '#DDE7E8', borderRadius: 12, padding: dimens.padding3, marginBottom: dimens.padding3, backgroundColor: colors.white },
   step: { color: '#3F8F96', fontSize: 12, fontWeight: 'bold', letterSpacing: 0.4 },
   about: { color: colors.darkGrey2, fontSize: 13, marginTop: 2 },
-  question: { color: '#17373B', fontSize: 16, fontWeight: 'bold', marginTop: dimens.padding2, marginBottom: dimens.padding2 },
-  stars: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginBottom: dimens.padding2 },
+  question: { marginTop: dimens.padding3 },
+  questionText: { color: '#17373B', fontSize: 15, fontWeight: 'bold', marginBottom: dimens.padding2 },
+  optional: { color: colors.darkGrey2, fontSize: 13, fontWeight: 'normal' },
+  stars: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   starWords: { marginLeft: dimens.padding2, color: colors.darkGrey2, fontWeight: 'bold', fontSize: 14 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap' },
+  choice: { marginRight: dimens.padding3, marginBottom: dimens.padding1 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', flexWrap: 'wrap', marginTop: dimens.padding3 },
   actionButton: { marginLeft: dimens.padding2, marginTop: dimens.padding1, minWidth: 120 },
   error: { color: colors.ncRed, marginTop: dimens.padding2, fontSize: 14 },
   success: { color: '#1D6B35', fontWeight: 'bold', marginBottom: dimens.padding3, fontSize: 14 },
   empty: { textAlign: 'center', color: colors.labelColor, marginTop: 32, fontSize: 14 },
-  link: { paddingVertical: dimens.padding2 },
-  linkText: { color: colors.appColorDark, fontWeight: 'bold', fontSize: 14 },
-  formTitle: { fontSize: 16, fontWeight: 'bold', color: '#17373B', marginBottom: dimens.padding2 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: dimens.padding1 },
-  choice: { marginRight: dimens.padding3, marginBottom: dimens.padding1 },
-  fileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: dimens.padding2 },
-  fileText: { color: colors.darkGrey, fontSize: 14 },
-  ticket: { borderWidth: 1, borderColor: '#DDE7E8', borderRadius: 10, padding: dimens.padding3, marginBottom: dimens.padding2 },
-  ticketHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' },
-  ticketNo: { fontWeight: 'bold', color: '#1F5C61', fontSize: 15 },
-  badge: { fontSize: 12, fontWeight: 'bold', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' },
-  badgeOpen: { backgroundColor: '#FFF3D6', color: '#8A5A00' },
-  badgeDone: { backgroundColor: '#E3F4E8', color: '#1D6B35' },
-  meta: { color: colors.darkGrey2, fontSize: 13, marginTop: 4 },
-  subject: { fontSize: 15, fontWeight: 'bold', color: colors.black, marginTop: dimens.padding2 },
-  message: { fontSize: 14, color: colors.darkGrey, marginTop: 4 },
-  reply: { marginTop: dimens.padding2, padding: dimens.padding2, backgroundColor: '#F1F8F8', borderLeftWidth: 3, borderLeftColor: '#2F7C83', borderRadius: 6 },
-  replyHead: { fontSize: 12, fontWeight: 'bold', color: '#1F5C61' },
 });

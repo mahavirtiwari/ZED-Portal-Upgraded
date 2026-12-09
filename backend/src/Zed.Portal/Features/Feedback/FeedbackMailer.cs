@@ -11,7 +11,7 @@ namespace Zed.Portal.Features.Feedback;
 
 /// <summary>
 /// 2026-12-03 (Feedback module): the module's mails, each its own template in Admin -> Email Templates, group Feedback (switched
-/// off there = not sent): the request of each step with its signed link, ticket received, ticket reply / resolved. A mail
+/// off there = not sent): the request of each step with its signed link (2026-12-09: no ticket mails; feedback on the processes only). A mail
 /// failure is logged and never fails the action that caused it.
 /// </summary>
 public sealed class FeedbackMailer(
@@ -33,15 +33,6 @@ public sealed class FeedbackMailer(
         "WHERE d.MailedOn IS NULL AND d.Status = 'Pending' AND d.CreatedOn >= DATEADD(day, -3, SYSUTCDATETIME()) ORDER BY d.Id;";
 
     public const string MarkMailedSql = "UPDATE dbo.FeedbackDue SET MailedOn = SYSUTCDATETIME() WHERE Id = @Id AND MailedOn IS NULL;";
-
-    public sealed record TicketMailRow(int Id, string? TicketNo, string ZedId, string Category, string Subject);
-
-    /// <summary>Tickets whose "received" mail has not gone out (an app ticket; the web sends it at once).</summary>
-    public const string UnreceiptedSql =
-        "SELECT TOP (100) Id, TicketNo, ZedId, Category, Subject FROM dbo.FeedbackTickets " +
-        "WHERE ReceivedMailedOn IS NULL AND OpenedOn >= DATEADD(day, -3, SYSUTCDATETIME()) ORDER BY Id;";
-
-    public const string MarkReceiptedSql = "UPDATE dbo.FeedbackTickets SET ReceivedMailedOn = SYSUTCDATETIME() WHERE Id = @Id;";
 
     public async Task<UnitRow?> UnitAsync(string zedId, CancellationToken ct) =>
         (await db.QuerySqlAsync<UnitRow>(UnitSql, new { ZedId = zedId }, ct)).FirstOrDefault();
@@ -98,48 +89,6 @@ public sealed class FeedbackMailer(
             FeedbackSteps.Incentive => d.Topic ?? (level.Length > 0 ? $"Incentive ({level})" : "Incentive"),
             _ => level.Length > 0 ? $"{level} certification" : "Certification",
         };
-    }
-
-    /// <summary>Sends the "received" mail of every ticket still waiting for it (the app's tickets).</summary>
-    public async Task<int> SendReceiptsAsync(CancellationToken ct)
-    {
-        var tickets = await db.QuerySqlAsync<TicketMailRow>(UnreceiptedSql, null, ct);
-        var sent = 0;
-        foreach (var t in tickets)
-            if (await SendReceivedAsync(t.Id, t.TicketNo ?? "", t.ZedId, t.Category, t.Subject, ct)) sent++;
-        return sent;
-    }
-
-    /// <summary>The "received" mail of a ticket; marks it sent (also when the unit has no e-mail, so it is not tried again).</summary>
-    public async Task<bool> SendReceivedAsync(int ticketId, string ticketNo, string zedId, string category, string subject, CancellationToken ct)
-    {
-        await db.ExecuteSqlAsync(MarkReceiptedSql, new { Id = ticketId }, ct);
-        var unit = await UnitAsync(zedId, ct);
-        return await SendAsync<FeedbackTicketReceivedEmail>(unit?.EmailId, $"{category} received: {ticketNo}", new Dictionary<string, object?>
-        {
-            ["ZedId"] = zedId,
-            ["UnitName"] = unit?.EnterpriseName ?? "",
-            ["TicketNo"] = ticketNo,
-            ["Category"] = category,
-            ["Subject"] = subject,
-        }, ct);
-    }
-
-    /// <summary>The reply mail of a ticket (a reply, or the reply that resolved it).</summary>
-    public async Task<bool> SendReplyAsync(string zedId, string ticketNo, string subject, string reply, string status, CancellationToken ct)
-    {
-        var unit = await UnitAsync(zedId, ct);
-        var resolved = status == FeedbackRules.Resolved;
-        return await SendAsync<FeedbackTicketReplyEmail>(unit?.EmailId, resolved ? $"Ticket resolved: {ticketNo}" : $"Reply to your ticket: {ticketNo}", new Dictionary<string, object?>
-        {
-            ["ZedId"] = zedId,
-            ["UnitName"] = unit?.EnterpriseName ?? "",
-            ["TicketNo"] = ticketNo,
-            ["Subject"] = subject,
-            ["Reply"] = reply,
-            ["StatusText"] = resolved ? "Resolved" : "In progress",
-            ["Resolved"] = resolved,
-        }, ct);
     }
 
     private async Task<bool> SendAsync<TComponent>(string? to, string subject, Dictionary<string, object?> parameters, CancellationToken ct)

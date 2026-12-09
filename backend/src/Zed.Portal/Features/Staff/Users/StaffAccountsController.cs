@@ -46,9 +46,10 @@ public sealed class StaffAccountsController(
     /// <param name="HasDashboardStates">2026-12-03: the dashboards' states (dbo.Users.DashboardStates; none ticked = all India), on main.</param>
     /// <param name="NoMisEdit">2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards (migration 0145) but not the editing of
     /// the MIS targets (main's).</param>
+    /// <param name="NoFeedbackViews">2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" view ticks (main's).</param>
     public sealed record AccountType(int RoleId, string Label, bool NeedsState, PortalSystem[] Systems, bool HasScope = false, bool HasStateScope = false,
         bool HasScreens = false, bool CanAdd = true, bool HasLevels = true, bool HasDistricts = false, bool HasNeftLists = false, bool IncentivesOnly = false,
-        bool HasTatDashboard = false, bool HasDashboardStates = false, bool NoMisEdit = false)
+        bool HasTatDashboard = false, bool HasDashboardStates = false, bool NoMisEdit = false, bool NoFeedbackViews = false)
     {
         /// <summary>The type's id in the page (the role, but <see cref="IncentivesAdmins.TypeId"/> for the Incentives Master Admin).</summary>
         public int TypeId => IncentivesOnly ? IncentivesAdmins.TypeId : RoleId;
@@ -97,6 +98,10 @@ public sealed class StaffAccountsController(
         /// <summary>2026-12-03 (approved MIS module): a Master Admin type given the MIS dashboard / the editing of its targets (dbo.Users.DashboardAccess).</summary>
         public bool MisDashboard { get; init; }
         public bool MisEdit { get; init; }
+
+        /// <summary>2026-12-09: a Master Admin type given the feedback answers / the ratings, view only (dbo.Users.DashboardAccess).</summary>
+        public bool FeedbackView { get; init; }
+        public bool RatingsView { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -122,7 +127,7 @@ public sealed class StaffAccountsController(
     public sealed record AccountRequest(string? UserId, int RoleId, string? UserName, string? Email, string? MobileNo, string? StateCode,
         string? SectorActivity = null, List<string>? Levels = null, List<string>? States = null, List<string>? Screens = null,
         List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null,
-        bool? MisDashboard = null, bool? MisEdit = null);
+        bool? MisDashboard = null, bool? MisEdit = null, bool? FeedbackView = null, bool? RatingsView = null);
 
     public sealed record CreatedAccountResponse(string Message, string UserId);
 
@@ -135,7 +140,7 @@ public sealed class StaffAccountsController(
             .Select(t => host.System == PortalSystem.Main ? t
                 // The same day (Surveillance audit): the Surveillance Master Admin's (its surveillance cases, migration 0147).
                 : host.System is PortalSystem.Consultancy or PortalSystem.Surveillance && t.RoleId == (int)UserRole.MasterAdmin && t.HasTatDashboard
-                    ? t with { NoMisEdit = true }
+                    ? t with { NoMisEdit = true, NoFeedbackViews = true }
                 : t with { HasTatDashboard = false, HasDashboardStates = false }).ToList();
 
     private int[] MyRoles => Mine.Select(t => t.RoleId).Distinct().ToArray();
@@ -159,6 +164,8 @@ public sealed class StaffAccountsController(
             DashboardStates = LoginScope.Split(dashboards.GetValueOrDefault(r.UserId)?.DashboardStates),
             MisDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisDashboard),
             MisEdit = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.MisEdit),
+            FeedbackView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Feedback),
+            RatingsView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Ratings),
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions };
@@ -275,7 +282,8 @@ public sealed class StaffAccountsController(
         // 2026-12-03 (approved MIS module): the same box has the "MIS dashboard" and "Edit MIS targets" ticks, stored in DashboardAccess
         // with the TAT dashboard's (comma-separated "main:{key}").
         if (!(type.HasTatDashboard || type.HasDashboardStates)
-            || (req.TatDashboard is null && req.DashboardStates is null && req.MisDashboard is null && req.MisEdit is null)) return (true, null, null, null);
+            || (req.TatDashboard is null && req.DashboardStates is null && req.MisDashboard is null && req.MisEdit is null
+                && req.FeedbackView is null && req.RatingsView is null)) return (true, null, null, null);
         var states = new List<string>();
         foreach (var st in type.HasDashboardStates ? req.DashboardStates ?? [] : [])
         {
@@ -288,6 +296,9 @@ public sealed class StaffAccountsController(
         if (type.HasTatDashboard && req.TatDashboard == true) ticks.Add(TatAccess.Stored);
         if (type.HasTatDashboard && req.MisDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisDashboard));
         if (type.HasTatDashboard && !type.NoMisEdit && req.MisEdit == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisEdit));
+        // 2026-12-09: the feedback answers and the ratings, view only (main).
+        if (type.HasTatDashboard && !type.NoFeedbackViews && req.FeedbackView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Feedback));
+        if (type.HasTatDashboard && !type.NoFeedbackViews && req.RatingsView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Ratings));
         var access = ticks.Count > 0 ? string.Join(',', ticks) : null;
         return (false, access, LoginScope.Join(states), null);
     }

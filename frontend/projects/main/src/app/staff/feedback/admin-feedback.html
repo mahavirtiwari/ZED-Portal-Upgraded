@@ -1,15 +1,16 @@
 <div class="page-head">
   <div>
     <h3 class="registration-title">{{ 'Feedback' | t: 'staff.feedback.title' }}</h3>
-    <p class="page-sub">{{ 'What units say at each step, their suggestions and complaints, and how they are asked.' | t: 'staff.feedback.sub' }}</p>
+    <p class="page-sub">{{ 'What units say about each step of the process, and the form they are asked at each step.' | t: 'staff.feedback.sub' }}</p>
   </div>
 </div>
 
-<div class="fa-tabs" role="tablist" [attr.aria-label]="'Feedback sections' | t: 'staff.feedback.tabsAria'">
-  <button type="button" role="tab" [class.active]="tab() === 'responses'" [attr.aria-selected]="tab() === 'responses'" (click)="show('responses')">{{ 'Responses' | t: 'staff.feedback.tab.responses' }}</button>
-  <button type="button" role="tab" [class.active]="tab() === 'tickets'" [attr.aria-selected]="tab() === 'tickets'" (click)="show('tickets')">{{ 'Tickets' | t: 'staff.feedback.tab.tickets' }}</button>
-  <button type="button" role="tab" [class.active]="tab() === 'settings'" [attr.aria-selected]="tab() === 'settings'" (click)="show('settings')">{{ 'Settings' | t: 'staff.feedback.tab.settings' }}</button>
-</div>
+@if (isAdmin()) {
+  <div class="fa-tabs" role="tablist" [attr.aria-label]="'Feedback sections' | t: 'staff.feedback.tabsAria'">
+    <button type="button" role="tab" [class.active]="tab() === 'responses'" [attr.aria-selected]="tab() === 'responses'" (click)="show('responses')">{{ 'Responses' | t: 'staff.feedback.tab.responses' }}</button>
+    <button type="button" role="tab" [class.active]="tab() === 'forms'" [attr.aria-selected]="tab() === 'forms'" (click)="show('forms')">{{ 'Feedback forms' | t: 'staff.feedback.tab.forms' }}</button>
+  </div>
+}
 
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
@@ -94,7 +95,7 @@
               <th>{{ 'Unit' | t: 'staff.feedback.col.unit' }}</th>
               <th>{{ 'Step' | t: 'staff.feedback.col.step' }}</th>
               <th>{{ 'Stars' | t: 'staff.feedback.col.stars' }}</th>
-              <th>{{ 'Reasons and comment' | t: 'staff.feedback.col.comment' }}</th>
+              <th>{{ 'Answers' | t: 'staff.feedback.col.answers' }}</th>
               <th>{{ 'About whom' | t: 'staff.feedback.col.subjects' }}</th>
               <th>{{ 'Status' | t: 'staff.feedback.col.status' }}</th>
             </tr>
@@ -106,9 +107,8 @@
                 <td><b>{{ r.zedId }}</b><br />{{ r.unitName }}@if (r.stateName) { <br /><small class="text-muted">{{ r.stateName }}</small> }</td>
                 <td>{{ stepLabel(r.stepKey) }}@if (about(r)) { <br /><small class="text-muted">{{ about(r) }}</small> }</td>
                 <td class="fa-nowrap">@if (r.stars) { <span class="fa-stars" [attr.aria-label]="'{n} of 5 stars' | t: 'staff.feedback.starsAria' : { n: r.stars }">{{ r.stars }} / 5</span> }</td>
-                <td>
-                  @for (x of reasonsOf(r); track x) { <span class="fa-chip">{{ x }}</span> }
-                  @if (r.comment) { <div class="fa-comment">{{ r.comment }}</div> }
+                <td class="fa-answers">
+                  @for (a of answersOf(r); track $index) { <div class="fa-answer"><span class="fa-answer-q">{{ a.label }}</span> {{ a.text }}</div> }
                 </td>
                 <td>@for (s of subjectsOf(r); track $index) { <div class="fa-subject"><small>{{ s.kind }}</small> {{ s.name }}</div> }</td>
                 <td>
@@ -125,114 +125,31 @@
     </div>
   }
 
-  @case ('tickets') {
-    <div class="zed-card list-card">
-      <div class="list-toolbar">
-        <input type="search" class="form-control search" [placeholder]="'Search ticket, ZED ID, unit or subject' | t: 'staff.feedback.tickets.searchPlaceholder'"
-               [attr.aria-label]="'Search tickets' | t: 'staff.feedback.tickets.searchAria'" [ngModel]="ticketSearch()" (ngModelChange)="ticketSearch.set($event)" />
-        <div class="seg" role="group" [attr.aria-label]="'Status' | t: 'staff.feedback.filter.status'">
-          <button type="button" [class.active]="ticketStatus() === ''" [attr.aria-pressed]="ticketStatus() === ''" (click)="ticketStatus.set('')">{{ 'All' | t: 'staff.feedback.filter.all' }}</button>
-          @for (s of ['Open', 'InProgress', 'Resolved']; track s) {
-            <button type="button" [class.active]="ticketStatus() === s" [attr.aria-pressed]="ticketStatus() === s" (click)="ticketStatus.set(s)">{{ statusLabel(s) }}</button>
-          }
-        </div>
-        <select class="form-select fa-cat" [attr.aria-label]="'Category' | t: 'staff.feedback.tickets.categoryAria'" [ngModel]="tCategory()" (ngModelChange)="tCategory.set($event)">
-          <option value="">{{ 'All types' | t: 'staff.feedback.tickets.allCategories' }}</option>
-          @for (c of categories; track c) { <option [value]="c">{{ categoryLabel(c) }}</option> }
-        </select>
-      </div>
-      <div class="table-responsive">
-        <table class="table table-zed fa-table">
-          <thead>
-            <tr>
-              <th>{{ 'Ticket' | t: 'staff.feedback.tickets.col.ticket' }}</th>
-              <th>{{ 'Unit' | t: 'staff.feedback.col.unit' }}</th>
-              <th>{{ 'Type' | t: 'staff.feedback.tickets.col.category' }}</th>
-              <th>{{ 'Subject' | t: 'staff.feedback.tickets.col.subject' }}</th>
-              <th>{{ 'Owner' | t: 'staff.feedback.tickets.col.owner' }}</th>
-              <th>{{ 'Status' | t: 'staff.feedback.col.status' }}</th>
-              <th>{{ 'Times' | t: 'staff.feedback.tickets.col.times' }}</th>
-              <th class="text-center">{{ 'Actions' | t: 'staff.feedback.tickets.col.actions' }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (k of shownTickets(); track k.id) {
-              <tr>
-                <td class="fa-nowrap"><b>{{ k.ticketNo }}</b><br /><small class="text-muted">{{ channelLabel(k.channel) }}</small></td>
-                <td><b>{{ k.zedId }}</b><br />{{ k.unitName }}</td>
-                <td>{{ categoryLabel(k.category) }}@if (k.categoryName) { <br /><small class="text-muted">{{ k.categoryName }}</small> }</td>
-                <td class="fa-subject-cell">{{ k.subject }}</td>
-                <td>{{ k.ownerName || k.ownerUserId || ('Not assigned' | t: 'staff.feedback.tickets.unassigned') }}</td>
-                <td><span class="status-badge" [class.is-success]="k.status === 'Resolved'" [class.is-pending]="k.status === 'InProgress'" [class.is-danger]="k.status === 'Open'">{{ statusLabel(k.status) }}</span></td>
-                <td class="fa-times">
-                  <div>{{ 'Opened {date}' | t: 'staff.feedback.tickets.opened' : { date: (k.openedOn | indianTime) } }}</div>
-                  @if (k.firstReplyOn) { <div>{{ 'First reply {date}' | t: 'staff.feedback.tickets.firstReply' : { date: (k.firstReplyOn | indianTime) } }}</div> }
-                  @if (k.resolvedOn) { <div>{{ 'Resolved {date}' | t: 'staff.feedback.tickets.resolved' : { date: (k.resolvedOn | indianTime) } }}</div> }
-                </td>
-                <td class="text-center"><button type="button" class="btn btn-primary btn-sm" (click)="open(k)">{{ 'Open' | t: 'staff.feedback.tickets.openButton' }}</button></td>
-              </tr>
-            } @empty {
-              <tr><td colspan="8" class="no-data">{{ 'No tickets' | t: 'staff.feedback.tickets.empty' }}</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  }
-
-  @case ('settings') {
+  @case ('forms') {
     @if (settings(); as s) {
       <div class="zed-card list-card">
-        <h4 class="fa-h">{{ 'Steps' | t: 'staff.feedback.settings.stepsTitle' }}</h4>
-        <p class="page-sub">{{ 'The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked.' | t: 'staff.feedback.settings.stepsSub' }}</p>
-        <div class="table-responsive">
-          <table class="table table-zed fa-table">
-            <thead>
-              <tr>
-                <th>{{ 'Step' | t: 'staff.feedback.col.step' }}</th>
-                <th>{{ 'Question' | t: 'staff.feedback.settings.col.question' }}</th>
-                <th>{{ 'Reasons' | t: 'staff.feedback.settings.col.reasons' }}</th>
-                <th>{{ 'Changed' | t: 'staff.feedback.settings.col.changed' }}</th>
-                <th class="text-center">{{ 'Actions' | t: 'staff.feedback.tickets.col.actions' }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (x of s.steps; track x.stepKey) {
-                <tr>
-                  <td><b>{{ stepLabel(x.stepKey) }}</b></td>
-                  <td class="fa-subject-cell">{{ x.question }}</td>
-                  <td>{{ reasonCount(x) }}</td>
-                  <td class="fa-nowrap">{{ x.updatedOn | indianTime: 'dd-MM-yyyy' }}</td>
-                  <td>
-                    <div class="fa-row-actions">
-                      <label class="af-switch" [class.off]="!x.enabled">
-                        <input type="checkbox" role="switch" [checked]="x.enabled" [disabled]="busy()" [attr.aria-label]="x.enabled ? ('Switch off {step}' | t: 'staff.feedback.settings.switchOffAria' : { step: stepLabel(x.stepKey) }) : ('Switch on {step}' | t: 'staff.feedback.settings.switchOnAria' : { step: stepLabel(x.stepKey) })" (click)="$event.preventDefault(); toggleStep(x)" />
-                        <span class="af-track" aria-hidden="true"></span>{{ x.enabled ? ('On' | t: 'staff.feedback.settings.on') : ('Off' | t: 'staff.feedback.settings.off') }}
-                      </label>
-                      <button type="button" class="btn btn-primary btn-sm" (click)="startStep(x)">{{ 'Edit' | t: 'staff.feedback.settings.editButton' }}</button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="zed-card list-card">
-        <h4 class="fa-h">{{ 'Sub-categories of the ticket form' | t: 'staff.feedback.settings.categoriesTitle' }}</h4>
-        <div class="fa-cat-grid">
-          @for (c of categories; track c) {
-            <div class="fa-cat-col">
-              <div class="fa-cat-head"><b>{{ categoryLabel(c) }}</b>
-                <button type="button" class="btn btn-primary btn-sm" (click)="startCategory(null, c)">{{ 'Add' | t: 'staff.feedback.settings.addButton' }}</button></div>
-              <ul class="fa-cat-list">
-                @for (o of categoriesOf(c); track o.id) {
-                  <li [class.off]="!o.enabled"><span>{{ o.name }}@if (!o.enabled) { <small> ({{ 'off' | t: 'staff.feedback.settings.offNote' }})</small> }</span>
-                    <button type="button" class="btn btn-secondary btn-sm" (click)="startCategory(o)">{{ 'Edit' | t: 'staff.feedback.settings.editButton' }}</button></li>
-                } @empty { <li class="text-muted">{{ 'None: the unit picks no sub-category' | t: 'staff.feedback.settings.noCategories' }}</li> }
-              </ul>
-            </div>
+        <h4 class="fa-h">{{ 'One form per step' | t: 'staff.feedback.forms.title' }}</h4>
+        <p class="page-sub">{{ 'The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked. Each form has its own questions: star rating, Yes / No, one choice, several choices or a written comment.' | t: 'staff.feedback.forms.sub' }}</p>
+        <div class="fa-form-grid">
+          @for (x of s.steps; track x.stepKey) {
+            <section class="fa-form" [class.off]="!x.enabled" [attr.aria-labelledby]="'faf-' + x.stepKey">
+              <div class="fa-form-head">
+                <h5 [id]="'faf-' + x.stepKey">{{ stepLabel(x.stepKey) }}</h5>
+                <label class="af-switch" [class.off]="!x.enabled">
+                  <input type="checkbox" role="switch" [checked]="x.enabled" [disabled]="busy()" [attr.aria-label]="x.enabled ? ('Switch off {step}' | t: 'staff.feedback.settings.switchOffAria' : { step: stepLabel(x.stepKey) }) : ('Switch on {step}' | t: 'staff.feedback.settings.switchOnAria' : { step: stepLabel(x.stepKey) })" (click)="$event.preventDefault(); toggleStep(x)" />
+                  <span class="af-track" aria-hidden="true"></span>{{ x.enabled ? ('On' | t: 'staff.feedback.settings.on') : ('Off' | t: 'staff.feedback.settings.off') }}
+                </label>
+              </div>
+              <ol class="fa-form-list">
+                @for (f of onFields(x); track f.key) {
+                  <li><span class="fa-form-q">{{ f.label }}</span> <small class="text-muted">{{ typeLabel(f.type) }}{{ f.required ? '' : (' · ' + ('optional' | t: 'staff.feedback.forms.optional')) }}</small></li>
+                } @empty { <li class="text-muted">{{ 'No question is on' | t: 'staff.feedback.forms.noFields' }}</li> }
+              </ol>
+              <div class="fa-form-foot">
+                <small class="text-muted">@if (x.updatedOn) { {{ 'Changed {date}' | t: 'staff.feedback.forms.changed' : { date: (x.updatedOn | indianTime: 'dd-MM-yyyy') } }} }</small>
+                <button type="button" class="btn btn-primary btn-sm" (click)="startStep(x)">{{ 'Edit form' | t: 'staff.feedback.forms.editButton' }}</button>
+              </div>
+            </section>
           }
         </div>
       </div>
@@ -252,106 +169,49 @@
   }
 }
 
-@if (openTicket(); as d) {
-  <zed-side-drawer id="feedback-ticket" [title]="d.ticket.ticketNo ?? ''" [subtitle]="categoryLabel(d.ticket.category) + (d.ticket.categoryName ? ' · ' + d.ticket.categoryName : '')"
-                   [badge]="statusLabel(d.ticket.status)" (closed)="openTicket.set(null)">
-    <div class="fd-block">
-      <h5 class="fd-subject">{{ d.ticket.subject }}</h5>
-      <p class="fd-msg">{{ d.ticket.message }}</p>
-      <small class="text-muted">{{ 'Sent {date} from the {channel}' | t: 'staff.feedback.drawer.sent' : { date: (d.ticket.openedOn | indianTime), channel: channelLabel(d.ticket.channel) } }}</small>
-      @if (d.ticket.attachmentName) { <div><button type="button" class="btn btn-link p-0" (click)="attachment(d)">{{ 'Open the attachment' | t: 'staff.feedback.drawer.attachment' }}</button></div> }
-    </div>
-    <div class="fd-block fd-unit">
-      <b>{{ d.ticket.zedId }}</b>@if (d.unit?.enterpriseName) { · {{ d.unit?.enterpriseName }} }
-      @if (d.unit?.emailId) { <div>{{ d.unit?.emailId }}</div> }
-      @if (d.unit?.mobileNo) { <div>{{ d.unit?.mobileNo }}</div> }
-      @if (d.unit?.stateName) { <div class="text-muted">{{ d.unit?.stateName }}</div> }
-    </div>
-    <div class="fd-block">
-      <label for="fdOwner" class="fd-label">{{ 'Handled by' | t: 'staff.feedback.drawer.ownerLabel' }}</label>
-      <div class="fd-row">
-        <select id="fdOwner" class="form-select" [(ngModel)]="ownerPick">
-          <option value="">{{ 'Choose' | t: 'staff.feedback.drawer.choose' }}</option>
-          @for (o of owners(); track o.userId) { <option [value]="o.userId">{{ ownerLabel(o) }}</option> }
-        </select>
-        <button type="button" class="btn btn-primary" [disabled]="busy() || !ownerPick" (click)="assign()">{{ 'Assign' | t: 'staff.feedback.drawer.assignButton' }}</button>
-      </div>
-    </div>
-    @if (d.ticket.category === 'Complaint') {
-      <!-- 2026-12-03 (Ratings module): who the complaint is about, for the "Complaints" measure. -->
-      <zed-complaint-about class="fd-block" [ticketId]="d.ticket.id" />
-    }
-    <div class="fd-block">
-      <h6>{{ 'Replies' | t: 'staff.feedback.drawer.repliesTitle' }}</h6>
-      @for (r of d.replies; track r.id) {
-        <div class="fd-reply">
-          <div class="fd-reply-head">{{ r.repliedByName || r.repliedBy }} · {{ r.repliedOn | indianTime }} · {{ statusLabel(r.statusAfter) }}</div>
-          <p class="mb-0">{{ r.reply }}</p>
-        </div>
-      } @empty { <p class="text-muted">{{ 'No reply yet' | t: 'staff.feedback.drawer.noReplies' }}</p> }
-    </div>
-    <div class="fd-block">
-      <label for="fdReply" class="fd-label">{{ 'Reply to the unit (sent by e-mail and shown on its My feedback page)' | t: 'staff.feedback.drawer.replyLabel' }}</label>
-      <textarea id="fdReply" class="form-control" rows="4" maxlength="4000" [(ngModel)]="replyText"></textarea>
-      <label for="fdStatus" class="fd-label mt-2">{{ 'Status' | t: 'staff.feedback.col.status' }}</label>
-      <select id="fdStatus" class="form-select" [(ngModel)]="replyStatus">
-        <option value="InProgress">{{ statusLabel('InProgress') }}</option>
-        <option value="Resolved">{{ statusLabel('Resolved') }}</option>
-      </select>
-      @if (ticketError()) { <div class="alert alert-danger mt-2 mb-0" role="alert">{{ ticketError() }}</div> }
-    </div>
-    <div drawer-foot class="fd-foot">
-      <button type="button" class="btn btn-secondary" (click)="openTicket.set(null)">{{ 'Close' | t: 'staff.feedback.drawer.closeButton' }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="update()">{{ 'Save' | t: 'staff.feedback.drawer.saveButton' }}</button>
-    </div>
-  </zed-side-drawer>
-}
-
 @if (editStep(); as x) {
-  <zed-side-drawer id="feedback-step" [title]="stepLabel(x.stepKey)" [subtitle]="'Question and reasons' | t: 'staff.feedback.stepDrawer.sub'" (closed)="editStep.set(null)">
+  <zed-side-drawer id="feedback-form" [title]="stepLabel(x.stepKey)" [subtitle]="'Feedback form' | t: 'staff.feedback.formDrawer.sub'" (closed)="editStep.set(null)">
     <div class="fd-block">
       <label class="af-switch" [class.off]="!stepEnabled">
         <input type="checkbox" role="switch" [(ngModel)]="stepEnabled" [attr.aria-label]="'Asked' | t: 'staff.feedback.stepDrawer.enabledAria'" />
         <span class="af-track" aria-hidden="true"></span>{{ stepEnabled ? ('Asked' | t: 'staff.feedback.stepDrawer.on') : ('Not asked' | t: 'staff.feedback.stepDrawer.off') }}
       </label>
     </div>
-    <div class="fd-block">
-      <label for="fsQ" class="fd-label">{{ 'Question' | t: 'staff.feedback.settings.col.question' }}</label>
-      <input id="fsQ" class="form-control" maxlength="300" [(ngModel)]="stepQuestion" />
-    </div>
-    <div class="fd-block">
-      <label for="fsR" class="fd-label">{{ 'Reason ticks, one per line (up to 12)' | t: 'staff.feedback.stepDrawer.reasonsLabel' }}</label>
-      <textarea id="fsR" class="form-control" rows="8" [(ngModel)]="stepReasons"></textarea>
-    </div>
-    @if (drawerError()) { <div class="alert alert-danger" role="alert">{{ drawerError() }}</div> }
+    <p class="fa-note">{{ 'The questions are asked in this order. The first star rating is the score of the step in the trends and the ratings.' | t: 'staff.feedback.formDrawer.note' }}</p>
+    @for (f of draft(); track f.uid; let i = $index, first = $first, last = $last) {
+      <fieldset class="fb-field" [class.off]="!f.enabled">
+        <legend class="visually-hidden">{{ 'Question {n}' | t: 'staff.feedback.formDrawer.fieldLegend' : { n: i + 1 } }}</legend>
+        <div class="fb-field-head">
+          <span class="fb-num">{{ i + 1 }}</span>
+          <div class="fb-move">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="first" (click)="moveField(i, -1)" [attr.aria-label]="'Move question {n} up' | t: 'staff.feedback.formDrawer.upAria' : { n: i + 1 }">↑</button>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="last" (click)="moveField(i, 1)" [attr.aria-label]="'Move question {n} down' | t: 'staff.feedback.formDrawer.downAria' : { n: i + 1 }">↓</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="removeField(f.uid)">{{ 'Remove' | t: 'staff.feedback.formDrawer.removeButton' }}</button>
+          </div>
+        </div>
+        <label class="fd-label" [for]="'fq' + f.uid">{{ 'Question' | t: 'staff.feedback.settings.col.question' }}</label>
+        <input class="form-control" [id]="'fq' + f.uid" [maxlength]="settings()?.limits?.label ?? 300" [ngModel]="f.label" (ngModelChange)="patchField(f.uid, { label: $event })" />
+        <label class="fd-label mt-2" [for]="'ft' + f.uid">{{ 'Answer type' | t: 'staff.feedback.formDrawer.typeLabel' }}</label>
+        <select class="form-select" [id]="'ft' + f.uid" [ngModel]="f.type" (ngModelChange)="patchField(f.uid, { type: $event })">
+          @for (ty of fieldTypes; track ty) { <option [value]="ty">{{ typeLabel(ty) }}</option> }
+        </select>
+        @if (hasChoices(f.type)) {
+          <label class="fd-label mt-2" [for]="'fc' + f.uid">{{ 'Choices, one per line (2 to 12)' | t: 'staff.feedback.formDrawer.choicesLabel' }}</label>
+          <textarea class="form-control" [id]="'fc' + f.uid" rows="4" [ngModel]="f.choices" (ngModelChange)="patchField(f.uid, { choices: $event })"></textarea>
+        }
+        <div class="fb-checks">
+          <label><input type="checkbox" [ngModel]="f.required" (ngModelChange)="patchField(f.uid, { required: $event })" /> {{ 'Answer required' | t: 'staff.feedback.formDrawer.required' }}</label>
+          <label><input type="checkbox" [ngModel]="f.enabled" (ngModelChange)="patchField(f.uid, { enabled: $event })" /> {{ 'Asked (on)' | t: 'staff.feedback.formDrawer.enabled' }}</label>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="text-muted">{{ 'No question yet' | t: 'staff.feedback.formDrawer.empty' }}</p>
+    }
+    <button type="button" class="btn btn-secondary" [disabled]="draft().length >= (settings()?.limits?.fields ?? 15)" (click)="addField()">{{ 'Add a question' | t: 'staff.feedback.formDrawer.addButton' }}</button>
+    @if (drawerError()) { <div class="alert alert-danger mt-3" role="alert">{{ drawerError() }}</div> }
     <div drawer-foot class="fd-foot">
       <button type="button" class="btn btn-secondary" (click)="editStep.set(null)">{{ 'Cancel' | t: 'staff.feedback.stepDrawer.cancelButton' }}</button>
       <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveStep()">{{ 'Save' | t: 'staff.feedback.settings.saveButton' }}</button>
-    </div>
-  </zed-side-drawer>
-}
-
-@if (editCategory(); as c) {
-  <zed-side-drawer id="feedback-category" [title]="c === 'new' ? ('New sub-category' | t: 'staff.feedback.catDrawer.newTitle') : ('Sub-category' | t: 'staff.feedback.catDrawer.title')"
-                   [subtitle]="categoryLabel(catCategory)" (closed)="editCategory.set(null)">
-    <div class="fd-block">
-      <label for="fcName" class="fd-label">{{ 'Name' | t: 'staff.feedback.catDrawer.nameLabel' }}</label>
-      <input id="fcName" class="form-control" maxlength="100" [(ngModel)]="catName" />
-    </div>
-    <div class="fd-block">
-      <label for="fcOrder" class="fd-label">{{ 'Order' | t: 'staff.feedback.catDrawer.orderLabel' }}</label>
-      <input id="fcOrder" type="number" class="form-control" min="0" max="999" [(ngModel)]="catOrder" />
-    </div>
-    <div class="fd-block">
-      <label class="af-switch" [class.off]="!catEnabled">
-        <input type="checkbox" role="switch" [(ngModel)]="catEnabled" [attr.aria-label]="'Offered' | t: 'staff.feedback.catDrawer.enabledAria'" />
-        <span class="af-track" aria-hidden="true"></span>{{ catEnabled ? ('Offered' | t: 'staff.feedback.catDrawer.on') : ('Not offered' | t: 'staff.feedback.catDrawer.off') }}
-      </label>
-    </div>
-    @if (drawerError()) { <div class="alert alert-danger" role="alert">{{ drawerError() }}</div> }
-    <div drawer-foot class="fd-foot">
-      <button type="button" class="btn btn-secondary" (click)="editCategory.set(null)">{{ 'Cancel' | t: 'staff.feedback.stepDrawer.cancelButton' }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveCategory()">{{ 'Save' | t: 'staff.feedback.settings.saveButton' }}</button>
     </div>
   </zed-side-drawer>
 }

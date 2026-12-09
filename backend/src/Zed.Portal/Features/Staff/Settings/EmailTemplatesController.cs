@@ -165,8 +165,6 @@ public sealed partial class EmailTemplatesController(
         ["FeedbackMilestoneRequestEmail"] = MainOnly,
         ["FeedbackSurveillanceRequestEmail"] = MainOnly,
         ["FeedbackIncentiveRequestEmail"] = MainOnly,
-        ["FeedbackTicketReceivedEmail"] = MainOnly,
-        ["FeedbackTicketReplyEmail"] = MainOnly,
         // 2026-12-05 (daily overdue mail): each portal sends its own module's digest (its own copy here); the incentive one from main.
         ["StaffSchemeTatOverdueEmail"] = MainOnly,
     };
@@ -202,8 +200,6 @@ public sealed partial class EmailTemplatesController(
         ["FeedbackMilestoneRequestEmail"] = "Feedback request: handholding milestone completed (to the unit)",
         ["FeedbackSurveillanceRequestEmail"] = "Feedback request: surveillance done (to the unit)",
         ["FeedbackIncentiveRequestEmail"] = "Feedback request: incentive paid (to the unit)",
-        ["FeedbackTicketReceivedEmail"] = "Feedback ticket: received (to the unit)",
-        ["FeedbackTicketReplyEmail"] = "Feedback ticket: reply or resolved (to the unit)",
         ["StaffTatOverdueEmail"] = "Daily overdue mail: cases past the TAT (to each agency, assessor, organisation or consultant holding them)",
         ["StaffSchemeTatOverdueEmail"] = "Scheme: daily overdue mail, applications past the incentive TAT (to each agency or verification officer)",
     };

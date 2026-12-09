@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@zed/shared';
 import { StaffRole } from '../staff-menu';
+import { staffMenuGuard } from '../assessment/assessment-shared';
 
 const admin = authGuard('/staff', [StaffRole.Admin]);
 
@@ -70,18 +71,19 @@ export const SETTINGS_ROUTES: Routes = [
     canActivate: [admin],
     loadComponent: () => import('./email-templates').then((m) => m.EmailTemplatesPage),
   },
-  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback and tickets (main portal only).
+  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback (main portal only). 2026-12-09: its forms;
+  // no tickets; a Master Admin or Dashboard Admin given Feedback sees the answers only (the menu's check).
   {
     path: 'feedback',
     title: 'ZED | Feedback',
-    canActivate: [admin],
+    canActivate: [staffMenuGuard('/staff/settings/feedback')],
     loadComponent: () => import('../feedback/admin-feedback').then((m) => m.AdminFeedbackPage),
   },
   // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use, the Admin's stars (main).
   {
     path: 'ratings',
     title: 'ZED | Ratings',
-    canActivate: [admin],
+    canActivate: [staffMenuGuard('/staff/settings/ratings')],   // 2026-12-09: and a Master Admin / Dashboard Admin given it (view only)
     loadComponent: () => import('../ratings/admin-ratings').then((m) => m.AdminRatingsPage),
   },
   {

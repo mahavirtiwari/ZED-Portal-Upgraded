@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -10,11 +9,11 @@ import { FeedbackCard } from '../feedback/feedback-card';
 /**
  * 2026-12-03 (the product owner approved the Feedback module): the dashboard's "Your feedback" band: one card per step the
  * unit has not answered or skipped yet (assessment completed, certificate issued, handholding milestone, surveillance,
- * incentive paid). Optional: "Not now" hides a card. Nothing is shown when there is no card. "My feedback" opens the tickets.
+ * incentive paid). Optional: "Not now" hides a card. Nothing is shown when there is no card. 2026-12-09: no tickets (process feedback only).
  */
 @Component({
   selector: 'zed-dash-feedback',
-  imports: [FeedbackCard, RouterLink, TextPipe],
+  imports: [FeedbackCard, TextPipe],
   host: { class: 'd-block' },
   template: `
     @if (items().length || thanks()) {
@@ -24,7 +23,6 @@ import { FeedbackCard } from '../feedback/feedback-card';
             <h2 id="fbBandTitle">{{ 'Your feedback' | t: 'msme.feedback.band.title' }}</h2>
             <p>{{ 'Tell us how it went. It takes a few seconds and helps us improve.' | t: 'msme.feedback.band.sub' }}</p>
           </div>
-          <a class="fb-link" routerLink="/msme/feedback">{{ 'My feedback and complaints' | t: 'msme.feedback.band.myLink' }}</a>
         </div>
         <div class="fb-body">
           @if (thanks()) { <div class="alert alert-success" role="status">{{ thanks() }}</div> }
@@ -43,7 +41,6 @@ import { FeedbackCard } from '../feedback/feedback-card';
       border-radius: 14px 14px 0 0; background: linear-gradient(90deg, #f5c66a, #d99a22); color: #fff; }
     .fb-head h2 { margin: 0; font-size: 19px; font-weight: 700; color: #fff; }
     .fb-head p { margin: 3px 0 0; font-size: 12.5px; font-weight: 500; color: #fff; }
-    .fb-link { color: #fff; font-size: 13px; font-weight: 700; text-decoration: underline; }
     .fb-body { padding: 24px; background: #fffaf0; border: 1px solid #efe1c3; border-top: 0; border-radius: 0 0 14px 14px; }
     .fb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
     @media (max-width: 991.98px) { .fb-grid { grid-template-columns: minmax(0, 1fr); } .fb-body { padding: 16px; } .fb-head { padding: 12px 16px; } }

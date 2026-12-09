@@ -198,7 +198,7 @@ public sealed class RatingsController(ISqlExecutor db, PortalHost host, IService
 
     /// <summary>
     /// GET api/staff/ratings/card?type=&amp;system=&amp;id=&amp;month= — one card: the login's own, a member of its team, or any for the
-    /// Admin (main).
+    /// Admin and the "Ratings" view tick (main).
     /// </summary>
     [HttpGet("card")]
     public async Task<ActionResult<RatingCard>> Card([FromQuery] string? type, [FromQuery] string? system, [FromQuery] string? id, [FromQuery] string? month,
@@ -206,7 +206,8 @@ public sealed class RatingsController(ISqlExecutor db, PortalHost host, IService
     {
         if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
         var target = new RatedEntity(type!, system!, id.Trim(), id.Trim(), null, null);
-        var allowed = CurrentUser.RoleId == (int)UserRole.Admin && host.System == PortalSystem.Main;
+        // 2026-12-09: and whoever has the "Ratings" view tick (Feedback/FeedbackViewAccess), on main.
+        var allowed = Feedback.FeedbackViewAccess.CanViewRatings(CurrentUser) && host.System == PortalSystem.Main;
         if (!allowed && await MeAsync(ct) is { } me && me.Type == type && me.System == system && string.Equals(me.Id, target.Id, StringComparison.OrdinalIgnoreCase))
         {
             allowed = true;

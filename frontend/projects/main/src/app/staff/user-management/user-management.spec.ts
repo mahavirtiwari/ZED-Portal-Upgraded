@@ -187,7 +187,7 @@ describe('User management', () => {
         types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true }],
         states: [{ code: '9', name: 'UTTAR PRADESH' }, { code: '7', name: 'DELHI' }],
         accounts: [{ userId: 'MASTER2', userName: 'Master North', roleId: 7, email: 'm@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true,
-          tatDashboard: true, dashboardStates: ['9'], misDashboard: false, misEdit: true }],
+          tatDashboard: true, dashboardStates: ['9'], misDashboard: false, misEdit: true, feedbackView: false, ratingsView: true }],
       };
       await create(AccountsPage);
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -202,6 +202,8 @@ describe('User management', () => {
       tick().click();
       // 2026-12-03 (approved MIS module): the MIS dashboard and "edit targets" ticks beside it.
       (box().querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
+      // 2026-12-09: the Feedback and Ratings view ticks.
+      (box().querySelector('input[name="acc-feedback-view"]') as HTMLInputElement).click();
       const delhi = [...box().querySelectorAll('.acc-scope-states label')].find((l) => l.textContent!.trim() === 'DELHI')!;
       (delhi.querySelector('input') as HTMLInputElement).click();
       type('#acc-id', 'MASTER08');
@@ -212,7 +214,8 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
-      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [], misDashboard: true, misEdit: false });
+      expect(post.request.body).toMatchObject({ userId: 'MASTER08', roleId: 7, tatDashboard: true, dashboardStates: ['7'], states: [], misDashboard: true, misEdit: false,
+        feedbackView: true, ratingsView: false });
       post.flush({ message: 'Master Admin login MASTER08 created.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -223,12 +226,13 @@ describe('User management', () => {
       await settle();
       expect(tick().checked).toBe(true);
       expect((box().querySelector('input[name="acc-mis-edit"]') as HTMLInputElement).checked).toBe(true);
+      expect((box().querySelector('input[name="acc-ratings-view"]') as HTMLInputElement).checked).toBe(true);
       tick().click();
       await settle();
       submit();
       await settle();
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MASTER2');
-      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'], misDashboard: false, misEdit: true });
+      expect(put.request.body).toMatchObject({ tatDashboard: false, dashboardStates: ['9'], misDashboard: false, misEdit: true, feedbackView: false, ratingsView: true });
       put.flush({ message: 'Login updated.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
@@ -238,7 +242,7 @@ describe('User management', () => {
     it('gives the Consultancy Master Admin the TAT and MIS dashboards but not the MIS targets (2026-12-06)', async () => {
       const dash = {
         ...list,
-        types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true, noMisEdit: true }],
+        types: [{ roleId: 7, label: 'Master Admin', needsState: false, hasScope: true, hasStateScope: true, hasTatDashboard: true, hasDashboardStates: true, noMisEdit: true, noFeedbackViews: true }],
         states: [{ code: '9', name: 'UTTAR PRADESH' }],
         accounts: [],
       };
@@ -251,6 +255,7 @@ describe('User management', () => {
       expect(box.querySelector('input[name="acc-tat-dashboard"]')).not.toBeNull();
       expect(box.querySelector('input[name="acc-mis-dashboard"]')).not.toBeNull();
       expect(box.querySelector('input[name="acc-mis-edit"]')).toBeNull();
+      expect(box.querySelector('[data-feedback-ticks]')).toBeNull();   // the units' feedback is main's
       (box.querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement).click();
       (box.querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
       type('#acc-id', 'MASTERC2');

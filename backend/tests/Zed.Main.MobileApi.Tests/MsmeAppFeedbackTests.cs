@@ -3,13 +3,21 @@ using Zed.Core.Feedback;
 
 namespace Zed.Main.MobileApi.Tests;
 
-/// <summary>2026-12-03 (the product owner approved the Feedback module): the ZED MSME app's feedback card, answers and tickets.</summary>
+/// <summary>
+/// 2026-12-03 (the product owner approved the Feedback module): the ZED MSME app's feedback card and answers. 2026-12-09: each card
+/// carries its step's form; the answers come field by field (an older app's stars and reason ticks still work); no tickets.
+/// </summary>
 public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
 {
     private static object Due(int id, string zedId, string status = "Pending") => new
     {
         Id = id, ZedId = zedId, StepKey = "milestone", SourceSystem = "Consultancy", SourceId = 40, Level = "Gold", Milestone = (int?)2,
         SchemeCode = (string?)null, Topic = (string?)null, CreatedOn = new DateTime(2026, 12, 3, 4, 30, 0), MailedOn = (DateTime?)null, Status = status,
+    };
+
+    private static object Field(int id, string key, string label, string type, string? options, bool required) => new
+    {
+        Id = id, StepKey = "milestone", FieldKey = key, Label = label, FieldType = type, Options = options, Required = required, Enabled = true, SortOrder = id,
     };
 
     public MsmeAppFeedbackTests()
@@ -21,8 +29,13 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
         Host.Sql.Queries[FeedbackStore.PendingSql] = _ => [Due(5, ZedId)];
         Host.Sql.Queries[FeedbackStore.DueSql] = args => FakeSql.Arg(args, "Id") switch { "5" => [Due(5, ZedId)], "6" => [Due(6, "ZEDOTHER00001")], _ => [] };
         Host.Sql.Queries[FeedbackStore.AnswerSql] = _ => [1];
-        Host.Sql.Queries[FeedbackStore.CategoriesSql] = _ => [new { Id = 4, Category = "Suggestion", Name = "App", Enabled = true, SortOrder = 1 }];
-        Host.Sql.Queries[FeedbackStore.CreateTicketSql] = _ => [new { Id = 12, TicketNo = "FB000012" }];
+        Host.Sql.Queries[FeedbackForms.FieldsSql] = _ =>
+        [
+            Field(1, "overall", "How helpful was this milestone?", "rating", null, true),
+            Field(2, "reasons", "What stood out?", "multichoice", "Helpful consultant" + "\n" + "Timely", false),
+            Field(3, "again", "Would you work with them again?", "yesno", null, true),
+            Field(4, "comment", "Anything else?", "comment", null, false),
+        ];
     }
 
     [Fact]
@@ -35,7 +48,9 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
         Assert.Equal((5, "milestone", 2, "03-12-2026 10:00", 2),
             (item.GetProperty("id").GetInt32(), item.GetProperty("step").GetString(), item.GetProperty("milestone").GetInt32(),
              item.GetProperty("createdOn").GetString(), item.GetProperty("reasons").GetArrayLength()));
-        Assert.Equal("App", e.GetProperty("categories")[0].GetProperty("name").GetString());
+        Assert.Equal(["rating", "multichoice", "yesno", "comment"], item.GetProperty("fields").EnumerateArray().Select(f => f.GetProperty("type").GetString()));
+        Assert.Equal(("again", true), (item.GetProperty("fields")[2].GetProperty("key").GetString(), item.GetProperty("fields")[2].GetProperty("required").GetBoolean()));
+        Assert.Equal(0, e.GetProperty("tickets").GetArrayLength());
         Assert.Equal(ZedId, FakeSql.Arg(Args(FeedbackStore.PendingSql), "ZedId"));
     }
 
@@ -51,41 +66,47 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
     public async Task An_answer_is_saved_for_the_unit_s_own_item_only()
     {
         await UseAppTokenAsync();
-        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":6,"stars":4}""")), "This feedback is no longer asked.");
-        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"stars":0}""")), "Please choose from 1 to 5 stars.");
-        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"stars":3,"reasons":["Other"]}""")), "Please choose the reasons from the list.");
+        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":6,"answers":{"overall":4} }""")), "This feedback is no longer asked.");
+        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"answers":{"overall":0,"again":"Yes"} }""")),
+            "\"How helpful was this milestone?\": please choose from 1 to 5 stars.");
+        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"answers":{"overall":3} }""")), "\"Would you work with them again?\": please answer Yes or No.");
+        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"answers":{"overall":3,"again":"Yes","reasons":["Other"]} }""")),
+            "\"What stood out?\": please choose from the list.");
         Assert.Empty(CallsTo(FeedbackStore.AnswerSql));
-        AssertOk(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"stars":5,"reasons":["Timely"],"comment":"Good"}""")));
+        AssertOk(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"answers":{"overall":5,"again":"Yes","reasons":["Timely"],"comment":"Good"} }""")));
         var saved = Args(FeedbackStore.AnswerSql);
         Assert.Equal(("5", "5", "Timely", "App"), (FakeSql.Arg(saved, "Id"), FakeSql.Arg(saved, "Stars"), FakeSql.Arg(saved, "Reasons"), FakeSql.Arg(saved, "Channel")));
+        Assert.Equal("Yes", FeedbackForms.Parse(FakeSql.Arg(saved, "Answers")).Single(a => a.Key == "again").Value);
 
         AssertOk(await Post("/Msme/SkipFeedback", Json($$"""{"userName":"{{ZedId}}","id":5}""")));
         Assert.Equal(ZedId, FakeSql.Arg(Args(FeedbackStore.SkipSql), "ZedId"));
     }
 
     [Fact]
-    public async Task A_ticket_from_the_app_is_saved_with_its_file()
+    public async Task An_older_app_s_stars_and_reasons_are_mapped_onto_the_form()
+    {
+        // A form whose required fields an older app can fill: stars, reason ticks and a comment.
+        Host.Sql.Queries[FeedbackForms.FieldsSql] = _ =>
+        [
+            Field(1, "overall", "How helpful was this milestone?", "rating", null, true),
+            Field(2, "reasons", "What stood out?", "multichoice", "Helpful consultant" + "\n" + "Timely", false),
+            Field(4, "comment", "Anything else?", "comment", null, false),
+        ];
+        await UseAppTokenAsync();
+        AssertFail(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"stars":0}""")), "\"How helpful was this milestone?\": please choose from 1 to 5 stars.");
+        AssertOk(await Post("/Msme/SubmitFeedback", Json($$"""{"userName":"{{ZedId}}","id":5,"stars":4,"reasons":["Timely"],"comment":"Fine"}""")));
+        var saved = Args(FeedbackStore.AnswerSql);
+        Assert.Equal(("4", "Timely", "Fine"), (FakeSql.Arg(saved, "Stars"), FakeSql.Arg(saved, "Reasons"), FakeSql.Arg(saved, "Comment")));
+    }
+
+    [Fact]
+    public async Task An_older_app_s_ticket_is_refused_with_a_message()
     {
         await UseAppTokenAsync();
-        MultipartFormDataContent Form(byte[]? file = null)
+        var form = new MultipartFormDataContent
         {
-            var f = new MultipartFormDataContent
-            {
-                { new StringContent(ZedId), "userName" }, { new StringContent("Suggestion"), "category" }, { new StringContent("4"), "categoryId" },
-                { new StringContent("Dark mode"), "subject" }, { new StringContent("Please add it."), "message" },
-            };
-            if (file is not null) f.Add(new ByteArrayContent(file), "file_data", "a.png");
-            return f;
-        }
-        AssertFail(await Post("/Msme/SubmitFeedbackTicket", Form("GIF89a"u8.ToArray())), FeedbackAttachments.Problem);
-        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
-        var e = await Post("/Msme/SubmitFeedbackTicket", Form(png));
-        AssertOk(e);
-        Assert.Equal("FB000012", e.GetProperty("ticketNo").GetString());
-        var create = Args(FeedbackStore.CreateTicketSql);
-        Assert.Equal((ZedId, "Suggestion", "4", "App"), (FakeSql.Arg(create, "ZedId"), FakeSql.Arg(create, "Category"), FakeSql.Arg(create, "CategoryId"), FakeSql.Arg(create, "Channel")));
-        var name = FakeSql.Arg(create, "AttachmentName")!;
-        Assert.Matches(@"^\d{17}[0-9a-f]{8}\.png$", name);
-        Assert.True(File.Exists(Path.Combine(Host.StorageRoot, "Photos", ZedId, "Feedback", name)));
+            { new StringContent(ZedId), "userName" }, { new StringContent("Suggestion"), "category" }, { new StringContent("Dark mode"), "subject" }, { new StringContent("Please add it."), "message" },
+        };
+        AssertFail(await Post("/Msme/SubmitFeedbackTicket", form), "Feedback is now asked after each step of your case. Please answer the feedback cards on your home screen.");
     }
 }

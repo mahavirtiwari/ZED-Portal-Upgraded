@@ -5,7 +5,7 @@ import { setZedDeviceForTesting, StackNavigator, UiHost, zedDevice } from '@zed/
 import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
-import { aboutText, feedbackLevel, ticketProblem, type FeedbackItem, type FeedbackT } from '../src/feedback';
+import { aboutText, answersProblem, cleanAnswers, feedbackLevel, formOf, type FeedbackItem, type FeedbackT } from '../src/feedback';
 import { SCREENS } from '../App';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
@@ -15,8 +15,8 @@ jest.useFakeTimers();
 jest.setTimeout(60000);
 
 /**
- * 2026-12-03 (the product owner approved the Feedback module): the step feedback cards (Dashboard card and answer screen) and
- * My Feedback (tickets) on the main mobile host's Msme/GetFeedback, SubmitFeedback, SkipFeedback and SubmitFeedbackTicket.
+ * 2026-12-03 (the product owner approved the Feedback module): the step feedback cards (Dashboard card and answer screen) on the
+ * main mobile host's Msme/GetFeedback, SubmitFeedback and SkipFeedback. 2026-12-09: each card is its step's form; no tickets.
  */
 
 const item = (id: number, step: string, more: Partial<FeedbackItem> = {}): FeedbackItem => ({
@@ -26,22 +26,13 @@ const item = (id: number, step: string, more: Partial<FeedbackItem> = {}): Feedb
 
 function feedbackServer(pending: FeedbackItem[]) {
   let list = [...pending];
-  const tickets: unknown[] = [
-    {
-      id: 4, ticketNo: 'FB-2026-000004', category: 'Complaint', subCategory: 'Payment', subject: 'Refund not received', message: 'Paid twice.',
-      hasAttachment: false, channel: 'Web', status: 'Resolved', openedOn: '01-12-2026 10:30', resolvedOn: '02-12-2026 11:00',
-      replies: [{ reply: 'The refund was sent today.', repliedOn: '02-12-2026 11:00', status: 'Resolved' }],
-    },
-  ];
   const server = new FakeServer((req: SentRequest) => {
     const json = (req.json ?? {}) as Record<string, unknown>;
-    if (req.url.endsWith('mobileapi/msme/GetFeedback'))
-      return { status: '1', pending: list, tickets, categories: [{ id: 9, category: 'Complaint', name: 'Payment' }] };
+    if (req.url.endsWith('mobileapi/msme/GetFeedback')) return { status: '1', pending: list, tickets: [], categories: [] };
     if (req.url.endsWith('mobileapi/msme/SubmitFeedback') || req.url.endsWith('mobileapi/msme/SkipFeedback')) {
       list = list.filter(x => x.id !== json.id);
       return { status: '1' };
     }
-    if (req.url.endsWith('mobileapi/msme/SubmitFeedbackTicket')) return { status: '1', ticketNo: 'FB-2026-000005' };
     return { status: '1' };
   });
   return server;
@@ -113,16 +104,20 @@ describe('feedback rules', () => {
     expect(aboutText(t, item(3, 'certificate', { level: null }))).toBe('');
   });
 
-  it('checks the ticket form as the web page', () => {
-    expect(ticketProblem(t, { subCategories: 1, subId: null, subject: 'A', message: 'B' })).toBe('form.subCategoryError');
-    expect(ticketProblem(t, { subCategories: 0, subId: null, subject: ' ', message: 'B' })).toBe('form.subjectError');
-    expect(ticketProblem(t, { subCategories: 0, subId: null, subject: 'A', message: '' })).toBe('form.messageError');
-    expect(ticketProblem(t, { subCategories: 1, subId: 9, subject: 'A', message: 'B' })).toBeNull();
+  it("asks an older server's card as stars, reasons and a comment, and checks the required questions", () => {
+    expect(formOf(t, item(1, 'assessment')).map(f => `${f.key}:${f.type}:${f.required}`)).toEqual(['overall:rating:true', 'reasons:multichoice:false', 'comment:comment:false']);
+    const fields = formOf(t, item(2, 'assessment', { fields: [
+      { key: 'on_time', label: 'On time?', type: 'yesno', options: [], required: true },
+      { key: 'best', label: 'Best part', type: 'choice', options: ['A', 'B'], required: false },
+    ] }));
+    expect(answersProblem(t, fields, { best: 'A' })).toBe('card.answerRequired {"Question":"On time?"}');
+    expect(answersProblem(t, fields, { on_time: 'Yes' })).toBeNull();
+    expect(cleanAnswers({ on_time: 'Yes', note: '  ', best: [], c: ' Fine ' })).toEqual({ on_time: 'Yes', c: 'Fine' });
   });
 });
 
 describe('feedback screens', () => {
-  it('shows the Dashboard card only while feedback waits, and answers a card with stars, ticks and a comment', async () => {
+  it("shows the Dashboard card only while feedback waits, and answers an older server's card with stars, ticks and a comment", async () => {
     const server = feedbackServer([item(1, 'assessment'), item(2, 'milestone', { milestone: 1 })]);
     const app = await signedInApp(server);
     const d = render(app, 'Dashboard');
@@ -142,13 +137,13 @@ describe('feedback screens', () => {
     expect(texts(r)).toContain('Please choose from 1 to 5 stars.');
     expect(calls(server, 'SubmitFeedback')).toHaveLength(0);
 
-    await press(r, 'feedback-1-star-4');
+    await press(r, 'feedback-1-overall-star-4');
     expect(texts(r)).toContain('Good');
-    await press(r, 'feedback-1-reason-On time');
-    await type(r, 'feedback-1-comment', '  Very helpful  ');
+    await press(r, 'feedback-1-reasons-On time');
+    await type(r, 'feedback-1-comment-text', '  Very helpful  ');
     await press(r, 'feedback-1-submit');
     await settle();
-    expect(calls(server, 'SubmitFeedback')[0]!.json).toMatchObject({ userName: ZED_ID, id: 1, stars: 4, reasons: ['On time'], comment: 'Very helpful' });
+    expect(calls(server, 'SubmitFeedback')[0]!.json).toMatchObject({ userName: ZED_ID, id: 1, answers: { overall: 4, reasons: ['On time'], comment: 'Very helpful' } });
     expect(has(r, 'feedback-1')).toBe(false);
     expect(texts(r)).toContain('Thank you for your feedback.');
 
@@ -166,42 +161,28 @@ describe('feedback screens', () => {
     expect(has(d, 'dashboard-feedback')).toBe(false);
   });
 
-  it("My Feedback lists the tickets with the team's replies and sends a complaint with its sub-category and a PDF", async () => {
-    const server = feedbackServer([]);
+  it("answers the step's form question by question, and the menu item opens the cards (no My Feedback)", async () => {
+    const server = feedbackServer([item(7, 'surveillance', { fields: [
+      { key: 'on_time', label: 'Was the visit on time?', type: 'yesno', options: [], required: true },
+      { key: 'best', label: 'What was best?', type: 'choice', options: ['Communication', 'Knowledge'], required: false },
+      { key: 'stars', label: 'Overall', type: 'rating', options: [], required: false },
+    ] })]);
     const app = await signedInApp(server);
-    const r = render(app, 'MyFeedback');
+    const r = render(app, 'Feedback');
     await settle();
-    expect(texts(r)).toContain('FB-2026-000004');
-    expect(texts(r)).toContain('Resolved');
-    expect(texts(r)).toContain('Complaint · Payment');
-    expect(texts(r)).toContain('The refund was sent today.');
-    expect(texts(r)).toContain('Reply from the ZED team, 02-12-2026 11:00');
+    expect(texts(r)).toContain('Was the visit on time?');
+    expect(texts(r).some(x => x.includes('(optional)'))).toBe(true);
+    expect(has(r, 'feedback-7-comment-text')).toBe(false);
 
-    await press(r, 'ticket-new');
-    await press(r, 'ticket-category-Complaint');
-    await type(r, 'ticket-subject', 'Late reply');
-    await type(r, 'ticket-message', 'Nobody called back.');
-    await press(r, 'ticket-send');
-    expect(texts(r)).toContain('Please choose a sub-category.');
-    expect(calls(server, 'SubmitFeedbackTicket')).toHaveLength(0);
+    await press(r, 'feedback-7-best-Knowledge');
+    await press(r, 'feedback-7-submit');
+    expect(texts(r)).toContain('Please answer: Was the visit on time?');
+    expect(calls(server, 'SubmitFeedback')).toHaveLength(0);
 
-    await press(r, 'ticket-sub-9');
-    act(() => {
-      void handler(r, 'ticket-attach').props.onPress();
-    });
+    await press(r, 'feedback-7-on_time-Yes');
+    await press(r, 'feedback-7-submit');
     await settle();
-    await press(r, 'pick-item-2');
-    await settle();
-    await settle();
-    expect(texts(r)).toContain('File attached');
-    await press(r, 'ticket-send');
-    await settle();
-
-    const sent = calls(server, 'SubmitFeedbackTicket')[0]!;
-    expect(sent.fields).toMatchObject({ userName: ZED_ID, category: 'Complaint', categoryId: '9', subject: 'Late reply', message: 'Nobody called back.' });
-    expect(sent.files?.map(f => f.name)).toEqual(['file_data']);
-    expect(sent.files?.[0]?.type).toBe('application/pdf');
-    expect(texts(r)).toContain('Thank you. Your ticket number is FB-2026-000005. You will also receive it by e-mail.');
-    expect(has(r, 'ticket-form')).toBe(false);
+    expect(calls(server, 'SubmitFeedback')[0]!.json).toMatchObject({ id: 7, answers: { best: 'Knowledge', on_time: 'Yes' } });
+    expect(Object.keys(SCREENS)).not.toContain('MyFeedback');
   });
 });

@@ -49,11 +49,9 @@ public sealed class RatingsTests : IDisposable
         Assert.Equal(5m, RatingMath.Quality(0, 4));
         Assert.Equal(3.5m, RatingMath.Quality(6, 4));   // e.g. one Major and three Minor over 4 cases
         Assert.Equal((1, 3, 5), (RatingMath.QualityPoints("Minor"), RatingMath.QualityPoints("Major"), RatingMath.QualityPoints("Critical")));
-
-        Assert.Null(RatingMath.Complaints(0, false));
-        Assert.Equal(5m, RatingMath.Complaints(0, true));
-        Assert.Equal(3m, RatingMath.Complaints(2, false));
-        Assert.Equal(0m, RatingMath.Complaints(9, true));
+        // 2026-12-09: no complaints measure (feedback is on the processes, no tickets).
+        Assert.DoesNotContain("complaints", RatingCatalog.Measures);
+        Assert.All(RatingCatalog.Types, t => Assert.DoesNotContain("complaints", RatingCatalog.MeasuresOf(t)));
     }
 
     [Fact]
@@ -64,7 +62,7 @@ public sealed class RatingsTests : IDisposable
             new MeasureResult("tat", 4m, 40, true, 4, 5),
             new MeasureResult("rejection", null, 15, true, 0, 0),   // no data: left out
             new MeasureResult("quality", 2m, 20, true, 6, 2),
-            new MeasureResult("complaints", 0m, 10, false, 7, 0),   // switched off by the Admin
+            new MeasureResult("sentback", 0m, 10, false, 7, 0),   // switched off by the Admin
         };
         Assert.Equal(3.33m, RatingMath.Performance(measures));   // (4×40 + 2×20) / 60
         var w = new SourceWeights(40, 40, 20);
@@ -142,8 +140,8 @@ public sealed class RatingsTests : IDisposable
         Measures = new Dictionary<(string, string), (bool, int)>
         {
             [("AssessmentAgency", "tat")] = (true, 40), [("AssessmentAgency", "rejection")] = (true, 15), [("AssessmentAgency", "sentback")] = (true, 15),
-            [("AssessmentAgency", "quality")] = (true, 20), [("AssessmentAgency", "complaints")] = (true, 10),
-            [("OperationAdmin", "tat")] = (true, 70), [("OperationAdmin", "complaints")] = (true, 30),
+            [("AssessmentAgency", "quality")] = (true, 20),
+            [("OperationAdmin", "tat")] = (true, 70),
         },
     };
 
@@ -158,7 +156,6 @@ public sealed class RatingsTests : IDisposable
         data.Counts[("Main", "agency", "ag1", "active")] = 4;   // IDs compare as the database does
         data.Counts[("Main", "agency", "AG1", "quality")] = 2;
         data.Tat[("AssessmentAgency", "Main", "AG1")] = (3, 1);
-        data.Complaints[("AssessmentAgency", "Main", "AG1")] = 1;
         data.Supervisor[("AssessmentAgency", "Main", "AG1")] = 4;
 
         var row = RatingEngine.Score(agency, new DateTime(2026, 12, 1), data, Settings());
@@ -167,26 +164,26 @@ public sealed class RatingsTests : IDisposable
         Assert.Equal(3.75m, m["rejection"].Score);
         Assert.Equal(5m, m["sentback"].Score);
         Assert.Equal(4.5m, m["quality"].Score);
-        Assert.Equal(4m, m["complaints"].Score);
-        // (3.75×40 + 3.75×15 + 5×15 + 4.5×20 + 4×10) / 100
-        Assert.Equal(4.11m, row.PerformanceScore);
+        Assert.False(m.ContainsKey("complaints"));
+        // (3.75×40 + 3.75×15 + 5×15 + 4.5×20) / 90
+        Assert.Equal(4.13m, row.PerformanceScore);
         Assert.Equal((4.33m, 3, 4m), (row.FeedbackScore!.Value, row.FeedbackCount, row.SupervisorScore!.Value));
-        Assert.Equal(4.18m, row.Overall);   // (4.33×40 + 4.11×40 + 4×20) / 100
+        Assert.Equal(4.18m, row.Overall);   // (4.33×40 + 4.13×40 + 4×20) / 100
 
-        // Nothing at all: "not enough data" (complaints only count next to other data).
+        // Nothing at all: "not enough data".
         var empty = RatingEngine.Score(new RatedEntity("AssessmentAgency", "Main", "AG9", "Nine", null, null), new DateTime(2026, 12, 1),
             new RatingEngine.MonthData { TatLive = true }, Settings());
         Assert.Null(empty.Overall);
         Assert.All(RatingStore.ParseMeasures(empty.Measures), x => Assert.Null(x.Score));
 
-        // An operation admin: no feedback source; TAT and complaints only.
+        // An operation admin: no feedback source; TAT only.
         var ops = new RatedEntity("OperationAdmin", "Main", "OPS1", "Ops", null, null, "9");
         var od = new RatingEngine.MonthData { TatLive = true };
         od.Tat[("OperationAdmin", "Main", "OPS1")] = (1, 1);
         var orow = RatingEngine.Score(ops, new DateTime(2026, 12, 1), od, Settings());
-        Assert.Equal(["tat", "complaints"], RatingStore.ParseMeasures(orow.Measures).Select(x => x.Key).ToArray());
-        Assert.Equal(3.25m, orow.PerformanceScore);   // (2.5×70 + 5×30) / 100
-        Assert.Equal(3.25m, orow.Overall);
+        Assert.Equal(["tat"], RatingStore.ParseMeasures(orow.Measures).Select(x => x.Key).ToArray());
+        Assert.Equal(2.5m, orow.PerformanceScore);
+        Assert.Equal(2.5m, orow.Overall);
     }
 
     [Fact]
@@ -419,29 +416,24 @@ public sealed class RatingsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_complaint_is_linked_to_an_entity_from_the_unit_s_subjects_and_unlinked()
+    public async Task The_ratings_tick_opens_the_leaderboard_cards_and_comments_only()
     {
-        _host.Sql.Queries[RatingStore.TicketSql] = args => FakeSql.Arg(args, "Id") switch
-        {
-            "5" => [new { Id = 5, ZedId = "ZEDMSME000001", Category = "Complaint", AboutKind = (string?)null, AboutSystem = (string?)null, AboutUserId = (string?)null }],
-            "6" => [new { Id = 6, ZedId = "ZEDMSME000001", Category = "Suggestion", AboutKind = (string?)null, AboutSystem = (string?)null, AboutUserId = (string?)null }],
-            _ => [],
-        };
-        _host.Sql.Queries[RatingStore.TicketSubjectsSql] = _ =>
-            [new { SubjectKind = "SurveillanceAgency", SubjectSystem = "Surveillance", UserId = "SAG1", UserName = "Surv Agency" }];
-        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
-        var about = await admin.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/complaints/5");
-        var option = about.GetProperty("options")[0];
-        Assert.Equal(("AssessmentAgency", "Surveillance", "SAG1", true),
-            (option.GetProperty("type").GetString(), option.GetProperty("system").GetString(), option.GetProperty("id").GetString(), option.GetProperty("fromUnit").GetBoolean()));
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/staff/ratings/admin/complaints/6")).StatusCode);   // not a complaint
+        // 2026-12-09 (the user: Ratings "view only"): a Master Admin the Admin gave "Ratings".
+        string? access = null;
+        _host.Sql.Queries[TatDashboardAccess.AccessSql] = args => FakeSql.Arg(args, "RoleId") == "7"
+            ? [new { DashboardAccess = access, DashboardStates = (string?)null }]
+            : [];
+        var without = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await without.GetAsync("/api/staff/ratings/admin/leaderboard")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/staff/ratings/admin/complaints/5", new { type = "Nobody", system = "Main", id = "X" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/api/staff/ratings/admin/complaints/5", new { type = "AssessmentAgency", system = "Surveillance", id = "SAG1" })).StatusCode);
-        var set = _host.Sql.Calls.Last(c => c.Name == RatingStore.SetAboutSql);
-        Assert.Equal(("AssessmentAgency", "Surveillance", "SAG1", "ADMIN1"),
-            (FakeSql.Arg(set.Args, "Kind"), FakeSql.Arg(set.Args, "System"), FakeSql.Arg(set.Args, "UserId"), FakeSql.Arg(set.Args, "SetBy")));
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync("/api/staff/ratings/admin/complaints/5", new { type = (string?)null, system = (string?)null, id = (string?)null })).StatusCode);
-        Assert.Null(FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == RatingStore.SetAboutSql).Args, "UserId"));
+        access = "main:ratings";
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/ratings/admin/comments?type=Assessor&system=Main&id=AS1")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/ratings/card?type=Assessor&system=Main&id=AS1")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/ratings/admin/weights")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync("/api/staff/ratings/admin/allotment")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.PostAsync("/api/staff/ratings/admin/recalculate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/ratings/admin/complaints/5")).StatusCode);
     }
 }

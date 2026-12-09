@@ -10,10 +10,10 @@ const ITEM: PendingFeedback = {
 
 @Component({
   imports: [FeedbackCard],
-  template: `<zed-feedback-card [item]="item" [canSkip]="canSkip()" (sent)="sent.push($event)" (skipped)="skips = skips + 1" />`,
+  template: `<zed-feedback-card [item]="item()" [canSkip]="canSkip()" (sent)="sent.push($event)" (skipped)="skips = skips + 1" />`,
 })
 class Host {
-  item = ITEM;
+  item = signal<PendingFeedback>(ITEM);
   canSkip = signal(true);
   sent: FeedbackAnswer[] = [];
   skips = 0;
@@ -28,7 +28,7 @@ describe('FeedbackCard', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement, host: fixture.componentInstance };
   }
 
-  it('shows the step, the question and the reasons, and sends the stars, ticks and comment', async () => {
+  it('shows an older card as stars, reasons and a comment, and sends them as answers', async () => {
     const { fixture, el, host } = await render();
     expect(el.textContent).toContain('Assessment completed');
     expect(el.textContent).toContain('How was your assessment?');
@@ -39,7 +39,7 @@ describe('FeedbackCard', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('Good');
     expect(el.querySelectorAll('.fb-star.on').length).toBe(4);
-    (el.querySelectorAll('.fb-reason input')[1] as HTMLInputElement).click();
+    (el.querySelectorAll('.fb-chip input')[1] as HTMLInputElement).click();
     const box = el.querySelector('textarea')!;
     box.value = '  Very helpful  ';
     box.dispatchEvent(new Event('input'));
@@ -49,7 +49,33 @@ describe('FeedbackCard', () => {
     submit.click();
     fixture.detectChanges();
 
-    expect(host.sent).toEqual([{ stars: 4, reasons: ['On time'], comment: 'Very helpful' }]);
+    expect(host.sent).toEqual([{ answers: { overall: 4, reasons: ['On time'], comment: 'Very helpful' } }]);
+  });
+
+  it("renders the step's form and waits for its required fields", async () => {
+    const { fixture, el, host } = await render();
+    host.item.set({
+      ...ITEM,
+      fields: [
+        { key: 'on_time', label: 'Was the visit on time?', type: 'yesno', options: [], required: true },
+        { key: 'best', label: 'What was best?', type: 'choice', options: ['Communication', 'Knowledge'], required: false },
+        { key: 'stars', label: 'Overall', type: 'rating', options: [], required: false },
+      ],
+    });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Was the visit on time?');
+    expect(el.textContent).toContain('(optional)');
+    expect(el.querySelector('textarea')).toBeNull();
+    const submit = [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Submit feedback'))!;
+
+    (el.querySelectorAll('.fb-chip input')[3] as HTMLInputElement).click();   // "Knowledge"
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(true);   // "on time" is required
+    (el.querySelectorAll('.fb-chip input')[0] as HTMLInputElement).click();   // "Yes"
+    fixture.detectChanges();
+    expect(submit.disabled).toBe(false);
+    submit.click();
+    expect(host.sent).toEqual([{ answers: { best: 'Knowledge', on_time: 'Yes' } }]);
   });
 
   it('skips with "Not now", and hides it when skipping is not offered', async () => {

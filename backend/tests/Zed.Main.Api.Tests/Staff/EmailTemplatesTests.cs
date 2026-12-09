@@ -97,14 +97,14 @@ public sealed class EmailTemplatesTests : IDisposable
     [Fact]
     public async Task Feedback_mails_have_a_group_of_their_own_with_one_template_per_step()
     {
-        // 2026-12-03 (Feedback module): a request mail per step and the two ticket mails, each editable alone; the button partial is no mail.
+        // 2026-12-03 (Feedback module): a request mail per step, each editable alone (2026-12-09: no ticket mails); the button partial is no mail.
         Stored();
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var items = (await admin.GetFromJsonAsync<List<EmailTemplatesController.TemplateItem>>(Url))!;
         string[] mails =
         [
             "FeedbackAssessmentRequestEmail", "FeedbackCertificateRequestEmail", "FeedbackMilestoneRequestEmail", "FeedbackSurveillanceRequestEmail",
-            "FeedbackIncentiveRequestEmail", "FeedbackTicketReceivedEmail", "FeedbackTicketReplyEmail",
+            "FeedbackIncentiveRequestEmail",
         ];
         Assert.Equal(mails.Order(), items.Where(i => i.Group == EmailTemplatesController.Feedback).Select(i => i.Key).Order());
         Assert.Equal("Feedback request: assessment completed (to the unit)", items.Single(i => i.Key == "FeedbackAssessmentRequestEmail").Name);

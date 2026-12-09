@@ -3,9 +3,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '@zed/shared';
 import { EXPORT_XLSX_API } from '../table-export';
 import { AdminRatingsPage } from './admin-ratings';
-import { ComplaintAboutPicker } from './complaint-about';
 import { MyRatingPage } from './my-rating';
 import { RateTeam } from './rate-team';
 import { RatingCard } from './rating-card';
@@ -14,9 +14,13 @@ import { LeaderboardResponse, RATINGS_ADMIN_API, RATINGS_API, RatingCardData, Te
 /** 2026-12-03 (the product owner approved the Ratings module). */
 describe('Ratings', () => {
   let http: HttpTestingController;
+  let roleId = 1;   // the Admin
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    roleId = 1;
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: { currentUser: () => ({ roleId }) } }],
+    });
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -209,6 +213,14 @@ describe('Ratings', () => {
       expect(document.querySelector('[data-drawer="rating-card"]')?.textContent).toContain('Late visit');
     });
 
+    it('shows a login given the Ratings tick the leaderboard only (2026-12-09: view only)', async () => {
+      roleId = 7;   // a Master Admin
+      const { el } = await page();
+      expect(el.querySelector('[data-row="AG1"]')).not.toBeNull();
+      expect(el.querySelectorAll('[role=tab]').length).toBe(0);
+      expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Recalculate'))).toBe(false);
+    });
+
     it('recalculates this month', async () => {
       const { fixture, el } = await page();
       el.querySelector<HTMLButtonElement>('zed-page-head .ra-btn')!.click();
@@ -277,43 +289,6 @@ describe('Ratings', () => {
       await settle(fixture);
       http.expectOne(`${RATINGS_ADMIN_API}/allotment`).flush([]);
       await settle(fixture);
-    });
-  });
-
-  describe('complaint about', () => {
-    it('links a complaint to a login who worked on the unit, and unlinks it', async () => {
-      const { fixture, el } = create(ComplaintAboutPicker);
-      fixture.componentRef.setInput('ticketId', 7);
-      fixture.detectChanges();
-      http.expectOne(`${RATINGS_ADMIN_API}/complaints/7`).flush({
-        ticketId: 7, type: null, system: null, id: null,
-        options: [
-          { type: 'AssessmentAgency', system: 'Main', id: 'AG1', name: 'Agency One', fromUnit: true },
-          { type: 'Assessor', system: 'Main', id: 'ASR9', name: 'Other Assessor', fromUnit: false },
-        ],
-      });
-      await settle(fixture);
-      const select = el.querySelector<HTMLSelectElement>('select')!;
-      expect(select.querySelectorAll('optgroup').length).toBe(2);
-      select.value = 'AssessmentAgency|Main|AG1';
-      select.dispatchEvent(new Event('change'));
-      await settle(fixture);
-      el.querySelector<HTMLButtonElement>('.ca-btn')!.click();
-      const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${RATINGS_ADMIN_API}/complaints/7`);
-      expect(put.request.body).toEqual({ type: 'AssessmentAgency', system: 'Main', id: 'AG1' });
-      put.flush(null, { status: 204, statusText: 'No Content' });
-      await settle(fixture);
-      expect(el.querySelector('.ca-ok')?.textContent).toContain('Linked');
-
-      select.value = '';
-      select.dispatchEvent(new Event('change'));
-      await settle(fixture);
-      el.querySelector<HTMLButtonElement>('.ca-btn')!.click();
-      const clear = http.expectOne((r) => r.method === 'PUT' && r.url === `${RATINGS_ADMIN_API}/complaints/7`);
-      expect(clear.request.body).toEqual({ type: null, system: null, id: null });
-      clear.flush(null, { status: 204, statusText: 'No Content' });
-      await settle(fixture);
-      expect(el.querySelector('.ca-ok')?.textContent).toContain('Unlinked');
     });
   });
 });

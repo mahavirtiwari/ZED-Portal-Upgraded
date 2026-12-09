@@ -36,20 +36,8 @@ public static class FeedbackSubjectKinds
 public static class FeedbackRules
 {
     public const int MaxComment = 1000;
-    public const int MaxSubject = 200;
-    public const int MaxMessage = 4000;
-    public const int MaxReply = 4000;
     public const int MaxQuestion = 300;
-    public const int MaxReason = 100;
-    public const int MaxReasons = 12;
-    public const int MaxCategoryName = 100;
     public const int MaxReasonsStored = 2000;
-
-    public const string Feedback = "Feedback", Suggestion = "Suggestion", Complaint = "Complaint";
-    public static readonly IReadOnlyList<string> Categories = [Feedback, Suggestion, Complaint];
-
-    public const string Open = "Open", InProgress = "InProgress", Resolved = "Resolved";
-    public static readonly IReadOnlyList<string> TicketStatuses = [Open, InProgress, Resolved];
 
     public const string Web = "Web", App = "App", Email = "Email";
 
@@ -89,49 +77,6 @@ public static class FeedbackRules
         return list.Count == 0 ? null : string.Join('\n', list);
     }
 
-    /// <summary>The answer's problem (the server's message), or null when it may be saved: 1 to 5 stars, only the step's reasons
-    /// (each once), an optional comment.</summary>
-    public static string? AnswerProblem(FeedbackStepRow step, int stars, IReadOnlyList<string>? reasons, string? comment, out IReadOnlyList<string> cleanReasons, out string? cleanComment)
-    {
-        cleanReasons = [];
-        cleanComment = null;
-        if (stars is < 1 or > 5) return "Please choose from 1 to 5 stars.";
-        var allowed = ReasonList(step.Reasons);
-        var picked = new List<string>();
-        foreach (var r in reasons ?? [])
-        {
-            var match = allowed.FirstOrDefault(a => string.Equals(a, r?.Trim(), StringComparison.Ordinal));
-            if (match is null) return "Please choose the reasons from the list.";
-            if (!picked.Contains(match)) picked.Add(match);
-        }
-        if (!string.IsNullOrWhiteSpace(comment))
-        {
-            if (HasEmoji(comment)) return EmojiMessage;
-            cleanComment = Text(comment, MaxComment, multiline: true);
-            if (cleanComment is null) return $"Please keep the comment within {MaxComment} characters.";
-        }
-        cleanReasons = picked;
-        return null;
-    }
-
-    /// <summary>The ticket's problem (the server's message), or null when it may be saved.</summary>
-    public static string? TicketProblem(string? category, int? categoryId, IReadOnlyList<FeedbackCategoryRow> categories,
-        string? subject, string? message, out string cleanCategory, out string cleanSubject, out string cleanMessage)
-    {
-        cleanCategory = Categories.FirstOrDefault(c => string.Equals(c, category?.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
-        cleanSubject = "";
-        cleanMessage = "";
-        if (cleanCategory.Length == 0) return "Please choose Feedback, Suggestion or Complaint.";
-        var cat = cleanCategory;
-        var options = categories.Where(c => c.Enabled && c.Category == cat).ToList();
-        if (categoryId is { } id ? !options.Any(o => o.Id == id) : options.Count > 0) return "Please choose a sub-category.";
-        if (HasEmoji(subject) || HasEmoji(message)) return EmojiMessage;
-        if (Text(subject, MaxSubject) is not { } s) return $"Please enter a subject (up to {MaxSubject} characters).";
-        if (Text(message, MaxMessage, multiline: true) is not { } m) return $"Please enter your message (up to {MaxMessage} characters).";
-        cleanSubject = s;
-        cleanMessage = m;
-        return null;
-    }
 }
 
 public sealed record FeedbackStepRow(string StepKey, bool Enabled, string Question, string? Reasons, int SortOrder, string? UpdatedBy, DateTime? UpdatedOn);
@@ -139,30 +84,17 @@ public sealed record FeedbackStepRow(string StepKey, bool Enabled, string Questi
 public sealed record FeedbackDueRow(int Id, string ZedId, string StepKey, string SourceSystem, int SourceId, string? Level, int? Milestone,
     string? SchemeCode, string? Topic, DateTime CreatedOn, DateTime? MailedOn, string Status);
 
-public sealed record FeedbackCategoryRow(int Id, string Category, string Name, bool Enabled, int SortOrder);
-
-public sealed record FeedbackTicketRow(int Id, string? TicketNo, string ZedId, string Category, int? CategoryId, string? CategoryName,
-    string Subject, string Message, string? AttachmentName, string Channel, string Status, string? OwnerUserId,
-    DateTime OpenedOn, DateTime? AssignedOn, DateTime? FirstReplyOn, DateTime? ResolvedOn, DateTime? UpdatedOn);
-
-public sealed record FeedbackReplyRow(int Id, int TicketId, string Reply, string RepliedBy, DateTime RepliedOn, string StatusAfter);
-
-public sealed record FeedbackCreatedTicket(int Id, string? TicketNo);
-
-/// <summary>A pending feedback card: the step, what it is about, the Admin's question and reason ticks.</summary>
+/// <summary>
+/// A pending feedback card: the step, what it is about and its form (2026-12-09, migration 0152: <paramref name="Fields"/>, the
+/// Admin's fields of the step). <paramref name="Question"/> and <paramref name="Reasons"/> are the first star rating's question and the
+/// first several-choices field's choices, for an older ZED MSME app.
+/// </summary>
 public sealed record PendingFeedback(int Id, string Step, string? Level, int? Milestone, string? SchemeCode, string? Topic,
-    string Question, IReadOnlyList<string> Reasons, DateTime CreatedOn, string Status);
-
-/// <summary>A reply as the MSME sees it (never the staff user's name).</summary>
-public sealed record MyFeedbackReply(string Reply, DateTime RepliedOn, string Status);
-
-/// <summary>A ticket of the MSME's "My feedback" list.</summary>
-public sealed record MyFeedbackTicket(int Id, string TicketNo, string Category, string? SubCategory, string Subject, string Message,
-    string? AttachmentName, string Channel, string Status, DateTime OpenedOn, DateTime? ResolvedOn, IReadOnlyList<MyFeedbackReply> Replies);
+    string Question, IReadOnlyList<string> Reasons, DateTime CreatedOn, string Status, IReadOnlyList<FeedbackField>? Fields = null);
 
 /// <summary>
-/// The MSME's side of the Feedback module (dbo.Feedback*, main database): the pending feedback cards, answering or skipping one,
-/// the sub-categories and the tickets. Used by the main portal (web and e-mail link) and the main mobile host (ZED MSME app).
+/// The MSME's side of the Feedback module (dbo.Feedback*, main database): the pending feedback cards with their step's form,
+/// answering or skipping one (2026-12-09: no tickets). Used by the main portal (web and e-mail link) and the main mobile host (ZED MSME app).
 /// </summary>
 public sealed class FeedbackStore(ISqlExecutor db)
 {
@@ -182,33 +114,11 @@ public sealed class FeedbackStore(ISqlExecutor db)
     /// <summary>Saves the answer once: a pending (or skipped) item becomes Answered with its response; 0 when it was answered already.</summary>
     public const string AnswerSql =
         "UPDATE dbo.FeedbackDue SET Status = 'Answered', ClosedOn = SYSUTCDATETIME() WHERE Id = @Id AND Status IN ('Pending', 'Skipped'); " +
-        "IF @@ROWCOUNT = 1 BEGIN INSERT INTO dbo.FeedbackResponses (DueId, Stars, Reasons, Comment, Channel) VALUES (@Id, @Stars, @Reasons, @Comment, @Channel); SELECT 1; END " +
+        "IF @@ROWCOUNT = 1 BEGIN INSERT INTO dbo.FeedbackResponses (DueId, Stars, Reasons, Comment, Channel, Answers) VALUES (@Id, @Stars, @Reasons, @Comment, @Channel, @Answers); SELECT 1; END " +
         "ELSE SELECT 0;";
 
     public const string SkipSql =
         "UPDATE dbo.FeedbackDue SET Status = 'Skipped', ClosedOn = SYSUTCDATETIME() WHERE Id = @Id AND ZedId = @ZedId AND Status = 'Pending';";
-
-    public const string CategoriesSql =
-        "SELECT Id, Category, Name, Enabled, SortOrder FROM dbo.FeedbackCategories ORDER BY Category, SortOrder, Name;";
-
-    public const string CreateTicketSql =
-        "INSERT INTO dbo.FeedbackTickets (ZedId, Category, CategoryId, Subject, Message, AttachmentName, Channel, UpdatedOn) " +
-        "VALUES (@ZedId, @Category, @CategoryId, @Subject, @Message, @AttachmentName, @Channel, SYSUTCDATETIME()); " +
-        "DECLARE @Id int = CAST(SCOPE_IDENTITY() AS int); " +
-        "UPDATE dbo.FeedbackTickets SET TicketNo = 'FB' + CASE WHEN @Id < 1000000 THEN RIGHT('000000' + CAST(@Id AS varchar(10)), 6) ELSE CAST(@Id AS varchar(10)) END WHERE Id = @Id; " +
-        "SELECT Id, TicketNo FROM dbo.FeedbackTickets WHERE Id = @Id;";
-
-    public const string TicketColumns =
-        "t.Id, t.TicketNo, t.ZedId, t.Category, t.CategoryId, c.Name AS CategoryName, t.Subject, t.Message, t.AttachmentName, t.Channel, t.Status, " +
-        "t.OwnerUserId, t.OpenedOn, t.AssignedOn, t.FirstReplyOn, t.ResolvedOn, t.UpdatedOn";
-
-    public const string UnitTicketsSql =
-        "SELECT " + TicketColumns + " FROM dbo.FeedbackTickets t LEFT JOIN dbo.FeedbackCategories c ON c.Id = t.CategoryId " +
-        "WHERE t.ZedId = @ZedId ORDER BY t.Id DESC;";
-
-    public const string UnitRepliesSql =
-        "SELECT r.Id, r.TicketId, r.Reply, r.RepliedBy, r.RepliedOn, r.StatusAfter FROM dbo.FeedbackTicketReplies r " +
-        "JOIN dbo.FeedbackTickets t ON t.Id = r.TicketId WHERE t.ZedId = @ZedId ORDER BY r.Id;";
 
     public async Task<IReadOnlyList<FeedbackStepRow>> StepsAsync(CancellationToken ct) =>
         await db.QuerySqlAsync<FeedbackStepRow>(StepsSql, null, ct);
@@ -218,12 +128,24 @@ public sealed class FeedbackStore(ISqlExecutor db)
         var due = await db.QuerySqlAsync<FeedbackDueRow>(PendingSql, new { ZedId = zedId }, ct);
         if (due.Count == 0) return [];
         var steps = (await StepsAsync(ct)).ToDictionary(s => s.StepKey, StringComparer.Ordinal);
-        return due.Where(d => steps.TryGetValue(d.StepKey, out var s) && s.Enabled)
-            .Select(d => Card(d, steps[d.StepKey])).ToList();
+        var forms = await FeedbackForms.AllAsync(db, ct);
+        return due.Where(d => steps.TryGetValue(d.StepKey, out var s) && s.Enabled && forms.GetValueOrDefault(d.StepKey, []).Any(f => f.Enabled))
+            .Select(d => Card(d, steps[d.StepKey], forms[d.StepKey].Where(f => f.Enabled).ToList())).ToList();
     }
 
-    public static PendingFeedback Card(FeedbackDueRow d, FeedbackStepRow step) =>
-        new(d.Id, d.StepKey, d.Level, d.Milestone, d.SchemeCode, d.Topic, step.Question, FeedbackRules.ReasonList(step.Reasons), d.CreatedOn, d.Status);
+    /// <summary>A card with the step's fields asked (2026-12-09).</summary>
+    public static PendingFeedback Card(FeedbackDueRow d, FeedbackStepRow step, IReadOnlyList<FeedbackField> fields) =>
+        new(d.Id, d.StepKey, d.Level, d.Milestone, d.SchemeCode, d.Topic,
+            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.Rating)?.Label ?? fields.FirstOrDefault()?.Label ?? step.Question,
+            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.MultiChoice)?.Options ?? [], d.CreatedOn, d.Status, fields);
+
+    /// <summary>The card of one item with its step's form (the e-mail link page), or null when the step or its form is off.</summary>
+    public async Task<PendingFeedback?> CardAsync(FeedbackDueRow d, CancellationToken ct)
+    {
+        if (await StepAsync(d.StepKey, ct) is not { Enabled: true } step) return null;
+        var fields = await FeedbackForms.AskedAsync(db, d.StepKey, ct);
+        return fields.Count == 0 ? null : Card(d, step, fields);
+    }
 
     public async Task<FeedbackDueRow?> DueAsync(int id, CancellationToken ct) =>
         (await db.QuerySqlAsync<FeedbackDueRow>(DueSql, new { Id = id }, ct)).FirstOrDefault();
@@ -240,72 +162,34 @@ public sealed class FeedbackStore(ISqlExecutor db)
     /// </summary>
     public async Task<string?> AnswerAsync(FeedbackDueRow due, int stars, IReadOnlyList<string>? reasons, string? comment, string channel, CancellationToken ct)
     {
+        // An older ZED MSME app (stars, reason ticks, comment): mapped onto the step's form.
+        var asked = await FeedbackForms.AskedAsync(db, due.StepKey, ct);
+        return await AnswerAsync(due, FeedbackForms.FromOldAnswer(asked, stars, reasons, comment), channel, ct);
+    }
+
+    /// <summary>
+    /// 2026-12-09: checks and saves the answers to the step's form (field key → answer): the problem (the server's message) when it
+    /// cannot be saved, else null. The first star rating is kept as the response's stars (the Ratings module).
+    /// </summary>
+    public async Task<string?> AnswerAsync(FeedbackDueRow due, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? answers, string channel, CancellationToken ct)
+    {
         if (due.Status == "Answered") return "Thank you, this feedback was already given.";
-        if (await StepAsync(due.StepKey, ct) is not { Enabled: true } step) return "This feedback is no longer asked.";
-        if (FeedbackRules.AnswerProblem(step, stars, reasons, comment, out var clean, out var text) is { } problem) return problem;
+        if (await StepAsync(due.StepKey, ct) is not { Enabled: true }) return "This feedback is no longer asked.";
+        var asked = await FeedbackForms.AskedAsync(db, due.StepKey, ct);
+        if (asked.Count == 0) return "This feedback is no longer asked.";
+        if (FeedbackForms.AnswerProblem(asked, answers, out var clean) is { } problem) return problem;
         var saved = await db.QuerySqlAsync<int>(AnswerSql, new
         {
             due.Id,
-            Stars = (byte)stars,
-            Reasons = FeedbackRules.JoinReasons(clean),
-            Comment = text,
+            clean.Stars,
+            Reasons = FeedbackRules.JoinReasons(clean.Reasons) is { } r && r.Length > FeedbackRules.MaxReasonsStored ? r[..FeedbackRules.MaxReasonsStored] : FeedbackRules.JoinReasons(clean.Reasons),
+            clean.Comment,
             Channel = channel,
+            Answers = FeedbackForms.Serialize(clean.Answers),
         }, ct);
         return saved.FirstOrDefault() == 1 ? null : "Thank you, this feedback was already given.";
     }
 
     public async Task<bool> SkipAsync(string zedId, int id, CancellationToken ct) =>
         await db.ExecuteSqlAsync(SkipSql, new { Id = id, ZedId = zedId }, ct) > 0;
-
-    public async Task<IReadOnlyList<FeedbackCategoryRow>> CategoriesAsync(CancellationToken ct) =>
-        await db.QuerySqlAsync<FeedbackCategoryRow>(CategoriesSql, null, ct);
-
-    public async Task<FeedbackCreatedTicket?> CreateTicketAsync(string zedId, string category, int? categoryId, string subject, string message,
-        string? attachmentName, string channel, CancellationToken ct) =>
-        (await db.QuerySqlAsync<FeedbackCreatedTicket>(CreateTicketSql, new
-        {
-            ZedId = zedId,
-            Category = category,
-            CategoryId = categoryId,
-            Subject = subject,
-            Message = message,
-            AttachmentName = attachmentName,
-            Channel = channel,
-        }, ct)).FirstOrDefault();
-
-    public async Task<IReadOnlyList<MyFeedbackTicket>> TicketsOfAsync(string zedId, CancellationToken ct)
-    {
-        var tickets = await db.QuerySqlAsync<FeedbackTicketRow>(UnitTicketsSql, new { ZedId = zedId }, ct);
-        if (tickets.Count == 0) return [];
-        var replies = (await db.QuerySqlAsync<FeedbackReplyRow>(UnitRepliesSql, new { ZedId = zedId }, ct)).ToLookup(r => r.TicketId);
-        return tickets.Select(t => new MyFeedbackTicket(t.Id, t.TicketNo ?? "", t.Category, t.CategoryName, t.Subject, t.Message, t.AttachmentName,
-            t.Channel, t.Status, t.OpenedOn, t.ResolvedOn,
-            replies[t.Id].Select(r => new MyFeedbackReply(r.Reply, r.RepliedOn, r.StatusAfter)).ToList())).ToList();
-    }
-
-    /// <summary>The unit's own ticket's stored attachment name, or null.</summary>
-    public async Task<string?> AttachmentOfAsync(string zedId, int ticketId, CancellationToken ct) =>
-        (await db.QuerySqlAsync<FeedbackTicketRow>(UnitTicketsSql, new { ZedId = zedId }, ct)).FirstOrDefault(t => t.Id == ticketId)?.AttachmentName;
-}
-
-/// <summary>The stored file of a ticket's attachment (PDF, JPEG or PNG judged from its content, up to 5 MB).</summary>
-public static class FeedbackAttachments
-{
-    public const long MaxBytes = 5 * 1024 * 1024;
-    /// <summary>The unit's folder (mobile storage: Photos/{ZedId}/Feedback; the portal reads it as mobileapi/Photos/{ZedId}/Feedback).</summary>
-    public const string Folder = "Feedback";
-
-    /// <summary>The extension to save an upload with, judged from its content, or null.</summary>
-    public static async Task<string?> KindAsync(Stream content, long length, CancellationToken ct)
-    {
-        if (length is <= 0 or > MaxBytes) return null;
-        var head = new byte[8];
-        var read = await content.ReadAtLeastAsync(head, head.Length, throwOnEndOfStream: false, ct);
-        if (read >= 5 && head.AsSpan(0, 5).SequenceEqual("%PDF-"u8)) return ".pdf";
-        if (read >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF) return ".jpg";
-        if (read >= 8 && head.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return ".png";
-        return null;
-    }
-
-    public const string Problem = "Please attach a PDF, JPG or PNG file of less than 5 MB.";
 }

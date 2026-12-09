@@ -1,9 +1,13 @@
 namespace Zed.Main.MobileApi.Models;
 
-/// <summary>2026-12-03 (Feedback module): the answer to a feedback card (stars 1 to 5, the step's reason ticks, an optional comment).</summary>
+/// <summary>
+/// 2026-12-03 (Feedback module): the answer to a feedback card. 2026-12-09: answers (field key → answer: stars as a number,
+/// "Yes" / "No", the choice, a list of choices, the comment); an older app sends stars, reason ticks and a comment.
+/// </summary>
 public sealed class FeedbackAnswerRequest : BaseServiceRequest
 {
     public int id { get; set; }
+    public Dictionary<string, System.Text.Json.JsonElement>? answers { get; set; }
     public int stars { get; set; }
     public List<string>? reasons { get; set; }
     public string? comment { get; set; }
@@ -15,7 +19,7 @@ public sealed class FeedbackSkipRequest : BaseServiceRequest
     public int id { get; set; }
 }
 
-/// <summary>2026-12-03 (Feedback module): a feedback, suggestion or complaint (multipart; the optional file in file_data).</summary>
+/// <summary>2026-12-03: an older app's feedback ticket (no longer taken since 2026-12-09).</summary>
 public sealed class FeedbackTicketRequest : BaseServiceRequest
 {
     public string? category { get; set; }

@@ -9,6 +9,7 @@ namespace Zed.Main.Api.Tests;
 /// 2026-12-03 (Feedback module, migration 0128): every query of the module read on a real database (ZED_TEST_SQL, the local
 /// ZEDV4CHK_ZEDCS_V2_LIVE with 0128 applied) into its record, with a row in every table: the rows are written inside a
 /// transaction that is rolled back. The sweep's scans read the three databases (their names get the test set's prefix).
+/// 2026-12-09 (migration 0152): the step forms (dbo.FeedbackFormFields) and the answers column; no tickets.
 /// </summary>
 public sealed class FeedbackDbTests
 {
@@ -60,33 +61,22 @@ public sealed class FeedbackDbTests
         Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackStore.DueSql, new { Id = dueId }, tx));
         Assert.Single(await conn.QueryAsync<FeedbackDueRow>(FeedbackMailer.UnmailedSql, transaction: tx), d => d.Id == dueId);
         await conn.ExecuteAsync(FeedbackMailer.MarkMailedSql, new { Id = dueId }, tx);
-        Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = dueId, Stars = (byte)4, Reasons = "A\nB", Comment = "Fine", Channel = "Web" }, tx)).Single());
-        Assert.Equal(0, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = dueId, Stars = (byte)4, Reasons = (string?)null, Comment = (string?)null, Channel = "Web" }, tx)).Single());
+        // The step forms (0152 seeds each step's from its question and reason ticks) and an answer of the form.
+        var fields = (await conn.QueryAsync<FeedbackFieldRow>(FeedbackForms.FieldsSql, transaction: tx)).ToList();
+        if (fields.Count(f => f.StepKey == FeedbackSteps.Assessment) == 0) return;   // 0152 not applied
+        Assert.Contains(fields, f => f.StepKey == FeedbackSteps.Assessment && f.FieldType == FeedbackFieldTypes.Rating && f.Required);
+        var answers = FeedbackForms.Serialize([new FeedbackAnswer("overall", "How was it?", "rating", "4"), new FeedbackAnswer("reasons", "Why?", "multichoice", null, ["A", "B"])]);
+        Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = dueId, Stars = (byte?)4, Reasons = "A\nB", Comment = "Fine", Channel = "Web", Answers = answers }, tx)).Single());
+        Assert.Equal(0, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = dueId, Stars = (byte?)null, Reasons = (string?)null, Comment = (string?)null, Channel = "Web", Answers = (string?)null }, tx)).Single());
+        // A form without a star rating: an answer without stars (Stars nullable since 0152).
+        var due2 = (await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
+        {
+            ZedId = zedId, StepKey = FeedbackSteps.Certificate, SourceSystem = "Main", SourceId = -98, Level = "Silver", Milestone = (int?)null,
+            SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now,
+        }, tx)).Single();
+        Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = due2, Stars = (byte?)null, Reasons = (string?)null, Comment = (string?)null, Channel = "App", Answers = "[]" }, tx)).Single());
         await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = dueId, ZedId = zedId }, tx);
         await conn.QueryAsync<FeedbackMailer.UnitRow>(FeedbackMailer.UnitSql, new { ZedId = zedId }, tx);
-
-        // A ticket, its reply, assignment and status.
-        var categories = (await conn.QueryAsync<FeedbackCategoryRow>(FeedbackStore.CategoriesSql, transaction: tx)).ToList();
-        Assert.NotEmpty(categories);
-        var cat = categories.First(c => c.Category == FeedbackRules.Complaint);
-        var created = (await conn.QueryAsync<FeedbackCreatedTicket>(FeedbackStore.CreateTicketSql, new
-        {
-            ZedId = zedId, Category = cat.Category, CategoryId = (int?)cat.Id, Subject = "Subject", Message = "Message", AttachmentName = (string?)null, Channel = "App",
-        }, tx)).Single();
-        Assert.StartsWith("FB", created.TicketNo);
-        Assert.Contains(await conn.QueryAsync<FeedbackMailer.TicketMailRow>(FeedbackMailer.UnreceiptedSql, transaction: tx), t => t.Id == created.Id);
-        await conn.ExecuteAsync(FeedbackMailer.MarkReceiptedSql, new { created.Id }, tx);
-        var owner = (await conn.QueryAsync<FeedbackAdminController.OwnerRow>(FeedbackAdminController.OwnersSql, transaction: tx)).FirstOrDefault();
-        await conn.ExecuteAsync(FeedbackAdminController.AssignSql, new { created.Id, Owner = owner?.UserId ?? "ADMIN1" }, tx);
-        await conn.ExecuteAsync(FeedbackAdminController.ReplySql, new { created.Id, Reply = "Reply", By = "ADMIN1", Status = "Resolved" }, tx);
-        await conn.ExecuteAsync(FeedbackAdminController.StatusSql, new { created.Id, Status = "Resolved", Replied = 1 }, tx);
-
-        var ticket = (await conn.QueryAsync<FeedbackTicketRow>(FeedbackAdminController.TicketSql, new { created.Id }, tx)).Single();
-        Assert.Equal(("Resolved", true, true, true), (ticket.Status, ticket.AssignedOn.HasValue, ticket.FirstReplyOn.HasValue, ticket.ResolvedOn.HasValue));
-        Assert.Single(await conn.QueryAsync<FeedbackTicketRow>(FeedbackStore.UnitTicketsSql, new { ZedId = zedId }, tx), t => t.Id == created.Id);
-        Assert.Single(await conn.QueryAsync<FeedbackReplyRow>(FeedbackStore.UnitRepliesSql, new { ZedId = zedId }, tx), r => r.TicketId == created.Id);
-        Assert.Single(await conn.QueryAsync<FeedbackAdminController.ReplyRow>(FeedbackAdminController.RepliesSql, new { created.Id }, tx));
-        Assert.Contains(await conn.QueryAsync<FeedbackAdminController.TicketListRow>(FeedbackAdminController.TicketsSql, transaction: tx), t => t.Id == created.Id && t.Replies == 1);
 
         // The Admin's responses with every filter, and the filter lists.
         var all = string.Concat(FeedbackAdminController.ResponsesHead, FeedbackAdminController.StepFilter, FeedbackAdminController.StarsFilter,
@@ -98,6 +88,7 @@ public sealed class FeedbackDbTests
             Level = "Silver", Entity = "AGENCY1", EntitySystem = "Main",
         }, tx));
         Assert.Equal((dueId, (byte?)4), (row.Id, row.Stars));
+        Assert.Equal(["overall", "reasons"], FeedbackForms.Parse(row.Answers).Select(a => a.Key));
         Assert.Contains("AssessmentAgency|Main|AGENCY1|Agency", row.Subjects);
         await conn.QueryAsync<FeedbackAdminController.ResponseRow>(FeedbackAdminController.ResponsesHead + FeedbackAdminController.StateFilter + FeedbackAdminController.ResponsesTail,
             new { State = "Delhi" }, tx);
@@ -106,9 +97,20 @@ public sealed class FeedbackDbTests
         Assert.Contains(await conn.QueryAsync<FeedbackAdminController.EntityRow>(FeedbackAdminController.EntitiesSql, transaction: tx), e => e.UserId == "AGENCY1");
 
         // Settings writes (constraints and types).
-        await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = FeedbackSteps.Milestone, Enabled = true, Question = "Q", Reasons = "A\nB", By = "ADMIN1" }, tx);
-        await conn.ExecuteAsync(FeedbackAdminController.AddCategorySql, new { Category = "Suggestion", Name = "Test sub-category", Enabled = true, SortOrder = 5, By = "ADMIN1" }, tx);
-        await conn.ExecuteAsync(FeedbackAdminController.UpdateCategorySql, new { cat.Id, Name = cat.Name, Enabled = false, SortOrder = 7, By = "ADMIN1" }, tx);
+        await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = FeedbackSteps.Milestone, Enabled = true, Question = "Q", By = "ADMIN1" }, tx);
+        var form = System.Text.Json.JsonSerializer.Serialize(new object[]
+        {
+            new { k = "overall", l = "How helpful?", t = "rating", o = (string?)null, r = true, e = true, s = 1 },
+            new { k = "best", l = "Best part", t = "choice", o = "Visits\nGuidance", r = false, e = true, s = 2 },
+            new { k = "old", l = "Old", t = "comment", o = (string?)null, r = false, e = false, s = 3 },
+        });
+        await conn.ExecuteAsync(FeedbackForms.SaveSql, new { StepKey = FeedbackSteps.Milestone, UpdatedBy = "ADMIN1", Fields = form }, tx);
+        var milestone = (await conn.QueryAsync<FeedbackFieldRow>(FeedbackForms.FieldsSql, transaction: tx)).Where(f => f.StepKey == FeedbackSteps.Milestone).ToList();
+        Assert.Equal(["overall", "best", "old"], milestone.Select(f => f.FieldKey));
+        Assert.Equal(("Visits\nGuidance", false), (milestone[1].Options, milestone[2].Enabled));
+        // Saved again: replaced, not added to.
+        await conn.ExecuteAsync(FeedbackForms.SaveSql, new { StepKey = FeedbackSteps.Milestone, UpdatedBy = "ADMIN1", Fields = "[]" }, tx);
+        Assert.DoesNotContain(await conn.QueryAsync<FeedbackFieldRow>(FeedbackForms.FieldsSql, transaction: tx), f => f.StepKey == FeedbackSteps.Milestone);
 
         // The sweep's scans of the three databases, and the incentive payment rows (main FA; Consultancy TU read as main's FA here).
         var since = new DateTime(2000, 1, 1);

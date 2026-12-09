@@ -46,7 +46,7 @@ describe('DashFeedback', () => {
     await settle();
     expect(el.querySelectorAll('zed-feedback-card').length).toBe(2);
     expect(el.textContent).toContain('Milestone 2');
-    expect(el.querySelector('a[href="/msme/feedback"]')).not.toBeNull();
+    expect(el.querySelector('a[href="/msme/feedback"]')).toBeNull();   // 2026-12-09: no tickets page
 
     const first = el.querySelectorAll('zed-feedback-card')[0] as HTMLElement;
     (first.querySelectorAll('[role=radio]')[4] as HTMLElement).click();
@@ -55,7 +55,7 @@ describe('DashFeedback', () => {
     await settle();
     const post = http.expectOne('/api/msme/feedback/pending/1');
     expect(post.request.method).toBe('POST');
-    expect(post.request.body).toEqual({ stars: 5, reasons: [], comment: '' });
+    expect(post.request.body).toEqual({ answers: { overall: 5 } });
     post.flush({ message: 'Saved' });
     await settle();
 

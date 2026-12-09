@@ -22,31 +22,32 @@ public sealed class FeedbackLinkController(ISqlExecutor db, FeedbackLinks links,
 
     public sealed record LinkResponse(PendingFeedback Item, bool Answered);
 
-    private async Task<(FeedbackDueRow Due, FeedbackStepRow Step)?> ItemAsync(string? token, CancellationToken ct)
+    private async Task<(FeedbackDueRow Due, PendingFeedback Card)?> ItemAsync(string? token, CancellationToken ct)
     {
         if (links.Read(token) is not { } id) return null;
         var store = new FeedbackStore(db);
         if (await store.DueAsync(id, ct) is not { } due) return null;
-        if (await store.StepAsync(due.StepKey, ct) is not { Enabled: true } step) return null;
-        return (due, step);
+        if (await store.CardAsync(due, ct) is not { } card) return null;
+        return (due, card);
     }
 
-    /// <summary>GET api/feedback-link?t= — the item of the link: question, reason ticks, whether it was answered.</summary>
+    /// <summary>GET api/feedback-link?t= — the item of the link: its form, whether it was answered.</summary>
     [HttpGet]
     public async Task<ActionResult<LinkResponse>> Get([FromQuery] string? t, CancellationToken ct)
     {
         if (await ItemAsync(t, ct) is not { } item) return this.Problem400(ExpiredMessage);
-        return new LinkResponse(FeedbackStore.Card(item.Due, item.Step), item.Due.Status == "Answered");
+        return new LinkResponse(item.Card, item.Due.Status == "Answered");
     }
 
-    public sealed record AnswerRequest(string? T, int Stars, IReadOnlyList<string>? Reasons, string? Comment);
+    /// <summary>The token and the answers to the form (field key → answer).</summary>
+    public sealed record AnswerRequest(string? T, Dictionary<string, System.Text.Json.JsonElement>? Answers);
 
     /// <summary>POST api/feedback-link — the answer (once).</summary>
     [HttpPost]
     public async Task<ActionResult<MessageResponse>> Answer(AnswerRequest req, CancellationToken ct)
     {
         if (await ItemAsync(req.T, ct) is not { } item) return this.Problem400(ExpiredMessage);
-        if (await new FeedbackStore(db).AnswerAsync(item.Due, req.Stars, req.Reasons, req.Comment, FeedbackRules.Email, ct) is { } problem)
+        if (await new FeedbackStore(db).AnswerAsync(item.Due, req.Answers, FeedbackRules.Email, ct) is { } problem)
             return this.Problem400(problem);
         log.LogInformation("Feedback {Id} ({Step}) answered from the e-mail link", item.Due.Id, item.Due.StepKey);
         return new MessageResponse("Thank you for your feedback.");

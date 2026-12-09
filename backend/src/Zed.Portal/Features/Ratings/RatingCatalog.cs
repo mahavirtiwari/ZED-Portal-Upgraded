@@ -42,19 +42,20 @@ public static class RatingCatalog
     public const string Rejection = "rejection";
     public const string SentBack = "sentback";
     public const string Quality = "quality";
-    public const string Complaints = "complaints";
 
-    public static readonly IReadOnlyList<string> Measures = [Tat, Nc, Rejection, SentBack, Quality, Complaints];
+    /// <remarks>2026-12-09 (the user: feedback is on the processes, "not a ticketing system"): the "complaints" measure is gone with the
+    /// complaint tickets; its 0130 rows in dbo.RatingMeasures stay unused and a stored month's complaints sub-score is dropped when re-weighted.</remarks>
+    public static readonly IReadOnlyList<string> Measures = [Tat, Nc, Rejection, SentBack, Quality];
 
     /// <summary>The measures that apply to a type (the rows migration 0130 seeds in dbo.RatingMeasures).</summary>
     public static IReadOnlyList<string> MeasuresOf(string type) => type switch
     {
-        AssessmentAgency => [Tat, Rejection, SentBack, Quality, Complaints],
-        Assessor => [Tat, Nc, SentBack, Quality, Complaints],
-        ConsultantOrganisation => [Tat, Rejection, Quality, Complaints],
-        Consultant => [Tat, SentBack, Quality, Complaints],
-        IncentiveAgency => [Tat, Rejection, Complaints],
-        VerificationOfficer or OperationAdmin => [Tat, Complaints],
+        AssessmentAgency => [Tat, Rejection, SentBack, Quality],
+        Assessor => [Tat, Nc, SentBack, Quality],
+        ConsultantOrganisation => [Tat, Rejection, Quality],
+        Consultant => [Tat, SentBack, Quality],
+        IncentiveAgency => [Tat, Rejection],
+        VerificationOfficer or OperationAdmin => [Tat],
         _ => [],
     };
 

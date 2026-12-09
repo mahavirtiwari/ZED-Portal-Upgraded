@@ -48,6 +48,8 @@ interface AccountType {
   hasDashboardStates?: boolean;
   /** 2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards, but not the editing of the MIS targets (main's). */
   noMisEdit?: boolean;
+  /** 2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" ticks (main's units). */
+  noFeedbackViews?: boolean;
 }
 
 interface StateDistricts {
@@ -93,6 +95,9 @@ interface Account {
   /** 2026-12-03 (approved MIS module): a Master Admin type given the MIS dashboard / the editing of its targets. */
   misDashboard?: boolean;
   misEdit?: boolean;
+  /** 2026-12-09 (the user: "Feedback and rating is missing"): a Master Admin type given the units' feedback / the ratings, view only. */
+  feedbackView?: boolean;
+  ratingsView?: boolean;
 }
 
 interface AccountsResponse {
@@ -121,6 +126,8 @@ interface AccountForm {
   dashboardStates: string[];
   misDashboard: boolean;
   misEdit: boolean;
+  feedbackView: boolean;
+  ratingsView: boolean;
 }
 
 const API = '/api/staff/accounts';
@@ -561,17 +568,35 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                       <!-- 2026-12-03 (approved MIS module): the MIS dashboard and the editing of its targets (Admin → MIS Targets). -->
                       <div class="acc-scope-row" data-mis-ticks>
                         <span class="acc-scope-label">{{ 'MIS dashboard' | t: 'staff.userManagement.form.misLabel' }}</span>
-                        <label class="acc-level" [class.on]="f.misDashboard">
-                          <input type="checkbox" class="form-check-input" name="acc-mis-dashboard" [checked]="f.misDashboard" (change)="patch('misDashboard', !f.misDashboard)" />
-                          {{ 'Can open the MIS dashboard' | t: 'staff.userManagement.form.misDashboardTick' }}
-                        </label>
-                        @if (!dt.noMisEdit) {
-                          <label class="acc-level" [class.on]="f.misEdit">
-                            <input type="checkbox" class="form-check-input" name="acc-mis-edit" [checked]="f.misEdit" (change)="patch('misEdit', !f.misEdit)" />
-                            {{ 'Can edit the MIS targets' | t: 'staff.userManagement.form.misEditTick' }}
+                        <div class="acc-levels">
+                          <label class="acc-level" [class.on]="f.misDashboard">
+                            <input type="checkbox" class="form-check-input" name="acc-mis-dashboard" [checked]="f.misDashboard" (change)="patch('misDashboard', !f.misDashboard)" />
+                            {{ 'Can open the MIS dashboard' | t: 'staff.userManagement.form.misDashboardTick' }}
                           </label>
-                        }
+                          @if (!dt.noMisEdit) {
+                            <label class="acc-level" [class.on]="f.misEdit">
+                              <input type="checkbox" class="form-check-input" name="acc-mis-edit" [checked]="f.misEdit" (change)="patch('misEdit', !f.misEdit)" />
+                              {{ 'Can edit the MIS targets' | t: 'staff.userManagement.form.misEditTick' }}
+                            </label>
+                          }
+                        </div>
                       </div>
+                      @if (!dt.noFeedbackViews) {
+                        <!-- 2026-12-09 (the user): the units' feedback answers and the ratings, view only (forms, weights and allotment stay the Admin's). -->
+                        <div class="acc-scope-row" data-feedback-ticks>
+                          <span class="acc-scope-label">{{ 'Feedback and ratings' | t: 'staff.userManagement.form.feedbackLabel' }}</span>
+                          <div class="acc-levels">
+                            <label class="acc-level" [class.on]="f.feedbackView">
+                              <input type="checkbox" class="form-check-input" name="acc-feedback-view" [checked]="f.feedbackView" (change)="patch('feedbackView', !f.feedbackView)" />
+                              {{ 'Can view the feedback answers' | t: 'staff.userManagement.form.feedbackViewTick' }}
+                            </label>
+                            <label class="acc-level" [class.on]="f.ratingsView">
+                              <input type="checkbox" class="form-check-input" name="acc-ratings-view" [checked]="f.ratingsView" (change)="patch('ratingsView', !f.ratingsView)" />
+                              {{ 'Can view the ratings' | t: 'staff.userManagement.form.ratingsViewTick' }}
+                            </label>
+                          </div>
+                        </div>
+                      }
                     }
                     @if (dt.hasDashboardStates) {
                       <div class="acc-scope-row acc-scope-states">
@@ -934,7 +959,7 @@ export class AccountsPage {
     this.form.set({
       // One login type (the NEFT Admins page): chosen already.
       userId: '', roleId: this.filter() || (this.addableTypes().length === 1 ? this.addableTypes()[0].roleId : null), userName: '', email: '', mobileNo: '', stateCode: '', sectorActivity: 'Both', levels: this.allLevels(), states: [],
-      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false,
+      screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false, feedbackView: false, ratingsView: false,
     });
   }
 
@@ -949,7 +974,7 @@ export class AccountsPage {
       screens: a.screens ? [...a.screens] : this.defaultScreens(),
       districts: [...(a.districts ?? [])],
       neftLists: a.roleId === 6 ? (a.screens?.filter((x) => x.endsWith(':neft')).map((x) => x.split(':')[0]) ?? ['main']) : [],
-      tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])], misDashboard: !!a.misDashboard, misEdit: !!a.misEdit,
+      tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])], misDashboard: !!a.misDashboard, misEdit: !!a.misEdit, feedbackView: !!a.feedbackView, ratingsView: !!a.ratingsView,
     });
     void this.loadDistricts(a.states ?? []);
   }
@@ -1000,7 +1025,7 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, ...details } = f;
+    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, feedbackView, ratingsView, ...details } = f;
     const dash = this.dashboardType();
     const type = this.types().find((x) => x.roleId === f.roleId);
     const body = {
@@ -1017,6 +1042,8 @@ export class AccountsPage {
       ...(dash ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
       // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
       ...(dash?.hasTatDashboard ? { misDashboard, misEdit: !dash.noMisEdit && misEdit } : {}),
+      // 2026-12-09: the Feedback / Ratings view ticks, kept with them.
+      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),

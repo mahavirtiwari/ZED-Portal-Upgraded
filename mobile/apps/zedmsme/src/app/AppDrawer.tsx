@@ -52,7 +52,7 @@ const navEditHistory: IconDefinition = {
   ],
 };
 
-/** 2026-12-03 (the Feedback module): My Feedback in the same style: Material "feedback" centred in the square. */
+/** 2026-12-03 (the Feedback module): Your feedback in the same style: Material "feedback" centred in the square. */
 const navFeedback: IconDefinition = {
   width: 42,
   height: 42,
@@ -116,8 +116,8 @@ function AppDrawer({ open, checked, onClose }: { open: boolean; checked: DrawerK
         // New (2026-11-07): the unit's changes, as the web's Edit History. (Pending Uploads left the menu: sending is automatic.)
         { key: 'history', title: 'Edit History', icon: navEditHistory, onPress: () => nav.push('EditHistory') },
         { key: 'incentives', title: 'Incentives', icon: icons.ic_incentives, onPress: () => nav.push('Incentives') },
-        // 2026-12-03 (the Feedback module): the unit's feedback, suggestions and complaints (Admin text app.msme.feedback.my.title).
-        { key: 'feedback', title: feedbackT('my.title'), icon: navFeedback, onPress: () => nav.push('MyFeedback') },
+        // 2026-12-03 (the Feedback module). 2026-12-09: no tickets: the cards waiting for an answer (app.msme.feedback.answer.title).
+        { key: 'feedback', title: feedbackT('answer.title'), icon: navFeedback, onPress: () => nav.push('Feedback') },
         // item5: Utils.composeEmail(arrayOf("zed@qcin.org"), "")
         {
           key: 'contact',

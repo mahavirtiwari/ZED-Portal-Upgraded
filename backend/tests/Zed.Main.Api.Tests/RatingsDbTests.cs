@@ -62,9 +62,6 @@ public sealed class RatingsDbTests
         await conn.QueryAsync<RatingSupervisorRow>(Prefixed(RatingStore.SupervisorEntitySql, catalog), new { Type = "Assessor", System = "Main", EntityId = "X", From = month });
         await conn.QueryAsync<RatingStore.FeedbackRow>(Prefixed(RatingStore.FeedbackSql, catalog), range);
         await conn.QueryAsync<RatingStore.FeedbackCommentRow>(Prefixed(RatingStore.FeedbackCommentsSql, catalog), new { Kind = "Assessor", System = "Main", UserId = "X", From = range.From });
-        await conn.QueryAsync<RatingStore.ComplaintRow>(Prefixed(RatingStore.ComplaintsSql, catalog), range);
-        await conn.QueryAsync<RatingStore.TicketRow>(Prefixed(RatingStore.TicketSql, catalog), new { Id = -1 });
-        await conn.QueryAsync<RatingStore.TicketSubjectRow>(Prefixed(RatingStore.TicketSubjectsSql, catalog), new { ZedId = "X" });
         await conn.QueryAsync<string>(Prefixed(RatingAllotment.ModeSql, catalog), new { Key = "Ratings.Allot.assessment" });
         await conn.QueryAsync<RatingAllotment.LastRow>(Prefixed(RatingAllotment.LastSql, catalog), new { Type = "AssessmentAgency", System = "Main" });
         await conn.QueryAsync<RatingsController.KindRow>(RatingsController.OfficerSql, new { UserId = "X" });
@@ -141,26 +138,6 @@ public sealed class RatingsDbTests
         Assert.Equal((50, 30, 20), (weights.FeedbackWeight, weights.PerformanceWeight, weights.SupervisorWeight));
         await Assert.ThrowsAsync<SqlException>(() => conn.ExecuteAsync(Prefixed(RatingStore.SaveWeightSql, catalog),
             new { Type = "Assessor", Feedback = 150, Performance = 0, Supervisor = 0, UserId = "ADMIN1" }, tx));
-    }
-
-    [Fact]
-    public async Task A_complaint_is_linked_and_unlinked()
-    {
-        await using var conn = await OpenAsync();
-        if (conn is null) return;
-        var catalog = conn.Database;
-        await using var tx = conn.BeginTransaction();
-        var id = await conn.ExecuteScalarAsync<int>(
-            "INSERT INTO dbo.FeedbackTickets (ZedId, Category, Subject, Message, Channel) OUTPUT INSERTED.Id VALUES ('ZZRATETEST', 'Complaint', N'S', N'M', 'Web');", transaction: tx);
-        await conn.ExecuteAsync(Prefixed(RatingStore.SetAboutSql, catalog), new { Id = id, Kind = "Assessor", System = "Main", UserId = "AS1", SetBy = "ADMIN1" }, tx);
-        var t = Assert.Single(await conn.QueryAsync<RatingStore.TicketRow>(Prefixed(RatingStore.TicketSql, catalog), new { Id = id }, tx));
-        Assert.Equal(("Assessor", "Main", "AS1"), (t.AboutKind, t.AboutSystem, t.AboutUserId));
-        var month = RatingMath.MonthOf(DateTime.Now);
-        var complaints = await conn.QueryAsync<RatingStore.ComplaintRow>(Prefixed(RatingStore.ComplaintsSql, catalog),
-            new { From = month.AddMinutes(-RatingEngine.IstMinutes), To = month.AddMonths(1).AddMinutes(-RatingEngine.IstMinutes) }, tx);
-        Assert.Contains(complaints, c => c.AboutUserId == "AS1" && c.N >= 1);
-        await conn.ExecuteAsync(Prefixed(RatingStore.SetAboutSql, catalog), new { Id = id, Kind = (string?)null, System = (string?)null, UserId = (string?)null, SetBy = (string?)null }, tx);
-        Assert.Null(Assert.Single(await conn.QueryAsync<RatingStore.TicketRow>(Prefixed(RatingStore.TicketSql, catalog), new { Id = id }, tx)).AboutUserId);
     }
 
     [Fact]

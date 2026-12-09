@@ -132,6 +132,9 @@ public static class IncentivesAdmins
         // 2026-12-03 (approved MIS module): the MIS pages (the controllers check who has them).
         if (SubUserPermissions.Under(path, Mis.MisAccess.DashboardApi) || SubUserPermissions.Under(path, Mis.MisAccess.TargetsApi)
             || (!subUser && SubUserPermissions.Under(path, Mis.MisAccess.MyApi))) return true;
+        // 2026-12-09: the feedback answers and ratings views (the controllers check who has them).
+        if (system == PortalSystem.Main && (SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.FeedbackApi)
+            || SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.RatingsApi) || SubUserPermissions.Under(path, Feedback.FeedbackViewAccess.RatingsCardApi))) return true;
         if (system == PortalSystem.Main && AgencyTicks.IsMatch(path)) return true;
         return SubUserPermissions.Covers(SubUserPermissions.For((int)UserRole.MasterAdmin, [SubRole], system), path);
     }

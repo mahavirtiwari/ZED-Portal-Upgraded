@@ -451,8 +451,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.feedback.answer.thanks": "Thank you for your feedback.",
   // Feedback: answer screen: nothing to answer (Main)
   "app.msme.feedback.answer.none": "Nothing to answer just now. Thank you.",
-  // Feedback: answer screen: link to My Feedback (Main)
-  "app.msme.feedback.answer.myLink": "My feedback and complaints",
   // Feedback: step: assessment completed (Main)
   "app.msme.feedback.step.assessment": "Assessment completed",
   // Feedback: step: certificate issued (Main)
@@ -491,74 +489,20 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.msme.feedback.card.submit": "Submit feedback",
   // Feedback: card: no stars chosen (Main)
   "app.msme.feedback.card.pickStars": "Please choose from 1 to 5 stars.",
+  // Feedback: card: optional question mark (Main)
+  "app.msme.feedback.card.optional": "(optional)",
+  // Feedback: card: Yes answer (Main)
+  "app.msme.feedback.card.yes": "Yes",
+  // Feedback: card: No answer (Main)
+  "app.msme.feedback.card.no": "No",
+  // Feedback: card: a required question not answered (Main)
+  "app.msme.feedback.card.answerRequired": "Please answer: {{Question}}",
+  // Feedback: card: comment box hint (Main)
+  "app.msme.feedback.card.commentPlaceholder": "Tell us more",
   // Feedback: not loaded (Main)
   "app.msme.feedback.error.load": "Could not be loaded. Tap to try again.",
   // Feedback: not sent (Main)
   "app.msme.feedback.error.failed": "Could not be sent. Please try again.",
   // Feedback: offline (Main)
   "app.msme.feedback.error.offline": "You are offline. Please try again when you are connected.",
-  // Feedback: My Feedback: title (and the menu item) (Main)
-  "app.msme.feedback.my.title": "My Feedback",
-  // Feedback: My Feedback: introduction (Main)
-  "app.msme.feedback.my.intro": "Share feedback, a suggestion or a complaint with the ZED team and follow the replies here.",
-  // Feedback: My Feedback: new ticket button (Main)
-  "app.msme.feedback.my.newButton": "New feedback or complaint",
-  // Feedback: My Feedback: no tickets (Main)
-  "app.msme.feedback.my.empty": "You have not sent any feedback yet.",
-  // Feedback: My Feedback: sent on (Main)
-  "app.msme.feedback.my.sentOn": "Sent on {{Date}}",
-  // Feedback: My Feedback: with an attachment (Main)
-  "app.msme.feedback.my.attachment": "With an attachment",
-  // Feedback: My Feedback: reply heading (Main)
-  "app.msme.feedback.my.reply": "Reply from the ZED team, {{Date}}",
-  // Feedback: ticket status: open (Main)
-  "app.msme.feedback.status.open": "Open",
-  // Feedback: ticket status: in progress (Main)
-  "app.msme.feedback.status.inProgress": "In progress",
-  // Feedback: ticket status: resolved (Main)
-  "app.msme.feedback.status.resolved": "Resolved",
-  // Feedback: type: feedback (Main)
-  "app.msme.feedback.category.feedback": "Feedback",
-  // Feedback: type: suggestion (Main)
-  "app.msme.feedback.category.suggestion": "Suggestion",
-  // Feedback: type: complaint (Main)
-  "app.msme.feedback.category.complaint": "Complaint",
-  // Feedback: form: title (Main)
-  "app.msme.feedback.form.title": "New feedback, suggestion or complaint",
-  // Feedback: form: type label (Main)
-  "app.msme.feedback.form.category": "Type",
-  // Feedback: form: sub-category label (Main)
-  "app.msme.feedback.form.subCategory": "Sub-category",
-  // Feedback: form: subject label (Main)
-  "app.msme.feedback.form.subject": "Subject",
-  // Feedback: form: message label (Main)
-  "app.msme.feedback.form.message": "Message",
-  // Feedback: form: attach button (Main)
-  "app.msme.feedback.form.attach": "Attach a photo or PDF (optional, less than 5 MB)",
-  // Feedback: form: file attached (Main)
-  "app.msme.feedback.form.attached": "File attached",
-  // Feedback: form: remove the file (Main)
-  "app.msme.feedback.form.removeFile": "Remove",
-  // Feedback: form: attach sheet title (Main)
-  "app.msme.feedback.form.sheetTitle": "Attach a file",
-  // Feedback: form: take a photo (Main)
-  "app.msme.feedback.form.takePhoto": "Take a photo",
-  // Feedback: form: pick a photo (Main)
-  "app.msme.feedback.form.pickPhoto": "Pick a photo from the gallery",
-  // Feedback: form: pick a PDF (Main)
-  "app.msme.feedback.form.pickPdf": "Pick a PDF",
-  // Feedback: form: attach sheet cancel (Main)
-  "app.msme.feedback.form.cancelPick": "Cancel",
-  // Feedback: form: Send button (Main)
-  "app.msme.feedback.form.send": "Send",
-  // Feedback: form: Cancel button (Main)
-  "app.msme.feedback.form.cancel": "Cancel",
-  // Feedback: form: no sub-category (Main)
-  "app.msme.feedback.form.subCategoryError": "Please choose a sub-category.",
-  // Feedback: form: no subject (Main)
-  "app.msme.feedback.form.subjectError": "Please enter a subject.",
-  // Feedback: form: no message (Main)
-  "app.msme.feedback.form.messageError": "Please enter your message.",
-  // Feedback: form: ticket sent (Main)
-  "app.msme.feedback.form.created": "Thank you. Your ticket number is {{TicketNo}}. You will also receive it by e-mail.",
 };

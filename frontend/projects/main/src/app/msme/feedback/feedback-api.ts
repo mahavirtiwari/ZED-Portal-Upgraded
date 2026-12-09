@@ -1,7 +1,7 @@
 import { t } from '../../content/page-text';
 import { levelName } from '../shared/levels';
 
-/** A feedback card (api/msme/feedback/pending, api/feedback-link): the step, what it is about, the Admin's question and reasons. */
+/** A feedback card (api/msme/feedback/pending, api/feedback-link): the step, what it is about and its form. */
 export interface PendingFeedback {
   id: number;
   step: string;
@@ -13,44 +13,36 @@ export interface PendingFeedback {
   reasons: string[];
   createdOn: string;
   status: string;
+  /** 2026-12-09: the step's form (the fields that are on, in order). */
+  fields?: FeedbackField[];
 }
 
-/** The answer of a card. */
+/** 2026-12-09: a field of a step's form (the Admin's): star rating, Yes / No, one choice, several choices or a comment. */
+export type FeedbackFieldType = 'rating' | 'yesno' | 'choice' | 'multichoice' | 'comment';
+
+export interface FeedbackField {
+  key: string;
+  label: string;
+  type: FeedbackFieldType;
+  options: string[];
+  required: boolean;
+  /** Only on the Admin's form (the unit is sent the fields that are on). */
+  enabled?: boolean;
+}
+
+/** The answer of a card: field key → stars (1-5), "Yes" / "No", the choice, the choices, the comment. */
 export interface FeedbackAnswer {
-  stars: number;
-  reasons: string[];
-  comment: string;
+  answers: Record<string, number | string | string[]>;
 }
 
-export interface FeedbackCategory {
-  id: number;
-  category: string;
-  name: string;
+/** An answer as stored with the response (dbo.FeedbackResponses.Answers): the field as it was asked and the answer. */
+export interface StoredFeedbackAnswer {
+  key: string;
+  label: string;
+  type: FeedbackFieldType;
+  value?: string | null;
+  values?: string[] | null;
 }
-
-export interface FeedbackReply {
-  reply: string;
-  repliedOn: string;
-  status: string;
-}
-
-/** A ticket of the unit's "My feedback" list. */
-export interface MyFeedbackTicket {
-  id: number;
-  ticketNo: string;
-  category: string;
-  subCategory: string | null;
-  subject: string;
-  message: string;
-  attachmentName: string | null;
-  channel: string;
-  status: string;
-  openedOn: string;
-  resolvedOn: string | null;
-  replies: FeedbackReply[];
-}
-
-export const FEEDBACK_CATEGORIES = ['Feedback', 'Suggestion', 'Complaint'] as const;
 
 /** The steps' names (Admin → Texts, msme.feedback.step.*). */
 export function stepName(step: string): string {
@@ -78,25 +70,5 @@ export function aboutText(f: Pick<PendingFeedback, 'step' | 'level' | 'milestone
       return f.topic ?? f.schemeCode ?? '';
     default:
       return level ? t('msme.feedback.about.level', '{level} certification', { level }) : '';
-  }
-}
-
-/** A category's name (Admin → Texts, msme.feedback.category.*). */
-export function categoryName(category: string): string {
-  switch (category) {
-    case 'Feedback': return t('msme.feedback.category.feedback', 'Feedback');
-    case 'Suggestion': return t('msme.feedback.category.suggestion', 'Suggestion');
-    case 'Complaint': return t('msme.feedback.category.complaint', 'Complaint');
-    default: return category;
-  }
-}
-
-/** A ticket status's name. */
-export function ticketStatusName(status: string): string {
-  switch (status) {
-    case 'Open': return t('msme.feedback.status.open', 'Open');
-    case 'InProgress': return t('msme.feedback.status.inProgress', 'In progress');
-    case 'Resolved': return t('msme.feedback.status.resolved', 'Resolved');
-    default: return status;
   }
 }

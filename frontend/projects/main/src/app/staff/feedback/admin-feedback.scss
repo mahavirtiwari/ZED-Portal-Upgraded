@@ -1,12 +1,9 @@
-// Administration → Feedback. Tabs as on Monitoring; tables, badges, switches and the side panel come from the shared staff styles.
+// Administration → Feedback (2026-12-09: Responses and Feedback forms). Tabs as on Monitoring; tables, badges, switches and the side panel come from the shared staff styles.
 .fa-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid #dde7e8; margin-bottom: 12px; }
 .fa-tabs > button { border: 0; background: none; padding: 12px 18px 10px; font-weight: 600; font-size: 14px; color: #5f6f70; border-bottom: 3px solid transparent; }
 .fa-tabs > button.active { color: var(--zt-ink, #173f44); border-bottom-color: var(--zt-dark, #24666b); font-weight: 700; }
 
 .list-card { margin-bottom: 16px; }
-.list-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
-.list-toolbar .search { flex: 1 1 260px; max-width: 420px; }
-.fa-cat { width: auto; min-width: 160px; }
 
 .fa-filters { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; margin-bottom: 14px; }
 .fa-filters > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #3d5559; flex: 1 1 140px; max-width: 200px; }
@@ -27,30 +24,34 @@
 .fa-table td { vertical-align: top; overflow-wrap: anywhere; }
 .fa-nowrap { white-space: nowrap; }
 .fa-subject-cell { min-width: 180px; }
-.fa-chip { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 10px; background: #ecf3f3; font-size: 11px; color: #24484c; }
-.fa-comment { font-size: 13px; white-space: pre-wrap; }
 .fa-subject small { color: #5f6f70; font-weight: 600; }
-.fa-times { font-size: 12px; min-width: 150px; }
-.fa-stars { font-weight: 700; color: #8a5a00; }
-.fa-row-actions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.fa-answers { min-width: 220px; }
+.fa-answer { font-size: 13px; margin-bottom: 4px; white-space: pre-wrap; }
+.fa-answer-q { display: block; font-size: 11px; font-weight: 600; color: #5f6f70; }
 
 .fa-h { font-size: 15px; font-weight: 700; margin: 0 0 6px; color: #173f44; }
-.fa-cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-.fa-cat-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-.fa-cat-list { list-style: none; padding: 0; margin: 0; }
-.fa-cat-list > li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eef3f3; font-size: 13px; }
-.fa-cat-list > li.off > span { color: #7a8788; }
+.fa-form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.fa-form { display: flex; flex-direction: column; border: 1px solid #dde7e8; border-radius: 10px; padding: 14px; }
+.fa-form.off { background: #f7f9f9; }
+.fa-form-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fa-form-head h5 { margin: 0; font-size: 14px; font-weight: 700; color: #173f44; }
+.fa-form-list { flex: 1; margin: 10px 0; padding-left: 20px; font-size: 13px; }
+.fa-form-list > li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.fa-form-q { font-weight: 600; }
+.fa-form-list small { display: block; margin-top: 2px; }
+.fa-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fb-field { border: 1px solid #dde7e8; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.fb-field.off { background: #f7f9f9; }
+.fb-field-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.fb-num { width: 26px; height: 26px; border-radius: 50%; background: var(--zt-dark, #24666b); color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.fb-move { display: flex; gap: 6px; flex-wrap: wrap; }
+.fb-checks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: 13px; }
+.fb-checks > label { display: inline-flex; align-items: center; gap: 6px; }
 .fa-link { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
 .fa-link > input { width: 110px; }
 
 .fd-block { margin-bottom: 16px; }
-.fd-subject { font-size: 15px; font-weight: 700; margin: 0 0 6px; }
-.fd-msg { white-space: pre-wrap; font-size: 13px; margin-bottom: 6px; overflow-wrap: anywhere; }
-.fd-unit { padding: 10px 12px; border-radius: 8px; background: #f2f7f7; font-size: 13px; overflow-wrap: anywhere; }
 .fd-label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #3d5559; }
-.fd-row { display: flex; gap: 8px; }
-.fd-reply { padding: 8px 10px; border-left: 3px solid var(--zt-dark, #24666b); background: #f8fbfb; margin-bottom: 8px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fd-reply-head { font-size: 11px; color: #5f6f70; margin-bottom: 4px; white-space: normal; }
 .fd-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 991.98px) {

@@ -21,7 +21,7 @@ export const StaffRole = {
 export const STAFF_ROLE_IDS: number[] = Object.values(StaffRole);
 
 export type SubRole = 'DesktopVerification' | 'SiteVerification' | 'FinancialVerification' | typeof TAT_DASHBOARD_SUB_ROLE
-  | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE;
+  | typeof MIS_DASHBOARD_SUB_ROLE | typeof MIS_EDIT_SUB_ROLE | typeof MIS_OWNER_SUB_ROLE | typeof FEEDBACK_VIEW_SUB_ROLE | typeof RATINGS_VIEW_SUB_ROLE;
 
 /**
  * 2026-12-03 (approved TAT dashboard): the pseudo sub-role of a Master Admin or an Incentives Master Admin the Admin gave the TAT
@@ -38,6 +38,14 @@ export const MIS_DASHBOARD_SUB_ROLE = 'MisDashboard';
 export const MIS_EDIT_SUB_ROLE = 'MisEdit';
 export const MIS_OWNER_SUB_ROLE = 'MisOwner';
 export const MIS_MY_TARGETS_ROUTE = '/staff/mis-my-targets';
+
+/**
+ * 2026-12-09 (the user: "Feedback and rating is missing" in User Management's Dashboards ticks): the pseudo sub-roles of a Master
+ * Admin the Admin gave Feedback (the units' answers, view only) or Ratings (leaderboard, cards and comments, view only), and of its
+ * Operation Admins given the screen (FeedbackViewAccess). The forms, settings, weights and allotment stay the Admin's.
+ */
+export const FEEDBACK_VIEW_SUB_ROLE = 'FeedbackView';
+export const RATINGS_VIEW_SUB_ROLE = 'RatingsView';
 
 /**
  * 2026-11-20 (incentive schemes, phase 2): the pseudo sub-role of an onsite verification agency (Users.AgencyKind 'SchemeOnsite'),
@@ -203,8 +211,11 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
-  // An Operation Admin is rated (the Master Admin itself is not: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-09: the units' feedback and the ratings, view only, when the Admin gave them (User Management → Dashboards ticks).
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.MasterAdmin], subRoles: [FEEDBACK_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.MasterAdmin], subRoles: [RATINGS_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
+  // An Operation Admin is rated (the Master Admin itself is not: onlyWithout; 2026-12-09: an Operation Admin given Ratings has its route).
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a
   // Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
@@ -212,6 +223,9 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Dashboards).
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin] },
+  // 2026-12-09: a Dashboard Admin given Feedback / Ratings (view only).
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.SuperAdmin] },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.SuperAdmin] },
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // An owner of indicators with a portal login: its own targets, values and notes.
   { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
@@ -299,7 +313,7 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'TAT (Turnaround Time)', route: '/staff/settings/tat', roles: [R.Admin], menu: 'Dashboards', group: 'TAT' },
   // 2026-12-03 ("keep in admin"): the incentive statuses' TAT per scheme (main portal's tables).
   { label: 'Incentive TAT', route: '/staff/settings/tat/incentives', roles: [R.Admin], menu: 'Dashboards', group: 'TAT' },
-  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback, tickets and their settings (main only).
+  // 2026-12-03 (the product owner approved the Feedback module): the units' step feedback and its forms (main only; 2026-12-09: no tickets).
   { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.Admin], menu: 'Dashboards', group: 'Feedback and ratings' },
   // 2026-12-03 (the product owner approved the Ratings module): leaderboard, weights and measures, allotment use and the Admin's stars.
   { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.Admin], menu: 'Dashboards', group: 'Feedback and ratings' },
@@ -425,7 +439,7 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Consultancy: the case work in the order a case moves, then the checks.
   { label: 'Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
   { label: 'Allot Consultancy', route: '/staff/assessment/allot', roles: [R.MasterAdmin], menu: 'Consultancy', group: 'Cases' },
@@ -528,7 +542,7 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
-  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/settings/ratings', menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Surveillance: the case work in the order a case moves, then the checks.
   { label: 'Surveillance Payment Received', route: '/staff/payments-received', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
   { label: 'Allot Surveillance', route: '/staff/assessment/allot', roles: [R.MasterAdmin], menu: 'Surveillance', group: 'Cases' },
