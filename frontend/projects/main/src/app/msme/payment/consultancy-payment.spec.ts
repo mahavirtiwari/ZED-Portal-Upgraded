@@ -144,7 +144,9 @@ describe('ConsultancyPaymentPage', () => {
 
     expect(el.textContent).toContain('Step 2 of 4: confirm tax details and the amount before you pay.');
     expect(el.querySelector('.pst-level')!.textContent).toContain('Milestone 2: Implementation & Progress Review 1');
-    expect(el.querySelector('.pst-bill')!.textContent).toContain('Acme Pumps');
+    // 2026-12-10 (the owner): no billing details card or 'Edit in profile' link on the Handholding payment.
+    expect(el.querySelector('.pst-bill')).toBeNull();
+    expect(el.textContent).not.toContain('Edit in profile');
     expect(el.textContent).toContain('Handholding Fee');
     expect(el.textContent).toContain('On the handholding fee');
     expect(el.textContent).toContain('23,600.00');

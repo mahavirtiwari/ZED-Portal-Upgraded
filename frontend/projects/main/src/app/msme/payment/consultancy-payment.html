@@ -29,7 +29,7 @@
 
     @case ('payment') {
       @if (options(); as o) {
-        <!-- Tax details as Yes / No questions and the billing details on the left; the fee summary on the right. -->
+        <!-- Tax details as Yes / No questions on the left; the fee summary on the right. -->
         <form (ngSubmit)="proceed()" class="pst" novalidate>
           <div class="pst-main">
             <section class="pst-card" aria-labelledby="taxTitle">
@@ -138,20 +138,7 @@
               </section>
             }
 
-            @if (billing(); as b) {
-              <section class="pst-card" aria-labelledby="billTitle">
-                <header class="pst-head">
-                  <span class="pst-ico" aria-hidden="true">▤</span><h3 id="billTitle">{{ 'Billing details' | t: 'msme.payment.billing.title' }}</h3>
-                  <a class="pst-link" routerLink="/msme/profile">{{ 'Edit in profile' | t: 'msme.payment.billing.editLink' }}</a>
-                </header>
-                <dl class="pst-bill">
-                  @if (b.name) { <div><dt>{{ 'Billed to' | t: 'msme.payment.billing.nameLabel' }}</dt><dd>{{ b.name }}</dd></div> }
-                  @if (b.address) { <div><dt>{{ 'Unit address' | t: 'msme.payment.billing.addressLabel' }}</dt><dd>{{ b.address }}</dd></div> }
-                  @if (b.zedId) { <div><dt>{{ 'ZED ID' | t: 'msme.payment.billing.zedIdLabel' }}</dt><dd>{{ b.zedId }}</dd></div> }
-                </dl>
-              </section>
-            }
-
+            <!-- 2026-12-10 (the owner): no billing details card on the Handholding payment. -->
             <div class="pst-foot">
               <button type="button" class="btn pst-btn-soft" (click)="goStep('disclaimer')">{{ '← Back to disclaimer' | t: 'msme.payment.backButton' }}</button>
               <a class="btn btn-link pst-cancel" routerLink="/msme/handholding" [queryParams]="{ level: level() }">{{ 'Back to Handholding support' | t: 'msme.handholdingPayment.backButton' }}</a>
