@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11672,
+  "count": 11673,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -75270,8 +75270,20 @@
       ]
     },
     {
-      "key": "staff.incentivesAdmin.field.maxLength",
-      "standard": "Maximum length",
+      "key": "staff.incentivesAdmin.field.maxLengthChars",
+      "standard": "Maximum length (characters)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.field.maxLengthHelp",
+      "standard": "Counted in characters, spaces included, not words (200 characters is about 30 to 40 words).",
       "kind": "label",
       "portal": "staff",
       "page": "incentivesAdmin",

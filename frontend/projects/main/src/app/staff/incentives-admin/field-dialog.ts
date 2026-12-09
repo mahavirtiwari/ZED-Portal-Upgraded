@@ -71,8 +71,10 @@ export function formatBound(b: Bound): string | null {
                 <small class="muted d-block mt-1">{{ 'Onsite: the onsite assessor marks it Valid / Not valid at the visit in the assessor app; the desktop assessor does not check it.' | t: 'staff.incentivesAdmin.field.stageHelp' }}</small>
               }
               @if (f.type === 'text' || f.type === 'longtext') {
-                <label for="fd-maxlength">{{ 'Maximum length' | t: 'staff.incentivesAdmin.field.maxLength' }}</label>
-                <input id="fd-maxlength" type="number" class="form-control" min="1" [max]="limits.text" [(ngModel)]="f.maxLength" />
+                <!-- 2026-12-09 (the user: "highlight it is character or word"): characters, spaces included. -->
+                <label for="fd-maxlength">{{ 'Maximum length (characters)' | t: 'staff.incentivesAdmin.field.maxLengthChars' }}</label>
+                <input id="fd-maxlength" type="number" class="form-control" min="1" [max]="limits.text" [(ngModel)]="f.maxLength" aria-describedby="fd-maxlength-help" />
+                <small id="fd-maxlength-help" class="muted d-block mt-1">{{ 'Counted in characters, spaces included, not words (200 characters is about 30 to 40 words).' | t: 'staff.incentivesAdmin.field.maxLengthHelp' }}</small>
               }
               @if (f.type === 'number' || f.type === 'amount') {
                 <div class="fd-pair">

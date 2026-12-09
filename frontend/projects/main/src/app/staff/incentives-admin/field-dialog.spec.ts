@@ -55,6 +55,8 @@ describe('FieldDialogComponent: unique', () => {
 
   it('offers the tick for a text field and saves it', async () => {
     const fixture = await render({ key: 'invoice_no', label: 'Invoice No', type: 'text', required: true, assessorChecks: false, options: [], isClaim: false, maxLength: 50 });
+    // 2026-12-09: the length is in characters, and the box says so.
+    expect(fixture.nativeElement.querySelector('label[for=fd-maxlength]').textContent.trim()).toBe('Maximum length (characters)');
     const el = fixture.nativeElement as HTMLElement;
     (el.querySelector('#fd-unique') as HTMLInputElement).click();
     fixture.detectChanges();
