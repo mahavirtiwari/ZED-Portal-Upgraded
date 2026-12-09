@@ -106,19 +106,31 @@ describe('ExpenditureRatesPage', () => {
         { flow: 'Desktop', label: 'Desktop only', levels: ['Bronze'], certifiedCode: 6, hasDesktopStep: false, statuses: [{ code: 2, name: 'Desktop scheduled' }, { code: 6, name: 'Certified' }] },
         { flow: 'DesktopOnsite', label: 'Desktop + Onsite', levels: ['Silver'], certifiedCode: 16, hasDesktopStep: true,
           statuses: [{ code: 13, name: 'Submitted through app' }, { code: 15, name: 'Onsite quality check' }, { code: 16, name: 'Certified' }] },
+        { flow: 'Remote', label: 'Remote only', levels: [], certifiedCode: 16, hasDesktopStep: false, statuses: [{ code: 8, name: 'Remote scheduled' }] },
+        { flow: 'Onsite', label: 'Onsite only', levels: [], certifiedCode: 16, hasDesktopStep: false, statuses: [{ code: 8, name: 'Site scheduled' }] },
       ],
       surveillanceStatuses: [{ code: 6, name: 'Desktop completed' }, { code: 13, name: 'Submitted through app' }, { code: 16, name: 'Surveillance completed' }],
     },
   });
 
-  it('shows when each rate applies per flow and edits the rules in a side panel', async () => {
+  it('shows when each rate applies per flow as short chips and edits the rules in a side panel', async () => {
+    // 2026-12-09 follow-up ("Please improve the left panel and section design. Further, in handholding the same is not visible properly"):
+    // the flows in use first, one line for the flows no level uses, chips marking what differs from the standard.
     await create(withRules());
     const agency = el.querySelector('[data-rules="Agency"]')!;
-    expect(agency.textContent).toContain('When the unit is certified');
-    expect(agency.textContent).toContain('From "Onsite quality check" onward');
-    expect(agency.textContent).toContain('A rejection after the last assessment step');
-    expect(agency.textContent).toContain('When the visit is completed');
-    expect(el.querySelector('[data-rules="Consultant"]')!.textContent).toContain('When the MSME pays the next milestone');
+    expect(agency.querySelectorAll('[data-flow]').length).toBe(3);   // Desktop only, Desktop + Onsite, surveillance
+    expect(agency.querySelector('[data-flow="Desktop"]')!.textContent).toContain('when certified');
+    const onsite = agency.querySelector('[data-flow="DesktopOnsite"]')!;
+    expect(onsite.textContent).toContain('Onsite quality check onward');
+    expect(onsite.querySelectorAll('.xr-chip.chg').length).toBe(1);
+    expect(onsite.textContent).toContain('after the last step');
+    expect(agency.querySelector('[data-other-flows]')!.textContent).toContain('Remote only, Onsite only: no level uses them now; standard rules.');
+    expect(agency.querySelector('[data-changed]')!.textContent).toContain('1 changed from the standard');
+    // Handholding: each level's milestones with when they count.
+    const silver = el.querySelector('[data-rules="Consultant"] [data-level="Silver"]')!;
+    expect(silver.textContent).toContain('when M2 is paid');
+    expect(silver.textContent).toContain('when certified');
+    expect(el.querySelector('[data-level="ZEDX"]')!.querySelectorAll('.xr-chip').length).toBe(2);
 
     button('Edit rules', agency)!.click();
     await settle();
@@ -129,19 +141,43 @@ describe('ExpenditureRatesPage', () => {
     expect([...desktop.options].map((o) => o.textContent!.trim())).toEqual(['Certified (standard)', 'Desktop scheduled']);
     expect(drawer.querySelectorAll('[data-reject="Desktop"] input').length).toBe(2);
     expect(drawer.querySelectorAll('[data-reject="DesktopOnsite"] input').length).toBe(3);
-    const any = drawer.querySelector('#xr-r-DesktopOnsite-any') as HTMLInputElement;
-    any.click();
+    // The flows no level uses are folded away (none of them changed).
+    expect((drawer.querySelector('details.xr-more') as HTMLDetailsElement).open).toBe(false);
+    (drawer.querySelector('#xr-r-DesktopOnsite-any') as HTMLInputElement).click();
     await settle();
     button('Save rules', drawer as HTMLElement)!.click();
     await settle();
     const req = http.expectOne({ method: 'PUT', url: '/api/staff/expenditure-rates/rules' });
-    expect(req.request.body.completed).toEqual({ Desktop: null, DesktopOnsite: 15 });
-    expect(req.request.body.rejected).toEqual({ Desktop: 'last', DesktopOnsite: 'any' });
+    expect(req.request.body.completed).toEqual({ Desktop: null, DesktopOnsite: 15, Remote: null, Onsite: null });
+    expect(req.request.body.rejected).toEqual({ Desktop: 'last', DesktopOnsite: 'any', Remote: 'last', Onsite: 'last' });
     expect(req.request.body.milestone).toBe('nextPaid');
     req.flush({ message: 'Rules saved.' });
     await settle();
     http.expectOne('/api/staff/expenditure-rates').flush(withRules());
     await settle();
     expect(el.querySelector('[data-drawer="xr-rules"]')).toBeNull();
+  });
+
+  it('puts the milestone rules back to the standard and previews them per level', async () => {
+    const r = withRules();
+    r.rules!.rules.milestone = 'ownPaid';
+    await create(r);
+    expect(el.querySelector('[data-level="Silver"]')!.textContent).toContain('when paid');
+    button('Edit rules', el.querySelector('[data-rules="Consultant"]')!)!.click();
+    await settle();
+    const drawer = el.querySelector('[data-drawer="xr-rules"]') as HTMLElement;
+    expect(drawer.querySelector('[data-preview]')!.textContent).toContain('when paid');
+    button('Use the standard rules', drawer)!.click();
+    await settle();
+    expect(drawer.querySelector('[data-preview]')!.textContent).toContain('when M2 is paid');
+    button('Save rules', drawer)!.click();
+    await settle();
+    const req = http.expectOne({ method: 'PUT', url: '/api/staff/expenditure-rates/rules' });
+    expect(req.request.body.milestone).toBe('nextPaid');
+    expect(req.request.body.completed.DesktopOnsite).toBe(15);   // the agency rules are left as they are
+    req.flush({ message: 'Rules saved.' });
+    await settle();
+    http.expectOne('/api/staff/expenditure-rates').flush(withRules());
+    await settle();
   });
 });
