@@ -348,6 +348,55 @@ describe('staff menu', () => {
       }
       expect(menuFor(StaffRole.SuperAdmin, [], 'main', ['/staff/reports']).map((i) => i.label)).not.toContain('Documents');
     });
+
+    describe('the Dashboard Admin (2026-12-09: "Please do the regrouping of the tabs")', () => {
+      const dash = (routes: string[] | null, subRoles: string[] = []) => menuEntries(menuFor(StaffRole.SuperAdmin, subRoles, 'main', routes));
+      const names = (routes: string[] | null, subRoles: string[] = []) =>
+        dash(routes, subRoles).map((e: StaffMenuEntry) => ('group' in e ? `${e.group} (${e.items.length})` : e.item.label));
+      const sections = (routes: string[] | null, group: string, subRoles: string[] = []) => {
+        const e = dash(routes, subRoles).find((x): x is Extract<StaffMenuEntry, { group: string }> => 'group' in x && x.group === group);
+        return e ? e.sections.map((s) => `${s.heading ?? '-'}: ${s.items.map((i) => i.label).join(', ')}`) : null;
+      };
+
+      it('has every screen (no ticks) in Dashboards, Finance and Reports & Documents, with Registered MSMEs as a link', () => {
+        expect(names(null)).toEqual(['Dashboards (7)', 'Registered MSMEs', 'Finance (3)', 'Reports & Documents (2)']);
+        expect(sections(null, 'Dashboards')).toEqual([
+          'Dashboards: Dashboard, TAT Dashboard, MIS Dashboard, Incentives dashboard, MIS Targets',
+          'Feedback and ratings: Feedback, Ratings',
+        ]);
+        expect(sections(null, 'Finance')).toEqual(['-: Failed Transactions, Financial Support, Incentive Submissions']);
+        expect(sections(null, 'Reports & Documents')).toEqual(['-: Reports, Documents']);
+        // An owner of MIS indicators also gets My Targets there.
+        expect(sections(null, 'Dashboards', [MIS_OWNER_SUB_ROLE])?.[0]).toContain('MIS Targets, My Targets');
+        expect(menuGroupText('Finance')).toBe('Finance');
+        expect(menuGroupText('Reports & Documents')).toBe('Reports & Documents');
+      });
+
+      it('follows the ticks: a drop-down with one screen is a link, one with none is gone', () => {
+        // The screenshot's login: the dashboard, the modules and the dashboards it was given.
+        expect(names(['/staff/dashboard', '/staff/registered-msme', '/staff/failed-transactions', '/staff/financial-support', '/staff/reports',
+          '/staff/tat-dashboard', '/staff/mis-dashboard', '/staff/incentives/dashboard', '/staff/settings/feedback', '/staff/settings/ratings', '/staff/documents']))
+          .toEqual(['Dashboards (6)', 'Registered MSMEs', 'Finance (2)', 'Reports & Documents (2)']);
+        expect(names(['/staff/dashboard', '/staff/reports', '/staff/failed-transactions'])).toEqual(['Dashboard', 'Failed Transactions', 'Reports']);
+        expect(names(['/staff/reports'])).toEqual(['Reports']);
+        // History without Registered MSMEs keeps its own way in.
+        expect(names(['/staff/dashboard', '/staff/history'])).toEqual(['Dashboard', 'Customer History']);
+        expect(names(['/staff/dashboard', '/staff/registered-msme', '/staff/history'])).toEqual(['Dashboard', 'Registered MSMEs']);
+        expect(names(['/staff/settings/feedback', '/staff/incentives/submissions'])).toEqual(['Feedback', 'Incentive Submissions']);
+      });
+
+      it('leaves the other dashboard logins as they were', () => {
+        expect(names(null).length).toBe(4);
+        expect(menuEntries(menuFor(StaffRole.CitizenFeedback, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label)))
+          .toEqual(['Registered MSMEs', 'Financial Support', 'Reports', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.QC, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.Ministry, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.Ministry, [MIS_OWNER_SUB_ROLE], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toContain('My Targets');
+        // The route guards still find the Dashboard Admin's entries.
+        for (const r of ['/staff/registered-msme', '/staff/incentives/submissions', '/staff/documents', '/staff/settings/ratings', '/staff/incentives/dashboard'])
+          expect(menuScreenAllows(r, StaffRole.SuperAdmin, [], 'main')).toBe(true);
+      });
+    });
   });
   it('reaches Customer History from Registered MSMEs; only logins without that list keep the menu item', () => {
     const has = (role: number, system: 'main' | 'consultancy' | 'surveillance', label: string) => menuFor(role, [], system).some((i) => i.label === label);

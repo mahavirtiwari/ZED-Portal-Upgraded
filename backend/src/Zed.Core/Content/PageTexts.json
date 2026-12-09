@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11717,
+  "count": 11719,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -84124,6 +84124,18 @@
       ]
     },
     {
+      "key": "staff.menu.group.financeLabel",
+      "standard": "Finance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.group.incentivesLabel",
       "standard": "Incentives",
       "kind": "label",
@@ -84222,6 +84234,18 @@
     {
       "key": "staff.menu.group.ratingsLabel",
       "standard": "Ratings",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
+      "key": "staff.menu.group.reportsDocumentsLabel",
+      "standard": "Reports & Documents",
       "kind": "label",
       "portal": "staff",
       "page": "menu",

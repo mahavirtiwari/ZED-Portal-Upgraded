@@ -41,8 +41,11 @@ describe('StaffHomePage', () => {
   it('shows the single screens of a role as tiles', async () => {
     const el = await render(10, 'SuperAdmin');
     const tiles = [...el.querySelectorAll('a.tile')].map((a) => a.textContent!.replace(/\s+/g, ' ').trim());
-    expect(tiles).toEqual(expect.arrayContaining([expect.stringContaining('Reports'), expect.stringContaining('Registered MSMEs')]));
+    expect(tiles).toEqual(expect.arrayContaining([expect.stringContaining('Registered MSMEs')]));
     expect(tiles.some((t) => t.includes('Customer History'))).toBe(false);
+    // 2026-12-09 (Dashboard Admin menu regroup): Reports and Documents are one card, as in the menu bar.
+    const cards = [...el.querySelectorAll('section.group-card')].map((s) => s.getAttribute('aria-label'));
+    expect(cards).toEqual(expect.arrayContaining(['Dashboards', 'Finance', 'Reports & Documents']));
   });
 });
 

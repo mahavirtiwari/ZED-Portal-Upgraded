@@ -188,21 +188,35 @@ const INCENTIVES_ONLY: readonly AgencyKind[] = ['incentives'];
  * `legacyPath` to `route` as they are migrated (see docs/MIGRATION-PLAN.md, phase 4).
  */
 export const MAIN_MENU: StaffMenuItem[] = [
-  // Dashboards and reports
-  { label: 'Failed Transactions', legacyPath: '/Dashboard/FailedTransactions', route: '/staff/failed-transactions', roles: [R.SuperAdmin] },
-  { label: 'Registered MSMEs', legacyPath: '/Dashboard/RegisteredMsme', route: '/staff/registered-msme', roles: [R.SuperAdmin, R.CitizenFeedback, R.QC, R.Ministry] },
-  { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.SuperAdmin, R.CitizenFeedback] },
-  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.SuperAdmin, R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator] },
+  // 2026-12-09 (the user: "Please do the regrouping of the tabs"): the Dashboard Admin's menu in drop-downs, as the Admin's and the
+  // Master Admin's: Dashboards ▾, Registered MSMEs, Finance ▾, Reports & Documents ▾. Each entry still follows the login's ticks (User Management →
+  // Add Login, main:{key}; permissionRoutes); a drop-down with one entry is a plain link and one with none is not shown. Its home
+  // (the dashboard, with its portal switch) is the first entry, so the bar has no separate Dashboard link while it is given.
+  // TAT and MIS (2026-12-03, approved): a Dashboard Admin given the screen; "Edit targets" gives MIS Targets.
+  // 2026-12-09 (the user: "Incentive dashboard is missing"): the Incentives dashboard (also the "Incentives" choice of the
+  // dashboard's portal switch); Feedback / Ratings (view only).
+  { label: 'Dashboard', route: '/staff/dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'Incentives dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.SuperAdmin], menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Registered MSMEs', legacyPath: '/Dashboard/RegisteredMsme', route: '/staff/registered-msme', roles: [R.SuperAdmin] },
   // New in V4: the dashboard logins' customer (ZED ID) history across the three systems.
   // Customer History is reached from Registered MSMEs (each ZED ID links to its history), 2026-10-27.
   // A Dashboard Admin given History without Registered MSMEs (2026-11-07) still needs a way in; the menu shows it only then.
   { label: 'Customer History', route: '/staff/history', roles: [R.SuperAdmin], onlyWithout: '/staff/registered-msme' },
-  // 2026-12-03 (approved TAT dashboard): the Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a Master Admin or an Incentives Master
-  // Admin the Admin gave it (and its Operation Admins given the screen).
-  { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin] },
-  // 2026-12-09 (the user: "Incentive dashboard is missing"): a Dashboard Admin given the Incentives dashboard (also the "Incentives"
-  // choice of its dashboard's portal switch).
-  { label: 'Incentives dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.SuperAdmin] },
+  { label: 'Failed Transactions', legacyPath: '/Dashboard/FailedTransactions', route: '/staff/failed-transactions', roles: [R.SuperAdmin], menu: 'Finance' },
+  { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.SuperAdmin], menu: 'Finance' },
+  { label: 'Incentive Submissions', legacyPath: '/Incentive/Submissions', route: '/staff/incentives/submissions', roles: [R.SuperAdmin], menu: 'Finance' },
+  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.SuperAdmin], menu: 'Reports & Documents' },
+  { label: 'Documents', route: '/staff/documents', roles: [R.SuperAdmin], menu: 'Reports & Documents' },
+  // The other dashboard logins (Citizen Feedback, QC, Ministry) and the reports of agencies and coordinators, as before.
+  { label: 'Registered MSMEs', legacyPath: '/Dashboard/RegisteredMsme', route: '/staff/registered-msme', roles: [R.CitizenFeedback, R.QC, R.Ministry] },
+  { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.CitizenFeedback] },
+  { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator] },
   // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
   // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
   // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
@@ -217,18 +231,13 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // An Operation Admin is rated (the Master Admin itself is not: onlyWithout; 2026-12-09: an Operation Admin given Ratings has its route).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
-  // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a
-  // Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
-  { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.SuperAdmin] },
+  // 2026-12-03 (approved MIS module): the scorecard of the goals' indicators. The Admin always (its Dashboards drop-down); a Dashboard Admin given the screen
+  // (its Dashboards drop-down); a Master Admin or an Incentives Master Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
-  // The goals, indicators, owners and targets: a Dashboard Admin given "Edit targets", a Master Admin given it (the Admin's is in Dashboards).
-  { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.SuperAdmin] },
-  // 2026-12-09: a Dashboard Admin given Feedback / Ratings (view only).
-  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.SuperAdmin] },
-  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.SuperAdmin] },
+  // The goals, indicators, owners and targets: a Master Admin given it (the Admin's and the Dashboard Admin's are in Dashboards).
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
   // An owner of indicators with a portal login: its own targets, values and notes.
-  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.Ministry, R.SuperAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
+  { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.StateCoordinator, R.Ministry], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: WITH_INCENTIVES },
   { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
 
   // Master admin: agencies, assessors and allocation
@@ -275,7 +284,6 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-11-24: the Incentives Master Admin's home (its menu: this, the Schemes entries and its Operation Admins).
   { label: 'Financial Assistance', legacyPath: '/FinancialAssistance/Submissions', route: '/staff/financial-assistance', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   { label: 'Financial Assistance', legacyPath: '/FinancialAssistance/Submissions', route: '/staff/financial-assistance', roles: [R.Agency, R.DesktopAssessor], subRoles: ['FinancialVerification'] },
-  { label: 'Incentive Submissions', legacyPath: '/Incentive/Submissions', route: '/staff/incentives/submissions', roles: [R.SuperAdmin] },
   { label: 'Upload API Incentives', legacyPath: '/Incentive/UploadIncentives', route: '/staff/incentives/upload', roles: [R.MasterAdmin], group: 'Schemes', agencyKinds: INCENTIVES_ONLY },
   // 2026-11-20: the incentive schemes the Admin defines (verified like the assessment). 2026-11-20 (the product owner): desktop and
   // onsite are done by separate agencies the Master Admin adds (Incentive Verification Agencies, by state and district), never by the
@@ -384,7 +392,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-11-26 (the user: "put document section", "Observation is missing"): the Incentives Master Admin has both too (Admin
   // gives it its own documents; Quality Observations as it is). It signs in on the main portal only.
   // 2026-11-26 (the user: incentive agency "missing Documents section"): every kind of login, each with its own documents.
-  { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.StateCoordinator, R.Ministry, R.SuperAdmin, R.CitizenFeedback, R.QC], agencyKinds: EVERY_KIND },
+  // (The Dashboard Admin's is in its Reports & Documents drop-down, 2026-12-09.)
+  { label: 'Documents', route: '/staff/documents', roles: [R.MasterAdmin, R.Agency, R.DesktopAssessor, R.StateCoordinator, R.Ministry, R.CitizenFeedback, R.QC], agencyKinds: EVERY_KIND },
   // New in V4: the owners' own logins (sub-users work as their owner on the screens it gives them).
   // 2026-11-16: the ZED team's quality observations, their dashboard and ranking; agencies reply there.
   // 2026-12-03 (approved Ratings module): the login's own monthly rating card, and the supervisor's stars for its team (the API checks
@@ -737,6 +746,9 @@ const MENU_GROUP_TEXTS: Readonly<Record<string, () => string>> = {
   'Levels and questions': () => t('staff.menu.group.levelsQuestionsLabel', 'Levels and questions'),
   'Workflow rules': () => t('staff.menu.group.workflowRulesLabel', 'Workflow rules'),
   'Users': () => t('staff.menu.group.usersLabel', 'Users'),
+  // 2026-12-09 (Dashboard Admin menu regroup).
+  'Finance': () => t('staff.menu.group.financeLabel', 'Finance'),
+  'Reports & Documents': () => t('staff.menu.group.reportsDocumentsLabel', 'Reports & Documents'),
   // 2026-12-08 (approved Master Admin menu regroup).
   'Certification': () => t('staff.menu.group.certificationLabel', 'Certification'),
   'Cases': () => t('staff.menu.group.casesLabel', 'Cases'),
