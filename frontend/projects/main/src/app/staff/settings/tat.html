@@ -1,0 +1,169 @@
+@if (incentives) {
+  <zed-page-head [title]="'Incentive TAT (Turnaround Time)' | t: 'staff.tat.incentives.title'"
+    [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat', link: '/staff/settings/tat' }, { label: 'Incentive TAT' | t: 'staff.tat.incentives.crumb.tat' }]"
+    [subtitle]="'Days allowed per incentive status and between statuses, per scheme; the TAT dashboard shows the delayed applications from these.' | t: 'staff.tat.incentives.sub'" />
+} @else {
+  <zed-page-head [title]="'TAT (Turnaround Time)' | t: 'staff.tat.title'"
+    [crumbs]="[{ label: 'All settings' | t: 'staff.tat.crumb.settings', link: '/staff/administration' }, { label: 'TAT' | t: 'staff.tat.crumb.tat' }]"
+    [subtitle]="'Days allowed per status and between statuses; the monitoring pages show the delayed cases from these.' | t: 'staff.tat.sub'" />
+  <div class="ts-top">
+    <zed-portal-switch [portals]="portals" [title]="'Module' | t: 'staff.tat.switch.label'" [labels]="modules()" />
+    <a class="ts-link" routerLink="/staff/settings/tat/incentives" data-incentive-tat>{{ 'Incentive TAT (days per scheme) →' | t: 'staff.tat.incentives.link' }}</a>
+  </div>
+}
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+@if (data(); as d) {
+  <!-- 2026-12-09 redesign: the chosen level's totals, from the days as edited. -->
+  @let sum = summary();
+  <div class="ts-sums" role="group" [attr.aria-label]="'Totals of {level}' | t: 'staff.tat.sum.aria' : { level: levelLabel(level()) }">
+    <div class="ts-sum" data-sum="set"><span>{{ 'Statuses with a TAT' | t: 'staff.tat.sum.set' }}</span><b>{{ sum.set }}<small> / {{ sum.open }}</small></b></div>
+    <div class="ts-sum hero" data-sum="total"><span>{{ 'Expected days, all statuses' | t: 'staff.tat.sum.total' }}</span><b>{{ sum.total }}</b>
+      <small>@for (g of sum.tracks; track g.key) { <i>{{ g.label }} {{ g.days }}</i> }</small></div>
+    <div class="ts-sum" data-sum="relations"><span>{{ 'Active relations' | t: 'staff.tat.sum.relations' }}</span><b>{{ sum.relations }}</b></div>
+    <div class="ts-sum" data-sum="longest"><span>{{ 'Longest status' | t: 'staff.tat.sum.longest' }}</span>
+      @if (sum.longest) { <b>{{ sum.longest.days }}</b><small>{{ sum.longest.name }}</small> } @else { <b>–</b> }</div>
+  </div>
+
+  <div class="ts-layout">
+    <nav class="zed-card ts-levels" [attr.aria-label]="levelWord()">
+      <p class="ts-cap">{{ levelWord() }}</p>
+      @for (l of levelList(); track l.code) {
+        <button type="button" class="ts-level" [class.on]="l.code === level()" [attr.aria-current]="l.code === level() ? 'true' : null" [attr.data-level]="l.code" (click)="pickLevel(l.code)">
+          <b>{{ l.name }}@if (l.code === level() && dirty()) { <i class="ts-dirty" [title]="'Unsaved changes' | t: 'staff.tat.save.dirtyDot'"></i> }</b>
+          <small>{{ '{set} with a TAT · {days} days' | t: 'staff.tat.levels.meta' : { set: l.set, days: l.days } }}</small>
+        </button>
+      }
+    </nav>
+
+    <section class="zed-card ts-flow" aria-labelledby="ts-flow-h">
+      <div class="ts-head">
+        <div>
+          <h3 id="ts-flow-h">{{ 'Days allowed per status · {module}' | t: 'staff.tat.days.heading' : { module: d.module } }}</h3>
+          <p class="ts-hint">{{ 'Used by the TAT dashboard and the daily overdue mail: a case is delayed once it stays longer than this in a status.' | t: 'staff.tat.days.used' }}</p>
+        </div>
+        <span class="ts-badge">{{ levelLabel(level()) }}</span>
+      </div>
+      <ol class="ts-steps">
+        @for (s of d.statuses; track s.code; let i = $index) {
+          <li class="ts-step" [attr.data-status]="s.code" [class.final]="s.final" [class.bad]="invalid(s.code)">
+            <span class="ts-dot">{{ s.final ? '✓' : i + 1 }}</span>
+            <div class="ts-name">
+              <b>{{ statusName(s) }}</b>
+              @if (s.systemText && s.systemText.toLowerCase() !== statusName(s).toLowerCase()) { <small>{{ s.systemText }}</small> }
+              @if (s.track) { <span class="ts-track" [class.site]="s.track !== 'desktop'">{{ s.track === 'desktop' ? ('Desktop' | t: 'staff.tat.days.chip.desktop') : ('Site' | t: 'staff.tat.days.chip.site') }}</span> }
+            </div>
+            @if (s.final) {
+              <span class="ts-final">{{ 'Final status' | t: 'staff.tat.days.final' }}</span>
+            } @else {
+              <span class="ts-bar" aria-hidden="true"><span [style.width.%]="barWidth(s.code)"></span></span>
+              <label class="ts-in">
+                <input type="number" class="form-control" min="1" max="365" [class.is-invalid]="invalid(s.code)" [placeholder]="'No TAT' | t: 'staff.tat.days.placeholder'"
+                  [attr.aria-label]="'Days allowed: {status}' | t: 'staff.tat.days.aria' : { status: statusName(s) }" [attr.aria-invalid]="invalid(s.code)"
+                  [ngModel]="draft()[s.code] ?? null" (ngModelChange)="setDays(s.code, $event)" />
+                <span>{{ 'days' | t: 'staff.tat.days.unit' }}</span>
+              </label>
+              @if (invalid(s.code)) { <small class="ts-err" role="alert">{{ 'Enter 1 to 365 days, or leave it blank.' | t: 'staff.tat.days.invalid' }}</small> }
+            }
+          </li>
+        }
+      </ol>
+      <p class="ts-hint">{{ 'Blank = no TAT for that status. Days count from the date the case reached the status.' | t: 'staff.tat.days.note' }}</p>
+      <div class="ts-save" [class.on]="dirty()" role="status">
+        <span>{{ dirty() ? ('{count} unsaved changes for {level}' | t: 'staff.tat.save.pending' : { count: changes(), level: levelLabel(level()) }) : ('All changes saved' | t: 'staff.tat.save.clean') }}</span>
+        <button type="button" class="btn btn-default" [disabled]="!dirty() || busy()" (click)="resetDraft()">{{ 'Discard' | t: 'staff.tat.save.discardButton' }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="!dirty() || busy() || anyInvalid()" (click)="saveDays()">{{ 'Save days' | t: 'staff.tat.days.saveButton' }}</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="zed-card ts-rels" aria-labelledby="ts-rel-h">
+    <div class="ts-head">
+      <div>
+        <h3 id="ts-rel-h">{{ 'Relations' | t: 'staff.tat.relations.heading' }}</h3>
+        <p class="ts-hint">{{ 'From one status to a later one in a number of days, whatever lies between. The TAT dashboard measures each as a step.' | t: 'staff.tat.relations.used' }}</p>
+      </div>
+      <div class="ts-acts">
+        <button type="button" class="btn btn-default" [disabled]="!missing().length || busy()" (click)="ask.set({ kind: 'suggested' })">{{ 'Add Suggested Relations' | t: 'staff.tat.relations.suggestedButton' }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="add()">{{ 'Add Relation' | t: 'staff.tat.relations.addButton' }}</button>
+      </div>
+    </div>
+    <ul class="ts-rel-list">
+      @for (r of d.relations; track r.id) {
+        <li class="ts-rel" [attr.data-id]="r.id" [class.off]="!r.isActive">
+          <div class="ts-rel-name">
+            <b>{{ r.name }}</b>
+            <span class="ts-chip">{{ levelLabel(r.certification) }}</span>
+            @if (!r.isActive) { <span class="status-badge is-inactive">{{ 'Inactive' | t: 'staff.tat.relations.inactive' }}</span> }
+          </div>
+          <div class="ts-rel-flow">
+            <span class="ts-pill" data-from>{{ pointName(r.fromStatus) }}</span>
+            <span class="ts-arrow"><em>{{ '{days} days' | t: 'staff.tat.relations.days' : { days: r.days } }}</em></span>
+            <span class="ts-pill" data-to>{{ pointName(r.toStatus) }}</span>
+          </div>
+          <div class="ts-rel-acts">
+            <button type="button" class="btn btn-sm" [class.btn-outline-danger]="r.isActive" [class.btn-outline-primary]="!r.isActive" [disabled]="busy()" (click)="toggle(r)">{{ r.isActive ? ('Deactivate' | t: 'staff.tat.relations.deactivateButton') : ('Activate' | t: 'staff.tat.relations.activateButton') }}</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="busy()" (click)="edit(r)">{{ 'Edit' | t: 'staff.tat.relations.editButton' }}</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="busy()" (click)="ask.set({ kind: 'delete', relation: r })">{{ 'Delete' | t: 'staff.tat.relations.deleteButton' }}</button>
+          </div>
+        </li>
+      } @empty {
+        <li class="no-data">{{ 'No relations yet. Add one, or add the suggested relations.' | t: 'staff.tat.relations.empty' }}</li>
+      }
+    </ul>
+  </section>
+
+  <h2 class="ts-more">{{ 'More TAT settings' | t: 'staff.tat.more.heading' }}</h2>
+  @if (!incentives) { <zed-tat-acceptance /> <zed-tat-bands /> }
+  <zed-tat-overdue-mail [incentives]="incentives" />
+} @else if (!busy()) {
+  <div class="no-data">{{ 'The TAT could not be loaded' | t: 'staff.tat.loadError' }}</div>
+}
+
+@if (editing(); as e) {
+  <zed-side-drawer id="tat-relation" [title]="e.id ? ('Edit Relation' | t: 'staff.tat.dialog.editTitle') : ('Add Relation' | t: 'staff.tat.dialog.addTitle')"
+    [subtitle]="'The TAT dashboard and the daily overdue mail use it once saved.' | t: 'staff.tat.dialog.sub'" (closed)="editing.set(null)">
+    <div class="ts-form">
+      <label class="form-label" for="tatName">{{ 'Name' | t: 'staff.tat.dialog.name.label' }}<span class="req">*</span></label>
+      <input id="tatName" class="form-control" maxlength="100" [placeholder]="'e.g. Allocation to desktop assessment' | t: 'staff.tat.dialog.name.placeholder'" [(ngModel)]="e.name" />
+      <label class="form-label" for="tatLevel">{{ levelWord() }}</label>
+      <select id="tatLevel" class="form-select" [(ngModel)]="e.certification">
+        <option value="">{{ allLevelsText() }}</option>
+        @for (l of data()?.levels ?? []; track l.code) { <option [value]="l.code">{{ l.name }}</option> }
+      </select>
+      <label class="form-label" for="tatFrom">{{ 'From' | t: 'staff.tat.dialog.from.label' }}<span class="req">*</span></label>
+      <select id="tatFrom" class="form-select" [(ngModel)]="e.fromStatus">
+        <option value="">{{ 'Choose' | t: 'staff.tat.dialog.choose.label' }}</option>
+        @for (p of startPoints(); track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+      </select>
+      <label class="form-label" for="tatTo">{{ 'To' | t: 'staff.tat.dialog.to.label' }}<span class="req">*</span></label>
+      <select id="tatTo" class="form-select" [(ngModel)]="e.toStatus">
+        <option value="">{{ 'Choose' | t: 'staff.tat.dialog.choose.label' }}</option>
+        @for (p of data()?.points ?? []; track p.code) { <option [value]="p.code">{{ p.name }}</option> }
+      </select>
+      <label class="form-label" for="tatDays">{{ 'Days' | t: 'staff.tat.dialog.days.label' }}<span class="req">*</span></label>
+      <input id="tatDays" type="number" class="form-control" min="1" max="999" [(ngModel)]="e.days" />
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="tatActive" [(ngModel)]="e.isActive" />
+        <label class="form-check-label" for="tatActive">{{ 'Active' | t: 'staff.tat.dialog.active.label' }}</label>
+      </div>
+      @if (e.fromStatus && e.toStatus) {
+        <div class="ts-rel-flow ts-preview" data-preview>
+          <span class="ts-pill">{{ pointName(e.fromStatus) }}</span>
+          <span class="ts-arrow"><em>{{ '{days} days' | t: 'staff.tat.relations.days' : { days: e.days ?? '–' } }}</em></span>
+          <span class="ts-pill">{{ pointName(e.toStatus) }}</span>
+        </div>
+      }
+      @if (modalError()) { <div class="alert alert-danger mb-0" role="alert">{{ modalError() }}</div> }
+    </div>
+    <div drawer-foot class="ts-drawer-foot">
+      <button type="button" class="btn btn-default" (click)="editing.set(null)">{{ 'Cancel' | t: 'staff.tat.dialog.cancelButton' }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="save(e)">{{ 'Save' | t: 'staff.tat.dialog.saveButton' }}</button>
+    </div>
+  </zed-side-drawer>
+}
+
+@if (ask(); as a) {
+  <zed-confirm-dialog [ask]="confirmAsk(a)" [busy]="busy()" [failed]="modalError()" (confirmed)="confirm(a)" (cancel)="closeAsk()" />
+}
+@if (busy()) { <div class="loadingdiv"><div class="loader"></div></div> }

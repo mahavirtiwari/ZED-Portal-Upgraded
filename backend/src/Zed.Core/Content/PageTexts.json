@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11988,
+  "count": 11999,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -137574,7 +137574,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137586,7 +137586,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137600,7 +137600,7 @@
         "status"
       ],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137612,6 +137612,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
+        "staff/settings/tat.html",
         "staff/settings/tat.ts"
       ]
     },
@@ -137624,42 +137625,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.days.column.days",
-      "standard": "Days allowed",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.days.column.stage",
-      "standard": "Stage",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.days.column.status",
-      "standard": "Status",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
+        "staff/settings/tat.html",
         "staff/settings/tat.ts"
       ]
     },
@@ -137672,7 +137638,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137686,7 +137652,19 @@
         "module"
       ],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.days.invalid",
+      "standard": "Enter 1 to 365 days, or leave it blank.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137698,7 +137676,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137710,7 +137688,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137722,7 +137700,31 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.days.unit",
+      "standard": "days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.days.used",
+      "standard": "Used by the TAT dashboard and the daily overdue mail: a case is delayed once it stays longer than this in a status.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137772,7 +137774,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137784,7 +137786,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137796,7 +137798,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137808,7 +137810,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137820,7 +137822,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137832,7 +137834,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137904,19 +137906,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.dialog.level.label",
-      "standard": "Level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137928,7 +137918,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137940,7 +137930,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -137952,13 +137942,64 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.dialog.sub",
+      "standard": "The TAT dashboard and the daily overdue mail use it once saved.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
       "key": "staff.tat.dialog.to.label",
       "standard": "To",
       "kind": "label",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.discardDialog.confirmButton",
+      "standard": "Discard",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.discardDialog.message",
+      "standard": "The days you changed for {level} are not saved yet. Show {next} without saving them?",
+      "kind": "message",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "level",
+        "next"
+      ],
+      "files": [
+        "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.discardDialog.title",
+      "standard": "Discard unsaved changes?",
+      "kind": "heading",
       "portal": "staff",
       "page": "tat",
       "pageName": "Tat",
@@ -138000,7 +138041,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138012,13 +138053,13 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
       "key": "staff.tat.incentives.scheme",
       "standard": "Scheme",
-      "kind": "label",
+      "kind": "text",
       "portal": "staff",
       "page": "tat",
       "pageName": "Tat",
@@ -138036,7 +138077,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138048,7 +138089,22 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.levels.meta",
+      "standard": "{set} with a TAT · {days} days",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "set",
+        "days"
+      ],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138060,7 +138116,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138097,6 +138153,18 @@
       "placeholders": [],
       "files": [
         "staff/settings/tat.ts"
+      ]
+    },
+    {
+      "key": "staff.tat.more.heading",
+      "standard": "More TAT settings",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138295,7 +138363,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138307,67 +138375,21 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
-      "key": "staff.tat.relations.column.actions",
-      "standard": "Actions",
-      "kind": "label",
+      "key": "staff.tat.relations.days",
+      "standard": "{days} days",
+      "kind": "text",
       "portal": "staff",
       "page": "tat",
       "pageName": "Tat",
-      "placeholders": [],
+      "placeholders": [
+        "days"
+      ],
       "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.relations.column.days",
-      "standard": "Days",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.relations.column.fromTo",
-      "standard": "From → To",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.relations.column.level",
-      "standard": "Level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
-      ]
-    },
-    {
-      "key": "staff.tat.relations.column.name",
-      "standard": "Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "tat",
-      "pageName": "Tat",
-      "placeholders": [],
-      "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138379,7 +138401,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138391,7 +138413,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138403,7 +138425,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138415,7 +138437,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138427,7 +138449,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138439,7 +138461,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138451,7 +138473,70 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.relations.used",
+      "standard": "From one status to a later one in a number of days, whatever lies between. The TAT dashboard measures each as a step.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.save.clean",
+      "standard": "All changes saved",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.save.dirtyDot",
+      "standard": "Unsaved changes",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.save.discardButton",
+      "standard": "Discard",
+      "kind": "button",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.save.pending",
+      "standard": "{count} unsaved changes for {level}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "count",
+        "level"
+      ],
+      "files": [
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138463,7 +138548,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138537,6 +138622,68 @@
       ]
     },
     {
+      "key": "staff.tat.sum.aria",
+      "standard": "Totals of {level}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.sum.longest",
+      "standard": "Longest status",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.sum.relations",
+      "standard": "Active relations",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.sum.set",
+      "standard": "Statuses with a TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
+      "key": "staff.tat.sum.total",
+      "standard": "Expected days, all statuses",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tat",
+      "pageName": "Tat",
+      "placeholders": [],
+      "files": [
+        "staff/settings/tat.html"
+      ]
+    },
+    {
       "key": "staff.tat.switch.label",
       "standard": "Module",
       "kind": "label",
@@ -138545,7 +138692,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {
@@ -138557,7 +138704,7 @@
       "pageName": "Tat",
       "placeholders": [],
       "files": [
-        "staff/settings/tat.ts"
+        "staff/settings/tat.html"
       ]
     },
     {

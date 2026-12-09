@@ -28,7 +28,7 @@ describe('TatPage', () => {
   const button = (root: ParentNode, text: string) =>
     [...root.querySelectorAll('button')].find((b) => b.textContent!.trim() === text) as HTMLButtonElement;
 
-  const chip = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.cf-chip')].find((b) => b.textContent!.trim().startsWith(label))!;
+  const chip = (code: string) => el.querySelector(`.ts-level[data-level="${code}"]`) as HTMLButtonElement;
 
   const data = (): TatResponse => ({
     module: 'Assessment',
@@ -180,7 +180,7 @@ describe('TatPage', () => {
     const page = fixture.componentInstance as unknown as { data: { set(v: TatResponse): void } };
     page.data.set({ ...data(), levels: [{ code: 'Bronze', name: 'Bronze', flow: 'Desktop' }, { code: 'Silver', name: 'Silver', flow: 'DesktopRemote' }] });
     await settle();
-    const names = () => [...el.querySelector('.tat-table')!.querySelectorAll('tbody tr td:first-child b')].map((b) => b.textContent!.trim());
+    const names = () => [...el.querySelectorAll('.ts-steps li .ts-name b')].map((b) => b.textContent!.trim());
     expect(names()).toEqual(['Desktop assessment done', 'Quality check (SA) pending', 'Certified']);
     chip('Silver').click();
     await settle();
@@ -188,24 +188,27 @@ describe('TatPage', () => {
   });
 
   it('lists every status per level with its days; a final status takes none', async () => {
-    const days = (code: string) => el.querySelector(`tr[data-status="${code}"] input`) as HTMLInputElement | null;
+    const days = (code: string) => el.querySelector(`li[data-status="${code}"] input`) as HTMLInputElement | null;
     expect(el.textContent).toContain('Days allowed per status · Assessment');
     expect(days('15')!.value).toBe('');   // Bronze first: nothing set
     expect(days('16')).toBeNull();
-    expect(el.querySelector('tr[data-status="16"]')!.textContent).toContain('Final status');
-    expect(el.querySelector('tr[data-status="5"]')!.textContent).not.toContain('Quality Check'.repeat(2));
+    expect(el.querySelector('li[data-status="16"]')!.textContent).toContain('Final status');
+    expect(el.querySelector('li[data-status="5"]')!.textContent).not.toContain('Quality Check'.repeat(2));
 
-    chip('Silver').click();   // the level chip shows how many statuses have days
-    expect(chip('Silver').textContent!.replace(/\s+/g, ' ').trim()).toBe('Silver 1');
+    // The level list shows how many statuses have days and their sum.
+    expect(chip('Silver').querySelector('small')!.textContent!.trim()).toBe('1 with a TAT · 3 days');
+    chip('Silver').click();
     await settle();
     expect(days('15')!.value).toBe('3');
+    const sum = (k: string) => el.querySelector(`[data-sum="${k}"] b`)!.textContent!.replace(/\s+/g, ' ').trim();
+    expect([sum('set'), sum('total'), sum('relations'), sum('longest')]).toEqual(['1 / 2', '3', '1', '3']);
   });
 
   it('saves the chosen level’s days, blank as no TAT', async () => {
     chip('Silver').click();
     await settle();
     expect(button(el, 'Save days').disabled).toBe(true);
-    const input = el.querySelector('tr[data-status="5"] input') as HTMLInputElement;
+    const input = el.querySelector('li[data-status="5"] input') as HTMLInputElement;
     input.value = '2';
     input.dispatchEvent(new Event('input'));
     await settle();
@@ -252,8 +255,10 @@ describe('TatPage', () => {
     await settle();
     expect(el.querySelector('[role=dialog]')).toBeNull();
 
-    const row = el.querySelector('tr[data-id="4"]') as HTMLElement;
-    expect(row.textContent).toContain('Registration (application received) → Certified');
+    const row = el.querySelector('li[data-id="4"]') as HTMLElement;
+    expect(row.querySelector('[data-from]')!.textContent!.trim()).toBe('Registration (application received)');
+    expect(row.querySelector('[data-to]')!.textContent!.trim()).toBe('Certified');
+    expect(row.querySelector('.ts-arrow')!.textContent!.trim()).toBe('90 days');
     expect(row.textContent).toContain('All levels');
     button(row, 'Deactivate').click();
     await settle();
@@ -266,7 +271,7 @@ describe('TatPage', () => {
   });
 
   it('deletes a relation and adds the suggested ones only after confirming', async () => {
-    button(el.querySelector('tr[data-id="4"]')!, 'Delete').click();
+    button(el.querySelector('li[data-id="4"]')!, 'Delete').click();
     await settle();
     expect(el.textContent).toContain('Delete "Registration to certification"?');
     button(el.querySelector('.cd-no')!.parentElement!, 'Delete').click();
@@ -289,6 +294,30 @@ describe('TatPage', () => {
     http.expectOne(TAT_API).flush(data());
     await settle();
     expect(toast).toHaveBeenCalledWith('Relations', '1 suggested relation added.');
+  });
+
+  it('checks the days as typed, counts the unsaved changes and asks before showing another level', async () => {
+    const input = el.querySelector('li[data-status="5"] input') as HTMLInputElement;
+    input.value = '400';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(el.querySelector('li[data-status="5"] .ts-err')!.textContent).toContain('Enter 1 to 365 days, or leave it blank.');
+    expect(button(el, 'Save days').disabled).toBe(true);
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    expect(el.querySelector('li[data-status="5"] .ts-err')).toBeNull();
+    expect(el.querySelector('.ts-save')!.textContent).toContain('1 unsaved changes for Bronze');
+    expect(el.querySelector('[data-sum="total"] b')!.textContent!.trim()).toBe('4');
+    chip('Silver').click();
+    await settle();
+    expect(el.textContent).toContain('Discard unsaved changes?');
+    expect(chip('Bronze').classList).toContain('on');
+    button(el.querySelector('.cd-no')!.parentElement!, 'Discard').click();
+    await settle();
+    expect(chip('Silver').classList).toContain('on');
+    expect((el.querySelector('li[data-status="15"] input') as HTMLInputElement).value).toBe('3');
+    expect(button(el, 'Save days').disabled).toBe(true);
   });
 
   it('checks a relation like the API', () => {
@@ -354,9 +383,9 @@ describe('TatPage (incentives)', () => {
     expect(el.querySelector('zed-portal-switch')).toBeNull();
     expect(el.textContent).toContain('Incentive TAT (Turnaround Time)');
     expect(el.textContent).toContain('Days allowed per status · Incentives');
-    expect(el.querySelector('tr[data-id="9"]')!.textContent).toContain('All schemes');
-    expect([...el.querySelectorAll('th')].map((h) => h.textContent!.trim())).toContain('Scheme');
-    const input = el.querySelector('tr[data-status="WithAgency"] input') as HTMLInputElement;
+    expect(el.querySelector('li[data-id="9"]')!.textContent).toContain('All schemes');
+    expect(el.querySelector('.ts-levels .ts-cap')!.textContent!.trim()).toBe('Scheme');
+    const input = el.querySelector('li[data-status="WithAgency"] input') as HTMLInputElement;
     input.value = '7';
     input.dispatchEvent(new Event('input'));
     await settle();
