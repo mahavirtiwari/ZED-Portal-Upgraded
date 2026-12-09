@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11677,
+  "count": 11676,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -51961,30 +51961,6 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.consultancyOnly.title",
-      "standard": "Only on the Consultancy portal",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.copyToMain.button",
-      "standard": "Show on ZED Certification too",
-      "kind": "button",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
       "key": "staff.documentsVideos.copyToMain.toast",
       "standard": "\"{name}\" is now shown on the ZED Certification portal too.",
       "kind": "message",
@@ -52159,6 +52135,20 @@
       ]
     },
     {
+      "key": "staff.documentsVideos.editDialog.portals.note",
+      "standard": "Saved on every portal that shows it: {portals}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [
+        "portals"
+      ],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
       "key": "staff.documentsVideos.editDialog.save.button",
       "standard": "Save",
       "kind": "button",
@@ -52198,30 +52188,6 @@
       "key": "staff.documentsVideos.fileMissing.error",
       "standard": "Its file is missing.",
       "kind": "message",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.form.alsoConsultancy.label",
-      "standard": "Also show on the Consultancy portal",
-      "kind": "label",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.form.alsoSurveillance.label",
-      "standard": "Also show on the Surveillance portal",
-      "kind": "label",
       "portal": "staff",
       "page": "documentsVideos",
       "pageName": "Documents videos",
@@ -52439,9 +52405,9 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.form.onMain.label",
-      "standard": "Show on the ZED Certification portal",
-      "kind": "label",
+      "key": "staff.documentsVideos.form.portal.error",
+      "standard": "Please tick at least one portal to show the document on.",
+      "kind": "message",
       "portal": "staff",
       "page": "documentsVideos",
       "pageName": "Documents videos",
@@ -52451,9 +52417,57 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.form.portal.error",
-      "standard": "Please tick at least one portal to show the document on.",
-      "kind": "message",
+      "key": "staff.documentsVideos.form.portals.consultancy.note",
+      "standard": "Handholding: units, consultants and their organisations",
+      "kind": "note",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.form.portals.heading",
+      "standard": "Where to show it",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.form.portals.main.note",
+      "standard": "Certification: MSMEs (web and app), agencies, assessors and staff",
+      "kind": "note",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.form.portals.note",
+      "standard": "Tick each portal that shows the document. It stays the same on every portal ticked.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.form.portals.surveillance.note",
+      "standard": "Surveillance: agencies, assessors and staff",
+      "kind": "note",
       "portal": "staff",
       "page": "documentsVideos",
       "pageName": "Documents videos",
@@ -52518,6 +52532,20 @@
       "page": "documentsVideos",
       "pageName": "Documents videos",
       "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.form.roles.only",
+      "standard": "{portals} only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [
+        "portals"
+      ],
       "files": [
         "staff/masters/documents.ts"
       ]
@@ -52802,6 +52830,30 @@
       ]
     },
     {
+      "key": "staff.documentsVideos.portalFilter.all",
+      "standard": "All portals",
+      "kind": "button",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.portalFilter.aria",
+      "standard": "Shown on",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
       "key": "staff.documentsVideos.remove.button",
       "standard": "Remove",
       "kind": "button",
@@ -52840,53 +52892,15 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.removeOther.button",
-      "standard": "Remove",
-      "kind": "button",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.removeOther.confirm.button",
-      "standard": "Remove",
-      "kind": "button",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.removeOther.message",
-      "standard": "\"{name}\" is removed from the {portal} portal. No one there will see it any more.",
+      "key": "staff.documentsVideos.removeAll.message",
+      "standard": "\"{name}\" is removed from {portals}. No one will see it any more.",
       "kind": "message",
       "portal": "staff",
       "page": "documentsVideos",
       "pageName": "Documents videos",
       "placeholders": [
         "name",
-        "portal"
-      ],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.removeOther.title",
-      "standard": "Remove from the {portal} Portal?",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [
-        "portal"
+        "portals"
       ],
       "files": [
         "staff/masters/documents.ts"
@@ -52979,20 +52993,6 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.shownOn.consultancy.aria",
-      "standard": "Show {name} on the Consultancy portal",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [
-        "name"
-      ],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
       "key": "staff.documentsVideos.shownOn.label",
       "standard": "Shown on",
       "kind": "label",
@@ -53000,20 +53000,6 @@
       "page": "documentsVideos",
       "pageName": "Documents videos",
       "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.shownOn.main.aria",
-      "standard": "Show {name} on the ZED Certification portal",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [
-        "name"
-      ],
       "files": [
         "staff/masters/documents.ts"
       ]
@@ -53031,14 +53017,15 @@
       ]
     },
     {
-      "key": "staff.documentsVideos.shownOn.surveillance.aria",
-      "standard": "Show {name} on the Surveillance portal",
+      "key": "staff.documentsVideos.shownOn.portal.aria",
+      "standard": "Show {name} on the {portal} portal",
       "kind": "tooltip",
       "portal": "staff",
       "page": "documentsVideos",
       "pageName": "Documents videos",
       "placeholders": [
-        "name"
+        "name",
+        "portal"
       ],
       "files": [
         "staff/masters/documents.ts"
@@ -53066,18 +53053,6 @@
       "placeholders": [
         "error"
       ],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.surveillanceOnly.title",
-      "standard": "Only on the Surveillance portal",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [],
       "files": [
         "staff/masters/documents.ts"
       ]
@@ -53117,21 +53092,6 @@
       "page": "documentsVideos",
       "pageName": "Documents videos",
       "placeholders": [],
-      "files": [
-        "staff/masters/documents.ts"
-      ]
-    },
-    {
-      "key": "staff.documentsVideos.untick.message",
-      "standard": "\"{name}\" is removed from the {portal} portal. It stays on ZED Certification.",
-      "kind": "message",
-      "portal": "staff",
-      "page": "documentsVideos",
-      "pageName": "Documents videos",
-      "placeholders": [
-        "name",
-        "portal"
-      ],
       "files": [
         "staff/masters/documents.ts"
       ]
@@ -53227,6 +53187,37 @@
       "pageName": "Documents videos",
       "placeholders": [
         "name",
+        "portals"
+      ],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.untickOther.alone.error",
+      "standard": "\"{name}\" is shown only on {portal}. Tick another portal first, then untick {portal}. To remove it everywhere, use Delete.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [
+        "name",
+        "portal"
+      ],
+      "files": [
+        "staff/masters/documents.ts"
+      ]
+    },
+    {
+      "key": "staff.documentsVideos.untickOther.message",
+      "standard": "\"{name}\" is removed from the {portal} portal. It stays on {portals}.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "documentsVideos",
+      "pageName": "Documents videos",
+      "placeholders": [
+        "name",
+        "portal",
         "portals"
       ],
       "files": [

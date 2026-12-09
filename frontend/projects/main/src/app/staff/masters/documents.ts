@@ -14,14 +14,37 @@ export const DOCUMENT_EXTENSIONS = ['.pdf', '.docx', '.xlsx', '.pptx', '.csv', '
 export const DOCUMENT_MAX_BYTES = 5 * 1024 * 1024;
 export const DESCRIPTION_MAX = 300;
 
-/** The document being edited. */
+/** The document being edited: its copy on <c>portal</c> (the row's first), and every portal that shows it. */
 interface DocumentEdit {
+  key: string;
+  portal: Portal;
+  portals: string[];
   id: number;
   documentName: string;
   description: string;
   videoUrl: string | null;
   fileName: string | null;
   roles: Set<string>;
+}
+
+/** The portals whose documents the main Admin manages here. */
+type Portal = 'main' | OtherPortal;
+const PORTALS: readonly Portal[] = ['main', 'consultancy', 'surveillance'];
+
+/**
+ * 2026-12-09 (the user: one list instead of "Only on the … portal"): a document of the library with its copy on each portal
+ * that shows it (same name and kind). <c>doc</c> is the copy shown (ZED Certification's when it has one).
+ */
+export interface LibraryRow {
+  key: string;
+  portal: Portal;
+  doc: DocumentRow;
+  copies: Partial<Record<Portal, DocumentRow>>;
+}
+
+/** A role of the add pop-up: the portals ticked that have it; <c>only</c> names them when not all of them do. */
+interface FormRole extends DocumentRole {
+  only: string;
 }
 
 /** Which documents the library shows (the buttons beside the search box). */
@@ -44,12 +67,17 @@ interface DocumentIcon {
  * <p>One Admin (V4, main portal): the Consultancy portal's documents are managed here too. A document is matched by its
  * name and kind (file or video); its "Consultancy" tick copies it there (the file is downloaded here and uploaded there,
  * with the roles the Consultancy portal has) or, unticked, removes it there. Adding can publish on both; editing updates
- * both. Documents only the Consultancy portal has are listed below the library. 2026-11-08: the Surveillance portal the
- * same way (its "Surveillance" tick), for its staff's Documents page.</p>
+ * both. 2026-11-08: the Surveillance portal the same way (its "Surveillance" tick), for its staff's Documents page.</p>
+ * <p>2026-12-09 (the user: "Is the section linked with selection? … modify the selection and enhance the UI"): one library for the
+ * three portals (a document only on Consultancy or Surveillance is a row with its ZED Certification tick off, no separate lists),
+ * a "Shown on" filter, the same tick per portal on every row; the add pop-up's portals are a "Where to show it" step beside
+ * the roles, which then lists the roles of the portals ticked.</p>
  */
 @Component({
   selector: 'zed-staff-documents',
   imports: [FormsModule, DatePipe, PagerComponent, TextPipe],
+  // 2026-12-09: the add / edit pop-up's styles in their own file (each stylesheet has the 8 kB budget).
+  styleUrl: './documents-dialog.scss',
   template: `
     <div class="page-head">
       <div>
@@ -71,7 +99,7 @@ interface DocumentIcon {
       <div class="stat"><span class="stat-value">{{ stats().total }}</span><span class="stat-label">{{ 'Documents and videos' | t: 'staff.documentsVideos.count.total' }}</span></div>
       <div class="stat"><span class="stat-value">{{ stats().files }}</span><span class="stat-label">{{ 'Files to download' | t: 'staff.documentsVideos.count.files' }}</span></div>
       <div class="stat"><span class="stat-value">{{ stats().videos }}</span><span class="stat-label">{{ 'Video links' | t: 'staff.documentsVideos.count.videos' }}</span></div>
-      <div class="stat"><span class="stat-value">{{ stats().rolesUsed }}<small>/{{ roles().length }}</small></span><span class="stat-label">{{ 'Roles given documents' | t: 'staff.documentsVideos.count.roles' }}</span></div>
+      <div class="stat"><span class="stat-value">{{ stats().rolesUsed }}<small>/{{ allRoles().length }}</small></span><span class="stat-label">{{ 'Roles given documents' | t: 'staff.documentsVideos.count.roles' }}</span></div>
     </div>
 
     <section class="zed-card" aria-labelledby="doc-library-h">
@@ -87,19 +115,28 @@ interface DocumentIcon {
             <button type="button" [class.active]="kindFilter() === k.key" [attr.aria-pressed]="kindFilter() === k.key" (click)="kindFilter.set(k.key)">{{ k.label }}</button>
           }
         </div>
+        @if (multiPortal()) {
+          <div class="seg" role="group" [attr.aria-label]="'Shown on' | t: 'staff.documentsVideos.portalFilter.aria'" data-portal-filter>
+            <button type="button" [class.active]="portalFilter() === 'all'" [attr.aria-pressed]="portalFilter() === 'all'" (click)="portalFilter.set('all')">{{ 'All portals' | t: 'staff.documentsVideos.portalFilter.all' }}</button>
+            @for (p of portalsHere(); track p) {
+              <button type="button" [class.active]="portalFilter() === p" [attr.aria-pressed]="portalFilter() === p" [attr.data-portal]="p" (click)="portalFilter.set(p)">{{ portalName(p) }} <span class="pill-count">{{ portalCount(p) }}</span></button>
+            }
+          </div>
+        }
       </div>
       <div class="role-filter" role="group" [attr.aria-label]="'Role' | t: 'staff.documentsVideos.roleFilter.aria'">
         <span class="role-filter-label">{{ 'Who can open:' | t: 'staff.documentsVideos.roleFilter.label' }}</span>
-        <button type="button" class="role-pill" [class.active]="!roleFilter()" [attr.aria-pressed]="!roleFilter()" (click)="roleFilter.set('')">{{ 'All roles' | t: 'staff.documentsVideos.roleFilter.all.button' }} <span class="pill-count">{{ documents().length }}</span></button>
-        @for (r of roles(); track r.key) {
+        <button type="button" class="role-pill" [class.active]="!roleFilter()" [attr.aria-pressed]="!roleFilter()" (click)="roleFilter.set('')">{{ 'All roles' | t: 'staff.documentsVideos.roleFilter.all.button' }} <span class="pill-count">{{ rows().length }}</span></button>
+        @for (r of allRoles(); track r.key) {
           <button type="button" class="role-pill" [class.active]="roleFilter() === r.key" [class.none]="!roleCount(r.key)" [attr.aria-pressed]="roleFilter() === r.key"
                   [attr.data-role]="r.key" (click)="roleFilter.set(r.key)">{{ r.label }} <span class="pill-count">{{ roleCount(r.key) }}</span></button>
         }
       </div>
 
-      @for (d of library.page(); track d.id) {
+      @for (row of library.page(); track row.key) {
+        @let d = row.doc;
         @let icon = iconOf(d);
-        <div class="doc-item">
+        <div class="doc-item" [attr.data-portal]="row.portal">
           <span class="doc-icon" [class]="'tone-' + icon.tone" aria-hidden="true">
             @if (icon.tone === 'video') {
               <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
@@ -113,31 +150,24 @@ interface DocumentIcon {
               <span class="kind-badge" [class.video]="!!d.videoUrl">{{ d.videoUrl ? ('Video' | t: 'staff.documentsVideos.kind.video.label') : ('File' | t: 'staff.documentsVideos.kind.file.label') }}</span>
             </div>
             @if (d.description) { <p class="doc-desc">{{ d.description }}</p> }
-            @if (cons() || surv()) {
+            @if (multiPortal()) {
+              <!-- 2026-12-09 (the user): one list for the three portals; a tick per portal copies the document there or takes it off. -->
               <div class="shown-on" role="group" [attr.aria-label]="'Shown on, {name}' | t: 'staff.documentsVideos.shownOn.aria' : { name: d.documentName }">
                 <span class="shown-label">{{ 'Shown on' | t: 'staff.documentsVideos.shownOn.label' }}</span>
-                <!-- 2026-11-23 (the user: a Consultancy-only document could not be taken off ZED Certification): a real tick. -->
-                <label class="portal-tick on" [title]="mainTooltip()" data-main-tick>
-                  <input type="checkbox" checked [disabled]="saving()" (change)="untickMain(d, $any($event.target))" [attr.aria-label]="'Show {name} on the ZED Certification portal' | t: 'staff.documentsVideos.shownOn.main.aria' : { name: d.documentName }" />
-                  {{ 'ZED Certification' | t: 'staff.documentsVideos.portal.main.label' }}
-                </label>
-                @if (cons()) {
-                  <label class="portal-tick" [class.on]="!!twinOf(d)">
-                    <input type="checkbox" [checked]="!!twinOf(d)" [disabled]="saving()" (change)="toggleConsultancy(d)" [attr.aria-label]="'Show {name} on the Consultancy portal' | t: 'staff.documentsVideos.shownOn.consultancy.aria' : { name: d.documentName }" />
-                    {{ 'Consultancy' | t: 'staff.documentsVideos.portal.consultancy.label' }}
-                  </label>
-                }
-                @if (surv()) {
-                  <label class="portal-tick" [class.on]="!!twinOf(d, 'surveillance')" data-surveillance-tick>
-                    <input type="checkbox" [checked]="!!twinOf(d, 'surveillance')" [disabled]="saving()" (change)="toggleOther(d, 'surveillance')" [attr.aria-label]="'Show {name} on the Surveillance portal' | t: 'staff.documentsVideos.shownOn.surveillance.aria' : { name: d.documentName }" />
-                    {{ 'Surveillance' | t: 'staff.documentsVideos.portal.surveillance.label' }}
+                @for (p of portalsHere(); track p) {
+                  <label class="portal-tick" [class.on]="!!row.copies[p]" [title]="p === 'main' ? mainTooltip() : ''"
+                         [attr.data-main-tick]="p === 'main' ? '' : null" [attr.data-consultancy-tick]="p === 'consultancy' ? '' : null"
+                         [attr.data-surveillance-tick]="p === 'surveillance' ? '' : null">
+                    <input type="checkbox" [checked]="!!row.copies[p]" [disabled]="saving()" (change)="togglePortal(row, p, $any($event.target))"
+                           [attr.aria-label]="'Show {name} on the {portal} portal' | t: 'staff.documentsVideos.shownOn.portal.aria' : { name: d.documentName, portal: portalName(p) }" />
+                    {{ portalName(p) }}
                   </label>
                 }
               </div>
             }
             <div class="doc-chips">
-              @for (k of d.roles; track k) { <span class="doc-chip">{{ roleLabel(k) }}</span> }
-              @if (!d.roles.length) { <span class="doc-chip legacy">{{ 'MSMEs only (no roles set)' | t: 'staff.documentsVideos.legacy.chip' }}</span> }
+              @for (k of d.roles; track k) { <span class="doc-chip">{{ roleLabelOn(k, row.portal) }}</span> }
+              @if (!d.roles.length && row.portal === 'main') { <span class="doc-chip legacy">{{ 'MSMEs only (no roles set)' | t: 'staff.documentsVideos.legacy.chip' }}</span> }
               @if (d.createdDate) { <span class="doc-added">{{ 'Added {date}' | t: 'staff.documentsVideos.added.label' : { date: (d.createdDate | date: 'dd-MM-yyyy') } }}</span> }
             </div>
           </div>
@@ -145,14 +175,14 @@ interface DocumentIcon {
             @if (d.videoUrl) {
               <a class="btn btn-sm btn-outline-primary" [href]="d.videoUrl" target="_blank" rel="noopener noreferrer">{{ 'Watch' | t: 'staff.documentsVideos.watch.link' }}</a>
             } @else if (d.downloadUrl) {
-              <a class="btn btn-sm btn-outline-primary" [href]="d.downloadUrl" target="_blank" rel="noopener">{{ 'Download' | t: 'staff.documentsVideos.download.link' }}</a>
+              <a class="btn btn-sm btn-outline-primary" [href]="baseOf(row.portal) + d.downloadUrl" target="_blank" rel="noopener">{{ 'Download' | t: 'staff.documentsVideos.download.link' }}</a>
             }
-            <button type="button" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Edit {name}' | t: 'staff.documentsVideos.edit.aria' : { name: d.documentName }" (click)="edit(d)">{{ 'Edit' | t: 'staff.documentsVideos.edit.button' }}</button>
-            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="saving()" [attr.aria-label]="'Delete {name}' | t: 'staff.documentsVideos.delete.aria' : { name: d.documentName }" (click)="remove(d)">{{ 'Delete' | t: 'staff.documentsVideos.delete.button' }}</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" [attr.aria-label]="'Edit {name}' | t: 'staff.documentsVideos.edit.aria' : { name: d.documentName }" (click)="edit(row)">{{ 'Edit' | t: 'staff.documentsVideos.edit.button' }}</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="saving()" [attr.aria-label]="'Delete {name}' | t: 'staff.documentsVideos.delete.aria' : { name: d.documentName }" (click)="remove(row)">{{ 'Delete' | t: 'staff.documentsVideos.delete.button' }}</button>
           </div>
         </div>
       } @empty {
-        <div class="no-data">{{ documents().length ? ('Nothing matches the search and filters.' | t: 'staff.documentsVideos.noMatch.empty')
+        <div class="no-data">{{ rows().length ? ('Nothing matches the search and filters.' | t: 'staff.documentsVideos.noMatch.empty')
           : ('No documents published yet. Use + Add document to upload the first one.' | t: 'staff.documentsVideos.empty') }}</div>
       }
       @if (shown().length) {
@@ -163,57 +193,9 @@ interface DocumentIcon {
     @if (consError()) {
       <div class="alert alert-warning mt-3" role="status">{{ 'Consultancy portal: {error} Its documents are not shown here.' | t: 'staff.documentsVideos.consultancy.error' : { error: consError() } }}</div>
     }
-    @if (consOnly().length) {
-      <section class="zed-card mt-3" aria-labelledby="doc-cons-h">
-        <h5 class="doc-h" id="doc-cons-h">{{ 'Only on the Consultancy portal' | t: 'staff.documentsVideos.consultancyOnly.title' }} <span class="zed-chip">{{ consOnly().length }}</span></h5>
-        @for (d of consOnly(); track d.id) {
-          <div class="doc-item">
-            <div class="doc-item-main">
-              <div class="doc-title"><strong>{{ d.documentName }}</strong> <span class="kind-badge" [class.video]="!!d.videoUrl">{{ d.videoUrl ? ('Video' | t: 'staff.documentsVideos.kind.video.label') : ('File' | t: 'staff.documentsVideos.kind.file.label') }}</span></div>
-              @if (d.description) { <p class="doc-desc">{{ d.description }}</p> }
-              <div class="doc-chips">@for (k of d.roles; track k) { <span class="doc-chip">{{ consRoleLabel(k) }}</span> }</div>
-            </div>
-            <div class="row-actions">
-              @if (d.videoUrl) {
-                <a class="btn btn-sm btn-outline-primary" [href]="d.videoUrl" target="_blank" rel="noopener noreferrer">{{ 'Watch' | t: 'staff.documentsVideos.watch.link' }}</a>
-              } @else if (d.downloadUrl) {
-                <a class="btn btn-sm btn-outline-primary" [href]="consBase + d.downloadUrl" target="_blank" rel="noopener">{{ 'Download' | t: 'staff.documentsVideos.download.link' }}</a>
-              }
-              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="saving()" (click)="copyToMain(d)">{{ 'Show on ZED Certification too' | t: 'staff.documentsVideos.copyToMain.button' }}</button>
-              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="saving()" (click)="removeFromConsultancy(d)">{{ 'Remove' | t: 'staff.documentsVideos.removeOther.button' }}</button>
-            </div>
-          </div>
-        }
-      </section>
-    }
-
     @if (survError()) {
       <div class="alert alert-warning mt-3" role="status">{{ 'Surveillance portal: {error} Its documents are not shown here.' | t: 'staff.documentsVideos.surveillance.error' : { error: survError() } }}</div>
     }
-    @if (survOnly().length) {
-      <section class="zed-card mt-3" aria-labelledby="doc-surv-h" data-surveillance-only>
-        <h5 class="doc-h" id="doc-surv-h">{{ 'Only on the Surveillance portal' | t: 'staff.documentsVideos.surveillanceOnly.title' }} <span class="zed-chip">{{ survOnly().length }}</span></h5>
-        @for (d of survOnly(); track d.id) {
-          <div class="doc-item">
-            <div class="doc-item-main">
-              <div class="doc-title"><strong>{{ d.documentName }}</strong> <span class="kind-badge" [class.video]="!!d.videoUrl">{{ d.videoUrl ? ('Video' | t: 'staff.documentsVideos.kind.video.label') : ('File' | t: 'staff.documentsVideos.kind.file.label') }}</span></div>
-              @if (d.description) { <p class="doc-desc">{{ d.description }}</p> }
-              <div class="doc-chips">@for (k of d.roles; track k) { <span class="doc-chip">{{ otherRoleLabel(k, 'surveillance') }}</span> }</div>
-            </div>
-            <div class="row-actions">
-              @if (d.videoUrl) {
-                <a class="btn btn-sm btn-outline-primary" [href]="d.videoUrl" target="_blank" rel="noopener noreferrer">{{ 'Watch' | t: 'staff.documentsVideos.watch.link' }}</a>
-              } @else if (d.downloadUrl) {
-                <a class="btn btn-sm btn-outline-primary" [href]="survBase + d.downloadUrl" target="_blank" rel="noopener">{{ 'Download' | t: 'staff.documentsVideos.download.link' }}</a>
-              }
-              <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="saving()" (click)="copyToMain(d, 'surveillance')">{{ 'Show on ZED Certification too' | t: 'staff.documentsVideos.copyToMain.button' }}</button>
-              <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="saving()" (click)="removeFrom(d, 'surveillance')">{{ 'Remove' | t: 'staff.documentsVideos.removeOther.button' }}</button>
-            </div>
-          </div>
-        }
-      </section>
-    }
-
     @if (adding()) {
       <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="doc-add-title">
         <div class="modal-dialog modal-popup modal-xl modal-dialog-centered modal-dialog-scrollable doc-dialog">
@@ -256,39 +238,44 @@ interface DocumentIcon {
                     <small class="muted d-block mt-1">{{ 'The video is played from where it is hosted. Nothing is uploaded or stored here.' | t: 'staff.documentsVideos.form.video.note' }}</small>
                   }
                 </section>
-                <section class="doc-pane doc-roles" aria-labelledby="doc-roles-h">
-                  <h5 class="doc-sec" id="doc-roles-h"><span class="sec-no">2</span> {{ 'Who can open it' | t: 'staff.documentsVideos.form.roles.heading' }}</h5>
-                  <p class="muted">{{ 'Turn on a role to let every user of that account type open the document.' | t: 'staff.documentsVideos.form.roles.note' }}</p>
-                  <div class="doc-roles-head">
-                    <span class="muted">{{ '{picked} of {total} selected' | t: 'staff.documentsVideos.form.roles.selected.label' : { picked: picked().size, total: roles().length } }}</span>
-                    <label class="doc-role doc-all" [class.on]="allPicked()">
-                      <input type="checkbox" [checked]="allPicked()" (change)="pickAll($any($event.target).checked)" /> {{ 'Select all' | t: 'staff.documentsVideos.form.roles.all.label' }}
-                    </label>
-                  </div>
-                  <div class="doc-role-grid">
-                    @for (r of roles(); track r.key) {
-                      <label class="doc-role" [class.on]="picked().has(r.key)"><input type="checkbox" [checked]="picked().has(r.key)" (change)="toggleRole(r.key)" /> {{ r.label }}</label>
-                    }
-                  </div>
-                  <small class="muted">{{ 'Changes apply the next time each user opens the documents.' | t: 'staff.documentsVideos.form.roles.applies.note' }}</small>
-                </section>
+                <div class="doc-side">
+                  @if (multiPortal()) {
+                    <section class="doc-pane doc-roles" aria-labelledby="doc-where-h" data-where>
+                      <h5 class="doc-sec" id="doc-where-h"><span class="sec-no">2</span> {{ 'Where to show it' | t: 'staff.documentsVideos.form.portals.heading' }}</h5>
+                      <p class="muted">{{ 'Tick each portal that shows the document. It stays the same on every portal ticked.' | t: 'staff.documentsVideos.form.portals.note' }}</p>
+                      <div class="where-grid">
+                        @for (p of portalsHere(); track p) {
+                          <label class="where-card" [class.on]="targets().has(p)" [attr.data-target]="p">
+                            <input type="checkbox" [checked]="targets().has(p)" (change)="toggleTarget(p)" />
+                            <span class="where-text"><strong>{{ portalName(p) }}</strong><small>{{ portalNote(p) }}</small></span>
+                          </label>
+                        }
+                      </div>
+                    </section>
+                  }
+                  <section class="doc-pane doc-roles" aria-labelledby="doc-roles-h">
+                    <h5 class="doc-sec" id="doc-roles-h"><span class="sec-no">{{ multiPortal() ? 3 : 2 }}</span> {{ 'Who can open it' | t: 'staff.documentsVideos.form.roles.heading' }}</h5>
+                    <p class="muted">{{ 'Turn on a role to let every user of that account type open the document.' | t: 'staff.documentsVideos.form.roles.note' }}</p>
+                    <div class="doc-roles-head">
+                      <span class="muted">{{ '{picked} of {total} selected' | t: 'staff.documentsVideos.form.roles.selected.label' : { picked: pickedCount(), total: formRoles().length } }}</span>
+                      <label class="doc-role doc-all" [class.on]="allPicked()">
+                        <input type="checkbox" [checked]="allPicked()" (change)="pickAll($any($event.target).checked)" /> {{ 'Select all' | t: 'staff.documentsVideos.form.roles.all.label' }}
+                      </label>
+                    </div>
+                    <div class="doc-role-grid">
+                      @for (r of formRoles(); track r.key) {
+                        <label class="doc-role" [class.on]="picked().has(r.key)"><input type="checkbox" [checked]="picked().has(r.key)" (change)="toggleRole(r.key)" /> {{ r.label }}@if (r.only) { <small class="role-only">{{ r.only }}</small> }</label>
+                      }
+                    </div>
+                    <small class="muted">{{ 'Changes apply the next time each user opens the documents.' | t: 'staff.documentsVideos.form.roles.applies.note' }}</small>
+                  </section>
+                </div>
               </div>
               @if (formError()) {
                 <div class="alert alert-danger mt-3 mb-0" role="alert">{{ formError() }}</div>
               }
             </div>
             <div class="modal-footer">
-              <span class="me-auto d-flex flex-wrap gap-3 doc-also">
-                @if (cons() || surv()) {
-                  <label class="also-cons"><input type="checkbox" class="form-check-input" [(ngModel)]="onMain" data-on-main /> {{ 'Show on the ZED Certification portal' | t: 'staff.documentsVideos.form.onMain.label' }}</label>
-                }
-                @if (cons()) {
-                  <label class="also-cons"><input type="checkbox" class="form-check-input" [(ngModel)]="alsoConsultancy" /> {{ 'Also show on the Consultancy portal' | t: 'staff.documentsVideos.form.alsoConsultancy.label' }}</label>
-                }
-                @if (surv()) {
-                  <label class="also-cons"><input type="checkbox" class="form-check-input" [(ngModel)]="alsoSurveillance" data-also-surveillance /> {{ 'Also show on the Surveillance portal' | t: 'staff.documentsVideos.form.alsoSurveillance.label' }}</label>
-                }
-              </span>
               <button type="button" class="btn btn-default" (click)="adding.set(false)">{{ 'Cancel' | t: 'staff.documentsVideos.dialog.cancel.button' }}</button>
               <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="save()">{{ 'Upload' | t: 'staff.documentsVideos.addDialog.upload.button' }}</button>
             </div>
@@ -327,13 +314,16 @@ interface DocumentIcon {
                 <section class="doc-pane doc-roles" [attr.aria-label]="'Who can open it' | t: 'staff.documentsVideos.form.roles.heading'">
                   <h5 class="doc-sec"><span class="sec-no">2</span> {{ 'Who can open it' | t: 'staff.documentsVideos.form.roles.heading' }}</h5>
                   <div class="doc-roles-head">
-                    <span class="muted">{{ '{picked} of {total} selected' | t: 'staff.documentsVideos.form.roles.selected.label' : { picked: e.roles.size, total: roles().length } }}</span>
+                    <span class="muted">{{ '{picked} of {total} selected' | t: 'staff.documentsVideos.form.roles.selected.label' : { picked: e.roles.size, total: rolesOf(e.portal).length } }}</span>
                   </div>
                   <div class="doc-role-grid">
-                    @for (r of roles(); track r.key) {
+                    @for (r of rolesOf(e.portal); track r.key) {
                       <label class="doc-role" [class.on]="e.roles.has(r.key)"><input type="checkbox" [checked]="e.roles.has(r.key)" (change)="toggleEditRole(e, r.key)" /> {{ r.label }}</label>
                     }
                   </div>
+                  @if (e.portals.length > 1) {
+                    <small class="muted d-block" data-edit-portals>{{ 'Saved on every portal that shows it: {portals}.' | t: 'staff.documentsVideos.editDialog.portals.note' : { portals: e.portals.join(', ') } }}</small>
+                  }
                 </section>
               </div>
               @if (editError()) {
@@ -401,65 +391,26 @@ interface DocumentIcon {
     .doc-added { font-size: 12px; color: #5f6f70; margin-left: 4px; }
     .shown-on { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 2px; }
     .shown-label { font-size: 12px; font-weight: 700; color: #5f6f70; }
-    .portal-tick { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 1px 10px;
-      border: 1px solid #dfe9ea; color: #5f6f70; background: #fff; margin: 0; cursor: pointer; }
-    .portal-tick.on { background: #e6f6ec; border-color: #bfe3cb; color: #1e7a3c; }
-    .portal-tick input { margin: 0; }
-    .also-cons { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #23474a; }
-    .also-cons .form-check-input { margin: 0; float: none; }
+    .portal-tick { position: relative; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 3px 10px;
+      border: 1px dashed #b9cbcc; color: #5f6f70; background: #fff; margin: 0; cursor: pointer; user-select: none; }
+    .portal-tick::before { content: '+'; font-weight: 800; }
+    .portal-tick.on { background: #e6f6ec; border: 1px solid #9fd3b1; color: #1e6b37; }
+    .portal-tick.on::before { content: '✓'; }
+    .portal-tick:hover { border-color: #45a5ad; }
+    .portal-tick:has(input:focus-visible) { outline: 2px solid var(--zt-mid2, #2f7c83); outline-offset: 2px; }
+    .portal-tick input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
     .doc-item .row-actions { flex: none; flex-wrap: nowrap; }
-
-    /* The add / edit pop-up: details beside the roles. */
-    .modal > .modal-dialog.modal-xl.doc-dialog { max-width: 1040px; width: calc(100% - 32px); }
-    .modal .doc-dialog textarea.form-control { min-height: 0; height: auto; }
-    .modal .modal-popup.doc-dialog label { font-weight: 400; color: #232527; }
-    .modal .modal-popup.doc-dialog .field-label { display: block; margin: 12px 0 4px; font-size: 14px; font-weight: 600; color: #3b4b4c; }
-    .doc-form { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; }
-    .doc-pane { min-width: 0; }
-    .doc-roles { border: 1px solid #dfe9ea; border-radius: 12px; background: #fbfdfd; padding: 14px 16px; }
-    .doc-sec { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #23474a; margin: 0 0 4px; }
-    .sec-no { width: 22px; height: 22px; border-radius: 11px; background: #45a5ad; color: #fff; font-size: 12px; display: inline-grid; place-items: center; }
-    .doc-count-label { display: flex !important; justify-content: space-between; }
-    .kind-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .kind-card { display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; background: #fff; cursor: pointer; }
-    .kind-card strong { color: #23474a; font-size: 14px; }
-    .kind-card small { color: #5f6f70; font-size: 12px; }
-    .kind-card:hover { border-color: #45a5ad; }
-    .kind-card.active { border-color: #45a5ad; background: #f4fafa; box-shadow: inset 0 0 0 1px #45a5ad; }
-    .doc-drop { position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 4px; padding: 22px 16px; margin: 0;
-      border: 2px dashed #b9d3d5; border-radius: 12px; background: #f8fbfb; color: var(--zt-mid2, #2f7c83); cursor: pointer; text-align: center; overflow-wrap: break-word; }
-    .doc-drop:hover, .doc-drop:focus-within { border-color: #45a5ad; background: #f1f8f8; }
-    .doc-drop.picked { border-style: solid; border-color: #45a5ad; }
-    .doc-drop-title { font-weight: 600; color: #23474a; }
-    .doc-drop .muted { font-size: 12.5px; }
-    .doc-drop input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-    .file-note { border: 1px solid #dfe9ea; border-radius: 10px; padding: 10px 12px; background: #f8fbfb; color: #23474a; font-weight: 600; overflow-wrap: break-word; }
-    .file-note small { font-weight: 400; }
-    .doc-roles-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .doc-role-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .modal .modal-popup.doc-dialog label.doc-role { position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 12px; border: 1px solid #cbd9da;
-      border-radius: 6px; background: #fff; color: var(--zt-mid2, #2f7c83); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
-    .modal .modal-popup.doc-dialog label.doc-role::before { content: '+'; font-weight: 700; width: 12px; text-align: center; }
-    .modal .modal-popup.doc-dialog label.doc-role.on { background: #45a5ad; border-color: #45a5ad; color: #fff; }
-    .modal .modal-popup.doc-dialog label.doc-role.on::before { content: '✓'; }
-    .modal .modal-popup.doc-dialog label.doc-role:has(input:focus-visible) { outline: 2px solid var(--zt-mid2, #2f7c83); outline-offset: 2px; }
-    .doc-role input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-    .modal .modal-popup.doc-dialog label.doc-all { padding: 4px 12px; }
 
     .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
     @media (max-width: 767.98px) {
       .doc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .doc-search { max-width: none; flex-basis: 100%; }
-      .doc-form, .kind-cards { grid-template-columns: minmax(0, 1fr); }
       .doc-item { flex-wrap: wrap; }
       .doc-item-main { flex-basis: calc(100% - 58px); }
       .doc-item .row-actions { flex-basis: 100%; flex-wrap: wrap; padding-left: 58px; }
     }
-    /* Phones: the pop-up fills the screen; header and footer stay, the body scrolls. */
+    /* Phones (the pop-up: documents-dialog.scss). */
     @media (max-width: 575.98px) {
-      .modal > .modal-dialog.modal-xl.doc-dialog { width: auto; max-width: none; margin: 8px; height: calc(100% - 16px); }
-      .doc-dialog .registration-title { font-size: 17px; }
-      .doc-dialog .doc-also { flex-basis: 100%; margin-bottom: 4px; }
       .doc-item .row-actions { padding-left: 0; }
     }
   `,
@@ -486,29 +437,68 @@ export class DocumentsAdminPage {
   protected readonly search = signal('');
   protected readonly roleFilter = signal('');
   protected readonly kindFilter = signal<DocumentKindFilter>('all');
+  /** 2026-12-09: the "Shown on" filter (all portals or one). */
+  protected readonly portalFilter = signal<'all' | Portal>('all');
+  /** Every document of the three portals, once (ZED Certification's first, then those only on the other portals). */
+  protected readonly rows = computed((): LibraryRow[] => {
+    const rows: LibraryRow[] = this.documents().map((d) => ({ key: keyOf(d), portal: 'main', doc: d, copies: { main: d } }));
+    for (const p of ['consultancy', 'surveillance'] as const) {
+      for (const d of this.store(p)()?.documents ?? []) {
+        const row = rows.find((r) => r.key === keyOf(d));
+        if (row) {
+          if (!row.copies[p]) row.copies[p] = d;
+        } else {
+          rows.push({ key: keyOf(d), portal: p, doc: d, copies: { [p]: d } });
+        }
+      }
+    }
+    return rows;
+  });
   protected readonly shown = computed(() => {
     const q = this.search().trim().toLowerCase();
     const role = this.roleFilter();
     const kind = this.kindFilter();
-    return this.documents().filter((d) =>
-      (!q || d.documentName.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)) && (!role || d.roles.includes(role))
-      && (kind === 'all' || (kind === 'video') === !!d.videoUrl));
+    const portal = this.portalFilter();
+    return this.rows().filter(({ doc: d, copies }) =>
+      (!q || d.documentName.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)) && (!role || rowRoles(copies).includes(role))
+      && (kind === 'all' || (kind === 'video') === !!d.videoUrl) && (portal === 'all' || !!copies[portal]));
   });
   protected readonly stats = computed(() => {
-    const docs = this.documents();
-    const videos = docs.filter((d) => d.videoUrl).length;
+    const rows = this.rows();
+    const videos = rows.filter((r) => r.doc.videoUrl).length;
     return {
-      total: docs.length,
+      total: rows.length,
       videos,
-      files: docs.length - videos,
-      rolesUsed: this.roles().filter((r) => docs.some((d) => d.roles.includes(r.key))).length,
+      files: rows.length - videos,
+      rolesUsed: this.allRoles().filter((r) => rows.some((x) => rowRoles(x.copies).includes(r.key))).length,
     };
   });
   /** The library, ten at a time (back to page 1 on a new search, type or role). */
   protected readonly library = new PagedView(this.shown, 10);
   protected readonly kind = signal<'file' | 'video'>('file');
   protected readonly picked = signal<Set<string>>(new Set());
-  protected readonly allPicked = computed(() => this.picked().size === this.roles().length && this.roles().length > 0);
+  /** 2026-12-09: the add pop-up's "Where to show it" (the portals ticked). */
+  protected readonly targets = signal<Set<Portal>>(new Set(['main']));
+  /** The roles of the portals ticked (ZED Certification's when none is ticked), each once. */
+  protected readonly formRoles = computed((): FormRole[] => {
+    const on = this.portalsHere().filter((p) => this.targets().has(p));
+    const from = on.length ? on : (['main'] as Portal[]);
+    const list: (DocumentRole & { on: Portal[] })[] = [];
+    for (const p of from) {
+      for (const r of this.rolesOf(p)) {
+        const seen = list.find((x) => x.key === r.key);
+        if (seen) seen.on.push(p);
+        else list.push({ ...r, on: [p] });
+      }
+    }
+    return list.map(({ on: has, ...r }) => ({
+      ...r,
+      only: from.length > 1 && has.length < from.length
+        ? t('staff.documentsVideos.form.roles.only', '{portals} only', { portals: has.map((p) => this.portalName(p)).join(', ') }) : '',
+    }));
+  });
+  protected readonly pickedCount = computed(() => this.formRoles().filter((r) => this.picked().has(r.key)).length);
+  protected readonly allPicked = computed(() => this.formRoles().length > 0 && this.pickedCount() === this.formRoles().length);
   protected readonly fileName = signal('');
   protected readonly fileSize = signal('');
   protected readonly adding = signal(false);
@@ -528,18 +518,20 @@ export class DocumentsAdminPage {
   protected readonly cons = signal<{ documents: DocumentRow[]; roles: DocumentRole[] } | null>(null);
   protected readonly consError = signal('');
   protected readonly consBase = PORTAL_API_BASE.consultancy;
-  /** The add pop-up's "Also show on the Consultancy portal". */
-  protected alsoConsultancy = false;
   /** 2026-11-08: the Surveillance portal's documents (its staff's Documents page), managed the same way. */
   protected readonly surv = signal<{ documents: DocumentRow[]; roles: DocumentRole[] } | null>(null);
   protected readonly survError = signal('');
   protected readonly survBase = PORTAL_API_BASE.surveillance;
-  protected alsoSurveillance = false;
-  /** 2026-11-23: the add pop-up's "Show on the ZED Certification portal" (untick for a Consultancy/Surveillance-only document). */
-  protected onMain = true;
-  protected readonly survOnly = computed(() => (this.surv()?.documents ?? []).filter((c) => !this.documents().some((d) => same(d, c))));
   private readonly portals = inject(AdminPortalService);
-  protected readonly consOnly = computed(() => (this.cons()?.documents ?? []).filter((c) => !this.documents().some((d) => same(d, c))));
+  /** The portals managed here (those whose list was read). */
+  protected readonly portalsHere = computed((): Portal[] => PORTALS.filter((p) => p === 'main' || !!this.store(p)()));
+  protected readonly multiPortal = computed(() => this.portalsHere().length > 1);
+  /** Every portal's roles, each once (the role filter). */
+  protected readonly allRoles = computed((): DocumentRole[] => {
+    const list: DocumentRole[] = [];
+    for (const p of this.portalsHere()) for (const r of this.rolesOf(p)) if (!list.some((x) => x.key === r.key)) list.push(r);
+    return list;
+  });
 
   constructor() {
     void this.load();
@@ -573,17 +565,35 @@ export class DocumentsAdminPage {
     return p === 'consultancy' ? this.consError : this.survError;
   }
 
-  /** The other portal's copy of a main document (same name and kind). */
-  protected twinOf(d: DocumentRow, p: OtherPortal = 'consultancy'): DocumentRow | undefined {
-    return this.store(p)()?.documents.find((c) => same(d, c));
+  /** A portal's roles. */
+  protected rolesOf(p: Portal): DocumentRole[] {
+    return p === 'main' ? this.roles() : this.store(p)()?.roles ?? [];
   }
 
-  protected consRoleLabel(key: string): string {
-    return this.otherRoleLabel(key, 'consultancy');
+  protected portalName(p: Portal): string {
+    return p === 'main' ? t('staff.documentsVideos.portal.main.label', 'ZED Certification') : portalLabel(p);
   }
 
-  protected otherRoleLabel(key: string, p: OtherPortal): string {
-    return this.store(p)()?.roles.find((r) => r.key === key)?.label ?? key;
+  /** The line under a portal in the add pop-up's "Where to show it". */
+  protected portalNote(p: Portal): string {
+    switch (p) {
+      case 'main': return t('staff.documentsVideos.form.portals.main.note', 'Certification: MSMEs (web and app), agencies, assessors and staff');
+      case 'consultancy': return t('staff.documentsVideos.form.portals.consultancy.note', 'Handholding: units, consultants and their organisations');
+      default: return t('staff.documentsVideos.form.portals.surveillance.note', 'Surveillance: agencies, assessors and staff');
+    }
+  }
+
+  /** The address a portal's download links start with. */
+  protected baseOf(p: Portal): string {
+    return p === 'main' ? '' : p === 'consultancy' ? this.consBase : this.survBase;
+  }
+
+  protected portalCount(p: Portal): number {
+    return this.rows().filter((r) => !!r.copies[p]).length;
+  }
+
+  protected roleLabelOn(key: string, p: Portal): string {
+    return this.rolesOf(p).find((r) => r.key === key)?.label ?? key;
   }
 
   /** The roles of a document that the target portal has (in its order). */
@@ -594,7 +604,7 @@ export class DocumentsAdminPage {
   }
 
   /** Copies a document to the other portal: a video as its link, a file downloaded here and uploaded there. */
-  private async copy(d: DocumentRow, from: 'main' | OtherPortal, to: 'main' | OtherPortal, roles: string[]): Promise<void> {
+  private async copy(d: DocumentRow, from: Portal, to: Portal, roles: string[]): Promise<void> {
     let file: File | null = null;
     if (!d.videoUrl) {
       if (!d.downloadUrl) throw new Error(t('staff.documentsVideos.fileMissing.error', 'Its file is missing.'));
@@ -606,84 +616,58 @@ export class DocumentsAdminPage {
     }, to === 'main' ? undefined : to));
   }
 
-  protected toggleConsultancy(d: DocumentRow): Promise<void> {
-    return this.toggleOther(d, 'consultancy');
-  }
-
-  /** The "Consultancy" / "Surveillance" tick: copies the document there, or removes it there. */
-  protected async toggleOther(d: DocumentRow, p: OtherPortal): Promise<void> {
-    const name = portalLabel(p);
-    const twin = this.twinOf(d, p);
-    if (twin) {
-      if (!(await this.confirms.ask({
-        title: t('staff.documentsVideos.untick.title', 'Remove from the {portal} Portal?', { portal: name }),
-        message: t('staff.documentsVideos.untick.message', '"{name}" is removed from the {portal} portal. It stays on ZED Certification.', { name: d.documentName, portal: name }),
-        confirmLabel: t('staff.documentsVideos.untick.button', 'Remove'), danger: true,
-      }))) {
-        this.store(p).set({ ...this.store(p)()! });
+  /**
+   * A portal tick of a library row (2026-12-09, every portal the same way): ticked, the document is copied there from the
+   * row's first copy with the roles that portal has; unticked, it is removed there after a confirmation. A document stays on
+   * one portal at least (Delete removes it everywhere). 2026-11-23 (the user: "This document only belong to ZED Consultancy. I
+   * am not able to amend the same"): ZED Certification's tick works the same way.
+   */
+  protected async togglePortal(row: LibraryRow, p: Portal, box: HTMLInputElement): Promise<void> {
+    const name = this.portalName(p);
+    const doc = row.doc;
+    const copy = row.copies[p];
+    try {
+      if (!copy) {
+        await this.run(async () => {
+          await this.copy(doc, row.portal, p, this.rolesFor(doc.roles, this.rolesOf(p), name));
+          return p === 'main'
+            ? t('staff.documentsVideos.copyToMain.toast', '"{name}" is now shown on the ZED Certification portal too.', { name: doc.documentName })
+            : t('staff.documentsVideos.tick.toast', '"{name}" is now shown on the {portal} portal too.', { name: doc.documentName, portal: name });
+        });
         return;
       }
+      const others = this.portalsHere().filter((x) => x !== p && row.copies[x]).map((x) => this.portalName(x));
+      if (!others.length) {
+        this.success.set('');
+        this.error.set(p === 'main'
+          ? t('staff.documentsVideos.untickMain.alone.error',
+            '"{name}" is shown only on ZED Certification. Tick Consultancy or Surveillance first, then untick ZED Certification. To remove it everywhere, use Delete.',
+            { name: doc.documentName })
+          : t('staff.documentsVideos.untickOther.alone.error',
+            '"{name}" is shown only on {portal}. Tick another portal first, then untick {portal}. To remove it everywhere, use Delete.',
+            { name: doc.documentName, portal: name }));
+        return;
+      }
+      const portals = others.join(', ');
+      if (!(await this.confirms.ask(p === 'main' ? {
+        title: t('staff.documentsVideos.untickMain.title', 'Remove from the ZED Certification Portal?'),
+        message: t('staff.documentsVideos.untickMain.message', '"{name}" is removed from the ZED Certification portal. It stays on {portals}.', { name: doc.documentName, portals }),
+        confirmLabel: t('staff.documentsVideos.untickMain.button', 'Remove'), danger: true,
+      } : {
+        title: t('staff.documentsVideos.untick.title', 'Remove from the {portal} Portal?', { portal: name }),
+        message: t('staff.documentsVideos.untickOther.message', '"{name}" is removed from the {portal} portal. It stays on {portals}.', { name: doc.documentName, portal: name, portals }),
+        confirmLabel: t('staff.documentsVideos.untick.button', 'Remove'), danger: true,
+      }))) return;
       await this.run(async () => {
-        await firstValueFrom(this.api.deleteDocument(twin.id, p));
-        return t('staff.documentsVideos.untick.toast', '"{name}" removed from the {portal} portal.', { name: d.documentName, portal: name });
+        await firstValueFrom(this.api.deleteDocument(copy.id, apiPortal(p)));
+        return p === 'main'
+          ? t('staff.documentsVideos.untickMain.toast', '"{name}" is now shown only on {portals}.', { name: doc.documentName, portals })
+          : t('staff.documentsVideos.untick.toast', '"{name}" removed from the {portal} portal.', { name: doc.documentName, portal: name });
       });
-      return;
+    } finally {
+      // The tick shows what the portal has now (a cancelled or failed change keeps it as it was).
+      box.checked = !!this.rows().find((r) => r.key === row.key)?.copies[p];
     }
-    await this.run(async () => {
-      await this.copy(d, 'main', p, this.rolesFor(d.roles, this.store(p)()!.roles, name));
-      return t('staff.documentsVideos.tick.toast', '"{name}" is now shown on the {portal} portal too.', { name: d.documentName, portal: name });
-    });
-  }
-
-  /**
-   * 2026-11-23 (the user: "This document only belong to ZED Consultancy. I am not able to amend the same"): unticking
-   * "ZED Certification" takes the document off this portal and keeps it on the other portals ticked; it then shows under
-   * "Only on the … portal". A document must stay on one portal at least (Delete removes it).
-   */
-  protected async untickMain(d: DocumentRow, box: HTMLInputElement): Promise<void> {
-    const others = (['consultancy', 'surveillance'] as const).filter((p) => this.twinOf(d, p)).map(portalLabel);
-    if (!others.length) {
-      box.checked = true;
-      this.success.set('');
-      this.error.set(t('staff.documentsVideos.untickMain.alone.error',
-        '"{name}" is shown only on ZED Certification. Tick Consultancy or Surveillance first, then untick ZED Certification. To remove it everywhere, use Delete.',
-        { name: d.documentName }));
-      return;
-    }
-    const portals = others.join(', ');
-    if (!(await this.confirms.ask({
-      title: t('staff.documentsVideos.untickMain.title', 'Remove from the ZED Certification Portal?'),
-      message: t('staff.documentsVideos.untickMain.message', '"{name}" is removed from the ZED Certification portal. It stays on {portals}.', { name: d.documentName, portals }),
-      confirmLabel: t('staff.documentsVideos.untickMain.button', 'Remove'), danger: true,
-    }))) {
-      box.checked = true;
-      return;
-    }
-    await this.run(async () => {
-      await firstValueFrom(this.api.deleteDocument(d.id));
-      return t('staff.documentsVideos.untickMain.toast', '"{name}" is now shown only on {portals}.', { name: d.documentName, portals });
-    });
-    box.checked = true;   // the row has left this list; a failed removal keeps it ticked
-  }
-
-  protected async copyToMain(d: DocumentRow, from: OtherPortal = 'consultancy'): Promise<void> {
-    await this.run(async () => {
-      await this.copy(d, from, 'main', this.rolesFor(d.roles, this.roles(), t('staff.documentsVideos.portal.main.label', 'ZED Certification')));
-      return t('staff.documentsVideos.copyToMain.toast', '"{name}" is now shown on the ZED Certification portal too.', { name: d.documentName });
-    });
-  }
-
-  protected removeFromConsultancy(d: DocumentRow): Promise<void> {
-    return this.removeFrom(d, 'consultancy');
-  }
-
-  protected async removeFrom(d: DocumentRow, p: OtherPortal): Promise<void> {
-    if (!(await this.confirms.ask({
-      title: t('staff.documentsVideos.removeOther.title', 'Remove from the {portal} Portal?', { portal: portalLabel(p) }),
-      message: t('staff.documentsVideos.removeOther.message', '"{name}" is removed from the {portal} portal. No one there will see it any more.', { name: d.documentName, portal: portalLabel(p) }),
-      confirmLabel: t('staff.documentsVideos.removeOther.confirm.button', 'Remove'), danger: true,
-    }))) return;
-    await this.run(async () => (await firstValueFrom(this.api.deleteDocument(d.id, p))).message);
   }
 
   protected roleLabel(key: string): string {
@@ -691,7 +675,7 @@ export class DocumentsAdminPage {
   }
 
   protected roleCount(key: string): number {
-    return this.documents().filter((d) => d.roles.includes(key)).length;
+    return this.rows().filter((r) => rowRoles(r.copies).includes(key)).length;
   }
 
   /** The row's icon, by the stored file's extension (the API keeps it when it names the file). */
@@ -712,7 +696,7 @@ export class DocumentsAdminPage {
   protected openAdd(): void {
     this.documentName = this.description = this.videoUrl = '';
     this.kind.set('file');
-    this.onMain = true;
+    this.targets.set(new Set(['main']));
     this.picked.set(new Set());
     this.clearFile();
     this.formError.set('');
@@ -728,7 +712,13 @@ export class DocumentsAdminPage {
   }
 
   protected pickAll(all: boolean): void {
-    this.picked.set(new Set(all ? this.roles().map((r) => r.key) : []));
+    this.picked.set(new Set(all ? this.formRoles().map((r) => r.key) : []));
+  }
+
+  protected toggleTarget(p: Portal): void {
+    const next = new Set(this.targets());
+    if (!next.delete(p)) next.add(p);
+    this.targets.set(next);
   }
 
   protected toggleEditRole(e: DocumentEdit, key: string): void {
@@ -757,9 +747,9 @@ export class DocumentsAdminPage {
     if (input) input.value = '';
   }
 
-  /** The role keys in the page's order. */
-  private ordered(keys: Set<string>): string[] {
-    return this.roles().map((r) => r.key).filter((k) => keys.has(k));
+  /** The role keys in a portal's order. */
+  private ordered(keys: Set<string>, p: Portal = 'main'): string[] {
+    return this.rolesOf(p).map((r) => r.key).filter((k) => keys.has(k));
   }
 
   protected async save(): Promise<void> {
@@ -770,38 +760,32 @@ export class DocumentsAdminPage {
       : video && !this.videoUrl.trim() ? t('staff.documentsVideos.form.video.error', 'Please enter the video link.')
       : !video && !this.file ? t('staff.documentsVideos.form.file.error', 'Please select a file to upload.')
       : this.picked().size === 0 ? t('staff.documentsVideos.form.roles.error', 'Please tick at least one role that may open the document.') : '';
-    const also: OtherPortal[] = [
-      ...(this.alsoConsultancy && this.cons() ? (['consultancy'] as const) : []),
-      ...(this.alsoSurveillance && this.surv() ? (['surveillance'] as const) : []),
-    ];
-    const onMain = this.onMain || !(this.cons() || this.surv());
-    const noPortal = !onMain && !also.length
-      ? t('staff.documentsVideos.form.portal.error', 'Please tick at least one portal to show the document on.') : '';
+    const targets = this.multiPortal() ? this.portalsHere().filter((p) => this.targets().has(p)) : (['main'] as Portal[]);
+    const roles = this.formRoles().map((r) => r.key).filter((k) => this.picked().has(k));
+    const noPortal = !targets.length ? t('staff.documentsVideos.form.portal.error', 'Please tick at least one portal to show the document on.') : '';
     if (missing || noPortal) {
       this.formError.set(missing || noPortal);
       return;
     }
     await this.run(async () => {
       const doc = {
-        documentName: this.documentName.trim(), description: this.description.trim(), roles: this.ordered(this.picked()),
+        documentName: this.documentName.trim(), description: this.description.trim(), roles,
         file: video ? null : this.file, videoUrl: video ? this.videoUrl.trim() : null,
       };
-      // Without ZED Certification the first other portal is the one that must take it (its refusal stays in the pop-up).
-      const r = onMain ? await firstValueFrom(this.api.addDocument(doc))
-        : await firstValueFrom(this.api.addDocument({ ...doc, roles: this.rolesFor(doc.roles, this.store(also[0])()!.roles, portalLabel(also[0])) }, also[0]));
-      for (const p of onMain ? also : also.slice(1)) {
-        const name = portalLabel(p);
+      // The first portal ticked must take it (its refusal stays in the pop-up); the others are reported in the message.
+      const [first, ...rest] = targets;
+      const r = await firstValueFrom(this.api.addDocument({ ...doc, roles: this.rolesFor(roles, this.rolesOf(first), this.portalName(first)) }, apiPortal(first)));
+      for (const p of rest) {
+        const name = this.portalName(p);
         try {
-          await firstValueFrom(this.api.addDocument({ ...doc, roles: this.rolesFor(doc.roles, this.store(p)()!.roles, name) }, p));
+          await firstValueFrom(this.api.addDocument({ ...doc, roles: this.rolesFor(roles, this.rolesOf(p), name) }, apiPortal(p)));
           r.message += ' ' + t('staff.documentsVideos.alsoAdded.toast', 'Also shown on the {portal} portal.', { portal: name });
         } catch (err) {
           r.message += ' ' + t('staff.documentsVideos.notAdded.error', 'Not added on the {portal} portal: {error}',
             { portal: name, error: err instanceof Error && !('status' in err) ? err.message : apiErrorMessage(err) });
         }
       }
-      this.alsoConsultancy = false;
-      this.alsoSurveillance = false;
-      this.onMain = true;
+      this.targets.set(new Set(['main']));
       this.documentName = '';
       this.description = '';
       this.videoUrl = '';
@@ -812,27 +796,30 @@ export class DocumentsAdminPage {
     }, this.formError);
   }
 
-  protected edit(d: DocumentRow): void {
+  protected edit(row: LibraryRow): void {
+    const d = row.doc;
     this.error.set('');
     this.editError.set('');
     this.success.set('');
-    this.editing.set({ id: d.id, documentName: d.documentName, description: d.description ?? '', videoUrl: d.videoUrl, fileName: d.fileName, roles: new Set(d.roles) });
+    this.editing.set({
+      key: row.key, portal: row.portal, portals: this.portalsHere().filter((p) => row.copies[p]).map((p) => this.portalName(p)),
+      id: d.id, documentName: d.documentName, description: d.description ?? '', videoUrl: d.videoUrl, fileName: d.fileName, roles: new Set(d.roles),
+    });
   }
 
+  /** Saves the edit on the row's portal, then on every other portal that shows the document (with the roles each has). */
   protected async saveEdit(e: DocumentEdit): Promise<void> {
-    const before = this.documents().find((d) => d.id === e.id);
-    const twins = (['consultancy', 'surveillance'] as const)
-      .map((p) => ({ p, twin: before ? this.twinOf(before, p) : undefined }))
-      .filter((x): x is { p: OtherPortal; twin: DocumentRow } => !!x.twin);
+    const row = this.rows().find((r) => r.key === e.key);
+    const others = row ? this.portalsHere().filter((p) => p !== e.portal && row.copies[p]).map((p) => ({ p, copy: row.copies[p]! })) : [];
     await this.run(async () => {
-      const update = { documentName: e.documentName.trim(), description: e.description.trim(), videoUrl: e.videoUrl?.trim() ?? null, roles: this.ordered(e.roles) };
-      const r = await firstValueFrom(this.api.updateDocument(e.id, update));
+      const update = { documentName: e.documentName.trim(), description: e.description.trim(), videoUrl: e.videoUrl?.trim() ?? null, roles: this.ordered(e.roles, e.portal) };
+      const r = await firstValueFrom(this.api.updateDocument(e.id, update, apiPortal(e.portal)));
       this.editing.set(null);
       let message = r.message;
-      for (const { p, twin } of twins) {
-        const name = portalLabel(p);
+      for (const { p, copy } of others) {
+        const name = this.portalName(p);
         try {
-          await firstValueFrom(this.api.updateDocument(twin.id, { ...update, roles: this.rolesFor(update.roles, this.store(p)()!.roles, name) }, p));
+          await firstValueFrom(this.api.updateDocument(copy.id, { ...update, roles: this.rolesFor(update.roles, this.rolesOf(p), name) }, apiPortal(p)));
           message += ' ' + t('staff.documentsVideos.alsoUpdated.toast', 'Updated on the {portal} portal too.', { portal: name });
         } catch (err) {
           message += ' ' + t('staff.documentsVideos.notUpdated.error', 'Not updated on the {portal} portal: {error}',
@@ -843,13 +830,22 @@ export class DocumentsAdminPage {
     }, this.editError);
   }
 
-  protected async remove(d: DocumentRow): Promise<void> {
+  /** Delete: the document is removed from every portal that shows it. */
+  protected async remove(row: LibraryRow): Promise<void> {
+    const d = row.doc;
+    const on = this.portalsHere().filter((p) => row.copies[p]);
     if (!(await this.confirms.ask({
       title: t('staff.documentsVideos.remove.title', 'Remove the Document?'),
-      message: t('staff.documentsVideos.remove.message', '"{name}" is removed. No one will see it any more.', { name: d.documentName }),
+      message: on.length > 1
+        ? t('staff.documentsVideos.removeAll.message', '"{name}" is removed from {portals}. No one will see it any more.', { name: d.documentName, portals: on.map((p) => this.portalName(p)).join(', ') })
+        : t('staff.documentsVideos.remove.message', '"{name}" is removed. No one will see it any more.', { name: d.documentName }),
       confirmLabel: t('staff.documentsVideos.remove.button', 'Remove'), danger: true,
     }))) return;
-    await this.run(async () => (await firstValueFrom(this.api.deleteDocument(d.id))).message);
+    await this.run(async () => {
+      let message = '';
+      for (const p of on) message = (await firstValueFrom(this.api.deleteDocument(row.copies[p]!.id, apiPortal(p)))).message;
+      return message;
+    });
   }
 
   /** Runs a save; its error goes to <paramref name="failed"/> (the page, or the open pop-up). */
@@ -878,7 +874,17 @@ function portalLabel(p: OtherPortal): string {
   return p === 'consultancy' ? t('staff.documentsVideos.portal.consultancy.label', 'Consultancy') : t('staff.documentsVideos.portal.surveillance.label', 'Surveillance');
 }
 
-/** The same document on two portals: same name (any case) and kind (file or video link). */
-function same(a: DocumentRow, b: DocumentRow): boolean {
-  return a.documentName.trim().toLowerCase() === b.documentName.trim().toLowerCase() && !!a.videoUrl === !!b.videoUrl;
+/** The API's portal of a portal (none for this one). */
+function apiPortal(p: Portal): OtherPortal | undefined {
+  return p === 'main' ? undefined : p;
+}
+
+/** The same document on every portal: its name (any case) and kind (file or video link). */
+function keyOf(d: DocumentRow): string {
+  return (d.videoUrl ? 'v:' : 'f:') + d.documentName.trim().toLowerCase();
+}
+
+/** The roles of every copy of a document, each once. */
+function rowRoles(copies: Partial<Record<Portal, DocumentRow>>): string[] {
+  return [...new Set(Object.values(copies).flatMap((d) => d?.roles ?? []))];
 }

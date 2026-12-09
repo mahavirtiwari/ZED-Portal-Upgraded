@@ -64,6 +64,7 @@ describe('DocumentsAdminPage', () => {
     input.dispatchEvent(new Event('input'));
   };
   const names = (el: HTMLElement) => [...el.querySelectorAll('.doc-item strong')].map((s) => s.textContent);
+  const row = (el: HTMLElement, name: string) => [...el.querySelectorAll('.doc-item')].find((i) => i.querySelector('strong')!.textContent === name) as HTMLElement;
   const pill = (el: HTMLElement, role: string) => el.querySelector(`.role-pill[data-role="${role}"]`) as HTMLButtonElement;
 
   it('shows each document on the consultancy portal too, copies or removes it there, and lists the consultancy-only ones', async () => {
@@ -85,8 +86,11 @@ describe('DocumentsAdminPage', () => {
     const tick = (name: string) => [...el.querySelectorAll('.doc-item')].find((i) => i.textContent!.includes(name))!.querySelector('.shown-on label:not([data-surveillance-tick]):not([data-main-tick]) input') as HTMLInputElement;
     expect(tick('ZED Guidelines').checked).toBe(true);
     expect(tick('How to apply').checked).toBe(false);
-    expect(el.querySelector('#doc-cons-h')!.textContent).toContain('Only on the Consultancy portal');
-    expect(el.textContent).toContain('Milestone checklist');
+    // 2026-12-09: no separate "Only on the Consultancy portal" list: a row of the library with ZED Certification unticked.
+    expect(el.querySelector('#doc-cons-h')).toBeNull();
+    const consOnly = row(el, 'Milestone checklist');
+    expect((consOnly.querySelector('[data-main-tick] input') as HTMLInputElement).checked).toBe(false);
+    expect((consOnly.querySelector('[data-consultancy-tick] input') as HTMLInputElement).checked).toBe(true);
 
     // Ticked: the video is added there with the roles that portal has.
     tick('How to apply').click();
@@ -133,7 +137,9 @@ describe('DocumentsAdminPage', () => {
       });
     };
     await loadAll([doc(70, 'Only there')]);
-    expect(el.querySelector('#doc-surv-h')!.textContent).toContain('Only on the Surveillance portal');
+    expect(el.querySelector('#doc-surv-h')).toBeNull();
+    expect((row(el, 'Only there').querySelector('[data-surveillance-tick] input') as HTMLInputElement).checked).toBe(true);
+    expect((row(el, 'Only there').querySelector('[data-main-tick] input') as HTMLInputElement).checked).toBe(false);
     const tick = el.querySelector('[data-surveillance-tick] input') as HTMLInputElement;
     expect(tick.checked).toBe(false);
 
@@ -174,7 +180,7 @@ describe('DocumentsAdminPage', () => {
       await settle(fixture);
       await loadAll(fixture, http, [], [doc(90, 'Milestone guide')]);
       expect(el.querySelector('.alert-success')!.textContent).toContain('now shown only on Consultancy');
-      expect(el.querySelector('#doc-cons-h')!.textContent).toContain('Only on the Consultancy portal');
+      expect((row(el, 'Milestone guide').querySelector('[data-main-tick] input') as HTMLInputElement).checked).toBe(false);
       http.verify();
       vi.restoreAllMocks();
     });
@@ -197,12 +203,12 @@ describe('DocumentsAdminPage', () => {
       chooseFile(el.querySelector('#fileControl') as HTMLInputElement, new File(['%PDF'], 'h.pdf', { type: 'application/pdf' }));
       tick(el, 'MSME Enterprises');
       const box = (sel: string) => el.querySelector(sel) as HTMLInputElement;
-      box('[data-on-main]').click();
+      box('[data-target="main"] input').click();
       await settle(fixture);
       upload(el).click();
       await settle(fixture);
       expect(el.querySelector('[aria-labelledby="doc-add-title"] .alert-danger')!.textContent).toContain('tick at least one portal');
-      ([...el.querySelectorAll('.doc-also label')].find((l) => l.textContent!.includes('Consultancy'))!.querySelector('input') as HTMLInputElement).click();
+      box('[data-target="consultancy"] input').click();
       await settle(fixture);
       upload(el).click();
       await settle(fixture);
@@ -214,6 +220,59 @@ describe('DocumentsAdminPage', () => {
       await settle(fixture);
       await loadAll(fixture, http, [], [doc(91, 'Consultancy handbook')]);
       http.verify();
+    });
+
+    // 2026-12-09 (the user: one list for the three portals, the same ticks everywhere).
+    it('copies a Consultancy-only document to Surveillance from the Consultancy portal', async () => {
+      const { fixture, http, el } = await setup(DocumentsAdminPage);
+      const consDoc = { ...doc(90, 'Milestone guide'), downloadUrl: '/api/staff/masters/documents/90/file' };
+      await loadAll(fixture, http, [], [consDoc]);
+      (row(el, 'Milestone guide').querySelector('[data-surveillance-tick] input') as HTMLInputElement).click();
+      await settle(fixture);
+      http.expectOne((r) => r.url === '/api/staff/masters/documents/90/file' && r.context.get(ADMIN_PORTAL) === 'consultancy').flush(new Blob(['%PDF']));
+      await settle(fixture);
+      const add = http.expectOne(at('surveillance', 'POST'));
+      expect((add.request.body as FormData).get('documentName')).toBe('Milestone guide');
+      expect((add.request.body as FormData).get('roles')).toBe('msme');
+      add.flush({ message: 'Document saved.' });
+      await settle(fixture);
+      await loadAll(fixture, http, [], [consDoc]);
+      expect(el.querySelector('.alert-success')!.textContent).toContain('shown on the Surveillance portal too');
+      http.verify();
+    });
+
+    it('filters the library by portal', async () => {
+      const { fixture, http, el } = await setup(DocumentsAdminPage);
+      await loadAll(fixture, http, [doc(9, 'Main guide')], [doc(90, 'main guide'), doc(91, 'Consultancy handbook')]);
+      expect(names(el)).toEqual(['Main guide', 'Consultancy handbook']);
+      const filter = (p: string) => el.querySelector(`[data-portal-filter] [data-portal="${p}"]`) as HTMLButtonElement;
+      expect(filter('consultancy').textContent).toContain('2');
+      filter('main').click();
+      await settle(fixture);
+      expect(names(el)).toEqual(['Main guide']);
+      filter('consultancy').click();
+      await settle(fixture);
+      expect(names(el)).toEqual(['Main guide', 'Consultancy handbook']);
+      filter('surveillance').click();
+      await settle(fixture);
+      expect(names(el)).toEqual([]);
+      http.verify();
+    });
+
+    it('deletes a document from every portal that shows it', async () => {
+      const { fixture, http, el } = await setup(DocumentsAdminPage);
+      await loadAll(fixture, http, [doc(9, 'Main guide')], [doc(90, 'Main guide')]);
+      const ask = vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+      (row(el, 'Main guide').querySelector('.btn-outline-danger') as HTMLButtonElement).click();
+      await settle(fixture);
+      expect(ask.mock.calls[0][0].message).toContain('ZED Certification, Consultancy');
+      http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/staff/masters/documents/9' && r.context.get(ADMIN_PORTAL) === null).flush({ message: 'Removed.' });
+      await settle(fixture);
+      http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/staff/masters/documents/90' && r.context.get(ADMIN_PORTAL) === 'consultancy').flush({ message: 'Removed.' });
+      await settle(fixture);
+      await loadAll(fixture, http, [], []);
+      http.verify();
+      vi.restoreAllMocks();
     });
   });
 
