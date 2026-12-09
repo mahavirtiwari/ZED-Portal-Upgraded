@@ -5,7 +5,7 @@ import { setZedDeviceForTesting, StackNavigator, UiHost, zedDevice } from '@zed/
 import { MsmeAppProvider } from '../src/app/context';
 import { AppDrawerHost } from '../src/app/AppDrawer';
 import type { MsmeApp } from '../src/app/MsmeApp';
-import { aboutText, answersProblem, cleanAnswers, feedbackLevel, formOf, type FeedbackItem, type FeedbackT } from '../src/feedback';
+import { aboutText, answersProblem, cleanAnswers, feedbackLevel, formOf, stepName, type FeedbackItem, type FeedbackT } from '../src/feedback';
 import { SCREENS } from '../App';
 import { FakeServer, makeApp, type SentRequest } from './helpers/harness';
 import { memoryDb } from './helpers/sqljs';
@@ -102,6 +102,16 @@ describe('feedback rules', () => {
     expect(aboutText(t, item(1, 'milestone', { milestone: 2, level: 'SILVER' }))).toBe('about.milestone {"Milestone":2,"Level":"Silver"}');
     expect(aboutText(t, item(2, 'incentive', { topic: 'Financial Assistance', level: null }))).toBe('Financial Assistance');
     expect(aboutText(t, item(3, 'certificate', { level: null }))).toBe('');
+  });
+
+  it("titles a form the Admin added by its name and its module's wording (2026-12-09)", () => {
+    // The server sends the name as the step too, so an older app shows it.
+    const added = item(4, 'Consultant visit', { name: 'Consultant visit', module: 'Handholding', milestone: 1, level: 'GOLD' });
+    expect(stepName(t, added.step, added.name)).toBe('Consultant visit');
+    expect(stepName(t, 'certificate')).toBe('step.certificate');
+    expect(aboutText(t, added)).toBe('about.milestone {"Milestone":1,"Level":"Gold"}');
+    expect(aboutText(t, item(5, 'Scheme visit', { name: 'Scheme visit', module: 'Incentives', schemeCode: 'LEAN', level: null }))).toBe('LEAN');
+    expect(aboutText(t, item(6, 'QC', { name: 'QC', module: 'Certification', level: 'SILVER' }))).toBe('about.level {"Level":"Silver"}');
   });
 
   it("asks an older server's card as stars, reasons and a comment, and checks the required questions", () => {

@@ -16,7 +16,35 @@ public static class FeedbackSteps
 
     public static readonly IReadOnlyList<string> All = [Assessment, Certificate, Milestone, Surveillance, Incentive];
 
+    /// <summary>One of the five standard forms.</summary>
     public static bool IsStep(string? key) => key is not null && All.Contains(key);
+
+    /// <summary>2026-12-09 (migration 0153): the key prefix of a form the Admin added ("form_1", "form_2", ...).</summary>
+    public const string AddedPrefix = "form_";
+
+    /// <summary>A form the Admin added: "form_" and a number.</summary>
+    public static bool IsAdded(string? key) =>
+        key is { Length: > 5 and <= 15 } && key.StartsWith(AddedPrefix, StringComparison.Ordinal) && key[5] is >= '1' and <= '9' && key[5..].All(char.IsAsciiDigit);
+
+    /// <summary>A standard or an added form's key.</summary>
+    public static bool IsAnyStep(string? key) => IsStep(key) || IsAdded(key);
+}
+
+/// <summary>2026-12-09 (migration 0153): the module whose cases ask a form (dbo.FeedbackSteps.Module).</summary>
+public static class FeedbackModules
+{
+    public const string Certification = "Certification", Handholding = "Handholding", Surveillance = "Surveillance", Incentives = "Incentives";
+
+    public static readonly IReadOnlyList<string> All = [Certification, Handholding, Surveillance, Incentives];
+
+    /// <summary>The module of a standard form.</summary>
+    public static string Of(string stepKey) => stepKey switch
+    {
+        FeedbackSteps.Milestone => Handholding,
+        FeedbackSteps.Surveillance => Surveillance,
+        FeedbackSteps.Incentive => Incentives,
+        _ => Certification,
+    };
 }
 
 /// <summary>Who a feedback item is about (dbo.FeedbackSubjects.SubjectKind), for the Ratings module's averages per entity.</summary>
@@ -79,7 +107,20 @@ public static class FeedbackRules
 
 }
 
-public sealed record FeedbackStepRow(string StepKey, bool Enabled, string Question, string? Reasons, int SortOrder, string? UpdatedBy, DateTime? UpdatedOn);
+/// <summary>
+/// A form (dbo.FeedbackSteps). 2026-12-09 (migration 0153): an added form (<paramref name="IsCustom"/>) has its name, module, level
+/// (null = every level) and the status that asks it; <paramref name="SendMail"/> false = no request e-mail; a deleted added form
+/// keeps its answers.
+/// </summary>
+public sealed record FeedbackStepRow(string StepKey, bool Enabled, string Question, string? Reasons, int SortOrder, string? UpdatedBy, DateTime? UpdatedOn,
+    string? FormName = null, string? Module = null, string? Level = null, string? TriggerStatus = null, bool IsCustom = false, bool SendMail = true,
+    DateTime? CreatedOn = null, DateTime? DeletedOn = null)
+{
+    /// <summary>The module (the standard forms': by their key when the column is empty).</summary>
+    public string ModuleName => Module is { Length: > 0 } m ? m : FeedbackModules.Of(StepKey);
+
+    public bool IsDeleted => DeletedOn is not null;
+}
 
 public sealed record FeedbackDueRow(int Id, string ZedId, string StepKey, string SourceSystem, int SourceId, string? Level, int? Milestone,
     string? SchemeCode, string? Topic, DateTime CreatedOn, DateTime? MailedOn, string Status);
@@ -87,10 +128,12 @@ public sealed record FeedbackDueRow(int Id, string ZedId, string StepKey, string
 /// <summary>
 /// A pending feedback card: the step, what it is about and its form (2026-12-09, migration 0152: <paramref name="Fields"/>, the
 /// Admin's fields of the step). <paramref name="Question"/> and <paramref name="Reasons"/> are the first star rating's question and the
-/// first several-choices field's choices, for an older ZED MSME app.
+/// first several-choices field's choices, for an older ZED MSME app. 2026-12-09 (migration 0153): <paramref name="Name"/> is an added
+/// form's name (null for the standard five, named by the page's texts) and <paramref name="Module"/> the module it is about.
 /// </summary>
 public sealed record PendingFeedback(int Id, string Step, string? Level, int? Milestone, string? SchemeCode, string? Topic,
-    string Question, IReadOnlyList<string> Reasons, DateTime CreatedOn, string Status, IReadOnlyList<FeedbackField>? Fields = null);
+    string Question, IReadOnlyList<string> Reasons, DateTime CreatedOn, string Status, IReadOnlyList<FeedbackField>? Fields = null,
+    string? Name = null, string? Module = null);
 
 /// <summary>
 /// The MSME's side of the Feedback module (dbo.Feedback*, main database): the pending feedback cards with their step's form,
@@ -98,8 +141,10 @@ public sealed record PendingFeedback(int Id, string Step, string? Level, int? Mi
 /// </summary>
 public sealed class FeedbackStore(ISqlExecutor db)
 {
+    /// <summary>Every form, deleted added ones too (their answers keep their name).</summary>
     public const string StepsSql =
-        "SELECT StepKey, Enabled, Question, Reasons, SortOrder, UpdatedBy, UpdatedOn FROM dbo.FeedbackSteps ORDER BY SortOrder, StepKey;";
+        "SELECT StepKey, Enabled, Question, Reasons, SortOrder, UpdatedBy, UpdatedOn, FormName, Module, Level, TriggerStatus, IsCustom, SendMail, CreatedOn, DeletedOn " +
+        "FROM dbo.FeedbackSteps ORDER BY SortOrder, StepKey;";
 
     public const string DueColumns =
         "d.Id, d.ZedId, d.StepKey, d.SourceSystem, d.SourceId, d.Level, d.Milestone, d.SchemeCode, d.Topic, d.CreatedOn, d.MailedOn, d.Status";
@@ -137,7 +182,8 @@ public sealed class FeedbackStore(ISqlExecutor db)
     public static PendingFeedback Card(FeedbackDueRow d, FeedbackStepRow step, IReadOnlyList<FeedbackField> fields) =>
         new(d.Id, d.StepKey, d.Level, d.Milestone, d.SchemeCode, d.Topic,
             fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.Rating)?.Label ?? fields.FirstOrDefault()?.Label ?? step.Question,
-            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.MultiChoice)?.Options ?? [], d.CreatedOn, d.Status, fields);
+            fields.FirstOrDefault(f => f.Type == FeedbackFieldTypes.MultiChoice)?.Options ?? [], d.CreatedOn, d.Status, fields,
+            step.IsCustom ? step.FormName : null, step.ModuleName);
 
     /// <summary>The card of one item with its step's form (the e-mail link page), or null when the step or its form is off.</summary>
     public async Task<PendingFeedback?> CardAsync(FeedbackDueRow d, CancellationToken ct)

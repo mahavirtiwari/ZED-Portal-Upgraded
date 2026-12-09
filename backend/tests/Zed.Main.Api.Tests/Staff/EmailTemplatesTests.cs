@@ -104,11 +104,13 @@ public sealed class EmailTemplatesTests : IDisposable
         string[] mails =
         [
             "FeedbackAssessmentRequestEmail", "FeedbackCertificateRequestEmail", "FeedbackMilestoneRequestEmail", "FeedbackSurveillanceRequestEmail",
-            "FeedbackIncentiveRequestEmail",
+            "FeedbackIncentiveRequestEmail", "FeedbackFormRequestEmail",
         ];
         Assert.Equal(mails.Order(), items.Where(i => i.Group == EmailTemplatesController.Feedback).Select(i => i.Key).Order());
         Assert.Equal("Feedback request: assessment completed (to the unit)", items.Single(i => i.Key == "FeedbackAssessmentRequestEmail").Name);
         Assert.Contains("FeedbackUrl", items.Single(i => i.Key == "FeedbackAssessmentRequestEmail").Placeholders);
+        // 2026-12-09 (migration 0153): one template for the forms the Admin adds, with the form's name.
+        Assert.Contains("FormName", items.Single(i => i.Key == "FeedbackFormRequestEmail").Placeholders);
         Assert.DoesNotContain(items, i => i.Key == "FeedbackButton");
     }
 

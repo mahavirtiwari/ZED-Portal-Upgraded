@@ -46,7 +46,8 @@ describe('FeedbackAnswerPage', () => {
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Submit feedback'))!.click();
     await settle();
     const post = http.expectOne((r) => link(r) && r.method === 'POST');
-    expect(post.request.body).toEqual({ t: 'signed.token', stars: 3, reasons: [], comment: '' });
+    // 2026-12-09: the answers to the card's form (an older card: its question as the star rating).
+    expect(post.request.body).toEqual({ t: 'signed.token', answers: { overall: 3 } });
     post.flush({ message: 'Saved' });
     await settle();
     expect(el.textContent).toContain('Thank you for your feedback.');

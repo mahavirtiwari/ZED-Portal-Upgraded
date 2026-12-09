@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11733,
+  "count": 11759,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -65881,6 +65881,211 @@
       ]
     },
     {
+      "key": "staff.feedback.addForm.allLevels",
+      "standard": "Every level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html",
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.button",
+      "standard": "Add feedback form",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.chooseStatus",
+      "standard": "Choose the status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.defaultComment",
+      "standard": "Anything else you would like to tell us?",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.defaultRating",
+      "standard": "How satisfied are you?",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.deleteButton",
+      "standard": "Delete form",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.deleteConfirm",
+      "standard": "Delete this feedback form? It will no longer be asked. The answers already given stay in the responses.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.deleteNo",
+      "standard": "Keep the form",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.deleteYes",
+      "standard": "Yes, delete",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.filledBy",
+      "standard": "Filled by the MSME unit: on its dashboard, in the ZED MSME app and from the e-mail link.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.level",
+      "standard": "Level",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.module",
+      "standard": "Module",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.name",
+      "standard": "Form name",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.saveButton",
+      "standard": "Add form",
+      "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.sendMail",
+      "standard": "Send the request e-mail with the feedback link",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.status",
+      "standard": "Asked when the case reaches the status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.addForm.statusHint",
+      "standard": "The same statuses as the TAT settings. Only cases that reach the status after the form is added are asked. One form per status.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
       "key": "staff.feedback.answer.comment",
       "standard": "Comment",
       "kind": "text",
@@ -66277,6 +66482,18 @@
       ]
     },
     {
+      "key": "staff.feedback.filter.deletedForm",
+      "standard": " (deleted)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
       "key": "staff.feedback.filter.entity",
       "standard": "Agency or person",
       "kind": "label",
@@ -66388,6 +66605,18 @@
       "key": "staff.feedback.formDrawer.addButton",
       "standard": "Add a question",
       "kind": "button",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.formDrawer.askedLabel",
+      "standard": "Asked:",
+      "kind": "label",
       "portal": "staff",
       "page": "feedback",
       "pageName": "Feedback",
@@ -66535,6 +66764,32 @@
       ]
     },
     {
+      "key": "staff.feedback.forms.addedBadge",
+      "standard": "Added",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.forms.askedAt",
+      "standard": "when the case reaches \"{status}\"",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [
+        "status"
+      ],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
       "key": "staff.feedback.forms.changed",
       "standard": "Changed {date}",
       "kind": "note",
@@ -66563,6 +66818,18 @@
     {
       "key": "staff.feedback.forms.noFields",
       "standard": "No question is on",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.forms.noMail",
+      "standard": "No request e-mail",
       "kind": "note",
       "portal": "staff",
       "page": "feedback",
@@ -66714,6 +66981,54 @@
       "placeholders": [],
       "files": [
         "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
+      "key": "staff.feedback.module.certification",
+      "standard": "Certification",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.module.handholding",
+      "standard": "Handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.module.incentives",
+      "standard": "Incentives",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.module.surveillance",
+      "standard": "Surveillance",
+      "kind": "text",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.ts"
       ]
     },
     {

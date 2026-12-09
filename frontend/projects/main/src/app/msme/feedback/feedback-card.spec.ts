@@ -87,4 +87,14 @@ describe('FeedbackCard', () => {
     fixture.detectChanges();
     expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Not now'))).toBe(false);
   });
+
+  it("titles an added form by its name and its module's wording", async () => {
+    const { fixture, el, host } = await render();
+    host.item.set({ ...ITEM, step: 'form_2', name: 'Consultant visit', module: 'Handholding', level: 'GOLD', milestone: 2 });
+    fixture.detectChanges();
+    const title = el.querySelector('.fb-step')!.textContent!;
+    expect(title).toContain('Consultant visit');
+    expect(title).toContain('Milestone 2 of');
+    expect(title).not.toContain('form_2');
+  });
 });

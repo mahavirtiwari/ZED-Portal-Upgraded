@@ -128,7 +128,7 @@ function FeedbackCard({
 
   return (
     <View style={styles.card} testID={id}>
-      <Text style={styles.step}>{stepName(t, item.step).toUpperCase()}</Text>
+      <Text style={styles.step}>{stepName(t, item.step, item.name).toUpperCase()}</Text>
       {about ? <Text style={styles.about}>{about}</Text> : null}
       {fields.map(f => (
         <FeedbackQuestion key={f.key} field={f} value={answers[f.key]} t={t} testID={`${id}-${f.key}`} onChange={v => set(f.key, v)} />

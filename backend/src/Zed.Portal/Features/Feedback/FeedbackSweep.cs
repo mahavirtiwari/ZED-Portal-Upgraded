@@ -20,6 +20,9 @@ namespace Zed.Portal.Features.Feedback;
 /// <item>Surveillance done (ZED_SURVEILLANCE): 16 with SaCertificateNo, or 6 with DaCertificateNo for a desktop level (Bronze).
 /// About the surveillance agency and the assessors.</item>
 /// <item>Incentive paid: recorded by the NEFT approval itself (<see cref="FeedbackRecorder.IncentivePaidAsync"/>).</item>
+/// <item>2026-12-09 (migration 0153): each form the Admin added, on and not deleted: the module's cases at its status (for its
+/// level) since the form was added (<see cref="AddedCasesSql"/>); an incentive status by its own date (<see cref="AddedIncentivesSql"/>).
+/// About the same people as the module's standard form.</item>
 /// </list>
 /// Only events from Feedback.StartedOn (V4Settings, set by migration 0128) on, and only for steps the Admin has on.
 /// </summary>
@@ -100,6 +103,8 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             recorded += await ScanAsync(MilestonesSql, since.Value, "handholding milestones", MilestoneEvents, ct);
         if (on.Contains(FeedbackSteps.Surveillance))
             recorded += await ScanAsync(SurveillancesSql, since.Value, "surveillance rounds", SurveillanceEvents, ct);
+        foreach (var form in steps.Where(s => s.IsCustom && s.Enabled && !s.IsDeleted))
+            recorded += await ScanAddedAsync(form, since.Value, ct);
 
         var requests = 0;
         await mailer.SafelyAsync(async () => requests = await mailer.SendRequestsAsync(ct), "request mails");
@@ -107,6 +112,137 @@ public sealed class FeedbackSweep(ISqlExecutor db, IPortalSettings settings, Fee
             log.LogInformation("Feedback sweep: {Recorded} items recorded, {Requests} request mails", recorded, requests);
         return new SweepResult(recorded, requests);
     }
+
+    /// <summary>The database and source system of a case module (an added form's).</summary>
+    public static (string Database, string System)? CaseSource(string module) => module switch
+    {
+        FeedbackModules.Certification => ("ZEDCS_V2_LIVE", FeedbackRecorder.Main),
+        FeedbackModules.Handholding => ("ZED_CONSULTANT", FeedbackRecorder.Consultancy),
+        FeedbackModules.Surveillance => ("ZED_SURVEILLANCE", FeedbackRecorder.Surveillance),
+        _ => null,
+    };
+
+    /// <summary>
+    /// The module's cases at the added form's status (@Status) since it was added (@Since), of its level (@Level, null = every
+    /// level), not yet recorded for the form (@StepKey, @System). As the standard forms: no copies (ZED IDs with "_").
+    /// </summary>
+    public static string AddedCasesSql(string module)
+    {
+        var (database, _) = CaseSource(module) ?? throw new ArgumentException("Not a case module.", nameof(module));
+        var flow = module == FeedbackModules.Certification ? "c.AssessmentFlow" : "CAST(NULL AS varchar(20)) AS AssessmentFlow";
+        return "SELECT c.Id, c.ZedId, c.Certification, c.CertificationStatus, c.DaCertificateNo, c.SaCertificateNo, " + flow + ", c.CertificationStatusDate, c.NcCount, " +
+            Names + $"FROM {database}.dbo.MsmeCertifications c " + Users(database) +
+            "WHERE c.CertificationStatus = @Status AND c.CertificationStatusDate >= @Since AND (@Level IS NULL OR c.Certification = @Level) AND c.ZedId NOT LIKE '%[_]%' " +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.FeedbackDue d WHERE d.StepKey = @StepKey AND d.SourceSystem = @System AND d.SourceId = c.Id);";
+    }
+
+    /// <summary>An incentive scheme application (an added form's): the scheme, its agencies and officers and the status's date.</summary>
+    public sealed record IncentiveRow(int Id, string? ZedId, string? SchemeCode, string? SchemeLevel, string? AgencyId, string? AgencyName,
+        string? OfficerId, string? OfficerName, string? OnsiteAgencyId, string? OnsiteAgencyName, string? OnsiteOfficerId, string? OnsiteOfficerName, DateTime? EventOn);
+
+    /// <summary>The scheme applications that reached the added form's incentive status (its date column) since it was added.</summary>
+    public static string AddedIncentivesSql(string status)
+    {
+        if (!FeedbackTriggers.IncentiveDates.TryGetValue(status, out var t)) throw new ArgumentException("Not an incentive status an added form asks at.", nameof(status));
+        return "SELECT f.Id, f.ZedId, f.SchemeCode, f.SchemeLevel, f.CertificationBodyUserId AS AgencyId, a.UserName AS AgencyName, " +
+            "f.FinancialAssessorId AS OfficerId, o.UserName AS OfficerName, f.OnsiteAgencyId, oa.UserName AS OnsiteAgencyName, " +
+            $"f.OnsiteAssessorId AS OnsiteOfficerId, oo.UserName AS OnsiteOfficerName, CAST(f.{t.DateColumn} AS datetime) AS EventOn " +
+            "FROM dbo.FinancialAssistance f " +
+            "OUTER APPLY (SELECT TOP (1) u.UserName FROM dbo.Users u WHERE u.UserId = f.CertificationBodyUserId) a " +
+            "OUTER APPLY (SELECT TOP (1) u.UserName FROM dbo.Users u WHERE u.UserId = f.FinancialAssessorId) o " +
+            "OUTER APPLY (SELECT TOP (1) u.UserName FROM dbo.Users u WHERE u.UserId = f.OnsiteAgencyId) oa " +
+            "OUTER APPLY (SELECT TOP (1) u.UserName FROM dbo.Users u WHERE u.UserId = f.OnsiteAssessorId) oo " +
+            $"WHERE f.SchemeCode IS NOT NULL AND ISNULL(f.ZedId, '') <> '' AND f.{t.DateColumn} >= @Since " + (t.Condition is { } c ? $"AND {c} " : "") +
+            "AND NOT EXISTS (SELECT 1 FROM dbo.FeedbackDue d WHERE d.StepKey = @StepKey AND d.SourceSystem = 'Main' AND d.SourceId = f.Id);";
+    }
+
+    /// <summary>When an added form starts asking: when it was added (never before the module's start).</summary>
+    public static DateTime AddedSince(FeedbackStepRow form, DateTime started) => form.CreatedOn is { } c && c > started ? c : started;
+
+    /// <summary>Records the items of one added form (its module's cases or incentive applications at its status).</summary>
+    private async Task<int> ScanAddedAsync(FeedbackStepRow form, DateTime started, CancellationToken ct)
+    {
+        var since = AddedSince(form, started);
+        var module = form.ModuleName;
+        var status = form.TriggerStatus?.Trim() ?? "";
+        if (module == FeedbackModules.Incentives)
+        {
+            if (!FeedbackTriggers.IncentiveDates.ContainsKey(status)) return 0;
+            IReadOnlyList<IncentiveRow> apps;
+            try
+            {
+                apps = await db.QuerySqlAsync<IncentiveRow>(AddedIncentivesSql(status), new { Since = since, form.StepKey }, ct);
+            }
+            catch (DbException ex)
+            {
+                log.LogError(ex, "Feedback sweep could not read the incentive applications of form {Step}", form.StepKey);
+                return 0;
+            }
+            var done = 0;
+            foreach (var a in apps)
+                if (await FeedbackRecorder.RecordAsync(db, IncentiveEvent(form.StepKey, a), IncentiveSubjects(a), log, ct) is not null) done++;
+            return done;
+        }
+        if (CaseSource(module) is not { } source || !int.TryParse(status, NumberStyles.None, CultureInfo.InvariantCulture, out var code)) return 0;
+        IReadOnlyList<CaseRow> rows;
+        try
+        {
+            rows = await db.QuerySqlAsync<CaseRow>(AddedCasesSql(module),
+                new { Status = code, Since = since, Level = string.IsNullOrWhiteSpace(form.Level) ? null : form.Level.Trim(), form.StepKey, source.System }, ct);
+        }
+        catch (DbException ex)
+        {
+            log.LogError(ex, "Feedback sweep could not read the cases of form {Step}", form.StepKey);
+            return 0;
+        }
+        var recorded = 0;
+        foreach (var c in rows)
+        {
+            var (e, subjects) = AddedEvent(form.StepKey, module, c);
+            if (await FeedbackRecorder.RecordAsync(db, e, subjects, log, ct) is not null) recorded++;
+        }
+        return recorded;
+    }
+
+    /// <summary>An added form's item for a case: about the module's people (as its standard form), the milestone of a handholding case.</summary>
+    public static (FeedbackEvent, FeedbackSubject[]) AddedEvent(string stepKey, string module, CaseRow c)
+    {
+        var level = c.Certification?.Trim();
+        return module switch
+        {
+            FeedbackModules.Handholding => (new FeedbackEvent(c.ZedId.Trim(), stepKey, FeedbackRecorder.Consultancy, c.Id, level, c.NcCount, null, null, c.CertificationStatusDate),
+                [
+                    new(FeedbackSubjectKinds.ConsultantOrganisation, FeedbackRecorder.Consultancy, c.AgencyId, c.AgencyName),
+                    new(FeedbackSubjectKinds.Consultant, FeedbackRecorder.Consultancy, c.SiteAssessorId, c.SiteAssessorName),
+                ]),
+            FeedbackModules.Surveillance => (new FeedbackEvent(c.ZedId.Trim(), stepKey, FeedbackRecorder.Surveillance, c.Id, level, null, null, null, c.CertificationStatusDate),
+                [
+                    new(FeedbackSubjectKinds.SurveillanceAgency, FeedbackRecorder.Surveillance, c.AgencyId, c.AgencyName),
+                    new(FeedbackSubjectKinds.SurveillanceAssessor, FeedbackRecorder.Surveillance, c.DesktopAssessorId, c.DesktopAssessorName),
+                    new(FeedbackSubjectKinds.SurveillanceAssessor, FeedbackRecorder.Surveillance, c.SiteAssessorId, c.SiteAssessorName),
+                    new(FeedbackSubjectKinds.SurveillanceAssessor, FeedbackRecorder.Surveillance, c.CoAssessorId, c.CoAssessorName),
+                ]),
+            _ => (new FeedbackEvent(c.ZedId.Trim(), stepKey, FeedbackRecorder.Main, c.Id, level, null, null, null, c.CertificationStatusDate),
+                [
+                    new(FeedbackSubjectKinds.AssessmentAgency, FeedbackRecorder.Main, c.AgencyId, c.AgencyName),
+                    new(FeedbackSubjectKinds.Assessor, FeedbackRecorder.Main, c.DesktopAssessorId, c.DesktopAssessorName),
+                    new(FeedbackSubjectKinds.Assessor, FeedbackRecorder.Main, c.SiteAssessorId, c.SiteAssessorName),
+                    new(FeedbackSubjectKinds.Assessor, FeedbackRecorder.Main, c.CoAssessorId, c.CoAssessorName),
+                ]),
+        };
+    }
+
+    public static FeedbackEvent IncentiveEvent(string stepKey, IncentiveRow a) =>
+        new(a.ZedId!.Trim(), stepKey, FeedbackRecorder.Main, a.Id, a.SchemeLevel?.Trim() is { Length: > 0 } l ? l : null, null,
+            a.SchemeCode?.Trim() is { Length: > 0 } c ? c : null, null, a.EventOn);
+
+    public static FeedbackSubject[] IncentiveSubjects(IncentiveRow a) =>
+    [
+        new(FeedbackSubjectKinds.IncentiveAgency, FeedbackRecorder.Main, a.AgencyId, a.AgencyName),
+        new(FeedbackSubjectKinds.VerificationOfficer, FeedbackRecorder.Main, a.OfficerId, a.OfficerName),
+        new(FeedbackSubjectKinds.IncentiveAgency, FeedbackRecorder.Main, a.OnsiteAgencyId, a.OnsiteAgencyName),
+        new(FeedbackSubjectKinds.VerificationOfficer, FeedbackRecorder.Main, a.OnsiteOfficerId, a.OnsiteOfficerName),
+    ];
 
     /// <summary>The start of the module (events before it are never asked about); set to now when missing.</summary>
     private async Task<DateTime?> StartAsync(CancellationToken ct)

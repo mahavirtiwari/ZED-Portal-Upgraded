@@ -105,7 +105,7 @@ export class FeedbackCard {
 
   protected readonly answers = signal<Record<string, number | string | string[]>>({});
 
-  protected readonly step = computed(() => stepName(this.item().step));
+  protected readonly step = computed(() => stepName(this.item().step, this.item().name));
   protected readonly about = computed(() => aboutText(this.item()));
 
   /** The form (an older server's card: its question as stars, its reasons as several choices, a comment). */

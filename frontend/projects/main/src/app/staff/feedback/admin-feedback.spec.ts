@@ -133,7 +133,7 @@ describe('AdminFeedbackPage', () => {
     (el.querySelectorAll('input[role=switch]')[0] as HTMLInputElement).click();
     await settle();
     const toggle = http.expectOne('/api/staff/feedback/settings/steps/assessment');
-    expect(toggle.request.body).toEqual({ enabled: false, fields: settings.steps[0].fields });
+    expect(toggle.request.body).toEqual({ enabled: false, fields: settings.steps[0].fields, sendMail: true });
     toggle.flush({ message: 'Saved' });
     await settle();
     http.expectOne('/api/staff/feedback/settings').flush(settings);
@@ -166,6 +166,7 @@ describe('AdminFeedbackPage', () => {
     const save = http.expectOne('/api/staff/feedback/settings/steps/certificate');
     expect(save.request.body).toEqual({
       enabled: false,
+      sendMail: true,
       fields: [
         { key: 'overall', label: 'Question of certificate', type: 'rating', required: true, enabled: true, options: [] },
         { key: '', label: 'Would you recommend ZED?', type: 'choice', required: false, enabled: true, options: ['Surely', 'Maybe'] },
@@ -177,5 +178,115 @@ describe('AdminFeedbackPage', () => {
     http.expectOne('/api/staff/feedback/settings').flush(settings);
     await settle();
     expect(el.querySelector('zed-side-drawer')).toBeNull();
+  });
+
+  it('adds a form asked at a status of its module and deletes an added one', async () => {
+    tab('Feedback forms').click();
+    await settle();
+    const modules = [
+      { key: 'Certification', statuses: [{ code: '15', name: 'Site assessment quality check' }, { code: '16', name: 'Certified' }],
+        levels: [{ code: 'BRONZE', name: 'Bronze', statuses: [{ code: '5', name: 'Desktop assessment quality check' }] }] },
+      { key: 'Handholding', statuses: [{ code: '13', name: 'Submitted by the consultant' }], levels: null },
+      { key: 'Surveillance', statuses: [], levels: null },
+      { key: 'Incentives', statuses: [{ code: 'Approved', name: 'Approved, payment pending' }], levels: null },
+    ];
+    const addedForm: StepForm = {
+      ...step('form_1'), name: 'Consultant visit', module: 'Handholding', level: null, triggerStatus: '13', triggerName: 'Submitted by the consultant', custom: true, sendMail: false,
+    };
+    const certificate: StepForm = { ...step('certificate'), module: 'Certification', triggerStatus: '16', triggerName: 'Certified' };
+    const settings = { steps: [certificate, addedForm], linkDays: 30, maxLinkDays: 90, limits: LIMITS, modules };
+    http.expectOne('/api/staff/feedback/settings').flush(settings);
+    await settle();
+    // Each form says what asks it; an added form is marked and named.
+    const cards = el.querySelectorAll('.fa-form');
+    expect(cards[0].querySelector('.fa-trigger')!.textContent).toContain('Certification · when the case reaches "Certified"');
+    expect(cards[1].querySelector('h5')!.textContent).toContain('Consultant visit');
+    expect(cards[1].querySelector('.fa-added')).not.toBeNull();
+    expect(cards[1].querySelector('.fa-trigger')!.textContent).toContain('No request e-mail');
+
+    button('Add feedback form').click();
+    await settle();
+    const drawer = () => el.querySelector('zed-side-drawer') as HTMLElement;
+    expect(drawer().querySelectorAll('.fb-field').length).toBe(2);   // a star rating and a comment to start from
+    const name = drawer().querySelector('#faName') as HTMLInputElement;
+    name.value = 'Bronze desktop check';
+    name.dispatchEvent(new Event('input'));
+    const status = () => drawer().querySelector('#faStatus') as HTMLSelectElement;
+    expect([...status().options].map((o) => o.textContent!.trim())).toEqual(['Choose the status', 'Site assessment quality check', 'Certified']);
+    const level = drawer().querySelector('#faLevel') as HTMLSelectElement;
+    level.value = 'BRONZE';
+    level.dispatchEvent(new Event('change'));
+    await settle();
+    expect([...status().options].map((o) => o.value)).toEqual(['', '5']);   // the level's own statuses
+    status().value = '5';
+    status().dispatchEvent(new Event('change'));
+    await settle();
+    button('Add form', drawer()).click();
+    await settle();
+    const add = http.expectOne('/api/staff/feedback/settings/forms');
+    expect(add.request.method).toBe('POST');
+    expect(add.request.body).toEqual(expect.objectContaining({
+      name: 'Bronze desktop check', module: 'Certification', level: 'BRONZE', status: '5', enabled: true, sendMail: true,
+    }));
+    expect((add.request.body as { fields: { type: string }[] }).fields.map((f) => f.type)).toEqual(['rating', 'comment']);
+    add.flush({ message: 'Feedback form added.', stepKey: 'form_2' });
+    await settle();
+    http.expectOne('/api/staff/feedback/settings').flush(settings);
+    await settle();
+    http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [], forms: [
+      { stepKey: 'form_1', name: 'Consultant visit', module: 'Handholding', custom: true, deleted: false },
+    ] });
+    await settle();
+    expect(el.querySelector('zed-side-drawer')).toBeNull();
+    expect(el.textContent).toContain('Feedback form added.');
+
+    // A module without the level: Incentives' statuses; the server's refusal stays in the panel.
+    button('Add feedback form').click();
+    await settle();
+    const module = drawer().querySelector('#faModule') as HTMLSelectElement;
+    module.value = 'Incentives';
+    module.dispatchEvent(new Event('change'));
+    await settle();
+    expect(drawer().querySelector('#faLevel')).toBeNull();
+    expect([...status().options].map((o) => o.value)).toEqual(['', 'Approved']);
+    button('Add form', drawer()).click();
+    await settle();
+    http.expectOne('/api/staff/feedback/settings/forms').flush({ title: 'Please enter the form\'s name (up to 100 characters).' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect(drawer().querySelector('.alert-danger')!.textContent).toContain('Please enter the form');
+    button('Cancel', drawer()).click();
+    await settle();
+
+    // The added form: its name and trigger in the panel; a standard form has no Delete.
+    button('Edit form', el.querySelectorAll('.fa-form')[0]).click();
+    await settle();
+    expect(button('Delete form', drawer())).toBeUndefined();
+    expect(drawer().querySelector('.fa-trigger')!.textContent).toContain('Certified');
+    button('Cancel', drawer()).click();
+    await settle();
+    button('Edit form', el.querySelectorAll('.fa-form')[1]).click();
+    await settle();
+    expect((drawer().querySelector('#faName') as HTMLInputElement).value).toBe('Consultant visit');
+    expect(status().value).toBe('13');
+    button('Delete form', drawer()).click();
+    await settle();
+    expect(drawer().textContent).toContain('The answers already given stay in the responses.');
+    button('Yes, delete', drawer()).click();
+    await settle();
+    const del = http.expectOne('/api/staff/feedback/settings/forms/form_1');
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ message: 'Feedback form deleted. Its answers stay in the responses.' });
+    await settle();
+    http.expectOne('/api/staff/feedback/settings').flush({ ...settings, steps: [certificate] });
+    await settle();
+    http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [], forms: [
+      { stepKey: 'form_1', name: 'Consultant visit', module: 'Handholding', custom: true, deleted: true },
+    ] });
+    await settle();
+    expect(el.querySelectorAll('.fa-form').length).toBe(1);
+    // Its answers keep its name in the step filter.
+    tab('Responses').click();
+    await settle();
+    expect([...(el.querySelector('select[name=fStep]') as HTMLSelectElement).options].map((o) => o.textContent!.replace(/\s+/g, ' ').trim())).toContain('Consultant visit (deleted)');
   });
 });

@@ -35,6 +35,10 @@ export interface FeedbackItem {
   createdOn: string;
   /** 2026-12-09: the step's form (the questions that are on, in order); an older server sends none. */
   fields?: FeedbackField[] | null;
+  /** 2026-12-09 (migration 0153): a form the Admin added: its name (also sent as `step`, so an older app shows it). */
+  name?: string | null;
+  /** The module the form is about: Certification, Handholding, Surveillance or Incentives. */
+  module?: string | null;
 }
 
 /** The answers of a card: question key → stars, "Yes" / "No", the choice, the choices, the comment. */
@@ -76,7 +80,8 @@ export function feedbackLevel(level: string | null | undefined): string {
   return levelName(l);
 }
 
-export function stepName(t: FeedbackT, step: string): string {
+export function stepName(t: FeedbackT, step: string, name?: string | null): string {
+  if (name) return name;
   switch (step) {
     case 'assessment':
     case 'certificate':
@@ -92,7 +97,7 @@ export function stepName(t: FeedbackT, step: string): string {
 /** What a card is about: the level, the milestone or the incentive. */
 export function aboutText(t: FeedbackT, item: FeedbackItem): string {
   const level = feedbackLevel(item.level);
-  switch (item.step) {
+  switch (stepOfModule(item.step, item.module)) {
     case 'milestone':
       return t('about.milestone', { Milestone: item.milestone ?? '', Level: level }).replace(/\s+/g, ' ').trim();
     case 'surveillance':
@@ -101,6 +106,17 @@ export function aboutText(t: FeedbackT, item: FeedbackItem): string {
       return item.topic ?? item.schemeCode ?? '';
     default:
       return level ? t('about.level', { Level: level }) : '';
+  }
+}
+
+/** The standard step whose wording a card uses: its own, or for a form the Admin added its module's (2026-12-09). */
+function stepOfModule(step: string, module?: string | null): string {
+  switch (module) {
+    case 'Handholding': return 'milestone';
+    case 'Surveillance': return 'surveillance';
+    case 'Incentives': return 'incentive';
+    case 'Certification': return step === 'certificate' ? step : 'assessment';
+    default: return step;
   }
 }
 

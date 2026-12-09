@@ -20,8 +20,11 @@ public sealed partial class MsmeController
 {
     public sealed record AppFeedbackField(string key, string label, string type, IReadOnlyList<string> options, bool required);
 
+    /// <param name="step">The standard form's key; 2026-12-09 (migration 0153): a form the Admin added sends its name here, so an
+    /// older app shows it as the card's title (the app names an unknown step by itself), and in <paramref name="name"/>.</param>
+    /// <param name="module">The module the form is about (Certification, Handholding, Surveillance, Incentives).</param>
     public sealed record AppFeedbackItem(int id, string step, string? level, int? milestone, string? schemeCode, string? topic,
-        string question, IReadOnlyList<string> reasons, string createdOn, IReadOnlyList<AppFeedbackField> fields);
+        string question, IReadOnlyList<string> reasons, string createdOn, IReadOnlyList<AppFeedbackField> fields, string? name = null, string? module = null);
 
     /// <summary>A UTC time of the module (SYSUTCDATETIME) as Indian time text (UTC+05:30) for the app.</summary>
     private static string Ist(DateTime utc) => utc.AddMinutes(330).ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
@@ -36,8 +39,8 @@ public sealed partial class MsmeController
         try
         {
             var pending = (await store.PendingAsync(zedId, ct))
-                .Select(p => new AppFeedbackItem(p.Id, p.Step, p.Level, p.Milestone, p.SchemeCode, p.Topic, p.Question, p.Reasons, Ist(p.CreatedOn),
-                    (p.Fields ?? []).Select(f => new AppFeedbackField(f.Key, f.Label, f.Type, f.Options, f.Required)).ToList())).ToList();
+                .Select(p => new AppFeedbackItem(p.Id, p.Name ?? p.Step, p.Level, p.Milestone, p.SchemeCode, p.Topic, p.Question, p.Reasons, Ist(p.CreatedOn),
+                    (p.Fields ?? []).Select(f => new AppFeedbackField(f.Key, f.Label, f.Type, f.Options, f.Required)).ToList(), p.Name, p.Module)).ToList();
             return LegacyJson(new { status = "1", errorMessage = (string?)null, pending, tickets = Array.Empty<object>(), categories = Array.Empty<object>() });
         }
         catch (DbException ex)

@@ -27,9 +27,12 @@ public sealed class FeedbackMailer(
 
     public const string UnitSql = "SELECT TOP (1) EnterpriseName, EmailId, MobileNo, StateName FROM dbo.Msme WHERE ZedId = @ZedId;";
 
-    /// <summary>Items of steps that are on whose request mail has not gone out (recorded in the last three days).</summary>
+    /// <summary>
+    /// Items of steps that are on whose request mail has not gone out (recorded in the last three days); 2026-12-09 (migration 0153):
+    /// not of a form whose request e-mail the Admin switched off.
+    /// </summary>
     public const string UnmailedSql =
-        "SELECT TOP (200) " + FeedbackStore.DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 " +
+        "SELECT TOP (200) " + FeedbackStore.DueColumns + " FROM dbo.FeedbackDue d JOIN dbo.FeedbackSteps s ON s.StepKey = d.StepKey AND s.Enabled = 1 AND s.SendMail = 1 " +
         "WHERE d.MailedOn IS NULL AND d.Status = 'Pending' AND d.CreatedOn >= DATEADD(day, -3, SYSUTCDATETIME()) ORDER BY d.Id;";
 
     public const string MarkMailedSql = "UPDATE dbo.FeedbackDue SET MailedOn = SYSUTCDATETIME() WHERE Id = @Id AND MailedOn IS NULL;";
@@ -62,7 +65,7 @@ public sealed class FeedbackMailer(
         {
             ["ZedId"] = d.ZedId,
             ["UnitName"] = unit?.EnterpriseName ?? "",
-            ["About"] = About(d),
+            ["About"] = About(d, step),
             ["Question"] = step.Question,
             ["FeedbackUrl"] = links.PageUrl(d.Id, days),
             ["LinkDays"] = days,
@@ -74,19 +77,26 @@ public sealed class FeedbackMailer(
             FeedbackSteps.Milestone => await SendAsync<FeedbackMilestoneRequestEmail>(unit?.EmailId, $"Your feedback: handholding milestone completed - {d.ZedId}", parameters, ct),
             FeedbackSteps.Surveillance => await SendAsync<FeedbackSurveillanceRequestEmail>(unit?.EmailId, $"Your feedback: surveillance done - {d.ZedId}", parameters, ct),
             FeedbackSteps.Incentive => await SendAsync<FeedbackIncentiveRequestEmail>(unit?.EmailId, $"Your feedback: incentive paid - {d.ZedId}", parameters, ct),
+            // 2026-12-09 (migration 0153): a form the Admin added, one template for all of them with the form's name.
+            _ when step.IsCustom => await SendAsync<FeedbackFormRequestEmail>(unit?.EmailId, $"Your feedback: {step.FormName} - {d.ZedId}",
+                new Dictionary<string, object?>(parameters) { ["FormName"] = step.FormName ?? "" }, ct),
             _ => false,
         };
     }
 
-    /// <summary>What an item is about, for the mail (level names from Administration -> Certification Levels).</summary>
-    public static string About(FeedbackDueRow d)
+    /// <summary>
+    /// What an item is about, for the mail (level names from Administration -> Certification Levels); an added form's by its module
+    /// (2026-12-09).
+    /// </summary>
+    public static string About(FeedbackDueRow d, FeedbackStepRow? step = null)
     {
         var level = string.IsNullOrWhiteSpace(d.Level) ? "" : LevelRegistry.NameOf(d.Level.Trim());
-        return d.StepKey switch
+        var module = step?.ModuleName ?? FeedbackModules.Of(d.StepKey);
+        return module switch
         {
-            FeedbackSteps.Milestone => level.Length > 0 ? $"Handholding milestone {d.Milestone} ({level})" : $"Handholding milestone {d.Milestone}",
-            FeedbackSteps.Surveillance => level.Length > 0 ? $"{level} surveillance" : "Surveillance",
-            FeedbackSteps.Incentive => d.Topic ?? (level.Length > 0 ? $"Incentive ({level})" : "Incentive"),
+            FeedbackModules.Handholding => level.Length > 0 ? $"Handholding milestone {d.Milestone} ({level})" : $"Handholding milestone {d.Milestone}",
+            FeedbackModules.Surveillance => level.Length > 0 ? $"{level} surveillance" : "Surveillance",
+            FeedbackModules.Incentives => d.Topic ?? d.SchemeCode ?? (level.Length > 0 ? $"Incentive ({level})" : "Incentive"),
             _ => level.Length > 0 ? $"{level} certification" : "Certification",
         };
     }

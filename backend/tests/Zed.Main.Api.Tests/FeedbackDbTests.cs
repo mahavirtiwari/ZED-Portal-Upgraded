@@ -10,6 +10,7 @@ namespace Zed.Main.Api.Tests;
 /// ZEDV4CHK_ZEDCS_V2_LIVE with 0128 applied) into its record, with a row in every table: the rows are written inside a
 /// transaction that is rolled back. The sweep's scans read the three databases (their names get the test set's prefix).
 /// 2026-12-09 (migration 0152): the step forms (dbo.FeedbackFormFields) and the answers column; no tickets.
+/// 2026-12-09 (migration 0153): the forms the Admin adds (their key, one per trigger, deleted), their sweeps.
 /// </summary>
 public sealed class FeedbackDbTests
 {
@@ -97,7 +98,7 @@ public sealed class FeedbackDbTests
         Assert.Contains(await conn.QueryAsync<FeedbackAdminController.EntityRow>(FeedbackAdminController.EntitiesSql, transaction: tx), e => e.UserId == "AGENCY1");
 
         // Settings writes (constraints and types).
-        await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = FeedbackSteps.Milestone, Enabled = true, Question = "Q", By = "ADMIN1" }, tx);
+        await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = FeedbackSteps.Milestone, Enabled = true, Question = "Q", SendMail = (bool?)null, By = "ADMIN1" }, tx);
         var form = System.Text.Json.JsonSerializer.Serialize(new object[]
         {
             new { k = "overall", l = "How helpful?", t = "rating", o = (string?)null, r = true, e = true, s = 1 },
@@ -123,5 +124,68 @@ public sealed class FeedbackDbTests
             Assert.Single(await conn.QueryAsync<FeedbackRecorder.PaymentRow>(FeedbackRecorder.ConsultancyPaymentSql, new { Id = faId }, tx));
         }
         await tx.RollbackAsync();
+    }
+
+    [Fact]
+    public async Task An_added_form_saves_maps_is_one_per_status_and_its_sweeps_read()
+    {
+        if (Cs is not { } cs) return;
+        var catalog = new SqlConnectionStringBuilder(cs).InitialCatalog;
+        await using var conn = new SqlConnection(cs);
+        await conn.OpenAsync();
+        if (await conn.ExecuteScalarAsync<int?>("SELECT CASE WHEN COL_LENGTH(N'dbo.FeedbackSteps', N'TriggerStatus') IS NULL THEN 0 ELSE 1 END;") != 1) return;
+        await using var tx = conn.BeginTransaction();
+
+        var before = (await conn.QueryAsync<FeedbackStepRow>(FeedbackStore.StepsSql, transaction: tx)).ToList();
+        Assert.All(before.Where(s => FeedbackSteps.IsStep(s.StepKey)), s => Assert.Equal(FeedbackModules.Of(s.StepKey), s.Module));
+        object Form(string name, string? level) => new
+        {
+            Enabled = true, Question = "How was it?", SendMail = false, By = "ADMIN1", Name = name, Module = FeedbackModules.Certification, Level = level, Status = "15",
+        };
+        var key = (await conn.QueryAsync<string>(FeedbackAddedForms.InsertSql, Form("Site quality check", null), tx)).Single();
+        Assert.True(FeedbackSteps.IsAdded(key));
+        var silver = (await conn.QueryAsync<string>(FeedbackAddedForms.InsertSql, Form("Silver site quality check", "Silver"), tx)).Single();
+        Assert.NotEqual(key, silver);
+        await conn.ExecuteAsync(FeedbackForms.SaveSql, new
+        {
+            StepKey = key, UpdatedBy = "ADMIN1", Fields = System.Text.Json.JsonSerializer.Serialize(new object[] { new { k = "overall", l = "How was it?", t = "rating", o = (string?)null, r = true, e = true, s = 1 } }),
+        }, tx);
+        var added = (await conn.QueryAsync<FeedbackStepRow>(FeedbackStore.StepsSql, transaction: tx)).Single(s => s.StepKey == key);
+        Assert.Equal(("Site quality check", "Certification", (string?)null, "15", true, false, false),
+            (added.FormName, added.Module, added.Level, added.TriggerStatus, added.IsCustom, added.SendMail, added.IsDeleted));
+        Assert.True(added.CreatedOn > DateTime.Now.AddMinutes(-5));
+        Assert.Equal(before.Max(s => s.SortOrder) + 1, added.SortOrder);
+        Assert.Single(await conn.QueryAsync<FeedbackFieldRow>(FeedbackForms.FieldsSql, transaction: tx), x => x.StepKey == key);
+        await conn.ExecuteAsync(FeedbackAddedForms.UpdateSql, new { Step = key, Name = "Site QC", Module = "Certification", Level = (string?)null, Status = "14" }, tx);
+        await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = key, Enabled = false, Question = "Q", SendMail = (bool?)true, By = "ADMIN1" }, tx);
+
+        // The sweep's reads of an added form: each case module, each incentive status.
+        foreach (var module in new[] { FeedbackModules.Certification, FeedbackModules.Handholding, FeedbackModules.Surveillance })
+            await conn.QueryAsync<FeedbackSweep.CaseRow>(Prefixed(FeedbackSweep.AddedCasesSql(module), catalog),
+                new { Status = 15, Since = new DateTime(2000, 1, 1), Level = (string?)"Silver", StepKey = key, System = "Main" }, tx);
+        foreach (var status in FeedbackTriggers.IncentiveDates.Keys)
+            await conn.QueryAsync<FeedbackSweep.IncentiveRow>(FeedbackSweep.AddedIncentivesSql(status), new { Since = new DateTime(2000, 1, 1), StepKey = key }, tx);
+        // Its items are recorded as the standard forms' (the step key is free text in dbo.FeedbackDue).
+        var zedId = await conn.ExecuteScalarAsync<string>("SELECT TOP (1) RTRIM(ZedId) FROM dbo.Msme WHERE CHARINDEX('_', ZedId) = 0 ORDER BY ZedId DESC;", transaction: tx) ?? "ZEDTEST000001";
+        Assert.Single(await conn.QueryAsync<int>(Prefixed(FeedbackRecorder.InsertDueSql, catalog), new
+        {
+            ZedId = zedId, StepKey = key, SourceSystem = "Main", SourceId = -97, Level = "Silver", Milestone = (int?)null, SchemeCode = (string?)null, Topic = (string?)null, EventOn = DateTime.Now,
+        }, tx));
+
+        // Deleted: off for good, once; another form may then take its status.
+        Assert.Equal(1, await conn.ExecuteAsync(FeedbackAddedForms.DeleteSql, new { Step = key, By = "ADMIN1" }, tx));
+        Assert.Equal(0, await conn.ExecuteAsync(FeedbackAddedForms.DeleteSql, new { Step = key, By = "ADMIN1" }, tx));
+        Assert.Equal(0, await conn.ExecuteAsync(FeedbackAddedForms.DeleteSql, new { Step = FeedbackSteps.Assessment, By = "ADMIN1" }, tx));
+        var deleted = (await conn.QueryAsync<FeedbackStepRow>(FeedbackStore.StepsSql, transaction: tx)).Single(s => s.StepKey == key);
+        Assert.True(deleted.IsDeleted && !deleted.Enabled);
+        var again = (await conn.QueryAsync<string>(FeedbackAddedForms.InsertSql, new
+        {
+            Enabled = true, Question = "Q", SendMail = true, By = "ADMIN1", Name = "Site QC again", Module = "Certification", Level = (string?)null, Status = "14",
+        }, tx)).Single();
+        Assert.NotEqual(key, again);
+
+        // The unique index: a second live form at the same module, status and level is refused (last: the error ends the transaction).
+        var taken = await Assert.ThrowsAsync<SqlException>(() => conn.QueryAsync<string>(FeedbackAddedForms.InsertSql, Form("Again", "Silver"), tx));
+        Assert.True(taken.Number is 2601 or 2627);
     }
 }

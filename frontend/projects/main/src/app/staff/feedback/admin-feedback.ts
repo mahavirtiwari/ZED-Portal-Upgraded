@@ -44,19 +44,52 @@ interface EntityRow {
   userName: string | null;
 }
 
+/** 2026-12-09 (migration 0153): a form for the lists (an added form's name; deleted added forms too, for their answers). */
+interface FormName {
+  stepKey: string;
+  name: string | null;
+  module: string;
+  custom: boolean;
+  deleted: boolean;
+}
+
 interface OptionsResponse {
   states: string[];
   levels: string[];
   entities: EntityRow[];
+  forms?: FormName[];
 }
 
-/** A step with its form (the Admin's settings). */
+/**
+ * A form (the Admin's settings). 2026-12-09 (migration 0153): its module and the status that asks it (the standard five: their own),
+ * an added form's name and level (null = every level), its request e-mail on or off.
+ */
 export interface StepForm {
   stepKey: string;
   enabled: boolean;
   fields: FeedbackField[];
   updatedBy: string | null;
   updatedOn: string | null;
+  name?: string | null;
+  module?: string | null;
+  level?: string | null;
+  triggerStatus?: string | null;
+  triggerName?: string | null;
+  custom?: boolean;
+  sendMail?: boolean;
+}
+
+/** A status an added form can be asked at. */
+interface TriggerStatus {
+  code: string;
+  name: string;
+}
+
+/** A module with its statuses; Certification also each level with the statuses of its flow. */
+interface TriggerModule {
+  key: string;
+  statuses: TriggerStatus[];
+  levels: { code: string; name: string; statuses: TriggerStatus[] }[] | null;
 }
 
 interface FormLimits {
@@ -65,6 +98,7 @@ interface FormLimits {
   options: number;
   option: number;
   minOptions: number;
+  name?: number;
 }
 
 interface SettingsResponse {
@@ -72,6 +106,7 @@ interface SettingsResponse {
   linkDays: number;
   maxLinkDays: number;
   limits: FormLimits;
+  modules?: TriggerModule[];
 }
 
 /** A field in the side panel's form builder (choices edited one per line). */
@@ -94,6 +129,7 @@ interface ShownAnswer {
 
 type Tab = 'responses' | 'forms';
 const STEPS = ['assessment', 'certificate', 'milestone', 'surveillance', 'incentive'];
+const MODULES = ['Certification', 'Handholding', 'Surveillance', 'Incentives'];
 const FIELD_TYPES: FeedbackFieldType[] = ['rating', 'yesno', 'choice', 'multichoice', 'comment'];
 
 /** One bar of the trends: a label, the average stars and the number of answers. */
@@ -111,6 +147,10 @@ interface Trend {
  * customize the fields. It can be rating, it can be yes, no, it can be multiple options"): no tickets; Forms: one form per step, on
  * or off, built in the side panel (star rating, Yes / No, one choice, several choices, comment; required or optional; on or off;
  * in order), and how long a mail's link works. A Master Admin or Dashboard Admin the Admin gave Feedback sees the responses only.
+ * 2026-12-09 (the user: "I want to add one new feedback form ... During creation I can decide the feedback form is for which status
+ * with other option"; migration 0153): "Add feedback form": a name, the module (Certification, Handholding, Surveillance,
+ * Incentives), for Certification the level, the status that asks it (the TAT statuses), on or off, its request e-mail and the
+ * questions; an added form can be changed and deleted (its answers stay). Each form shows the status that asks it.
  */
 @Component({
   selector: 'zed-admin-feedback',
@@ -123,7 +163,12 @@ export class AdminFeedbackPage implements OnInit {
   private readonly exporter = inject(TableExport);
   private readonly auth = inject(AuthService);
 
-  protected readonly steps = STEPS;
+  /** Every form for the step filter: the standard five and the added ones (deleted ones too, for their answers). */
+  protected readonly steps = computed(() => {
+    const added = (this.options().forms ?? []).filter((f) => f.custom).map((f) => f.stepKey);
+    return [...STEPS, ...added];
+  });
+  protected readonly modules = MODULES;
   protected readonly fieldTypes = FIELD_TYPES;
   /** The forms and settings are the Admin's; a login given the Feedback tick sees the responses only. */
   protected readonly isAdmin = computed(() => this.auth.currentUser()?.roleId === StaffRole.Admin);
@@ -149,7 +194,7 @@ export class AdminFeedbackPage implements OnInit {
   protected readonly answered = computed(() => this.rows().filter((r) => r.stars !== null));
   protected readonly average = computed(() => avg(this.answered()));
   protected readonly byStep = computed<Trend[]>(() =>
-    STEPS.map((s) => {
+    this.steps().map((s) => {
       const list = this.answered().filter((r) => r.stepKey === s);
       return { label: this.stepLabel(s), average: avg(list), count: list.length };
     }).filter((x) => x.count > 0));
@@ -171,6 +216,22 @@ export class AdminFeedbackPage implements OnInit {
   private nextUid = 1;
   protected linkDays = 30;
   protected readonly drawerError = signal('');
+  /** The side panel adds a form (no key yet). */
+  protected readonly isNew = signal(false);
+  protected formName = '';
+  protected readonly formModule = signal('Certification');
+  protected readonly formLevel = signal('');
+  protected formStatus = '';
+  protected sendMail = true;
+  protected readonly confirmDelete = signal(false);
+  /** The statuses of the module (and level) chosen in the side panel. */
+  protected readonly statusChoices = computed<TriggerStatus[]>(() => {
+    const m = this.settings()?.modules?.find((x) => x.key === this.formModule());
+    if (!m) return [];
+    const level = this.formLevel();
+    return level ? (m.levels?.find((l) => l.code === level)?.statuses ?? []) : m.statuses;
+  });
+  protected readonly levelChoices = computed(() => this.settings()?.modules?.find((x) => x.key === 'Certification')?.levels ?? []);
 
   ngOnInit(): void {
     void this.loadResponses();
@@ -210,6 +271,9 @@ export class AdminFeedbackPage implements OnInit {
   }
 
   protected stepLabel(step: string): string {
+    const added = this.options().forms?.find((f) => f.stepKey === step && f.custom)?.name
+      ?? this.settings()?.steps.find((f) => f.stepKey === step && f.custom)?.name;
+    if (added) return added;
     switch (step) {
       case 'assessment': return t('staff.feedback.step.assessment', 'Assessment completed');
       case 'certificate': return t('staff.feedback.step.certificate', 'Certificate issued');
@@ -222,9 +286,34 @@ export class AdminFeedbackPage implements OnInit {
 
   protected about(r: ResponseRow): string {
     const level = levelName(r.level);
-    if (r.stepKey === 'milestone') return t('staff.feedback.about.milestone', 'Milestone {n} {level}', { n: r.milestone ?? '', level });
-    if (r.stepKey === 'incentive') return r.topic ?? r.schemeCode ?? level;
+    const module = this.options().forms?.find((f) => f.stepKey === r.stepKey)?.module;
+    if (r.stepKey === 'milestone' || (module === 'Handholding' && r.milestone !== null)) return t('staff.feedback.about.milestone', 'Milestone {n} {level}', { n: r.milestone ?? '', level });
+    if (r.stepKey === 'incentive' || module === 'Incentives') return r.topic ?? r.schemeCode ?? level;
     return level;
+  }
+
+  /** A deleted added form, in the step filter. */
+  protected isDeletedForm(step: string): boolean {
+    return !!this.options().forms?.some((f) => f.stepKey === step && f.deleted);
+  }
+
+  protected moduleLabel(module: string | null | undefined): string {
+    switch (module) {
+      case 'Certification': return t('staff.feedback.module.certification', 'Certification');
+      case 'Handholding': return t('staff.feedback.module.handholding', 'Handholding');
+      case 'Surveillance': return t('staff.feedback.module.surveillance', 'Surveillance');
+      case 'Incentives': return t('staff.feedback.module.incentives', 'Incentives');
+      default: return module ?? '';
+    }
+  }
+
+  /** What asks a form: its module, level and status. */
+  protected triggerText(s: StepForm): string {
+    const parts = [this.moduleLabel(s.module)];
+    if (s.custom && s.module === 'Certification') parts.push(s.level ? levelName(s.level) || s.level : t('staff.feedback.addForm.allLevels', 'Every level'));
+    const status = s.triggerName ?? s.triggerStatus;
+    if (status) parts.push(t('staff.feedback.forms.askedAt', 'when the case reaches "{status}"', { status }));
+    return parts.join(' · ');
   }
 
   protected statusLabel(status: string): string {
@@ -346,11 +435,52 @@ export class AdminFeedbackPage implements OnInit {
 
   protected startStep(s: StepForm): void {
     this.drawerError.set('');
+    this.isNew.set(false);
+    this.confirmDelete.set(false);
+    this.formName = s.name ?? '';
+    this.formModule.set(s.module ?? 'Certification');
+    this.formLevel.set(s.level ?? '');
+    this.formStatus = s.triggerStatus ?? '';
+    this.sendMail = s.sendMail !== false;
     this.stepEnabled = s.enabled;
     this.draft.set(s.fields.map((f) => ({
       uid: this.nextUid++, key: f.key, label: f.label, type: f.type, choices: f.options.join('\n'), required: f.required, enabled: f.enabled !== false,
     })));
     this.editStep.set(s);
+  }
+
+  /** "Add feedback form": the side panel with a name, the trigger and a star rating and a comment to start from. */
+  protected startNew(): void {
+    this.drawerError.set('');
+    this.isNew.set(true);
+    this.confirmDelete.set(false);
+    this.formName = '';
+    this.formModule.set('Certification');
+    this.formLevel.set('');
+    this.formStatus = '';
+    this.sendMail = true;
+    this.stepEnabled = true;
+    this.draft.set([
+      { uid: this.nextUid++, key: '', label: t('staff.feedback.addForm.defaultRating', 'How satisfied are you?'), type: 'rating', choices: '', required: true, enabled: true },
+      { uid: this.nextUid++, key: '', label: t('staff.feedback.addForm.defaultComment', 'Anything else you would like to tell us?'), type: 'comment', choices: '', required: false, enabled: true },
+    ]);
+    this.editStep.set({ stepKey: '', enabled: true, fields: [], updatedBy: null, updatedOn: null, custom: true, module: 'Certification', sendMail: true });
+  }
+
+  protected setModule(module: string): void {
+    this.formModule.set(module);
+    if (module !== 'Certification') this.formLevel.set('');
+    this.keepStatus();
+  }
+
+  protected setLevel(level: string): void {
+    this.formLevel.set(level);
+    this.keepStatus();
+  }
+
+  /** A status the new module or level does not have is cleared. */
+  private keepStatus(): void {
+    if (!this.statusChoices().some((x) => x.code === this.formStatus)) this.formStatus = '';
   }
 
   protected hasChoices(type: FeedbackFieldType): boolean {
@@ -387,13 +517,24 @@ export class AdminFeedbackPage implements OnInit {
       key: f.key, label: f.label.trim(), type: f.type, required: f.required, enabled: f.enabled,
       options: this.hasChoices(f.type) ? f.choices.split('\n').map((x) => x.trim()).filter((x) => x) : [],
     }));
-    await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/settings/steps/${s.stepKey}`,
-      { enabled: this.stepEnabled, fields })), () => this.editStep.set(null));
+    const body: Record<string, unknown> = { enabled: this.stepEnabled, fields, sendMail: this.sendMail };
+    if (s.custom) Object.assign(body, { name: this.formName.trim(), module: this.formModule(), level: this.formLevel() || null, status: this.formStatus });
+    const url = this.isNew() ? '/api/staff/feedback/settings/forms' : `/api/staff/feedback/settings/steps/${s.stepKey}`;
+    await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(url, body)), () => this.editStep.set(null));
   }
 
   protected async toggleStep(s: StepForm): Promise<void> {
     await this.settingsAction(() => firstValueFrom(this.http.post<MessageResponse>(`/api/staff/feedback/settings/steps/${s.stepKey}`,
-      { enabled: !s.enabled, fields: s.fields })));
+      { enabled: !s.enabled, fields: s.fields, sendMail: s.sendMail !== false })));
+  }
+
+  /** Deletes the added form open in the side panel (its answers stay). */
+  protected async deleteForm(): Promise<void> {
+    const s = this.editStep();
+    if (!s?.custom || !s.stepKey) return;
+    await this.settingsAction(() => firstValueFrom(this.http.delete<MessageResponse>(`/api/staff/feedback/settings/forms/${s.stepKey}`)),
+      () => this.editStep.set(null));
+    this.http.get<OptionsResponse>('/api/staff/feedback/responses/options').subscribe({ next: (o) => this.options.set(o), error: () => undefined });
   }
 
   protected async saveLinkDays(): Promise<void> {
@@ -409,6 +550,10 @@ export class AdminFeedbackPage implements OnInit {
       this.success.set(r.message);
       done?.();
       await this.loadSettings();
+      if (this.isNew()) {
+        this.isNew.set(false);
+        this.http.get<OptionsResponse>('/api/staff/feedback/responses/options').subscribe({ next: (o) => this.options.set(o), error: () => undefined });
+      }
     } catch (e) {
       if (this.editStep()) this.drawerError.set(apiErrorMessage(e));
       else this.error.set(apiErrorMessage(e));

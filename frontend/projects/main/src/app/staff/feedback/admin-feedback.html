@@ -22,7 +22,7 @@
         <label>{{ 'Step' | t: 'staff.feedback.filter.step' }}
           <select class="form-select" name="fStep" [(ngModel)]="fStep">
             <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
-            @for (s of steps; track s) { <option [value]="s">{{ stepLabel(s) }}</option> }
+            @for (s of steps(); track s) { <option [value]="s">{{ stepLabel(s) }}@if (isDeletedForm(s)) { {{ ' (deleted)' | t: 'staff.feedback.filter.deletedForm' }} }</option> }
           </select>
         </label>
         <label>{{ 'Stars' | t: 'staff.feedback.filter.stars' }}
@@ -128,18 +128,24 @@
   @case ('forms') {
     @if (settings(); as s) {
       <div class="zed-card list-card">
-        <h4 class="fa-h">{{ 'One form per step' | t: 'staff.feedback.forms.title' }}</h4>
-        <p class="page-sub">{{ 'The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked. Each form has its own questions: star rating, Yes / No, one choice, several choices or a written comment.' | t: 'staff.feedback.forms.sub' }}</p>
+        <div class="fa-forms-head">
+          <div>
+            <h4 class="fa-h">{{ 'One form per step' | t: 'staff.feedback.forms.title' }}</h4>
+            <p class="page-sub">{{ 'The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked. Each form has its own questions: star rating, Yes / No, one choice, several choices or a written comment.' | t: 'staff.feedback.forms.sub' }}</p>
+          </div>
+          <button type="button" class="btn btn-primary" (click)="startNew()">{{ 'Add feedback form' | t: 'staff.feedback.addForm.button' }}</button>
+        </div>
         <div class="fa-form-grid">
           @for (x of s.steps; track x.stepKey) {
             <section class="fa-form" [class.off]="!x.enabled" [attr.aria-labelledby]="'faf-' + x.stepKey">
               <div class="fa-form-head">
-                <h5 [id]="'faf-' + x.stepKey">{{ stepLabel(x.stepKey) }}</h5>
+                <h5 [id]="'faf-' + x.stepKey">{{ stepLabel(x.stepKey) }}@if (x.custom) { <span class="fa-added">{{ 'Added' | t: 'staff.feedback.forms.addedBadge' }}</span> }</h5>
                 <label class="af-switch" [class.off]="!x.enabled">
                   <input type="checkbox" role="switch" [checked]="x.enabled" [disabled]="busy()" [attr.aria-label]="x.enabled ? ('Switch off {step}' | t: 'staff.feedback.settings.switchOffAria' : { step: stepLabel(x.stepKey) }) : ('Switch on {step}' | t: 'staff.feedback.settings.switchOnAria' : { step: stepLabel(x.stepKey) })" (click)="$event.preventDefault(); toggleStep(x)" />
                   <span class="af-track" aria-hidden="true"></span>{{ x.enabled ? ('On' | t: 'staff.feedback.settings.on') : ('Off' | t: 'staff.feedback.settings.off') }}
                 </label>
               </div>
+              <p class="fa-trigger">{{ triggerText(x) }}@if (x.sendMail === false) { <br />{{ 'No request e-mail' | t: 'staff.feedback.forms.noMail' }} }</p>
               <ol class="fa-form-list">
                 @for (f of onFields(x); track f.key) {
                   <li><span class="fa-form-q">{{ f.label }}</span> <small class="text-muted">{{ typeLabel(f.type) }}{{ f.required ? '' : (' · ' + ('optional' | t: 'staff.feedback.forms.optional')) }}</small></li>
@@ -170,12 +176,47 @@
 }
 
 @if (editStep(); as x) {
-  <zed-side-drawer id="feedback-form" [title]="stepLabel(x.stepKey)" [subtitle]="'Feedback form' | t: 'staff.feedback.formDrawer.sub'" (closed)="editStep.set(null)">
-    <div class="fd-block">
+  <zed-side-drawer id="feedback-form" [title]="isNew() ? ('Add feedback form' | t: 'staff.feedback.addForm.button') : stepLabel(x.stepKey)" [subtitle]="'Feedback form' | t: 'staff.feedback.formDrawer.sub'" (closed)="editStep.set(null)">
+    @if (x.custom) {
+      <div class="fd-block fd-grid">
+        <div class="fd-wide">
+          <label class="fd-label" for="faName">{{ 'Form name' | t: 'staff.feedback.addForm.name' }}</label>
+          <input id="faName" class="form-control" [maxlength]="settings()?.limits?.name ?? 100" [(ngModel)]="formName" />
+        </div>
+        <div>
+          <label class="fd-label" for="faModule">{{ 'Module' | t: 'staff.feedback.addForm.module' }}</label>
+          <select id="faModule" class="form-select" [ngModel]="formModule()" (ngModelChange)="setModule($event)">
+            @for (m of modules; track m) { <option [value]="m">{{ moduleLabel(m) }}</option> }
+          </select>
+        </div>
+        @if (formModule() === 'Certification') {
+          <div>
+            <label class="fd-label" for="faLevel">{{ 'Level' | t: 'staff.feedback.addForm.level' }}</label>
+            <select id="faLevel" class="form-select" [ngModel]="formLevel()" (ngModelChange)="setLevel($event)">
+              <option value="">{{ 'Every level' | t: 'staff.feedback.addForm.allLevels' }}</option>
+              @for (l of levelChoices(); track l.code) { <option [value]="l.code">{{ l.name }}</option> }
+            </select>
+          </div>
+        }
+        <div class="fd-wide">
+          <label class="fd-label" for="faStatus">{{ 'Asked when the case reaches the status' | t: 'staff.feedback.addForm.status' }}</label>
+          <select id="faStatus" class="form-select" [(ngModel)]="formStatus">
+            <option value="">{{ 'Choose the status' | t: 'staff.feedback.addForm.chooseStatus' }}</option>
+            @for (st of statusChoices(); track st.code) { <option [value]="st.code">{{ st.name }}</option> }
+          </select>
+          <small class="fd-hint">{{ 'The same statuses as the TAT settings. Only cases that reach the status after the form is added are asked. One form per status.' | t: 'staff.feedback.addForm.statusHint' }}</small>
+        </div>
+      </div>
+    } @else {
+      <p class="fa-trigger">{{ 'Asked:' | t: 'staff.feedback.formDrawer.askedLabel' }} {{ triggerText(x) }}</p>
+    }
+    <div class="fd-block fd-options">
       <label class="af-switch" [class.off]="!stepEnabled">
         <input type="checkbox" role="switch" [(ngModel)]="stepEnabled" [attr.aria-label]="'Asked' | t: 'staff.feedback.stepDrawer.enabledAria'" />
         <span class="af-track" aria-hidden="true"></span>{{ stepEnabled ? ('Asked' | t: 'staff.feedback.stepDrawer.on') : ('Not asked' | t: 'staff.feedback.stepDrawer.off') }}
       </label>
+      <label class="fd-check"><input type="checkbox" [(ngModel)]="sendMail" /> {{ 'Send the request e-mail with the feedback link' | t: 'staff.feedback.addForm.sendMail' }}</label>
+      <p class="fd-hint mb-0">{{ 'Filled by the MSME unit: on its dashboard, in the ZED MSME app and from the e-mail link.' | t: 'staff.feedback.addForm.filledBy' }}</p>
     </div>
     <p class="fa-note">{{ 'The questions are asked in this order. The first star rating is the score of the step in the trends and the ratings.' | t: 'staff.feedback.formDrawer.note' }}</p>
     @for (f of draft(); track f.uid; let i = $index, first = $first, last = $last) {
@@ -209,9 +250,19 @@
     }
     <button type="button" class="btn btn-secondary" [disabled]="draft().length >= (settings()?.limits?.fields ?? 15)" (click)="addField()">{{ 'Add a question' | t: 'staff.feedback.formDrawer.addButton' }}</button>
     @if (drawerError()) { <div class="alert alert-danger mt-3" role="alert">{{ drawerError() }}</div> }
+    @if (confirmDelete()) {
+      <div class="alert alert-warning mt-3" role="alert">
+        <p class="mb-2">{{ 'Delete this feedback form? It will no longer be asked. The answers already given stay in the responses.' | t: 'staff.feedback.addForm.deleteConfirm' }}</p>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="busy()" (click)="deleteForm()">{{ 'Yes, delete' | t: 'staff.feedback.addForm.deleteYes' }}</button>
+        <button type="button" class="btn btn-secondary btn-sm ms-2" (click)="confirmDelete.set(false)">{{ 'Keep the form' | t: 'staff.feedback.addForm.deleteNo' }}</button>
+      </div>
+    }
     <div drawer-foot class="fd-foot">
+      @if (x.custom && !isNew()) {
+        <button type="button" class="btn btn-danger me-auto" [disabled]="busy()" (click)="confirmDelete.set(true)">{{ 'Delete form' | t: 'staff.feedback.addForm.deleteButton' }}</button>
+      }
       <button type="button" class="btn btn-secondary" (click)="editStep.set(null)">{{ 'Cancel' | t: 'staff.feedback.stepDrawer.cancelButton' }}</button>
-      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveStep()">{{ 'Save' | t: 'staff.feedback.settings.saveButton' }}</button>
+      <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveStep()">{{ isNew() ? ('Add form' | t: 'staff.feedback.addForm.saveButton') : ('Save' | t: 'staff.feedback.settings.saveButton') }}</button>
     </div>
   </zed-side-drawer>
 }

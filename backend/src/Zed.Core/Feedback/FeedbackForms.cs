@@ -54,11 +54,11 @@ public static partial class FeedbackForms
     public static FeedbackField ToField(FeedbackFieldRow r) =>
         new(r.FieldKey, r.Label, r.FieldType, FeedbackFieldTypes.HasOptions(r.FieldType) ? FeedbackRules.ReasonList(r.Options) : [], r.Required, r.Enabled);
 
-    /// <summary>Every step's fields (in order), each step's list possibly empty.</summary>
+    /// <summary>Every form's fields (in order): the standard five's (possibly empty lists) and each added form's (2026-12-09).</summary>
     public static async Task<IReadOnlyDictionary<string, IReadOnlyList<FeedbackField>>> AllAsync(ISqlExecutor db, CancellationToken ct)
     {
         var rows = await db.QuerySqlAsync<FeedbackFieldRow>(FieldsSql, null, ct);
-        return FeedbackSteps.All.ToDictionary(s => s,
+        return FeedbackSteps.All.Concat(rows.Select(r => r.StepKey)).Distinct(StringComparer.Ordinal).ToDictionary(s => s,
             s => (IReadOnlyList<FeedbackField>)rows.Where(r => r.StepKey == s).OrderBy(r => r.SortOrder).ThenBy(r => r.Id).Select(ToField).ToList(),
             StringComparer.Ordinal);
     }

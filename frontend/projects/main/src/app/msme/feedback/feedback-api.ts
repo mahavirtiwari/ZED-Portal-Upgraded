@@ -15,6 +15,10 @@ export interface PendingFeedback {
   status: string;
   /** 2026-12-09: the step's form (the fields that are on, in order). */
   fields?: FeedbackField[];
+  /** 2026-12-09 (migration 0153): a form the Admin added: its name (null for the standard five). */
+  name?: string | null;
+  /** The module the form is about: Certification, Handholding, Surveillance or Incentives. */
+  module?: string | null;
 }
 
 /** 2026-12-09: a field of a step's form (the Admin's): star rating, Yes / No, one choice, several choices or a comment. */
@@ -44,8 +48,9 @@ export interface StoredFeedbackAnswer {
   values?: string[] | null;
 }
 
-/** The steps' names (Admin → Texts, msme.feedback.step.*). */
-export function stepName(step: string): string {
+/** The steps' names (Admin → Texts, msme.feedback.step.*); a form the Admin added by its own name. */
+export function stepName(step: string, name?: string | null): string {
+  if (name) return name;
   switch (step) {
     case 'assessment': return t('msme.feedback.step.assessment', 'Assessment completed');
     case 'certificate': return t('msme.feedback.step.certificate', 'Certificate issued');
@@ -57,9 +62,9 @@ export function stepName(step: string): string {
 }
 
 /** What a card is about, under its step: the level, the milestone, the scheme. */
-export function aboutText(f: Pick<PendingFeedback, 'step' | 'level' | 'milestone' | 'topic' | 'schemeCode'>): string {
+export function aboutText(f: Pick<PendingFeedback, 'step' | 'level' | 'milestone' | 'topic' | 'schemeCode' | 'module'>): string {
   const level = levelName(f.level);
-  switch (f.step) {
+  switch (stepOfModule(f.step, f.module)) {
     case 'milestone':
       return level
         ? t('msme.feedback.about.milestoneLevel', 'Milestone {n} of {level} handholding', { n: f.milestone ?? '', level })
@@ -70,5 +75,16 @@ export function aboutText(f: Pick<PendingFeedback, 'step' | 'level' | 'milestone
       return f.topic ?? f.schemeCode ?? '';
     default:
       return level ? t('msme.feedback.about.level', '{level} certification', { level }) : '';
+  }
+}
+
+/** The standard step whose wording a form uses: its own, or for a form the Admin added its module's (2026-12-09). */
+function stepOfModule(step: string, module?: string | null): string {
+  switch (module) {
+    case 'Handholding': return 'milestone';
+    case 'Surveillance': return 'surveillance';
+    case 'Incentives': return 'incentive';
+    case 'Certification': return step === 'certificate' ? step : 'assessment';
+    default: return step;
   }
 }

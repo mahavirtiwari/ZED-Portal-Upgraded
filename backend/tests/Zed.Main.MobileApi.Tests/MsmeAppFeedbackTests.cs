@@ -55,6 +55,34 @@ public sealed class MsmeAppFeedbackTests : MsmeAppTestBase
     }
 
     [Fact]
+    public async Task An_added_form_s_card_sends_its_name_as_the_step_for_an_older_app()
+    {
+        // 2026-12-09 (migration 0153): a form the Admin added; an older app titles an unknown step by the step itself.
+        Host.Sql.Queries[FeedbackStore.StepsSql] = _ =>
+        [
+            new FeedbackStepRow("form_3", true, "How was the visit?", null, 9, null, null, "Consultant visit", "Handholding", null, "13", true, true, DateTime.Now, null),
+        ];
+        Host.Sql.Queries[FeedbackStore.PendingSql] = _ =>
+        [
+            new
+            {
+            Id = 5, ZedId, StepKey = "form_3", SourceSystem = "Consultancy", SourceId = 45, Level = "Gold", Milestone = (int?)2,
+            SchemeCode = (string?)null, Topic = (string?)null, CreatedOn = new DateTime(2026, 12, 3, 4, 30, 0), MailedOn = (DateTime?)null, Status = "Pending",
+            },
+        ];
+        Host.Sql.Queries[FeedbackForms.FieldsSql] = _ =>
+        [
+            new { Id = 1, StepKey = "form_3", FieldKey = "overall", Label = "How was the visit?", FieldType = "rating", Options = (string?)null, Required = true, Enabled = true, SortOrder = 1 },
+        ];
+        await UseAppTokenAsync();
+        var e = await Post("/Msme/GetFeedback", Json($$"""{"userName":"{{ZedId}}"}"""));
+        AssertOk(e);
+        var item = Assert.Single(e.GetProperty("pending").EnumerateArray());
+        Assert.Equal(("Consultant visit", "Consultant visit", "Handholding", 1),
+            (item.GetProperty("step").GetString(), item.GetProperty("name").GetString(), item.GetProperty("module").GetString(), item.GetProperty("fields").GetArrayLength()));
+    }
+
+    [Fact]
     public async Task Needs_the_app_token()
     {
         var e = await Post("/Msme/GetFeedback", Json($$"""{"userName":"{{ZedId}}"}"""));
