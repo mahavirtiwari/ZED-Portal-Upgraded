@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11676,
+  "count": 11698,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -127217,18 +127217,6 @@
       ]
     },
     {
-      "key": "staff.serverLogs.close",
-      "standard": "Close",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "serverLogs",
-      "pageName": "Server logs",
-      "placeholders": [],
-      "files": [
-        "staff/settings/server-logs.ts"
-      ]
-    },
-    {
       "key": "staff.serverLogs.column.action",
       "standard": "Action",
       "kind": "button",
@@ -127339,6 +127327,30 @@
       ]
     },
     {
+      "key": "staff.serverLogs.count.issues",
+      "standard": "Different issues",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.count.lastError",
+      "standard": "Last error",
+      "kind": "message",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
       "key": "staff.serverLogs.count.warnings",
       "standard": "{n} warnings",
       "kind": "label",
@@ -127348,6 +127360,18 @@
       "placeholders": [
         "n"
       ],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.days.aria",
+      "standard": "Entries per day: click a day to see it",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
       "files": [
         "staff/settings/server-logs.ts"
       ]
@@ -127425,6 +127449,18 @@
       ]
     },
     {
+      "key": "staff.serverLogs.filter.period",
+      "standard": "Period",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
       "key": "staff.serverLogs.filter.search",
       "standard": "Search",
       "kind": "label",
@@ -127437,9 +127473,9 @@
       ]
     },
     {
-      "key": "staff.serverLogs.filter.searchPlaceholder",
-      "standard": "Text, address, user or reference",
-      "kind": "placeholder",
+      "key": "staff.serverLogs.filter.searchLong",
+      "standard": "Search text, address, user or reference",
+      "kind": "label",
       "portal": "staff",
       "page": "serverLogs",
       "pageName": "Server logs",
@@ -127473,9 +127509,21 @@
       ]
     },
     {
+      "key": "staff.serverLogs.filter.toWord",
+      "standard": "to",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
       "key": "staff.serverLogs.folder",
       "standard": "Recording to {folder}",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "serverLogs",
       "pageName": "Server logs",
@@ -127487,9 +127535,81 @@
       ]
     },
     {
+      "key": "staff.serverLogs.issue.column",
+      "standard": "Issue",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.issue.first",
+      "standard": "First seen",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.issue.last",
+      "standard": "Last seen",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.issue.see",
+      "standard": "See entries",
+      "kind": "button",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.issue.times",
+      "standard": "Times",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.issue.users",
+      "standard": "Users",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
       "key": "staff.serverLogs.level.critical",
       "standard": "Critical only",
-      "kind": "label",
+      "kind": "text",
       "portal": "staff",
       "page": "serverLogs",
       "pageName": "Server logs",
@@ -127573,13 +127693,99 @@
     {
       "key": "staff.serverLogs.more",
       "standard": "Showing the newest {n}: narrow the days or the search to see older ones.",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "serverLogs",
       "pageName": "Server logs",
       "placeholders": [
         "n"
       ],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.next",
+      "standard": "Next",
+      "kind": "button",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.oneIssue",
+      "standard": "Showing one issue: {text}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [
+        "text"
+      ],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.period.custom",
+      "standard": "Choose dates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.period.month",
+      "standard": "Last 30 days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.period.today",
+      "standard": "Today",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.period.week",
+      "standard": "Last 7 days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.previous",
+      "standard": "Previous",
+      "kind": "button",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
       "files": [
         "staff/settings/server-logs.ts"
       ]
@@ -127599,6 +127805,18 @@
     {
       "key": "staff.serverLogs.show",
       "standard": "Show",
+      "kind": "button",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.showAll",
+      "standard": "Show all",
       "kind": "button",
       "portal": "staff",
       "page": "serverLogs",
@@ -127659,9 +127877,45 @@
       ]
     },
     {
-      "key": "staff.serverLogs.sub",
-      "standard": "The portal's warnings and errors, with the full error, the address, the user and the reference shown in error messages. Kept for 30 days.",
+      "key": "staff.serverLogs.subtitle",
+      "standard": "Warnings and errors of the portals and the mobile apps server, with the full error, the address, the user and the reference shown in error messages. Kept for 30 days.",
       "kind": "note",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tab.entries",
+      "standard": "Entries",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tab.issues",
+      "standard": "Grouped by issue",
+      "kind": "label",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tab.tokens",
+      "standard": "App sign-in tokens",
+      "kind": "label",
       "portal": "staff",
       "page": "serverLogs",
       "pageName": "Server logs",
@@ -127691,7 +127945,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127703,7 +127957,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127715,7 +127969,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127727,19 +127981,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
-      ]
-    },
-    {
-      "key": "staff.serverLogs.tokens.column.app",
-      "standard": "App",
-      "kind": "label",
-      "portal": "staff",
-      "page": "serverLogs",
-      "pageName": "Server logs",
-      "placeholders": [],
-      "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127751,19 +127993,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
-      ]
-    },
-    {
-      "key": "staff.serverLogs.tokens.column.mode",
-      "standard": "Mode",
-      "kind": "label",
-      "portal": "staff",
-      "page": "serverLogs",
-      "pageName": "Server logs",
-      "placeholders": [],
-      "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127775,19 +128005,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
-      ]
-    },
-    {
-      "key": "staff.serverLogs.tokens.column.ready",
-      "standard": "Ready to enforce",
-      "kind": "label",
-      "portal": "staff",
-      "page": "serverLogs",
-      "pageName": "Server logs",
-      "placeholders": [],
-      "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127799,7 +128017,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127813,7 +128031,7 @@
         "users"
       ],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127825,7 +128043,69 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tokens.how",
+      "standard": "How to switch the token check on",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs-tokens.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tokens.howText",
+      "standard": "In the Main and MobileMain settings on the server, set Mobile__AppTokens__Apps__{APP} = Enforce (APP: MSME, RA, SA or SURV).",
+      "kind": "note",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [
+        "APP"
+      ],
+      "files": [
+        "staff/settings/server-logs-tokens.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tokens.mode.enforce",
+      "standard": "Token checked",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs-tokens.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tokens.mode.monitor",
+      "standard": "Watching only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs-tokens.ts"
+      ]
+    },
+    {
+      "key": "staff.serverLogs.tokens.plain",
+      "standard": "Units and users whose app called the server without a valid sign-in token. Older installed apps never send one. When an app shows none for 30 days, its token check can be switched on without refusing anyone.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "serverLogs",
+      "pageName": "Server logs",
+      "placeholders": [],
+      "files": [
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127837,7 +128117,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127849,21 +128129,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
-      ]
-    },
-    {
-      "key": "staff.serverLogs.tokens.sub",
-      "standard": "Units and users whose app called without a valid sign-in token (the old installed apps never send one). When an app shows none for some weeks, its token can be enforced (Mobile__AppTokens__Apps__{APP} = Enforce in the Main and MobileMain settings) without refusing anyone.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "serverLogs",
-      "pageName": "Server logs",
-      "placeholders": [
-        "APP"
-      ],
-      "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {
@@ -127875,7 +128141,7 @@
       "pageName": "Server logs",
       "placeholders": [],
       "files": [
-        "staff/settings/server-logs.ts"
+        "staff/settings/server-logs-tokens.ts"
       ]
     },
     {

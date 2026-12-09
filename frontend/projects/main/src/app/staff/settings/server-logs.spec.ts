@@ -65,7 +65,8 @@ describe('ServerLogsPage', () => {
     expect(rows[0].textContent).toContain('insufficient system memory');
     expect(rows[0].textContent).toContain('/api/staff/users/agencies');
     expect(el.textContent).toContain('1 errors');
-    expect([...el.querySelectorAll('select option')].map((o) => o.textContent!.trim())).toContain('Mobile apps server (main)');
+    // 2026-12-09: one choice of log, as pills.
+    expect([...el.querySelectorAll('[data-source]')].map((o) => o.textContent!.trim())).toContain('Mobile apps server (main)');
 
     (rows[0].querySelector('button') as HTMLElement).click();
     await settle();
@@ -75,6 +76,62 @@ describe('ServerLogsPage', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle();
     expect(el.querySelector('[role=dialog]')).toBeNull();
+  });
+
+  it('opens on the last 7 days, and the quick periods and levels reload (2026-12-09)', async () => {
+    const first = http.expectOne((r) => r.url === url);
+    const day = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+    expect(first.request.params.get('from')).toBe(day(6));
+    expect(first.request.params.get('to')).toBe(day(0));
+    first.flush({ source: 'main', more: false, from: day(6), to: day(0), sources: [{ name: 'main', days: [] }], entries: [] });
+    await settle();
+    expect(el.querySelectorAll('.sl-day').length).toBe(7);
+    (el.querySelector('[data-period="month"]') as HTMLButtonElement).click();
+    await settle();
+    const month = http.expectOne((r) => r.url === url);
+    expect(month.request.params.get('from')).toBe(day(29));
+    month.flush({ source: 'main', more: false, from: '', to: '', sources: [{ name: 'main', days: [] }], entries: [] });
+    await settle();
+    (el.querySelector('[data-level="Error"]') as HTMLButtonElement).click();
+    await settle();
+    const errors = http.expectOne((r) => r.url === url);
+    expect(errors.request.params.get('level')).toBe('Error');
+    errors.flush({ source: 'main', more: false, from: '', to: '', sources: [{ name: 'main', days: [] }], entries: [] });
+    await settle();
+  });
+
+  it('groups the entries by issue, shows one issue, and steps through it in the side panel (2026-12-09)', async () => {
+    http.expectOne((r) => r.url === url).flush({
+      source: 'main', more: false, from: '', to: '', sources: [{ name: 'main', days: [] }],
+      entries: [
+        entry({ t: '2026-11-21T05:46:12Z', m: 'Case 1201 not found', u: 'A' }),
+        entry({ t: '2026-11-21T05:46:11Z', m: 'Case 77 not found', u: 'B' }),
+        entry({ t: '2026-11-21T05:46:10Z', l: 'Error', m: 'Timeout' }),
+      ],
+    });
+    await settle();
+    expect(el.querySelectorAll('.sl-stat b')[2].textContent).toBe('2');
+    (el.querySelector('[data-tab="issues"]') as HTMLButtonElement).click();
+    await settle();
+    const rows = [...el.querySelectorAll('[data-issues] tbody tr')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('Case 1201 not found');
+    expect(rows[0].querySelectorAll('td')[1].textContent!.trim()).toBe('2');
+    expect(rows[0].querySelectorAll('td')[2].textContent!.trim()).toBe('2');
+    (rows[0].querySelector('button') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('[data-one-issue]')).not.toBeNull();
+    expect(el.querySelectorAll('tbody tr').length).toBe(2);
+
+    (el.querySelector('tbody tr button') as HTMLButtonElement).click();
+    await settle();
+    const drawer = el.querySelector('zed-side-drawer')!;
+    expect(drawer.textContent).toContain('Case 1201 not found');
+    const next = [...drawer.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Next') as HTMLButtonElement;
+    next.click();
+    await settle();
+    expect(el.querySelector('zed-side-drawer')!.textContent).toContain('Case 77 not found');
+    expect(([...el.querySelector('zed-side-drawer')!.querySelectorAll('button')].find((b) => b.textContent!.trim() === 'Next') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('says where the log is kept, and warns when the portal cannot write it', async () => {
@@ -159,8 +216,13 @@ describe('ServerLogsPage app token readiness (2026-11-27)', () => {
     for (const r of http.match((r) => r.url === '/api/staff/settings/server-logs')) r.flush({ source: 'main', more: false, from: '', to: '', sources: [], entries: [] });
     await new Promise((r) => setTimeout(r));
     fixture.detectChanges();
-    const card = (fixture.nativeElement as HTMLElement).querySelector('.sl-tokens')!;
-    const rows = [...card.querySelectorAll('tbody tr')].map((r) => r.textContent!.replace(/\s+/g, ' '));
+    // 2026-12-09: in their own tab, a card per app.
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.sl-tokens')).toBeNull();
+    (el.querySelector('[data-tab="tokens"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const card = el.querySelector('.sl-tokens')!;
+    const rows = [...card.querySelectorAll('.tok-card')].map((r) => r.textContent!.replace(/\s+/g, ' '));
     expect(rows[0]).toContain('ZED MSME app');
     expect(rows[0]).toContain('12 units / users');
     expect(rows[0]).toContain('27-11-2026 10:05');
