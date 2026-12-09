@@ -48,6 +48,10 @@ import { caseStatusName } from '../case-status';
     .rm-date-edit { display: grid; gap: 6px; min-width: 160px; }
     .rm-date-actions { display: flex; gap: 6px; justify-content: center; }
     .rm-date-link { padding: 0; font-size: 12px; }
+    tr.rm-dup > td { background: #fff4f2; }
+    tr.rm-dup > td:first-child { box-shadow: inset 4px 0 0 #c0392b; }
+    .rm-dup-tag { display: inline-block; margin-top: 6px; border-radius: 10px; padding: 2px 9px; font-size: 11px; font-weight: 700; background: #fde3e1; color: #8f1f15; white-space: normal; }
+    .rm-pan-tag { display: block; margin-top: 4px; font-size: 12px; color: #7a4700; }
   `,
 })
 export class RegisteredMsmePage {
@@ -93,6 +97,23 @@ export class RegisteredMsmePage {
   /** The procedure's total: applications (a unit with two levels is two rows). */
   protected readonly counts = computed(() => [{ label: t('staff.registeredMsme.count.applications', 'Applications'), value: this.pager.total() }]);
   protected readonly filter = signal<ListFilter>({});
+  /** 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"): main's stage and duplicates filters. */
+  protected stage = '';
+  protected duplicates = '';
+  protected readonly stages: readonly { key: string; label: string }[] = [
+    { key: 'registered', label: t('staff.registeredMsme.stage.registered', 'Registered (fee not paid)') },
+    { key: 'payment', label: t('staff.registeredMsme.stage.payment', 'Payment done') },
+    { key: 'documents', label: t('staff.registeredMsme.stage.documents', 'Documents submitted / allocated to agency') },
+    { key: 'desktop', label: t('staff.registeredMsme.stage.desktop', 'Desktop verification in progress') },
+    { key: 'nc', label: t('staff.registeredMsme.stage.nc', 'NC raised') },
+    { key: 'quality', label: t('staff.registeredMsme.stage.quality', 'Quality check pending') },
+    { key: 'schedule', label: t('staff.registeredMsme.stage.schedule', 'Site / remote assessment schedule pending') },
+    { key: 'scheduled', label: t('staff.registeredMsme.stage.scheduled', 'Assessment scheduled') },
+    { key: 'inprogress', label: t('staff.registeredMsme.stage.inprogress', 'Assessment in progress') },
+    { key: 'submitted', label: t('staff.registeredMsme.stage.submitted', 'Assessment submitted') },
+    { key: 'certified', label: t('staff.registeredMsme.stage.certified', 'Certified') },
+    { key: 'rejected', label: t('staff.registeredMsme.stage.rejected', 'Rejected') },
+  ];
   protected searchBy = 'Zed Id';
   protected search = '';
   /** Paged by the procedure (PageNo / PageSize / TotalCounts). */
@@ -125,6 +146,7 @@ export class RegisteredMsmePage {
     try {
       const r = await firstValueFrom(this.api.registeredMsme({
         ...this.filter(), searchBy: this.searchBy, search: this.search.trim(), pageNo: this.pager.pageNo(), pageSize: this.pager.pageSize(),
+        ...(this.main ? { status: this.stage, duplicates: this.duplicates } : {}),
       }));
       this.rows.set(r.rows ?? []);
       this.pager.total.set(r.totalCounts ?? 0);
@@ -157,6 +179,15 @@ export class RegisteredMsmePage {
   }
 
   /** The level tag's colour class (bronze, silver, gold; others plain). */
+  /** The old portal's duplicate: another unit with the same Udyam registration and plant address (Msme.SameUdyamAddress). */
+  protected isDuplicate(row: Row): boolean {
+    return Number(row['SameUdyamAddress'] ?? 0) > 0;
+  }
+
+  protected samePan(row: Row): number {
+    return Number(row['SamePanCount'] ?? 0) || 0;
+  }
+
   protected levelClass(row: Row): string {
     return (text(row, 'Certification') || '').toLowerCase().replace(/[^a-z]/g, '');
   }

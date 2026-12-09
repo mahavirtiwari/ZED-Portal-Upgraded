@@ -160,6 +160,45 @@ public sealed class DashboardTests : IDisposable
     }
 
     [Fact]
+    public async Task Registered_msme_filters_by_status_and_marks_duplicates()
+    {
+        // 2026-12-09 (the user: "Add status filter also", "Please also highlight the duplicate cases").
+        _host.Sql.Procs["SP_DASHBOARD_REGISTERED_MSME"] = _ => FakeSql.Sets([
+            new { RowNumber = 7, ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 16, PUnitName = "A" },
+            new { RowNumber = 8, ZedId = "ZEDMSME000002", Certification = "Bronze", CertificationStatus = 3, PUnitName = "B" },
+            new { RowNumber = 9, ZedId = "ZEDMSME000003", Certification = "Silver", CertificationStatus = 16, PUnitName = "C" },
+        ], [new { TotalCounts = 3, PageNo = 1, PageSize = 1000 }]);
+        _host.Sql.Queries["SELECT LTRIM(RTRIM(ZedId)) AS ZedId, SameUdyamAddress FROM dbo.Msme"] = _ => [new { ZedId = "ZEDMSME000003", SameUdyamAddress = 1 }];
+        try
+        {
+            var super = await _host.SignInAsync("SUPER1");
+            var list = await super.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?status=certified");
+            Assert.Equal(2, list.GetProperty("totalCounts").GetInt32());
+            var rows = list.GetProperty("rows");
+            Assert.Equal(["ZEDMSME000001", "ZEDMSME000003"], rows.EnumerateArray().Select(r => r.GetProperty("ZedId").GetString()).ToArray());
+            Assert.Equal(1, rows[0].GetProperty("RowNumber").GetInt32());
+            Assert.Equal(1000, int.Parse(FakeSql.Arg(_host.LastCall("SP_DASHBOARD_REGISTERED_MSME").Args, "PageSize")!));
+            Assert.Equal(0, rows[0].GetProperty("SameUdyamAddress").GetInt32());
+            Assert.Equal(1, rows[1].GetProperty("SameUdyamAddress").GetInt32());
+
+            var dup = await super.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?duplicates=udyam");
+            Assert.Equal("ZEDMSME000003", Assert.Single(dup.GetProperty("rows").EnumerateArray()).GetProperty("ZedId").GetString());
+
+            // Without the filters the page is the procedure's, with the marks.
+            var plain = (await super.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme")).GetProperty("rows");
+            Assert.Equal(3, plain.GetArrayLength());
+            Assert.Equal(1, plain[2].GetProperty("SameUdyamAddress").GetInt32());
+
+            Assert.Equal(HttpStatusCode.BadRequest, (await super.GetAsync("/api/staff/dashboard/registered-msme?status=bogus")).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await super.GetAsync("/api/staff/dashboard/registered-msme?duplicates=x")).StatusCode);
+        }
+        finally
+        {
+            _host.Sql.Queries.TryRemove("SELECT LTRIM(RTRIM(ZedId)) AS ZedId, SameUdyamAddress FROM dbo.Msme", out _);
+        }
+    }
+
+    [Fact]
     public async Task Financial_support_lists_handholding_milestones_from_the_report_procedure()
     {
         // 2026-11-26 (the user: "Why consultancy is not here?").

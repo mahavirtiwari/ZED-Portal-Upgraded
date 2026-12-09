@@ -10,6 +10,24 @@
 
 <form class="zed-card" (ngSubmit)="doSearch()">
   <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
+    @if (main) {
+      <!-- 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"). -->
+      <div class="filter">
+        <label class="form-label" for="stage">{{ 'Status' | t: 'staff.registeredMsme.stage.label' }}</label>
+        <select class="form-select" id="stage" name="stage" [(ngModel)]="stage" (ngModelChange)="doSearch()">
+          <option value="">{{ 'Show All' | t: 'staff.registeredMsme.stage.all' }}</option>
+          @for (s of stages; track s.key) { <option [value]="s.key">{{ s.label }}</option> }
+        </select>
+      </div>
+      <div class="filter">
+        <label class="form-label" for="duplicates">{{ 'Duplicates' | t: 'staff.registeredMsme.duplicates.label' }}</label>
+        <select class="form-select" id="duplicates" name="duplicates" [(ngModel)]="duplicates" (ngModelChange)="doSearch()">
+          <option value="">{{ 'Show All' | t: 'staff.registeredMsme.duplicates.all' }}</option>
+          <option value="udyam">{{ 'Duplicates only (same Udyam and address)' | t: 'staff.registeredMsme.duplicates.udyam' }}</option>
+          <option value="pan">{{ 'Same PAN as other units' | t: 'staff.registeredMsme.duplicates.pan' }}</option>
+        </select>
+      </div>
+    }
     <div class="filter">
       <label class="form-label" for="searchBy">{{ 'Search By' | t: 'staff.registeredMsme.searchBy.label' }}</label>
       <select class="form-select" id="searchBy" name="searchBy" [(ngModel)]="searchBy">
@@ -53,7 +71,7 @@
     </thead>
     <tbody>
       @for (s of rows(); track $index) {
-        <tr>
+        <tr [class.rm-dup]="isDuplicate(s)">
           <td class="text-center">{{ s['RowNumber'] }}</td>
           <!-- 2026-11-26 (Dashboard Admin audit): a unit that has not applied yet shows a dash, not an empty cell. -->
           <td class="cell-lines text-center">
@@ -78,6 +96,10 @@
             @if (main && (s['CertificationStatus'] !== null || s['AssessmentStatus'])) {
               <span class="status-badge is-info wrap" data-case-status>{{ statusName(s) }}</span>
             } @else if (s['AssessmentStatus']) { <span class="status-badge is-info wrap">{{ s['AssessmentStatus'] }}</span> }
+            @if (isDuplicate(s)) {
+              <span class="rm-dup-tag" data-duplicate [title]="'Another unit has the same Udyam registration and plant address' | t: 'staff.registeredMsme.duplicate.tooltip'">{{ 'Duplicate' | t: 'staff.registeredMsme.duplicate.tag' }}</span>
+            }
+            @if (samePan(s); as n) { <span class="rm-pan-tag" data-same-pan>{{ '{n} other units with this PAN' | t: 'staff.registeredMsme.samePan' : { n: n } }}</span> }
           </td>
           @if (main) {
             <!-- 2026-11-26: the label only with a date (it stood alone, "Surveillance 1 date:", before certification). -->

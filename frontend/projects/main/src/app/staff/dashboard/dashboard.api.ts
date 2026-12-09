@@ -89,6 +89,9 @@ export interface Analytics {
 export interface RegisteredMsmeQuery extends ListFilter {
   searchBy: string;
   search?: string;
+  /** 2026-12-09, main: the stage (RegisteredMsmeMarks.Stages) and the duplicates filter ('udyam' | 'pan'). */
+  status?: string;
+  duplicates?: string;
   pageNo: number;
   pageSize: number;
 }

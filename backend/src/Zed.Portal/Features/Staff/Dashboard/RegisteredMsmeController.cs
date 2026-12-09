@@ -58,7 +58,7 @@ public sealed class RegisteredMsmeController(
     [HttpGet]
     public async Task<ActionResult<ListResponse>> List(
         string? state, string? certification, string? size, string? gender, string? searchBy, string? search,
-        int pageNo = 1, int pageSize = 10, CancellationToken ct = default)
+        int pageNo = 1, int pageSize = 10, string? status = null, string? duplicates = null, CancellationToken ct = default)
     {
         var invalid = false;
         var stateCode = DashboardFilters.Pick(state, DashboardFilters.States.Keys, ref invalid);
@@ -69,6 +69,13 @@ public sealed class RegisteredMsmeController(
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         if (!IsRole(RolesFor(host.System))) return Forbid();
         if (invalid || search?.Length > 50 || pageNo < 1 || !PageSizes.Contains(pageSize))
+            return this.Problem400("Invalid filter.");
+        // 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"): main's status (stage) and duplicates filters.
+        status = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
+        duplicates = string.IsNullOrWhiteSpace(duplicates) ? null : duplicates.Trim().ToLowerInvariant();
+        if ((status is not null || duplicates is not null) && host.System != PortalSystem.Main
+            || status is not null && !RegisteredMsmeMarks.Stages.Contains(status)
+            || duplicates is not null and not ("udyam" or "pan"))
             return this.Problem400("Invalid filter.");
 
         // The procedure applies a Ministry user's state only when no state is chosen, so a state-bound
@@ -88,12 +95,14 @@ public sealed class RegisteredMsmeController(
                 ZedId = search, Status = field, State = stateCode, UserId, CertificationType = cert, RoleId = RoleId.ToString(),
                 Gender = genderValue, MsmeSize = sizeValue, PageNo = pageNo, PageSize = pageSize,
             };
-        var sets = await db.QueryProcMultipleAsync("SP_DASHBOARD_REGISTERED_MSME", parameters, ct);
-
         var baseColumns = ColumnsFor(host.System);
         // Agency and Udyam columns: not for a Dashboard Admin set to hide agency and assessor names (the old QC login's rule).
         var columns = IsRole(UserRole.SuperAdmin, UserRole.MasterAdmin) && !DashboardScreens.HidesNames(CurrentUser, host.System)
             ? [.. baseColumns, .. AdminColumns] : baseColumns;
+        if (status is not null || duplicates is not null)
+            return await FilteredAsync(stateCode, cert, genderValue, sizeValue, field, search, status, duplicates, columns, pageNo, pageSize, ct);
+
+        var sets = await db.QueryProcMultipleAsync("SP_DASHBOARD_REGISTERED_MSME", parameters, ct);
         var rows = await ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
         // 2026-11-26 (zedv3, consultancy Ministry: "No records" under a listed unit): ZED_CONSULTANT's procedure returns every row in
         // one set, without its count or paging (its OFFSET is commented out); the count and the page are made here then.
@@ -106,8 +115,46 @@ public sealed class RegisteredMsmeController(
             await Assessment.DesktopSkip.MarkAsync(db, page, log, ct);
             // 2026-12-08 (STATUS-NAMESv2): the page names the status by the case's flow (Tat.CaseStatusNames).
             await Tat.CaseFlowRows.MarkAsync(db, page, log, ct);
+            await RegisteredMsmeMarks.MarkAsync(db, page, log, ct);
         }
         return new ListResponse(page, paged ? rows.Count : DashboardFilters.Int(sets[1].FirstOrDefault(), "TotalCounts"), pageNo, pageSize);
+    }
+
+    /// <summary>Most rows read for a status or duplicates filter (the procedure gives at most 1,000 a call).</summary>
+    public const int FilterMaxRows = 50_000;
+
+    /// <summary>
+    /// Main with a status or duplicates filter: the procedure has no such filter (its CertificationStatus test is commented out),
+    /// so every row of the other filters is read, 1,000 a call, marked, filtered and paged here; S.No. counts the filtered rows.
+    /// </summary>
+    private async Task<ActionResult<ListResponse>> FilteredAsync(string? stateCode, string? cert, string? gender, string? size, string field,
+        string? search, string? status, string? duplicates, string[] columns, int pageNo, int pageSize, CancellationToken ct)
+    {
+        const int chunk = 1000;
+        var all = new List<IDictionary<string, object?>>();
+        for (var p = 1; all.Count < FilterMaxRows; p++)
+        {
+            var sets = await db.QueryProcMultipleAsync("SP_DASHBOARD_REGISTERED_MSME", new
+            {
+                ZedId = search, Status = field, State = stateCode, UserId, CertificationType = cert, RoleId = RoleId.ToString(),
+                Gender = gender, MsmeSize = size, PageNo = p, PageSize = chunk,
+            }, ct);
+            all.AddRange(sets[0]);
+            var total = sets.Count > 1 ? DashboardFilters.Int(sets[1].FirstOrDefault(), "TotalCounts") : 0;
+            if (sets[0].Count < chunk || all.Count >= total) break;
+        }
+        var rows = DashboardFilters.Pick(await ScopeFilter.ApplyAsync(HttpContext, all, ct), columns);
+        await Tat.CaseFlowRows.MarkAsync(db, rows, log, ct);
+        await RegisteredMsmeMarks.MarkAsync(db, rows, log, ct);
+        var kept = rows.Where(r =>
+            (status is null || RegisteredMsmeMarks.StageOf(r) == status)
+            && (duplicates is null || (duplicates == "udyam"
+                ? RegisteredMsmeMarks.IsDuplicate(r)
+                : r.TryGetValue(RegisteredMsmeMarks.SamePanField, out var n) && n is int c && c > 0))).ToList();
+        var page = kept.Skip((pageNo - 1) * pageSize).Take(pageSize).ToList();
+        for (var i = 0; i < page.Count; i++) page[i]["RowNumber"] = (pageNo - 1) * pageSize + i + 1;
+        await Assessment.DesktopSkip.MarkAsync(db, page, log, ct);
+        return new ListResponse(page, kept.Count, pageNo, pageSize);
     }
 
     /// <summary>

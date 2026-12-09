@@ -52,6 +52,36 @@ describe('RegisteredMsmePage', () => {
     sessionStorage.removeItem('zed.adminPortal');
   });
 
+  it('filters by status and duplicates, and highlights duplicate cases (2026-12-09)', async () => {
+    await render(10, { SameUdyamAddress: 1, SamePanCount: 2 });
+    const tr = el.querySelector('tbody tr')!;
+    expect(tr.classList).toContain('rm-dup');
+    expect(tr.querySelector('[data-duplicate]')!.textContent!.trim()).toBe('Duplicate');
+    expect(tr.querySelector('[data-same-pan]')!.textContent!.trim()).toBe('2 other units with this PAN');
+
+    const stage = el.querySelector('#stage') as HTMLSelectElement;
+    expect([...stage.options].map((o) => o.textContent!.trim())).toContain('Certified');
+    stage.value = 'certified';
+    stage.dispatchEvent(new Event('change'));
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme');
+    expect(req.request.params.get('status')).toBe('certified');
+    expect(req.request.params.get('pageNo')).toBe('1');
+    req.flush({ rows: [row], totalCounts: 1, pageNo: 1, pageSize: 10 });
+    await settle();
+    expect(el.querySelector('tbody tr')!.classList).not.toContain('rm-dup');
+
+    const dup = el.querySelector('#duplicates') as HTMLSelectElement;
+    dup.value = 'udyam';
+    dup.dispatchEvent(new Event('change'));
+    await settle();
+    const dreq = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme');
+    expect(dreq.request.params.get('duplicates')).toBe('udyam');
+    expect(dreq.request.params.get('status')).toBe('certified');
+    dreq.flush({ rows: [], totalCounts: 0, pageNo: 1, pageSize: 10 });
+    await settle();
+  });
+
   it('reloads the list from the page head Refresh with the same search and page (2026-12-01)', async () => {
     await render(10);
     const input = el.querySelector('#search') as HTMLInputElement;

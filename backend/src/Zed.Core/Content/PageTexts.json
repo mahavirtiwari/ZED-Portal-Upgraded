@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11698,
+  "count": 11719,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -110822,6 +110822,78 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.duplicate.tag",
+      "standard": "Duplicate",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.duplicate.tooltip",
+      "standard": "Another unit has the same Udyam registration and plant address",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.duplicates.all",
+      "standard": "Show All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.duplicates.label",
+      "standard": "Duplicates",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.duplicates.pan",
+      "standard": "Same PAN as other units",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.duplicates.udyam",
+      "standard": "Duplicates only (same Udyam and address)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.empty",
       "standard": "No unit to show for these filters.",
       "kind": "note",
@@ -110930,6 +111002,20 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.samePan",
+      "standard": "{n} other units with this PAN",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.searchButton",
       "standard": "Search",
       "kind": "button",
@@ -110980,6 +111066,174 @@
     {
       "key": "staff.registeredMsme.searchBy.zedId",
       "standard": "ZED ID",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.all",
+      "standard": "Show All",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.certified",
+      "standard": "Certified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.desktop",
+      "standard": "Desktop verification in progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.documents",
+      "standard": "Documents submitted / allocated to agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.inprogress",
+      "standard": "Assessment in progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.label",
+      "standard": "Status",
+      "kind": "label",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.html"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.nc",
+      "standard": "NC raised",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.payment",
+      "standard": "Payment done",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.quality",
+      "standard": "Quality check pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.registered",
+      "standard": "Registered (fee not paid)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.rejected",
+      "standard": "Rejected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.schedule",
+      "standard": "Site / remote assessment schedule pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.scheduled",
+      "standard": "Assessment scheduled",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.submitted",
+      "standard": "Assessment submitted",
       "kind": "text",
       "portal": "staff",
       "page": "registeredMsme",
