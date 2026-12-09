@@ -1,0 +1,61 @@
+/* 2026-12-09: the TAT dashboard's charts — split bars (within / delayed / no TAT), status and owner rows, ageing and trend columns.
+   Within #008f94 and delayed #c0392b pass the colour-blind and contrast checks; the ageing ramp is one red, lighter to darker. */
+:host { --within: #008f94; --bad: #c0392b; --none: #a3b3b5; --ink: #17373b; --mute: #5d7275; }
+button { font: inherit; }
+.sw { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--within); }
+.sw.bad { background: var(--bad); }
+.sw.none { background: var(--none); }
+.td-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; margin: 0; padding: 0; font-size: 11.5px; font-weight: 600; color: #3d5559; }
+.td-legend li { display: flex; align-items: center; gap: 6px; }
+
+.td-stack { display: flex; gap: 2px; }
+
+/* Donuts (module tiles) and the on-time ring: arcs on r 40, drawn from 12 o'clock. */
+.td-donut { position: relative; display: block; width: 108px; height: 108px; }
+.td-donut svg, .td-ring { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.track, .arc { fill: none; stroke-width: 13; stroke-linecap: butt; }
+.track { stroke: #edf3f3; }
+.arc { stroke: var(--within); }
+.arc.bad { stroke: var(--bad); }
+.arc.none { stroke: var(--none); }
+.td-donut .td-big { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 28px; }
+.td-donut .td-big small { margin: 0; line-height: 14px; }
+.td-stack { justify-self: start; height: 14px; min-width: 6px; border-radius: 0 4px 4px 0; overflow: hidden; }
+.seg { flex: 1 1 0; min-width: 3px; background: var(--within); }
+.seg.bad { background: var(--bad); }
+.seg.none { background: var(--none); }
+
+.td-bar-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) 42px 52px 74px; align-items: center; gap: 10px; padding: 5px 0;
+  font-size: 12.5px; border-bottom: 1px solid #f0f4f4; }
+.td-bar-row:not(.td-bar-head):hover { background: #f7fbfb; }
+.td-owner-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 42px 52px; }
+.td-bar-head { padding: 0 0 6px; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--mute); border-bottom-color: #dde7e8; }
+.td-bar-head .num, .td-count, .td-bar-val { text-align: right; }
+.td-bar-name { color: var(--ink); overflow-wrap: anywhere; }
+.td-count { border: 0; background: none; padding: 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.td-count:not(:disabled) { text-decoration: underline dotted #9fbfc1; text-underline-offset: 3px; }
+.td-count:disabled { color: #8fa1a3; }
+.td-bar-val { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.td-bar-val small { font-size: 11px; font-weight: 500; color: var(--mute); }
+.td-bar-val.over { color: var(--bad); }
+.td-bar-val.over::before { content: '▲ '; font-size: 11px; }
+
+.td-plot { position: relative; }
+.td-cols { display: flex; align-items: stretch; height: 190px; }
+.td-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; border: 0; background: none; padding: 0; }
+.td-col:not(:disabled):hover .td-col-bar { background-color: #f3f8f8; }
+.td-col-bar { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-top: 22px; border-bottom: 1px solid #c2cfd0;
+  background: linear-gradient(to bottom, #e9efef 1px, transparent 1px) content-box 0 0 / 100% 25%; }
+.stk { position: relative; display: flex; flex-direction: column; gap: 2px; width: 60%; max-width: 26px; min-height: 0; }
+.td-col-val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding-bottom: 3px; font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.fill { flex: 1 1 0; min-height: 2px; background: var(--within); }
+.stk .fill:nth-child(2) { border-radius: 4px 4px 0 0; }
+.fill.bad { background: var(--bad); }
+.fill.a0 { background: #e8998a; }
+.fill.a1 { background: #d4644f; }
+.fill.a2 { background: #b83a26; }
+.fill.a3 { background: #86200f; }
+.td-col-label { font-size: 11px; line-height: 13px; color: var(--mute); text-align: center; }
+.td-col-label small { display: block; font-size: 11px; color: #8a9c9e; }
+.td-plot-empty { position: absolute; inset: 30% 10% auto; margin: 0; padding: 10px; text-align: center; font-size: 13px; font-weight: 600; color: var(--mute);
+  background: rgba(255, 255, 255, .92); border: 1px dashed #c2cfd0; border-radius: 10px; }

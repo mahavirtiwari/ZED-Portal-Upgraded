@@ -136,6 +136,10 @@ public sealed class TatDashboardTests : IDisposable
         var assessor = s.Owners.Single(o => o.Type == O.Assessor);
         Assert.Equal((2, 2), (assessor.Cases, assessor.Delayed));
         Assert.Equal(1, s.Owners.Single(o => o.Type == O.Msme).Cases);
+        // 2026-12-09: the within count of the stacked bars (the agency's case is 2 days inside its TAT).
+        Assert.Equal((1, 1, 0), (s.Owners.Single(o => o.Type == O.Agency).Cases, s.Owners.Single(o => o.Type == O.Agency).Within, assessor.Within));
+        Assert.Equal(1, s.Statuses.Where(b => b.Module == "Assessment").Sum(b => b.Within));
+        Assert.All(s.Statuses, b => Assert.True(b.Within + b.Delayed <= b.Cases));
         var named = s.NamedOwners.Single(n => n.Id == "ASR1");
         Assert.Equal(("ASR1 name", 2, 2), (named.Name, named.Cases, named.Delayed));
         Assert.DoesNotContain(s.NamedOwners, n => n.Type == O.Msme || n.Type == O.OperationAdmin);

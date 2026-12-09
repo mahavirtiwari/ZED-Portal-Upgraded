@@ -30,14 +30,14 @@ describe('TatDashboardPage', () => {
         { module: 'Incentives', open: 1, within: 0, delayed: 1, noTat: 0, waitingOnMsme: 0, onTimePercent: 0, averageDays: 20, available: true },
       ],
       statuses: [
-        { module: 'Assessment', status: '3', name: 'Desktop assessment', cases: 2, delayed: 2, averageDays: 10, tatDays: 5 },
-        { module: 'Assessment', status: '1', name: 'Application submitted', cases: 3, delayed: 1, averageDays: 2, tatDays: null },
-        { module: 'Incentives', status: 'WithAgency', name: 'With the agency', cases: 1, delayed: 1, averageDays: 20, tatDays: 7 },
+        { module: 'Assessment', status: '3', name: 'Desktop assessment', cases: 2, delayed: 2, averageDays: 10, tatDays: 5, within: 0 },
+        { module: 'Assessment', status: '1', name: 'Application submitted', cases: 3, delayed: 1, averageDays: 2, tatDays: null, within: 0 },
+        { module: 'Incentives', status: 'WithAgency', name: 'With the agency', cases: 1, delayed: 1, averageDays: 20, tatDays: 7, within: 0 },
       ],
       owners: [
-        { type: 'assessor', cases: 2, delayed: 2, averageLateDays: 11.5 },
-        { type: 'incentive-agency', cases: 1, delayed: 1, averageLateDays: 13 },
-        { type: 'msme', cases: 1, delayed: 1, averageLateDays: 40 },
+        { type: 'assessor', cases: 2, delayed: 2, averageLateDays: 11.5, within: 0 },
+        { type: 'incentive-agency', cases: 1, delayed: 1, averageLateDays: 13, within: 0 },
+        { type: 'msme', cases: 1, delayed: 1, averageLateDays: 40, within: 0 },
       ],
       namedOwners: [
         { type: 'assessor', id: 'ASR1', name: 'Asha Rao', cases: 2, delayed: 2, averageLateDays: 11.5 },
@@ -96,11 +96,20 @@ describe('TatDashboardPage', () => {
     expect(tile('Surveillance').textContent).toContain('Not available now');
     expect(el.querySelector('[data-unavailable]')!.textContent).toContain('Surveillance');
     expect(el.textContent).toContain('UTTAR PRADESH');
-    // "Where cases get stuck": over the TAT in red, the TAT marked; a status without a TAT has no mark.
+    // 2026-12-09: the headline cards add up the modules that could be read.
+    const kpi = (k: string) => el.querySelector(`[data-kpi="${k}"] .td-kpi-val`)!.textContent!.trim();
+    expect([kpi('open'), kpi('delayed'), kpi('within'), kpi('percent'), kpi('msme')]).toEqual(['6', '4', '1', '20%', '1']);
+    expect(el.querySelectorAll('[data-module="Assessment"] .td-donut .arc').length).toBe(3);
+    expect(el.querySelectorAll('[data-kpi="percent"] .td-ring .arc').length).toBe(2);
+    // "Where cases get stuck": within / delayed / no TAT stacked; the days in red when over the TAT.
     const bar = (key: string) => el.querySelector(`[data-status="${key}"]`) as HTMLElement;
-    expect(bar('Assessment:3').querySelector('.td-fill')!.classList).toContain('over');
-    expect(bar('Assessment:3').querySelector('.td-mark')).not.toBeNull();
-    expect(bar('Assessment:1').querySelector('.td-mark')).toBeNull();
+    expect(bar('Assessment:3').querySelector('.td-bar-val')!.classList).toContain('over');
+    expect(bar('Assessment:3').querySelectorAll('.seg').length).toBe(1);
+    expect(bar('Assessment:3').querySelector('.seg.bad')).not.toBeNull();
+    expect(bar('Assessment:1').querySelector('.td-bar-val')!.classList).not.toContain('over');
+    expect((bar('Assessment:1').querySelector('.seg.none') as HTMLElement).style.flexGrow).toBe('2');
+    expect(bar('Assessment:1').getAttribute('data-status')).toBe('Assessment:1');
+    expect(bar('Assessment:1').querySelector('.td-stack')!.getAttribute('aria-label')).toBe('0 within TAT, 1 delayed, 2 with no TAT set');
     // Waiting on MSME apart, not among the owners.
     expect(el.querySelector('[data-owner="msme"]')).toBeNull();
     expect(el.querySelector('[data-msme] .td-big')!.textContent).toContain('1');
@@ -115,6 +124,33 @@ describe('TatDashboardPage', () => {
       .toEqual(['1 1-7 days', '1 8-15 days', '1 16-30 days', '1 30+ days']);
     expect(el.querySelector('[data-month="2026-12"]')!.textContent).toContain('50%');
     expect((el.querySelector('[data-month="2026-11"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(el.querySelector('[data-trend-empty]')).toBeNull();
+  });
+
+  it('opens the delayed cases of every module from the headline card and of one status from its row', async () => {
+    await open();
+    (el.querySelector('[data-kpi="delayed"]') as HTMLButtonElement).click();
+    await settle();
+    let req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect(req.request.params.get('kind')).toBe('delayed');
+    expect(req.request.params.has('pickModule')).toBe(false);
+    req.flush(cases());
+    await settle();
+    expect(el.querySelector('[data-drawer="tat-cases"] h3')!.textContent).toBe('Delayed');
+    (el.querySelector('[data-drawer="tat-cases"] .sd-x') as HTMLButtonElement).click();
+    await settle();
+    (el.querySelectorAll('[data-status="Assessment:3"] .td-count')[1] as HTMLButtonElement).click();
+    await settle();
+    req = http.expectOne((r) => r.url === `${TAT_DASHBOARD_API}/cases`);
+    expect([req.request.params.get('kind'), req.request.params.get('pickModule'), req.request.params.get('status')]).toEqual(['delayed', 'Assessment', '3']);
+    req.flush(cases());
+    await settle();
+    expect(el.querySelector('[data-drawer="tat-cases"] h3')!.textContent).toBe('Assessment · Desktop assessment · Delayed');
+  });
+
+  it('says so when no case closed in the 12 months', async () => {
+    await open(data({ summary: { ...data().summary, trend: [{ month: '2026-12', closed: 0, within: 0, percent: null }] } }));
+    expect(el.querySelector('[data-trend-empty]')!.textContent).toContain('No cases closed in these 12 months');
   });
 
   it('opens the cases behind a number in the side panel and exports them to Excel', async () => {

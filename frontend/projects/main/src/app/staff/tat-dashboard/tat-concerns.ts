@@ -19,6 +19,14 @@ import { TatConcern, TatInsights, tatDays, tatModuleName, tatStageId } from './t
     .tc-list { list-style: none; margin: 0; padding: 0; }
     .tc-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #edf3f3; }
     .tc-row:first-child { border-top: 0; }
+    .tc-row[data-tone] { margin-top: 6px; padding: 9px 12px; border: 0; border-left: 4px solid #a3b3b5; border-radius: 8px; background: #f6f9f9; }
+    .tc-row[data-tone="red"] { border-left-color: #c0392b; background: #fdf3f1; }
+    .tc-row[data-tone="amber"] { border-left-color: #c77d00; background: #fdf7ea; }
+    .tc-row[data-tone="green"] { border-left-color: #008f94; background: #eef8f7; }
+    .tc-row .tv-tag::before { margin-right: 4px; }
+    .tc-row .tv-tag.red::before { content: '▲'; }
+    .tc-row .tv-tag.amber::before { content: '●'; }
+    .tc-row .tv-tag.green::before { content: '✓'; }
     .tc-text { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
     .tc-text small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--mute); }
     .tc-row .tv-tag { justify-self: start; }

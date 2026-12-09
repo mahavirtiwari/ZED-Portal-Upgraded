@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { TatCasesDrawer } from './tat-cases-drawer';
@@ -12,7 +13,7 @@ import { TatConcerns } from './tat-concerns';
 import { TatStageReview } from './tat-stage-review';
 import { TatSteps } from './tat-steps';
 import {
-  NO_TAT_FILTER, TAT_DASHBOARD_API, TatDashboardResponse, TatFilter, TatNamedOwner, TatOwnerBar, TatPick, TatStatusBar, TatTrendPoint,
+  NO_TAT_FILTER, TAT_DASHBOARD_API, TatDashboardResponse, TatFilter, TatModuleTile, TatNamedOwner, TatPick, TatStatusBar, TatTrendPoint,
   tatDays, tatModuleName, tatOwnerName, tatQuery,
 } from './tat-dashboard.api';
 
@@ -32,9 +33,9 @@ export type TatView = 'open' | 'steps' | 'stage';
  */
 @Component({
   selector: 'zed-tat-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview],
+  imports: [PageHead, TextPipe, FormsModule, DashIcon, TatCasesDrawer, TatConcerns, TatSteps, TatStageReview],
   templateUrl: './tat-dashboard.html',
-  styleUrls: ['./tat-dashboard.scss', './tat-dashboard-tabs.scss'],
+  styleUrls: ['./tat-dashboard.scss', './tat-dashboard-tabs.scss', './tat-charts.scss'],
 })
 export class TatDashboardPage {
   private readonly http = inject(HttpClient);
@@ -77,28 +78,49 @@ export class TatDashboardPage {
       : t('staff.tatDashboard.updatedAll', 'Updated {at} · All India', { at });
   });
 
-  /** The status bars by module, each bar scaled on the longest of the days and the TATs shown. */
+  /** 2026-12-09: the headline figures of every module shown together (the modules that could be read). */
+  protected readonly total = computed(() => {
+    const ms = (this.data()?.summary.modules ?? []).filter((m) => m.available);
+    const sum = (f: (m: TatModuleTile) => number) => ms.reduce((n, m) => n + f(m), 0);
+    const within = sum((m) => m.within);
+    const delayed = sum((m) => m.delayed);
+    return {
+      open: sum((m) => m.open), within, delayed, noTat: sum((m) => m.noTat), msme: sum((m) => m.waitingOnMsme),
+      percent: within + delayed ? Math.round((1000 * within) / (within + delayed)) / 10 : null,
+    };
+  });
+
+  /** 2026-12-09: the donut of each module (within / delayed / no TAT) and the on-time ring of the headline card. */
+  protected readonly donuts = computed(() => new Map((this.data()?.summary.modules ?? []).map((m) =>
+    [m.module, donutArcs([{ kind: 'ok', n: m.within }, { kind: 'bad', n: m.delayed }, { kind: 'none', n: m.noTat }])])));
+  protected readonly ring = computed(() => donutArcs([{ kind: 'ok', n: this.total().within }, { kind: 'bad', n: this.total().delayed }]));
+
+  /** The status bars by module: within / delayed / no TAT stacked, each bar scaled on the status with the most cases. */
   protected readonly stuck = computed(() => {
     const bars = this.data()?.summary.statuses ?? [];
-    const max = Math.max(1, ...bars.map((b) => Math.max(b.averageDays, b.tatDays ?? 0)));
-    const groups: { module: string; bars: (TatStatusBar & { width: number; mark: number | null; over: boolean })[] }[] = [];
+    const max = Math.max(1, ...bars.map((b) => b.cases));
+    const groups: { module: string; bars: (TatStatusBar & { noTat: number; width: number; over: boolean })[] }[] = [];
     for (const b of bars) {
       let g = groups.find((x) => x.module === b.module);
       if (!g) groups.push((g = { module: b.module, bars: [] }));
-      g.bars.push({ ...b, width: (100 * b.averageDays) / max, mark: b.tatDays === null ? null : (100 * b.tatDays) / max, over: b.tatDays !== null && b.averageDays > b.tatDays });
+      const within = b.within ?? 0;
+      g.bars.push({ ...b, within, noTat: Math.max(0, b.cases - within - b.delayed), width: (100 * b.cases) / max, over: b.tatDays !== null && b.averageDays > b.tatDays });
     }
     return groups;
   });
 
-  /** The owner types holding cases, the MSME apart (its own card). */
+  /** The owner types holding cases, the MSME apart (named under the bars). */
   protected readonly owners = computed(() => {
     const list = (this.data()?.summary.owners ?? []).filter((o) => o.type !== 'msme');
     const max = Math.max(1, ...list.map((o) => o.cases));
-    return list.map((o) => ({ ...o, width: (100 * o.cases) / max, late: o.cases ? (100 * o.delayed) / o.cases : 0 }));
+    return list.map((o) => {
+      const within = o.within ?? 0;
+      return { ...o, within, noTat: Math.max(0, o.cases - within - o.delayed), width: (100 * o.cases) / max };
+    });
   });
 
-  protected readonly msme = computed<TatOwnerBar | null>(() => this.data()?.summary.owners.find((o) => o.type === 'msme') ?? null);
   protected readonly msmeByModule = computed(() => (this.data()?.summary.modules ?? []).filter((m) => m.waitingOnMsme > 0));
+  protected readonly msmeList = computed(() => this.msmeByModule().map((m) => `${tatModuleName(m.module)} ${m.waitingOnMsme}`).join(', '));
 
   /** The owner types that have named owners, and the chosen one's owners. */
   protected readonly namedTypes = computed(() => [...new Set((this.data()?.summary.namedOwners ?? []).map((n) => n.type))]);
@@ -114,7 +136,19 @@ export class TatDashboardPage {
     return list.map((a) => ({ ...a, height: (100 * a.cases) / max }));
   });
 
-  protected readonly trend = computed(() => (this.data()?.summary.trend ?? []).map((p) => ({ ...p, label: monthLabel(p.month) })));
+  /** 2026-12-09: the months as stacked columns (closed within TAT below, late above), scaled on the busiest month. */
+  protected readonly trend = computed(() => {
+    const list = this.data()?.summary.trend ?? [];
+    const max = Math.max(1, ...list.map((p) => p.closed));
+    return list.map((p) => {
+      const [y, m] = p.month.split('-').map(Number);
+      const date = new Date(y, m - 1, 1);
+      const late = Math.max(0, p.closed - p.within);
+      return { ...p, late, label: monthLabel(p.month), short: formatDate(date, 'MMM', 'en-US'), year: formatDate(date, 'yyyy', 'en-US'),
+        height: (100 * p.closed) / max };
+    });
+  });
+  protected readonly trendClosed = computed(() => this.trend().reduce((n, p) => n + p.closed, 0));
 
   constructor() {
     void this.load();
@@ -183,6 +217,23 @@ export class TatDashboardPage {
 
   protected readonly unavailable = computed(() => (this.data()?.unavailable ?? []).map(tatModuleName).join(', '));
 
+  protected statusDelayedTitle(b: TatStatusBar): string {
+    return `${this.statusTitle(b)} · ${t('staff.tatDashboard.tile.delayed', 'Delayed')}`;
+  }
+
+  /** A stacked bar's words, for its tooltip and screen readers. */
+  protected splitAria(within: number, delayed: number, noTat: number): string {
+    return t('staff.tatDashboard.split.aria', '{within} within TAT, {delayed} delayed, {noTat} with no TAT set', { within, delayed, noTat });
+  }
+
+  protected meterAria(within: number, delayed: number): string {
+    return t('staff.tatDashboard.kpi.meterAria', '{within} of {timed} cases with a TAT are within it', { within, timed: within + delayed });
+  }
+
+  protected ageAria(bucket: string, count: number): string {
+    return t('staff.tatDashboard.ageing.aria', '{bucket} days late: {count} cases', { bucket, count });
+  }
+
   protected ownerDelayedTitle(type: string): string {
     return `${tatOwnerName(type)} · ${t('staff.tatDashboard.tile.delayed', 'Delayed')}`;
   }
@@ -221,7 +272,7 @@ export class TatDashboardPage {
 
   protected trendAria(p: TatTrendPoint & { label: string }): string {
     return p.closed
-      ? t('staff.tatDashboard.trend.aria', '{month}: {within} of {closed} closed within TAT', { month: p.label, within: p.within, closed: p.closed })
+      ? t('staff.tatDashboard.trend.aria2', '{month}: {within} of {closed} closed within TAT ({percent})', { month: p.label, within: p.within, closed: p.closed, percent: this.percent(p.percent) })
       : t('staff.tatDashboard.trend.ariaNone', '{month}: none closed', { month: p.label });
   }
 }
@@ -235,6 +286,21 @@ const KIND_TEXTS: Record<NonNullable<TatPick['kind']>, () => string> = {
   msme: () => t('staff.tatDashboard.msme.heading', 'Waiting on MSME'),
   closed: () => t('staff.tatDashboard.drill.closed', 'Closed'),
 };
+
+/** The arcs of a donut drawn on a circle of radius 40 (viewBox 100), from 12 o'clock, a small gap between the parts. */
+export function donutArcs(parts: { kind: string; n: number }[]): { kind: string; dash: string; offset: number }[] {
+  const circle = 2 * Math.PI * 40;
+  const shown = parts.filter((p) => p.n > 0);
+  const total = shown.reduce((sum, p) => sum + p.n, 0);
+  const gap = shown.length > 1 ? 3 : 0;
+  let at = 0;
+  return shown.map((p) => {
+    const length = (circle * p.n) / total;
+    const arc = { kind: p.kind, dash: `${Math.max(length - gap, 1).toFixed(2)} ${circle.toFixed(2)}`, offset: -at };
+    at += length;
+    return arc;
+  });
+}
 
 /** "2026-12" → "Dec 2026". */
 function monthLabel(month: string): string {

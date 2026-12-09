@@ -17,8 +17,9 @@ export interface TatModuleTile {
   available: boolean;
 }
 
-export interface TatStatusBar { module: string; status: string; name: string; cases: number; delayed: number; averageDays: number; tatDays: number | null }
-export interface TatOwnerBar { type: string; cases: number; delayed: number; averageLateDays: number | null }
+/** within: 2026-12-09 (the rest are delayed or have no TAT). */
+export interface TatStatusBar { module: string; status: string; name: string; cases: number; delayed: number; averageDays: number; tatDays: number | null; within: number }
+export interface TatOwnerBar { type: string; cases: number; delayed: number; averageLateDays: number | null; within: number }
 export interface TatNamedOwner { type: string; id: string; name: string | null; cases: number; delayed: number; averageLateDays: number | null }
 export interface TatAgeBar { bucket: string; cases: number }
 export interface TatTrendPoint { month: string; closed: number; within: number; percent: number | null }

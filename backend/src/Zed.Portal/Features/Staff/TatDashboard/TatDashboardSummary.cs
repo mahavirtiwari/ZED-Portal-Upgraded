@@ -56,9 +56,10 @@ public static class TatDashboardSummary
         bool Available);
 
     /// <param name="TatDays">The average of the days the Admin gave the status (over its cases that have some); null = none.</param>
-    public sealed record StatusBar(string Module, string Status, string Name, int Cases, int Delayed, double AverageDays, double? TatDays);
+    /// <remarks>2026-12-09: Within added (the rest of the cases are delayed or have no TAT) for the stacked bars.</remarks>
+    public sealed record StatusBar(string Module, string Status, string Name, int Cases, int Delayed, double AverageDays, double? TatDays, int Within);
 
-    public sealed record OwnerBar(string Type, int Cases, int Delayed, double? AverageLateDays);
+    public sealed record OwnerBar(string Type, int Cases, int Delayed, double? AverageLateDays, int Within);
 
     public sealed record NamedOwner(string Type, string Id, string? Name, int Cases, int Delayed, double? AverageLateDays);
 
@@ -102,13 +103,13 @@ public static class TatDashboardSummary
         var statuses = open.GroupBy(c => (c.Module, c.Status))
             .OrderBy(g => moduleOrder.IndexOf(g.Key.Module)).ThenBy(g => g.First().StatusOrder)
             .Select(g => new StatusBar(g.Key.Module, g.Key.Status, g.First().StatusName, g.Count(), g.Count(c => c.Delayed), Average(g.Select(c => c.Days)) ?? 0,
-                Average(g.Where(c => c.StatusTatDays is not null).Select(c => (double)c.StatusTatDays!.Value))))
+                Average(g.Where(c => c.StatusTatDays is not null).Select(c => (double)c.StatusTatDays!.Value)), g.Count(c => c.Within)))
             .ToList();
 
         var owners = TatDashboardOwners.Types.Select(t =>
         {
             var mine = open.Where(c => c.OwnerType == t).ToList();
-            return new OwnerBar(t, mine.Count, mine.Count(c => c.Delayed), Average(mine.Where(c => c.Delayed).Select(c => c.LateDays!.Value)));
+            return new OwnerBar(t, mine.Count, mine.Count(c => c.Delayed), Average(mine.Where(c => c.Delayed).Select(c => c.LateDays!.Value)), mine.Count(c => c.Within));
         }).Where(o => o.Cases > 0).ToList();
 
         var named = hideNames ? [] : open.Where(c => TatDashboardOwners.IsNamed(c.OwnerType) && c.OwnerId is not null)
