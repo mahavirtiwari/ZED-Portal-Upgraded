@@ -6,12 +6,10 @@
   <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the list again, same filters, search and page. -->
   <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.registeredMsme.refreshButton' }}</button>
 </zed-page-head>
-<zed-list-counts [counts]="counts()" class="rm-counts" />
 
 <form class="zed-card" (ngSubmit)="doSearch()">
   <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
-    @if (main) {
-      <!-- 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"). -->
+    <!-- 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"; every portal, its own stages). -->
       <div class="filter">
         <label class="form-label" for="stage">{{ 'Status' | t: 'staff.registeredMsme.stage.label' }}</label>
         <select class="form-select" id="stage" name="stage" [(ngModel)]="stage" (ngModelChange)="doSearch()">
@@ -23,11 +21,10 @@
         <label class="form-label" for="duplicates">{{ 'Duplicates' | t: 'staff.registeredMsme.duplicates.label' }}</label>
         <select class="form-select" id="duplicates" name="duplicates" [(ngModel)]="duplicates" (ngModelChange)="doSearch()">
           <option value="">{{ 'Show All' | t: 'staff.registeredMsme.duplicates.all' }}</option>
-          <option value="udyam">{{ 'Duplicates only (same Udyam and address)' | t: 'staff.registeredMsme.duplicates.udyam' }}</option>
+          @if (main) { <option value="udyam">{{ 'Duplicates only (same Udyam and address)' | t: 'staff.registeredMsme.duplicates.udyam' }}</option> }
           <option value="pan">{{ 'Same PAN as other units' | t: 'staff.registeredMsme.duplicates.pan' }}</option>
         </select>
       </div>
-    }
     <div class="filter">
       <label class="form-label" for="searchBy">{{ 'Search By' | t: 'staff.registeredMsme.searchBy.label' }}</label>
       <select class="form-select" id="searchBy" name="searchBy" [(ngModel)]="searchBy">

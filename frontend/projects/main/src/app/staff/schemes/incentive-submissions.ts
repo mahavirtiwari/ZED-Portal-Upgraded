@@ -7,7 +7,6 @@ import { IncentiveFilter, IncentivesApi, Row, STATES } from './incentives.api';
 import { PagedView, PagerComponent, searchRows } from '../pager';
 import { DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
 import { PageHead } from '../../msme/shared/page-head';
-import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 
@@ -20,7 +19,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
  */
 @Component({
   selector: 'zed-staff-incentive-submissions',
-  imports: [FormsModule, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
+  imports: [FormsModule, PagerComponent, DashboardPortalSwitchComponent, PageHead, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
@@ -29,7 +28,6 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
       <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the shared page head button with its icon; the list again, same filters and page. -->
       <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.incentiveSubmissions.refreshButton' }}</button>
     </zed-page-head>
-    <zed-list-counts [counts]="counts()" class="is-counts" />
     <form class="zed-card is-filters" (ngSubmit)="search()">
       <select id="incState" name="state" class="form-select" [attr.aria-label]="'State' | t: 'staff.incentiveSubmissions.filter.stateAria'" [(ngModel)]="filter.state">
         <option value="">{{ 'All states' | t: 'staff.incentiveSubmissions.filter.allStates' }}</option>
@@ -104,7 +102,6 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
     }
   `,
   styles: `
-    .is-counts { max-width: 240px; }
     .is-filters { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)) auto; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
     .is-q { max-width: 320px; }
     @media (max-width: 767.98px) { .is-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -120,7 +117,6 @@ export class IncentiveSubmissionsPage {
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.incentiveSubmissions.crumb', 'Incentive Submissions') }));
   protected readonly subtitle = computed(() =>
     t('staff.incentiveSubmissions.sub', 'Incentives disbursed to the units, as reported by the ministries\' APIs and technology upgradation reimbursements.'));
-  protected readonly counts = computed(() => [{ label: t('staff.incentiveSubmissions.count.submissions', 'Submissions'), value: this.rows().length }]);
   protected readonly states = STATES;
   protected readonly filter: IncentiveFilter = { state: '', certification: '', msmeSize: '', gender: '' };
   protected readonly rows = signal<Row[]>([]);

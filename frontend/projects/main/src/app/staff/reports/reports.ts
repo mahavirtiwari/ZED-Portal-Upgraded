@@ -8,7 +8,6 @@ import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dash
 import { ListFiltersBar } from '../dashboard/list-controls';
 import { ListFilter } from '../dashboard/dashboard.api';
 import { PageHead } from '../../msme/shared/page-head';
-import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { ToastService } from '../toast';
@@ -41,7 +40,7 @@ async function blobError(err: unknown): Promise<string> {
  */
 @Component({
   selector: 'zed-staff-reports',
-  imports: [FormsModule, DashboardPortalSwitchComponent, PageHead, ListCounts, ListFiltersBar, DashIcon, TextPipe],
+  imports: [FormsModule, DashboardPortalSwitchComponent, PageHead, ListFiltersBar, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   // The level list of the portal chosen on the switch (Handholding: its levels).
   providers: [dashboardSystemProvider(['reports'])],
@@ -52,7 +51,6 @@ async function blobError(err: unknown): Promise<string> {
       <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the report list again, the filters and search kept. -->
       <button type="button" class="btn btn-ph refresh-link" [disabled]="reloading()" (click)="load()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.reports.refreshButton' }}</button>
     </zed-page-head>
-    <zed-list-counts class="rp-counts" [counts]="counts()" />
     <!-- 2026-11-26 (the user: "Please put filters like statuses, date range, size, gender, etc."): applied to every download where
          the report has the column; the file's Filters sheet says what was applied (ReportFilters). -->
     <div class="zed-card rp-filterbox">
@@ -133,7 +131,6 @@ async function blobError(err: unknown): Promise<string> {
     .rp-range { flex: 1 1 300px; }
     .rp-clear { align-self: flex-end; }
     .rp-note { margin: 8px 0 0; font-size: 12px; color: #6f8487; }
-    .rp-counts { max-width: 240px; }
     .rp-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 14px; }
     .rp-q { flex: 1 1 260px; max-width: 460px; }
     .rp-found { font-size: 13px; color: #5f6f70; }
@@ -144,7 +141,6 @@ export class ReportsPage {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.reports.crumb', 'Reports') }));
-  protected readonly counts = computed(() => [{ label: t('staff.reports.count.reports', 'Reports'), value: this.reports().length }]);
 
   protected readonly reports = signal<ReportItem[]>([]);
   /** The search box above the list. */

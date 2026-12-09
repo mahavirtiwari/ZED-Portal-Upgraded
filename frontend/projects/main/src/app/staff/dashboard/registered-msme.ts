@@ -15,7 +15,6 @@ import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dash
 import { dashboardSetting } from '../admin-portal';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
-import { ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { caseStatusName } from '../case-status';
@@ -28,7 +27,7 @@ import { caseStatusName } from '../case-status';
 @Component({
   selector: 'zed-staff-registered-msme',
   providers: [dashboardSystemProvider(['registered-msme'])],
-  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, ListCounts, DashIcon, TextPipe],
+  imports: [FormsModule, DatePipe, RouterLink, ListFiltersBar, PagerComponent, DashboardPortalSwitchComponent, PageHead, DashIcon, TextPipe],
   host: { class: 'list-v2 d-block' },
   templateUrl: './registered-msme.html',
   styles: `
@@ -41,7 +40,6 @@ import { caseStatusName } from '../case-status';
     .table > tbody > tr > td > .row-actions.rm-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
     .rm-actions .btn { width: 100%; white-space: nowrap; }
     .rm-address { min-width: 240px; }
-    .rm-counts { display: block; max-width: 260px; margin-bottom: 14px; }
     .rm-note { color: #6f8487; font-size: 12px; }
     .zed-card { margin-bottom: 14px; }
     .status-badge.wrap { display: inline-block; min-width: 110px; }
@@ -94,13 +92,34 @@ export class RegisteredMsmePage {
   protected readonly pageSizes = this.consultancy ? [10, 20, 50, 100] : [10, 20, 50, 100, 200, 1000];
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.registeredMsme.crumb', 'Registered MSMEs') }));
-  /** The procedure's total: applications (a unit with two levels is two rows). */
-  protected readonly counts = computed(() => [{ label: t('staff.registeredMsme.count.applications', 'Applications'), value: this.pager.total() }]);
   protected readonly filter = signal<ListFilter>({});
-  /** 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"): main's stage and duplicates filters. */
+  /**
+   * 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases", "hope same filter also added for other
+   * modules"): the stage filter on every portal, each with its own stages (RegisteredMsmeMarks), and the duplicates filter.
+   */
   protected stage = '';
   protected duplicates = '';
-  protected readonly stages: readonly { key: string; label: string }[] = [
+  protected readonly stages: readonly { key: string; label: string }[] = this.consultancy ? [
+    { key: 'payment', label: t('staff.registeredMsme.stage.hh.payment', 'Milestone payment done') },
+    { key: 'allotted', label: t('staff.registeredMsme.stage.hh.allotted', 'Allotted to the consulting organisation') },
+    { key: 'consultants', label: t('staff.registeredMsme.stage.hh.consultants', 'Consultants allotted') },
+    { key: 'submitted', label: t('staff.registeredMsme.stage.hh.submitted', 'Submitted by the consultant') },
+    { key: 'quality', label: t('staff.registeredMsme.stage.hh.quality', 'Quality check by the consulting organisation') },
+    { key: 'completed', label: t('staff.registeredMsme.stage.hh.completed', 'Milestone completed') },
+    { key: 'accepted', label: t('staff.registeredMsme.stage.hh.accepted', 'Accepted by the MSME') },
+    { key: 'rejected', label: t('staff.registeredMsme.stage.hh.rejected', 'Rejected') },
+  ] : this.surveillance ? [
+    { key: 'received', label: t('staff.registeredMsme.stage.sv.received', 'Application received') },
+    { key: 'desktop', label: t('staff.registeredMsme.stage.sv.desktop', 'Desktop assessment scheduled / in progress') },
+    { key: 'nc', label: t('staff.registeredMsme.stage.sv.nc', 'NC raised') },
+    { key: 'quality', label: t('staff.registeredMsme.stage.sv.quality', 'Quality check pending') },
+    { key: 'desktopdone', label: t('staff.registeredMsme.stage.sv.desktopdone', 'Desktop assessment completed') },
+    { key: 'scheduled', label: t('staff.registeredMsme.stage.sv.scheduled', 'Site assessment scheduled') },
+    { key: 'inprogress', label: t('staff.registeredMsme.stage.sv.inprogress', 'Site assessment in progress') },
+    { key: 'submitted', label: t('staff.registeredMsme.stage.sv.submitted', 'Assessment submitted') },
+    { key: 'completed', label: t('staff.registeredMsme.stage.sv.completed', 'Surveillance completed') },
+    { key: 'rejected', label: t('staff.registeredMsme.stage.sv.rejected', 'Rejected') },
+  ] : [
     { key: 'registered', label: t('staff.registeredMsme.stage.registered', 'Registered (fee not paid)') },
     { key: 'payment', label: t('staff.registeredMsme.stage.payment', 'Payment done') },
     { key: 'documents', label: t('staff.registeredMsme.stage.documents', 'Documents submitted / allocated to agency') },
@@ -146,7 +165,7 @@ export class RegisteredMsmePage {
     try {
       const r = await firstValueFrom(this.api.registeredMsme({
         ...this.filter(), searchBy: this.searchBy, search: this.search.trim(), pageNo: this.pager.pageNo(), pageSize: this.pager.pageSize(),
-        ...(this.main ? { status: this.stage, duplicates: this.duplicates } : {}),
+        status: this.stage, duplicates: this.duplicates,
       }));
       this.rows.set(r.rows ?? []);
       this.pager.total.set(r.totalCounts ?? 0);

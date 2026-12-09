@@ -182,6 +182,14 @@ public sealed class SurveillanceStaffTests : IDisposable
         Assert.Equal("2", reg.GetProperty("rows")[0].GetProperty("SurveillanceNo").GetString());
         Assert.False(reg.GetProperty("rows")[0].TryGetProperty("FirstSurveDueDate", out _));
         Assert.Equal("10", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == "SP_DASHBOARD_REGISTERED_MSME").Args, "PageSize"));
+        // 2026-12-09 (the user: "hope same filter also added for other modules"): Surveillance's own stages (13 = submitted).
+        _host.Sql.Procs["SP_DASHBOARD_REGISTERED_MSME"] = _ => FakeSql.Sets(
+            [new { ZedId = "ZEDMSME1", SurveillanceNo = "1", CertificationStatus = 13 }, new { ZedId = "ZEDMSME2", SurveillanceNo = "1", CertificationStatus = 16 }],
+            [new { TotalCounts = 2 }]);
+        var sub = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?status=submitted");
+        Assert.Equal("ZEDMSME1", Assert.Single(sub.GetProperty("rows").EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal("1000", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == "SP_DASHBOARD_REGISTERED_MSME").Args, "PageSize"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/registered-msme?status=consultants")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await master.GetAsync("/api/staff/dashboard/failed-transactions")).StatusCode);
 
         var cf = await SurveillanceLogin.SignInAsync(_host, "CF1");

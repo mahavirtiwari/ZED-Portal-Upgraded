@@ -6,7 +6,6 @@
   <!-- 2026-12-01 (the user, Dashboard Admin: "Introduce refresh button"): the list again, same filters, search and page. -->
   <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.failedTransactions.refreshButton' }}</button>
 </zed-page-head>
-<zed-list-counts [counts]="counts()" class="ft-counts" />
 
 <div class="zed-card">
   <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">

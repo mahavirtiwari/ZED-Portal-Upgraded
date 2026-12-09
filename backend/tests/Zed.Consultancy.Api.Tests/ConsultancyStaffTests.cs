@@ -682,6 +682,25 @@ public sealed class ConsultancyStaffTests : IDisposable
         Assert.Equal(("ZEDMSME11", 2), (second.GetProperty("rows")[0].GetProperty("ZedId").GetString(), second.GetProperty("rows").GetArrayLength()));
     }
 
+    /// <summary>2026-12-09 (the user: "hope same filter also added for other modules"): Handholding's own stages; no Udyam duplicates.</summary>
+    [Fact]
+    public async Task Registered_msme_filters_by_handholding_stage()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_REGISTERED_MSME"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME1", MileStoneNo = 1, CertificationStatus = 9 },
+            new { ZedId = "ZEDMSME2", MileStoneNo = 2, CertificationStatus = 16 },
+            new { ZedId = "ZEDMSME3", MileStoneNo = 1, CertificationStatus = 9 },
+        ]);
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        var r = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?status=consultants");
+        Assert.Equal(2, r.GetProperty("totalCounts").GetInt32());
+        Assert.Equal(["ZEDMSME1", "ZEDMSME3"], r.GetProperty("rows").EnumerateArray().Select(x => x.GetProperty("ZedId").GetString()!).ToArray());
+        Assert.True(ConsultancyLogin.Has(Call("SP_DASHBOARD_REGISTERED_MSME").Args, "NoOfRecords"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/registered-msme?status=certified")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/registered-msme?duplicates=udyam")).StatusCode);
+        (await master.GetAsync("/api/staff/dashboard/registered-msme?duplicates=pan")).EnsureSuccessStatusCode();
+    }
+
     [Fact]
     public async Task Master_admin_may_fix_a_failed_payment_and_nothing_is_posted_to_the_erp()
     {

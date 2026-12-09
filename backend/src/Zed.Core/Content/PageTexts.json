@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11719,
+  "count": 11733,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -62465,18 +62465,6 @@
       ]
     },
     {
-      "key": "staff.failedTransactions.count.transactions",
-      "standard": "Failed transactions",
-      "kind": "label",
-      "portal": "staff",
-      "page": "failedTransactions",
-      "pageName": "Failed transactions",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/failed-transactions.ts"
-      ]
-    },
-    {
       "key": "staff.failedTransactions.crumb",
       "standard": "Failed Transactions",
       "kind": "label",
@@ -70782,18 +70770,6 @@
     {
       "key": "staff.incentiveSubmissions.column.unit",
       "standard": "Unit Name",
-      "kind": "label",
-      "portal": "staff",
-      "page": "incentiveSubmissions",
-      "pageName": "Incentive submissions",
-      "placeholders": [],
-      "files": [
-        "staff/schemes/incentive-submissions.ts"
-      ]
-    },
-    {
-      "key": "staff.incentiveSubmissions.count.submissions",
-      "standard": "Submissions",
       "kind": "label",
       "portal": "staff",
       "page": "incentiveSubmissions",
@@ -110481,18 +110457,6 @@
       ]
     },
     {
-      "key": "staff.registeredMsme.count.applications",
-      "standard": "Applications",
-      "kind": "label",
-      "portal": "staff",
-      "page": "registeredMsme",
-      "pageName": "Registered msme",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/registered-msme.ts"
-      ]
-    },
-    {
       "key": "staff.registeredMsme.crumb",
       "standard": "Registered MSMEs",
       "kind": "label",
@@ -110963,6 +110927,102 @@
       ]
     },
     {
+      "key": "staff.registeredMsme.stage.hh.accepted",
+      "standard": "Accepted by the MSME",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.allotted",
+      "standard": "Allotted to the consulting organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.completed",
+      "standard": "Milestone completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.consultants",
+      "standard": "Consultants allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.payment",
+      "standard": "Milestone payment done",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.quality",
+      "standard": "Quality check by the consulting organisation",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.rejected",
+      "standard": "Rejected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.hh.submitted",
+      "standard": "Submitted by the consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
       "key": "staff.registeredMsme.stage.inprogress",
       "standard": "Assessment in progress",
       "kind": "text",
@@ -111072,6 +111132,126 @@
     },
     {
       "key": "staff.registeredMsme.stage.submitted",
+      "standard": "Assessment submitted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.completed",
+      "standard": "Surveillance completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.desktop",
+      "standard": "Desktop assessment scheduled / in progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.desktopdone",
+      "standard": "Desktop assessment completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.inprogress",
+      "standard": "Site assessment in progress",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.nc",
+      "standard": "NC raised",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.quality",
+      "standard": "Quality check pending",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.received",
+      "standard": "Application received",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.rejected",
+      "standard": "Rejected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.scheduled",
+      "standard": "Site assessment scheduled",
+      "kind": "text",
+      "portal": "staff",
+      "page": "registeredMsme",
+      "pageName": "Registered msme",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/registered-msme.ts"
+      ]
+    },
+    {
+      "key": "staff.registeredMsme.stage.sv.submitted",
       "standard": "Assessment submitted",
       "kind": "text",
       "portal": "staff",
@@ -115801,18 +115981,6 @@
     {
       "key": "staff.reports.column.serial",
       "standard": "S.No",
-      "kind": "label",
-      "portal": "staff",
-      "page": "reports",
-      "pageName": "Reports",
-      "placeholders": [],
-      "files": [
-        "staff/reports/reports.ts"
-      ]
-    },
-    {
-      "key": "staff.reports.count.reports",
-      "standard": "Reports",
       "kind": "label",
       "portal": "staff",
       "page": "reports",

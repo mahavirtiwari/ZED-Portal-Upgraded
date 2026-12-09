@@ -211,6 +211,13 @@ describe('RegisteredMsmePage', () => {
     expect(button('Resend Details')).toBeUndefined();
     expect(button('Assessment')).toBeUndefined();
     expect(button('IN-ACTIVE MSME')).toBeDefined();
+    // 2026-12-09 (the user: "hope same filter also added for other modules"): Handholding's own stages; only the same-PAN duplicates.
+    const stages = [...(el.querySelector('#stage') as HTMLSelectElement).options].map((o) => o.textContent!.trim());
+    expect(stages).toContain('Consultants allotted');
+    expect(stages).not.toContain('Desktop verification in progress');
+    expect([...(el.querySelector('#duplicates') as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', 'pan']);
+    // No lone "Applications" count card on any portal (2026-12-09).
+    expect(el.querySelector('zed-list-counts')).toBeNull();
   });
 
   it('shows a dash for a unit that has not applied, and the surveillance date label only with a date', async () => {
