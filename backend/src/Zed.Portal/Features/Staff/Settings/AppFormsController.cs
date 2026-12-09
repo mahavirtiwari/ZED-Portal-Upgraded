@@ -36,6 +36,14 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         /// <summary>2026-11-16: on a form whose answers an assessor checks, why this standard field has no "Validation required"
         /// switch (products and photos are checked on the desktop assessment already); null when it has one, or for own fields.</summary>
         public string? NoValidation { get; init; }
+        /// <summary>2026-12-09: a standard photo field whose number of photos the Admin may change (1 to this); null = fixed.</summary>
+        public int? MaxItemsLimit { get; init; }
+        /// <summary>2026-12-09 (migration 0151): an own field's limits and condition (asked only when WhenField is WhenEquals).</summary>
+        public int? MaxLength { get; init; }
+        public decimal? Min { get; init; }
+        public decimal? Max { get; init; }
+        public string? WhenField { get; init; }
+        public string? WhenEquals { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -50,10 +58,15 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     /// <param name="NicSectors">V4: the NIC 2-digit sectors of the units it is asked of; none = all sectors.</param>
     /// <param name="ValidationRequired">V4: the assessor checks the answer (the Admin's own fields of a form the unit fills in).</param>
     /// <param name="Columns">2026-11-16: repeating entries ("Add more"): their columns, in order.</param>
-    /// <param name="MaxItems">2026-11-16: repeating entries: most entries (empty: the default).</param>
+    /// <param name="MaxItems">2026-11-16: repeating entries: most entries (empty: the default). 2026-12-09: a photo field's most
+    /// photos (own, or a standard one whose number the Admin may change).</param>
+    /// <param name="WhenField">2026-12-09: an own field asked only when this yes/no or choice field of the form is answered <paramref name="WhenEquals"/>.</param>
+    /// <param name="MaxLength">2026-12-09: an own text field's most characters.</param>
+    /// <param name="Min">2026-12-09: an own number field's smallest and largest answer.</param>
     public sealed record FieldRequest(string? Key, string? Label, string? Help, string? Type, bool Required, bool Enabled = true,
         string? Section = null, IReadOnlyList<string>? Options = null, IReadOnlyList<string>? Levels = null, IReadOnlyList<string>? NicSectors = null,
-        bool ValidationRequired = false, IReadOnlyList<ColumnRequest>? Columns = null, int? MaxItems = null);
+        bool ValidationRequired = false, IReadOnlyList<ColumnRequest>? Columns = null, int? MaxItems = null,
+        string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? Min = null, decimal? Max = null);
 
     /// <summary>A column of repeating entries: <paramref name="Key"/> an existing column's (relative) key, or none for a new one;
     /// <paramref name="MaxItems"/> a photo column's most photos.</summary>
@@ -98,10 +111,11 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         if (scopeError is not null) return this.Problem400(scopeError);
 
         if (RowsError(req, out var columns, out var maxRows) is { } rowsError) return this.Problem400(rowsError);
+        if (ExtrasError(f, null, req, out var extras) is { } extrasError) return this.Problem400(extrasError);
         var key = NewKey(f, req.Label!);
         var order = f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10;
-        var row = new AppFormFieldRow(f.Spec.Key, key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(), req.Required,
-            req.Enabled, order, section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows);
+        var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(), req.Required,
+            req.Enabled, order, section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows));
         if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "add a field to", f) is { } failed) return failed;
         if (columns is not null && await WriteAsync(() => SaveColumnsAsync(f, null, key, section, columns, ct), "add a field to", f) is { } colFailed) return colFailed;
         log.LogInformation("App form {Form}: field {Key} ({Type}) added by {UserId}", f.Spec.Key, key, row.Type, UserId);
@@ -116,7 +130,16 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         var (levels, sectors, scopeError) = await ScopeAsync(req, ct);
         if (scopeError is not null) return this.Problem400(scopeError);
 
-        if (field.Custom)
+        var stored = f.KeyOf(req.Key)!;
+        if (field.Custom && stored.Contains(AppFormCatalogue.ColumnSeparator))
+        {
+            // 2026-12-09: a column of the Admin's repeating entries, edited on its own: saved under {field}/{column}.
+            if (ColumnError(req, out var columnType, out var columnOptions, out var photos) is { } columnError) return this.Problem400(columnError);
+            var row = new AppFormFieldRow(f.Spec.Key, stored, true, req.Label!.Trim(), Clean(req.Help), columnType, req.Required, req.Enabled, field.Order,
+                field.Section, columnOptions is null ? null : AppFormRules.ToJsonArray(columnOptions), null, null, null, null, null, photos);
+            if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "save a field of", f) is { } failed) return failed;
+        }
+        else if (field.Custom)
         {
             if (CustomError(f, req, out var section, out var options) is { } error) return this.Problem400(error);
             if (ValidationError(f, req) is { } invalid) return this.Problem400(invalid);
@@ -124,9 +147,13 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             // A field's type changes only between single answers: repeating entries keep their entries' shape.
             if ((field.Type == AppFieldTypes.Rows) != (req.Type!.Trim().ToLowerInvariant() == AppFieldTypes.Rows))
                 return this.Problem400("A field's type cannot be changed to or from repeating entries: add a new field instead.");
-            var row = new AppFormFieldRow(f.Spec.Key, field.Key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(),
+            // Photo answers are photo ids: a field changes to or from a photo field only as a new field.
+            if ((field.Type == AppFieldTypes.Photo) != (req.Type!.Trim().ToLowerInvariant() == AppFieldTypes.Photo))
+                return this.Problem400("A field's type cannot be changed to or from a photo: add a new field instead.");
+            if (ExtrasError(f, field, req, out var extras) is { } extrasError) return this.Problem400(extrasError);
+            var row = extras.Apply(new AppFormFieldRow(f.Spec.Key, field.Key, true, req.Label!.Trim(), Clean(req.Help), req.Type!.Trim().ToLowerInvariant(),
                 req.Required, req.Enabled, section == field.Section ? field.Order : f.Fields.Where(x => x.Section == section).Select(x => x.Order).DefaultIfEmpty(0).Max() + 10,
-                section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows);
+                section, options is null ? null : AppFormRules.ToJsonArray(options), null, null, levels, sectors, Validated(req), maxRows));
             if (await WriteAsync(() => forms.Store.SaveFieldAsync(row, UserId, ct), "save a field of", f) is { } failed) return failed;
             if (columns is not null && await WriteAsync(() => SaveColumnsAsync(f, field, field.Key, section, columns, ct), "save a field of", f) is { } colFailed)
                 return colFailed;
@@ -139,8 +166,14 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             if (ValidationError(f, req) is { } invalid) return this.Problem400(invalid);
             // 2026-11-16 (the user): a standard field with one answer can be "Validation required" too.
             if (req.ValidationRequired && AppFormStandardAnswers.WhyNot(f.Spec.Key, field) is { } whyNot) return this.Problem400(whyNot);
-            var row = StandardRow(f, f.KeyOf(req.Key)!, field, req.Label!.Trim(), Clean(req.Help), req.Required, req.Enabled, levels, sectors,
-                req.ValidationRequired && AppFormStandardAnswers.CanValidate(f.Spec.Key, field.Key));
+            int? photos = null;
+            if (req.MaxItems is { } most && field.Standard?.MaxItemsLimit is { } limit)
+            {
+                if (most < 1 || most > limit) return this.Problem400($"{field.Label} takes 1 to {limit} photos.");
+                photos = most;
+            }
+            var row = StandardRow(f, stored, field, req.Label!.Trim(), Clean(req.Help), req.Required, req.Enabled, levels, sectors,
+                req.ValidationRequired && AppFormStandardAnswers.CanValidate(f.Spec.Key, field.Key), photos ?? (field.Standard?.MaxItemsLimit is null ? null : field.MaxItems));
             if (await WriteAsync(() => SaveStandardAsync(row, ct), "save a field of", f) is { } failed) return failed;
         }
         log.LogInformation("App form {Form}: field {Key} saved by {UserId} (required {Required}, enabled {Enabled}, validated {Validated})",
@@ -153,12 +186,17 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     {
         if (await forms.GetAsync(host.System, form, ct) is not { } f) return NotFound();
         if (f.Find(req.Key) is not { } field) return NotFound();
+        // 2026-12-09: everything the field has is kept (a photo's number, its condition and limits), under its stored key
+        // ({field}/{column} for a column of the Admin's repeating entries).
+        var stored = f.KeyOf(req.Key)!;
         var row = field.Custom
-            ? new AppFormFieldRow(f.Spec.Key, field.Key, true, field.Label, field.Help, field.Type, field.Required, req.Enabled, field.Order, field.Section,
+            ? new AppFormFieldRow(f.Spec.Key, stored, true, field.Label, field.Help, field.Type, field.Required, req.Enabled, field.Order, field.Section,
                 field.Options is null ? null : AppFormRules.ToJsonArray(field.Options), null, null, AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors),
-                field.ValidationRequired ? true : null, field.Type == AppFieldTypes.Rows ? field.MaxItems : null)
-            : StandardRow(f, f.KeyOf(req.Key)!, field, field.Label, field.Help, field.Required, req.Enabled,
-                AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors), field.ValidationRequired);
+                field.ValidationRequired ? true : null, field.Type is AppFieldTypes.Rows or AppFieldTypes.Photo ? field.MaxItems : null,
+                field.When?.Field, field.When?.EqualsValue, field.MaxLength, field.Min, field.Max)
+            : StandardRow(f, stored, field, field.Label, field.Help, field.Required, req.Enabled,
+                AppFormUnit.Join(field.Levels), AppFormUnit.Join(field.NicSectors), field.ValidationRequired,
+                field.Standard?.MaxItemsLimit is null ? null : field.MaxItems);
         if (await WriteAsync(() => field.Custom ? forms.Store.SaveFieldAsync(row, UserId, ct) : SaveStandardAsync(row, ct), "change", f) is { } failed)
             return failed;
         log.LogInformation("App form {Form}: field {Key} {State} by {UserId}", f.Spec.Key, field.Key, req.Enabled ? "enabled" : "disabled", UserId);
@@ -209,11 +247,17 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             NoValidation = !x.Custom && x.Standard is not null && (f.Spec.Validated.Count > 0 || f.Spec.AgencyChecked.Count > 0)
                            && !x.Key.Contains(AppFormCatalogue.ColumnSeparator)
                 ? AppFormStandardAnswers.WhyNot(f.Spec.Key, x) : null,
+            MaxItemsLimit = x.Standard?.MaxItemsLimit,
+            MaxLength = x.Custom ? x.MaxLength : null,
+            Min = x.Custom ? x.Min : null,
+            Max = x.Custom ? x.Max : null,
+            WhenField = x.Custom ? x.When?.Field : null,
+            WhenEquals = x.Custom ? x.When?.EqualsValue : null,
         };
 
     /// <summary>The row of a standard field: only what differs from the catalogue is stored.</summary>
     private static AppFormFieldRow StandardRow(EffectiveAppForm f, string key, AppField field, string label, string? help, bool required, bool enabled,
-        string? levels = null, string? sectors = null, bool validationRequired = false)
+        string? levels = null, string? sectors = null, bool validationRequired = false, int? maxItems = null)
     {
         var s = field.Standard!;
         return new AppFormFieldRow(f.Spec.Key, key, false,
@@ -223,7 +267,8 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
             required == s.Required ? null : required,
             enabled,
             field.Order == s.Order ? null : field.Order,
-            null, null, null, null, levels, sectors, validationRequired ? true : null);
+            null, null, null, null, levels, sectors, validationRequired ? true : null,
+            s.MaxItemsLimit is null || maxItems == s.MaxItems ? null : maxItems);
     }
 
     /// <summary>The levels and NIC sectors chosen (stored comma-separated; none chosen = all), or what is wrong with them.</summary>
@@ -251,7 +296,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
 
     /// <summary>A standard field with nothing changed has no row (the same as Reset).</summary>
     private Task SaveStandardAsync(AppFormFieldRow row, CancellationToken ct) =>
-        row is { Label: null, Help: null, Required: null, Enabled: true, SortOrder: null, Levels: null, NicSectors: null, ValidationRequired: null }
+        row is { Label: null, Help: null, Required: null, Enabled: true, SortOrder: null, Levels: null, NicSectors: null, ValidationRequired: null, MaxItems: null }
             ? forms.Store.ResetAsync(row.FormKey, row.FieldKey, ct)
             : forms.Store.SaveFieldAsync(row, UserId, ct);
 
@@ -364,6 +409,93 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         var candidate = core;
         for (var n = 2; all.Contains(candidate, StringComparer.OrdinalIgnoreCase); n++) candidate = $"{core}_{n}";
         return candidate;
+    }
+
+    /// <summary>2026-12-09: an own field's photo number, condition and limits as stored.</summary>
+    private sealed record Extras(int? Photos, string? WhenField, string? WhenEquals, int? MaxLength, decimal? Min, decimal? Max)
+    {
+        public AppFormFieldRow Apply(AppFormFieldRow row) => row with
+        {
+            MaxItems = row.Type == AppFieldTypes.Photo ? Photos : row.MaxItems,
+            WhenField = WhenField, WhenEquals = WhenEquals, MaxLength = MaxLength, MinValue = Min, MaxValue = Max,
+        };
+    }
+
+    /// <summary>
+    /// 2026-12-09 (the user: "There are some question linked with Yes and no ... keep the provision for the same in App form"):
+    /// an own field (<paramref name="field"/>, null when new) asked only when a yes/no or choice field of the form has an answer;
+    /// a photo field's number of photos; a text field's most characters; a number field's smallest and largest answer.
+    /// </summary>
+    private static string? ExtrasError(EffectiveAppForm f, AppField? field, FieldRequest req, out Extras extras)
+    {
+        extras = new Extras(null, null, null, null, null, null);
+        var type = req.Type!.Trim().ToLowerInvariant();
+        int? photos = null;
+        if (type == AppFieldTypes.Photo)
+        {
+            if (req.ValidationRequired) return "A photo field cannot be \"Validation required\".";
+            photos = req.MaxItems ?? AppFieldTypes.DefaultPhotos;
+            if (photos < 1 || photos > AppFieldTypes.MaxPhotos) return $"A photo field takes 1 to {AppFieldTypes.MaxPhotos} photos.";
+        }
+        int? maxLength = null;
+        if (type == AppFieldTypes.Text && req.MaxLength is { } length)
+        {
+            if (length < 1 || length > AppFormRules.MaxTextLength) return $"The most characters must be between 1 and {AppFormRules.MaxTextLength}.";
+            maxLength = length;
+        }
+        decimal? min = null, max = null;
+        if (type is AppFieldTypes.Number or AppFieldTypes.Decimal)
+        {
+            min = req.Min;
+            max = req.Max;
+            if (type == AppFieldTypes.Number && (min is { } a && a != decimal.Truncate(a) || max is { } b && b != decimal.Truncate(b)))
+                return "A whole number's smallest and largest answer must be whole numbers.";
+            if (min is { } lo && max is { } hi && lo > hi) return "The smallest answer must not be more than the largest.";
+        }
+        string? whenField = null, whenEquals = null;
+        if (!string.IsNullOrWhiteSpace(req.WhenField))
+        {
+            var target = f.Find(req.WhenField.Trim());
+            if (target is null || req.WhenField.Contains(AppFormCatalogue.ColumnSeparator)) return "The question it depends on is not in this form.";
+            if (field is not null && string.Equals(target.Key, field.Key, StringComparison.OrdinalIgnoreCase)) return "A field cannot depend on itself.";
+            if (!AppFieldTypes.Conditional.Contains(target.Type)) return $"\"{target.Label}\" is not a Yes / No or choice question.";
+            var choices = target.Type == AppFieldTypes.YesNo ? ["Yes", "No"] : target.Options ?? [];
+            var answer = choices.FirstOrDefault(o => string.Equals(o.Trim(), req.WhenEquals?.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (answer is null) return $"Please choose the answer of \"{target.Label}\" it is asked for.";
+            // No loop: the question it depends on must not itself depend (directly or further up) on this field.
+            for (var (up, depth) = (target.When, 0); up is not null && depth < 10; depth++)
+            {
+                if (field is not null && string.Equals(up.Field.Split(AppFormCatalogue.ColumnSeparator)[0], field.Key, StringComparison.OrdinalIgnoreCase))
+                    return $"\"{target.Label}\" is itself asked only for an answer of this field.";
+                up = f.Find(up.Field.Split(AppFormCatalogue.ColumnSeparator)[0])?.When;
+            }
+            whenField = target.Key;
+            whenEquals = answer.Trim();
+        }
+        extras = new Extras(photos, whenField, whenEquals, maxLength, min, max);
+        return null;
+    }
+
+    /// <summary>2026-12-09: a column of the Admin's repeating entries edited on its own (any own type but repeating entries).</summary>
+    private static string? ColumnError(FieldRequest req, out string type, out List<string>? options, out int? photos)
+    {
+        type = req.Type?.Trim().ToLowerInvariant() ?? "";
+        options = null;
+        photos = null;
+        if (LabelError(req.Label, req.Help) is { } error) return error;
+        if (!AppFieldTypes.CustomColumn.Contains(type)) return "Please choose the type of the column.";
+        if (AppFieldTypes.IsChoice(type))
+        {
+            options = (req.Options ?? []).Select(o => o?.Trim() ?? "").Where(o => o.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (options.Count == 0) return "Please add at least one choice.";
+            if (options.Count > AppFormRules.MaxOptions || options.Any(o => o.Length > AppFormRules.MaxOptionLength)) return "The choices are too many or too long.";
+        }
+        if (type == AppFieldTypes.Photo)
+        {
+            photos = req.MaxItems ?? AppFieldTypes.DefaultPhotos;
+            if (photos < 1 || photos > AppFieldTypes.MaxPhotos) return $"A photo column takes 1 to {AppFieldTypes.MaxPhotos} photos.";
+        }
+        return null;
     }
 
     /// <summary>Stored as 1, or null (not validated).</summary>

@@ -27,8 +27,11 @@ import {
   valueOrNull,
   zedDevice,
   ZedTextInput,
+  type Capturer,
   type FormDefinition,
   type FormField,
+  type PhotoData,
+  type PhotoStore,
 } from '@zed/shared';
 import countries from '../assets/countries.json';
 import { useSa } from '../app/context';
@@ -510,8 +513,8 @@ const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typ
 
 /**
  * CustomFormField: a field the Admin added (text, whole number, decimal number, date, yes/no, drop-down, multi-select
- * list, check boxes). Values: text as typed, Yes/No, the chosen option(s) (a list for multi-select and check boxes),
- * dates as `yyyy-MM-dd`.
+ * list, check boxes, photo). Values: text as typed, Yes/No, the chosen option(s) (a list for multi-select and check
+ * boxes), dates as `yyyy-MM-dd`, photos as the captured photos (sent as their ids, files with SubmitBasicInfoPhotos).
  */
 export function FormFieldControl({
   field,
@@ -521,6 +524,8 @@ export function FormFieldControl({
   sourceOptions,
   label,
   number,
+  capturer,
+  store,
 }: {
   field: FormField;
   value: unknown;
@@ -529,11 +534,29 @@ export function FormFieldControl({
   sourceOptions?: (source: string) => string[];
   label?: string;
   number?: number | null;
+  /** 2026-12-09: for an Admin's own photo field (as the photo columns of repeating entries); without them it is not shown. */
+  capturer?: Capturer;
+  store?: PhotoStore;
 }) {
   const t = useT();
   const options = field.options?.length ? field.options : field.optionsSource && sourceOptions ? sourceOptions(field.optionsSource) : [];
   const base: Base = { label: label ?? field.label, required: field.required, error, help: field.help, heading: field.heading, number, testID: `field-${field.key}` };
   switch (field.type) {
+    case 'photo':
+      // 2026-12-09: an Admin's own photo field (1-5 photos).
+      if (!capturer || !store) return null;
+      return (
+        <Labelled {...base}>
+          <PhotosField
+            photos={Array.isArray(value) ? (value as unknown[]).filter((p): p is PhotoData => !!p && typeof p === 'object') : []}
+            maxPhotos={field.maxItems ?? 1}
+            onChange={onChange}
+            capturer={capturer}
+            store={store}
+            testID={`${base.testID}-photos`}
+          />
+        </Labelled>
+      );
     case 'number':
     case 'decimal':
       return <TextBox {...base} value={asText(value)} onChange={onChange} numeric={field.type === 'number'} decimal={field.type === 'decimal'} maxLength={field.maxLength} />;
@@ -724,9 +747,11 @@ export function BasicInformationScreen() {
           label={label}
           number={number}
           value={info.customAnswers?.[f.key]}
-          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key)}
+          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, f.type === 'photo')}
           error={error}
           sourceOptions={src => (src === 'countries' ? countryNames() : [])}
+          capturer={rowsCapturer}
+          store={app.photos}
         />
       );
     }

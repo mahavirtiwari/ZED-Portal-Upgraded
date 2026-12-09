@@ -26,7 +26,7 @@ describe('AppFormsPage', () => {
     version: 'abc',
     numbered: false,
     sections: [{ key: 'basic', label: 'Basic Information' }],
-    customTypes: ['text', 'number', 'decimal', 'date', 'yesno', 'dropdown', 'multiselect', 'checkboxes'],
+    customTypes: ['text', 'number', 'decimal', 'date', 'yesno', 'dropdown', 'multiselect', 'checkboxes', 'photo'],
     fields: [
       field('auditsConducted', 'Audited by a third party?', { type: 'yesno', standardLabel: 'Whether 3rd Party Financial Audits are conducted?', customised: true,
         updatedBy: 'ADMIN1', updatedOn: '2026-11-18T23:22:10' }),
@@ -133,7 +133,7 @@ describe('AppFormsPage', () => {
     const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${formUrl}/fields`);
     expect(put.request.body).toEqual({
       key: 'auditsConducted', label: 'Audited by a third party?', help: 'Statutory audits do not count', type: null, required: false, enabled: true,
-      section: null, options: null, levels: ['ZEDX'], nicSectors: ['62'], validationRequired: false, columns: null, maxItems: null,
+      section: null, options: null, levels: ['ZEDX'], nicSectors: ['62'], validationRequired: false, columns: null, maxItems: null, whenField: null, whenEquals: null, maxLength: null, min: null, max: null,
     });
     put.flush({ message: 'Field saved.' });
     await reloaded('Field saved.');
@@ -163,14 +163,71 @@ describe('AppFormsPage', () => {
     await settle();
     const post = http.expectOne((r) => r.method === 'POST' && r.url === `${formUrl}/fields`);
     expect(post.request.body).toEqual(expect.objectContaining({
-      label: 'Machines', type: 'rows', validationRequired: false, maxItems: null,
+      label: 'Machines', type: 'rows', validationRequired: false, maxItems: null, whenField: null, whenEquals: null, maxLength: null, min: null, max: null,
       columns: [
-        { key: null, label: 'Machine name', type: 'text', required: true, options: null, maxItems: null },
-        { key: null, label: 'Photo', type: 'photo', required: false, options: null, maxItems: 1 },
+        { key: null, label: 'Machine name', type: 'text', required: true, options: null, maxItems: null, help: null },
+        { key: null, label: 'Photo', type: 'photo', required: false, options: null, maxItems: 1, help: null },
       ],
     }));
     post.flush({ message: 'Field added.', key: 'cf_machines' });
     await reloaded('Field added.');
+  });
+
+  it('adds a photo field asked only for a Yes of another question (2026-12-09)', async () => {
+    button('Add field').click();
+    await settle();
+    const dialog = el.querySelector('[role=dialog]') as HTMLElement;
+    await type(dialog.querySelector('#fieldLabel') as HTMLInputElement, 'Representative selfie');
+    (dialog.querySelector('#type-text') as HTMLInputElement).click();
+    await settle();
+    // Text: the most characters; numbers: the allowed range.
+    expect(dialog.querySelector('#fieldMaxLength')).toBeTruthy();
+    (dialog.querySelector('#type-number') as HTMLInputElement).click();
+    await settle();
+    expect(dialog.querySelector('#fieldMin')).toBeTruthy();
+    (dialog.querySelector('#type-photo') as HTMLInputElement).click();
+    await settle();
+    await type(dialog.querySelector('#fieldPhotos') as HTMLInputElement, '3');
+    expect(dialog.querySelector('#fieldValidated')).toBeNull();
+    button('Only for an answer of another question', dialog).click();
+    await settle();
+    const target = dialog.querySelector('#whenField') as HTMLSelectElement;
+    expect([...target.options].map((o) => o.textContent!.trim())).toEqual(['Choose a question', 'Audited by a third party?', 'Sector']);
+    target.value = 'auditsConducted';
+    target.dispatchEvent(new Event('change'));
+    await settle();
+    expect([...(dialog.querySelector('#whenEquals') as HTMLSelectElement).options].map((o) => o.value)).toEqual(['Yes', 'No']);
+    expect(dialog.querySelector('[data-when-note]')!.textContent).toContain('Only when "Audited by a third party?" is Yes.');
+    button('Save', dialog).click();
+    await settle();
+    const post = http.expectOne((r) => r.method === 'POST' && r.url === `${formUrl}/fields`);
+    expect(post.request.body).toEqual(expect.objectContaining({ type: 'photo', maxItems: 3, whenField: 'auditsConducted', whenEquals: 'Yes', validationRequired: false }));
+    post.flush({ message: 'Field added.', key: 'cf_representative_selfie' });
+    await reloaded('Field added.');
+  });
+
+  it('changes the number of photos of a standard photo field that allows it, and says when it is fixed (2026-12-09)', async () => {
+    const d = details();
+    d.fields.push(field('siteExteriorPhotos', 'Site Exterior Photos', { type: 'photo', order: 40, maxItems: 2, maxItemsLimit: 5 }));
+    (fixture.componentInstance as unknown as { details: { set(v: AppFormDetails): void } }).details.set(d);
+    await settle();
+    button('Edit', row('siteExteriorPhotos')).click();
+    await settle();
+    let dialog = el.querySelector('[role=dialog]') as HTMLElement;
+    expect((dialog.querySelector('#fieldPhotos') as HTMLInputElement).value).toBe('2');
+    await type(dialog.querySelector('#fieldPhotos') as HTMLInputElement, '4');
+    button('Save', dialog).click();
+    await settle();
+    const put = http.expectOne((r) => r.method === 'PUT' && r.url === `${formUrl}/fields`);
+    expect(put.request.body).toEqual(expect.objectContaining({ key: 'siteExteriorPhotos', type: null, maxItems: 4 }));
+    put.flush({ message: 'Field saved.' });
+    await reloaded('Field saved.');
+    // The product photo column: one photo per product, fixed.
+    button('Edit', row('productDetailsList/productPhoto')).click();
+    await settle();
+    dialog = el.querySelector('[role=dialog]') as HTMLElement;
+    expect(dialog.querySelector('#fieldPhotos')).toBeNull();
+    expect(dialog.textContent).toContain('Fixed: the app and the records keep 1 photo here.');
   });
 
   it('adds a drop-down field with its choices', async () => {
@@ -208,7 +265,7 @@ describe('AppFormsPage', () => {
     const post = http.expectOne((r) => r.method === 'POST' && r.url === `${formUrl}/fields`);
     expect(post.request.body).toEqual({
       key: null, label: 'Sector of the unit', help: null, type: 'dropdown', required: true, enabled: true, section: 'basic', options: ['Auto', 'Textile'],
-      levels: [], nicSectors: [], validationRequired: false, columns: null, maxItems: null,
+      levels: [], nicSectors: [], validationRequired: false, columns: null, maxItems: null, whenField: null, whenEquals: null, maxLength: null, min: null, max: null,
     });
     post.flush({ title: 'Please add at least one choice.' }, { status: 400, statusText: 'Bad Request' });
     await settle();

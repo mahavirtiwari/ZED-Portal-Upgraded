@@ -200,17 +200,30 @@ export function rowsForRequest(field: FormField, value: unknown): Array<Record<s
     .filter(o => Object.keys(o).length > 0);
 }
 
-/** 2026-11-16: the photos of the Admin's repeating entries (shown fields), to upload with the Basic Information photos. */
+/**
+ * 2026-11-16: the photos of the Admin's repeating entries (shown fields), to upload with the Basic Information photos;
+ * 2026-12-09: also the photos of the Admin's own top-level photo fields. Each photo once.
+ */
 export function customRowPhotos<T extends PhotoLike>(def: FormDefinition, answers: Record<string, unknown>, valueOf: (key: string) => unknown): T[] {
   const photos: T[] = [];
+  const add = (p: unknown) => {
+    if (p && typeof p === 'object' && (p as PhotoLike).photoId && !photos.some(x => x.photoId === (p as PhotoLike).photoId)) photos.push(p as T);
+  };
   for (const f of def.fields) {
-    if (!f.custom || f.type !== 'rows' || !isFieldShown(f, valueOf)) continue;
+    if (!f.custom || !isFieldShown(f, valueOf)) continue;
+    // 2026-12-09: an own top-level photo field holds its photos directly.
+    if (f.type === 'photo') {
+      const v = answers[f.key];
+      for (const p of Array.isArray(v) ? v : v ? [v] : []) add(p);
+      continue;
+    }
+    if (f.type !== 'rows') continue;
     const entries = Array.isArray(answers[f.key]) ? (answers[f.key] as unknown[]) : [];
     for (const e of entries) {
       if (!e || typeof e !== 'object') continue;
       for (const c of (f.columns ?? []).filter(col => col.type === 'photo')) {
         const v = (e as Record<string, unknown>)[c.key];
-        for (const p of Array.isArray(v) ? v : v ? [v] : []) if (p && typeof p === 'object' && (p as PhotoLike).photoId) photos.push(p as T);
+        for (const p of Array.isArray(v) ? v : v ? [v] : []) add(p);
       }
     }
   }
@@ -218,24 +231,30 @@ export function customRowPhotos<T extends PhotoLike>(def: FormDefinition, answer
 }
 
 /**
- * 2026-11-16: every photo inside the answers to the Admin's fields (the photo columns of repeating entries), without the
- * form at hand (the send queue keeps only the answers).
+ * 2026-11-16: every photo inside the answers to the Admin's fields (the photo columns of repeating entries; 2026-12-09:
+ * and the Admin's own top-level photo fields), each once, without the form at hand (the send queue keeps only the answers).
  */
 export function photosInAnswers<T extends PhotoLike>(answers: Record<string, unknown> | null | undefined): T[] {
   const photos: T[] = [];
+  const add = (p: unknown) => {
+    if (p && typeof p === 'object' && !Array.isArray(p) && (p as PhotoLike).photoId && !photos.some(x => x.photoId === (p as PhotoLike).photoId)) photos.push(p as T);
+  };
   for (const v of Object.values(answers ?? {})) {
     if (!Array.isArray(v)) continue;
     for (const entry of v) {
       if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
-      for (const cell of Object.values(entry as Record<string, unknown>))
-        for (const p of Array.isArray(cell) ? cell : [])
-          if (p && typeof p === 'object' && (p as PhotoLike).photoId && !photos.some(x => x.photoId === (p as PhotoLike).photoId)) photos.push(p as T);
+      // 2026-12-09: a photo held directly by a top-level own photo field.
+      if ((entry as PhotoLike).photoId) {
+        add(entry);
+        continue;
+      }
+      for (const cell of Object.values(entry as Record<string, unknown>)) for (const p of Array.isArray(cell) ? cell : []) add(p);
     }
   }
   return photos;
 }
 
-/** The `customFields` of a submit: every shown custom field, unanswered as null; numbers as JSON numbers. */
+/** The `customFields` of a submit: every shown custom field, unanswered as null; numbers as JSON numbers; photos as ids. */
 export function customFieldsPayload(def: FormDefinition, answers: Record<string, unknown>, valueOf: (key: string) => unknown): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of def.fields) {
@@ -250,6 +269,12 @@ export function customFieldsPayload(def: FormDefinition, answers: Record<string,
       out[f.key] = rows.length ? rows : null;
       continue;
     }
+    // 2026-12-09: an own photo field as its photo ids (the files go with the Basic Information photos, customRowPhotos).
+    if (f.type === 'photo') {
+      const ids = (Array.isArray(v) ? v : [v]).map(photoIdOf).filter((id): id is string => !!id);
+      out[f.key] = ids.length ? ids : null;
+      continue;
+    }
     if ((f.type === 'number' || f.type === 'decimal') && typeof v === 'string' && !isNaN(Number(v.trim()))) out[f.key] = Number(v.trim());
     else out[f.key] = typeof v === 'string' ? v.trim() : v;
   }
@@ -260,6 +285,16 @@ export function customFieldsPayload(def: FormDefinition, answers: Record<string,
 export function hiddenStandardKeys(def: FormDefinition, standardKeys: readonly string[]): string[] {
   const shown = new Set(def.fields.filter(f => !f.custom).map(f => f.key));
   return standardKeys.filter(k => !shown.has(k));
+}
+
+/**
+ * 2026-12-09: the form without the Admin's own top-level photo fields, for a screen that cannot upload their photos
+ * (consultant app, the retired Bronze surveillance build): not shown, counted or checked there (sent as unanswered).
+ * The same definition when it has none.
+ */
+export function withoutOwnPhotoFields(def: FormDefinition): FormDefinition {
+  if (!def.fields.some(f => f.custom && f.type === 'photo')) return def;
+  return { ...def, fields: def.fields.filter(f => !(f.custom && f.type === 'photo')) };
 }
 
 export function fieldByKey(def: FormDefinition, key: string): FormField | undefined {

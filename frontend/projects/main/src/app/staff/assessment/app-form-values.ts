@@ -17,6 +17,8 @@ export interface AppFormValue {
   updatedOn: string | null;
   /** 2026-11-16: repeating entries of the Admin's own: each entry's columns (photos as addresses). */
   entries?: AppFormEntryCell[][] | null;
+  /** 2026-12-09: a photo field of the Admin's own: its photos (addresses). */
+  photoUrls?: string[] | null;
 }
 
 export interface AppFormEntryCell {
@@ -72,6 +74,10 @@ export interface AppFormValues {
                         </tbody>
                       </table>
                     </div>
+                  } @else if (v.photoUrls?.length) {
+                    @for (u of v.photoUrls; track u; let i = $index) {
+                      <a [href]="api(u)" target="_blank" rel="noopener" data-photo><img class="afv-photo" [src]="api(u)" [alt]="'{field} {number}' | t: 'staff.appFormValues.photoAlt' : { field: v.label, number: i + 1 }" /></a>
+                    }
                   } @else { {{ v.value }} }
                   @if (v.updatedOn) { <small class="text-muted d-block">{{ v.updatedOn | date: 'dd-MM-yyyy HH:mm' }}</small> }
                 </td>

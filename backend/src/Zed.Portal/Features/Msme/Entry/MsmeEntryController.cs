@@ -109,9 +109,12 @@ public sealed partial class MsmeEntryController(
             custom)
         {
             // 2026-11-16: the photos of the Admin's repeating entries, in the Basic Information folder as the app uploads them.
+            // 2026-12-09: and of the Admin's photo fields.
             CustomPhotos = form.Fields.Where(f => f.Custom && f.Type == AppFieldTypes.Rows)
                 .SelectMany(f => AppFormRules.Entries(f, custom.GetValueOrDefault(f.Key)))
                 .SelectMany(entry => entry.SelectMany(c => c.Photos))
+                .Concat(form.Fields.Where(f => f.Custom && f.Type == AppFieldTypes.Photo).SelectMany(f => AppFormRules.ParseOptions(custom.GetValueOrDefault(f.Key))))
+                .Where(id => AppFormRules.PhotoId().IsMatch(id))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Select(id => (Id: id, File: File(level, MsmeEntry.BasicInfoFolder, $"{id}.jpg")))
                 .Where(x => x.File is not null)
@@ -198,9 +201,11 @@ public sealed partial class MsmeEntryController(
         // Site exterior photos.
         var sitePhotos = PhotoTable();
         var siteIds = new List<string?>();
-        foreach (var p in (req.SiteExteriorPhotos ?? []).Take(MsmeEntry.MaxSitePhotos + 1))
+        // 2026-12-09: the Admin's number of site exterior photos (App Forms), 2 as standard.
+        var maxSite = form.Find("siteExteriorPhotos")?.MaxItems ?? MsmeEntry.MaxSitePhotos;
+        foreach (var p in (req.SiteExteriorPhotos ?? []).Take(maxSite + 1))
         {
-            if (siteIds.Count == MsmeEntry.MaxSitePhotos) return this.Problem400($"Please add at most {MsmeEntry.MaxSitePhotos} site exterior photos.");
+            if (siteIds.Count == maxSite) return this.Problem400($"Please add at most {maxSite} site exterior photos.");
             var (id, _, error) = await PhotoAsync(p, MsmeEntry.SiteExteriorFolder, false, "Site exterior photo");
             if (error is not null) return this.Problem400(error);
             if (id is null) continue;

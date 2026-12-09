@@ -26,6 +26,8 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
     {
         /// <summary>2026-11-16: repeating entries of the Admin's own: each entry's columns (photos as addresses of this controller).</summary>
         public IReadOnlyList<IReadOnlyList<EntryItem>>? Entries { get; init; }
+        /// <summary>2026-12-09: a photo field of the Admin's own: its photos (addresses of this controller).</summary>
+        public IReadOnlyList<string>? PhotoUrls { get; init; }
     }
 
     public sealed record EntryItem(string Label, string Type, string Text, IReadOnlyList<string> PhotoUrls);
@@ -63,6 +65,8 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
                         ? AppFormRules.Entries(rows, x.Row.Value).Select(e => (IReadOnlyList<EntryItem>)e.Select(c => new EntryItem(c.Label, c.Type, c.Text,
                             c.Photos.Select(id => PhotoUrl(zedId, level, spec.Key, id)).ToList())).ToList()).ToList()
                         : null,
+                    PhotoUrls = x.Field is { Type: AppFieldTypes.Photo, Custom: true }
+                        ? AppFormRules.ParseOptions(x.Row.Value).Select(id => PhotoUrl(zedId, level, spec.Key, id)).ToList() : null,
                 })
                 .ToList();
             result.Add(new FormValues(spec.Key, spec.Name, spec.App, values));
@@ -77,7 +81,11 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
     public sealed record BasicForm(string Form, string Name, string App, string Section, IReadOnlyList<BasicField> Fields);
 
     /// <summary>An answer to an Admin's own field: as text, and a repeating field's entries.</summary>
-    public sealed record BasicValue(string Value, IReadOnlyList<IReadOnlyList<EntryItem>>? Entries);
+    public sealed record BasicValue(string Value, IReadOnlyList<IReadOnlyList<EntryItem>>? Entries)
+    {
+        /// <summary>2026-12-09: a photo field of the Admin's own: its photos.</summary>
+        public IReadOnlyList<string>? PhotoUrls { get; init; }
+    }
 
     public sealed record BasicInfo(IReadOnlyList<BasicForm> Forms, IReadOnlyDictionary<string, IReadOnlyDictionary<string, BasicValue>> Values);
 
@@ -115,7 +123,11 @@ public sealed class AppFormValuesController(ISqlExecutor db, AppForms forms, Por
                     field.Type == AppFieldTypes.Rows
                         ? AppFormRules.Entries(field, r.Value).Select(e => (IReadOnlyList<EntryItem>)e.Select(c => new EntryItem(c.Label, c.Type, c.Text,
                             c.Photos.Select(id => PhotoUrl(zedId, level, key, id)).ToList())).ToList()).ToList()
-                        : null);
+                        : null)
+                {
+                    PhotoUrls = field.Type == AppFieldTypes.Photo
+                        ? AppFormRules.ParseOptions(r.Value).Where(id => AppFormRules.PhotoId().IsMatch(id)).Select(id => PhotoUrl(zedId, level, key, id)).ToList() : null,
+                };
             }
             values[key] = answers;
         }

@@ -28,6 +28,16 @@ export const sortedFields = (def: FormDefinition): FormField[] => [...def.fields
 const text = (v: unknown): string | null => (v === null || v === undefined || v === '' ? null : String(v));
 const slot = (f: EntryFile | null | undefined): PhotoSlot[] => (f ? [{ saved: f }] : []);
 
+/** 2026-12-09: the photo ids of the Admin's photo field (a JSON list). */
+function photoIds(stored: string | null | undefined): string[] {
+  try {
+    const parsed: unknown = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** A stored answer of the Admin's field: several choices are kept as a JSON array text. */
 function customValue(field: FormField, stored: string | null | undefined): CellValue {
   if (!MULTIPLE.includes(field.type)) return stored ?? null;
@@ -70,7 +80,9 @@ export function initialValues(state: EntryState): FormValues {
   const saved = state.saved;
   for (const f of state.form.fields) {
     if (f.type === 'rows') continue;
-    if (f.custom) values[f.key] = customValue(f, saved.custom[f.key]);
+    // 2026-12-09: the Admin's photo field: its saved photos (taken in the ZED MSME app).
+    if (f.custom && f.type === 'photo') values[f.key] = photoIds(saved.custom[f.key]).map((id) => saved.customPhotos?.[id]).filter((p): p is EntryFile => !!p).map((p) => ({ saved: p }));
+    else if (f.custom) values[f.key] = customValue(f, saved.custom[f.key]);
     else if (f.key === SITE_PHOTOS) values[f.key] = saved.siteExteriorPhotos.map((p) => ({ saved: p }));
     else if (f.type === 'photo') values[f.key] = [];
     else if (MULTIPLE.includes(f.type)) values[f.key] = Array.isArray(saved.answers[f.key]) ? (saved.answers[f.key] as string[]) : [];
@@ -173,6 +185,12 @@ export function toRequest(def: FormDefinition, form: FormValues, position: { lat
         }).filter((e) => Object.keys(e).length > 0)
         : [];
       customFields[f.key] = (entries.length ? entries : null) as unknown as CellValue;
+      continue;
+    }
+    if (f.custom && f.type === 'photo') {
+      // 2026-12-09: the Admin's photo field keeps its saved photos (new ones are taken in the ZED MSME app).
+      const ids = isShown(f, form) ? (Array.isArray(form.values[f.key]) ? (form.values[f.key] as PhotoSlot[]) : []).map((s) => s.saved?.id).filter((id): id is string => !!id) : [];
+      customFields[f.key] = (ids.length ? ids : null) as unknown as CellValue;
       continue;
     }
     if (f.type === 'rows' || f.type === 'photo') continue;

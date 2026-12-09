@@ -169,7 +169,8 @@ public sealed class AppFormsTests : IDisposable
             "Please add at least one choice.");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Sector", type = "multiselect", options = new[] { "A", "a" } }),
             "The choice \"a\" is listed twice.");
-        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Photo", type = "photo" }), "Please choose the type of the field.");
+        // 2026-12-09: a photo field is allowed now; an unknown type is not.
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Sign", type = "signature" }), "Please choose the type of the field.");
         await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "X", type = "text", section = "energyManagement" }), "Unknown section.");
         Assert.Equal(before, Writes().Count);
     }
@@ -362,5 +363,147 @@ public sealed class AppFormsTests : IDisposable
         var cells = Assert.Single(AppFormRules.Entries(field, value));
         Assert.Equal(("Press", "CNC"), (cells[0].Text, cells[1].Text));
         Assert.Equal(["ph_1"], cells[2].Photos);
+    }
+
+    // ---------- 2026-12-09: photo fields of the Admin's own, Yes / No conditions, limits ----------
+
+    private List<(string? Key, string? WhenField, string? WhenEquals)> Conditions() => _host.Sql.Calls.Where(c => c.Name == SqlAppFormStore.ConditionSql)
+        .Select(c => (Value(c.Args, "FieldKey"), Value(c.Args, "WhenField"), Value(c.Args, "WhenEquals"))).ToList();
+
+    private List<(string? Key, string? MaxItems)> Photos() => _host.Sql.Calls.Where(c => c.Name == SqlAppFormStore.MaxItemsSql)
+        .Select(c => (Value(c.Args, "FieldKey"), Value(c.Args, "MaxItems"))).ToList();
+
+    [Fact]
+    public async Task The_Admin_adds_a_photo_field_asked_only_for_a_yes_and_sets_text_and_number_limits()
+    {
+        var admin = await Admin();
+        Assert.Contains("photo", (await admin.GetFromJsonAsync<AppFormsController.FormDetails>($"{Url}/{Msme}"))!.CustomTypes);
+
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", maxItems = 9 }), "A photo field takes 1 to 5 photos.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", validationRequired = true }),
+            "A photo field cannot be \"Validation required\".");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "siteExteriorPhotos", whenEquals = "Yes" }),
+            "\"Site Exterior Photos (max. 2 photos)\" is not a Yes / No or choice question.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "auditsConducted", whenEquals = "Maybe" }),
+            "Please choose the answer of \"Whether 3rd Party Financial Audits are conducted?\" it is asked for.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Bill", type = "photo", whenField = "nope", whenEquals = "Yes" }),
+            "The question it depends on is not in this form.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Remarks", type = "text", maxLength = 5000 }),
+            "The most characters must be between 1 and 4000.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Staff", type = "number", min = 5, max = 2 }),
+            "The smallest answer must not be more than the largest.");
+        await AssertProblem(await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Staff", type = "number", min = 1.5 }),
+            "A whole number's smallest and largest answer must be whole numbers.");
+        Assert.Empty(Writes());
+
+        var added = await admin.PostAsJsonAsync($"{Url}/{Msme}/fields", new { label = "Audit report", type = "photo", maxItems = 3, whenField = "auditsConducted", whenEquals = "yes" });
+        Assert.Equal(HttpStatusCode.OK, added.StatusCode);
+        Assert.Equal([("cf_audit_report", "auditsConducted", "Yes")], Conditions());
+        Assert.Contains(("cf_audit_report", "3"), Photos());
+
+        // Stored, it reaches the apps as a photo field with its condition, and the page shows the condition.
+        _rows.Add(new AppFormFieldRow(Msme, "cf_audit_report", true, "Audit report", null, "photo", true, true, 300, "basic", null, "ADMIN1", null,
+            MaxItems: 3, WhenField: "auditsConducted", WhenEquals: "Yes"));
+        _rows.Add(new AppFormFieldRow(Msme, "cf_staff", true, "Staff", null, "number", false, true, 310, "basic", null, "ADMIN1", null, MinValue: 1, MaxValue: 500));
+        var page = (await admin.GetFromJsonAsync<AppFormsController.FormDetails>($"{Url}/{Msme}"))!;
+        var report = page.Fields.Single(f => f.Key == "cf_audit_report");
+        Assert.Equal(("photo", 3, "auditsConducted", "Yes"), (report.Type, report.MaxItems, report.WhenField, report.WhenEquals));
+        Assert.Equal((1m, 500m), (page.Fields.Single(f => f.Key == "cf_staff").Min, page.Fields.Single(f => f.Key == "cf_staff").Max));
+        var appJson = (await _host.Services.GetRequiredService<AppForms>().GetAsync(Zed.Core.Http.PortalSystem.Main, Msme))!.ToAppJson();
+        var appField = appJson["fields"]!.AsArray().Single(f => (string?)f!["key"] == "cf_audit_report")!;
+        Assert.Equal(("photo", 3, "auditsConducted", "Yes"),
+            ((string?)appField["type"], (int)appField["maxItems"]!, (string?)appField["when"]!["field"], (string?)appField["when"]!["equals"]));
+
+        // Switching it off keeps its number of photos and its condition.
+        _host.Sql.Calls.Clear();
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/enabled", new { key = "cf_audit_report", enabled = false })).StatusCode);
+        Assert.Equal([("cf_audit_report", "auditsConducted", "Yes")], Conditions());
+        Assert.Equal([("cf_audit_report", "3")], Photos());
+        // A photo field stays a photo field.
+        await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "cf_audit_report", label = "Audit report", type = "text" }),
+            "A field's type cannot be changed to or from a photo: add a new field instead.");
+    }
+
+    [Fact]
+    public async Task The_number_of_site_exterior_photos_can_be_changed_but_product_photos_stay_one()
+    {
+        var admin = await Admin();
+        var site = (await admin.GetFromJsonAsync<AppFormsController.FormDetails>($"{Url}/{Msme}"))!.Fields.Single(f => f.Key == "siteExteriorPhotos");
+        Assert.Equal((2, 5), (site.MaxItems, site.MaxItemsLimit));
+
+        await AssertProblem(await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "siteExteriorPhotos", label = site.Label, required = true, maxItems = 6 }),
+            "Site Exterior Photos (max. 2 photos) takes 1 to 5 photos.");
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "siteExteriorPhotos", label = "Site Exterior Photos", required = true, maxItems = 4 })).StatusCode);
+        Assert.Contains(("siteExteriorPhotos", "4"), Photos());
+
+        _rows.Add(new AppFormFieldRow(Msme, "siteExteriorPhotos", false, "Site Exterior Photos", null, null, null, true, null, null, null, "ADMIN1", null, MaxItems: 4));
+        var form = (await _host.Services.GetRequiredService<AppForms>().GetAsync(Zed.Core.Http.PortalSystem.Main, Msme))!;
+        Assert.Equal(4, form.Find("siteExteriorPhotos")!.MaxItems);
+        // The server keeps the limit: five photos are refused.
+        var answers = new AppFormAnswers { ["siteExteriorPhotos"] = ["p1", "p2", "p3", "p4", "p5"] };
+        Assert.Equal("Site Exterior Photos: 4 photos at most.", AppFormRules.Check(form, null, answers, strict: true).Error);
+
+        // One photo per product in the records: no limit to change.
+        var product = form.Find("productDetailsList/productPhoto")!;
+        Assert.Null(product.Standard!.MaxItemsLimit);
+        _host.Sql.Calls.Clear();
+        await admin.PutAsJsonAsync($"{Url}/{Msme}/fields", new { key = "productDetailsList/productPhoto", label = "Product Photo", required = true, maxItems = 3 });
+        Assert.DoesNotContain(Photos(), p => p.MaxItems == "3");
+    }
+
+    [Fact]
+    public async Task A_column_of_the_admins_repeating_entries_is_saved_and_switched_under_its_own_key()
+    {
+        _rows.Add(new AppFormFieldRow(Msme, "cf_machines", true, "Machines", null, "rows", true, true, 200, "basic", null, "ADMIN1", null, MaxItems: 10));
+        _rows.Add(new AppFormFieldRow(Msme, "cf_machines/c_photo", true, "Photo", "Front side", "photo", false, true, 20, "basic", null, "ADMIN1", null, MaxItems: 2));
+        var admin = await Admin();
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/fields",
+            new { key = "cf_machines/c_photo", label = "Machine photo", type = "photo", maxItems = 3 })).StatusCode);
+        var merge = Writes().Single(w => w.Name.StartsWith("MERGE"));
+        Assert.Equal(("cf_machines/c_photo", "Machine photo", "photo"), (Value(merge.Args, "FieldKey"), Value(merge.Args, "Label"), Value(merge.Args, "Type")));
+        Assert.Contains(("cf_machines/c_photo", "3"), Photos());
+
+        _host.Sql.Calls.Clear();
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"{Url}/{Msme}/enabled", new { key = "cf_machines/c_photo", enabled = false })).StatusCode);
+        Assert.Equal("cf_machines/c_photo", Value(Writes().Single().Args, "FieldKey"));
+        Assert.Equal([("cf_machines/c_photo", "2")], Photos());
+    }
+
+    [Fact]
+    public void A_field_asked_only_for_an_answer_is_required_only_then_and_limits_are_kept()
+    {
+        var spec = AppFormCatalogue.For(Zed.Core.Http.PortalSystem.Main).Single(s => s.Key == Msme);
+        var rows = new[]
+        {
+            new AppFormFieldRow(Msme, "cf_bought", true, "Machine bought?", null, "yesno", true, true, 300, "basic", null, null, null),
+            new AppFormFieldRow(Msme, "cf_bill", true, "Bill", null, "photo", true, true, 310, "basic", null, null, null, MaxItems: 1, WhenField: "cf_bought", WhenEquals: "Yes"),
+            new AppFormFieldRow(Msme, "cf_auditor", true, "Auditor", null, "text", true, true, 320, "basic", null, null, null, WhenField: "auditsConducted", WhenEquals: "Yes", MaxLength: 5),
+            new AppFormFieldRow(Msme, "cf_staff", true, "Staff", null, "number", false, true, 330, "basic", null, null, null, MinValue: 1, MaxValue: 50),
+        };
+        var form = EffectiveAppForm.Build(spec, Zed.Core.Http.PortalSystem.Main, rows);
+        System.Text.Json.JsonElement J(object? o) => System.Text.Json.JsonSerializer.SerializeToElement(o);
+        Dictionary<string, System.Text.Json.JsonElement> Sent(params (string Key, object? Value)[] items) => items.ToDictionary(i => i.Key, i => J(i.Value));
+        var noAudit = new AppFormAnswers { ["auditsConducted"] = ["No"] };
+        var audit = new AppFormAnswers { ["auditsConducted"] = ["Yes"] };
+
+        // No: the bill is not asked (nothing stored); Yes: it must be there, one photo at most.
+        var no = AppFormRules.Check(form, Sent(("cf_bought", "No")), noAudit, strict: true);
+        Assert.Null(no.Error);
+        Assert.True(no.CustomValues.ContainsKey("cf_bill") && no.CustomValues["cf_bill"] is null);
+        Assert.Equal("Please fill in: Bill.", AppFormRules.Check(form, Sent(("cf_bought", "yes")), noAudit, strict: true).Error);
+        Assert.Equal("Bill: one photo at most.", AppFormRules.Check(form, Sent(("cf_bought", "Yes"), ("cf_bill", new[] { "p1", "p2" })), noAudit, strict: true).Error);
+        var yes = AppFormRules.Check(form, Sent(("cf_bought", "Yes"), ("cf_bill", new[] { "p1" })), noAudit, strict: true);
+        Assert.Null(yes.Error);
+        Assert.Equal("""["p1"]""", yes.CustomValues["cf_bill"]);
+
+        // On a standard answer: asked only when audits are conducted; at most 5 characters.
+        Assert.Equal("Please fill in: Auditor.", AppFormRules.Check(form, Sent(("cf_bought", "No")), audit, strict: true).Error);
+        Assert.Equal("Auditor: the answer is too long (5 characters at most).",
+            AppFormRules.Check(form, Sent(("cf_bought", "No"), ("cf_auditor", "Sharma & Co")), audit, strict: true).Error);
+        // A number within 1 to 50.
+        Assert.Equal("Staff: at most 50.", AppFormRules.Check(form, Sent(("cf_bought", "No"), ("cf_staff", 51)), noAudit, strict: true).Error);
+        Assert.Equal("Staff: at least 1.", AppFormRules.Check(form, Sent(("cf_bought", "No"), ("cf_staff", "0")), noAudit, strict: true).Error);
     }
 }

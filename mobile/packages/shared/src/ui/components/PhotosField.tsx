@@ -71,6 +71,7 @@ export function PhotosField({
   allowReplace = false,
   askName,
   buttonTitle,
+  error,
   testID,
 }: {
   label?: string | null;
@@ -85,6 +86,8 @@ export function PhotosField({
   /** PhotoNameHandler (surveillance site tour): a name is asked after the capture. */
   askName?: () => Promise<string | null>;
   buttonTitle?: string;
+  /** 2026-12-09: the field's error next to its label (an Admin's own photo field). */
+  error?: string | null;
   testID?: string;
 }) {
   const ui = useUi();
@@ -139,7 +142,7 @@ export function PhotosField({
 
   return (
     <FieldBox testID={testID}>
-      <FieldLabel label={label} />
+      <FieldLabel label={label} error={error} />
       <View style={styles.dashed}>
         {photos
           .filter(p => p.photoId !== hidden)

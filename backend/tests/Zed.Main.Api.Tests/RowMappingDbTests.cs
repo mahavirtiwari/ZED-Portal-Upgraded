@@ -643,4 +643,18 @@ public sealed class RowMappingDbTests
         if (someone is not null) Assert.True((await controller.GetTestRecord("user", someone.Id, default)).Value!.Found);
         await Zed.Portal.Features.Staff.DataHealth.TestRecords.UserIdsAsync(db, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, default);
     }
+
+    /// <summary>
+    /// 2026-12-09 (migration 0151): App Forms rows with the condition and limits of the Admin's own fields (WhenField varchar,
+    /// WhenEquals nvarchar, MaxLength int, MinValue / MaxValue decimal) read into AppFormFieldRow on every form of the database.
+    /// </summary>
+    [Fact]
+    public async Task App_form_rows_read_with_their_conditions_and_limits()
+    {
+        if (Db() is not { } db) return;
+        var store = new Zed.Core.Forms.SqlAppFormStore(db, Microsoft.Extensions.Logging.Abstractions.NullLogger<Zed.Core.Forms.SqlAppFormStore>.Instance);
+        foreach (var form in new[] { Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo, Zed.Core.Forms.AppFormCatalogue.AssessorBasicInfo, Zed.Core.Forms.AppFormCatalogue.MsmeRemoteAssessment })
+            await db.QuerySqlAsync<Zed.Core.Forms.AppFormFieldRow>(Zed.Core.Forms.SqlAppFormStore.FieldsSql, new { FormKey = form });
+        Assert.NotNull(await store.FieldsAsync(Zed.Core.Forms.AppFormCatalogue.MsmeBasicInfo));
+    }
 }

@@ -200,14 +200,17 @@ export function BasicInformationScreen() {
       );
     }
     if (f.custom) {
+      // 2026-12-09: an own photo field is captured as the Basic Information photos and kept at once, as the entries.
       return (
         <CustomFormField
           key={f.key}
           field={f}
           value={info.customAnswers?.[f.key]}
-          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key)}
+          onChange={v => change(b => (b.customAnswers = { ...(b.customAnswers ?? {}), [f.key]: v }), f.key, f.type === 'photo')}
           error={error}
           sourceOptions={src => (src === 'countries' ? countryNames() : [])}
+          capturer={capturer}
+          store={app.photos}
         />
       );
     }

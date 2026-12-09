@@ -4,6 +4,8 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UiHost } from '../src/ui/UiHost';
 import { PhotosField } from '../src/ui/components/PhotosField';
+import { CustomFormField } from '../src/ui/components/CustomFormField';
+import type { FormField } from '../src/forms/appForms';
 import { EVIDENCE_NAME_MAX, evidenceNameTooLong, photoCoordinates } from '../src/photo/evidenceName';
 import type { Capturer } from '../src/photo/usePhotoCapture';
 import type { PhotoStore } from '../src/db/photoStore';
@@ -60,5 +62,38 @@ describe('photo captions', () => {
       );
     });
     expect(texts(r)).toEqual(expect.arrayContaining(['Boiler\nTaken Dec 02, 2026 5:57 PM', 'ADD PHOTO']));
+  });
+});
+
+// 2026-12-09: an Admin's own top-level photo field (CustomFormField `photo`), drawn as the photo columns of entries.
+describe('own photo field', () => {
+  const field: FormField = { key: 'cf_gate', label: 'Gate photos', type: 'photo', required: true, custom: true, section: 'basic', order: 1, maxItems: 2, help: 'Front gate' };
+  const render = (props: Partial<React.ComponentProps<typeof CustomFormField>>) => {
+    let r!: ReactTestRenderer.ReactTestRenderer;
+    act(() => {
+      r = ReactTestRenderer.create(
+        <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 760 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+          <UiHost>
+            <CustomFormField field={field} value={undefined} onChange={() => undefined} {...props} />
+          </UiHost>
+        </SafeAreaProvider>,
+      );
+    });
+    return r;
+  };
+
+  it('shows the photos with label, help, error and Add until the most photos', () => {
+    const photos = [{ photoId: 'a', name: 'Gate', timeStamp: 'Dec 09, 2026 10:00 AM', latitude: null, longitude: null, associatedId: 'x', status: 0, isPdf: false, photoPath: '/a.jpg' }];
+    const r = render({ value: photos, capturer: {} as Capturer, store: {} as PhotoStore, error: 'Required' });
+    expect(texts(r)).toEqual(expect.arrayContaining(['Gate photos', 'Front gate', 'Required', 'Gate\nCaptured on Dec 09, 2026 10:00 AM']));
+    expect(r.root.findAll(n => n.props.testID === 'field-cf_gate-add').length).toBeGreaterThan(0);
+    const full = render({ value: [...photos, { ...photos[0]!, photoId: 'b' }], capturer: {} as Capturer, store: {} as PhotoStore });
+    expect(full.root.findAll(n => n.props.testID === 'field-cf_gate-add')).toHaveLength(0);
+  });
+
+  it('is not shown on a screen that cannot capture or upload its photos', () => {
+    const r = render({});
+    expect(texts(r)).toEqual([]);
+    expect(r.root.findAll(n => n.props.testID === 'field-cf_gate')).toHaveLength(0);
   });
 });

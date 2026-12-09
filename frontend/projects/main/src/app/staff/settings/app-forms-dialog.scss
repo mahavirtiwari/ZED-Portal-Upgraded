@@ -65,3 +65,7 @@
 @media (max-width: 575.98px) {
   .modal .field-dialog .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+/* 2026-12-09: the limits (photos, characters, number range) and "Asked only for an answer of another question". */
+.lim-num { max-width: 140px; }
+.lim-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.when-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 10px; align-items: center; }

@@ -207,7 +207,9 @@ public sealed partial class MsmeEntryController
         if ((await NcDetailsAsync(level, stage.NcCount, ct))[0].Count == 0) return this.Problem400("No NC was raised on the site exterior photos.");
 
         var list = (files ?? []).Where(f => f is { Length: > 0 }).ToList();
-        if (list.Count is 0 or > MsmeEntry.MaxSitePhotos) return this.Problem400($"Please choose 1 or {MsmeEntry.MaxSitePhotos} site exterior photos.");
+        // 2026-12-09: the Admin's number of site exterior photos (App Forms), 2 as standard.
+        var maxSite = (await FormAsync(level, ct)).Find("siteExteriorPhotos")?.MaxItems ?? MsmeEntry.MaxSitePhotos;
+        if (list.Count == 0 || list.Count > maxSite) return this.Problem400(maxSite == 1 ? "Please choose 1 site exterior photo." : $"Please choose 1 to {maxSite} site exterior photos.");
         var table = PhotoTable();
         var written = new List<(string Path, byte[] Bytes)>();
         var n = 0;

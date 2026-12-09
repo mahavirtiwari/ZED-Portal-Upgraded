@@ -55,6 +55,14 @@ export interface AppFieldItem {
   validationRequired?: boolean;
   /** 2026-11-16: why this standard field has no "Validation required" switch (products and photos are checked already). */
   noValidation?: string | null;
+  /** 2026-12-09: a standard photo field whose number of photos can be changed (1 to this); null = fixed. */
+  maxItemsLimit?: number | null;
+  /** 2026-12-09: an own field's limits and condition (asked only when whenField is answered whenEquals). */
+  maxLength?: number | null;
+  min?: number | null;
+  max?: number | null;
+  whenField?: string | null;
+  whenEquals?: string | null;
 }
 
 export interface AppFormSection {
@@ -96,6 +104,18 @@ interface Editing {
   /** 2026-11-16: repeating entries: the most entries (empty: the default, 20) and the columns. */
   maxItems: number | null;
   columns: EditColumn[];
+  /** 2026-12-09: a photo field's most photos (own, or a standard one that can be changed). */
+  photos: number;
+  /** 2026-12-09: an own text field's most characters, an own number field's smallest and largest answer (empty: no limit). */
+  maxLength: number | null;
+  min: number | null;
+  max: number | null;
+  /** 2026-12-09: asked only when another question has an answer ("Only when ..." chosen). */
+  conditional: boolean;
+  whenField: string;
+  whenEquals: string;
+  /** A column of the Admin's repeating entries edited on its own (no "Who is asked"; any own type but repeating entries). */
+  isColumn: boolean;
 }
 
 /** 2026-11-16: a column of the Admin's repeating entries in the pop-up (choices comma-separated). */
@@ -108,6 +128,8 @@ interface EditColumn {
   options: string;
   /** Photo: the most photos (1 to 5). */
   maxItems: number;
+  /** Kept as saved (the pop-up has no box for it; it was lost on every save before 2026-12-09). */
+  help?: string | null;
 }
 
 /** The types of a column of repeating entries: every own type and photo. */
@@ -275,7 +297,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                           <span class="af-track" aria-hidden="true"></span>{{ c.enabled ? ('On' | t: 'staff.appForms.row.onLabel') : ('Off' | t: 'staff.appForms.row.offLabel') }}
                         </label>
                         <button type="button" class="btn btn-outline-primary btn-sm" (click)="edit(c)">{{ 'Edit' | t: 'staff.appForms.row.editButton' }}</button>
-                        @if (c.customised) { <button type="button" class="btn btn-outline-danger btn-sm" (click)="reset(c)">{{ 'Reset' | t: 'staff.appForms.row.resetButton' }}</button> }
+                        @if (c.customised && !c.custom) { <button type="button" class="btn btn-outline-danger btn-sm" (click)="reset(c)">{{ 'Reset' | t: 'staff.appForms.row.resetButton' }}</button> }
                       </div>
                     </td>
                   </tr>
@@ -324,7 +346,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                       @if (e.custom) {
                         <span class="label top">{{ 'Type' | t: 'staff.appForms.dialog.type.label' }}</span>
                         <div class="type-grid" role="radiogroup" [attr.aria-label]="'Type' | t: 'staff.appForms.dialog.type.label'">
-                          @for (t of details()?.customTypes ?? []; track t) {
+                          @for (t of e.isColumn ? columnTypes : details()?.customTypes ?? []; track t) {
                             <label class="type-tile" [class.active]="e.type === t" [for]="'type-' + t">
                               <input type="radio" class="visually-hidden" name="fieldType" [id]="'type-' + t" [value]="t" [(ngModel)]="e.type" />
                               <span class="type-glyph" aria-hidden="true">{{ typeGlyph(t) }}</span>
@@ -332,7 +354,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                             </label>
                           }
                         </div>
-                        @if ((details()?.sections?.length ?? 0) > 1) {
+                        @if (!e.isColumn && (details()?.sections?.length ?? 0) > 1) {
                           <label for="fieldSection">{{ 'Section' | t: 'staff.appForms.dialog.section.label' }}</label>
                           <select class="form-select" id="fieldSection" [(ngModel)]="e.section">
                             @for (s of details()!.sections; track s.key) { <option [value]="s.key">{{ s.label }}</option> }
@@ -350,6 +372,24 @@ const TYPE_GLYPHS: Record<string, string> = {
                             }
                             @if (!e.options.length) { <p class="small text-muted mb-1">{{ 'No choices yet. Add at least one before saving.' | t: 'staff.appForms.dialog.choices.empty' }}</p> }
                             <button type="button" class="btn btn-outline-primary btn-sm add-choice" (click)="addOption(e)">{{ 'Add choice' | t: 'staff.appForms.dialog.choices.addButton' }}</button>
+                          </div>
+                        }
+                        @if (e.type === 'photo') {
+                          <label for="fieldPhotos">{{ 'Most photos' | t: 'staff.appForms.dialog.photos.label' }}</label>
+                          <div><input type="number" id="fieldPhotos" class="form-control lim-num" min="1" max="5" [(ngModel)]="e.photos" />
+                            <small class="text-muted d-block">{{ 'Taken with the phone camera in the app, 1 to 5.' | t: 'staff.appForms.dialog.photos.note' }}</small></div>
+                        }
+                        @if (e.type === 'text') {
+                          <label for="fieldMaxLength">{{ 'Most characters' | t: 'staff.appForms.dialog.maxLength.label' }}</label>
+                          <div><input type="number" id="fieldMaxLength" class="form-control lim-num" min="1" max="4000" placeholder="4000" [(ngModel)]="e.maxLength" /></div>
+                        }
+                        @if (e.type === 'number' || e.type === 'decimal') {
+                          <span class="label">{{ 'Allowed answers' | t: 'staff.appForms.dialog.range.label' }}</span>
+                          <div class="lim-range">
+                            <label for="fieldMin">{{ 'From' | t: 'staff.appForms.dialog.range.fromLabel' }}</label>
+                            <input type="number" id="fieldMin" class="form-control lim-num" [step]="e.type === 'number' ? 1 : 'any'" [placeholder]="'No limit' | t: 'staff.appForms.dialog.range.none'" [(ngModel)]="e.min" />
+                            <label for="fieldMax">{{ 'to' | t: 'staff.appForms.dialog.range.toLabel' }}</label>
+                            <input type="number" id="fieldMax" class="form-control lim-num" [step]="e.type === 'number' ? 1 : 'any'" [placeholder]="'No limit' | t: 'staff.appForms.dialog.range.none'" [(ngModel)]="e.max" />
                           </div>
                         }
                         @if (e.type === 'rows') {
@@ -383,13 +423,45 @@ const TYPE_GLYPHS: Record<string, string> = {
                         <span class="label">{{ 'Type' | t: 'staff.appForms.dialog.type.label' }}</span>
                         <span><span class="type-pill"><span aria-hidden="true">{{ typeGlyph(e.field!.type) }}</span> {{ typeName(e.field!) }}</span>
                           <small class="text-muted d-block">{{ 'The type of a standard field cannot be changed.' | t: 'staff.appForms.dialog.type.fixedNote' }}</small></span>
+                        @if (e.field?.maxItemsLimit; as most) {
+                          <label for="fieldPhotos">{{ 'Most photos' | t: 'staff.appForms.dialog.photos.label' }}</label>
+                          <div><input type="number" id="fieldPhotos" class="form-control lim-num" min="1" [max]="most" [(ngModel)]="e.photos" />
+                            <small class="text-muted d-block">{{ '1 to {count}. If the label gives the number, change the label too.' | t: 'staff.appForms.dialog.photos.standardNote' : { count: most } }}</small></div>
+                        } @else if (e.field?.type === 'photo') {
+                          <span class="label">{{ 'Most photos' | t: 'staff.appForms.dialog.photos.label' }}</span>
+                          <small class="text-muted align-self-center">{{ 'Fixed: the app and the records keep {count} photo here.' | t: 'staff.appForms.dialog.photos.fixedNote' : { count: e.field?.maxItems ?? 1 } }}</small>
+                        }
                       }
                     </div>
                   </section>
 
+                  @if (!e.isColumn) {
                   <section class="dialog-section">
                     <h4><span class="sec-no">2</span> {{ 'Who is asked' | t: 'staff.appForms.dialog.whoHeading' }}</h4>
                     <div class="form-grid">
+                      @if (e.custom) {
+                        <span class="label top">{{ 'Asked' | t: 'staff.appForms.dialog.when.label' }}</span>
+                        <div data-when>
+                          <div class="seg" role="group" [attr.aria-label]="'Asked' | t: 'staff.appForms.dialog.when.label'">
+                            <button type="button" [class.active]="!e.conditional" [attr.aria-pressed]="!e.conditional" (click)="setConditional(false)">{{ 'Always' | t: 'staff.appForms.dialog.when.alwaysButton' }}</button>
+                            <button type="button" [class.active]="e.conditional" [attr.aria-pressed]="e.conditional" (click)="setConditional(true)">{{ 'Only for an answer of another question' | t: 'staff.appForms.dialog.when.onlyButton' }}</button>
+                          </div>
+                          @if (e.conditional) {
+                            <div class="when-row mt-2">
+                              <label for="whenField">{{ 'When' | t: 'staff.appForms.dialog.when.fieldLabel' }}</label>
+                              <select class="form-select" id="whenField" [(ngModel)]="e.whenField" (ngModelChange)="e.whenEquals = whenAnswers($event)[0] ?? ''">
+                                <option value="">{{ 'Choose a question' | t: 'staff.appForms.dialog.when.fieldPlaceholder' }}</option>
+                                @for (q of whenTargets(e); track q.key) { <option [value]="q.key">{{ q.label }}</option> }
+                              </select>
+                              <label for="whenEquals">{{ 'is answered' | t: 'staff.appForms.dialog.when.equalsLabel' }}</label>
+                              <select class="form-select" id="whenEquals" [(ngModel)]="e.whenEquals" [disabled]="!e.whenField">
+                                @for (a of whenAnswers(e.whenField); track a) { <option [value]="a">{{ a }}</option> }
+                              </select>
+                            </div>
+                            @if (!whenTargets(e).length) { <small class="text-muted d-block mt-1">{{ 'Add a Yes / No or choice question first.' | t: 'staff.appForms.dialog.when.noneNote' }}</small> }
+                          }
+                        </div>
+                      }
                       @if (levelOptions().length) {
                         <span class="label top">{{ 'Certification levels' | t: 'staff.appForms.dialog.levels.label' }}</span>
                         <div>
@@ -414,6 +486,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                       </div>
                     </div>
                   </section>
+                  }
                 </div>
 
                 <aside class="dialog-side">
@@ -442,6 +515,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                       @if (!e.enabled) { <small class="text-muted d-block mt-2">{{ 'Disabled: the apps do not show it.' | t: 'staff.appForms.dialog.preview.disabledNote' }}</small> }
                     </div>
                     <small class="text-muted d-block mt-2">{{ scopeOf(e) }}</small>
+                    @if (e.conditional && e.whenField && e.whenEquals) { <small class="text-muted d-block" data-when-note>{{ 'Only when "{question}" is {answer}.' | t: 'staff.appForms.dialog.when.previewNote' : { question: whenLabel(e.whenField), answer: e.whenEquals } }}</small> }
                   </div>
 
                   <div class="side-settings">
@@ -467,7 +541,7 @@ const TYPE_GLYPHS: Record<string, string> = {
                       <div class="toggle-card no-validation" data-no-validation>
                         <span><strong>{{ 'Validation required' | t: 'staff.appForms.dialog.validation.label' }}</strong><small class="text-muted d-block">{{ e.field.noValidation }}</small></span>
                       </div>
-                    } @else if (details()?.canValidate && e.type !== 'rows') {
+                    } @else if (details()?.canValidate && e.type !== 'rows' && !(e.custom && e.type === 'photo') && !e.isColumn) {
                       <label class="toggle-card form-switch" for="fieldValidated">
                         <input class="form-check-input" type="checkbox" role="switch" id="fieldValidated" [(ngModel)]="e.validationRequired" />
                         <span>
@@ -678,6 +752,7 @@ export class AppFormsPage {
       field: null, custom: true, label: '', help: '', type: 'text', required: false, enabled: true, section: d.sections[0]?.key ?? '', options: [''],
       levels: [], nicSectors: [], limitLevels: false, limitSectors: false, validationRequired: false, maxItems: null,
       columns: [{ key: null, label: '', type: 'text', required: true, options: '', maxItems: 1 }],
+      photos: 1, maxLength: null, min: null, max: null, conditional: false, whenField: '', whenEquals: '', isColumn: false,
     });
   }
 
@@ -702,10 +777,41 @@ export class AppFormsPage {
       columns: f.custom && f.type === 'rows'
         ? (f.columns ?? []).map((c) => ({
           key: c.key.includes('/') ? c.key.slice(c.key.indexOf('/') + 1) : c.key, label: c.label, type: c.type, required: c.required,
-          options: (c.options ?? []).join(', '), maxItems: c.maxItems ?? 1,
+          options: (c.options ?? []).join(', '), maxItems: c.maxItems ?? 1, help: c.help,
         }))
         : [{ key: null, label: '', type: 'text', required: true, options: '', maxItems: 1 }],
+      photos: f.type === 'photo' ? (f.maxItems ?? 1) : 1,
+      maxLength: f.maxLength ?? null,
+      min: f.min ?? null,
+      max: f.max ?? null,
+      conditional: !!f.whenField,
+      whenField: f.whenField ?? '',
+      whenEquals: f.whenEquals ?? '',
+      isColumn: f.custom && f.key.includes('/'),
     });
+  }
+
+  /** 2026-12-09: "Always" or "Only for an answer of another question". */
+  protected setConditional(on: boolean): void {
+    const now = this.editing();
+    if (!now) return;
+    this.editing.set({ ...now, conditional: on, whenField: on ? now.whenField : '', whenEquals: on ? now.whenEquals : '' });
+  }
+
+  /** The questions a field can depend on: the form's Yes / No and choice questions (not itself, not a column). */
+  protected whenTargets(e: Editing): AppFieldItem[] {
+    return (this.details()?.fields ?? []).filter((f) => !f.key.includes('/') && f.key !== e.field?.key && ['yesno', 'dropdown', 'multiselect', 'checkboxes'].includes(f.type));
+  }
+
+  protected whenAnswers(key: string): string[] {
+    const f = this.details()?.fields.find((x) => x.key === key);
+    if (!f) return [];
+    // The answers as the apps send them (Yes / No, or the choices as listed).
+    return f.type === 'yesno' ? ['Yes', 'No'] : f.options ?? [];
+  }
+
+  protected whenLabel(key: string): string {
+    return this.details()?.fields.find((x) => x.key === key)?.label ?? key;
   }
 
   protected readonly columnTypes = COLUMN_TYPES;
@@ -753,6 +859,11 @@ export class AppFormsPage {
       label: e.label.trim(),
       help: e.help.trim() || null,
       type: e.custom ? e.type : null,
+      whenField: e.custom && !e.isColumn && e.conditional && e.whenField ? e.whenField : null,
+      whenEquals: e.custom && !e.isColumn && e.conditional && e.whenField ? e.whenEquals : null,
+      maxLength: e.custom && e.type === 'text' && e.maxLength ? Number(e.maxLength) : null,
+      min: e.custom && (e.type === 'number' || e.type === 'decimal') && e.min !== null && `${e.min}` !== '' ? Number(e.min) : null,
+      max: e.custom && (e.type === 'number' || e.type === 'decimal') && e.max !== null && `${e.max}` !== '' ? Number(e.max) : null,
       required: e.required,
       enabled: e.enabled,
       section: e.custom ? e.section : null,
@@ -765,9 +876,11 @@ export class AppFormsPage {
           key: c.key, label: c.label.trim(), type: c.type, required: c.required,
           options: this.isChoice(c.type) ? c.options.split(',').map((o) => o.trim()).filter((o) => o) : null,
           maxItems: c.type === 'photo' ? Number(c.maxItems) || 1 : null,
+          help: c.help ?? null,
         }))
         : null,
-      maxItems: e.custom && e.type === 'rows' && e.maxItems ? Number(e.maxItems) : null,
+      maxItems: e.custom && e.type === 'rows' && e.maxItems ? Number(e.maxItems)
+        : (e.custom && e.type === 'photo') || (!e.custom && e.field?.maxItemsLimit) ? Number(e.photos) || 1 : null,
     };
     this.busy.set(true);
     this.modalError.set('');

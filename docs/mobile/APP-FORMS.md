@@ -5,9 +5,14 @@ on the portal of the same system. The standard form is the legacy app's own
 (`backend/src/Zed.Core/Forms/AppFormCatalogue.cs`); the Admin can
 
 - for a **standard field**: change its label, help text and position, make it required or optional, disable it.
-  Its key and type never change (the submit endpoints still read it from its legacy request property);
+  Its key and type never change (the submit endpoints still read it from its legacy request property).
+  2026-12-09: the number of photos of `siteExteriorPhotos` (1 to 5; `MaxItemsLimit` in the catalogue) can be changed
+  too; product photos (one per product in the records), selfies and the remote assessment's site photo stay fixed;
 - add **fields of their own** (custom fields: text, whole number, decimal number, date, yes/no, drop-down,
-  multi-select list, check boxes), edit and disable them. They are never deleted; their answers stay.
+  multi-select list, check boxes, repeating entries, and since 2026-12-09 photo, 1 to 5 photos), edit and disable
+  them. They are never deleted; their answers stay. Since 2026-12-09 (migration 0151) an own field can be asked only
+  for an answer of a Yes / No or choice question of the form (`when`), and have most characters (text) or a smallest /
+  largest answer (numbers).
 
 | Form key | App | Systems (mobile host) | Submitted with |
 |---|---|---|---|
@@ -90,8 +95,8 @@ one of the host's: `{ "status": "0", "errorMessage": "Unknown form." }`.
 | `dropdown` | single choice | string | one of `options` (case-insensitive; stored as listed) |
 | `multiselect` | multi-select list | string joined with `separator` | JSON array of options, e.g. `["North","South"]` (a string holding such an array is also accepted) |
 | `checkboxes` | check boxes | JSON array of strings (`energySources`) | JSON array of options |
-| `photo` | camera / gallery, up to `maxItems` | as today (`siteExteriorPhotos`, `assessorSelfie`, product photos) | — (custom fields have no photos) |
-| `rows` | repeating entries with `columns` | the legacy list (`productDetailsList`, `rawMaterialsList`) | — |
+| `photo` | camera / gallery, up to `maxItems` | as today (`siteExteriorPhotos`, `assessorSelfie`, product photos) | JSON array of photo ids; the files go up with the Basic Information photos, as the photos of own repeating entries (2026-12-09) |
+| `rows` | repeating entries with `columns` | the legacy list (`productDetailsList`, `rawMaterialsList`) | JSON array of entries (2026-11-16) |
 
 An empty answer (null, `""`, `[]`) is "not answered".
 

@@ -20,10 +20,15 @@ namespace Zed.Core.Forms;
 /// <param name="Levels">V4 (migration 0030): the certification levels the field is asked for, comma-separated codes; null = all.</param>
 /// <param name="NicSectors">V4 (migration 0030): the NIC 2-digit sectors of the units it is asked of, comma-separated; null = all.</param>
 /// <param name="ValidationRequired">V4 (migration 0080, column NeedsVerification): the assessor checks the answer (Valid / Not valid, which raises an NC).</param>
-/// <param name="MaxItems">2026-11-16 (migration 0094): the Admin's repeating entries: most entries; a photo column: most photos.</param>
+/// <param name="MaxItems">2026-11-16 (migration 0094): the Admin's repeating entries: most entries; a photo column: most photos.
+/// 2026-12-09: also an own photo field's most photos, and a standard photo field's when the Admin changed it.</param>
+/// <param name="WhenField">2026-12-09 (migration 0151): an own field is asked only when this field is answered <paramref name="WhenEquals"/>.</param>
+/// <param name="MaxLength">2026-12-09 (migration 0151): an own text field's most characters.</param>
+/// <param name="MinValue">2026-12-09 (migration 0151): an own number field's smallest and largest answer.</param>
 public sealed record AppFormFieldRow(string FormKey, string FieldKey, bool Custom, string? Label, string? Help, string? Type, bool? Required,
     bool Enabled, int? SortOrder, string? Section, string? OptionsJson, string? UpdatedBy, DateTime? UpdatedOn,
-    string? Levels = null, string? NicSectors = null, bool? ValidationRequired = null, int? MaxItems = null);
+    string? Levels = null, string? NicSectors = null, bool? ValidationRequired = null, int? MaxItems = null,
+    string? WhenField = null, string? WhenEquals = null, int? MaxLength = null, decimal? MinValue = null, decimal? MaxValue = null);
 
 /// <summary>
 /// The unit and level a form is filled for: a field limited to other levels or NIC sectors is not shown to it (V4). The
@@ -102,12 +107,21 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
 {
     public const string FieldsSql =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
-        "NeedsVerification AS ValidationRequired, MaxItems FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
+        "NeedsVerification AS ValidationRequired, MaxItems, WhenField, WhenEquals, MaxLength, MinValue, MaxValue FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
+
+    /// <summary>Before migration 0151 (no conditions or limits of own fields yet): the missing columns as NULL.</summary>
+    public const string FieldsSql0094 =
+        "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
+        "NeedsVerification AS ValidationRequired, MaxItems, " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>Before migration 0094 (no MaxItems yet): the missing column as NULL.</summary>
     public const string FieldsSql0080 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
-        "NeedsVerification AS ValidationRequired, CAST(NULL AS int) AS MaxItems FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
+        "NeedsVerification AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
+        "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>
     /// Before migration 0080 (no ValidationRequired yet). Every column of <see cref="AppFormFieldRow"/>'s constructor is
@@ -115,13 +129,15 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
     /// </summary>
     public const string FieldsSql0030 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, Levels, NicSectors, " +
-        "CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems " +
+        "CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     /// <summary>Before migration 0030 (no Levels / NicSectors yet); the missing columns as NULL, as above.</summary>
     public const string FieldsSql0017 =
         "SELECT FormKey, FieldKey, Custom, Label, Help, Type, Required, Enabled, SortOrder, Section, OptionsJson, UpdatedBy, UpdatedOn, " +
-        "CAST(NULL AS varchar(400)) AS Levels, CAST(NULL AS varchar(400)) AS NicSectors, CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems " +
+        "CAST(NULL AS varchar(400)) AS Levels, CAST(NULL AS varchar(400)) AS NicSectors, CAST(NULL AS bit) AS ValidationRequired, CAST(NULL AS int) AS MaxItems, " +
+        "CAST(NULL AS varchar(100)) AS WhenField, CAST(NULL AS nvarchar(100)) AS WhenEquals, CAST(NULL AS int) AS MaxLength, CAST(NULL AS decimal(19,6)) AS MinValue, CAST(NULL AS decimal(19,6)) AS MaxValue " +
         "FROM dbo.V4AppFormFields WHERE FormKey = @FormKey;";
 
     public const string ValuesSql =
@@ -140,7 +156,15 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
             {
                 try
                 {
-                    return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql, new { FormKey = Ansi(formKey, 50) }, ct);
+                    try
+                    {
+                        return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql, new { FormKey = Ansi(formKey, 50) }, ct);
+                    }
+                    catch (SqlException ex1) when (ex1.Number == 207)
+                    {
+                        // Migration 0151 not applied yet: own fields have no conditions or limits.
+                        return await db.QuerySqlAsync<AppFormFieldRow>(FieldsSql0094, new { FormKey = Ansi(formKey, 50) }, ct);
+                    }
                 }
                 catch (SqlException ex0) when (ex0.Number == 207)
                 {
@@ -171,10 +195,27 @@ public sealed class SqlAppFormStore(ISqlExecutor db, ILogger<SqlAppFormStore> lo
 
     public const string MaxItemsSql = "UPDATE dbo.V4AppFormFields SET MaxItems = @MaxItems WHERE FormKey = @FormKey AND FieldKey = @FieldKey;";
 
+    /// <summary>2026-12-09 (migration 0151): an own field's condition and limits.</summary>
+    public const string ConditionSql =
+        "UPDATE dbo.V4AppFormFields SET WhenField = @WhenField, WhenEquals = @WhenEquals, MaxLength = @MaxLength, MinValue = @MinValue, MaxValue = @MaxValue " +
+        "WHERE FormKey = @FormKey AND FieldKey = @FieldKey;";
+
     public async Task SaveFieldAsync(AppFormFieldRow row, string userId, CancellationToken ct = default)
     {
         await MergeFieldAsync(row, userId, ct);
-        if (!row.Custom) return;
+        try
+        {
+            await db.ExecuteSqlAsync(ConditionSql, new
+            {
+                WhenField = Ansi(row.WhenField, 100), WhenEquals = row.WhenEquals, row.MaxLength, row.MinValue, row.MaxValue,
+                FormKey = Ansi(row.FormKey, 50), FieldKey = Ansi(row.FieldKey, 100),
+            }, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 207)
+        {
+            if (row.WhenField is not null || row.MaxLength is not null || row.MinValue is not null || row.MaxValue is not null)
+                log.LogWarning("V4AppFormFields.WhenField missing (is migration 0151 applied?); {Key} keeps no condition or limits", row.FieldKey);
+        }
         try
         {
             await db.ExecuteSqlAsync(MaxItemsSql, new { row.MaxItems, FormKey = Ansi(row.FormKey, 50), FieldKey = Ansi(row.FieldKey, 100) }, ct);
@@ -424,7 +465,8 @@ public sealed class EffectiveAppForm
         Options = s.Options,
         OptionsSource = s.OptionsSource,
         Separator = s.Separator,
-        MaxItems = s.MaxItems,
+        // 2026-12-09: a photo field whose number of photos the Admin may change (MaxItemsLimit) takes the saved number.
+        MaxItems = s.MaxItemsLimit is { } limit && r?.MaxItems is { } chosen ? Math.Clamp(chosen, 1, limit) : s.MaxItems,
         MaxLength = s.MaxLength,
         Min = s.Min,
         Max = s.Max,
@@ -453,6 +495,11 @@ public sealed class EffectiveAppForm
         Options = AppFieldTypes.IsChoice(r.Type) ? AppFormRules.ParseOptions(r.OptionsJson) : null,
         MaxItems = r.Type == AppFieldTypes.Rows ? r.MaxItems ?? AppFieldTypes.DefaultRows
             : r.Type == AppFieldTypes.Photo ? r.MaxItems ?? AppFieldTypes.DefaultPhotos : null,
+        // 2026-12-09 (migration 0151): the Admin's limits and condition.
+        MaxLength = r.Type == AppFieldTypes.Text ? r.MaxLength : null,
+        Min = r.Type is AppFieldTypes.Number or AppFieldTypes.Decimal ? r.MinValue : null,
+        Max = r.Type is AppFieldTypes.Number or AppFieldTypes.Decimal ? r.MaxValue : null,
+        When = r.WhenField is { Length: > 0 } wf && r.WhenEquals is { Length: > 0 } we ? new AppFieldCondition(wf, we) : null,
         Customised = true,
         UpdatedBy = r.UpdatedBy,
         UpdatedOn = r.UpdatedOn,
@@ -604,18 +651,47 @@ public static partial class AppFormRules
         var sent = custom is null ? new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase)
             : new Dictionary<string, JsonElement>(custom, StringComparer.OrdinalIgnoreCase);
 
+        // 2026-12-09: "asked only when ... is ...": the answers a condition looks at, own (as sent) and standard.
+        bool? Asked(AppFieldCondition? when, int depth = 0)
+        {
+            if (when is null) return true;
+            if (depth > 5) return null;
+            var parts = when.Field.Split(AppFormCatalogue.ColumnSeparator, 2);
+            var target = form.Find(parts[0]);
+            if (target is null || !target.Active) return false;
+            if (Asked(target.When, depth + 1) is not true and var shown) return shown;
+            if (target.Custom)
+            {
+                if (parts.Length > 1) return null;
+                if (!sent.TryGetValue(target.Key, out var raw)) return strict ? false : null;
+                var (value, error) = Normalise(target, raw);
+                if (error is not null || value is null) return false;
+                var answers = AppFieldTypes.Multiple.Contains(target.Type) ? ParseOptions(value) : [value];
+                return answers.Any(v => Same(v, when.EqualsValue));
+            }
+            if (standard is null || !standard.TryGetValue(when.Field, out var given)) return standard is null ? null : false;
+            return given.Any(v => Same(v, when.EqualsValue));
+        }
+
         foreach (var f in form.CustomFields.Where(f => f.Active))
         {
+            var asked = Asked(f.When);
+            if (asked == false)
+            {
+                // Not asked of this unit (the answer it depends on is another): nothing is stored.
+                if (strict || sent.ContainsKey(f.Key)) values[f.Key] = null;
+                continue;
+            }
             if (!sent.TryGetValue(f.Key, out var raw))
             {
                 if (!strict) continue;
-                if (f.Required) return Refuse($"Please fill in: {f.Label}.");
+                if (f.Required && asked == true) return Refuse($"Please fill in: {f.Label}.");
                 values[f.Key] = null;
                 continue;
             }
             var (value, error) = Normalise(f, raw);
             if (error is not null) return Refuse($"{f.Label}: {error}");
-            if (value is null && strict && f.Required) return Refuse($"Please fill in: {f.Label}.");
+            if (value is null && strict && f.Required && asked == true) return Refuse($"Please fill in: {f.Label}.");
             values[f.Key] = value;
         }
 
@@ -624,9 +700,12 @@ public static partial class AppFormRules
             foreach (var f in form.Fields.Where(f => f.Active && !f.Custom))
             {
                 if (!standard.TryGetValue(f.Key, out var answers)) continue;
-                if (f.When is { } when && !(standard.TryGetValue(when.Field, out var c) && c.Any(v => Same(v, when.EqualsValue)))) continue;
+                if (f.When is { } when && Asked(when) != true) continue;
                 var given = answers.Count(v => !string.IsNullOrWhiteSpace(v));
                 if (f.Required && given == 0) return Refuse($"Please fill in: {f.Label}.");
+                // 2026-12-09: the Admin's number of photos (Site Exterior Photos) is a limit the server keeps too.
+                if (f.Type == AppFieldTypes.Photo && f.Standard?.MaxItemsLimit is not null && f.MaxItems is { } most && given > most)
+                    return Refuse(most == 1 ? $"{f.Label}: one photo at most." : $"{f.Label}: {most} photos at most.");
                 if (f.Type != AppFieldTypes.Rows || f.Columns is null) continue;
                 foreach (var col in f.Columns.Where(col => col.Active && col.Required))
                     if (standard.TryGetValue(f.Key + AppFormCatalogue.ColumnSeparator + col.Key, out var cells) && cells.Any(string.IsNullOrWhiteSpace))
@@ -800,9 +879,9 @@ public static partial class AppFormRules
         switch (f.Type)
         {
             case AppFieldTypes.Number:
-                return WholeNumber().IsMatch(s) ? (s, null) : (null, "please enter a whole number.");
+                return !WholeNumber().IsMatch(s) ? (null, "please enter a whole number.") : InRange(f, s);
             case AppFieldTypes.Decimal:
-                return DecimalNumber().IsMatch(s) ? (s, null) : (null, "please enter a number.");
+                return !DecimalNumber().IsMatch(s) ? (null, "please enter a number.") : InRange(f, s);
             case AppFieldTypes.Date:
                 return DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                     ? (d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), null)
@@ -812,8 +891,18 @@ public static partial class AppFormRules
             case AppFieldTypes.Dropdown:
                 return Option(f, s) is { } o ? (o, null) : (null, $"\"{s}\" is not one of the choices.");
             default:
-                return s.Length <= MaxTextLength ? (s, null) : (null, $"the answer is too long ({MaxTextLength} characters at most).");
+                var most = Math.Min(f.MaxLength ?? MaxTextLength, MaxTextLength);
+                return s.Length <= most ? (s, null) : (null, $"the answer is too long ({most} characters at most).");
         }
+    }
+
+    /// <summary>2026-12-09: a number within the Admin's smallest and largest answer.</summary>
+    private static (string? Value, string? Error) InRange(AppField f, string s)
+    {
+        if (!decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var n)) return (s, null);
+        if (f.Min is { } min && n < min) return (null, $"at least {min.ToString("0.######", CultureInfo.InvariantCulture)}.");
+        if (f.Max is { } max && n > max) return (null, $"at most {max.ToString("0.######", CultureInfo.InvariantCulture)}.");
+        return (s, null);
     }
 
     private static string? Option(AppField f, string? value) =>

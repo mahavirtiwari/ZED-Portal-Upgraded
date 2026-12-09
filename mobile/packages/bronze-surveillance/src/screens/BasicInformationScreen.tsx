@@ -19,6 +19,7 @@ import {
   textStyles,
   useRoute,
   useUi,
+  withoutOwnPhotoFields,
   YesNo,
   ZedButton,
   type FormDefinition,
@@ -55,7 +56,10 @@ function useBasicInfoForm(app: MsmeApp): FormDefinition {
     l => app.forms.subscribe(l),
     () => app.forms.getRevision(),
   );
-  return app.forms.get(MSME_BASIC_INFO);
+  // 2026-12-09: this retired build cannot send the photos of the Admin's own fields, so an own photo field is left
+  // out here (not shown or checked; submitted as unanswered, see stampFormAnswers below).
+  const full = app.forms.get(MSME_BASIC_INFO);
+  return useMemo(() => withoutOwnPhotoFields(full), [full]);
 }
 
 /**
@@ -133,7 +137,7 @@ export function BasicInformationScreen() {
       return;
     }
     if (info.rawMaterialImported !== YES) info.rawMaterialsList = [];
-    stampFormAnswers(def, info);
+    stampFormAnswers(app.forms.get(MSME_BASIC_INFO), info);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await app.persist();
 

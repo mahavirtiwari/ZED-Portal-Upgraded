@@ -191,7 +191,9 @@ export function RemoteAssessmentDetailsScreen() {
         <RowsFormField key={f.key} field={f} value={data.customAnswers?.[f.key]} onChange={setCustom} error={error} capturer={capturer} store={app.photos} />
       );
     }
-    if (f.custom) return <CustomFormField key={f.key} field={f} value={data.customAnswers?.[f.key]} onChange={setCustom} error={error} />;
+    // 2026-12-09: an own photo field goes up with customPhotos, as the photos of own repeating entries.
+    if (f.custom)
+      return <CustomFormField key={f.key} field={f} value={data.customAnswers?.[f.key]} onChange={setCustom} error={error} capturer={capturer} store={app.photos} />;
     let control: React.ReactNode;
     switch (f.key) {
       case 'representativeName':

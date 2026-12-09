@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11655,
+  "count": 11672,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -33289,6 +33289,70 @@
       ]
     },
     {
+      "key": "staff.appForms.dialog.maxLength.label",
+      "standard": "Most characters",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.photos.fixedNote",
+      "standard": "Fixed: the app and the records keep {count} photo here.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.photos.label",
+      "standard": "Most photos",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.photos.note",
+      "standard": "Taken with the phone camera in the app, 1 to 5.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.photos.standardNote",
+      "standard": "1 to {count}. If the label gives the number, change the label too.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
       "key": "staff.appForms.dialog.preview.addEntryButton",
       "standard": "+ Add entry",
       "kind": "button",
@@ -33411,6 +33475,54 @@
     {
       "key": "staff.appForms.dialog.preview.yesLabel",
       "standard": "Yes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.range.fromLabel",
+      "standard": "From",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.range.label",
+      "standard": "Allowed answers",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.range.none",
+      "standard": "No limit",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.range.toLabel",
+      "standard": "to",
       "kind": "label",
       "portal": "staff",
       "page": "appForms",
@@ -33689,6 +33801,105 @@
       "page": "appForms",
       "pageName": "App forms",
       "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.alwaysButton",
+      "standard": "Always",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.equalsLabel",
+      "standard": "is answered",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.fieldLabel",
+      "standard": "When",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.fieldPlaceholder",
+      "standard": "Choose a question",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.label",
+      "standard": "Asked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.noneNote",
+      "standard": "Add a Yes / No or choice question first.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.onlyButton",
+      "standard": "Only for an answer of another question",
+      "kind": "button",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [],
+      "files": [
+        "staff/settings/app-forms.ts"
+      ]
+    },
+    {
+      "key": "staff.appForms.dialog.when.previewNote",
+      "standard": "Only when \"{question}\" is {answer}.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "appForms",
+      "pageName": "App forms",
+      "placeholders": [
+        "question",
+        "answer"
+      ],
       "files": [
         "staff/settings/app-forms.ts"
       ]

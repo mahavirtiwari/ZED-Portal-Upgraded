@@ -18,6 +18,7 @@ import {
   useUi,
   validateBasicInformation,
   VoiceInputButton,
+  withoutOwnPhotoFields,
   ZedTextInput,
   type FormDefinition,
   type FormField,
@@ -42,7 +43,10 @@ function useForm(app: SaApp): FormDefinition {
     l => app.forms.subscribe(l),
     () => app.forms.getRevision(),
   );
-  return app.forms.get(CONSULTANT_BASIC_INFO);
+  // 2026-12-09: this app sends no photos with the basic information, so an Admin's own photo field is left out here
+  // (not shown, counted or checked; submitted as unanswered, see stampFormAnswers below).
+  const full = app.forms.get(CONSULTANT_BASIC_INFO);
+  return useMemo(() => withoutOwnPhotoFields(full), [full]);
 }
 
 /** The draft (created the first time, as BasicInformationActivity.onCreate). */
@@ -159,7 +163,7 @@ export function BasicInformationScreen() {
 
   const onProceed = async () => {
     if (validateBasicInformation(def, info).size > 0) return ui.toast(t('basicInfo.dataError'));
-    stampFormAnswers(def, info, STANDARD_KEYS);
+    stampFormAnswers(app.forms.get(CONSULTANT_BASIC_INFO), info, STANDARD_KEYS);
     await app.update();
     info.status = Status.COMPLETED;
     if (await isNetworkAvailable()) {

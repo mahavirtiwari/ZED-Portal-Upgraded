@@ -1,9 +1,13 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import type { PhotoStore } from '../../db/photoStore';
 import type { FormField } from '../../forms/appForms';
 import { zedDevice } from '../../native';
+import type { PhotoData } from '../../photo/photoData';
+import type { Capturer } from '../../photo/usePhotoCapture';
 import { dimens, colors, textStyles } from '../theme';
 import { CheckBoxGroup, FieldBox, FieldLabel, MultiSelectionPicker, OutlinedInput, SelectionPicker, TextField, YesNo } from './Form';
+import { PhotosField } from './PhotosField';
 
 /** Help text of a form field (docs/mobile/APP-FORMS.md `help`), under the control. */
 export function FieldHelp({ text }: { text?: string | null }) {
@@ -26,6 +30,13 @@ type Props = {
   sourceOptions?: (source: string) => string[];
   label?: string;
   testID?: string;
+  /**
+   * 2026-12-09: the capturer and photo store of the screen, for an Admin's own photo field (as RowsFormField's photo
+   * columns). Every screen that shows own fields and uploads their photos passes them; without them a photo field is
+   * not shown (the screen cannot send its photos).
+   */
+  capturer?: Capturer;
+  store?: PhotoStore;
 };
 
 const asText = (v: unknown) => (v == null ? '' : Array.isArray(v) ? v.join(', ') : String(v));
@@ -33,15 +44,31 @@ const asList = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : typ
 
 /**
  * A field the Admin added (text, whole number, decimal number, date, yes/no, drop-down, multi-select list, check
- * boxes), with the look of the legacy controls. Values: text as typed, Yes/No, the chosen option(s) (a list for
- * multi-select and check boxes), dates as `yyyy-MM-dd`.
+ * boxes, photo), with the look of the legacy controls. Values: text as typed, Yes/No, the chosen option(s) (a list for
+ * multi-select and check boxes), dates as `yyyy-MM-dd`, photos as the list of captured photos (sent as their ids).
  */
-export function CustomFormField({ field, value, onChange, error, sourceOptions, label, testID }: Props) {
+export function CustomFormField({ field, value, onChange, error, sourceOptions, label, testID, capturer, store }: Props) {
   const title = label ?? field.label;
   const options = field.options?.length ? field.options : field.optionsSource && sourceOptions ? sourceOptions(field.optionsSource) : [];
   const id = testID ?? `field-${field.key}`;
   let control: React.ReactNode;
   switch (field.type) {
+    case 'photo':
+      // 2026-12-09: an Admin's own photo field (1-5 photos), captured as the photos of own repeating entries.
+      if (!capturer || !store) return null;
+      control = (
+        <PhotosField
+          label={title}
+          photos={Array.isArray(value) ? (value as unknown[]).filter((p): p is PhotoData => !!p && typeof p === 'object') : []}
+          maxPhotos={field.maxItems ?? 1}
+          onChange={onChange}
+          capturer={capturer}
+          store={store}
+          error={error}
+          testID={id}
+        />
+      );
+      break;
     case 'number':
     case 'decimal':
       control = (

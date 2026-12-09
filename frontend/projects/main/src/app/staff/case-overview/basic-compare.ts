@@ -39,6 +39,8 @@ export interface BasicEntryCell {
 export interface BasicValue {
   value: string;
   entries?: BasicEntryCell[][] | null;
+  /** 2026-12-09: a photo field of the Admin's own: its photos. */
+  photoUrls?: string[] | null;
 }
 
 export interface BasicInfo {
@@ -80,6 +82,8 @@ export interface BasicCell {
   rows: Record<string, string>[] | null;
   /** The Admin's repeating entries, as the server sent them (photos included). */
   entries: BasicEntryCell[][] | null;
+  /** 2026-12-09: a photo field of the Admin's own. */
+  photos?: string[] | null;
 }
 
 export interface BasicRow {
@@ -160,7 +164,7 @@ function cell(field: BasicField | undefined, side: BasicSideData, saSide: boolea
   const asked = conditionMet(field, side, text);
   if (field.custom) {
     const v = side.custom[field.key];
-    return { asked, text: clean(v?.value), rows: null, entries: v?.entries?.length ? v.entries : null };
+    return { asked, text: clean(v?.value), rows: null, entries: v?.entries?.length ? v.entries : null, photos: v?.photoUrls?.length ? v.photoUrls : null };
   }
   if (field.key === 'productDetailsList') return { asked, text: '', rows: side.products ? side.products.map((p) => ({ productName: p.name, exported: p.exported })) : null, entries: null };
   if (field.key === 'rawMaterialsList') return { asked, text: '', rows: side.raw, entries: null };
@@ -280,6 +284,8 @@ export class BasicCellTemplate {
             }
           </tbody>
         </table>
+      } @else if (c.photos) {
+        @for (u of c.photos; track u) { <a [href]="api(u)" target="_blank" rel="noopener" data-photo><img class="zb-thumb" [src]="api(u)" [alt]="r.label" /></a> }
       } @else {
         <span class="zb-text">{{ c.text || '—' }}</span>
       }

@@ -9,7 +9,11 @@ public static class AppFieldTypes
         MultiSelect = "multiselect", Checkboxes = "checkboxes", Photo = "photo", Rows = "rows";
 
     /// <summary>Types an Admin can give a field of their own (2026-11-16: repeating entries too, "Add more").</summary>
-    public static readonly IReadOnlyList<string> Custom = [Text, Number, Decimal, Date, YesNo, Dropdown, MultiSelect, Checkboxes, Rows];
+    /// <remarks>2026-12-09 (the user: "Option for picture capture through mobile app is missing"): a photo field too.</remarks>
+    public static readonly IReadOnlyList<string> Custom = [Text, Number, Decimal, Date, YesNo, Dropdown, MultiSelect, Checkboxes, Photo, Rows];
+
+    /// <summary>2026-12-09: the types a condition ("asked only when ... is ...") can depend on.</summary>
+    public static readonly IReadOnlyList<string> Conditional = [YesNo, Dropdown, MultiSelect, Checkboxes];
 
     /// <summary>2026-11-16: types of a column of the Admin's repeating entries (every own type and photo).</summary>
     public static readonly IReadOnlyList<string> CustomColumn = [Text, Number, Decimal, Date, YesNo, Dropdown, MultiSelect, Checkboxes, Photo];
@@ -48,6 +52,9 @@ public sealed record AppFormFieldSpec(string Key, string Label, string Type, boo
     public string? Separator { get; init; }
     /// <summary>Photos: most photos; rows: most rows.</summary>
     public int? MaxItems { get; init; }
+    /// <summary>2026-12-09: a photo field whose number of photos the Admin may change (1 to this); null = fixed (one photo
+    /// per product in the database, a selfie, the remote assessment's single site photo).</summary>
+    public int? MaxItemsLimit { get; init; }
     public int? MaxLength { get; init; }
     public decimal? Min { get; init; }
     public decimal? Max { get; init; }
@@ -110,7 +117,7 @@ public static class AppFormCatalogue
             [new(Basic, "Basic Information")],
             [
                 new("assessorSelfie", "Assessor Selfie", AppFieldTypes.Photo, true, Basic, 10) { MaxItems = 1, Systems = [PortalSystem.Surveillance] },
-                new("siteExteriorPhotos", "Site Exterior Photos (max. 2 photos)", AppFieldTypes.Photo, true, Basic, 20) { MaxItems = 2 },
+                new("siteExteriorPhotos", "Site Exterior Photos (max. 2 photos)", AppFieldTypes.Photo, true, Basic, 20) { MaxItems = 2, MaxItemsLimit = AppFieldTypes.MaxPhotos },
                 .. UnitQuestions(30),
             ]) { Validated = [PortalSystem.Main] },
         // Site assessment app (ZED_SA_Studio): the same questions without the photos, numbered 1-10.
