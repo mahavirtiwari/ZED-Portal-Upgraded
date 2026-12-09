@@ -97,8 +97,8 @@ import { FormField, IncentiveSchemesApi, filesOf } from './incentive-schemes.api
         </label>
       }
       <small class="isf-hint">
-        @if (f.type === 'photo') { {{ 'JPG / PNG ≤ 5 MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.photoHint' : { n: maxFiles() } }} }
-        @else { {{ 'PDF / JPG / PNG ≤ 5 MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.documentHint' : { n: maxFiles() } }} }
+        @if (f.type === 'photo') { {{ 'JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.photoHintMb' : { n: maxFiles(), mb: maxMb() } }} }
+        @else { {{ 'PDF / JPG / PNG ≤ {mb} MB, up to {n} file(s)' | t: 'msme.incentiveScheme.field.documentHintMb' : { n: maxFiles(), mb: maxMb() } }} }
       </small>
     </ng-template>
   `,
@@ -148,6 +148,8 @@ export class SchemeFieldComponent {
   protected readonly id = computed(() => `isf-${this.section()}-${this.item()}-${this.field().key}`);
   protected readonly maxLength = computed(() => this.field().maxLength ?? (this.field().type === 'longtext' ? 2000 : 200));
   protected readonly maxFiles = computed(() => Math.min(Math.max(this.field().maxFiles ?? 1, 1), 3));
+  /** 2026-12-09: the field's size limit of each file (Admin), 1–5 MB. */
+  protected readonly maxMb = computed(() => Math.min(Math.max(this.field().maxFileMb ?? 5, 1), 5));
   protected readonly files = computed(() => filesOf(this.value()));
   protected readonly picked = computed(() => filesOf(this.value()));
   protected readonly wide = computed(() => ['longtext', 'document', 'photo', 'multichoice'].includes(this.field().type));
@@ -179,6 +181,11 @@ export class SchemeFieldComponent {
     const problem = uploadProblem(file);
     if (problem) {
       this.failed.emit(problem);
+      return;
+    }
+    // 2026-12-09: the field's own size limit (Admin: Size of each file).
+    if (file.size > this.maxMb() * 1024 * 1024) {
+      this.failed.emit(t('msme.incentiveScheme.field.sizeError', 'Please upload a file of at most {mb} MB.', { mb: this.maxMb() }));
       return;
     }
     if (this.field().type === 'photo' && !file.type.startsWith('image/')) {

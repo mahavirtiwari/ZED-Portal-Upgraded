@@ -22,7 +22,7 @@ export type FieldType = (typeof FIELD_TYPES)[number];
 /** The dashboard's card icons a scheme can use. */
 export const CARD_ICONS = ['star', 'rupee', 'zap', 'award', 'users', 'building', 'bank', 'trend', 'pin'] as const;
 
-export const SCHEME_LIMITS = { sections: 10, fields: 40, items: 50, options: 50, text: 4000, amount: 100_000_000, rounds: 5, days: 180, photos: 5, files: 3, schemeText: 10000 } as const;
+export const SCHEME_LIMITS = { sections: 10, fields: 40, items: 50, options: 50, text: 4000, amount: 100_000_000, rounds: 5, days: 180, photos: 5, files: 3, fileMb: 5, schemeText: 10000 } as const;
 
 export interface SchemeCard { title: string; highlight?: string | null; details?: string | null; icon: string }
 export interface SchemeActivation { mode: ActivationMode; levels: string[] }
@@ -49,6 +49,8 @@ export interface FormField {
   copyOf?: string | null;
   isClaim: boolean;
   maxFiles?: number | null;
+  /** 2026-12-09: the largest size of each file, 1–5 MB (null: 5). */
+  maxFileMb?: number | null;
   /** Phase 2: who checks the answer (when assessorChecks) in the Desktop + Onsite flow; desktop when not set. */
   checkStage?: CheckStage | null;
   /** 2026-11-20: the value cannot repeat across the unit's other applications of the scheme (text, number, amount, date). */

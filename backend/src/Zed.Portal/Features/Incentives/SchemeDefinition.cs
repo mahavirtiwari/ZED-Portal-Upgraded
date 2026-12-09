@@ -157,6 +157,11 @@ public sealed record FormField
     public bool IsClaim { get; init; }
     public int? MaxFiles { get; init; }
     /// <summary>
+    /// 2026-12-09 (the user: "Please add the upload limit also"): the largest size of each file of a document or photo field,
+    /// 1–<see cref="SchemeRules.MaxFileMb"/> MB (null: <see cref="SchemeRules.MaxFileMb"/>).
+    /// </summary>
+    public int? MaxFileMb { get; init; }
+    /// <summary>
     /// 2026-11-20 (phase 2): who checks the answer when <see cref="AssessorChecks"/>: "desktop" (default), "onsite" (the onsite
     /// assessor in the app) or "both" (<see cref="SchemeRules.CheckStages"/>).
     /// </summary>
@@ -370,6 +375,8 @@ public static partial class SchemeRules
                     return $"\"{x.Label}\": 1–{MaxOptions} options of up to 100 characters.";
                 if (x.Type == "copy" && string.IsNullOrWhiteSpace(x.CopyOf)) return $"\"{x.Label}\": choose the field it copies.";
                 if (x.Type is "document" or "photo" && x.MaxFiles is < 1 or > MaxFilesPerField) return $"\"{x.Label}\": 1–{MaxFilesPerField} files.";
+                if (x.MaxFileMb is { } mb && (x.Type is not ("document" or "photo") || mb is < 1 or > MaxFileMb))
+                    return $"\"{x.Label}\": each file 1–{MaxFileMb} MB.";
                 if (x.Unique && !UniqueTypes.Contains(x.Type)) return $"\"{x.Label}\": only a text, number, amount or date can be unique.";
                 if (x.WholeNumber && x.Type != "number") return $"\"{x.Label}\": only a number field can take whole numbers only.";
                 if (x.WholeNumber && ((x.Min is { } wmin && wmin != decimal.Truncate(wmin)) || (x.Max is { } wmax && wmax != decimal.Truncate(wmax))))
@@ -385,6 +392,9 @@ public static partial class SchemeRules
             if (r.Kind != "AtLeast" || r.Count < 1 || r.Fields.Count == 0) return "A document rule needs a count and its documents.";
             var all = f.Sections.SelectMany(s => s.Fields).Where(x => x.Type is "document" or "photo").Select(x => x.Key).ToHashSet();
             if (r.Fields.Any(k => !all.Contains(k))) return "A document rule names a field that is not a document.";
+            // 2026-12-09: a rule is checked when one item of a section is saved, so its documents are of one section (others were ignored).
+            if (f.Sections.Count(s => s.Fields.Any(x => r.Fields.Contains(x.Key))) > 1)
+                return "A document rule's documents must all be in the same section.";
         }
         return null;
     }

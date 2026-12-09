@@ -77,3 +77,36 @@ describe('FieldDialogComponent: unique', () => {
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ unique: false, maxFiles: 3 }));
   });
 });
+
+/** 2026-12-09 (the user: "Please add the upload limit also"): a document's files and the size of each file. */
+describe('FieldDialogComponent: upload limit', () => {
+  async function render(f: FormField) {
+    const fixture = TestBed.createComponent(FieldDialogComponent);
+    fixture.componentRef.setInput('field', f);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('starts a new document at 1 file of 5 MB and saves a smaller size', async () => {
+    const fixture = await render({ key: 'invoice_copy', label: 'Copy of Invoice', type: 'document', required: true, assessorChecks: false, options: [], isClaim: false });
+    const el = fixture.nativeElement as HTMLElement;
+    const files = el.querySelector('#fd-files') as HTMLSelectElement;
+    const size = el.querySelector('#fd-file-mb') as HTMLSelectElement;
+    expect(files.selectedOptions[0].textContent!.trim()).toBe('1');
+    expect([...size.options].map((o) => o.textContent!.trim())).toEqual(['1 MB', '2 MB', '3 MB', '4 MB', '5 MB']);
+    expect(size.selectedOptions[0].textContent!.trim()).toBe('5 MB');
+    expect(el.textContent).toContain('The unit uploads PDF, JPG or PNG files.');
+    const saved = vi.fn();
+    fixture.componentInstance.saved.subscribe(saved);
+    (el.querySelector('#fd-ok') as HTMLButtonElement).click();
+    expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ maxFiles: 1, maxFileMb: null }));
+
+    size.value = size.options[1].value;
+    size.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    (el.querySelector('#fd-ok') as HTMLButtonElement).click();
+    expect(saved).toHaveBeenLastCalledWith(expect.objectContaining({ maxFileMb: 2 }));
+  });
+});

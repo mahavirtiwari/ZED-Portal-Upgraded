@@ -1,4 +1,4 @@
-using Zed.Portal.Features.Incentives;
+﻿using Zed.Portal.Features.Incentives;
 using static Zed.Portal.Features.Incentives.SchemeEligibility;
 
 namespace Zed.Main.Api.Tests;
@@ -32,6 +32,18 @@ public sealed class SchemeCoreTests
         Assert.Equal("Mark one amount field as the claim.", SchemeRules.Problem(noClaim, Levels));
         var badDate = tu with { Form = tu.Form with { Sections = [tu.Form.Sections[0] with { Fields = [.. tu.Form.Sections[0].Fields, new FormField { Key = "x", Label = "X", Type = "date", DateMin = "yesterday" }] }] } };
         Assert.Contains("earliest date", SchemeRules.Problem(badDate, Levels));
+        // 2026-12-09: each file's size limit (documents and photos, 1-5 MB) and a document rule within one section.
+        var fa = SchemeTemplates.FinancialAssistance();
+        SchemeDefinition WithField(Func<FormField, FormField> change) => fa with
+        {
+            Form = fa.Form with { Sections = fa.Form.Sections.Select(s => s with { Fields = s.Fields.Select(change).ToList() }).ToList() },
+        };
+        Assert.Null(SchemeRules.Problem(WithField(f => f.Key == "invoice_copy" ? f with { MaxFileMb = 2 } : f), Levels));
+        Assert.Contains("each file 1–5 MB", SchemeRules.Problem(WithField(f => f.Key == "invoice_copy" ? f with { MaxFileMb = 6 } : f), Levels));
+        Assert.Contains("each file 1–5 MB", SchemeRules.Problem(WithField(f => f.Key == "invoice_no" ? f with { MaxFileMb = 2 } : f), Levels));
+        var otherSection = fa.Form.Sections.SelectMany(s => s.Fields.Where(f => f.Type == "document").Select(f => (s.Key, f.Key))).First(x => x.Item1 != "expenditure").Item2;
+        var mixed = fa with { Form = fa.Form with { Rules = [new("AtLeast", 2, ["invoice_copy", otherSection], null)] } };
+        Assert.Equal("A document rule's documents must all be in the same section.", SchemeRules.Problem(mixed, Levels));
     }
 
     private static UnitFacts Unit(params Certificate[] certs) =>

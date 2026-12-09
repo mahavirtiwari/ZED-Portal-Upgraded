@@ -64,6 +64,8 @@ export interface FormField {
   copyOf?: string | null;
   isClaim?: boolean;
   maxFiles?: number | null;
+  /** 2026-12-09: the largest size of each file in MB (null: 5). */
+  maxFileMb?: number | null;
   /** The value cannot repeat across the unit's other applications of the scheme. */
   unique?: boolean;
   /** Whole numbers only (number fields). */

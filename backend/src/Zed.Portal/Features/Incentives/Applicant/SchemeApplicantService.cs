@@ -331,6 +331,8 @@ public sealed class SchemeApplicantService(
             var f = s?.Fields.FirstOrDefault(x => x.Key == field && IsDocument(x));
             if (s is null || f is null || index < 0 || index >= (s.Repeating ? s.MaxItems : 1)) return Fail("Invalid document.");
             if (f.Type == "photo" && ext == ".pdf") return Fail("Please upload a photo (JPG / PNG, less than 5 MB).");
+            // 2026-12-09: the field's own size limit (Admin → Incentive Schemes → field → Size of each file).
+            if (f.MaxFileMb is { } mb && file.Length > mb * 1024L * 1024L) return Fail($"Please upload a file of at most {mb} MB.");
             path = SchemeApplications.PathOf(s.Key, index, f.Key);
         }
         if (app.Status == SchemeApplications.Correction && !NotValidPaths(app).Contains(path))

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11673,
+  "count": 11677,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -15554,13 +15554,14 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.field.documentHint",
-      "standard": "PDF / JPG / PNG ≤ 5 MB, up to {n} file(s)",
+      "key": "msme.incentiveScheme.field.documentHintMb",
+      "standard": "PDF / JPG / PNG ≤ {mb} MB, up to {n} file(s)",
       "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
       "placeholders": [
+        "mb",
         "n"
       ],
       "files": [
@@ -15641,13 +15642,14 @@
       ]
     },
     {
-      "key": "msme.incentiveScheme.field.photoHint",
-      "standard": "JPG / PNG ≤ 5 MB, up to {n} file(s)",
+      "key": "msme.incentiveScheme.field.photoHintMb",
+      "standard": "JPG / PNG ≤ {mb} MB, up to {n} file(s)",
       "kind": "label",
       "portal": "msme",
       "page": "incentiveScheme",
       "pageName": "Incentive scheme",
       "placeholders": [
+        "mb",
         "n"
       ],
       "files": [
@@ -15678,6 +15680,20 @@
       "placeholders": [],
       "files": [
         "msme/incentive-schemes/incentive-scheme.html",
+        "msme/incentive-schemes/scheme-field.ts"
+      ]
+    },
+    {
+      "key": "msme.incentiveScheme.field.sizeError",
+      "standard": "Please upload a file of at most {mb} MB.",
+      "kind": "message",
+      "portal": "msme",
+      "page": "incentiveScheme",
+      "pageName": "Incentive scheme",
+      "placeholders": [
+        "mb"
+      ],
+      "files": [
         "msme/incentive-schemes/scheme-field.ts"
       ]
     },
@@ -75126,6 +75142,18 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.field.documentKinds",
+      "standard": "The unit uploads PDF, JPG or PNG files.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.field.editTitle",
       "standard": "Edit field",
       "kind": "heading",
@@ -75258,6 +75286,18 @@
       ]
     },
     {
+      "key": "staff.incentivesAdmin.field.maxFileMb",
+      "standard": "Size of each file (MB at most)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
       "key": "staff.incentivesAdmin.field.maxFiles",
       "standard": "Files (at most)",
       "kind": "label",
@@ -75320,6 +75360,18 @@
     {
       "key": "staff.incentivesAdmin.field.options",
       "standard": "Options (one per line)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "incentivesAdmin",
+      "pageName": "Incentives admin",
+      "placeholders": [],
+      "files": [
+        "staff/incentives-admin/field-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.incentivesAdmin.field.photoKinds",
+      "standard": "The unit uploads JPG / PNG photos.",
       "kind": "label",
       "portal": "staff",
       "page": "incentivesAdmin",

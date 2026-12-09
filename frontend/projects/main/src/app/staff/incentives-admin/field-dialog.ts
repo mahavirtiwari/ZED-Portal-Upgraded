@@ -116,10 +116,25 @@ export function formatBound(b: Bound): string | null {
                 </select>
               }
               @if (f.type === 'document' || f.type === 'photo') {
-                <label for="fd-files">{{ 'Files (at most)' | t: 'staff.incentivesAdmin.field.maxFiles' }}</label>
-                <select id="fd-files" class="form-select" [(ngModel)]="f.maxFiles">
-                  @for (n of [1, 2, 3]; track n) { <option [ngValue]="n">{{ n }}</option> }
-                </select>
+                <!-- 2026-12-09 (the user: "Please add the upload limit also"): files and the size of each file. -->
+                <div class="fd-pair">
+                  <span>
+                    <label for="fd-files">{{ 'Files (at most)' | t: 'staff.incentivesAdmin.field.maxFiles' }}</label>
+                    <select id="fd-files" class="form-select" [(ngModel)]="f.maxFiles">
+                      @for (n of fileCounts; track n) { <option [ngValue]="n">{{ n }}</option> }
+                    </select>
+                  </span>
+                  <span>
+                    <label for="fd-file-mb">{{ 'Size of each file (MB at most)' | t: 'staff.incentivesAdmin.field.maxFileMb' }}</label>
+                    <select id="fd-file-mb" class="form-select" [(ngModel)]="f.maxFileMb">
+                      @for (n of fileSizes; track n) { <option [ngValue]="n">{{ n }} MB</option> }
+                    </select>
+                  </span>
+                </div>
+                <small class="muted d-block mt-1" id="fd-files-help">
+                  @if (f.type === 'photo') { {{ 'The unit uploads JPG / PNG photos.' | t: 'staff.incentivesAdmin.field.photoKinds' }} }
+                  @else { {{ 'The unit uploads PDF, JPG or PNG files.' | t: 'staff.incentivesAdmin.field.documentKinds' }} }
+                </small>
               }
               @if (error()) { <div class="alert alert-danger mt-3 mb-0" role="alert">{{ error() }}</div> }
             </div>
@@ -158,6 +173,8 @@ export class FieldDialogComponent implements OnInit {
   protected readonly types = FIELD_TYPES;
   protected readonly stages = CHECK_STAGES;
   protected readonly limits = SCHEME_LIMITS;
+  protected readonly fileCounts = Array.from({ length: SCHEME_LIMITS.files }, (_, i) => i + 1);
+  protected readonly fileSizes = Array.from({ length: SCHEME_LIMITS.fileMb }, (_, i) => i + 1);
   protected readonly error = signal('');
   protected f: FormField | null = null;
   protected optionsText = '';
@@ -167,7 +184,8 @@ export class FieldDialogComponent implements OnInit {
 
   ngOnInit(): void {
     const x = this.field();
-    this.f = { ...x, options: [...(x.options ?? [])], checkStage: x.checkStage ?? 'desktop' };
+    // 2026-12-09: a new document field showed an empty "Files (at most)": 1 file, 5 MB each unless chosen.
+    this.f = { ...x, options: [...(x.options ?? [])], checkStage: x.checkStage ?? 'desktop', maxFiles: x.maxFiles ?? 1, maxFileMb: x.maxFileMb ?? SCHEME_LIMITS.fileMb };
     this.optionsText = this.f.options.join('\n');
     this.dateMin = parseBound(x.dateMin);
     this.dateMax = parseBound(x.dateMax);
@@ -228,6 +246,8 @@ export class FieldDialogComponent implements OnInit {
       unique: UNIQUE_TYPES.includes(f.type) && !!f.unique,
       wholeNumber: f.type === 'number' && !!f.wholeNumber,
       maxFiles: isFile ? (f.maxFiles ?? 1) : null,
+      // 5 MB (the most) is the default and not stored.
+      maxFileMb: isFile && f.maxFileMb && f.maxFileMb < SCHEME_LIMITS.fileMb ? f.maxFileMb : null,
       // Desktop is the default (not stored); a Desktop-only scheme keeps the choice but ignores it.
       checkStage: f.assessorChecks && f.checkStage && f.checkStage !== 'desktop' ? f.checkStage : null,
     });

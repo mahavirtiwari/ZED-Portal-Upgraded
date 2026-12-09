@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -385,6 +385,38 @@ public sealed partial class MsmeIncentiveSchemesTests : IDisposable
         // Another value is accepted; two invoice copies satisfy the "at least 2 files" rule without the optional CA certificate.
         values["invoice_no"] = "INV-NEW";
         await Json(await client.PutAsJsonAsync("/api/msme/incentive-schemes/FA/sections/expenditure", new { values }));
+    }
+
+    /// <summary>2026-12-09 (the user: "Please add the upload limit also"): a document field's own size limit of each file.</summary>
+    [Fact]
+    public async Task A_document_field_refuses_a_file_above_its_size_limit()
+    {
+        FaCard();
+        Certified("Silver", "S-1", DateTime.Today.AddDays(-10));
+        var fa = SchemeTemplates.FinancialAssistance(SchemeTemplates.FaCode);
+        AddScheme(fa with
+        {
+            Form = fa.Form with
+            {
+                Sections = fa.Form.Sections.Select(s => s with { Fields = s.Fields.Select(f => f.Key == "invoice_copy" ? f with { MaxFileMb = 1 } : f).ToList() }).ToList(),
+            },
+        });
+        var client = await SignInAsync();
+        var draft = await Json(await client.PostAsync("/api/msme/incentive-schemes/FA/draft", null));
+        Assert.Contains("\"maxFileMb\":1", draft.GetRawText());
+        var big = new byte[1024 * 1024 + 10];
+        MsmeSchemesTestSupport.Pdf.CopyTo(big, 0);
+        var file = new ByteArrayContent(big);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+        var r = await client.PostAsync("/api/msme/incentive-schemes/FA/documents", new MultipartFormDataContent
+        {
+            { new StringContent("expenditure"), "section" }, { new StringContent("0"), "item" }, { new StringContent("invoice_copy"), "field" }, { file, "file", "big.pdf" },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("Please upload a file of at most 1 MB.", await r.ProblemTitle());
+        // A small file is taken, and the other documents keep the 5 MB limit.
+        Assert.NotEmpty(await UploadAsync(client, "expenditure", 0, "invoice_copy", code: "FA"));
+        Assert.NotEmpty(await UploadAsync(client, "expenditure", 0, "ca_certificate", big, code: "FA"));
     }
 
     [Fact]
