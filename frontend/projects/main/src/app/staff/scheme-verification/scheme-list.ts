@@ -338,7 +338,7 @@ export class SchemeListPage {
         case 'accept': this.loading.set(true); d = onsite ? await schemeAsks.accept(this.api, ref, true) : await schemeAsks.accept(this.api, ref); break;
         case 'onsiteRename': this.loading.set(true); d = await schemeAsks.accept(this.api, ref, true, true); break;
         case 'reject': this.loading.set(true); d = onsite ? await schemeAsks.agencyReject(this.api, ref, true) : await schemeAsks.agencyReject(this.api, ref); break;
-        case 'approve': d = onsite ? schemeAsks.approve(this.api, ref, true) : schemeAsks.approve(this.api, ref); break;
+        case 'approve': this.loading.set(true); d = await schemeAsks.approve(this.api, ref, onsite); break;
         case 'back': d = onsite ? schemeAsks.back(this.api, ref, true) : schemeAsks.back(this.api, ref); break;
         case 'assessorAccept': d = schemeAsks.assessorAccept(this.api, ref); break;
         case 'return': d = schemeAsks.assessorReturn(this.api, ref); break;

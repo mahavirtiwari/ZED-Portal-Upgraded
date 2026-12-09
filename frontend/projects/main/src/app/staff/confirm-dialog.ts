@@ -1,6 +1,8 @@
 import { Component, ElementRef, HostListener, Injectable, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../content/page-text';
+import { ChecklistItem } from './quality/quality.api';
+import { SubmitChecklist, allTicked } from './quality/submit-checklist';
 
 /** The icon in the pop-up's tile (popups 03 / 04 / 09). */
 export type ConfirmIcon = 'lock' | 'unlock' | 'mail' | 'warn' | 'info' | 'check';
@@ -53,6 +55,11 @@ export interface ConfirmAsk {
   person?: { name: string; line?: string | null; email?: string | null; status?: string | null; initials?: string | null };
   /** A small grey line above the buttons (e.g. "The agency SPOC is told by e-mail."). */
   note?: string | null;
+  /**
+   * 2026-12-09: the Admin's submission checklist (Admin → Submission checklists): every item must be ticked before the confirm
+   * button works; the ticked ids come with <code>decided</code> (<code>ticked</code>). Nothing shown when empty.
+   */
+  checklist?: readonly ChecklistItem[];
 }
 
 /** One option of the drop-down (<code>ConfirmAsk.choice</code>). */
@@ -68,6 +75,8 @@ export interface ConfirmResult {
   reason: string;
   checked: boolean;
   choice: string;
+  /** 2026-12-09: the ids of the ticked checklist items ([] without a checklist). */
+  ticked?: string[];
 }
 
 const ICONS: Record<ConfirmIcon, string> = {
@@ -95,7 +104,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'zed-confirm-dialog',
-  imports: [FormsModule, TextPipe],
+  imports: [FormsModule, TextPipe, SubmitChecklist],
   template: `
     @let a = ask();
     <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" [attr.aria-labelledby]="id + '-title'"
@@ -151,6 +160,9 @@ let nextId = 0;
               }
               @if (a.checkbox; as c) {
                 <label class="cd-check"><input type="checkbox" name="checked" [ngModel]="checked()" (ngModelChange)="tick.set($event)" /> <span>{{ c.label }}</span></label>
+              }
+              @if (a.checklist?.length) {
+                <div class="cd-checklist"><zed-submit-checklist [items]="$any(a.checklist)" [(ticked)]="ticks" /></div>
               }
               @if (a.note) { <small class="cd-hint cd-note">{{ a.note }}</small> }
               @if (error() || failed()) { <span class="help-block" role="alert">{{ error() || failed() }}</span> }
@@ -208,6 +220,7 @@ let nextId = 0;
     .cd-choice-note { display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 12px; color: #24666b; }
     .cd-i { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: #e6f2f3; font: italic 700 11px Georgia, serif; }
     .cd-note { margin-top: 14px; }
+    .cd-checklist { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dde7e8; }
     .cd-check { display: flex; align-items: center; gap: 12px; margin: 18px 0 0; font-size: 13.5px; font-weight: 600; color: #17373b; text-transform: none; cursor: pointer; }
     .cd-check input { flex: none; width: 20px; height: 20px; margin: 0; border-radius: 5px; accent-color: #24666b; }
     .help-block { display: block; margin-top: 8px; color: #c8473c; font-size: 13px; }
@@ -250,7 +263,10 @@ export class ConfirmDialog {
   protected readonly pickedNote = computed(() => this.ask().choice?.options.find((o) => o.value === this.picked())?.note ?? null);
   protected readonly error = signal('');
   private readonly host = inject(ElementRef<HTMLElement>);
-  protected readonly blocked = computed(() => this.holdUntilReason() && this.needsReason() && !this.typed().trim());
+  /** 2026-12-09: the ids of the ticked checklist items. */
+  protected readonly ticks = signal<string[]>([]);
+  protected readonly blocked = computed(() =>
+    (this.holdUntilReason() && this.needsReason() && !this.typed().trim()) || !allTicked(this.ask().checklist ?? [], this.ticks()));
   protected readonly tone = computed(() => this.ask().tone ?? (this.ask().danger ? 'danger' : 'teal'));
   protected readonly iconPath = computed(() => ICONS[this.ask().icon ?? (this.ask().danger ? 'warn' : 'info')]);
 
@@ -295,7 +311,7 @@ export class ConfirmDialog {
     }
     this.error.set('');
     this.confirmed.emit(reason);
-    this.decided.emit({ reason, checked: !!this.ask().checkbox && this.checked(), choice });
+    this.decided.emit({ reason, checked: !!this.ask().checkbox && this.checked(), choice, ticked: this.ask().checklist?.length ? this.ticks() : [] });
   }
 }
 

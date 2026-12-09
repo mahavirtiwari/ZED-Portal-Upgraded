@@ -12,6 +12,10 @@ namespace Zed.Main.Api.Tests.Staff;
 /// <summary>2026-11-20 (approved design): the staff verification of incentive scheme applications (Part C).</summary>
 public sealed class SchemeVerificationTests : IDisposable
 {
+    // 2026-12-09: the standard items of the incentive submission checklists, all ticked.
+    private static readonly string[] OfficerTicks = global::Zed.Core.Assessment.SubmissionChecklists.IncentiveOfficerSubmitKind.Defaults.Select(i => i.Id).ToArray();
+    private static readonly string[] QcTicks = global::Zed.Core.Assessment.SubmissionChecklists.IncentiveAgencyQcKind.Defaults.Select(i => i.Id).ToArray();
+
     private const string Zed = "ZEDMSME000020";
     private const string Code = "TESTSCH";
     private readonly TestHost _host = new();
@@ -483,7 +487,7 @@ public sealed class SchemeVerificationTests : IDisposable
         At("Verifying", "AGENCY1", "DA1", accepted: true);
         var da = await SignIn("DA1");
         Assert.Equal(HttpStatusCode.BadRequest, (await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "reject" })).StatusCode);
-        (await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "reject", reason = "Invoices are not genuine" })).EnsureSuccessStatusCode();
+        (await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "reject", reason = "Invoices are not genuine", checklist = OfficerTicks })).EnsureSuccessStatusCode();
         Assert.Equal(("Rejected", 5, "Invoices are not genuine"), (Status, (int)_app["VerificationStatus"]!, _app["ReasonForRejection"]));
         Assert.NotNull(_app["DecidedOn"]);
         Assert.Contains("Invoices are not genuine", Assert.Single(_host.Email.Sent).HtmlBody);
@@ -503,7 +507,7 @@ public sealed class SchemeVerificationTests : IDisposable
         Assert.Contains("6 left", await r.ProblemTitle());
 
         (await da.PutAsJsonAsync("/api/staff/scheme-verification/assessor/900/checks", CheckAll())).EnsureSuccessStatusCode();
-        (await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend" })).EnsureSuccessStatusCode();
+        (await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend", checklist = OfficerTicks })).EnsureSuccessStatusCode();
         Assert.Equal(("Qc", 3, eligible), (Status, (int)_app["VerificationStatus"]!, _app["EligibleAmount"]));
     }
 
@@ -523,7 +527,12 @@ public sealed class SchemeVerificationTests : IDisposable
         Assert.Contains(_host.Email.Sent, m => m.To == "da1@x.test" && m.Subject.StartsWith("Sent back from QC") && m.HtmlBody.Contains("Check the second invoice"));
 
         At("Qc", "AGENCY1", "DA1", accepted: true);
-        (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m })).EnsureSuccessStatusCode();
+        // 2026-12-09: the agency's quality check checklist (Desktop: the onsite item is not asked).
+        r = await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m });
+        Assert.Equal("Please tick all 2 checklist items before you submit (2 not ticked).", await r.ProblemTitle());
+        Assert.Equal("Qc", Status);
+        (await agency.PostAsJsonAsync("/api/staff/scheme-verification/agency/900/approve", new { amount = 45000m, checklist = QcTicks })).EnsureSuccessStatusCode();
+        Assert.Contains(History, h => h.StartsWith("Incentive agency quality check checklist (Desktop) ticked by AGENCY1: 1. I have reviewed") && !h.Contains("onsite visit's photos"));
         Assert.Equal(("Approved", 4, 45000m, "50000.00"), (Status, (int)_app["VerificationStatus"]!, (decimal)_app["ApprovedAmount"]!, _app["EligibleAmount"]));
         Assert.Contains(_host.Email.Sent, m => m.To == "msme@acme.test" && m.HtmlBody.Contains("45000.00"));
     }

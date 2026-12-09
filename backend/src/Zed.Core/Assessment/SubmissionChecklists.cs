@@ -27,6 +27,9 @@ public static partial class SubmissionChecklists
 {
     public const string AgencyQc = "agency-qc", AssessorSubmit = "assessor-submit", CoQc = "co-qc", ConsultantSubmit = "consultant-submit";
 
+    /// <summary>2026-12-09 (the user: incentive checklists, also at the onsite final submit in the app): the incentive schemes' lists.</summary>
+    public const string IncentiveOfficerSubmit = "incentive-officer-submit", IncentiveAgencyQc = "incentive-agency-qc";
+
     public const string Desktop = "Desktop", Site = "Site", Remote = "Remote", Onsite = "Onsite";
 
     public const int MaxItems = 15;
@@ -70,9 +73,44 @@ public static partial class SubmissionChecklists
         new("coi", "I have no conflict of interest with the unit.", []),
     ]);
 
-    /// <summary>The checklists of a system: the Consultancy portal's are the handholding ones.</summary>
-    public static IReadOnlyList<ChecklistKind> For(PortalSystem system) =>
-        system == PortalSystem.Consultancy ? [CoQcKind, ConsultantSubmitKind] : [AgencyQcKind, AssessorSubmitKind];
+    /// <summary>
+    /// 2026-12-09: the incentive verification officer's final submit, Desktop (web) and Onsite (the assessor app's scheme visit),
+    /// and the incentive agency's quality-check approval, Desktop (desktop agency) and Onsite (onsite agency). Main portal only.
+    /// </summary>
+    public static readonly ChecklistKind IncentiveOfficerSubmitKind = new(IncentiveOfficerSubmit, "Incentive verification officer final submit",
+        "incentive verification officer", "Checklist.IncentiveOfficerSubmit", [Desktop, Onsite],
+    [
+        new("documents", "I have checked every document against the claim.", [Desktop, Onsite]),
+        new("amounts", "The amounts claimed match the invoices and payment proofs.", [Desktop, Onsite]),
+        new("remarks", "Every answer or document marked Not valid has my remarks.", [Desktop, Onsite]),
+        new("photos", "The photos are geo-tagged and belong to this unit.", [Onsite]),
+        new("representative", "The unit representative's name and mobile number are correct.", [Onsite]),
+        new("coi", "I have no conflict of interest with the unit.", [Desktop, Onsite]),
+    ]);
+
+    public static readonly ChecklistKind IncentiveAgencyQcKind = new(IncentiveAgencyQc, "Incentive agency quality check", "incentive verification agency",
+        "Checklist.IncentiveAgencyQc", [Desktop, Onsite],
+    [
+        new("checks", "I have reviewed the verification officer's checks and remarks.", [Desktop, Onsite]),
+        new("visit", "The onsite visit's photos and the representative's details are complete.", [Onsite]),
+        new("amount", "The approved amount is within the eligible amount of the verified claim.", [Desktop, Onsite]),
+    ]);
+
+    /// <summary>The checklists of a system: the Consultancy portal's are the handholding ones; the main portal's add the incentive ones.</summary>
+    public static IReadOnlyList<ChecklistKind> For(PortalSystem system) => system switch
+    {
+        PortalSystem.Consultancy => [CoQcKind, ConsultantSubmitKind],
+        PortalSystem.Main => [AgencyQcKind, AssessorSubmitKind, IncentiveOfficerSubmitKind, IncentiveAgencyQcKind],
+        _ => [AgencyQcKind, AssessorSubmitKind],
+    };
+
+    /// <summary>
+    /// 2026-12-09: the ticks of an incentive submission as one line of the case history ("… checklist (Desktop) ticked by X: 1. …; 2. …"),
+    /// or null when nothing was asked. The incentive cases have no level, so they are not recorded in dbo.AssessorComments.
+    /// </summary>
+    public static string? HistoryText(ChecklistKind kind, string stage, IReadOnlyList<ChecklistItem> asked, string by) =>
+        asked.Count == 0 ? null
+            : $"{kind.Title} checklist ({stage}) ticked by {by}: " + string.Join("; ", asked.Select((i, n) => $"{n + 1}. {i.Text}"));
 
     public static ChecklistKind? Kind(PortalSystem system, string? code) =>
         For(system).FirstOrDefault(k => string.Equals(k.Code, code?.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -210,6 +248,7 @@ public static partial class SubmissionChecklists
         public string Title => Checklist switch
         {
             AgencyQc => AgencyQcKind.Title, AssessorSubmit => AssessorSubmitKind.Title, CoQc => CoQcKind.Title, ConsultantSubmit => ConsultantSubmitKind.Title,
+            IncentiveOfficerSubmit => IncentiveOfficerSubmitKind.Title, IncentiveAgencyQc => IncentiveAgencyQcKind.Title,
             _ => Checklist ?? "",
         };
     }

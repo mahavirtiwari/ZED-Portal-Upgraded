@@ -192,7 +192,16 @@ export class SchemeVerifyPage {
           confirmLabel: t('staff.schemeVerification.verify.recommend', 'Recommend'), icon: 'check',
         };
     }
-    this.dialogs.open(ask, async (r) => (await firstValueFrom(this.api.decide(this.id, kind, kind === 'reject' ? r.reason : null))).message);
+    // 2026-12-09: a recommend or reject is the final submit: the Admin's incentive officer checklist (Desktop) is ticked first.
+    if (kind !== 'correction') {
+      try {
+        ask = { ...ask, checklist: (await firstValueFrom(this.api.checklist('incentive-officer-submit', 'Desktop'))).items };
+      } catch (err) {
+        this.error.set(apiErrorMessage(err));
+        return;
+      }
+    }
+    this.dialogs.open(ask, async (r) => (await firstValueFrom(this.api.decide(this.id, kind, kind === 'reject' ? r.reason : null, r.ticked ?? []))).message);
   }
 
   protected readonly day = day;

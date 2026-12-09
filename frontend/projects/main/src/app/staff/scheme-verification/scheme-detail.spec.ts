@@ -85,14 +85,25 @@ describe('SchemeDetailPage', () => {
 
     button('Approve').click();
     await settle();
+    // 2026-12-09: the Admin's incentive agency quality check checklist (Desktop), every item ticked before Approve.
+    http.expectOne('/api/staff/submission-checklists/items/incentive-agency-qc?stage=Desktop')
+      .flush({ title: 'Incentive agency quality check', items: [{ id: 'checks', text: 'I have reviewed the checks.' }, { id: 'amount', text: 'The amount is within the eligible amount.' }] });
+    await settle();
     expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('Rs. 50,000');
     const amount = el.querySelector('zed-confirm-dialog textarea') as HTMLTextAreaElement;
     amount.value = '45,000';
     amount.dispatchEvent(new Event('input'));
-    (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
+    const ok = el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement;
+    (el.querySelector('zed-confirm-dialog [data-check="checks"]') as HTMLInputElement).click();
+    await settle();
+    expect(ok.disabled).toBe(true);
+    (el.querySelector('zed-confirm-dialog [data-check="amount"]') as HTMLInputElement).click();
+    await settle();
+    expect(ok.disabled).toBe(false);
+    ok.click();
     await settle();
     const approve = http.expectOne('/api/staff/scheme-verification/agency/900/approve');
-    expect(approve.request.body).toEqual({ amount: 45000 });
+    expect(approve.request.body).toEqual({ amount: 45000, checklist: ['checks', 'amount'] });
     approve.flush({ message: 'Application approved.' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/agency/900').flush(detail('Approved', {}));

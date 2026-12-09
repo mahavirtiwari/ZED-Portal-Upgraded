@@ -258,7 +258,7 @@ export class SaApi {
   }
 
   /** Recommend (verified claim) or reject (reason and remarks). */
-  schemeSubmit(req: { saId: string; applicationId: number; decision: 'recommend' | 'reject'; verifiedClaim?: number | null; reason?: string | null; remarks?: string | null }) {
+  schemeSubmit(req: { saId: string; applicationId: number; decision: 'recommend' | 'reject'; verifiedClaim?: number | null; reason?: string | null; remarks?: string | null; submitChecklist?: string[] }) {
     return this.rest.postJson<SchemeVisitWriteResponse>(this.schemes + 'Submit', this.body(req));
   }
 

@@ -1,3 +1,4 @@
+using Zed.Core.Assessment;
 using System.Data.Common;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +33,8 @@ namespace Zed.Main.MobileApi.Controllers;
 /// </para>
 /// </summary>
 [PortalSystems(PortalSystem.Main)]
-public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storage, ILogger<SchemeVisitsController> log) : LegacyMobileController
+public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storage, IPortalSettings settings, ILogger<SchemeVisitsController> log)
+    : LegacyMobileController
 {
     public const string NotAllotted = "This application is not allotted to you for onsite verification.";
     public const string NotOpen = "The onsite result of this application is already submitted.";
@@ -242,7 +244,11 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
         if (def is null) return Fail("The scheme of this application is not available. Please contact the ZED team.");
         var unit = (await db.QuerySqlAsync<UnitRow>(UnitSql, new { ZedId = Ansi(row.ZedId?.Trim(), 50) }, ct)).FirstOrDefault() ?? new UnitRow();
         var photos = await PhotosAsync(row.Id, ct);
-        return LegacyJson(new SchemeVisitDetailResponse { status = "1", visit = DetailOf(row, def, unit, photos) });
+        var visit = DetailOf(row, def, unit, photos);
+        // 2026-12-09: the Admin's incentive officer final submit checklist (Onsite).
+        visit.submitChecklist = (await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, ct))
+            .Select(i => new SubmitChecklistItem { id = i.Id, text = i.Text }).ToList();
+        return LegacyJson(new SchemeVisitDetailResponse { status = "1", visit = visit });
     }
 
     /// <summary>
@@ -479,6 +485,19 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
             else return Fail($"The remarks: up to {SchemeVisitRules.MaxOverallRemarks} characters.");
         }
 
+        // 2026-12-09: every item of the Admin's incentive officer final submit checklist (Onsite) ticked; an older app (no list
+        // sent) is let through and logged.
+        IReadOnlyList<ChecklistItem> asked = [];
+        if (request.submitChecklist is not null)
+        {
+            asked = await SubmissionChecklists.AskedAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, ct);
+            if (SubmissionChecklists.Unticked(asked, request.submitChecklist) is { } unticked) return Fail(unticked);
+        }
+        else
+        {
+            log.LogWarning("{SaId}: SchemeVisits/Submit of application {Id} without the submission checklist (older app)", saId, row.Id);
+        }
+
         switch (request.decision?.Trim().ToLowerInvariant())
         {
             case SchemeVisitRules.Recommend:
@@ -499,6 +518,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                 if (done != 1) return Fail(Changed);
                 await HistoryAsync(row, $"Scheme application recommended at the onsite visit by assessor {saId}: verified claim Rs. {SchemeVisitRules.Money(verified)}, " +
                     $"eligible Rs. {SchemeVisitRules.Money(eligible)}", ct);
+                await ChecklistHistoryAsync(row, asked, saId, ct);
                 log.LogInformation("Scheme visit recommended: application {Id} by {SaId}", row.Id, saId);
                 return LegacyJson(new SchemeVisitWriteResponse
                 {
@@ -517,6 +537,7 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
                 }, ct);
                 if (done != 1) return Fail(Changed);
                 await HistoryAsync(row, $"Scheme application rejected at the onsite visit by assessor {saId}: {reason}", ct);
+                await ChecklistHistoryAsync(row, asked, saId, ct);
                 log.LogInformation("Scheme visit rejected: application {Id} by {SaId}", row.Id, saId);
                 return LegacyJson(new SchemeVisitWriteResponse { status = "1", errorMessage = "Application rejected.", visitStatus = Rejected });
             }
@@ -582,6 +603,13 @@ public sealed class SchemeVisitsController(ISqlExecutor db, MobileStorage storag
 
     private async Task<int> FirstIntAsync(string sql, object args, CancellationToken ct) =>
         (await db.QuerySqlAsync<int>(sql, args, ct)).FirstOrDefault();
+
+    /// <summary>2026-12-09: the ticked checklist items as a line of the case history (nothing when none was asked).</summary>
+    private async Task ChecklistHistoryAsync(Row row, IReadOnlyList<ChecklistItem> asked, string saId, CancellationToken ct)
+    {
+        if (SubmissionChecklists.HistoryText(SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Onsite, asked, saId) is { } text)
+            await HistoryAsync(row, text, ct);
+    }
 
     private async Task HistoryAsync(Row row, string text, CancellationToken ct)
     {

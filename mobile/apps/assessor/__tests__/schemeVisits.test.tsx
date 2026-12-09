@@ -7,6 +7,7 @@ import type { SaApp } from '../src/app/SaApp';
 import { signIn } from '../src/flows/login';
 import { CLEAR_CHECKS, CLEAR_START, clearPhotosSection, photoOwner, schemeUser, type SchemeShot } from '../src/schemes/schemeVisits';
 import {
+  checklistProblems,
   eligibleAmount,
   isValidMobile,
   parseAmount,
@@ -137,6 +138,14 @@ describe('scheme visit rules', () => {
     expect(rejectProblems(visitView(detail(), null), 'x').map(p => p.code)).toContain('start');
   });
 
+  it("the Admin's submit checklist: each item not ticked is a readiness problem; none asked, none missing", () => {
+    const items = [{ id: 'documents', text: 'Documents' }, { id: 'photos', text: 'Photos' }];
+    expect(checklistProblems(items, [])).toEqual([{ code: 'checklist', fields: { Count: 2 } }]);
+    expect(checklistProblems(items, ['photos'])).toEqual([{ code: 'checklist', fields: { Count: 1 } }]);
+    expect(checklistProblems(items, ['photos', 'documents'])).toEqual([]);
+    expect(checklistProblems(null, [])).toEqual([]);
+  });
+
   it('amounts and the mobile number follow the server', () => {
     expect(eligibleAmount(60001.99, 75, 50000)).toBe(45000.75);
     expect(eligibleAmount(100000, 75, 50000)).toBe(50000);
@@ -254,10 +263,10 @@ describe('scheme visits offline', () => {
     expect(schemeCalls(s)).not.toContain('Submit');
     s.online = true;
 
-    const r = await app.schemes.submit(d, { decision: 'reject', reason: 'Not functional', remarks: 'Closed' });
+    const r = await app.schemes.submit(d, { decision: 'reject', reason: 'Not functional', remarks: 'Closed', submitChecklist: ['documents'] });
     expect(r.ok).toBe(true);
     expect(schemeCalls(s).slice(-2)).toEqual(['Start', 'Submit']);
-    expect(s.last('/SchemeVisits/Submit')!.json).toMatchObject({ decision: 'reject', reason: 'Not functional', remarks: 'Closed' });
+    expect(s.last('/SchemeVisits/Submit')!.json).toMatchObject({ decision: 'reject', reason: 'Not functional', remarks: 'Closed', submitChecklist: ['documents'] });
     expect(app.schemes.draftOf(ID)).toBeNull();
     expect(app.schemes.list).toEqual([]);
     expect(await app.photos.byAssociatedId(photoOwner(SA_ID, ID))).toEqual([]);
@@ -374,7 +383,8 @@ describe('the scheme visit screen', () => {
   });
 
   it('a started visit: checks, photos and the result with what is still missing', async () => {
-    const s = server(q => (name(q) === 'Detail' ? { status: '1', visit: detail({ status: 'OnsiteVisit', visitStartedOn: '2026-11-20T11:06:00' }) } : undefined));
+    const submitChecklist = [{ id: 'documents', text: 'I have checked every document at the unit.' }, { id: 'photos', text: 'The photos show each item.' }];
+    const s = server(q => (name(q) === 'Detail' ? { status: '1', visit: detail({ status: 'OnsiteVisit', visitStartedOn: '2026-11-20T11:06:00', submitChecklist }) } : undefined));
     const { app } = await signedIn(s);
     const r = render(app, 'SchemeVisit', { applicationId: ID });
     await act(async () => undefined);
@@ -391,5 +401,13 @@ describe('the scheme visit screen', () => {
     expect(lines).toContain("• Enter the representative's name");
     expect(lines).toContain('• Check every answer (1 left)');
     expect(lines).toContain('• Certification 1: take at least 1 photo(s)');
+    // 2026-12-09: the Admin's checklist (Onsite) above Submit, every item ticked before the result goes.
+    expect(lines).toContain('I have checked every document at the unit.');
+    expect(lines).toContain('0 of 2');
+    expect(lines).toContain('• Tick every checklist item (2 left)');
+    await press(r, 'scheme-tick-documents');
+    const after = r.root.findAll(n => (n.type as unknown) === 'Text').map(n => String(n.props.children ?? ''));
+    expect(after).toContain('1 of 2');
+    expect(after).toContain('• Tick every checklist item (1 left)');
   });
 });

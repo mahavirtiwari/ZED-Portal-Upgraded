@@ -17,6 +17,7 @@ import { useInlineCapture, type InlinePhoto } from '../photo/capture';
 import { formatDate, formatDateTime } from '../portfolio';
 import { problemText, useSchemeTexts, type TextFields } from '../schemes/texts';
 import {
+  checklistProblems,
   eligibleAmount,
   itemSlot,
   NOT_VALID,
@@ -235,6 +236,8 @@ export function SchemeVisitScreen() {
   const [decision, setDecision] = useState<'recommend' | 'reject' | null>(null);
   const [claimText, setClaimText] = useState('');
   const [reason, setReason] = useState('');
+  /** 2026-12-09: the ids of the ticked items of the Admin's submit checklist. */
+  const [ticked, setTicked] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const isOnline = await isNetworkAvailable();
@@ -307,7 +310,12 @@ export function SchemeVisitScreen() {
   const mobile = repMobile ?? view.representativeMobile;
   const allRemarks = remarks ?? view.remarks;
   const claim = parseAmount(claimText);
-  const problems = decision === 'reject' ? rejectProblems({ ...view, remarks: allRemarks }, reason) : recommendProblems({ ...view, representativeName: name, representativeMobile: mobile }, claim);
+  const checklist = detail.submitChecklist ?? [];
+  const problems = [
+    ...(decision === 'reject' ? rejectProblems({ ...view, remarks: allRemarks }, reason) : recommendProblems({ ...view, representativeName: name, representativeMobile: mobile }, claim)),
+    ...checklistProblems(checklist, ticked),
+  ];
+  const toggleTick = (itemId: string) => setTicked(now => (now.includes(itemId) ? now.filter(x => x !== itemId) : [...now, itemId]));
   const sync = () => syncSchemeVisits(app).catch(() => undefined);
 
   // ----- actions
@@ -403,6 +411,7 @@ export function SchemeVisitScreen() {
         verifiedClaim: decision === 'recommend' ? claim : null,
         reason: decision === 'reject' ? reason.trim() : null,
         remarks: allRemarks.trim() || null,
+        submitChecklist: checklist.filter(i => ticked.includes(i.id)).map(i => i.id),
       });
     } catch (e) {
       ui.hideLoading();
@@ -602,6 +611,32 @@ export function SchemeVisitScreen() {
             {decision === 'reject' ? (
               <Field label={t('decision.reason')} value={reason} onChangeText={setReason} multiline maxLength={REMARK_MAX} testID="scheme-reason" />
             ) : null}
+            {decision && checklist.length ? (
+              <View testID="scheme-checklist">
+                <SectionLabel
+                  label={t('decision.checklist')}
+                  right={<Text style={z.muted}>{t('decision.checklistCount', { Ticked: checklist.filter(i => ticked.includes(i.id)).length, Total: checklist.length })}</Text>}
+                />
+                <Card style={{ paddingVertical: 4, marginBottom: 8 }}>
+                  {checklist.map((item, i) => {
+                    const on = ticked.includes(item.id);
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => toggleTick(item.id)}
+                        style={[st.tickRow, i < checklist.length - 1 && st.tickDivider]}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on }}
+                        testID={`scheme-tick-${item.id}`}
+                      >
+                        <View style={[st.tickBox, on && st.tickBoxOn]}>{on ? <ZIcon name="check" size={14} color="#fff" /> : null}</View>
+                        <Text style={st.tickText}>{item.text}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </Card>
+              </View>
+            ) : null}
             {decision && problems.length ? (
               <View style={st.problems} testID="scheme-problems">
                 <Text style={st.label}>{t('decision.missing')}</Text>
@@ -756,6 +791,11 @@ function AnswerRow({
 }
 
 const st = StyleSheet.create({
+  tickRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10 },
+  tickDivider: { borderBottomColor: C.divider, borderBottomWidth: 1 },
+  tickBox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: C.tMuted, alignItems: 'center', justifyContent: 'center', marginRight: 12, marginTop: 1 },
+  tickBoxOn: { backgroundColor: C.success, borderColor: C.success },
+  tickText: { flex: 1, fontSize: 13, color: C.tPrimary, lineHeight: 19 },
   caseCard: {},
   meta: { marginTop: 8 },
   metaText: { fontSize: 13, color: C.tSecondary },

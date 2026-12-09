@@ -80,7 +80,10 @@ public sealed class SubmissionChecklistsTests : IDisposable
     {
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var r = (await admin.GetFromJsonAsync<SubmissionChecklistsController.ChecklistsResponse>(Url, Web))!;
-        Assert.Equal(["agency-qc", "assessor-submit"], r.Checklists.Select(c => c.Code));
+        // 2026-12-09: and the incentive lists (main portal only).
+        Assert.Equal(["agency-qc", "assessor-submit", "incentive-officer-submit", "incentive-agency-qc"], r.Checklists.Select(c => c.Code));
+        Assert.Equal(["Desktop", "Onsite"], r.Checklists[2].Stages);
+        Assert.Equal(["Desktop", "Onsite"], r.Checklists[3].Stages);
         Assert.All(r.Checklists, c => Assert.False(c.Customised));
         Assert.Equal(["Desktop", "Site"], r.Checklists[0].Stages);
         Assert.Equal(["Desktop", "Remote", "Onsite"], r.Checklists[1].Stages);

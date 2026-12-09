@@ -211,7 +211,7 @@ export interface ChecklistItem {
   text: string;
 }
 
-export type ChecklistCode = 'agency-qc' | 'assessor-submit' | 'co-qc' | 'consultant-submit';
+export type ChecklistCode = 'agency-qc' | 'assessor-submit' | 'co-qc' | 'consultant-submit' | 'incentive-officer-submit' | 'incentive-agency-qc';
 
 /** The ticks recorded with one submission. */
 export interface ChecklistRecord {

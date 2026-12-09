@@ -483,7 +483,7 @@ export class SchemeVisits {
    */
   async submit(
     detail: SchemeVisitDetail,
-    input: { decision: 'recommend' | 'reject'; verifiedClaim?: number | null; reason?: string | null; remarks?: string | null },
+    input: { decision: 'recommend' | 'reject'; verifiedClaim?: number | null; reason?: string | null; remarks?: string | null; submitChecklist?: string[] },
   ): Promise<{ ok: boolean; message: string }> {
     const id = detail.applicationId;
     await this.sync(true);

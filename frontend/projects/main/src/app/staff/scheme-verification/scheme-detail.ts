@@ -144,7 +144,7 @@ export class SchemeDetailPage {
         : key === 'accept' ? (o ? await schemeAsks.accept(this.api, ref, true) : await schemeAsks.accept(this.api, ref))
         : key === 'onsiteRename' ? await schemeAsks.accept(this.api, ref, true, true)
         : key === 'reject' ? (o ? await schemeAsks.agencyReject(this.api, ref, true) : await schemeAsks.agencyReject(this.api, ref))
-        : key === 'approve' ? (o ? schemeAsks.approve(this.api, ref, true) : schemeAsks.approve(this.api, ref))
+        : key === 'approve' ? await schemeAsks.approve(this.api, ref, o)
         : o ? schemeAsks.back(this.api, ref, true) : schemeAsks.back(this.api, ref);
       this.dialogs.open(dlg.ask, dlg.run);
     } catch (err) {

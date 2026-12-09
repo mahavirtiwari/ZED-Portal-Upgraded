@@ -70,6 +70,11 @@ public sealed class SchemeVisitSubmitRequest : SchemeVisitRequest
     public decimal? verifiedClaim { get; set; }
     public string? reason { get; set; }
     public string? remarks { get; set; }
+    /// <summary>
+    /// 2026-12-09: the ids of the ticked items of the Admin's incentive officer final submit checklist (Onsite). Null from an app
+    /// without the checklist (allowed, logged).
+    /// </summary>
+    public List<string>? submitChecklist { get; set; }
 }
 
 /// <summary>SchemeVisits/File: one of the application's documents or onsite photos.</summary>
@@ -181,6 +186,8 @@ public sealed class SchemeVisitPhotoSlot
 
 public sealed class SchemeVisitDetail
 {
+    /// <summary>2026-12-09: the Admin's incentive officer final submit checklist (Onsite), ticked before Submit (empty: none asked).</summary>
+    public List<SubmitChecklistItem>? submitChecklist { get; set; }
     public int applicationId { get; set; }
     public string? zedId { get; set; }
     public string? unitName { get; set; }

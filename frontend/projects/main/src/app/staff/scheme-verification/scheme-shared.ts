@@ -238,9 +238,12 @@ export const schemeAsks = {
     };
   },
 
-  approve(api: SchemeVerificationApi, a: SchemeRef, onsite = false): { ask: ConfirmAsk; run: DialogRun } {
+  /** 2026-12-09: with the Admin's incentive agency quality check checklist (Desktop, or Onsite for the onsite agency). */
+  async approve(api: SchemeVerificationApi, a: SchemeRef, onsite = false): Promise<{ ask: ConfirmAsk; run: DialogRun }> {
+    const checklist = (await firstValueFrom(api.checklist('incentive-agency-qc', onsite ? 'Onsite' : 'Desktop'))).items;
     return {
       ask: {
+        checklist,
         title: t('staff.schemeVerification.dialog.approveTitle', 'Approve the application'),
         subtitle: subtitle(a),
         message: onsite
@@ -260,7 +263,7 @@ export const schemeAsks = {
       run: async (r) => {
         const amount = Number(r.reason.replace(/,/g, '').trim());
         if (!Number.isFinite(amount) || amount <= 0) throw new Error(t('staff.schemeVerification.dialog.amountInvalid', 'Please enter a valid amount.'));
-        return (await firstValueFrom(onsite ? api.approve(a.id, amount, 'onsite') : api.approve(a.id, amount))).message;
+        return (await firstValueFrom(api.approve(a.id, amount, onsite ? 'onsite' : 'agency', r.ticked ?? []))).message;
       },
     };
   },

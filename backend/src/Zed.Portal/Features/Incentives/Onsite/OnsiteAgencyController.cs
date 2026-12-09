@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -143,7 +144,8 @@ public sealed class OnsiteAgencyController(
         }
     }
 
-    public sealed record ApproveRequest(decimal? Amount);
+    /// <param name="Checklist">2026-12-09: the ids of the ticked items of the Admin's incentive agency quality check checklist (Onsite).</param>
+    public sealed record ApproveRequest(decimal? Amount, IReadOnlyList<string>? Checklist = null);
 
     /// <summary>POST …/{id}/approve — the final QC: the amount (≤ the eligible amount of the onsite verified claim) → Approved (NEFT).</summary>
     [HttpPost("{id:int}/approve")]
@@ -159,6 +161,9 @@ public sealed class OnsiteAgencyController(
                 return this.Problem400("Please enter the approved amount (in rupees, up to 2 decimals).");
             if (amount > eligible)
                 return this.Problem400($"The approved amount cannot be more than the eligible amount (Rs. {SchemeCases.Money(eligible)}).");
+            // 2026-12-09: the quality check asks the Admin's checklist (Onsite); the ticks go to the case history.
+            var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Onsite, req.Checklist, ct);
+            if (unticked is not null) return this.Problem400(unticked);
             c.EligibleAmount = SchemeCases.Money(eligible);
             c.ApprovedAmount = amount;
             c.DecidedOn = DateTime.Now;
@@ -166,6 +171,8 @@ public sealed class OnsiteAgencyController(
             if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
             await SchemeCases.HistoryAsync(db, log, c,
                 $"Scheme application approved in the onsite QC by agency {UserId}: Rs. {SchemeCases.Money(amount)} (eligible Rs. {SchemeCases.Money(eligible)})", ct);
+            if (SubmissionChecklists.HistoryText(SubmissionChecklists.IncentiveAgencyQcKind, SubmissionChecklists.Onsite, asked, UserId) is { } ticks)
+                await SchemeCases.HistoryAsync(db, log, c, ticks, ct);
             await Notifier.ApprovedAsync(c, ct);
             return new MessageResponse("Application approved. It goes to the MSME DFO for payment.");
         }

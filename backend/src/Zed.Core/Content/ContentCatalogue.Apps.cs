@@ -652,6 +652,10 @@ public static partial class ContentCatalogue
         App("app.assessor.schemes.decision.eligible", "Scheme visits: Result: eligible amount", AssessorApp, Main, "Eligible amount: Rs. {{Amount}}", "Amount"),
         App("app.assessor.schemes.decision.reason", "Scheme visits: Result: reason for rejection", AssessorApp, Main, "Reason for rejection"),
         App("app.assessor.schemes.decision.missing", "Scheme visits: Result: before you submit", AssessorApp, Main, "Before you submit:"),
+        // 2026-12-09: the Admin's incentive verification officer checklist (Admin → Submission checklists, Onsite).
+        App("app.assessor.schemes.decision.checklist", "Scheme visits: Result: submit checklist heading", AssessorApp, Main, "Tick before you submit"),
+        App("app.assessor.schemes.decision.checklistCount", "Scheme visits: Result: submit checklist count", AssessorApp, Main, "{{Ticked}} of {{Total}}", "Ticked", "Total"),
+        App("app.assessor.schemes.ready.checklist", "Scheme visits: Readiness: checklist items to tick", AssessorApp, Main, "Tick every checklist item ({{Count}} left)", "Count"),
         App("app.assessor.schemes.decision.submit", "Scheme visits: Result: submit button", AssessorApp, Main, "Submit result"),
         App("app.assessor.schemes.ready.start", "Scheme visits: Readiness: start the visit", AssessorApp, Main, "Start the visit (selfie and site photo)"),
         App("app.assessor.schemes.ready.repName", "Scheme visits: Readiness: representative's name", AssessorApp, Main, "Enter the representative's name"),

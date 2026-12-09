@@ -90,6 +90,8 @@ export type SchemeVisitDetail = {
   selfie?: SavedPhoto | null;
   sitePhoto?: SavedPhoto | null;
   checks?: Record<string, CheckState> | null;
+  /** 2026-12-09: the Admin's incentive verification officer checklist (Onsite): every item is ticked before the result is sent. */
+  submitChecklist?: Array<{ id: string; text: string }> | null;
 };
 
 export type SchemeVisitDetailResponse = BaseServiceResponse & { visit?: SchemeVisitDetail | null };
@@ -265,7 +267,7 @@ export function rupees(n: number | null | undefined): string {
 }
 
 /** What still stops a submit: a text key (app.assessor.schemes.ready.*) and its fields. */
-export type Problem = { code: 'start' | 'repName' | 'repMobile' | 'unchecked' | 'notValid' | 'remark' | 'photos' | 'claim' | 'reason' | 'remarks'; fields?: Record<string, string | number> };
+export type Problem = { code: 'start' | 'repName' | 'repMobile' | 'unchecked' | 'notValid' | 'remark' | 'photos' | 'claim' | 'reason' | 'remarks' | 'checklist'; fields?: Record<string, string | number> };
 
 /**
  * Recommend needs the visit started, the representative's name and 10-digit mobile, every onsite answer checked, none Not
@@ -303,3 +305,9 @@ export function rejectProblems(v: VisitView, reason: string): Problem[] {
 
 /** The photos an item may still take (the scheme's maximum). */
 export const photosLeft = (v: VisitView, slot: string) => Math.max(0, Math.max(1, v.detail.photosMax) - (v.photos[slot] ?? []).length);
+
+/** 2026-12-09: the Admin's submit checklist items not yet ticked, as a readiness problem (none when all are ticked or none asked). */
+export function checklistProblems(items: ReadonlyArray<{ id: string }> | null | undefined, ticked: readonly string[]): Problem[] {
+  const left = (items ?? []).filter(i => !ticked.includes(i.id)).length;
+  return left ? [{ code: 'checklist', fields: { Count: left } }] : [];
+}

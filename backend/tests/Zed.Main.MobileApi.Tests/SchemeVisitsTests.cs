@@ -409,6 +409,35 @@ public sealed class SchemeVisitsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_admins_officer_checklist_onsite_is_shown_ticked_before_the_result_and_kept_in_the_history()
+    {
+        // 2026-12-09: Admin → Submission checklists, "Incentive verification officer final submit", Onsite stage.
+        Visiting();
+        var ids = global::Zed.Core.Assessment.SubmissionChecklists.IncentiveOfficerSubmitKind.Defaults.Select(i => i.Id).ToArray();
+        var v = (await Call("Detail", new { saId = Me, applicationId = Id })).GetProperty("visit");
+        var shown = v.GetProperty("submitChecklist").EnumerateArray().Select(i => i.GetProperty("id").GetString()).ToArray();
+        Assert.Equal(ids, shown);
+
+        AssertFail(await Call("Submit", new { saId = Me, applicationId = Id, decision = "reject", reason = "Unit not functional", remarks = "Closed", submitChecklist = ids.Take(2) }),
+            $"Please tick all {ids.Length} checklist items before you submit ({ids.Length - 2} not ticked).");
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == SchemeVisitsController.RejectSql);
+
+        var e = await Call("Submit", new { saId = Me, applicationId = Id, decision = "reject", reason = "Unit not functional", remarks = "Closed", submitChecklist = ids });
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        Assert.Contains(_host.Sql.Calls, c => c.Name == SchemeVisitsController.HistorySql
+            && FakeSql.Arg(c.Args, "Descrip")!.StartsWith($"Incentive verification officer final submit checklist (Onsite) ticked by {Me}: 1. "));
+    }
+
+    [Fact]
+    public async Task An_older_app_without_the_checklist_still_submits_and_nothing_is_recorded_for_it()
+    {
+        Visiting();
+        var e = await Call("Submit", new { saId = Me, applicationId = Id, decision = "reject", reason = "Unit not functional", remarks = "Closed" });
+        Assert.Equal("1", e.GetProperty("status").GetString());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == SchemeVisitsController.HistorySql && FakeSql.Arg(c.Args, "Descrip")!.Contains("checklist"));
+    }
+
+    [Fact]
     public async Task Writes_after_the_submit_are_refused()
     {
         _status = SchemeApplications.Qc;

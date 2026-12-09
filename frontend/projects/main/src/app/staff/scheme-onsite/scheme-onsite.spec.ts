@@ -127,14 +127,21 @@ describe('scheme onsite verification pages', () => {
 
     button('Approve')[0].click();
     await settle();
+    // 2026-12-09: the Admin's incentive agency quality check checklist, Onsite stage, ticked before Approve.
+    http.expectOne('/api/staff/submission-checklists/items/incentive-agency-qc?stage=Onsite')
+      .flush({ title: 'Incentive agency quality check', items: [{ id: 'visit', text: 'I have seen the onsite visit photos.' }] });
+    await settle();
     expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('45,000');
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('I have seen the onsite visit photos.');
+    (el.querySelector('zed-confirm-dialog [data-check="visit"]') as HTMLInputElement).click();
+    await settle();
     const amount = el.querySelector('zed-confirm-dialog textarea, zed-confirm-dialog input') as HTMLInputElement;
     amount.value = '45000';
     amount.dispatchEvent(new Event('input'));
     (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
     await settle();
     const approve = http.expectOne('/api/staff/scheme-onsite/agency/41/approve');
-    expect(approve.request.body).toEqual({ amount: 45000 });
+    expect(approve.request.body).toEqual({ amount: 45000, checklist: ['visit'] });
     approve.flush({ message: 'Application approved.' });
     await settle();
     http.expectOne('/api/staff/scheme-onsite/agency/41').flush(null);

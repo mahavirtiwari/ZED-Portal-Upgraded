@@ -1,3 +1,4 @@
+import { ChecklistItem } from '../quality/quality.api';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -335,8 +336,17 @@ export class SchemeVerificationApi {
     return this.http.post<MessageResponse>(`${SCHEME_API[role]}/${id}/reject`, { reasonId, remarks });
   }
 
-  approve(id: number, amount: number, role: 'agency' | 'onsite' = 'agency'): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${SCHEME_API[role]}/${id}/approve`, { amount });
+  /** 2026-12-09: with the ids of the ticked items of the Admin's incentive agency quality check checklist. */
+  approve(id: number, amount: number, role: 'agency' | 'onsite' = 'agency', checklist: string[] = []): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${SCHEME_API[role]}/${id}/approve`, { amount, checklist });
+  }
+
+  /**
+   * 2026-12-09: the items of an incentive submission checklist asked at a stage (Admin → Submission checklists): the officer's
+   * final submit or the agency's quality check, Desktop or Onsite.
+   */
+  checklist(code: 'incentive-officer-submit' | 'incentive-agency-qc', stage: 'Desktop' | 'Onsite'): Observable<{ title: string; items: ChecklistItem[] }> {
+    return this.http.get<{ title: string; items: ChecklistItem[] }>(`/api/staff/submission-checklists/items/${code}?stage=${stage}`);
   }
 
   back(id: number, remarks: string, role: 'agency' | 'onsite' = 'agency'): Observable<MessageResponse> {
@@ -356,8 +366,9 @@ export class SchemeVerificationApi {
     return this.http.put<MessageResponse>(`${SCHEME_API.assessor}/${id}/checks`, { checks });
   }
 
-  decide(id: number, decision: 'correction' | 'reject' | 'recommend', reason: string | null = null): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${SCHEME_API.assessor}/${id}/decision`, { decision, reason });
+  /** 2026-12-09: a recommend or reject sends the ids of the ticked items of the officer's final submit checklist. */
+  decide(id: number, decision: 'correction' | 'reject' | 'recommend', reason: string | null = null, checklist: string[] = []): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${SCHEME_API.assessor}/${id}/decision`, { decision, reason, checklist });
   }
 
   // Users' scheme ticks

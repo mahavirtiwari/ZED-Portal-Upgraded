@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Zed.Core.Assessment;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
@@ -21,7 +22,8 @@ namespace Zed.Portal.Features.Incentives.Staff;
 [Agencies.IncentiveKind(Agencies.IncentiveAgencies.DesktopSubRole)]
 [PortalSystems(PortalSystem.Main)]
 public sealed class SchemeAssessorController(
-    ISqlExecutor db, SchemeStore store, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<SchemeAssessorController> log) : StaffApiController
+    ISqlExecutor db, SchemeStore store, IPortalSettings settings, IWebHostEnvironment env, IOptions<PortalOptions> portal, ILogger<SchemeAssessorController> log)
+    : StaffApiController
 {
     public const string Base = "/api/staff/scheme-verification/assessor";
 
@@ -119,7 +121,15 @@ public sealed class SchemeAssessorController(
         }
     }
 
-    public sealed record DecisionRequest(string? Decision, string? Reason);
+    /// <summary>2026-12-09: the ticked checklist items as a line of the case history (nothing when the Admin's list asks nothing).</summary>
+    private async Task ChecklistHistoryAsync(SchemeCase c, IReadOnlyList<ChecklistItem> asked, CancellationToken ct)
+    {
+        if (SubmissionChecklists.HistoryText(SubmissionChecklists.IncentiveOfficerSubmitKind, SubmissionChecklists.Desktop, asked, UserId) is { } text)
+            await SchemeCases.HistoryAsync(db, log, c, text, ct);
+    }
+
+    /// <param name="Checklist">2026-12-09: the ids of the ticked items of the Admin's incentive officer final submit checklist (Desktop).</param>
+    public sealed record DecisionRequest(string? Decision, string? Reason, IReadOnlyList<string>? Checklist = null);
 
     /// <summary>POST …/{id}/decision — "correction", "reject" (reason) or "recommend".</summary>
     [HttpPost("{id:int}/decision")]
@@ -168,11 +178,16 @@ public sealed class SchemeAssessorController(
                 {
                     if (SchemeReview.Text(req.Reason, SchemeReview.MaxRemarks) is not { } reason)
                         return this.Problem400($"Please enter the reason for rejection (up to {SchemeReview.MaxRemarks} characters).");
+                    // 2026-12-09: the final submit asks the Admin's checklist (Desktop); the ticks go to the case history.
+                    var (rejectAsked, rejectUnticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind,
+                        SubmissionChecklists.Desktop, req.Checklist, ct);
+                    if (rejectUnticked is not null) return this.Problem400(rejectUnticked);
                     c.Status = Rejected;
                     c.ReasonForRejection = reason;
                     c.DecidedOn = DateTime.Now;
                     if (!await SchemeCases.SaveAsync(db, c, ct)) return Changed();
                     await SchemeCases.HistoryAsync(db, log, c, $"Scheme application rejected by assessor {UserId}: {reason}", ct);
+                    await ChecklistHistoryAsync(c, rejectAsked, ct);
                     await Notifier.RejectedAsync(c, reason, ct);
                     return new MessageResponse("Application rejected.");
                 }
@@ -181,6 +196,9 @@ public sealed class SchemeAssessorController(
                     if (notValid.Count > 0) return this.Problem400("Some answers or documents are marked Not valid: send them for correction or reject the application.");
                     var unchecked_ = places.Where(p => !checks.ContainsKey(p.Path)).ToList();
                     if (unchecked_.Count > 0) return this.Problem400($"Please check every answer and document first ({unchecked_.Count} left, e.g. \"{unchecked_[0].Label}\").");
+                    var (asked, unticked) = await SubmissionChecklists.CheckAsync(settings, SubmissionChecklists.IncentiveOfficerSubmitKind,
+                        SubmissionChecklists.Desktop, req.Checklist, ct);
+                    if (unticked is not null) return this.Problem400(unticked);
                     var verified = def is null ? c.Row.ClaimAmount ?? 0 : SchemeReview.Verified(def.Form, c.Row.Answers, checks);
                     var eligible = SchemeEligibility.Eligible(verified, await SchemeReview.GradeAsync(db, def, c.Row, log, ct));
                     c.EligibleAmount = SchemeCases.Money(eligible);
@@ -199,6 +217,7 @@ public sealed class SchemeAssessorController(
                     await SchemeCases.HistoryAsync(db, log, c,
                         $"Scheme application recommended by assessor {UserId}: verified claim Rs. {SchemeCases.Money(verified)}, eligible Rs. {SchemeCases.Money(eligible)}" +
                         (onsite ? "; it goes for onsite verification" : ""), ct);
+                    await ChecklistHistoryAsync(c, asked, ct);
                     if (!onsite)
                     {
                         await Notifier.QcDueAsync(c, ct);

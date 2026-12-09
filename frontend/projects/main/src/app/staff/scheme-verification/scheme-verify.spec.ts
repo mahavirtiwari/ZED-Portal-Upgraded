@@ -121,7 +121,7 @@ describe('SchemeVerifyPage', () => {
     (dialog.querySelector('.cd-ok') as HTMLButtonElement).click();
     await settle();
     const decide = http.expectOne('/api/staff/scheme-verification/assessor/900/decision');
-    expect(decide.request.body).toEqual({ decision: 'correction', reason: null });
+    expect(decide.request.body).toEqual({ decision: 'correction', reason: null, checklist: [] });
     decide.flush({ message: 'Sent to the unit for correction (round 1 of 2).' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(detail({ status: 'Correction', docCheck: { status: 'No', remarks: 'Invoice is not legible' } }));
@@ -137,15 +137,28 @@ describe('SchemeVerifyPage', () => {
     expect(button('Recommend').disabled).toBe(false);
     button('Recommend').click();
     await settle();
+    // 2026-12-09: the Admin's incentive officer final submit checklist (Desktop) is ticked before Recommend.
+    http.expectOne('/api/staff/submission-checklists/items/incentive-officer-submit?stage=Desktop')
+      .flush({ title: 'Incentive verification officer final submit', items: [{ id: 'documents', text: 'I have checked every document.' }] });
+    await settle();
     expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('eligible amount Rs. 56,000');
+    expect(el.querySelector('zed-confirm-dialog')!.textContent).toContain('I have checked every document.');
+    expect((el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).disabled).toBe(true);
+    (el.querySelector('zed-confirm-dialog [data-check="documents"]') as HTMLInputElement).click();
+    await settle();
     (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
     await settle();
-    http.expectOne('/api/staff/scheme-verification/assessor/900/decision').flush({ message: 'Recommended.' });
+    const recommend = http.expectOne('/api/staff/scheme-verification/assessor/900/decision');
+    expect(recommend.request.body).toEqual({ decision: 'recommend', reason: null, checklist: ['documents'] });
+    recommend.flush({ message: 'Recommended.' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(detail({ docCheck: { status: 'Yes', remarks: null } }));
     await settle();
 
     button('Reject').click();
+    await settle();
+    // An empty list (the Admin switched every item off) asks nothing.
+    http.expectOne('/api/staff/submission-checklists/items/incentive-officer-submit?stage=Desktop').flush({ title: 'x', items: [] });
     await settle();
     // The reason is required.
     (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
@@ -156,7 +169,7 @@ describe('SchemeVerifyPage', () => {
     (el.querySelector('zed-confirm-dialog .cd-ok') as HTMLButtonElement).click();
     await settle();
     const decide = http.expectOne('/api/staff/scheme-verification/assessor/900/decision');
-    expect(decide.request.body).toEqual({ decision: 'reject', reason: 'Invoices are not genuine' });
+    expect(decide.request.body).toEqual({ decision: 'reject', reason: 'Invoices are not genuine', checklist: [] });
     decide.flush({ message: 'Application rejected.' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(detail({ status: 'Rejected' }));
@@ -178,7 +191,7 @@ describe('SchemeVerifyPage', () => {
     (dialog.querySelector('.cd-ok') as HTMLButtonElement).click();
     await settle();
     const decide = http.expectOne('/api/staff/scheme-verification/assessor/900/decision');
-    expect(decide.request.body).toEqual({ decision: 'correction', reason: null });
+    expect(decide.request.body).toEqual({ decision: 'correction', reason: null, checklist: [] });
     decide.flush({ message: 'No correction round was left: the application has been rejected. The unit may apply again.' });
     await settle();
     http.expectOne('/api/staff/scheme-verification/assessor/900').flush(detail({ status: 'Rejected', round: 2 }));

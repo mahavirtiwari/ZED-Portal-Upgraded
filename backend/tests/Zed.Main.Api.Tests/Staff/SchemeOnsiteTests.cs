@@ -16,6 +16,10 @@ namespace Zed.Main.Api.Tests.Staff;
 /// <summary>2026-11-20 (the user, phase 2 of the incentive schemes): onsite verification of Desktop + Onsite schemes (part D, web).</summary>
 public sealed class SchemeOnsiteTests : IDisposable
 {
+    // 2026-12-09: the standard items of the incentive submission checklists, all ticked.
+    private static readonly string[] OfficerTicks = global::Zed.Core.Assessment.SubmissionChecklists.IncentiveOfficerSubmitKind.Defaults.Select(i => i.Id).ToArray();
+    private static readonly string[] QcTicks = global::Zed.Core.Assessment.SubmissionChecklists.IncentiveAgencyQcKind.Defaults.Select(i => i.Id).ToArray();
+
     private const string Zed = "ZEDMSME000030";
     private const string Code = "ONSITESCH";
     private readonly TestHost _host = new();
@@ -304,9 +308,15 @@ public sealed class SchemeOnsiteTests : IDisposable
     {
         AllDesktopChecksValid();
         var da = await SignIn("DSA1");
-        var r = await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend" });
+        // 2026-12-09: the officer's final submit checklist (Desktop) must be ticked; the ticks go to the case history.
+        var r = await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend", checklist = OfficerTicks.Take(1) });
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Please tick all 4 checklist items", await r.ProblemTitle());
+        Assert.Equal("Verifying", Status);
+        r = await da.PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend", checklist = OfficerTicks });
         r.EnsureSuccessStatusCode();
         Assert.Contains("onsite", (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.Contains(History, h => h.StartsWith("Incentive verification officer final submit checklist (Desktop) ticked by DSA1: 1. I have checked every document"));
         Assert.Equal(("OnsiteWithAgency", "ONSITE1", "50000.00"), (Status, _app["OnsiteAgencyId"], _app["EligibleAmount"]));
         Assert.Contains(History, h => h.Contains("onsite verification"));
     }
@@ -317,7 +327,7 @@ public sealed class SchemeOnsiteTests : IDisposable
         _flow = SchemeRules.Desktop;
         _app["FormChecks"] = FieldCheck.Serialize(DesktopPaths.Concat(["items/0/installed", "items/1/installed"])
             .ToDictionary(p => p, _ => new FieldCheck("Yes", null, 0, "DSA1", DateTime.Now)));
-        (await (await SignIn("DSA1")).PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend" })).EnsureSuccessStatusCode();
+        (await (await SignIn("DSA1")).PostAsJsonAsync("/api/staff/scheme-verification/assessor/900/decision", new { decision = "recommend", checklist = OfficerTicks })).EnsureSuccessStatusCode();
         Assert.Equal("Qc", Status);
         Assert.Null(_app["OnsiteAgencyId"]);
         // The agency is told its QC is due (its own Incentive mail).
@@ -414,7 +424,7 @@ public sealed class SchemeOnsiteTests : IDisposable
         Assert.Equal(4, report.GetProperty("checks").GetArrayLength());
 
         Assert.Equal(HttpStatusCode.BadRequest, (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 45001 })).StatusCode);
-        (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 45000 })).EnsureSuccessStatusCode();
+        (await onsite.PostAsJsonAsync("/api/staff/scheme-onsite/agency/900/approve", new { amount = 45000, checklist = QcTicks })).EnsureSuccessStatusCode();
         Assert.Equal(("Approved", 45000m, 4), (Status, (decimal)_app["ApprovedAmount"]!, (int)_app["VerificationStatus"]!));
 
         At("Qc", "ONSITE1", "OSA1");

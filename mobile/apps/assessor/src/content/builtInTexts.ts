@@ -279,6 +279,12 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.assessor.schemes.decision.reason": "Reason for rejection",
   // Scheme visits: Result: before you submit (Main)
   "app.assessor.schemes.decision.missing": "Before you submit:",
+  // Scheme visits: Result: submit checklist heading (Main)
+  "app.assessor.schemes.decision.checklist": "Tick before you submit",
+  // Scheme visits: Result: submit checklist count (Main)
+  "app.assessor.schemes.decision.checklistCount": "{{Ticked}} of {{Total}}",
+  // Scheme visits: Readiness: checklist items to tick (Main)
+  "app.assessor.schemes.ready.checklist": "Tick every checklist item ({{Count}} left)",
   // Scheme visits: Result: submit button (Main)
   "app.assessor.schemes.decision.submit": "Submit result",
   // Scheme visits: Readiness: start the visit (Main)
