@@ -94,8 +94,8 @@ public sealed class MisSnapshotJobTests
         Assert.Equal(MisMonthlyMail.Outcome.Sent, run.Mail);
         Assert.Equal(1, run.Mails);
         var save = db.Calls.Single(c => c.Sql.StartsWith("SET XACT_ABORT ON", StringComparison.Ordinal));
-        Assert.Contains("(@Id, 1, '9', 4, NULL)", save.Sql);
-        Assert.Contains("(@Id, 1, '', 4, NULL)", save.Sql);
+        Assert.Contains("(@Id, 1, '9', 4, NULL, NULL)", save.Sql);
+        Assert.Contains("(@Id, 1, '', 4, NULL, NULL)", save.Sql);
         var queued = db.Calls.Single(c => c.Sql == MisMonthlyMail.QueueSql);
         Assert.Equal("asha@zed.test", queued.Args!.GetType().GetProperty("Recipients")!.GetValue(queued.Args));
         Assert.Contains(db.Calls, c => c.Sql == MisStore.MarkMailedSql);

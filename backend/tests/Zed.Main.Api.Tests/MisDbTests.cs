@@ -33,7 +33,8 @@ public sealed class MisDbTests
         foreach (var fy in new[] { 2024, 2025, MisPeriod.FyOf(DateTime.Today) })
         {
             var year = new MisPeriod(MisPeriod.Year, fy, 0);
-            var r = await MisMeasures.ReadAsync(d => dbs[d], MisMeasures.All, year.From, year.To, NullLogger.Instance, default);
+            var r = await MisMeasures.ReadAsync(d => dbs[d], MisMeasures.All, year.From, year.To, NullLogger.Instance, default,
+                (_, _, _, _) => Task.FromResult<IReadOnlyList<MisCount>?>([]));
             Assert.Empty(r.Unavailable);
             Assert.Equal(MisMeasures.All.Count, r.Counts.Count);
             Assert.All(r.Counts.Values.SelectMany(v => v), c => Assert.True(c.MonthStart >= year.From && c.MonthStart < year.To && c.MonthStart.Day == 1));
@@ -93,17 +94,44 @@ public sealed class MisDbTests
         await db.QuerySqlAsync<MisTargetsController.IdRow>(Begin + MisTargetsController.InsertIndicatorSql + End, new
         {
             goal.GoalId, Code = "TEST_IND", Name = "Test", Kind = "Owner", Measure = (string?)null, Unit = "INR", TargetScope = "State", OwnerId = (int?)null,
-            GreenAt = 95m, AmberAt = 70m, SortOrder = 1, IsActive = true, By = "test",
+            GreenAt = 95m, AmberAt = 70m, SortOrder = 1, IsActive = true, By = "test", Direction = MisRag.Higher,
         });
         await db.ExecuteSqlAsync(Begin + MisTargetsController.UpdateIndicatorSql + End, new
         {
             reg.IndicatorId, reg.GoalId, reg.Code, reg.Name, reg.Kind, reg.Measure, reg.Unit, reg.TargetScope, reg.OwnerId, reg.GreenAt, reg.AmberAt, reg.SortOrder,
-            reg.IsActive, By = "test",
+            reg.IsActive, By = "test", reg.Direction,
         });
+        // 2026-12-09 (0155): a lower-is-better indicator (amber above green) and the new units pass the constraints; a higher-is-better
+        // one with amber above green does not.
+        await db.QuerySqlAsync<MisTargetsController.IdRow>(Begin + MisTargetsController.InsertIndicatorSql + End, new
+        {
+            goal.GoalId, Code = "TEST_LOWER", Name = "Test", Kind = "System", Measure = "certificate-days", Unit = "Days", TargetScope = "National", OwnerId = (int?)null,
+            GreenAt = 100m, AmberAt = 120m, SortOrder = 1, IsActive = true, By = "test", Direction = MisRag.Lower,
+        });
+        foreach (var unit in new[] { "Percent", "Rating" })
+            await db.QuerySqlAsync<MisTargetsController.IdRow>(Begin + MisTargetsController.InsertIndicatorSql + End, new
+            {
+                goal.GoalId, Code = "TEST_" + unit.ToUpperInvariant(), Name = "Test", Kind = "System", Measure = "feedback-rating", Unit = unit, TargetScope = "State",
+                OwnerId = (int?)null, GreenAt = 100m, AmberAt = 80m, SortOrder = 1, IsActive = true, By = "test", Direction = MisRag.Higher,
+            });
+        await Assert.ThrowsAnyAsync<Microsoft.Data.SqlClient.SqlException>(() => db.QuerySqlAsync<MisTargetsController.IdRow>(Begin + MisTargetsController.InsertIndicatorSql + End, new
+        {
+            goal.GoalId, Code = "TEST_BAD", Name = "Test", Kind = "Owner", Measure = (string?)null, Unit = "Count", TargetScope = "National", OwnerId = (int?)null,
+            GreenAt = 100m, AmberAt = 120m, SortOrder = 1, IsActive = true, By = "test", Direction = MisRag.Higher,
+        }));
         var fy = MisPeriod.FyOf(DateTime.Today);
         await db.ExecuteSqlAsync(Begin + MisTargetsController.SaveTargetsSql(reg.IndicatorId, fy, "", MisPeriod.Month, Enumerable.Range(1, 12).Select(n => (decimal)n * 10).ToList()) + End,
             new { By = "test" });
         await db.ExecuteSqlAsync(Begin + MisTargetsController.SaveTargetsSql(reg.IndicatorId, fy, "9", MisPeriod.Year, [100.25m]) + End, new { By = "test" });
+        await db.QuerySqlAsync<MisTargetsController.TargetSetRow>(MisTargetsController.TargetsSetSql);
+        await db.QuerySqlAsync<MisStore.TargetRow>(MisTargetUpload.AllTargetsSql);
+
+        // 2026-12-09: the grid's one-transaction save (a national month split, another national row removed) and the targets upload's.
+        var national = defs.Indicators.Where(i => i.IsActive && i.TargetScope == MisKinds.National && defs.Goals.Any(g => g.IsActive && g.GoalId == i.GoalId)).Take(2).ToList();
+        var (grid, _, problem) = MisTargetsController.GridSql(new MisTargetsController.GridRequest(fy, null, MisPeriod.Quarter,
+            [new(national[0].IndicatorId, [1m, 2m, 3m, 4m]), new(national[1].IndicatorId, [])]), defs);
+        Assert.Null(problem);
+        await db.ExecuteSqlAsync(grid!.Replace("COMMIT;", "ROLLBACK;", StringComparison.Ordinal), new { By = "test" });
 
         var month = MisPeriod.MonthStart(DateTime.Today);
         await db.ExecuteSqlAsync(Begin + MisWrites.SaveEntrySql + " " + MisWrites.SaveEntrySql + End, new
@@ -120,16 +148,33 @@ public sealed class MisDbTests
         // The snapshot of a past month from the real counts, then thrown away.
         var past = month.AddMonths(-1);
         var active = defs.Indicators.Where(i => i.IsActive).ToList();
-        var counted = await MisMeasures.ReadAsync(d => Of(cs, d), active.Where(i => i.Kind == MisKinds.System).Select(i => MisMeasures.Find(i.Measure)!).ToList(),
-            past, month, NullLogger.Instance, default);
+        var counted = await MisMeasures.ReadAsync(d => Of(cs, d), active.Where(i => i.Kind == MisKinds.System).Select(i => MisMeasures.Find(i.Measure)!)
+            .Where(m => !m.Computed).ToList(), past, month, NullLogger.Instance, default);
         Assert.Empty(counted.Unavailable);
-        var values = MisSnapshotter.Values(active, counted, [], new MisTargetBook(await MisStore.TargetsAsync(db, [MisPeriod.FyOf(past)], default)), past);
+        var values = MisSnapshotter.Values(active, counted, [], new MisTargetBook(await MisStore.TargetsAsync(db, [MisPeriod.FyOf(past)], default), active), past);
+        Assert.Contains(values, v => v.IndicatorId == defs.Indicators.First(i => i.Code == "CERT_AVG_DAYS").IndicatorId && v.StateCode == "" && v.Base is not null);
         Assert.Contains(values, v => v.IndicatorId == reg.IndicatorId && v.StateCode == "");
         var id = await db.QuerySqlAsync<MisStore.IdRow>(Begin + MisStore.SaveSnapshotSql(values).Replace("COMMIT; SELECT @Id AS SnapshotId;", "COMMIT; SELECT @Id AS SnapshotId;" + End),
             new { MonthStart = new DateTime(2001, 1, 1), FrozenBy = "test" });
         Assert.True(id.Single().SnapshotId > 0);
         await db.ExecuteSqlAsync(MisStore.MarkMailedSql, new { SnapshotId = -1 });
         Assert.DoesNotContain(await db.QuerySqlAsync<MisStore.SnapshotRow>(MisStore.SnapshotsSql), s => s.MonthStart.Year == 2001);
+    }
+
+    [Fact]
+    public async Task The_0155_indicators_cards_and_directions_are_seeded()
+    {
+        if (Main is not { } cs) return;
+        var db = new SqlExecutor(cs);
+        var defs = await MisStore.DefinitionsAsync(db, default);
+        foreach (var code in new[] { "TAT_WITHIN", "CERT_AVG_DAYS", "BRONZE_CONVERSION", "SURV_PENDING", "HH_MILESTONES", "FEEDBACK_RATING", "INC_PENDING_INR" })
+            Assert.NotNull(MisMeasures.Find(defs.Indicators.Single(i => i.Code == code).Measure));
+        Assert.All(defs.Indicators.Where(i => i.Measure is "nc-raised-silver" or "rejected-gold" or "expenditure"), i => Assert.Equal(MisRag.Lower, i.Direction));
+        var zed = defs.Goals.Single(g => g.Code == "ZED").GoalId;
+        Assert.All(defs.Indicators.Where(i => i.Code is "CERT_SILVER" or "CERT_GOLD"), i => Assert.Equal(zed, i.GoalId));
+        var cards = await MisCardStore.ReadAsync(db, NullLogger.Instance, default);
+        foreach (var code in new[] { "ZED_BRONZE", "HANDHOLDING", "SURVEILLANCE", "INCENTIVES", "FINANCE" })
+            Assert.Contains(cards.Members, m => m.CardId == cards.List.Single(c => c.Code == code).CardId);
     }
 
     [Fact]
@@ -181,7 +226,7 @@ public sealed class MisDbTests
         {
             ownerArgs.UserId, ownerArgs.Name, ownerArgs.Designation, ownerArgs.Email, ownerArgs.MobileNo, ownerArgs.IsActive, By = "test", ByName = "Test user",
             MeetingDate = DateTime.Today, Title = "Review", Attendees = "A, B", Notes = "Notes", SortOrder = 1, Agenda = "Agenda", ActionText = "Act",
-            Deadline = (DateTime?)DateTime.Today, Atr = "Done", Status = MisMeetings.Closed,
+            Deadline = (DateTime?)DateTime.Today, Atr = "Done", Status = MisMeetings.Closed, IndicatorId = (int?)events.IndicatorId,
         });
 
         // A card with two indicators, changed, removed.

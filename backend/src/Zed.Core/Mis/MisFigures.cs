@@ -9,8 +9,15 @@ namespace Zed.Core.Mis;
 /// owner-entered indicator; else its states added up), the frozen national value; null = nothing entered.</param>
 /// <param name="Frozen">From the month's snapshot.</param>
 /// <param name="FrozenTargets">The month's targets as frozen with it (per state, "" = national); null when not frozen.</param>
-public sealed record MisCell(IReadOnlyDictionary<string, decimal> States, decimal? Total, bool Frozen, IReadOnlyDictionary<string, decimal?>? FrozenTargets = null)
+/// <param name="StateBases">2026-12-09: a ratio measure's denominators per state (<see cref="MisCount.Base"/>).</param>
+/// <param name="BaseTotal">A ratio measure's national denominator.</param>
+public sealed record MisCell(IReadOnlyDictionary<string, decimal> States, decimal? Total, bool Frozen, IReadOnlyDictionary<string, decimal?>? FrozenTargets = null,
+    IReadOnlyDictionary<string, decimal>? StateBases = null, decimal? BaseTotal = null)
 {
+    /// <summary>A ratio's denominator for the user's states (null = all India); 0 when none.</summary>
+    public decimal BaseFor(IReadOnlyCollection<string>? scope) =>
+        scope is null ? BaseTotal ?? 0 : StateBases?.Where(kv => scope.Contains(kv.Key)).Sum(kv => kv.Value) ?? 0;
+
     public static readonly MisCell Empty = new(new Dictionary<string, decimal>(), null, false);
 
     /// <summary>
@@ -65,7 +72,9 @@ public sealed class MisFigures
             if (g.Key.Month == default) continue;
             var states = g.Where(v => v.StateCode.Length > 0).ToDictionary(v => v.StateCode, v => v.Achieved);
             var national = g.FirstOrDefault(v => v.StateCode.Length == 0);
-            figures.cells[(g.Key.IndicatorId, g.Key.Month)] = new MisCell(states, national?.Achieved, true, g.ToDictionary(v => v.StateCode, v => v.Target));
+            var bases = g.Where(v => v.StateCode.Length > 0 && v.Base is not null).ToDictionary(v => v.StateCode, v => v.Base!.Value);
+            figures.cells[(g.Key.IndicatorId, g.Key.Month)] = new MisCell(states, national?.Achieved, true, g.ToDictionary(v => v.StateCode, v => v.Target),
+                bases, national?.Base);
         }
 
         // What is counted live: per indicator, its months without a frozen value.
@@ -96,8 +105,10 @@ public sealed class MisFigures
     public static MisCell SystemCell(IEnumerable<MisCount> counts, DateTime month)
     {
         var mine = counts.Where(c => c.MonthStart.Date == month.Date).ToList();
-        var states = mine.Where(c => c.StateCode.Length > 0).GroupBy(c => c.StateCode).ToDictionary(g => g.Key, g => g.Sum(c => c.Value));
-        return new MisCell(states, mine.Sum(c => c.Value), false);
+        var byState = mine.Where(c => c.StateCode.Length > 0).GroupBy(c => c.StateCode).ToList();
+        var states = byState.ToDictionary(g => g.Key, g => g.Sum(c => c.Value));
+        var bases = byState.ToDictionary(g => g.Key, g => g.Sum(c => c.Base));
+        return new MisCell(states, mine.Sum(c => c.Value), false, null, bases, mine.Sum(c => c.Base));
     }
 
     /// <summary>An owner-entered month: per state, and the national entry (else the states added up; none entered = null).</summary>

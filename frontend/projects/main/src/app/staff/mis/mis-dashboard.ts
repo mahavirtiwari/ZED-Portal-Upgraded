@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -9,12 +9,14 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { ExportSheet, TableExport } from '../table-export';
+import { MisActionsDrawer } from './mis-actions-drawer';
 import { MisCards } from './mis-cards';
+import { MisHeatmap } from './mis-heatmap';
 import { MisMeetings } from './mis-meetings';
 import { MisNotesDrawer } from './mis-notes-drawer';
 import {
-  MIS_DASHBOARD_API, MIS_REPORT_ROUTE, MisDashboardResponse, MisFilter, MisHeatCell, MisPeriodType, MisRag, MisScoreRow, NO_MIS_FILTER,
-  fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars,
+  MIS_DASHBOARD_API, MIS_REPORT_ROUTE, MisDashboardResponse, MisFilter, MisOpenAction, MisPeriodType, MisRag, MisScoreRow, NO_MIS_FILTER,
+  directionText, fyLabel, kindText, misAmount, misMonths, misPercent, misQuarters, misQuery, monthLabel, ragText, trendBars, unitText,
 } from './mis.api';
 
 /** 2026-12-05 (0141): the dashboard's tabs. */
@@ -29,11 +31,13 @@ interface GoalRows { goalId: number; goalName: string; rows: (MisScoreRow & { ba
  * projection at the current pace with its RAG); the state × indicator heat-map; each indicator's latest owner's note and action (all
  * the period's notes in the right panel). A past month is read from its monthly snapshot, the current month live. Excel export of
  * what is shown; Download PDF opens the same answer as a printable page (nothing stored). 2026-12-05 (migration 0141): two more tabs,
- * the programme cards (mis-cards.ts) and the review meetings' MoM / ATR (mis-meetings.ts).
+ * the programme cards (mis-cards.ts) and the review meetings' MoM / ATR (mis-meetings.ts). 2026-12-09 (MIS improvements): By state is
+ * a heat map (mis-heatmap.ts; the Excel keeps the full table); Download PDF, Excel and Refresh act on every tab; a row with open
+ * action items linked to it shows "n open actions" (the right panel lists them); a lower-is-better indicator says so.
  */
 @Component({
   selector: 'zed-mis-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings],
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, MisNotesDrawer, MisCards, MisMeetings, MisHeatmap, MisActionsDrawer],
   templateUrl: './mis-dashboard.html',
   styleUrl: './mis-dashboard.scss',
 })
@@ -55,6 +59,10 @@ export class MisDashboardPage {
   protected readonly error = signal('');
   /** The indicator whose notes are open in the right panel. */
   protected readonly notesOf = signal<MisScoreRow | null>(null);
+  /** 2026-12-09: the indicator whose open action items are in the right panel. */
+  protected readonly actionsOf = signal<MisScoreRow | null>(null);
+  private readonly cardsTab = viewChild(MisCards);
+  private readonly meetingsTab = viewChild(MisMeetings);
 
   protected readonly amount = misAmount;
   protected readonly percent = misPercent;
@@ -62,6 +70,7 @@ export class MisDashboardPage {
   protected readonly kindText = kindText;
   protected readonly fyLabel = fyLabel;
   protected readonly monthLabel = monthLabel;
+  protected readonly directionText = directionText;
   protected readonly reportRoute = MIS_REPORT_ROUTE;
 
   /** The financial year shown (the server's current one until another is picked). */
@@ -75,6 +84,35 @@ export class MisDashboardPage {
     return f.type !== 'Year' || !!f.fy || !!f.state || !!f.goal || !!f.owner;
   });
   protected readonly reportQuery = computed(() => ({ ...misQuery({ ...this.filter(), fy: this.fy() || null }) }));
+
+  /** The printable page of the tab shown (the cards' year and state, or the MoM / ATR's filters, as picked there). */
+  protected readonly pdfQuery = computed<Record<string, string>>(() => {
+    switch (this.tab()) {
+      case 'cards': return { view: 'cards', ...(this.cardsTab()?.query() ?? {}) };
+      case 'mom': return { view: 'mom', ...(this.meetingsTab()?.query() ?? {}) };
+      default: return this.reportQuery();
+    }
+  });
+
+  protected readonly busyTab = computed(() => {
+    switch (this.tab()) {
+      case 'cards': return !!this.cardsTab()?.loading();
+      case 'mom': return !!this.meetingsTab()?.loading();
+      default: return this.loading();
+    }
+  });
+
+  protected readonly exportingTab = computed(() => (this.tab() === 'mom' ? !!this.meetingsTab()?.exporting() : this.exporting()));
+
+  /** The open action items of each indicator shown (by its id). */
+  protected readonly openActions = computed(() => {
+    const map = new Map<number, MisOpenAction[]>();
+    for (const a of this.data()?.openActions ?? []) {
+      const id = a.item.indicatorId;
+      if (id) map.set(id, [...(map.get(id) ?? []), a]);
+    }
+    return map;
+  });
 
   protected readonly updated = computed(() => {
     const d = this.data();
@@ -102,7 +140,7 @@ export class MisDashboardPage {
     return groups;
   });
 
-  /** The heat-map: the indicators with a figure in some state, and a row per state. */
+  /** The heat-map's full table (the Excel export): the indicators with a figure in some state, and a row per state. */
   protected readonly heat = computed(() => {
     const d = this.data();
     if (!d) return { indicators: [], rows: [] };
@@ -163,16 +201,35 @@ export class MisDashboardPage {
     void this.load();
   }
 
-  protected heatText(c: MisHeatCell | null, unit: string): string {
-    if (!c) return '–';
-    return c.percent !== null ? misPercent(c.percent) : misAmount(c.achieved, unit);
+  /** The header's Refresh: the tab shown counted again. */
+  protected refresh(): void {
+    if (this.tab() === 'cards') void this.cardsTab()?.load();
+    else if (this.tab() === 'mom') void this.meetingsTab()?.load();
+    else void this.load(true);
   }
 
-  protected heatTitle(c: MisHeatCell | null, state: string, name: string, unit: string): string {
-    if (!c) return `${state} · ${name}`;
-    return t('staff.mis.heat.cellTitle', '{state} · {name}: {achieved} of {target}', {
-      state, name, achieved: misAmount(c.achieved, unit), target: c.target === null ? t('staff.mis.heat.noTarget', 'no target') : misAmount(c.target, unit),
-    });
+  /** The header's Excel: what the tab shown shows. */
+  protected exportTab(): void {
+    if (this.tab() === 'cards') void this.exportCards();
+    else if (this.tab() === 'mom') void this.meetingsTab()?.export();
+    else void this.export();
+  }
+
+  private async exportCards(): Promise<void> {
+    const sheet = this.cardsTab()?.sheet();
+    if (!sheet) return;
+    this.exporting.set(true);
+    try {
+      await this.tables.xlsx(`mis-cards-${this.cardsTab()?.query()['fy'] ?? ''}`, [sheet]);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  protected openCount(r: MisScoreRow): number {
+    return this.openActions().get(r.indicatorId)?.length ?? 0;
   }
 
   protected notedBy(n: { enteredByName: string | null; enteredBy: string; onBehalf: boolean }): string {
@@ -191,10 +248,10 @@ export class MisDashboardPage {
         t('staff.mis.column.goal', 'Goal'), t('staff.mis.column.indicator', 'Indicator'), t('staff.mis.column.owner', 'Owner'), t('staff.mis.column.unit', 'Unit'),
         t('staff.mis.column.target', 'Target'), t('staff.mis.column.achieved', 'Achieved'), t('staff.mis.column.percent', '%'), t('staff.mis.column.rag', 'RAG'),
         t('staff.mis.column.projected', 'Projected'), t('staff.mis.column.projectedPercent', 'Projected %'), t('staff.mis.column.projectedRag', 'Projected RAG'),
-        ...months,
+        ...months, t('staff.mis.column.direction', 'Better when'),
       ],
-      rows: d.rows.map((r) => [r.goalName, r.name, r.ownerName, r.unit === 'INR' ? '₹' : t('staff.mis.export.number', 'Number'), r.target, r.achieved, r.percent,
-        ragText(r.rag), r.projected, r.projectedPercent, ragText(r.projectedRag), ...r.trend.map((p) => p.achieved)]),
+      rows: d.rows.map((r) => [r.goalName, r.name, r.ownerName, r.unit === 'INR' ? '₹' : unitText(r.unit), r.target, r.achieved, r.percent,
+        ragText(r.rag, r.target), r.projected, r.projectedPercent, ragText(r.projectedRag, r.target), ...r.trend.map((p) => p.achieved), directionText(r.direction)]),
     };
     const heat = this.heat();
     const heatSheet: ExportSheet = {

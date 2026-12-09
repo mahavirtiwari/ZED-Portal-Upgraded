@@ -51,6 +51,7 @@ public sealed class MisMomCardsTests : IDisposable
         [
             new { GoalId = 1, Code = "ZED", Name = "ZED", SortOrder = 1, IsActive = true },
             new { GoalId = 2, Code = "LEAN", Name = "Lean", SortOrder = 2, IsActive = true },
+            new { GoalId = 3, Code = "SAMAR", Name = "SAMAR", SortOrder = 3, IsActive = true },   // no indicator yet
         ];
         q[MisStore.IndicatorsSql] = _ =>
         [
@@ -289,6 +290,38 @@ public sealed class MisMomCardsTests : IDisposable
         _masterAccess = null;
         var none = await SignInAsync("MASTER1");
         Assert.Equal(HttpStatusCode.Forbidden, (await none.GetAsync(Meetings)).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_action_item_linked_to_an_indicator_shows_its_figure_and_counts_on_the_scorecard()
+    {
+        AddMeeting(daysToDeadline: 5);
+        _actions.Add(new { ActionId = 4, MeetingId = 1, SortOrder = 2, Agenda = "Registrations", ActionText = "Camps in UP", Deadline = (DateTime?)null, Atr = (string?)null,
+            Status = "InProgress", ClosedOn = (DateTime?)null, AtrBy = (string?)null, AtrByName = (string?)null, AtrOn = (DateTime?)null, IndicatorId = (int?)1 });
+        _actions.Add(new { ActionId = 5, MeetingId = 1, SortOrder = 3, Agenda = "Registrations", ActionText = "Done", Deadline = (DateTime?)null, Atr = "Done",
+            Status = "Closed", ClosedOn = (DateTime?)DateTime.Today, AtrBy = (string?)null, AtrByName = (string?)null, AtrOn = (DateTime?)null, IndicatorId = (int?)1 });
+        _actionOwners.Add(new { ActionId = 4, OwnerId = 5 });
+        var admin = await SignInAsync("ADMIN1");
+
+        var dash = JsonDocument.Parse(await admin.GetStringAsync(Dash)).RootElement;
+        var open = dash.GetProperty("openActions").EnumerateArray().ToList();
+        Assert.Single(open);
+        Assert.Equal(4, open[0].GetProperty("item").GetProperty("actionId").GetInt32());
+        Assert.Equal(1, open[0].GetProperty("item").GetProperty("indicatorId").GetInt32());
+        // The Goal filter lists the goals with an active indicator only.
+        Assert.Equal(["ZED", "Lean"], dash.GetProperty("options").GetProperty("goals").EnumerateArray().Select(g => g.GetProperty("name").GetString()));
+
+        var meetings = JsonDocument.Parse(await admin.GetStringAsync(Meetings)).RootElement;
+        Assert.Equal(3, meetings.GetProperty("indicators").GetArrayLength());
+        var figure = meetings.GetProperty("figures").EnumerateArray().Single();
+        Assert.Equal(1, figure.GetProperty("indicatorId").GetInt32());
+        Assert.Equal(12, figure.GetProperty("achieved").GetDecimal());
+
+        var add = await admin.PostAsJsonAsync(Meetings + "/1/actions", new { agenda = "Lean", action = "Visit units", ownerIds = new[] { 6 }, status = "Open", indicatorId = 3 });
+        Assert.Equal(HttpStatusCode.OK, add.StatusCode);
+        Assert.Equal("3", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name.StartsWith(MisMeetings.InsertActionPrefix, StringComparison.Ordinal)).Args, "IndicatorId"));
+        var bad = await admin.PostAsJsonAsync(Meetings + "/1/actions", new { agenda = "Lean", action = "Visit units", ownerIds = new[] { 6 }, status = "Open", indicatorId = 99 });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
 
     [Fact]

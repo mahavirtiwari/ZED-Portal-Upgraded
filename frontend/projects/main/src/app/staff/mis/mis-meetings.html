@@ -25,14 +25,11 @@
     </select>
   </div>
   <button type="button" class="btn btn-link mm-clear" [disabled]="!filtering()" (click)="clear()">{{ 'Clear filters' | t: 'staff.mis.filter.clear' }}</button>
-  <div class="mm-buttons">
-    <button type="button" class="btn btn-primary mm-btn" [disabled]="!data() || exporting()" (click)="export()">
-      {{ exporting() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
-    </button>
-    @if (data()?.canEdit) {
+  @if (data()?.canEdit) {
+    <div class="mm-buttons">
       <button type="button" class="btn btn-primary mm-btn" (click)="addMeeting()">{{ 'Add meeting' | t: 'staff.mis.mom.addMeeting' }}</button>
-    }
-  </div>
+    </div>
+  }
 </div>
 
 <div class="mm-tiles" [class.is-busy]="loading()">
@@ -78,7 +75,13 @@
           @for (a of x.actions; track a.actionId) {
             <tr [attr.data-action]="a.actionId" [class.overdue]="a.overdue">
               <td>{{ a.agenda }}</td>
-              <td>{{ a.action }}</td>
+              <td>{{ a.action }}
+                @if (figure(a); as fg) {
+                  <small class="sub mm-fig" [attr.data-figure]="fg.indicatorId">{{ fg.name }}: {{ figureText(fg) }}@if (fg.rag) { <span [class]="'chip ' + fg.rag">{{ ragText(fg.rag) }}</span> }</small>
+                } @else if (indicatorName(a); as n) {
+                  <small class="sub">{{ n }}</small>
+                }
+              </td>
               <td>{{ owners(a) }}</td>
               <td [class.late]="a.overdue">{{ day(a.deadline) }}@if (a.overdue) { <small class="sub late">{{ 'Overdue' | t: 'staff.mis.mom.status.overdue' }}</small> }</td>
               <td>{{ a.atr || '–' }}@if (a.atrOn) { <small class="sub">{{ atrBy(a) }}</small> }</td>
@@ -118,6 +121,11 @@
       <textarea id="mm-agenda" class="form-control" rows="2" maxlength="1000" [(ngModel)]="f.agenda"></textarea>
       <label class="form-label" for="mm-action">{{ 'Action' | t: 'staff.mis.mom.column.action' }}</label>
       <textarea id="mm-action" class="form-control" rows="3" maxlength="2000" [(ngModel)]="f.action"></textarea>
+      <label class="form-label" for="mm-indicator">{{ 'Indicator it is about (optional)' | t: 'staff.mis.mom.form.indicator' }}</label>
+      <select id="mm-indicator" class="form-select" [(ngModel)]="f.indicatorId">
+        <option [ngValue]="null">{{ 'None' | t: 'staff.mis.mom.form.noIndicator' }}</option>
+        @for (i of indicatorOptions(f); track i.indicatorId) { <option [ngValue]="i.indicatorId">{{ i.goalName }} · {{ i.name }}</option> }
+      </select>
       <fieldset>
         <legend class="form-label">{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</legend>
         <div class="mm-owners">

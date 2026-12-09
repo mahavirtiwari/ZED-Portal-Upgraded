@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
-import { MIS_TARGETS_API, MisOption, MisPeriodType, fyLabel, misAmount, misMonths, misQuarters } from './mis.api';
+import { MIS_TARGETS_API, MisOption, MisPeriodType, fyLabel, misAmount, misMonths, misQuarters, misYearOf } from './mis.api';
 
 /** GET api/staff/mis-targets/targets/{id}?fy= (MisTargetsController.TargetsView). */
 export interface MisTargetState { stateCode: string; stateName: string; split: MisPeriodType; values: number[]; year: number }
@@ -77,7 +77,9 @@ export interface MisTargetsView { indicatorId: number; fyStart: number; targetSc
             </div>
           }
         </div>
-        <p class="mt-hint">{{ 'Year total: {total}' | t: 'staff.mis.targets.total' : { total: amount(total(), unit()) } }}</p>
+        <p class="mt-hint">{{ aggregate() === 'Sum' ? ('Year total: {total}' | t: 'staff.mis.targets.total' : { total: amount(total(), unit()) })
+          : aggregate() === 'Ratio' ? ('Year (the average of the periods): {total}' | t: 'staff.mis.targets.totalAverage' : { total: amount(total(), unit()) })
+          : ('Year (the last period): {total}' | t: 'staff.mis.targets.totalLatest' : { total: amount(total(), unit()) }) }}</p>
         <div class="mt-save"><button type="submit" class="btn btn-primary" [disabled]="busy() || (perState() && !state)">{{ 'Save target' | t: 'staff.mis.targets.saveButton' }}</button></div>
       </form>
     </zed-side-drawer>
@@ -109,6 +111,8 @@ export class MisTargetsDrawer {
   readonly unit = input('Count');
   /** 'National' or 'State'. */
   readonly targetScope = input('National');
+  /** 2026-12-09: how its periods add up ("Sum"; "Ratio" averages them, "Latest" takes the last). */
+  readonly aggregate = input('Sum');
   readonly fys = input<number[]>([]);
   readonly startFy = input.required<number>();
   readonly states = input<MisOption[]>([]);
@@ -134,7 +138,7 @@ export class MisTargetsDrawer {
       : this.split() === 'Month' ? misMonths(this.fy()).map((m) => m.label) : [fyLabel(this.fy())]);
   /** Recomputed from the inputs on each change detection. */
   protected total(): number {
-    return this.values.reduce<number>((s, v) => s + (Number(v) || 0), 0);
+    return misYearOf(this.aggregate(), this.values.map((v) => Number(v) || 0));
   }
 
   constructor() {

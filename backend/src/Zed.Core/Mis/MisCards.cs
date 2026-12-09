@@ -58,7 +58,7 @@ public static class MisCardStore
 /// <param name="AnnualTarget">The year's target; null when none is set.</param>
 /// <param name="Rag">Of the year-to-date percentage, by the indicator's RAG limits.</param>
 public sealed record MisCardItem(int IndicatorId, string Code, string Name, string Kind, string Unit, int? OwnerId, string? OwnerName,
-    decimal? YtdAchieved, decimal? YtdTarget, decimal? AnnualTarget, decimal? Percent, string? Rag, bool Unavailable);
+    decimal? YtdAchieved, decimal? YtdTarget, decimal? AnnualTarget, decimal? Percent, string? Rag, bool Unavailable, string Direction = MisRag.Higher);
 
 /// <param name="CardId">Null for an indicator shown as a card of its own.</param>
 public sealed record MisCardView(int? CardId, string Code, string Name, int GoalId, string GoalName, int HeadlineIndicatorId, IReadOnlyList<MisCardItem> Items);
@@ -77,15 +77,16 @@ public static class MisCards
     {
         var system = ind.Kind == MisKinds.System;
         var months = YtdMonths(fyStart, today);
-        var known = months.Select(m => figures[ind.IndicatorId, m].For(scope, system)).Where(v => v is not null).Select(v => v!.Value).ToList();
-        decimal? achieved = months.Count == 0 ? null : known.Count > 0 ? known.Sum() : system ? 0 : null;
-        var monthTargets = months.Select(m => targets.For(ind, MisPeriod.OfMonth(m), scope)).Where(v => v is not null).Select(v => v!.Value).ToList();
-        decimal? ytdTarget = monthTargets.Count > 0 ? decimal.Round(monthTargets.Sum(), 2) : null;
+        var achieved = MisAggregates.Over(ind, months.Select(m => figures[ind.IndicatorId, m]).ToList(), scope);
+        var ytd = MisAggregates.OverTime(MisAggregates.Of(ind), months.Select(m => targets.For(ind, MisPeriod.OfMonth(m), scope)));
+        decimal? ytdTarget = ytd is { } y ? decimal.Round(y, 2) : null;
         var annual = targets.For(ind, new MisPeriod(MisPeriod.Year, fyStart, 0), scope);
         var percent = MisRag.Percent(achieved, ytdTarget);
         var owner = ind.OwnerId is { } oid && owners.TryGetValue(oid, out var o) ? o : null;
+        var direction = MisRag.Direction(ind.Direction);
         return new MisCardItem(ind.IndicatorId, ind.Code, ind.Name, ind.Kind, ind.Unit, owner?.OwnerId, owner?.Name, achieved, ytdTarget, annual, percent,
-            MisRag.Of(percent, ind.GreenAt, ind.AmberAt), system && figures.Unavailable.Contains(ind.Measure ?? "", StringComparer.OrdinalIgnoreCase));
+            MisRag.Of(achieved, ytdTarget, ind.GreenAt, ind.AmberAt, direction), system && figures.Unavailable.Contains(ind.Measure ?? "", StringComparer.OrdinalIgnoreCase),
+            direction);
     }
 
     /// <summary>

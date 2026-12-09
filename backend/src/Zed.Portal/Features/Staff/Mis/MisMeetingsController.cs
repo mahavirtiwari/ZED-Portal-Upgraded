@@ -22,7 +22,12 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
 {
     public sealed record OwnerOption(int OwnerId, string Name, string? Designation, bool IsActive);
 
-    public sealed record MeetingsResponse(IReadOnlyList<MisMeetings.MeetingView> Meetings, IReadOnlyList<OwnerOption> Owners, bool CanEdit, DateTime Today);
+    /// <summary>2026-12-09: an indicator an action item can be linked to.</summary>
+    public sealed record IndicatorOption(int IndicatorId, string Name, string GoalName, bool IsActive);
+
+    /// <param name="Figures">The latest figure of each indicator an item is linked to (the current financial year to date).</param>
+    public sealed record MeetingsResponse(IReadOnlyList<MisMeetings.MeetingView> Meetings, IReadOnlyList<OwnerOption> Owners, bool CanEdit, DateTime Today,
+        IReadOnlyList<IndicatorOption>? Indicators = null, IReadOnlyList<MisMeetings.IndicatorFigure>? Figures = null);
 
     private ObjectResult Refused()
     {
@@ -41,10 +46,37 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
         var mis = data.RequireMain();
         var defs = await MisStore.DefinitionsAsync(mis, ct);
         var all = await MisMeetings.ReadAsync(mis, log, ct);
+        var goals = defs.Goals.ToDictionary(g => g.GoalId);
+        var linked = all.Actions.Where(a => a.IndicatorId is not null).Select(a => a.IndicatorId!.Value).ToHashSet();
+        var indicators = defs.Indicators.Where(i => (i.IsActive && goals.TryGetValue(i.GoalId, out var g) && g.IsActive) || linked.Contains(i.IndicatorId))
+            .OrderBy(i => goals.TryGetValue(i.GoalId, out var g) ? g.SortOrder : int.MaxValue).ThenBy(i => i.SortOrder).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(i => new IndicatorOption(i.IndicatorId, i.Name, goals.TryGetValue(i.GoalId, out var g) ? g.Name : "", i.IsActive)).ToList();
         return new MeetingsResponse(MisMeetings.Views(all, defs.Owners, today),
             defs.Owners.OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).Select(o => new OwnerOption(o.OwnerId, o.Name, o.Designation, o.IsActive)).ToList(),
-            MisAccess.CanEdit(CurrentUser), today);
+            MisAccess.CanEdit(CurrentUser), today, indicators, linked.Count == 0 ? [] : await FiguresAsync(defs, linked, today, ct));
     }
+
+    /// <summary>The current financial year's figures (to date) of the linked indicators, for the user's states.</summary>
+    private async Task<IReadOnlyList<MisMeetings.IndicatorFigure>> FiguresAsync(MisStore.Definitions defs, IReadOnlySet<int> linked, DateTime today, CancellationToken ct)
+    {
+        var period = new MisPeriod(MisPeriod.Year, MisPeriod.FyOf(today), 0);
+        var mis = data.RequireMain();
+        var scope = await MisAccess.ScopeAsync(HttpContext, db, CurrentUser, log, ct);
+        var mine = defs with { Indicators = defs.Indicators.Where(i => linked.Contains(i.IndicatorId)).Select(Active).ToList() };
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(mis, [period.FyStart], ct), mine.Indicators);
+        var figures = await data.FiguresAsync(mine.Indicators, period.Months, today, false, ct);
+        var goals = mine with { Goals = defs.Goals.Select(g => new MisStore.GoalRow { GoalId = g.GoalId, Code = g.Code, Name = g.Name, SortOrder = g.SortOrder, IsActive = true }).ToList() };
+        return MisScorecard.Build(goals, targets, figures, period, scope, today)
+            .Select(r => new MisMeetings.IndicatorFigure(r.IndicatorId, r.Name, r.Unit, r.Direction, period.Label, r.Target, r.Achieved, r.Percent, r.Rag, r.Unavailable))
+            .ToList();
+    }
+
+    /// <summary>An indicator as active (a linked one switched off later still shows its figure).</summary>
+    private static MisStore.IndicatorRow Active(MisStore.IndicatorRow i) => new()
+    {
+        IndicatorId = i.IndicatorId, GoalId = i.GoalId, Code = i.Code, Name = i.Name, Kind = i.Kind, Measure = i.Measure, Unit = i.Unit, TargetScope = i.TargetScope,
+        OwnerId = i.OwnerId, GreenAt = i.GreenAt, AmberAt = i.AmberAt, SortOrder = i.SortOrder, IsActive = true, Direction = i.Direction,
+    };
 
     // ------------------------------------------------------------------ meetings
 
@@ -91,12 +123,13 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
         var all = await MisMeetings.ReadAsync(db, log, ct);
         if (all.Meetings.All(m => m.MeetingId != meetingId)) return NotFound();
         var defs = await MisStore.DefinitionsAsync(db, ct);
-        var (v, problem) = MisMeetings.Validate(req, defs.Owners, []);
+        var (v, problem) = MisMeetings.Validate(req, defs.Owners, [], defs.Indicators);
         if (problem is not null) return this.Problem400(problem);
         var sort = v!.SortOrder > 0 ? v.SortOrder : (all.Actions.Where(a => a.MeetingId == meetingId).Select(a => a.SortOrder).DefaultIfEmpty(0).Max() + 1);
         var id = (await db.QuerySqlAsync<MisTargetsController.IdRow>(MisMeetings.SaveActionSql(null, v.OwnerIds), new
         {
             MeetingId = meetingId, SortOrder = sort, v.Agenda, ActionText = v.Action, v.Deadline, v.Atr, v.Status, By = ActorId, ByName = MisMeetings.Cut(ActorName, 150),
+            v.IndicatorId,
         }, ct)).First().Id;
         log.LogInformation("MIS action {Id} added to meeting {Meeting} by {By} ({Owners} owner(s))", id, meetingId, ActorId, v.OwnerIds.Count);
         return new MisTargetsController.IdResponse(id, "Action item added.");
@@ -110,12 +143,13 @@ public sealed class MisMeetingsController(ISqlExecutor db, MisData data, ILogger
         var current = all.Actions.FirstOrDefault(a => a.ActionId == id);
         if (current is null) return NotFound();
         var defs = await MisStore.DefinitionsAsync(db, ct);
-        var (v, problem) = MisMeetings.Validate(req, defs.Owners, all.Owners.Where(o => o.ActionId == id).Select(o => o.OwnerId).ToList());
+        var (v, problem) = MisMeetings.Validate(req, defs.Owners, all.Owners.Where(o => o.ActionId == id).Select(o => o.OwnerId).ToList(), defs.Indicators,
+            current.IndicatorId);
         if (problem is not null) return this.Problem400(problem);
         await db.QuerySqlAsync<MisTargetsController.IdRow>(MisMeetings.SaveActionSql(id, v!.OwnerIds), new
         {
             ActionId = id, SortOrder = v.SortOrder > 0 ? v.SortOrder : current.SortOrder, v.Agenda, ActionText = v.Action, v.Deadline, v.Atr, v.Status,
-            By = ActorId, ByName = MisMeetings.Cut(ActorName, 150),
+            By = ActorId, ByName = MisMeetings.Cut(ActorName, 150), v.IndicatorId,
         }, ct);
         log.LogInformation("MIS action {Id} saved by {By} (status {Status})", id, ActorId, v.Status);
         return new MisTargetsController.IdResponse(id, "Action item saved.");

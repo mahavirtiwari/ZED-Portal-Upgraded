@@ -30,29 +30,35 @@ public sealed partial class MisTargetsController(
 {
     public sealed record Option(string Code, string Name);
 
-    public sealed record MeasureOption(string Code, string Name, string Unit, string Counts);
+    /// <param name="Aggregate">2026-12-09: "Sum", "Ratio" (an average or a share) or "Latest" (a level): how its months and states add up.</param>
+    public sealed record MeasureOption(string Code, string Name, string Unit, string Counts, string Aggregate = nameof(MisAggregation.Sum));
 
     public sealed record UserOption(string UserId, string? UserName, int RoleId, string? Email, string? MobileNo);
 
     public sealed record GoalView(int GoalId, string Code, string Name, int SortOrder, bool IsActive);
 
     public sealed record IndicatorView(int IndicatorId, int GoalId, string Code, string Name, string Kind, string? Measure, string Unit, string TargetScope,
-        int? OwnerId, string? OwnerName, decimal GreenAt, decimal AmberAt, int SortOrder, bool IsActive);
+        int? OwnerId, string? OwnerName, decimal GreenAt, decimal AmberAt, int SortOrder, bool IsActive, string Direction = MisRag.Higher);
 
     public sealed record OwnerView(int OwnerId, string? UserId, string Name, string? Designation, string? Email, string? MobileNo, bool IsActive, int Indicators);
 
     public sealed record SnapshotView(DateTime MonthStart, DateTime FrozenOn, string FrozenBy, DateTime? MailedOn);
 
-    public sealed record SettingsView(bool MonthlyMail, int FreezeDay);
+    /// <param name="FreezeDaySet">2026-12-09 (setup checklist): the Admin saved the freeze day (else the default day 1 applies).</param>
+    public sealed record SettingsView(bool MonthlyMail, int FreezeDay, bool FreezeDaySet = false);
+
+    /// <summary>2026-12-09 (setup checklist): of a financial year, the active indicators with a target and all of them.</summary>
+    public sealed record TargetsSetView(int FyStart, int WithTarget, int Indicators);
 
     public sealed record PageResponse(IReadOnlyList<GoalView> Goals, IReadOnlyList<IndicatorView> Indicators, IReadOnlyList<OwnerView> Owners,
         IReadOnlyList<MeasureOption> Measures, IReadOnlyList<UserOption> Users, IReadOnlyList<Option> States, SettingsView Settings,
-        IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<string> FreezableMonths, IReadOnlyList<int> Fys, int CurrentFy, bool IsAdmin);
+        IReadOnlyList<SnapshotView> Snapshots, IReadOnlyList<string> FreezableMonths, IReadOnlyList<int> Fys, int CurrentFy, bool IsAdmin,
+        IReadOnlyList<TargetsSetView>? TargetsSet = null);
 
     public sealed record GoalRequest(string? Code, string? Name, int SortOrder, bool IsActive = true);
 
     public sealed record IndicatorRequest(int GoalId, string? Code, string? Name, string? Kind, string? Measure, string? Unit, string? TargetScope, int? OwnerId,
-        decimal? GreenAt, decimal? AmberAt, int SortOrder, bool IsActive = true);
+        decimal? GreenAt, decimal? AmberAt, int SortOrder, bool IsActive = true, string? Direction = null);
 
     public sealed record OwnerRequest(string? UserId, string? Name, string? Designation, string? Email, string? MobileNo, bool IsActive = true);
 
@@ -81,13 +87,14 @@ public sealed partial class MisTargetsController(
         "UPDATE dbo.MisGoals SET Code = @Code, Name = @Name, SortOrder = @SortOrder, IsActive = @IsActive, UpdatedBy = @By, UpdatedOn = SYSDATETIME() WHERE GoalId = @GoalId;";
 
     internal const string InsertIndicatorSql =
-        "INSERT INTO dbo.MisIndicators (GoalId, Code, Name, Kind, Measure, Unit, TargetScope, OwnerId, GreenAt, AmberAt, SortOrder, IsActive, CreatedBy) " +
-        "VALUES (@GoalId, @Code, @Name, @Kind, @Measure, @Unit, @TargetScope, @OwnerId, @GreenAt, @AmberAt, @SortOrder, @IsActive, @By); " +
+        "INSERT INTO dbo.MisIndicators (GoalId, Code, Name, Kind, Measure, Unit, TargetScope, OwnerId, GreenAt, AmberAt, SortOrder, IsActive, CreatedBy, Direction) " +
+        "VALUES (@GoalId, @Code, @Name, @Kind, @Measure, @Unit, @TargetScope, @OwnerId, @GreenAt, @AmberAt, @SortOrder, @IsActive, @By, @Direction); " +
         "SELECT CAST(SCOPE_IDENTITY() AS int) AS Id;";
 
     internal const string UpdateIndicatorSql =
         "UPDATE dbo.MisIndicators SET GoalId = @GoalId, Code = @Code, Name = @Name, Kind = @Kind, Measure = @Measure, Unit = @Unit, TargetScope = @TargetScope, " +
-        "OwnerId = @OwnerId, GreenAt = @GreenAt, AmberAt = @AmberAt, SortOrder = @SortOrder, IsActive = @IsActive, UpdatedBy = @By, UpdatedOn = SYSDATETIME() " +
+        "OwnerId = @OwnerId, GreenAt = @GreenAt, AmberAt = @AmberAt, SortOrder = @SortOrder, IsActive = @IsActive, Direction = @Direction, UpdatedBy = @By, " +
+        "UpdatedOn = SYSDATETIME() " +
         "WHERE IndicatorId = @IndicatorId;";
 
     internal const string InsertOwnerSql =
@@ -99,7 +106,16 @@ public sealed partial class MisTargetsController(
         "UpdatedBy = @By, UpdatedOn = SYSDATETIME() WHERE OwnerId = @OwnerId;";
 
     internal sealed record IndicatorValues(int GoalId, string Code, string Name, string Kind, string? Measure, string Unit, string TargetScope, int? OwnerId,
-        decimal GreenAt, decimal AmberAt, int SortOrder, bool IsActive);
+        decimal GreenAt, decimal AmberAt, int SortOrder, bool IsActive, string Direction = MisRag.Higher);
+
+    /// <summary>The financial years and indicators that have a target (the setup checklist).</summary>
+    internal const string TargetsSetSql = "SELECT DISTINCT FyStart, IndicatorId FROM dbo.MisTargets;";
+
+    public sealed class TargetSetRow
+    {
+        public short FyStart { get; init; }
+        public int IndicatorId { get; init; }
+    }
 
     public sealed class IdRow
     {
@@ -153,16 +169,22 @@ public sealed partial class MisTargetsController(
         var frozen = snapshots.Select(s => s.MonthStart.Date).ToHashSet();
         var current = MisPeriod.MonthStart(Today);
         var freezable = Enumerable.Range(1, 12).Select(i => current.AddMonths(-i)).Where(m => !frozen.Contains(m)).Select(m => m.ToString("yyyy-MM", Inv)).ToList();
+        var activeGoals = defs.Goals.Where(g => g.IsActive).Select(g => g.GoalId).ToHashSet();
+        var active = defs.Indicators.Where(i => i.IsActive && activeGoals.Contains(i.GoalId)).Select(i => i.IndicatorId).ToHashSet();
+        var set = await db.QuerySqlAsync<TargetSetRow>(TargetsSetSql, null, ct);
+        var targetsSet = FysAround(Today).Select(fy => new TargetsSetView(fy,
+            set.Where(r => r.FyStart == fy && active.Contains(r.IndicatorId)).Select(r => r.IndicatorId).Distinct().Count(), active.Count)).ToList();
         return new PageResponse(
             defs.Goals.Select(g => new GoalView(g.GoalId, g.Code, g.Name, g.SortOrder, g.IsActive)).ToList(),
             defs.Indicators.Select(i => new IndicatorView(i.IndicatorId, i.GoalId, i.Code, i.Name, i.Kind, i.Measure, i.Unit, i.TargetScope, i.OwnerId,
-                i.OwnerId is { } o && owners.TryGetValue(o, out var ow) ? ow.Name : null, i.GreenAt, i.AmberAt, i.SortOrder, i.IsActive)).ToList(),
+                i.OwnerId is { } o && owners.TryGetValue(o, out var ow) ? ow.Name : null, i.GreenAt, i.AmberAt, i.SortOrder, i.IsActive,
+                MisRag.Direction(i.Direction))).ToList(),
             defs.Owners.Select(o => new OwnerView(o.OwnerId, o.UserId, o.Name, o.Designation, o.Email, o.MobileNo, o.IsActive,
                 defs.Indicators.Count(i => i.OwnerId == o.OwnerId))).ToList(),
-            MisMeasures.All.Select(m => new MeasureOption(m.Code, m.Name, m.Unit, m.Counts)).ToList(),
-            users, StateOptions, new SettingsView(MisStore.MonthlyMail(all), MisStore.FreezeDay(day)),
+            MisMeasures.All.Select(m => new MeasureOption(m.Code, m.Name, m.Unit, m.Counts, m.Aggregate.ToString())).ToList(),
+            users, StateOptions, new SettingsView(MisStore.MonthlyMail(all), MisStore.FreezeDay(day), !string.IsNullOrWhiteSpace(day)),
             snapshots.OrderByDescending(s => s.MonthStart).Select(s => new SnapshotView(s.MonthStart, s.FrozenOn, s.FrozenBy, s.MailedOn)).ToList(),
-            freezable, FysAround(Today), MisPeriod.FyOf(Today), MisAccess.IsAdmin(CurrentUser));
+            freezable, FysAround(Today), MisPeriod.FyOf(Today), MisAccess.IsAdmin(CurrentUser), targetsSet);
     }
 
     // ------------------------------------------------------------------ goals
@@ -234,12 +256,17 @@ public sealed partial class MisTargetsController(
         var scope = new[] { MisKinds.National, MisKinds.State }.FirstOrDefault(s => string.Equals(s, Blank(req.TargetScope), StringComparison.OrdinalIgnoreCase));
         if (scope is null) return (null, "Please choose whether the target is national or per state.");
         if (req.OwnerId is { } oid && defs.Owners.All(o => o.OwnerId != oid)) return (null, "Please choose the owner from the list.");
+        // 2026-12-09 (migration 0155): higher is better (green at or above, amber below it) or lower is better (green at or under, amber above it).
+        var direction = MisRag.Direction(req.Direction);
         var green = req.GreenAt ?? MisRag.DefaultGreen;
-        var amber = req.AmberAt ?? MisRag.DefaultAmber;
-        if (green > 1000 || amber <= 0 || amber >= green) return (null, "The RAG limits: amber from more than 0%, green above amber, at most 1000%.");
+        var amber = req.AmberAt ?? (direction == MisRag.Lower ? MisRag.DefaultLowerAmber : MisRag.DefaultAmber);
+        if (direction == MisRag.Higher && (green > 1000 || amber <= 0 || amber >= green))
+            return (null, "The RAG limits: amber from more than 0%, green above amber, at most 1000%.");
+        if (direction == MisRag.Lower && (green <= 0 || amber <= green || amber > 1000))
+            return (null, "The RAG limits (lower is better): green up to more than 0%, amber above green, at most 1000%.");
         if (decimal.Round(green, 2) != green || decimal.Round(amber, 2) != amber) return (null, "The RAG limits can have at most 2 decimals.");
         if (req.SortOrder is < 0 or > 9999) return (null, "The order must be 0 to 9999.");
-        return (new IndicatorValues(req.GoalId, code, name, kind, measure, unit, scope, req.OwnerId, green, amber, req.SortOrder, req.IsActive), null);
+        return (new IndicatorValues(req.GoalId, code, name, kind, measure, unit, scope, req.OwnerId, green, amber, req.SortOrder, req.IsActive, direction), null);
     }
 
     private async Task<ActionResult<IdResponse>> SaveIndicatorAsync(int? id, IndicatorRequest req, CancellationToken ct)
@@ -257,6 +284,7 @@ public sealed partial class MisTargetsController(
                 var newId = (await db.QuerySqlAsync<IdRow>(InsertIndicatorSql, new
                 {
                     v.GoalId, v.Code, v.Name, v.Kind, v.Measure, v.Unit, v.TargetScope, v.OwnerId, v.GreenAt, v.AmberAt, v.SortOrder, v.IsActive, By = ActorId,
+                    v.Direction,
                 }, ct)).First().Id;
                 log.LogInformation("MIS indicator {Code} added by {By}", v.Code, ActorId);
                 return new IdResponse(newId, "Indicator added.");
@@ -264,7 +292,7 @@ public sealed partial class MisTargetsController(
             await db.ExecuteSqlAsync(UpdateIndicatorSql, new
             {
                 IndicatorId = id.Value, v.GoalId, v.Code, v.Name, v.Kind, v.Measure, v.Unit, v.TargetScope, v.OwnerId, v.GreenAt, v.AmberAt, v.SortOrder, v.IsActive,
-                By = ActorId,
+                By = ActorId, v.Direction,
             }, ct);
             log.LogInformation("MIS indicator {Id} saved by {By}", id, ActorId);
             return new IdResponse(id.Value, "Indicator saved.");
@@ -355,20 +383,31 @@ public sealed partial class MisTargetsController(
             return new TargetState(g.Key, name, split, values, year ?? values.Sum());
         }).OrderBy(s => s.StateCode.Length == 0 ? 0 : 1).ThenBy(s => s.StateName, StringComparer.OrdinalIgnoreCase).ToList();
 
-    /// <summary>The statement that replaces one state's (or the national) targets of a year: the Year row (the split added up) and the split.</summary>
-    internal static string SaveTargetsSql(int indicatorId, int fyStart, string state, string split, IReadOnlyList<decimal> values)
+    /// <summary>
+    /// The statement that replaces one state's (or the national) targets of a year: the Year row (the split added up; 2026-12-09, a
+    /// ratio's split averaged and a level's last value, <see cref="MisAggregates.OverTime"/>) and the split.
+    /// </summary>
+    internal static string SaveTargetsSql(int indicatorId, int fyStart, string state, string split, IReadOnlyList<decimal> values,
+        MisAggregation aggregate = MisAggregation.Sum) =>
+        "SET XACT_ABORT ON; BEGIN TRAN; " + TargetRowsSql(indicatorId, fyStart, state, split, values, aggregate) + "COMMIT;";
+
+    /// <summary>The DELETE and INSERT of <see cref="SaveTargetsSql"/>, without the transaction (the grid and the upload save many in one).</summary>
+    internal static string TargetRowsSql(int indicatorId, int fyStart, string state, string split, IReadOnlyList<decimal> values, MisAggregation aggregate)
     {
+        if (state.Length > 0 && (state.Length > 10 || !state.All(char.IsAsciiDigit))) throw new ArgumentException("Not a state code.", nameof(state));
+        if (!MisPeriod.Types.Contains(split)) throw new ArgumentException("Not a split.", nameof(split));
         string N(decimal d) => decimal.Round(d, 2).ToString("0.##", Inv);
         var where = $"IndicatorId = {indicatorId.ToString(Inv)} AND FyStart = {fyStart.ToString(Inv)} AND StateCode = '{state}'";
-        var sql = new StringBuilder("SET XACT_ABORT ON; BEGIN TRAN; ").Append($"DELETE FROM dbo.MisTargets WHERE {where}; ");
+        var sql = new StringBuilder().Append($"DELETE FROM dbo.MisTargets WHERE {where}; ");
         if (values.Count > 0)
         {
-            var rows = new List<string> { $"({indicatorId.ToString(Inv)}, {fyStart.ToString(Inv)}, '{state}', 'Year', 0, {N(values.Sum())}, @By)" };
+            var year = split == MisPeriod.Year ? values[0] : MisAggregates.OverTime(aggregate, values.Select(v => (decimal?)v)) ?? 0;
+            var rows = new List<string> { $"({indicatorId.ToString(Inv)}, {fyStart.ToString(Inv)}, '{state}', 'Year', 0, {N(year)}, @By)" };
             if (split != MisPeriod.Year)
                 rows.AddRange(values.Select((v, i) => $"({indicatorId.ToString(Inv)}, {fyStart.ToString(Inv)}, '{state}', '{split}', {(i + 1).ToString(Inv)}, {N(v)}, @By)"));
             sql.Append("INSERT INTO dbo.MisTargets (IndicatorId, FyStart, StateCode, PeriodType, PeriodNo, Target, UpdatedBy) VALUES ").Append(string.Join(", ", rows)).Append("; ");
         }
-        return sql.Append("COMMIT;").ToString();
+        return sql.ToString();
     }
 
     /// <summary>PUT api/staff/mis-targets/targets/{indicatorId}: one state's (or the national) target of a year; no values = removed.</summary>
@@ -399,7 +438,7 @@ public sealed partial class MisTargetsController(
         if (values.Any(v => v is null || v < 0 || v > 999_999_999_999m || decimal.Round(v.Value, 2) != v))
             return this.Problem400("Please enter each target as a number of 0 or more, with at most 2 decimals.");
         var list = values.Select(v => v!.Value).ToList();
-        await db.ExecuteSqlAsync(SaveTargetsSql(id, req.FyStart, state, split, list), new { By = ActorId }, ct);
+        await db.ExecuteSqlAsync(SaveTargetsSql(id, req.FyStart, state, split, list, MisAggregates.Of(ind)), new { By = ActorId }, ct);
         log.LogInformation("MIS targets of indicator {Id} {Fy} {State} ({Split}) saved by {By}", id, req.FyStart, state, split, ActorId);
         return new MessageResponse(list.Count == 0 ? "Target removed." : "Target saved.");
     }

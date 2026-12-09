@@ -8,14 +8,16 @@ import { TextPipe, t } from '../../content/page-text';
 import { ConfirmService } from '../confirm-dialog';
 import { SideDrawer } from '../side-drawer';
 import { ExportSheet, TableExport } from '../table-export';
-import { MIS_MEETINGS_API, MisActionItem, MisActionStatus, MisMeeting, MisMeetingsResponse, actionStatusText, dayText } from './mis.api';
+import {
+  MIS_MEETINGS_API, MisActionItem, MisActionStatus, MisIndicatorFigure, MisMeeting, MisMeetingsResponse, actionStatusText, dayText, misAmount, misPercent, ragText,
+} from './mis.api';
 
 type StatusFilter = '' | MisActionStatus | 'Overdue';
 
 interface MeetingForm { kind: 'meeting'; id: number | null; meetingDate: string; title: string; attendees: string; notes: string }
 interface ActionForm {
   kind: 'action'; id: number | null; meetingId: number; meetingTitle: string; agenda: string; action: string; ownerIds: number[]; deadline: string;
-  status: MisActionStatus; atr: string; sortOrder: number;
+  status: MisActionStatus; atr: string; sortOrder: number; indicatorId: number | null;
 }
 
 /**
@@ -23,7 +25,9 @@ interface ActionForm {
  * notes) and their action items (agenda, action, owners from the MIS owners, deadline, Action Taken Report, status Open / In
  * progress / Closed); an open item past its deadline is overdue (red). Counts on top; filters by meeting month, owner and status;
  * Excel export of what is shown. The Admin and anyone with "Edit targets" add and change everything in the right panel; the owners
- * write their own items' ATR on My Targets or through the monthly e-mail link.
+ * write their own items' ATR on My Targets or through the monthly e-mail link. 2026-12-09: an item may name the indicator it is about;
+ * the item then shows that indicator's latest figure (the current financial year to date) and the scorecard counts it as an open
+ * action. The dashboard's header has the tab's Excel, PDF and Refresh.
  */
 @Component({
   selector: 'zed-mis-meetings',
@@ -37,9 +41,9 @@ export class MisMeetings {
   private readonly confirms = inject(ConfirmService);
 
   protected readonly data = signal<MisMeetingsResponse | null>(null);
-  protected readonly loading = signal(false);
+  readonly loading = signal(false);
   protected readonly busy = signal(false);
-  protected readonly exporting = signal(false);
+  readonly exporting = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
   protected readonly formError = signal('');
@@ -49,6 +53,7 @@ export class MisMeetings {
   protected readonly status = signal<StatusFilter>('');
 
   protected readonly day = dayText;
+  protected readonly ragText = ragText;
   protected readonly statusText = actionStatusText;
   protected readonly statuses: MisActionStatus[] = ['Open', 'InProgress', 'Closed'];
 
@@ -79,6 +84,38 @@ export class MisMeetings {
 
   protected readonly filtering = computed(() => !!this.month() || !!this.owner() || !!this.status());
 
+  /** The filters as the printable page's query (the dashboard's Download PDF). */
+  readonly query = computed<Record<string, string>>(() => {
+    const q: Record<string, string> = {};
+    if (this.month()) q['month'] = this.month();
+    if (this.owner()) q['owner'] = String(this.owner());
+    if (this.status()) q['status'] = this.status();
+    return q;
+  });
+
+  /** The latest figure of the indicator an item is about. */
+  protected figure(a: MisActionItem): MisIndicatorFigure | null {
+    return a.indicatorId ? this.data()?.figures?.find((f) => f.indicatorId === a.indicatorId) ?? null : null;
+  }
+
+  protected indicatorName(a: MisActionItem): string {
+    return a.indicatorId ? this.data()?.indicators?.find((i) => i.indicatorId === a.indicatorId)?.name ?? '' : '';
+  }
+
+  /** "12 of 40 (30%) · FY 2026-27 to date". */
+  protected figureText(f: MisIndicatorFigure): string {
+    if (f.unavailable) return t('staff.mis.dashboard.notCounted', 'not counted now');
+    const achieved = misAmount(f.achieved, f.unit);
+    return f.target === null
+      ? t('staff.mis.mom.figureNoTarget', '{achieved} · {period}', { achieved, period: f.period })
+      : t('staff.mis.mom.figure', '{achieved} of {target} ({percent}) · {period}', { achieved, target: misAmount(f.target, f.unit), percent: misPercent(f.percent), period: f.period });
+  }
+
+  /** The indicators the item's form offers: the active ones, and one switched off that is already on it. */
+  protected indicatorOptions(f: ActionForm): { indicatorId: number; name: string; goalName: string }[] {
+    return (this.data()?.indicators ?? []).filter((i) => i.isActive || i.indicatorId === f.indicatorId);
+  }
+
   constructor() {
     void this.load();
   }
@@ -89,7 +126,7 @@ export class MisMeetings {
     return !status || a.status === status;
   }
 
-  protected async load(): Promise<void> {
+  async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
@@ -130,14 +167,14 @@ export class MisMeetings {
 
   protected addAction(m: MisMeeting): void {
     this.formError.set('');
-    this.editing.set({ kind: 'action', id: null, meetingId: m.meetingId, meetingTitle: m.title, agenda: '', action: '', ownerIds: [], deadline: '', status: 'Open', atr: '', sortOrder: 0 });
+    this.editing.set({ kind: 'action', id: null, meetingId: m.meetingId, meetingTitle: m.title, agenda: '', action: '', ownerIds: [], deadline: '', status: 'Open', atr: '', sortOrder: 0, indicatorId: null });
   }
 
   protected editAction(m: MisMeeting, a: MisActionItem): void {
     this.formError.set('');
     this.editing.set({
       kind: 'action', id: a.actionId, meetingId: m.meetingId, meetingTitle: m.title, agenda: a.agenda, action: a.action, ownerIds: a.owners.map((o) => o.ownerId),
-      deadline: a.deadline?.slice(0, 10) ?? '', status: a.status, atr: a.atr ?? '', sortOrder: a.sortOrder,
+      deadline: a.deadline?.slice(0, 10) ?? '', status: a.status, atr: a.atr ?? '', sortOrder: a.sortOrder, indicatorId: a.indicatorId ?? null,
     });
   }
 
@@ -163,7 +200,7 @@ export class MisMeetings {
           ? this.http.post<MessageResponse>(MIS_MEETINGS_API, body)
           : this.http.put<MessageResponse>(`${MIS_MEETINGS_API}/${f.id}`, body));
       } else {
-        const body = { agenda: f.agenda, action: f.action, ownerIds: f.ownerIds, deadline: f.deadline || null, status: f.status, atr: f.atr, sortOrder: f.sortOrder };
+        const body = { agenda: f.agenda, action: f.action, ownerIds: f.ownerIds, deadline: f.deadline || null, status: f.status, atr: f.atr, sortOrder: f.sortOrder, indicatorId: f.indicatorId };
         r = await firstValueFrom(f.id === null
           ? this.http.post<MessageResponse>(`${MIS_MEETINGS_API}/${f.meetingId}/actions`, body)
           : this.http.put<MessageResponse>(`${MIS_MEETINGS_API}/actions/${f.id}`, body));
@@ -210,17 +247,18 @@ export class MisMeetings {
   }
 
   /** What is shown, one row per action item, as an Excel workbook. */
-  protected async export(): Promise<void> {
+  async export(): Promise<void> {
     const sheet: ExportSheet = {
       name: t('staff.mis.mom.exportSheet', 'MoM ATR'),
       columns: [
         t('staff.mis.mom.column.meetingDate', 'Meeting date'), t('staff.mis.mom.column.meeting', 'Meeting'), t('staff.mis.mom.column.agenda', 'Agenda'),
         t('staff.mis.mom.column.action', 'Action'), t('staff.mis.mom.column.owners', 'Owners'), t('staff.mis.mom.column.deadline', 'Deadline'),
         t('staff.mis.mom.column.atr', 'ATR'), t('staff.mis.mom.column.status', 'Status'), t('staff.mis.mom.column.overdue', 'Overdue'),
+        t('staff.mis.mom.column.indicator', 'Indicator'),
       ],
       rows: this.shown().flatMap(({ meeting, actions }) => actions.map((a) => [
         dayText(meeting.meetingDate), meeting.title, a.agenda, a.action, this.owners(a), a.deadline ? dayText(a.deadline) : '', a.atr ?? '', actionStatusText(a.status),
-        a.overdue ? t('staff.mis.mom.yes', 'Yes') : '',
+        a.overdue ? t('staff.mis.mom.yes', 'Yes') : '', this.indicatorName(a),
       ])),
     };
     this.exporting.set(true);

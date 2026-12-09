@@ -29,12 +29,14 @@ public static class MisSnapshotter
 
         var defs = await MisStore.DefinitionsAsync(main, ct);
         var goals = defs.Goals.Where(g => g.IsActive).Select(g => g.GoalId).ToHashSet();
-        var indicators = defs.Indicators.Where(i => i.IsActive && goals.Contains(i.GoalId)).ToList();
+        // A measure the portal computes (the TAT dashboard's cases) is not frozen: those months are always counted live.
+        var indicators = defs.Indicators.Where(i => i.IsActive && goals.Contains(i.GoalId)
+            && !(i.Kind == MisKinds.System && MisMeasures.Find(i.Measure) is { Computed: true })).ToList();
         var measures = indicators.Where(i => i.Kind == MisKinds.System).Select(i => MisMeasures.Find(i.Measure)).Where(m => m is not null).Select(m => m!).ToList();
         var counted = await MisMeasures.ReadAsync(open, measures, month, month.AddMonths(1), log, ct);
         if (counted.Unavailable.Count > 0) return new Result(Outcome.Unavailable, Unavailable: counted.Unavailable);
         var entries = await main.QuerySqlAsync<MisStore.EntryRow>(MisStore.EntriesSql, new { From = month, To = month.AddMonths(1) }, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(main, [MisPeriod.FyOf(month)], ct));
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(main, [MisPeriod.FyOf(month)], ct), indicators);
         var values = Values(indicators, counted, entries, targets, month);
 
         try
@@ -67,13 +69,18 @@ public static class MisSnapshotter
                 ? targets.States(ind.IndicatorId, period.FyStart).ToDictionary(s => s, s => targets.Of(ind.IndicatorId, period, s))
                 : new Dictionary<string, decimal?>();
             var states = cell.States.Keys.Concat(system ? stateTargets.Keys : []).Distinct();
+            var ratio = MisAggregates.Of(ind) == MisAggregation.Ratio;
             foreach (var s in states.Where(s => s.Length > 0 && s.All(char.IsAsciiDigit) && s.Length <= 10))
                 rows.Add(new MisStore.SnapshotValueRow
                 {
                     IndicatorId = ind.IndicatorId, StateCode = s, Achieved = cell.States.GetValueOrDefault(s), Target = stateTargets.GetValueOrDefault(s),
+                    Base = ratio ? cell.StateBases?.GetValueOrDefault(s) ?? 0 : null,
                 });
             if (cell.Total is { } total)
-                rows.Add(new MisStore.SnapshotValueRow { IndicatorId = ind.IndicatorId, StateCode = "", Achieved = total, Target = targets.For(ind, period, null) });
+                rows.Add(new MisStore.SnapshotValueRow
+                {
+                    IndicatorId = ind.IndicatorId, StateCode = "", Achieved = total, Target = targets.For(ind, period, null), Base = ratio ? cell.BaseTotal ?? 0 : null,
+                });
         }
         return rows;
     }
@@ -131,7 +138,7 @@ public static class MisMonthlyMail
 
         var defs = await MisStore.DefinitionsAsync(main, ct);
         var period = MisPeriod.OfMonth(month);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(main, [period.FyStart], ct));
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(main, [period.FyStart], ct), defs.Indicators);
         var figures = await MisFigures.LoadAsync(main, defs.Indicators.Where(i => i.IsActive).ToList(), [month], today,
             (measures, from, to) => MisMeasures.ReadAsync(open, measures, from, to, log, ct), log, ct);
         var rows = MisScorecard.Build(defs, targets, figures, period, null, today);
@@ -173,8 +180,14 @@ public static class MisMonthlyMail
 
     private static readonly CultureInfo India = CultureInfo.GetCultureInfo("en-IN");
 
-    public static string Amount(decimal? value, string unit) =>
-        value is not { } v ? "–" : unit == MisMeasures.Inr ? "₹ " + v.ToString("N0", India) : v.ToString("N0", India);
+    public static string Amount(decimal? value, string unit) => value is not { } v ? "–" : unit switch
+    {
+        MisMeasures.Inr => "₹ " + v.ToString("N0", India),
+        MisMeasures.Percent => v.ToString("0.#", CultureInfo.InvariantCulture) + "%",
+        MisMeasures.Days => v.ToString("0.#", CultureInfo.InvariantCulture) + " days",
+        MisMeasures.Rating => v.ToString("0.0#", CultureInfo.InvariantCulture) + " / 5",
+        _ => v.ToString("N0", India),
+    };
 
     private static string StandardBody(string owner, string month, IReadOnlyList<MisScoreRow> rows)
     {

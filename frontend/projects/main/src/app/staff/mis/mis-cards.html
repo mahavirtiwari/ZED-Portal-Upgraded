@@ -36,7 +36,7 @@
       <article class="mc-card" [attr.data-card]="c.code">
         <header class="mc-head">
           <span class="mc-goal">{{ c.goalName }}</span>
-          <span [class]="'mc-status ' + (i.rag ?? 'none')">{{ status(i.rag) }}</span>
+          <span [class]="'mc-status ' + (i.rag ?? 'none')">{{ status(i.rag, i.annualTarget) }}</span>
         </header>
         <h4>{{ c.name }}</h4>
         @if (c.items.length > 1) {
@@ -55,6 +55,7 @@
         </div>
         <p class="mc-foot">
           {{ '{percent} of the year-to-date target' | t: 'staff.mis.cards.barAria' : { percent: percent(i.percent) } }}
+          @if (i.direction === 'Lower') { · {{ directionText(i.direction) }} }
           @if (i.ownerName) { · {{ 'Owner: {name}' | t: 'staff.mis.cards.owner' : { name: i.ownerName } }} }
           @if (i.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }
         </p>

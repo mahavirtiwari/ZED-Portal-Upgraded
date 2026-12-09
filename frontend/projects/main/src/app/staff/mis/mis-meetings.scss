@@ -28,7 +28,10 @@
 .sub.late { color: var(--r); font-weight: 700; }
 .chip { display: inline-block; padding: 2px 9px; border-radius: 12px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: #edf1f1; color: #4b6064; }
 .chip.InProgress { background: #fcf1dc; color: #94600f; }
-.chip.Closed { background: #e3f3e9; color: var(--g); }
+.chip.Closed, .chip.green { background: #e3f3e9; color: var(--g); }
+.chip.amber { background: #fcf1dc; color: #94600f; }
+.chip.red { background: #fbe6e4; color: #c0392b; }
+.mm-fig { margin-top: 3px; } .mm-fig .chip { margin-left: 6px; padding: 0 7px; font-size: 11px; }
 .mm-link { border: 0; background: none; padding: 0; font-weight: 700; color: var(--ok); text-align: left; }
 .mm-link.danger { color: var(--r); }
 .mm-link:hover { text-decoration: underline; }

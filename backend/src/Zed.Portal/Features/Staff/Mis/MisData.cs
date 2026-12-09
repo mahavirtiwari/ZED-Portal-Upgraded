@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Caching.Memory;
+﻿using Microsoft.Extensions.Caching.Memory;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Mis;
@@ -37,9 +37,26 @@ public sealed class MisData(IServiceProvider services, IMemoryCache cache, ILogg
     {
         var key = $"mis:counts:{from:yyyyMM}:{to:yyyyMM}";
         if (!fresh && cache.TryGetValue(key, out MisMeasures.Result? kept) && kept is not null) return kept;
-        var result = await MisMeasures.ReadAsync(Open, MisMeasures.All, from, to, log, ct);
+        var result = await MisMeasures.ReadAsync(Open, MisMeasures.All, from, to, log, ct, ComputedAsync);
         cache.Set(key, result, Keep);
         return result;
+    }
+
+    /// <summary>
+    /// 2026-12-09 (MIS improvements): the measures the portal computes. "Cases closed within TAT": the TAT dashboard's closed cases
+    /// (the last 13 months, every module, read on the main portal only) that have an end-to-end TAT, by the month they closed and the
+    /// unit's state: value = closed within it, base = closed. Elsewhere, or a module not readable now, it is unavailable.
+    /// </summary>
+    private async Task<IReadOnlyList<MisCount>?> ComputedAsync(MisMeasure measure, DateTime from, DateTime to, CancellationToken ct)
+    {
+        if (measure.Code != MisMeasures.TatWithin || services.GetRequiredService<PortalHost>().System != PortalSystem.Main) return null;
+        if (services.GetService<Features.Staff.TatDashboard.TatDashboardData>() is not { } tat) return null;
+        var set = await tat.GetAsync(false, ct);
+        if (set.Unavailable.Count > 0) return null;
+        return set.Cases.Where(c => !c.Open && c.ClosedWithin is not null && c.ClosedOn is { } on && on >= from && on < to)
+            .GroupBy(c => (Month: MisPeriod.MonthStart(c.ClosedOn!.Value), State: c.StateCode ?? ""))
+            .Select(g => new MisCount(g.Key.Month, g.Key.State, g.Count(c => c.ClosedWithin == true), g.Count()))
+            .ToList();
     }
 
     /// <summary>The figures of some months (the frozen ones from their snapshots).</summary>

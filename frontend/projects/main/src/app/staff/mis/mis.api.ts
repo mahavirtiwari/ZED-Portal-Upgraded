@@ -12,6 +12,10 @@ export const MIS_REPORT_ROUTE = '/staff/mis-report';
 
 export type MisPeriodType = 'Year' | 'Quarter' | 'Month';
 export type MisRag = 'green' | 'amber' | 'red';
+/** 2026-12-09 (migration 0155): 'Higher' is better (most indicators) or 'Lower' is better (NCs, rejections, expenditure, days, pending). */
+export type MisDirection = 'Higher' | 'Lower';
+/** How an indicator's months add up: 'Sum', 'Ratio' (an average or a share) or 'Latest' (a level: its last month). */
+export type MisAggregate = 'Sum' | 'Ratio' | 'Latest';
 export interface MisOption { code: string; name: string }
 
 export interface MisTrendPoint { month: string; achieved: number | null; frozen: boolean }
@@ -24,7 +28,7 @@ export interface MisScoreRow {
   goalName: string;
   /** 'System' (counted by the portal) or 'Owner' (entered by its owner). */
   kind: string;
-  /** 'Count' or 'INR'. */
+  /** 'Count', 'INR', 'Percent', 'Days' or 'Rating'. */
   unit: string;
   measure: string | null;
   /** 'National' or 'State'. */
@@ -43,6 +47,9 @@ export interface MisScoreRow {
   projectedRag: MisRag | null;
   frozen: boolean;
   unavailable: boolean;
+  /** 2026-12-09 (0155): sent by the server; 'Higher' when left out. */
+  direction?: MisDirection;
+  aggregate?: MisAggregate;
 }
 
 export interface MisHeatCell { indicatorId: number; stateCode: string; achieved: number | null; target: number | null; percent: number | null; rag: MisRag | null }
@@ -94,6 +101,8 @@ export interface MisDashboardResponse {
   frozenMonths: string[];
   canEdit: boolean;
   isAdmin: boolean;
+  /** 2026-12-09: action items linked to a shown indicator and not closed yet. */
+  openActions?: MisOpenAction[] | null;
 }
 
 export interface MisNotesResponse { indicatorId: number; name: string; notes: MisNote[] }
@@ -156,18 +165,25 @@ export function monthValue(month: string): string {
 
 const indian = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
-/** A figure in its unit: "1,25,000" or "₹ 1,25,000"; "–" when there is none. */
+/** A figure in its unit: "1,25,000", "₹ 1,25,000", "85.5%", "42 days", "4.2 / 5"; "–" when there is none. */
 export function misAmount(value: number | null | undefined, unit: string): string {
   if (value === null || value === undefined) return '–';
-  return unit === 'INR' ? `₹ ${indian.format(value)}` : indian.format(value);
+  switch (unit) {
+    case 'INR': return `₹ ${indian.format(value)}`;
+    case 'Percent': return `${indian.format(value)}%`;
+    case 'Days': return t('staff.mis.unit.daysValue', '{n} days', { n: indian.format(value) });
+    case 'Rating': return t('staff.mis.unit.ratingValue', '{n} / 5', { n: indian.format(value) });
+    default: return indian.format(value);
+  }
 }
 
 export function misPercent(value: number | null | undefined): string {
   return value === null || value === undefined ? '–' : `${indian.format(value)}%`;
 }
 
-/** The RAG chip's words (Admin → Texts). */
-export function ragText(rag: MisRag | null | undefined): string {
+/** The RAG chip's words (Admin → Texts); with a target but no figure yet it says so rather than "No target". */
+export function ragText(rag: MisRag | null | undefined, target?: number | null): string {
+  if (!rag && target !== null && target !== undefined) return t('staff.mis.rag.noFigure', 'No figure yet');
   switch (rag) {
     case 'green': return t('staff.mis.rag.green', 'On track');
     case 'amber': return t('staff.mis.rag.amber', 'Watch');
@@ -185,7 +201,28 @@ export function scopeText(scope: string): string {
 }
 
 export function unitText(unit: string): string {
-  return unit === 'INR' ? t('staff.mis.unit.inr', 'Rupees (₹)') : t('staff.mis.unit.count', 'Number');
+  switch (unit) {
+    case 'INR': return t('staff.mis.unit.inr', 'Rupees (₹)');
+    case 'Percent': return t('staff.mis.unit.percent', 'Percent (%)');
+    case 'Days': return t('staff.mis.unit.days', 'Days');
+    case 'Rating': return t('staff.mis.unit.rating', 'Rating (out of 5)');
+    default: return t('staff.mis.unit.count', 'Number');
+  }
+}
+
+/** "Higher is better" / "Lower is better" (Admin → Texts). */
+export function directionText(direction: string | null | undefined): string {
+  return direction === 'Lower' ? t('staff.mis.direction.lower', 'Lower is better') : t('staff.mis.direction.higher', 'Higher is better');
+}
+
+/**
+ * The RAG limits in words, by the direction: "Green from 100% · amber from 80%" (higher is better) or "Green up to 100% · amber up
+ * to 120%" (lower is better: above amber is red).
+ */
+export function ragLimitsText(greenAt: number, amberAt: number, direction: string | null | undefined): string {
+  return direction === 'Lower'
+    ? t('staff.mis.limits.lower', 'Green up to {green}% · amber up to {amber}%', { green: indian.format(greenAt), amber: indian.format(amberAt) })
+    : t('staff.mis.limits.higher', 'Green from {green}% · amber from {amber}%', { green: indian.format(greenAt), amber: indian.format(amberAt) });
 }
 
 /**
@@ -223,6 +260,7 @@ export interface MisCardItem {
   percent: number | null;
   rag: MisRag | null;
   unavailable: boolean;
+  direction?: MisDirection;
 }
 
 /** A programme card (MisCardView); cardId null = an indicator on no card, shown on its own. */
@@ -243,7 +281,8 @@ export interface MisCardsResponse {
 }
 
 /** A card's status chip (Admin → Texts): green On track, amber Behind, red At risk. */
-export function cardStatusText(rag: MisRag | null | undefined): string {
+export function cardStatusText(rag: MisRag | null | undefined, target?: number | null): string {
+  if (!rag && target !== null && target !== undefined) return t('staff.mis.rag.noFigure', 'No figure yet');
   switch (rag) {
     case 'green': return t('staff.mis.cards.status.green', 'On track');
     case 'amber': return t('staff.mis.cards.status.amber', 'Behind');
@@ -271,6 +310,8 @@ export interface MisActionItem {
   atrByName: string | null;
   atrOn: string | null;
   owners: MisOwnerRef[];
+  /** 2026-12-09: the indicator the item is about. */
+  indicatorId?: number | null;
 }
 
 export interface MisMeeting {
@@ -290,7 +331,27 @@ export interface MisMeetingsResponse {
   owners: { ownerId: number; name: string; designation: string | null; isActive: boolean }[];
   canEdit: boolean;
   today: string;
+  /** 2026-12-09: the indicators an item can be linked to, and the latest figure of each linked one. */
+  indicators?: { indicatorId: number; name: string; goalName: string; isActive: boolean }[] | null;
+  figures?: MisIndicatorFigure[] | null;
 }
+
+/** 2026-12-09: a linked indicator's latest figure (the current financial year to date). */
+export interface MisIndicatorFigure {
+  indicatorId: number;
+  name: string;
+  unit: string;
+  direction: MisDirection;
+  period: string;
+  target: number | null;
+  achieved: number | null;
+  percent: number | null;
+  rag: MisRag | null;
+  unavailable: boolean;
+}
+
+/** 2026-12-09: an item linked to an indicator that is not closed yet (the scorecard's "open actions"). */
+export interface MisOpenAction { item: MisActionItem; meetingDate: string; meetingTitle: string }
 
 /** An owner's item with its meeting (My Targets and the e-mail link). */
 export interface MisMyAction { item: MisActionItem; meetingDate: string; meetingTitle: string }
@@ -316,4 +377,38 @@ export interface MisUploadApplied { saved: boolean; message: string; added: numb
 /** "2026-12-05T00:00:00" → "05-12-2026". */
 export function dayText(value: string | null | undefined): string {
   return value ? formatDate(value, 'dd-MM-yyyy', 'en-US') : '–';
+}
+
+// ------------------------------------------------------------------ 2026-12-09 (migration 0155): Targets grid and targets upload
+
+/** A row of the Targets grid (MisTargetsController.GridRow). */
+export interface MisGridRow {
+  indicatorId: number;
+  code: string;
+  name: string;
+  goalId: number;
+  goalName: string;
+  unit: string;
+  targetScope: string;
+  direction: MisDirection;
+  aggregate: MisAggregate;
+  /** Set for the state picked: a national indicator with no state, a state-wise one with a state. */
+  editable: boolean;
+  split: MisPeriodType | null;
+  values: number[] | null;
+  year: number | null;
+}
+
+/** GET api/staff/mis-targets/grid?fy=&state=. */
+export interface MisGridResponse { fyStart: number; stateCode: string; rows: MisGridRow[] }
+
+/** Of a financial year, the active indicators with a target and all of them (the setup checklist). */
+export interface MisTargetsSet { fyStart: number; withTarget: number; indicators: number }
+
+/** The year of a split's values: added up (a count), averaged (a share or an average) or the last (a level). */
+export function misYearOf(aggregate: string, values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  if (aggregate === 'Latest') return values[values.length - 1];
+  const sum = values.reduce((a, b) => a + b, 0);
+  return aggregate === 'Ratio' ? Math.round((100 * sum) / values.length) / 100 : Math.round(100 * sum) / 100;
 }

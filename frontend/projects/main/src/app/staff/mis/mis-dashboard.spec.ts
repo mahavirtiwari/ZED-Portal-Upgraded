@@ -5,7 +5,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { EXPORT_XLSX_API } from '../table-export';
 import { MisDashboardPage } from './mis-dashboard';
 import { MisReportPage, MIS_PRINT } from './mis-report';
-import { MIS_DASHBOARD_API, MisDashboardResponse, MisScoreRow, misAmount, misFilterOf, misQuery, trendBars } from './mis.api';
+import { MIS_DASHBOARD_API, MIS_MEETINGS_API, MisDashboardResponse, MisScoreRow, misAmount, misFilterOf, misQuery, misYearOf, ragLimitsText, ragText, trendBars } from './mis.api';
 
 /** 2026-12-03 (approved MIS module): the dashboard and its printable report. */
 describe('MIS dashboard', () => {
@@ -89,7 +89,7 @@ describe('MIS dashboard', () => {
       // Heat-map: % where the state has a target, else the figure; the indicator without any figure is left out.
       expect(el.querySelector('[data-state="9"] td.amber')!.textContent).toContain('90%');
       expect(el.querySelector('[data-state="27"]')!.textContent).toContain('12');
-      expect([...el.querySelectorAll('.md-heat thead th')].map((h) => h.textContent!.trim())).toEqual(['State', 'Registrations']);
+      expect([...el.querySelectorAll('.hm-table thead th')].map((h) => h.textContent!.trim())).toEqual(['State', 'Registrations']);
       expect(el.querySelector('[data-note="FEES"]')!.textContent).toContain('Camps in Pune');
       expect(el.querySelector('[data-note="FEES"]')!.textContent).toContain('for the owner');
       expect(el.textContent).toContain('All India');
@@ -135,7 +135,7 @@ describe('MIS dashboard', () => {
       const post = http.expectOne(EXPORT_XLSX_API);
       const [score, heat, notes] = post.request.body.sheets;
       expect(score.columns.slice(0, 8)).toEqual(['Goal', 'Indicator', 'Owner', 'Unit', 'Target', 'Achieved', '%', 'RAG']);
-      expect(score.columns.slice(-3)).toEqual(['Apr 2026', 'May 2026', 'Jun 2026']);
+      expect(score.columns.slice(-4)).toEqual(['Apr 2026', 'May 2026', 'Jun 2026', 'Better when']);
       expect(score.rows[0].slice(0, 8)).toEqual(['Grow the base', 'Registrations', 'Asha Rao', 'Number', 1000, 1100, 110, 'On track']);
       expect(heat.rows[0]).toEqual(['UTTAR PRADESH', '90%']);
       expect(notes.rows[0][0]).toBe('Fees');
@@ -146,6 +146,64 @@ describe('MIS dashboard', () => {
       const req = dashboard();
       expect(req.request.params.get('fresh')).toBe('true');
       req.flush(data());
+      await settle(fixture);
+    });
+
+    it('heat map: an indicator picker, states with no activity hidden until switched on, the ramp for figures without a target', async () => {
+      const states = [{ code: '9', name: 'UTTAR PRADESH' }, { code: '27', name: 'MAHARASHTRA' }, { code: '33', name: 'TAMIL NADU' }];
+      await open(data({ heat: { ...data().heat, states } }));
+      expect(el.querySelector('[data-state="33"]')).toBeNull();
+      expect(el.textContent).toContain('1 states with no activity are hidden.');
+      expect(el.querySelector('[data-state="27"] td.s5')!.textContent).toContain('12');   // the most of its states without a target
+      (el.querySelector('[data-heat-hide]') as HTMLInputElement).click();
+      await settle(fixture);
+      expect(el.querySelector('[data-state="33"]')).not.toBeNull();
+      const picker = el.querySelector('[data-heat-picker]') as HTMLElement;
+      expect(picker.textContent).toContain('Indicators shown: 1 of 8');
+      (picker.querySelector('input[type="checkbox"]') as HTMLInputElement).click();
+      await settle(fixture);
+      expect(el.querySelector('.hm-table')).toBeNull();
+    });
+
+    it('a lower-is-better row says so, and its open action items open in the right panel', async () => {
+      const open1 = {
+        item: { actionId: 21, meetingId: 1, sortOrder: 1, agenda: 'NC backlog', action: 'Close the old NCs', deadline: '2026-11-30T00:00:00', atr: null, status: 'Open' as const,
+          overdue: true, closedOn: null, atrBy: null, atrByName: null, atrOn: null, owners: [{ ownerId: 5, name: 'Asha Rao' }], indicatorId: 2 },
+        meetingDate: '2026-11-20T00:00:00', meetingTitle: 'November review',
+      };
+      await open(data({
+        rows: [data().rows[0], { ...data().rows[1], direction: 'Lower', rag: 'green' }],
+        openActions: [open1, { ...open1, item: { ...open1.item, actionId: 22, overdue: false, deadline: null } }],
+      }));
+      const fees = el.querySelector('[data-indicator="FEES"]') as HTMLElement;
+      expect(fees.textContent).toContain('Lower is better');
+      expect(el.querySelector('[data-open-actions="REG"]')).toBeNull();
+      const link = el.querySelector('[data-open-actions="FEES"]') as HTMLButtonElement;
+      expect(link.textContent).toContain('2 open actions');
+      link.click();
+      await settle(fixture);
+      const drawer = el.querySelector('[data-drawer="mis-open-actions"]') as HTMLElement;
+      expect(drawer.querySelector('h3')!.textContent).toBe('Fees');
+      expect(drawer.querySelector('[data-action="21"]')!.textContent).toContain('Overdue');
+      expect(drawer.querySelector('[data-action="21"]')!.textContent).toContain('November review');
+    });
+
+    it('keeps Download PDF, Excel and Refresh on the other tabs, acting on that tab', async () => {
+      await open();
+      (el.querySelector('[data-tab="mom"]') as HTMLButtonElement).click();
+      await settle(fixture);
+      http.expectOne(MIS_MEETINGS_API).flush({ meetings: [], owners: [], canEdit: true, today: '2026-12-05T00:00:00' });
+      await settle(fixture);
+      expect(el.querySelector('[data-head="pdf"]')!.getAttribute('href')).toContain('view=mom');
+      (el.querySelector('[data-head="refresh"]') as HTMLButtonElement).click();
+      await settle(fixture);
+      http.expectOne(MIS_MEETINGS_API).flush({ meetings: [], owners: [], canEdit: true, today: '2026-12-05T00:00:00' });
+      await settle(fixture);
+      (el.querySelector('[data-head="excel"]') as HTMLButtonElement).click();
+      await settle(fixture);
+      const post = http.expectOne(EXPORT_XLSX_API);
+      expect(post.request.body.sheets[0].name).toBe('MoM ATR');
+      post.flush(new Blob());
       await settle(fixture);
     });
 
@@ -190,6 +248,15 @@ describe('MIS dashboard', () => {
     expect(misFilterOf({ type: 'Bad' }).type).toBe('Year');
     expect(misAmount(1234567.5, 'INR')).toBe('₹ 12,34,567.5');
     expect(misAmount(null, 'Count')).toBe('–');
+    expect(misAmount(85.5, 'Percent')).toBe('85.5%');
+    expect(misAmount(42, 'Days')).toBe('42 days');
+    expect(misAmount(4.25, 'Rating')).toBe('4.25 / 5');
+    expect(misYearOf('Sum', [10, 20, 30, 40])).toBe(100);
+    expect(misYearOf('Ratio', [80, 85, 90, 95])).toBe(87.5);
+    expect(misYearOf('Latest', [50, 40, 35, 30])).toBe(30);
+    expect(ragLimitsText(100, 120, 'Lower')).toBe('Green up to 100% · amber up to 120%');
+    expect(ragLimitsText(100, 80, 'Higher')).toBe('Green from 100% · amber from 80%');
+    expect([ragText(null), ragText(null, 60), ragText('green', 60)]).toEqual(['No target', 'No figure yet', 'On track']);
     expect(trendBars([{ month: '2026-04-01', achieved: 0, frozen: false }, { month: '2026-05-01', achieved: 10, frozen: true }]).map((b) => b.height)).toEqual([6, 100]);
   });
 });

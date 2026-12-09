@@ -135,6 +135,39 @@ describe('MIS cards, MoM / ATR, upload and owner link', () => {
       expect([...el.querySelectorAll('tr[data-action]')].map((r) => r.getAttribute('data-action'))).toEqual(['12']);
     });
 
+    it('links an action item to an indicator and shows its latest figure', async () => {
+      setup(MisMeetings);
+      const fixture = TestBed.createComponent(MisMeetings);
+      el = fixture.nativeElement;
+      await settle(fixture);
+      const m = meetings();
+      m.meetings[0].actions[0] = action({ indicatorId: 7 });
+      http.expectOne(MIS_MEETINGS_API).flush({
+        ...m,
+        indicators: [{ indicatorId: 7, name: 'NC raised (Silver)', goalName: 'ZED', isActive: true }, { indicatorId: 8, name: 'Old one', goalName: 'ZED', isActive: false }],
+        figures: [{ indicatorId: 7, name: 'NC raised (Silver)', unit: 'Count', direction: 'Lower', period: 'FY 2026-27', target: 40, achieved: 12, percent: 30, rag: 'green', unavailable: false }],
+      });
+      await settle(fixture);
+      const fig = el.querySelector('[data-action="11"] [data-figure="7"]')!;
+      expect(fig.textContent).toContain('NC raised (Silver): 12 of 40 (30%) · FY 2026-27');
+      expect(fig.querySelector('.chip.green')).not.toBeNull();
+
+      click(el.querySelector('[data-action="12"] .mm-link'));
+      await settle(fixture);
+      const pick = el.querySelector('#mm-indicator') as HTMLSelectElement;
+      expect(pick.options.length).toBe(2);   // none, and the active indicator
+      pick.value = pick.options[1].value;
+      pick.dispatchEvent(new Event('change'));
+      await settle(fixture);
+      click(button('Save'));
+      const put = http.expectOne(`${MIS_MEETINGS_API}/actions/12`);
+      expect(put.request.body.indicatorId).toBe(7);
+      put.flush({ message: 'Action item saved.' });
+      await settle(fixture);
+      http.expectOne(MIS_MEETINGS_API).flush(meetings());
+      await settle(fixture);
+    });
+
     it('an owner updates the ATR of its own item from My Targets', async () => {
       setup(MisMyActions);
       const fixture = TestBed.createComponent(MisMyActions);

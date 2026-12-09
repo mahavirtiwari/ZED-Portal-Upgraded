@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using Zed.Core.Data;
@@ -48,6 +48,9 @@ public static class MisMeetings
         public string? AtrBy { get; init; }
         public string? AtrByName { get; init; }
         public DateTime? AtrOn { get; init; }
+
+        /// <summary>2026-12-09 (migration 0155): the indicator the item is about (optional).</summary>
+        public int? IndicatorId { get; init; }
     }
 
     public sealed class ActionOwnerRow
@@ -60,7 +63,8 @@ public static class MisMeetings
         "SELECT MeetingId, MeetingDate, Title, Attendees, Notes, CreatedBy, CreatedOn, UpdatedBy, UpdatedOn FROM dbo.MisMeetings ORDER BY MeetingDate DESC, MeetingId DESC;";
 
     public const string ActionsSql =
-        "SELECT ActionId, MeetingId, SortOrder, Agenda, ActionText, Deadline, Atr, Status, ClosedOn, AtrBy, AtrByName, AtrOn FROM dbo.MisActions ORDER BY MeetingId, SortOrder, ActionId;";
+        "SELECT ActionId, MeetingId, SortOrder, Agenda, ActionText, Deadline, Atr, Status, ClosedOn, AtrBy, AtrByName, AtrOn, IndicatorId FROM dbo.MisActions " +
+        "ORDER BY MeetingId, SortOrder, ActionId;";
 
     public const string ActionOwnersSql = "SELECT ActionId, OwnerId FROM dbo.MisActionOwners;";
 
@@ -110,8 +114,29 @@ public static class MisMeetings
     public sealed record OwnerRef(int OwnerId, string Name);
 
     /// <param name="Overdue">Not closed and the deadline is before today.</param>
+    /// <param name="IndicatorId">2026-12-09: the indicator the item is about (its latest figure: the page's figures).</param>
     public sealed record ActionView(int ActionId, int MeetingId, int SortOrder, string Agenda, string Action, DateTime? Deadline, string? Atr, string Status,
-        bool Overdue, DateTime? ClosedOn, string? AtrBy, string? AtrByName, DateTime? AtrOn, IReadOnlyList<OwnerRef> Owners);
+        bool Overdue, DateTime? ClosedOn, string? AtrBy, string? AtrByName, DateTime? AtrOn, IReadOnlyList<OwnerRef> Owners, int? IndicatorId = null);
+
+    /// <summary>
+    /// 2026-12-09: an indicator's latest figure on an action item linked to it: the current financial year to date, for the viewer's
+    /// states (target, achieved, % and status as on the scorecard).
+    /// </summary>
+    public sealed record IndicatorFigure(int IndicatorId, string Name, string Unit, string Direction, string Period, decimal? Target, decimal? Achieved,
+        decimal? Percent, string? Rag, bool Unavailable);
+
+    /// <summary>An item linked to an indicator that is not closed yet, with its meeting (the scorecard's "open actions").</summary>
+    public sealed record OpenActionView(ActionView Item, DateTime MeetingDate, string MeetingTitle);
+
+    /// <summary>The items not closed, per indicator linked to (the open ones by deadline).</summary>
+    public static IReadOnlyList<OpenActionView> OpenLinked(All all, IReadOnlyList<MisStore.OwnerRow> owners, IReadOnlyCollection<int> indicators, DateTime today)
+    {
+        var names = owners.ToDictionary(o => o.OwnerId);
+        var meetings = all.Meetings.ToDictionary(m => m.MeetingId);
+        return all.Actions.Where(a => a.Status != Closed && a.IndicatorId is { } i && indicators.Contains(i) && meetings.ContainsKey(a.MeetingId))
+            .OrderBy(a => a.Deadline ?? DateTime.MaxValue).ThenBy(a => a.ActionId)
+            .Select(a => new OpenActionView(View(a, all.Owners, names, today), meetings[a.MeetingId].MeetingDate, meetings[a.MeetingId].Title)).ToList();
+    }
 
     public sealed record MeetingView(int MeetingId, DateTime MeetingDate, string Title, string? Attendees, string? Notes, string? UpdatedBy, DateTime? UpdatedOn,
         IReadOnlyList<ActionView> Actions);
@@ -124,7 +149,7 @@ public static class MisMeetings
     public static ActionView View(ActionRow a, IEnumerable<ActionOwnerRow> owners, IReadOnlyDictionary<int, MisStore.OwnerRow> names, DateTime today) =>
         new(a.ActionId, a.MeetingId, a.SortOrder, a.Agenda, a.ActionText, a.Deadline, a.Atr, a.Status, IsOverdue(a, today), a.ClosedOn, a.AtrBy, a.AtrByName, a.AtrOn,
             owners.Where(o => o.ActionId == a.ActionId).Select(o => new OwnerRef(o.OwnerId, names.TryGetValue(o.OwnerId, out var n) ? n.Name : "#" + o.OwnerId))
-                .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList());
+                .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList(), a.IndicatorId);
 
     public static IReadOnlyList<MeetingView> Views(All all, IReadOnlyList<MisStore.OwnerRow> owners, DateTime today)
     {
@@ -149,13 +174,15 @@ public static class MisMeetings
 
     public sealed record MeetingRequest(DateTime? MeetingDate, string? Title, string? Attendees, string? Notes);
 
-    public sealed record ActionRequest(string? Agenda, string? Action, List<int>? OwnerIds, DateTime? Deadline, string? Atr, string? Status, int SortOrder = 0);
+    public sealed record ActionRequest(string? Agenda, string? Action, List<int>? OwnerIds, DateTime? Deadline, string? Atr, string? Status, int SortOrder = 0,
+        int? IndicatorId = null);
 
     public sealed record AtrRequest(string? Atr, string? Status);
 
     internal sealed record MeetingValues(DateTime MeetingDate, string Title, string? Attendees, string? Notes);
 
-    internal sealed record ActionValues(string Agenda, string Action, IReadOnlyList<int> OwnerIds, DateTime? Deadline, string? Atr, string Status, int SortOrder);
+    internal sealed record ActionValues(string Agenda, string Action, IReadOnlyList<int> OwnerIds, DateTime? Deadline, string? Atr, string Status, int SortOrder,
+        int? IndicatorId = null);
 
     private static string? Blank(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 
@@ -177,7 +204,10 @@ public static class MisMeetings
         return (new MeetingValues(date.Date, title, Blank(req.Attendees), Blank(req.Notes)), null);
     }
 
-    internal static (ActionValues? Values, string? Problem) Validate(ActionRequest req, IReadOnlyList<MisStore.OwnerRow> owners, IReadOnlyCollection<int> current)
+    /// <param name="indicators">The indicators an item may be linked to (null: not checked); one already linked may stay when switched off.</param>
+    /// <param name="currentIndicator">The item's indicator now.</param>
+    internal static (ActionValues? Values, string? Problem) Validate(ActionRequest req, IReadOnlyList<MisStore.OwnerRow> owners, IReadOnlyCollection<int> current,
+        IReadOnlyList<MisStore.IndicatorRow>? indicators = null, int? currentIndicator = null)
     {
         var agenda = Blank(req.Agenda);
         var action = Blank(req.Action);
@@ -192,7 +222,10 @@ public static class MisMeetings
         var status = req.Status is null ? Open : StatusOf(req.Status);
         if (status is null) return (null, "Please choose the status: Open, In progress or Closed.");
         if (req.SortOrder is < 0 or > 9999) return (null, "The order must be 0 to 9999.");
-        return (new ActionValues(agenda, action, ids, req.Deadline?.Date, Blank(req.Atr), status, req.SortOrder), null);
+        var indicator = req.IndicatorId is > 0 ? req.IndicatorId : null;
+        if (indicator is { } ind && indicators is not null && !indicators.Any(i => i.IndicatorId == ind && (i.IsActive || ind == currentIndicator)))
+            return (null, "Please choose the indicator from the list.");
+        return (new ActionValues(agenda, action, ids, req.Deadline?.Date, Blank(req.Atr), status, req.SortOrder, indicator), null);
     }
 
     internal static (string? Atr, string? Status, string? Problem) Validate(AtrRequest req)
@@ -211,12 +244,12 @@ public static class MisMeetings
         var inv = CultureInfo.InvariantCulture;
         var sql = new StringBuilder();
         if (actionId is null)
-            sql.Append(InsertActionPrefix).Append(" (MeetingId, SortOrder, Agenda, ActionText, Deadline, Atr, Status, ClosedOn, AtrBy, AtrByName, AtrOn, CreatedBy) ")
+            sql.Append(InsertActionPrefix).Append(" (MeetingId, SortOrder, Agenda, ActionText, Deadline, Atr, Status, ClosedOn, AtrBy, AtrByName, AtrOn, CreatedBy, IndicatorId) ")
                 .Append("VALUES (@MeetingId, @SortOrder, @Agenda, @ActionText, @Deadline, @Atr, @Status, CASE WHEN @Status = 'Closed' THEN SYSDATETIME() END, ")
-                .Append("CASE WHEN @Atr IS NOT NULL THEN @By END, CASE WHEN @Atr IS NOT NULL THEN @ByName END, CASE WHEN @Atr IS NOT NULL THEN SYSDATETIME() END, @By); ")
+                .Append("CASE WHEN @Atr IS NOT NULL THEN @By END, CASE WHEN @Atr IS NOT NULL THEN @ByName END, CASE WHEN @Atr IS NOT NULL THEN SYSDATETIME() END, @By, @IndicatorId); ")
                 .Append("DECLARE @Id int = SCOPE_IDENTITY(); ");
         else
-            sql.Append(UpdateActionPrefix).Append(" SET SortOrder = @SortOrder, Agenda = @Agenda, ActionText = @ActionText, Deadline = @Deadline, ")
+            sql.Append(UpdateActionPrefix).Append(" SET SortOrder = @SortOrder, Agenda = @Agenda, ActionText = @ActionText, Deadline = @Deadline, IndicatorId = @IndicatorId, ")
                 .Append("AtrBy = CASE WHEN ISNULL(Atr, N'') <> ISNULL(@Atr, N'') THEN @By ELSE AtrBy END, ")
                 .Append("AtrByName = CASE WHEN ISNULL(Atr, N'') <> ISNULL(@Atr, N'') THEN @ByName ELSE AtrByName END, ")
                 .Append("AtrOn = CASE WHEN ISNULL(Atr, N'') <> ISNULL(@Atr, N'') THEN SYSDATETIME() ELSE AtrOn END, ")

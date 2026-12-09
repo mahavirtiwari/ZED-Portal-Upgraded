@@ -1,6 +1,10 @@
 /* 2026-12-03 (approved MIS module): Admin → MIS Targets, in the TAT dashboard's look. */
 :host { display: block; padding: 4px 2px 10px; --ok: #24666b; --ink: #17373b; --mute: #6f8487; }
 .btn.mt-btn { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 9px; font-size: 13px; font-weight: 700; text-transform: none; }
+.mt-setup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid #f0d9a8; border-radius: 12px; background: #fffaf0; font-size: 13px; color: var(--ink); }
+.mt-step { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e3cf9f; border-radius: 16px; background: #fff; padding: 4px 12px; font-size: 12.5px; font-weight: 600; color: #6b4e12; text-align: left; }
+.mt-step.done { border-color: #b7dcc4; color: #2e7d4f; }
+.mt-tick { font-weight: 800; }
 .mt-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .mt-tab { border: 1px solid #b9cdcf; border-radius: 18px; background: #fff; padding: 6px 16px; font-size: 13px; font-weight: 700; color: #3d5559; }
 .mt-tab.on { background: var(--ok); border-color: var(--ok); color: #fff; }

@@ -79,7 +79,8 @@ describe('MIS targets', () => {
       expect(reg.textContent).toContain('Counted by the portal');
       expect(reg.textContent).toContain('Per state');
       expect(reg.textContent).toContain('Asha Rao');
-      expect(el.querySelector('[data-indicator="EVENTS"]')!.textContent).toContain('Green ≥ 95%, amber ≥ 70%');
+      expect(el.querySelector('[data-indicator="EVENTS"]')!.textContent).toContain('Green from 95% · amber from 70%');
+      expect(el.querySelector('[data-indicator="EVENTS"]')!.textContent).toContain('Higher is better');
 
       button(el, 'Owners').click();
       await settle(fixture);
@@ -213,6 +214,103 @@ describe('MIS targets', () => {
       http.expectOne(MIS_TARGETS_API).flush(page());
       await settle(fixture);
       expect(el.textContent).toContain('Nov 2026 frozen');
+    });
+
+    it('shows the setup checklist until all is done, each item opening its tab', async () => {
+      await open(page({ targetsSet: [{ fyStart: fyNow(), withTarget: 1, indicators: 2 }], settings: { monthlyMail: false, freezeDay: 1, freezeDaySet: false } }));
+      const strip = el.querySelector('[data-setup]') as HTMLElement;
+      expect(strip.querySelector('[data-step="targets"]')!.textContent).toContain('Targets set: 1 of 2 indicators');
+      expect(strip.querySelector('[data-step="owners"]')!.classList).toContain('done');
+      expect(strip.querySelector('[data-step="freezeDay"]')!.classList).not.toContain('done');
+      expect(strip.querySelector('[data-step="frozen"]')!.classList).toContain('done');
+      (strip.querySelector('[data-step="freezeDay"]') as HTMLButtonElement).click();
+      await settle(fixture);
+      expect(el.querySelector('[data-settings]')).not.toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      await open(page({ targetsSet: [{ fyStart: fyNow(), withTarget: 2, indicators: 2 }], settings: { monthlyMail: false, freezeDay: 3, freezeDaySet: true } }));
+      expect(el.querySelector('[data-setup]')).toBeNull();
+    });
+
+    it('saves only the changed rows of the targets grid, for the state picked and the split', async () => {
+      await open();
+      button(el, 'Targets grid').click();
+      await settle(fixture);
+      const grid = (state: string) => {
+        const req = http.expectOne((r) => r.url === `${MIS_TARGETS_API}/grid`);
+        expect(req.request.params.get('state')).toBe(state);
+        return req;
+      };
+      const row = (over: object) => ({
+        indicatorId: 11, code: 'EVENTS', name: 'Awareness events', goalId: 1, goalName: 'Grow the base', unit: 'Count', targetScope: 'National', direction: 'Higher',
+        aggregate: 'Sum', editable: true, split: 'Year', values: [24], year: 24, ...over,
+      });
+      grid('').flush({ fyStart: fyNow(), stateCode: '', rows: [
+        row({ indicatorId: 10, code: 'REG', name: 'Registrations', targetScope: 'State', editable: false, split: null, values: null, year: 180 }),
+        row({}),
+        row({ indicatorId: 12, code: 'DAYS', name: 'Days to certificate', unit: 'Days', direction: 'Lower', aggregate: 'Ratio', split: null, values: null, year: null }),
+      ] });
+      await settle(fixture);
+      const g = el.querySelector('[data-grid]') as HTMLElement;
+      expect(g.querySelector('[data-row="REG"]')!.classList).toContain('off');
+      expect(g.querySelector('[data-row="REG"]')!.textContent).toContain('set per state');
+      expect(g.querySelector('[data-row="DAYS"]')!.textContent).toContain('Lower is better');
+
+      // By quarter: the year of 24 is spread; a share's quarters are averaged.
+      (g.querySelectorAll('input[name="tg-split"]')[1] as HTMLInputElement).click();
+      await settle(fixture);
+      const cells = (code: string) => [...g.querySelectorAll(`[data-row="${code}"] input`)] as HTMLInputElement[];
+      expect(cells('EVENTS').map((c) => c.value)).toEqual(['6', '6', '6', '6']);
+      ['40', '44', '48', '52'].forEach((v, i) => { cells('DAYS')[i].value = v; cells('DAYS')[i].dispatchEvent(new Event('input')); });
+      await settle(fixture);
+      expect(g.querySelector('[data-row="DAYS"] .tg-year')!.textContent).toContain('46 days');
+      expect(button(g, 'Save 1 changed').disabled).toBe(false);
+      button(g, 'Save 1 changed').click();
+      await settle(fixture);
+      const put = http.expectOne(`${MIS_TARGETS_API}/grid`);
+      expect(put.request.method).toBe('PUT');
+      expect(put.request.body).toEqual({ fyStart: fyNow(), stateCode: '', split: 'Quarter', rows: [{ indicatorId: 12, values: [40, 44, 48, 52] }] });
+      put.flush({ message: '1 target saved.' });
+      await settle(fixture);
+      grid('').flush({ fyStart: fyNow(), stateCode: '', rows: [row({})] });
+      await settle(fixture);
+      http.expectOne(MIS_TARGETS_API).flush(page());
+      await settle(fixture);
+      expect(el.textContent).toContain('1 target saved.');
+    });
+
+    it('turns the RAG limits when an indicator is made lower is better', async () => {
+      await open();
+      button(el.querySelector('[data-indicator="REG"]')!, 'Edit').click();
+      await settle(fixture);
+      const drawer = el.querySelector('[data-drawer="mis-edit"]') as HTMLElement;
+      (drawer.querySelector('input[name="mf-direction"][value="Lower"]') as HTMLInputElement).click();
+      await settle(fixture);
+      expect(drawer.textContent).toContain('Green up to (%)');
+      expect(drawer.textContent).toContain('Above amber is red.');
+      button(drawer, 'Save').click();
+      await settle(fixture);
+      const put = http.expectOne(`${MIS_TARGETS_API}/indicators/10`);
+      expect(put.request.body).toEqual(expect.objectContaining({ direction: 'Lower', greenAt: 100, amberAt: 120 }));
+      put.flush({ message: 'Indicator saved.' });
+      await settle(fixture);
+      http.expectOne(MIS_TARGETS_API).flush(page());
+      await settle(fixture);
+    });
+
+    it('opens "Upload targets (Excel)" on the targets upload with the year picked', async () => {
+      await open();
+      button(el, 'Upload targets (Excel)').click();
+      await settle(fixture);
+      const drawer = el.querySelector('[data-drawer="mis-upload"]') as HTMLElement;
+      expect(drawer.querySelector('h3')!.textContent).toBe('Upload targets');
+      expect(drawer.querySelector('#mu-fy')).not.toBeNull();
+      button(drawer, 'Download template').click();
+      await settle(fixture);
+      const get = http.expectOne((r) => r.url === `${MIS_TARGETS_API}/targets-upload/template`);
+      expect(get.request.params.get('fy')).toBe(String(fyNow()));
+      get.flush(new Blob());
+      await settle(fixture);
     });
 
     it('shows no settings to an editor who is not the Admin', async () => {

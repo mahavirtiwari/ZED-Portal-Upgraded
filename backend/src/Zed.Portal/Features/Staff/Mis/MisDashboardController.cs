@@ -40,7 +40,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
     /// <param name="Unavailable">Measures that could not be counted now (their database not reachable).</param>
     public sealed record DashboardResponse(DateTime GeneratedAt, PeriodView Period, IReadOnlyList<MisScoreRow> Rows, HeatView Heat,
         IReadOnlyList<MisWrites.NoteView> Notes, OptionsView Options, IReadOnlyList<string>? ScopeStates, IReadOnlyList<string> Unavailable,
-        IReadOnlyList<DateTime> FrozenMonths, bool CanEdit, bool IsAdmin);
+        IReadOnlyList<DateTime> FrozenMonths, bool CanEdit, bool IsAdmin, IReadOnlyList<MisMeetings.OpenActionView>? OpenActions = null);
 
     public sealed record NotesResponse(int IndicatorId, string Name, IReadOnlyList<MisWrites.NoteView> Notes);
 
@@ -86,7 +86,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         if (problem is not null) return this.Problem400(problem);
 
         var defs = await MisStore.DefinitionsAsync(Mis, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [period.FyStart], ct));
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [period.FyStart], ct), defs.Indicators);
         var active = defs.Indicators.Where(i => i.IsActive).ToList();
         var figures = await data.FiguresAsync(active, period.Months, today, fresh, ct);
         var rows = MisScorecard.Build(defs, targets, figures, period, scope, today)
@@ -102,7 +102,10 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
 
         var notes = (await Mis.QuerySqlAsync<MisStore.NoteRow>(MisStore.LatestNotesSql, new { period.To }, ct))
             .Where(n => shown.Contains(n.IndicatorId)).Select(MisWrites.View).ToList();
-        var activeGoals = defs.Goals.Where(g => g.IsActive).ToList();
+        // 2026-12-09: the Goal filter lists the goals that have an active indicator (an empty goal stays in MIS Targets → Goals).
+        var activeGoals = defs.Goals.Where(g => g.IsActive && defs.Indicators.Any(i => i.IsActive && i.GoalId == g.GoalId)).ToList();
+        // 2026-12-09: the MoM / ATR items linked to the indicators shown that are not closed yet ("n open actions" on the scorecard).
+        var openActions = MisMeetings.OpenLinked(await MisMeetings.ReadAsync(Mis, log, ct), defs.Owners, shown, today);
         var mineStates = (userScope ?? StateMaster.ByCode.Keys.ToList()).Where(s => s != "-").Select(s => new Option(s, StateName(s)))
             .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
         var options = new OptionsView(MisTargetsController.FysAround(today), MisPeriod.FyOf(today),
@@ -112,7 +115,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
             mineStates);
         return new DashboardResponse(DateTime.Now, new PeriodView(period.Type, period.FyStart, period.No, period.Label, period.From, period.To, period.Months),
             rows, heat, notes, options, userScope?.Where(c => c != "-").Select(StateName).Order(StringComparer.Ordinal).ToList(), figures.Unavailable,
-            figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser));
+            figures.FrozenMonths.Order().ToList(), MisAccess.CanEdit(CurrentUser), MisAccess.IsAdmin(CurrentUser), openActions);
     }
 
     /// <summary>
@@ -131,7 +134,7 @@ public sealed class MisDashboardController(ISqlExecutor db, MisData data, ILogge
         if (problem is not null) return this.Problem400(problem);
         var defs = await MisStore.DefinitionsAsync(Mis, ct);
         var cards = await MisCardStore.ReadAsync(Mis, log, ct);
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [fyStart], ct));
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(Mis, [fyStart], ct), defs.Indicators);
         var months = MisCards.YtdMonths(fyStart, today);
         var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), months, today, fresh, ct);
         var list = MisCards.Build(defs, cards, targets, figures, fyStart, scope, today);

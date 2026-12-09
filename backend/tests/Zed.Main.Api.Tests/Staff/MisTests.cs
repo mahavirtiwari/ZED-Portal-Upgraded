@@ -200,7 +200,7 @@ public sealed class MisTests : IDisposable
         Assert.Contains(values, v => v is { IndicatorId: 2, StateCode: "", Achieved: 2 });
         var sql = MisStore.SaveSnapshotSql(values);
         Assert.StartsWith("SET XACT_ABORT ON; BEGIN TRAN; INSERT INTO dbo.MisSnapshots", sql);
-        Assert.Contains("(@Id, 1, '', 5, 10)", sql);
+        Assert.Contains("(@Id, 1, '', 5, 10, NULL)", sql);
         Assert.EndsWith("COMMIT; SELECT @Id AS SnapshotId;", sql);
         Assert.Throws<ArgumentException>(() => MisStore.SaveSnapshotSql([new MisStore.SnapshotValueRow { IndicatorId = 1, StateCode = "9'; --", Achieved = 1 }]));
     }

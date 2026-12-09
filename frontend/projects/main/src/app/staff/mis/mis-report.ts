@@ -6,7 +6,10 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
-import { MIS_DASHBOARD_API, MisDashboardResponse, kindText, misAmount, misFilterOf, misPercent, misQuery, monthLabel, ragText } from './mis.api';
+import {
+  MIS_DASHBOARD_API, MIS_MEETINGS_API, MisCardsResponse, MisDashboardResponse, MisMeetingsResponse, actionStatusText, cardStatusText, dayText, directionText, kindText,
+  misAmount, misFilterOf, misPercent, misQuery, monthLabel, ragText,
+} from './mis.api';
 
 /** Opens the browser's print dialog (replaced in tests). */
 export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedIn: 'root', factory: () => () => window.print() });
@@ -15,7 +18,8 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
  * 2026-12-03 (approved MIS module): the MIS dashboard of the chosen period, state, goal and owner as a printable page (the same answer
  * as the dashboard): the scorecard, the figures by state and the owners' latest notes. Print and Download PDF open the browser's print
  * dialog (Download PDF names the file; the reader chooses "Save as PDF"). Nothing is stored. The toolbar's look is the reports' one
- * (styles/_report.scss, .zed-report).
+ * (styles/_report.scss, .zed-report). 2026-12-09: ?view=cards prints the programme cards (year, state, category as picked) and
+ * ?view=mom the MoM / ATR (meeting month, owner, status as picked): the dashboard's Download PDF on those tabs.
  */
 @Component({
   selector: 'zed-mis-report',
@@ -25,9 +29,10 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
       <header class="rp-toolbar">
         <b class="rp-title">{{ 'MIS Report' | t: 'staff.mis.report.title' }}</b>
         @if (data(); as d) { <span class="rp-zedid">{{ d.period.label }}</span> }
+        @if (cards(); as c) { <span class="rp-zedid">{{ c.fyLabel }}</span> }
         <span class="rp-sp"></span>
         <a class="rp-btn rp-btn-o" routerLink="/staff/mis-dashboard">{{ 'Back to the dashboard' | t: 'staff.mis.report.backButton' }}</a>
-        @if (data()) {
+        @if (data() || cards() || meetings()) {
           <button type="button" class="rp-btn rp-btn-o" (click)="print()">{{ 'Print' | t: 'staff.mis.report.printButton' }}</button>
           <button type="button" class="rp-btn" (click)="downloadPdf()" [title]="pdfTip()">{{ 'Download PDF' | t: 'staff.mis.report.pdfButton' }}</button>
         }
@@ -36,6 +41,70 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
         <p class="mr-state">{{ 'Opening the report…' | t: 'staff.mis.report.loading' }}</p>
       } @else if (error()) {
         <div class="mr-state"><div class="alert alert-danger" role="alert">{{ error() }}</div></div>
+      } @else if (cards(); as c) {
+        <main class="mr-sheet">
+          <div class="mr-head">
+            <img src="Images/header/zed-logo.png" alt="ZED" />
+            <div>
+              <h1>{{ 'Programme cards' | t: 'staff.mis.dashboard.tab.cards' }} · {{ c.fyLabel }}</h1>
+              <p>{{ cardsScope() }} · {{ 'Generated {at}' | t: 'staff.mis.report.generated' : { at: now } }}</p>
+            </div>
+          </div>
+          <table class="mr-table">
+            <thead><tr>
+              <th>{{ 'Card' | t: 'staff.mis.cards.column.card' }}</th><th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
+              <th class="num">{{ 'Achieved (YTD)' | t: 'staff.mis.cards.ytdAchieved' }}</th><th class="num">{{ 'Target (YTD)' | t: 'staff.mis.cards.ytdTarget' }}</th>
+              <th class="num">{{ 'Annual target' | t: 'staff.mis.cards.annualTarget' }}</th><th class="num">{{ '%' | t: 'staff.mis.column.percent' }}</th>
+              <th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th>
+            </tr></thead>
+            <tbody>
+              @for (card of shownCards(); track $index) {
+                <tr class="goal"><td colspan="7">{{ card.goalName }} · {{ card.name }}</td></tr>
+                @for (i of card.items; track i.indicatorId) {
+                  <tr [attr.data-card-item]="i.code">
+                    <td>{{ card.name }}</td>
+                    <td>{{ i.name }}@if (i.direction === 'Lower') { <small>{{ direction(i.direction) }}</small> }</td>
+                    <td class="num">{{ amount(i.ytdAchieved, i.unit) }}</td><td class="num">{{ amount(i.ytdTarget, i.unit) }}</td>
+                    <td class="num">{{ amount(i.annualTarget, i.unit) }}</td><td class="num">{{ percent(i.percent) }}</td>
+                    <td><span [class]="'chip ' + (i.rag ?? 'none')">{{ cardStatus(i.rag, i.annualTarget) }}</span></td>
+                  </tr>
+                }
+              } @empty {
+                <tr><td colspan="7">{{ 'No cards in this category' | t: 'staff.mis.cards.none' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </main>
+      } @else if (meetings(); as m) {
+        <main class="mr-sheet">
+          <div class="mr-head">
+            <img src="Images/header/zed-logo.png" alt="ZED" />
+            <div>
+              <h1>{{ 'MoM / ATR' | t: 'staff.mis.dashboard.tab.mom' }}</h1>
+              <p>{{ 'Generated {at}' | t: 'staff.mis.report.generated' : { at: now } }}</p>
+            </div>
+          </div>
+          <table class="mr-table">
+            <thead><tr>
+              <th>{{ 'Agenda' | t: 'staff.mis.mom.column.agenda' }}</th><th>{{ 'Action' | t: 'staff.mis.mom.column.action' }}</th>
+              <th>{{ 'Owners' | t: 'staff.mis.mom.column.owners' }}</th><th>{{ 'Deadline' | t: 'staff.mis.mom.column.deadline' }}</th>
+              <th>{{ 'ATR' | t: 'staff.mis.mom.column.atr' }}</th><th>{{ 'Status' | t: 'staff.mis.mom.column.status' }}</th>
+            </tr></thead>
+            <tbody>
+              @for (x of shownMeetings(); track x.meeting.meetingId) {
+                <tr class="goal"><td colspan="6">{{ day(x.meeting.meetingDate) }} · {{ x.meeting.title }}</td></tr>
+                @for (a of x.actions; track a.actionId) {
+                  <tr [attr.data-action]="a.actionId">
+                    <td>{{ a.agenda }}</td><td>{{ a.action }}</td><td>{{ owners(a.owners) }}</td>
+                    <td [class.red]="a.overdue">{{ day(a.deadline) }}</td><td>{{ a.atr || '–' }}</td><td>{{ actionStatus(a.status) }}</td>
+                  </tr>
+                }
+              } @empty {
+                <tr><td colspan="6">{{ 'No meetings' | t: 'staff.mis.mom.none' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </main>
       } @else if (data(); as d) {
         <main class="mr-sheet">
           <div class="mr-head">
@@ -60,10 +129,10 @@ export const MIS_PRINT = new InjectionToken<() => void>('MIS_PRINT', { providedI
               @for (r of d.rows; track r.indicatorId; let i = $index) {
                 @if (i === 0 || d.rows[i - 1].goalId !== r.goalId) { <tr class="goal"><td colspan="8">{{ r.goalName }}</td></tr> }
                 <tr [attr.data-indicator]="r.code">
-                  <td>{{ r.name }}<small>{{ kind(r.kind) }}</small></td><td>{{ r.ownerName || '–' }}</td>
+                  <td>{{ r.name }}<small>{{ kind(r.kind) }}@if (r.direction === 'Lower') { · {{ direction(r.direction) }} }</small></td><td>{{ r.ownerName || '–' }}</td>
                   <td class="num">{{ amount(r.target, r.unit) }}</td><td class="num">{{ amount(r.achieved, r.unit) }}</td>
-                  <td class="num">{{ percent(r.percent) }}</td><td><span [class]="'chip ' + (r.rag ?? 'none')">{{ rag(r.rag) }}</span></td>
-                  <td class="num">{{ amount(r.projected, r.unit) }}</td><td><span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ rag(r.projectedRag) }}</span></td>
+                  <td class="num">{{ percent(r.percent) }}</td><td><span [class]="'chip ' + (r.rag ?? 'none')">{{ rag(r.rag, r.target) }}</span></td>
+                  <td class="num">{{ amount(r.projected, r.unit) }}</td><td><span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ rag(r.projectedRag, r.target) }}</span></td>
                 </tr>
               } @empty {
                 <tr><td colspan="8">{{ 'No indicators' | t: 'staff.mis.dashboard.noIndicators' }}</td></tr>
@@ -123,6 +192,39 @@ export class MisReportPage {
   private readonly printer = inject(MIS_PRINT);
 
   protected readonly data = signal<MisDashboardResponse | null>(null);
+  /** 2026-12-09: ?view=cards and ?view=mom. */
+  protected readonly cards = signal<MisCardsResponse | null>(null);
+  protected readonly meetings = signal<MisMeetingsResponse | null>(null);
+  protected readonly now = formatDate(new Date(), 'd MMM yyyy, h:mm a', 'en-US');
+  protected readonly direction = directionText;
+  protected readonly cardStatus = cardStatusText;
+  protected readonly actionStatus = actionStatusText;
+  protected readonly day = dayText;
+  private readonly query = this.route.snapshot.queryParams as Record<string, string | undefined>;
+
+  protected readonly shownCards = computed(() => {
+    const goal = Number(this.query['goal']) || 0;
+    return (this.cards()?.cards ?? []).filter((c) => !goal || c.goalId === goal);
+  });
+
+  protected readonly cardsScope = computed(() => {
+    const c = this.cards();
+    const state = this.query['state'] ? c?.states.find((s) => s.code === this.query['state'])?.name ?? '' : '';
+    return state || (c?.scopeStates ? c.scopeStates.join(', ') || t('staff.mis.dashboard.noStates', 'no state') : t('staff.mis.report.allIndia', 'All India'));
+  });
+
+  /** The MoM / ATR's items that pass the filters picked on the tab. */
+  protected readonly shownMeetings = computed(() => {
+    const month = this.query['month'] ?? '', owner = Number(this.query['owner']) || 0, status = this.query['status'] ?? '';
+    const itemFilter = !!owner || !!status;
+    return (this.meetings()?.meetings ?? [])
+      .filter((m) => !month || m.meetingDate.startsWith(month))
+      .map((m) => ({
+        meeting: m,
+        actions: m.actions.filter((a) => (!owner || a.owners.some((o) => o.ownerId === owner)) && (!status || (status === 'Overdue' ? a.overdue : a.status === status))),
+      }))
+      .filter((x) => x.actions.length > 0 || !itemFilter);
+  });
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly amount = misAmount;
@@ -167,8 +269,23 @@ export class MisReportPage {
     void this.load();
   }
 
+  protected owners(list: { name: string }[]): string {
+    return list.map((o) => o.name).join(', ') || '–';
+  }
+
   private async load(): Promise<void> {
     try {
+      if (this.query['view'] === 'cards') {
+        const params: Record<string, string> = {};
+        if (this.query['fy']) params['fy'] = this.query['fy'];
+        if (this.query['state']) params['state'] = this.query['state'];
+        this.cards.set(await firstValueFrom(this.http.get<MisCardsResponse>(`${MIS_DASHBOARD_API}/cards`, { params })));
+        return;
+      }
+      if (this.query['view'] === 'mom') {
+        this.meetings.set(await firstValueFrom(this.http.get<MisMeetingsResponse>(MIS_MEETINGS_API)));
+        return;
+      }
       const params = misQuery(misFilterOf(this.route.snapshot.queryParams));
       this.data.set(await firstValueFrom(this.http.get<MisDashboardResponse>(MIS_DASHBOARD_API, { params })));
     } catch (err) {
@@ -187,6 +304,8 @@ export class MisReportPage {
     const d = this.data();
     const before = this.title.getTitle();
     if (d) this.title.setTitle(`MIS-${d.period.label.replace(/[^A-Za-z0-9]+/g, '-')}`);
+    else if (this.cards()) this.title.setTitle(`MIS-cards-${this.cards()!.fyLabel.replace(/[^A-Za-z0-9]+/g, '-')}`);
+    else if (this.meetings()) this.title.setTitle('MIS-MoM-ATR');
     try {
       this.printer();
     } finally {

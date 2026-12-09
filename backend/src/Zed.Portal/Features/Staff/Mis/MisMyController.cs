@@ -58,7 +58,7 @@ public sealed class MisMyController(ISqlExecutor db, MisData data, IWebHostEnvir
         var period = new MisPeriod(MisPeriod.Year, fyStart, 0);
         var ownerId = mine.Owner.OwnerId;
         var defs = mine.Defs with { Indicators = mine.Defs.Indicators.Where(i => i.OwnerId == ownerId).ToList() };
-        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [fyStart], ct));
+        var targets = new MisTargetBook(await MisStore.TargetsAsync(db, [fyStart], ct), defs.Indicators);
         var figures = await data.FiguresAsync(defs.Indicators.Where(i => i.IsActive).ToList(), period.Months, today, false, ct);
         var rows = MisScorecard.Build(defs, targets, figures, period, null, today);
         var list = new List<MyIndicator>();

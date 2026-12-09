@@ -1,11 +1,23 @@
 <zed-page-head [crumbs]="crumbs()" [title]="'MIS Targets' | t: 'staff.mis.targets.title'"
                [subtitle]="'Goals, indicators, owners and targets of the MIS dashboard' | t: 'staff.mis.targets.subtitle'" [level]="1">
+  <button type="button" class="btn btn-primary mt-btn" (click)="uploadingTargets.set(true)">{{ 'Upload targets (Excel)' | t: 'staff.mis.targetsUpload.openButton' }}</button>
   <button type="button" class="btn btn-primary mt-btn" (click)="uploading.set(true)">{{ 'Upload values (Excel)' | t: 'staff.mis.upload.openButton' }}</button>
   <a class="btn btn-primary mt-btn" routerLink="/staff/mis-dashboard">{{ 'MIS Dashboard' | t: 'staff.mis.targets.dashboardButton' }}</a>
 </zed-page-head>
 
 @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
 @if (success()) { <div class="alert alert-success" role="status">{{ success() }}</div> }
+
+@if (checklist(); as items) {
+  <div class="mt-setup" data-setup>
+    <b>{{ 'Set up the MIS' | t: 'staff.mis.setup.heading' }}</b>
+    @for (s of items; track s.key) {
+      <button type="button" class="mt-step" [class.done]="s.done" [attr.data-step]="s.key" (click)="tab.set(s.tab)">
+        <span class="mt-tick" aria-hidden="true">{{ s.done ? '✓' : '○' }}</span>{{ s.text }}<span class="visually-hidden">{{ s.done ? ('done' | t: 'staff.mis.setup.done') : ('to do' | t: 'staff.mis.setup.todo') }}</span>
+      </button>
+    }
+  </div>
+}
 
 <div class="mt-tabs" role="tablist">
   @for (x of tabs(); track x.key) {
@@ -39,10 +51,10 @@
               @for (i of g.indicators; track i.indicatorId) {
                 <tr [attr.data-indicator]="i.code">
                   <td>{{ i.name }}<small class="sub">{{ i.code }}</small></td>
-                  <td>{{ kindText(i.kind) }}<small class="sub">{{ i.kind === 'System' ? measureName(i.measure) : unitText(i.unit) }}</small></td>
+                  <td>{{ kindText(i.kind) }}<small class="sub">{{ countedSub(i) }}</small></td>
                   <td>{{ scopeText(i.targetScope) }}</td>
                   <td>{{ i.ownerName || '–' }}</td>
-                  <td>{{ 'Green ≥ {green}%, amber ≥ {amber}%' | t: 'staff.mis.targets.ragText' : { green: i.greenAt, amber: i.amberAt } }}</td>
+                  <td>{{ ragLimitsText(i.greenAt, i.amberAt, i.direction) }}<small class="sub">{{ directionText(i.direction) }}</small></td>
                   <td>{{ i.isActive ? ('On' | t: 'staff.mis.targets.on') : ('Off' | t: 'staff.mis.targets.off') }}</td>
                   <td class="mt-actions">
                     <button type="button" class="mt-link" (click)="editIndicator(i)">{{ 'Edit' | t: 'staff.mis.targets.editButton' }}</button>
@@ -59,6 +71,9 @@
           </tbody>
         </table>
       </section>
+    }
+    @case ('grid') {
+      <zed-mis-targets-grid [fys]="d.fys" [states]="d.states" [(fy)]="fy" (saved)="load()" />
     }
     @case ('cards') {
       <zed-mis-cards-admin [goals]="d.goals" [indicators]="d.indicators" />
@@ -221,6 +236,9 @@
           <select id="mf-unit" class="form-select" name="mf-unit" [(ngModel)]="f.unit">
             <option value="Count">{{ 'Number' | t: 'staff.mis.unit.count' }}</option>
             <option value="INR">{{ 'Rupees (₹)' | t: 'staff.mis.unit.inr' }}</option>
+            <option value="Percent">{{ 'Percent (%)' | t: 'staff.mis.unit.percent' }}</option>
+            <option value="Days">{{ 'Days' | t: 'staff.mis.unit.days' }}</option>
+            <option value="Rating">{{ 'Rating (out of 5)' | t: 'staff.mis.unit.rating' }}</option>
           </select>
         }
         <span class="form-label">{{ 'Target' | t: 'staff.mis.column.target' }}</span>
@@ -233,17 +251,22 @@
           <option [ngValue]="null">{{ 'No owner' | t: 'staff.mis.targets.form.noOwner' }}</option>
           @for (o of data()?.owners ?? []; track o.ownerId) { <option [ngValue]="o.ownerId">{{ o.name }}</option> }
         </select>
+        <span class="form-label">{{ 'Better when the figure is' | t: 'staff.mis.targets.form.direction' }}</span>
+        <div class="mt-radios" role="radiogroup">
+          <label><input type="radio" name="mf-direction" value="Higher" [checked]="f.direction !== 'Lower'" (change)="setDirection(f, 'Higher')" /> {{ 'Higher is better' | t: 'staff.mis.direction.higher' }}</label>
+          <label><input type="radio" name="mf-direction" value="Lower" [checked]="f.direction === 'Lower'" (change)="setDirection(f, 'Lower')" /> {{ 'Lower is better' | t: 'staff.mis.direction.lower' }}</label>
+        </div>
         <div class="mt-pair">
           <div>
-            <label class="form-label" for="mf-green">{{ 'Green from (%)' | t: 'staff.mis.targets.form.green' }}</label>
+            <label class="form-label" for="mf-green">{{ f.direction === 'Lower' ? ('Green up to (%)' | t: 'staff.mis.targets.form.greenLower') : ('Green from (%)' | t: 'staff.mis.targets.form.green') }}</label>
             <input id="mf-green" class="form-control" type="number" min="1" max="1000" step="0.01" name="mf-green" [(ngModel)]="f.greenAt" />
           </div>
           <div>
-            <label class="form-label" for="mf-amber">{{ 'Amber from (%)' | t: 'staff.mis.targets.form.amber' }}</label>
+            <label class="form-label" for="mf-amber">{{ f.direction === 'Lower' ? ('Amber up to (%)' | t: 'staff.mis.targets.form.amberLower') : ('Amber from (%)' | t: 'staff.mis.targets.form.amber') }}</label>
             <input id="mf-amber" class="form-control" type="number" min="0" max="1000" step="0.01" name="mf-amber" [(ngModel)]="f.amberAt" />
           </div>
         </div>
-        <p class="mt-muted">{{ 'Below amber is red.' | t: 'staff.mis.targets.form.redNote' }}</p>
+        <p class="mt-muted">{{ f.direction === 'Lower' ? ('Above amber is red.' | t: 'staff.mis.targets.form.redNoteLower') : ('Below amber is red.' | t: 'staff.mis.targets.form.redNote') }}</p>
         <label class="form-label" for="mf-iorder">{{ 'Order' | t: 'staff.mis.targets.column.order' }}</label>
         <input id="mf-iorder" class="form-control" type="number" min="0" max="9999" name="mf-iorder" [(ngModel)]="f.sortOrder" />
         <label class="mt-check"><input type="checkbox" class="form-check-input" name="mf-iactive" [(ngModel)]="f.isActive" /> {{ 'On (shown on the dashboard)' | t: 'staff.mis.targets.form.active' }}</label>
@@ -275,7 +298,7 @@
 }
 
 @if (targetsOf(); as i) {
-  <zed-mis-targets-drawer [indicatorId]="i.indicatorId" [name]="i.name" [unit]="i.unit" [targetScope]="i.targetScope" [fys]="data()?.fys ?? []"
+  <zed-mis-targets-drawer [indicatorId]="i.indicatorId" [name]="i.name" [unit]="i.unit" [targetScope]="i.targetScope" [aggregate]="aggregateOf(i)" [fys]="data()?.fys ?? []"
                           [startFy]="data()?.currentFy ?? 0" [states]="data()?.states ?? []" (closed)="targetsOf.set(null)" />
 }
 
@@ -285,4 +308,8 @@
 
 @if (uploading()) {
   <zed-mis-upload-drawer [api]="api" (closed)="uploading.set(false)" (saved)="load()" />
+}
+
+@if (uploadingTargets()) {
+  <zed-mis-upload-drawer [api]="api" mode="targets" [fys]="data()?.fys ?? []" [startFy]="fy() || (data()?.currentFy ?? 0)" (closed)="uploadingTargets.set(false)" (saved)="load()" />
 }

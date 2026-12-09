@@ -2,13 +2,11 @@
   @if (data()?.canEdit) {
     <a class="btn btn-primary md-btn" routerLink="/staff/mis-targets">{{ 'Targets' | t: 'staff.mis.dashboard.targetsButton' }}</a>
   }
-  @if (tab() === 'scorecard') {
-  <a class="btn btn-primary md-btn" [routerLink]="reportRoute" [queryParams]="reportQuery()" target="_blank" rel="noopener">{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
-  <button type="button" class="btn btn-primary md-btn" [disabled]="!data() || exporting()" (click)="export()">
-    {{ exporting() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
+  <a class="btn btn-primary md-btn" [routerLink]="reportRoute" [queryParams]="pdfQuery()" target="_blank" rel="noopener" data-head="pdf">{{ 'Download PDF' | t: 'staff.mis.dashboard.pdfButton' }}</a>
+  <button type="button" class="btn btn-primary md-btn" [disabled]="exportingTab() || (tab() === 'scorecard' && !data())" (click)="exportTab()" data-head="excel">
+    {{ exportingTab() ? ('Exporting…' | t: 'staff.mis.dashboard.exporting') : ('Export to Excel' | t: 'staff.mis.dashboard.exportButton') }}
   </button>
-  <button type="button" class="btn btn-primary md-btn" [disabled]="loading()" (click)="load(true)">{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
-  }
+  <button type="button" class="btn btn-primary md-btn" [disabled]="busyTab()" (click)="refresh()" data-head="refresh">{{ 'Refresh' | t: 'staff.mis.dashboard.refreshButton' }}</button>
 </zed-page-head>
 
 <div class="md-tabs" role="tablist">
@@ -116,12 +114,16 @@
           <tr class="goal"><td colspan="9">{{ g.goalName }}</td></tr>
           @for (r of g.rows; track r.indicatorId) {
             <tr [attr.data-indicator]="r.code">
-              <td>{{ r.name }}<small class="sub">{{ kindText(r.kind) }}@if (r.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }</small></td>
+              <td>{{ r.name }}<small class="sub">{{ kindText(r.kind) }}@if (r.direction === 'Lower') { · {{ directionText(r.direction) }} }@if (r.unavailable) { · {{ 'not counted now' | t: 'staff.mis.dashboard.notCounted' }} }</small>
+                @if (openCount(r); as n) {
+                  <button type="button" class="md-link md-open" (click)="actionsOf.set(r)" [attr.data-open-actions]="r.code">{{ n === 1 ? ('1 open action' | t: 'staff.mis.openActions.one') : ('{n} open actions' | t: 'staff.mis.openActions.many' : { n: n }) }}</button>
+                }
+              </td>
               <td>{{ r.ownerName || '–' }}</td>
               <td class="num">{{ amount(r.target, r.unit) }}</td>
               <td class="num">{{ amount(r.achieved, r.unit) }}</td>
               <td class="num">{{ percent(r.percent) }}</td>
-              <td><span [class]="'chip ' + (r.rag ?? 'none')">{{ ragText(r.rag) }}</span></td>
+              <td><span [class]="'chip ' + (r.rag ?? 'none')">{{ ragText(r.rag, r.target) }}</span></td>
               <td>
                 <span class="spark" role="img" [attr.aria-label]="'Month by month' | t: 'staff.mis.dashboard.trendAria'">
                   @for (b of r.bars; track b.month) {
@@ -132,7 +134,7 @@
               <td>
                 @if (r.projected !== null) {
                   <span class="proj">{{ amount(r.projected, r.unit) }}</span>
-                  <span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ ragText(r.projectedRag) }}</span>
+                  <span [class]="'chip ' + (r.projectedRag ?? 'none')">{{ ragText(r.projectedRag, r.target) }}</span>
                 } @else { – }
               </td>
               <td><button type="button" class="md-link" (click)="notesOf.set(r)">{{ 'Notes' | t: 'staff.mis.dashboard.notesButton' }}</button></td>
@@ -151,26 +153,7 @@
       <h3 id="md-heat-h">{{ 'By state' | t: 'staff.mis.heat.heading' }}</h3>
       <p class="md-hint m-0">{{ '% of the state\'s target where one is set; otherwise the achieved figure.' | t: 'staff.mis.heat.hint' }}</p>
     </div>
-    @if (heat().indicators.length) {
-      <table class="table table-zed md-heat">
-        <thead><tr>
-          <th>{{ 'State' | t: 'staff.mis.column.state' }}</th>
-          @for (i of heat().indicators; track i.indicatorId) { <th class="num" [title]="i.name">{{ i.name }}</th> }
-        </tr></thead>
-        <tbody>
-          @for (row of heat().rows; track row.state.code) {
-            <tr [attr.data-state]="row.state.code">
-              <td>{{ row.state.name }}</td>
-              @for (c of row.cells; track $index) {
-                <td [class]="'num ' + (c?.rag ?? '')" [title]="heatTitle(c, row.state.name, heat().indicators[$index].name, heat().indicators[$index].unit)">{{ heatText(c, heat().indicators[$index].unit) }}</td>
-              }
-            </tr>
-          }
-        </tbody>
-      </table>
-    } @else {
-      <p class="md-none">{{ 'No figures by state' | t: 'staff.mis.heat.none' }}</p>
-    }
+    <zed-mis-heatmap [heat]="d.heat" />
   </section>
 
   <section class="md-box md-card" aria-labelledby="md-notes-h">
@@ -189,6 +172,10 @@
   <p class="md-none">{{ 'Loading…' | t: 'staff.mis.dashboard.loading' }}</p>
 }
 
+}
+
+@if (actionsOf(); as r) {
+  <zed-mis-actions-drawer [title]="r.name" [actions]="openActions().get(r.indicatorId) ?? []" (closed)="actionsOf.set(null)" />
 }
 
 @if (notesOf(); as r) {

@@ -14,13 +14,18 @@ import { MisCardsAdmin } from './mis-cards-admin';
 import { MisEntriesDrawer, MisEntriesTarget } from './mis-entries-drawer';
 import { MisOwnerLinks } from './mis-owner-links';
 import { MisTargetsDrawer } from './mis-targets-drawer';
+import { MisTargetsGrid } from './mis-targets-grid';
 import { MisUploadDrawer } from './mis-upload-drawer';
-import { MIS_TARGETS_API, MisOption, kindText, monthLabel, scopeText, unitText } from './mis.api';
+import {
+  MIS_TARGETS_API, MisDirection, MisOption, MisTargetsSet, directionText, fyLabel, kindText, monthLabel, ragLimitsText, scopeText, unitText,
+} from './mis.api';
 
 export interface MisGoal { goalId: number; code: string; name: string; sortOrder: number; isActive: boolean }
 export interface MisIndicator {
   indicatorId: number; goalId: number; code: string; name: string; kind: string; measure: string | null; unit: string; targetScope: string;
   ownerId: number | null; ownerName: string | null; greenAt: number; amberAt: number; sortOrder: number; isActive: boolean;
+  /** 2026-12-09 (0155): 'Higher' or 'Lower' is better. */
+  direction?: MisDirection;
 }
 export interface MisOwner { ownerId: number; userId: string | null; name: string; designation: string | null; email: string | null; mobileNo: string | null; isActive: boolean; indicators: number }
 
@@ -29,23 +34,25 @@ export interface MisTargetsResponse {
   goals: MisGoal[];
   indicators: MisIndicator[];
   owners: MisOwner[];
-  measures: { code: string; name: string; unit: string; counts: string }[];
+  measures: { code: string; name: string; unit: string; counts: string; aggregate?: string }[];
   users: { userId: string; userName: string | null; roleId: number; email: string | null; mobileNo: string | null }[];
   states: MisOption[];
-  settings: { monthlyMail: boolean; freezeDay: number };
+  settings: { monthlyMail: boolean; freezeDay: number; freezeDaySet?: boolean };
   snapshots: { monthStart: string; frozenOn: string; frozenBy: string; mailedOn: string | null }[];
   freezableMonths: string[];
   fys: number[];
   currentFy: number;
   isAdmin: boolean;
+  /** 2026-12-09 (setup checklist): per financial year, the active indicators with a target and all of them. */
+  targetsSet?: MisTargetsSet[] | null;
 }
 
-type Tab = 'indicators' | 'cards' | 'goals' | 'owners' | 'snapshots';
+type Tab = 'indicators' | 'grid' | 'cards' | 'goals' | 'owners' | 'snapshots';
 
 interface GoalForm { kind: 'goal'; id: number | null; code: string; name: string; sortOrder: number; isActive: boolean }
 interface IndicatorForm {
   kind: 'indicator'; id: number | null; goalId: number | null; code: string; name: string; indicatorKind: string; measure: string; unit: string;
-  targetScope: string; ownerId: number | null; greenAt: number; amberAt: number; sortOrder: number; isActive: boolean;
+  targetScope: string; ownerId: number | null; greenAt: number; amberAt: number; sortOrder: number; isActive: boolean; direction: MisDirection;
 }
 interface OwnerForm { kind: 'owner'; id: number | null; hasLogin: boolean; userId: string; name: string; designation: string; email: string; mobileNo: string; isActive: boolean }
 type EditForm = GoalForm | IndicatorForm | OwnerForm;
@@ -58,10 +65,12 @@ type EditForm = GoalForm | IndicatorForm | OwnerForm;
  * mail; an editor enters its values here, the record shows who). 2026-12-05 (migration 0141): the programme cards, the monthly
  * Excel upload of the owners' values and the owners' monthly e-mail links (in the snapshot tab). The Admin also switches the monthly mail on or off, sets the day the
  * job freezes the previous month and can freeze a past month that has no snapshot. Every form opens in the right panel.
+ * 2026-12-09 (MIS improvements, 0155): the Targets grid tab and "Upload targets (Excel)"; a setup checklist (targets of the year,
+ * owners, freeze day, first month frozen) until all four are done; each indicator higher or lower is better (its RAG limits read so).
  */
 @Component({
   selector: 'zed-mis-targets',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, DatePipe, SideDrawer, MisTargetsDrawer, MisEntriesDrawer, MisCardsAdmin, MisOwnerLinks, MisUploadDrawer],
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, DatePipe, SideDrawer, MisTargetsDrawer, MisEntriesDrawer, MisCardsAdmin, MisOwnerLinks, MisUploadDrawer, MisTargetsGrid],
   templateUrl: './mis-targets.html',
   styleUrl: './mis-targets.scss',
 })
@@ -82,6 +91,9 @@ export class MisTargetsPage {
   protected readonly entriesOf = signal<MisEntriesTarget | null>(null);
   /** 2026-12-05 (0141): the monthly Excel upload's panel. */
   protected readonly uploading = signal(false);
+  /** 2026-12-09: "Upload targets (Excel)"'s panel, and the financial year of the grid and the checklist. */
+  protected readonly uploadingTargets = signal(false);
+  protected readonly fy = signal(0);
   protected settings = { monthlyMail: false, freezeDay: 1 };
   protected freezeMonth = '';
 
@@ -90,9 +102,12 @@ export class MisTargetsPage {
   protected readonly scopeText = scopeText;
   protected readonly unitText = unitText;
   protected readonly monthLabel = monthLabel;
+  protected readonly directionText = directionText;
+  protected readonly ragLimitsText = ragLimitsText;
 
   protected readonly tabs = computed(() => [
     { key: 'indicators' as Tab, label: t('staff.mis.targets.tab.indicators', 'Indicators') },
+    { key: 'grid' as Tab, label: t('staff.mis.targets.tab.grid', 'Targets grid') },
     { key: 'cards' as Tab, label: t('staff.mis.dashboard.tab.cards', 'Programme cards') },
     { key: 'goals' as Tab, label: t('staff.mis.targets.tab.goals', 'Goals') },
     { key: 'owners' as Tab, label: t('staff.mis.targets.tab.owners', 'Owners') },
@@ -109,6 +124,26 @@ export class MisTargetsPage {
     }));
   });
 
+  /**
+   * 2026-12-09: the setup checklist, each item with the tab that does it; null once all four are done (the strip hides). Targets: the
+   * active indicators with a target of the grid's financial year.
+   */
+  protected readonly checklist = computed(() => {
+    const d = this.data();
+    if (!d) return null;
+    const set = d.targetsSet?.find((x) => x.fyStart === (this.fy() || d.currentFy)) ?? null;
+    const items = [
+      {
+        done: !!set && set.indicators > 0 && set.withTarget >= set.indicators, tab: 'grid' as Tab, key: 'targets',
+        text: t('staff.mis.setup.targets', 'Targets set: {n} of {total} indicators for {fy}', { n: set?.withTarget ?? 0, total: set?.indicators ?? 0, fy: fyLabel(this.fy() || d.currentFy) }),
+      },
+      { done: d.owners.some((o) => o.isActive), tab: 'owners' as Tab, key: 'owners', text: t('staff.mis.setup.owners', 'Owners added') },
+      { done: !!d.settings.freezeDaySet, tab: 'snapshots' as Tab, key: 'freezeDay', text: t('staff.mis.setup.freezeDay', 'Freeze day set') },
+      { done: d.snapshots.length > 0, tab: 'snapshots' as Tab, key: 'frozen', text: t('staff.mis.setup.frozen', 'First month frozen') },
+    ];
+    return items.every((i) => i.done) ? null : items;
+  });
+
   constructor() {
     void this.load();
   }
@@ -119,7 +154,8 @@ export class MisTargetsPage {
     try {
       const d = await firstValueFrom(this.http.get<MisTargetsResponse>(MIS_TARGETS_API));
       this.data.set(d);
-      this.settings = { ...d.settings };
+      this.settings = { monthlyMail: d.settings.monthlyMail, freezeDay: d.settings.freezeDay };
+      if (!this.fy()) this.fy.set(d.currentFy);
       this.freezeMonth = d.freezableMonths[0] ?? '';
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -130,6 +166,28 @@ export class MisTargetsPage {
 
   protected measureName(code: string | null): string {
     return this.data()?.measures.find((m) => m.code === code)?.name ?? code ?? '';
+  }
+
+  /** The Counted column's second line: what the portal counts when it is not the indicator's own name, else the unit. */
+  protected countedSub(i: MisIndicator): string {
+    if (i.kind !== 'System') return unitText(i.unit);
+    const name = this.measureName(i.measure);
+    return name.trim().toLowerCase() === i.name.trim().toLowerCase() ? unitText(i.unit) : name;
+  }
+
+  /** How an indicator's measure adds up ("Sum", "Ratio", "Latest"); an owner-entered one adds up. */
+  protected aggregateOf(i: MisIndicator): string {
+    return i.kind === 'System' ? this.data()?.measures.find((m) => m.code === i.measure)?.aggregate ?? 'Sum' : 'Sum';
+  }
+
+  /**
+   * The direction picked in the form: the limits that still read the other way are turned (100 / 80 higher → 100 / 120 lower, and
+   * back).
+   */
+  protected setDirection(f: IndicatorForm, direction: MisDirection): void {
+    f.direction = direction;
+    if (direction === 'Lower' && Number(f.amberAt) <= Number(f.greenAt)) f.amberAt = Number(f.greenAt) === 100 ? 120 : Math.min(1000, 2 * Number(f.greenAt) - Number(f.amberAt));
+    if (direction === 'Higher' && Number(f.amberAt) >= Number(f.greenAt)) f.amberAt = Number(f.greenAt) === 100 ? 80 : Math.max(0, 2 * Number(f.greenAt) - Number(f.amberAt));
   }
 
   protected measureCounts(code: string): string {
@@ -153,7 +211,7 @@ export class MisTargetsPage {
   protected addIndicator(goalId: number | null = null): void {
     this.open({
       kind: 'indicator', id: null, goalId: goalId ?? this.data()?.goals[0]?.goalId ?? null, code: '', name: '', indicatorKind: 'System', measure: '', unit: 'Count',
-      targetScope: 'National', ownerId: null, greenAt: 100, amberAt: 80, sortOrder: 1, isActive: true,
+      targetScope: 'National', ownerId: null, greenAt: 100, amberAt: 80, sortOrder: 1, isActive: true, direction: 'Higher',
     });
   }
 
@@ -161,6 +219,7 @@ export class MisTargetsPage {
     this.open({
       kind: 'indicator', id: i.indicatorId, goalId: i.goalId, code: i.code, name: i.name, indicatorKind: i.kind, measure: i.measure ?? '', unit: i.unit,
       targetScope: i.targetScope, ownerId: i.ownerId, greenAt: i.greenAt, amberAt: i.amberAt, sortOrder: i.sortOrder, isActive: i.isActive,
+      direction: i.direction ?? 'Higher',
     });
   }
 
@@ -208,6 +267,7 @@ export class MisTargetsPage {
       const body = {
         goalId: f.goalId, code: f.code.trim(), name: f.name.trim(), kind: f.indicatorKind, measure: system ? f.measure : null, unit: system ? null : f.unit,
         targetScope: f.targetScope, ownerId: f.ownerId || null, greenAt: Number(f.greenAt), amberAt: Number(f.amberAt), sortOrder: Number(f.sortOrder) || 0, isActive: f.isActive,
+        direction: f.direction,
       };
       call = () => (f.id ? this.http.put<MessageResponse>(`${MIS_TARGETS_API}/indicators/${f.id}`, body) : this.http.post<MessageResponse>(`${MIS_TARGETS_API}/indicators`, body));
     } else {

@@ -1,25 +1,27 @@
 import { formatDate } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
 import { SideDrawer } from '../side-drawer';
 import { saveBlob } from '../table-export';
-import { MisUploadApplied, MisUploadCheck, MisUploadRow } from './mis.api';
+import { MisUploadApplied, MisUploadCheck, MisUploadRow, fyLabel } from './mis.api';
 
 /**
  * 2026-12-05 (monthly Excel upload, migration 0141): the owner-entered values of many indicators and months in one .xlsx, in the right
  * panel of MIS Targets (every owner, "on behalf") and of My Targets (the owner's own). The template is a month's rows with the values
  * already entered; "Check" reports every row and saves nothing; "Save" checks the file again and saves all its rows, or nothing while
- * any row has an error.
+ * any row has an error. 2026-12-09: mode "targets" is MIS Targets' "Upload targets (Excel)": a financial year's targets, a row per
+ * indicator (a state-wise one: per state), the year or its quarters or its months (…/targets-upload/template, check, apply).
  */
 @Component({
   selector: 'zed-mis-upload-drawer',
   imports: [SideDrawer, TextPipe, FormsModule],
   template: `
-    <zed-side-drawer id="mis-upload" [wide]="true" [title]="'Upload monthly values' | t: 'staff.mis.upload.title'"
+    <zed-side-drawer id="mis-upload" [wide]="true"
+                     [title]="targets() ? ('Upload targets' | t: 'staff.mis.targetsUpload.title') : ('Upload monthly values' | t: 'staff.mis.upload.title')"
                      [subtitle]="'Excel (.xlsx): nothing is saved while any row has an error' | t: 'staff.mis.upload.subtitle'" (closed)="closed.emit()">
       @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
       @if (message()) { <div class="alert" [class.alert-success]="done()" [class.alert-warning]="!done()" role="status">{{ message() }}</div> }
@@ -27,13 +29,24 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow } from './mis.api';
         <li>
           <b>{{ 'Download the template' | t: 'staff.mis.upload.step1' }}</b>
           <div class="mu-row">
-            <label class="visually-hidden" for="mu-month">{{ 'Month' | t: 'staff.mis.filter.month' }}</label>
-            <select id="mu-month" class="form-select mu-month" [(ngModel)]="month">
-              @for (m of months; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
-            </select>
+            @if (targets()) {
+              <label class="visually-hidden" for="mu-fy">{{ 'Financial year' | t: 'staff.mis.filter.year' }}</label>
+              <select id="mu-fy" class="form-select mu-month" [(ngModel)]="fy">
+                @for (y of fys(); track y) { <option [ngValue]="y">{{ fyText(y) }}</option> }
+              </select>
+            } @else {
+              <label class="visually-hidden" for="mu-month">{{ 'Month' | t: 'staff.mis.filter.month' }}</label>
+              <select id="mu-month" class="form-select mu-month" [(ngModel)]="month">
+                @for (m of months; track m.value) { <option [value]="m.value">{{ m.label }}</option> }
+              </select>
+            }
             <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="template()">{{ 'Download template' | t: 'staff.mis.upload.templateButton' }}</button>
           </div>
-          <small class="mu-hint">{{ 'A row per indicator (a state-wise one: per state) with the values already entered. Fill in Achieved; an empty Achieved leaves the row out.' | t: 'staff.mis.upload.templateHint' }}</small>
+          @if (targets()) {
+            <small class="mu-hint">{{ 'A row per active indicator (a state-wise one: per state) with the targets already set. Fill in the Year, or the four quarters, or the twelve months (not both); an empty row is left out.' | t: 'staff.mis.targetsUpload.templateHint' }}</small>
+          } @else {
+            <small class="mu-hint">{{ 'A row per indicator (a state-wise one: per state) with the values already entered. Fill in Achieved; an empty Achieved leaves the row out.' | t: 'staff.mis.upload.templateHint' }}</small>
+          }
         </li>
         <li>
           <b>{{ 'Choose the filled-in file and check it' | t: 'staff.mis.upload.step2' }}</b>
@@ -51,9 +64,9 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow } from './mis.api';
           <thead><tr>
             <th>{{ 'Row' | t: 'staff.mis.upload.column.row' }}</th>
             <th>{{ 'Indicator' | t: 'staff.mis.column.indicator' }}</th>
-            <th>{{ 'Month' | t: 'staff.mis.column.month' }}</th>
+            <th>{{ targets() ? ('Financial year' | t: 'staff.mis.filter.year') : ('Month' | t: 'staff.mis.column.month') }}</th>
             <th>{{ 'State' | t: 'staff.mis.column.state' }}</th>
-            <th class="num">{{ 'Achieved' | t: 'staff.mis.column.achieved' }}</th>
+            <th class="num">{{ targets() ? ('Year target' | t: 'staff.mis.targetsUpload.year') : ('Achieved' | t: 'staff.mis.column.achieved') }}</th>
             <th>{{ 'Result' | t: 'staff.mis.upload.column.result' }}</th>
           </tr></thead>
           <tbody>
@@ -63,7 +76,7 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow } from './mis.api';
                 <td>{{ row.values[3] || row.values[0] }}<small class="sub">{{ row.values[0] }}</small></td>
                 <td>{{ row.values[1] }}</td>
                 <td>{{ row.values[4] || row.values[2] || '–' }}</td>
-                <td class="num">{{ row.values[5] || '–' }}</td>
+                <td class="num">{{ row.values[5] || '–' }}@if (targets()) { <small class="sub">{{ splitText(row.values) }}</small> }</td>
                 <td>
                   <span [class]="'chip ' + row.result">{{ resultText(row.result) }}</span>
                   @for (e of row.errors; track $index) { <small class="sub bad">{{ e }}</small> }
@@ -101,11 +114,16 @@ import { MisUploadApplied, MisUploadCheck, MisUploadRow } from './mis.api';
     .mu-foot { width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
   `,
 })
-export class MisUploadDrawer {
+export class MisUploadDrawer implements OnInit {
   private readonly http = inject(HttpClient);
 
   /** The page's API (MIS Targets or My Targets); the upload is …/upload/template, check, apply. */
   readonly api = input.required<string>();
+  /** 2026-12-09: 'targets' = a financial year's targets (…/targets-upload/…, MIS Targets only). */
+  readonly mode = input<'values' | 'targets'>('values');
+  /** The financial years offered for the targets template, and the one picked first. */
+  readonly fys = input<number[]>([]);
+  readonly startFy = input<number>(0);
   readonly closed = output<void>();
   /** Values were saved (the page reloads). */
   readonly saved = output<void>();
@@ -125,6 +143,19 @@ export class MisUploadDrawer {
     return { value: formatDate(d, 'yyyy-MM', 'en-US'), label: formatDate(d, 'MMM yyyy', 'en-US') };
   });
   protected month = this.months[0].value;
+  protected fy = 0;
+  protected readonly targets = computed(() => this.mode() === 'targets');
+  protected readonly fyText = fyLabel;
+  private get path(): string {
+    return `${this.api()}/${this.targets() ? 'targets-upload' : 'upload'}`;
+  }
+
+  /** A targets row's split: the quarters, the months or the year alone (columns 6–9 and 10–21 of the template). */
+  protected splitText(values: string[]): string {
+    if (values.slice(6, 10).some((v) => v)) return t('staff.mis.targetsUpload.split.quarters', 'by quarter');
+    if (values.slice(10, 22).some((v) => v)) return t('staff.mis.targetsUpload.split.months', 'by month');
+    return values[5] ? t('staff.mis.targetsUpload.split.year', 'the year') : '';
+  }
 
   /** The rows with errors first. */
   protected readonly rows = computed<MisUploadRow[]>(() =>
@@ -134,6 +165,10 @@ export class MisUploadDrawer {
     const r = this.report();
     return !!r && !!this.file() && r.errors === 0 && r.new + r.changed > 0 && !this.done();
   });
+
+  ngOnInit(): void {
+    this.fy = this.startFy() || this.fys()[0] || new Date().getFullYear();
+  }
 
   protected resultText(result: string): string {
     switch (result) {
@@ -149,8 +184,14 @@ export class MisUploadDrawer {
     this.busy.set(true);
     this.error.set('');
     try {
-      const blob = await firstValueFrom(this.http.get(`${this.api()}/upload/template`, { params: { month: this.month }, responseType: 'blob' }));
-      saveBlob(blob, `mis-values-${this.month}.xlsx`);
+      if (this.targets()) {
+        const fy = this.fy || this.startFy();
+        const blob = await firstValueFrom(this.http.get(`${this.path}/template`, { params: { fy: String(fy) }, responseType: 'blob' }));
+        saveBlob(blob, `mis-targets-${fy}-${String((fy + 1) % 100).padStart(2, '0')}.xlsx`);
+      } else {
+        const blob = await firstValueFrom(this.http.get(`${this.path}/template`, { params: { month: this.month }, responseType: 'blob' }));
+        saveBlob(blob, `mis-values-${this.month}.xlsx`);
+      }
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
@@ -177,7 +218,7 @@ export class MisUploadDrawer {
     this.error.set('');
     this.message.set('');
     try {
-      this.report.set(await firstValueFrom(this.http.post<MisUploadCheck>(`${this.api()}/upload/check`, this.form())));
+      this.report.set(await firstValueFrom(this.http.post<MisUploadCheck>(`${this.path}/check`, this.form())));
     } catch (err) {
       this.report.set(null);
       this.error.set(apiErrorMessage(err));
@@ -191,7 +232,7 @@ export class MisUploadDrawer {
     this.busy.set(true);
     this.error.set('');
     try {
-      const r = await firstValueFrom(this.http.post<MisUploadApplied>(`${this.api()}/upload/apply`, this.form()));
+      const r = await firstValueFrom(this.http.post<MisUploadApplied>(`${this.path}/apply`, this.form()));
       this.report.set(r.check);
       this.message.set(r.message);
       this.done.set(r.saved);

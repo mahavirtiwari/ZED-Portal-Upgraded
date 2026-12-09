@@ -36,6 +36,9 @@ public static class MisStore
         public decimal AmberAt { get; init; }
         public int SortOrder { get; init; }
         public bool IsActive { get; init; }
+
+        /// <summary>2026-12-09 (migration 0155): "Higher" (higher is better) or "Lower" (lower is better).</summary>
+        public string Direction { get; init; } = MisRag.Higher;
     }
 
     public sealed class OwnerRow
@@ -104,12 +107,15 @@ public static class MisStore
         public string StateCode { get; init; } = "";
         public decimal Achieved { get; init; }
         public decimal? Target { get; init; }
+
+        /// <summary>2026-12-09 (migration 0155): a ratio's frozen denominator (<see cref="MisCount.Base"/>); null for a total.</summary>
+        public decimal? Base { get; init; }
     }
 
     public const string GoalsSql = "SELECT GoalId, Code, Name, SortOrder, IsActive FROM dbo.MisGoals ORDER BY SortOrder, Name;";
 
     public const string IndicatorsSql =
-        "SELECT IndicatorId, GoalId, Code, Name, Kind, Measure, Unit, TargetScope, OwnerId, GreenAt, AmberAt, SortOrder, IsActive " +
+        "SELECT IndicatorId, GoalId, Code, Name, Kind, Measure, Unit, TargetScope, OwnerId, GreenAt, AmberAt, SortOrder, IsActive, Direction " +
         "FROM dbo.MisIndicators ORDER BY SortOrder, Name;";
 
     public const string OwnersSql = "SELECT OwnerId, UserId, Name, Designation, Email, MobileNo, IsActive FROM dbo.MisOwners ORDER BY Name;";
@@ -134,7 +140,7 @@ public static class MisStore
     public const string SnapshotsSql = "SELECT SnapshotId, MonthStart, FrozenOn, FrozenBy, MailedOn FROM dbo.MisSnapshots ORDER BY MonthStart;";
 
     public const string SnapshotValuesSql =
-        "SELECT V.SnapshotId, V.IndicatorId, V.StateCode, V.Achieved, V.Target FROM dbo.MisSnapshotValues V " +
+        "SELECT V.SnapshotId, V.IndicatorId, V.StateCode, V.Achieved, V.Target, V.Base FROM dbo.MisSnapshotValues V " +
         "INNER JOIN dbo.MisSnapshots S ON S.SnapshotId = V.SnapshotId WHERE S.MonthStart >= @From AND S.MonthStart < @To;";
 
     public const string MarkMailedSql = "UPDATE dbo.MisSnapshots SET MailedOn = SYSDATETIME() WHERE SnapshotId = @SnapshotId AND MailedOn IS NULL;";
@@ -167,9 +173,10 @@ public static class MisStore
             .Append("DECLARE @Id int = SCOPE_IDENTITY(); ");
         foreach (var chunk in values.Chunk(900))
         {
-            sql.Append("INSERT INTO dbo.MisSnapshotValues (SnapshotId, IndicatorId, StateCode, Achieved, Target) VALUES ");
+            sql.Append("INSERT INTO dbo.MisSnapshotValues (SnapshotId, IndicatorId, StateCode, Achieved, Target, Base) VALUES ");
             sql.Append(string.Join(", ", chunk.Select(v =>
-                $"(@Id, {v.IndicatorId.ToString(CultureInfo.InvariantCulture)}, '{SafeState(v.StateCode)}', {Number(v.Achieved)}, {(v.Target is { } t ? Number(t) : "NULL")})")));
+                $"(@Id, {v.IndicatorId.ToString(CultureInfo.InvariantCulture)}, '{SafeState(v.StateCode)}', {Number(v.Achieved)}, " +
+                $"{(v.Target is { } t ? Number(t) : "NULL")}, {(v.Base is { } b ? Number(b) : "NULL")})")));
             sql.Append("; ");
         }
         return sql.Append("COMMIT; SELECT @Id AS SnapshotId;").ToString();
