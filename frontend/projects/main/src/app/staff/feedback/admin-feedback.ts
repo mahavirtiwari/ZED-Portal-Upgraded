@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { AuthService, MessageResponse, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
-import { FeedbackField, FeedbackFieldType, StoredFeedbackAnswer } from '../../msme/feedback/feedback-api';
+import { FeedbackField, FeedbackFieldType, PendingFeedback, StoredFeedbackAnswer } from '../../msme/feedback/feedback-api';
+import { FeedbackCard } from '../../msme/feedback/feedback-card';
 import { levelName } from '../../msme/shared/levels';
 import { SideDrawer } from '../side-drawer';
 import { StaffRole } from '../staff-menu';
@@ -107,6 +108,30 @@ interface SettingsResponse {
   maxLinkDays: number;
   limits: FormLimits;
   modules?: TriggerModule[];
+  stats?: StepStats[];
+}
+
+/** 2026-12-09 (page redesign): a form's answers, how many gave stars, this month's, the cards still waiting and its average stars. */
+export interface StepStats {
+  stepKey: string;
+  answered: number;
+  rated: number;
+  answeredThisMonth: number;
+  pending: number;
+  average: number | null;
+}
+
+/** The forms of one module (a group of the Feedback forms list). */
+interface FormGroup {
+  module: string;
+  forms: StepForm[];
+}
+
+/** A question type of a form with how many of its questions have it (the list's chips). */
+interface TypeChip {
+  type: FeedbackFieldType;
+  label: string;
+  count: number;
 }
 
 /** A field in the side panel's form builder (choices edited one per line). */
@@ -151,10 +176,13 @@ interface Trend {
  * with other option"; migration 0153): "Add feedback form": a name, the module (Certification, Handholding, Surveillance,
  * Incentives), for Certification the level, the status that asks it (the TAT statuses), on or off, its request e-mail and the
  * questions; an added form can be changed and deleted (its answers stay). Each form shows the status that asks it.
+ * 2026-12-09 (the user: "Enhance the UI also"): the forms tab is a summary strip (forms on, answers this month, average stars,
+ * waiting) and one compact list grouped by module: each form's status, its question types, answers and average, the switch, Edit,
+ * Preview (the card as the unit sees it, in the side panel) and Delete for an added form; the e-mail link is a settings card.
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe],
+  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })
@@ -231,6 +259,44 @@ export class AdminFeedbackPage implements OnInit {
     const level = this.formLevel();
     return level ? (m.levels?.find((l) => l.code === level)?.statuses ?? []) : m.statuses;
   });
+  /** The forms grouped by module (the standard and added ones, in the order of the modules). */
+  protected readonly groups = computed<FormGroup[]>(() => {
+    const steps = this.settings()?.steps ?? [];
+    return MODULES.map((module) => ({ module, forms: steps.filter((x) => (x.module ?? 'Certification') === module) })).filter((g) => g.forms.length);
+  });
+  /** The summary strip: forms on, answers this month, the average stars of every answer with stars, the cards waiting. */
+  protected readonly summary = computed(() => {
+    const s = this.settings();
+    const steps = s?.steps ?? [];
+    const stats = s?.stats ?? [];
+    const rated = stats.reduce((n, x) => n + x.rated, 0);
+    const stars = stats.reduce((n, x) => n + (x.average ?? 0) * x.rated, 0);
+    return {
+      on: steps.filter((x) => x.enabled).length,
+      total: steps.length,
+      thisMonth: stats.reduce((n, x) => n + x.answeredThisMonth, 0),
+      answered: stats.reduce((n, x) => n + x.answered, 0),
+      waiting: stats.reduce((n, x) => n + x.pending, 0),
+      average: rated ? Math.round((stars / rated) * 10) / 10 : null,
+    };
+  });
+  /** Preview: the form as the unit sees it on its dashboard (answers are not saved). */
+  protected readonly previewStep = signal<StepForm | null>(null);
+  protected readonly previewSent = signal(false);
+  protected readonly previewItem = computed<PendingFeedback | null>(() => {
+    const s = this.previewStep();
+    if (!s) return null;
+    const fields = this.onFields(s);
+    const module = s.module ?? 'Certification';
+    return {
+      id: 0, step: s.stepKey, name: s.custom ? s.name : null, module,
+      level: module === 'Certification' || module === 'Handholding' ? (s.level ?? 'BRONZE') : null,
+      milestone: module === 'Handholding' ? 1 : null, schemeCode: null, topic: null,
+      question: fields.find((f) => f.type === 'rating')?.label ?? fields[0]?.label ?? '', reasons: [],
+      createdOn: new Date().toISOString(), status: 'Pending', fields,
+    };
+  });
+
   protected readonly levelChoices = computed(() => this.settings()?.modules?.find((x) => x.key === 'Certification')?.levels ?? []);
 
   ngOnInit(): void {
@@ -433,6 +499,46 @@ export class AdminFeedbackPage implements OnInit {
     return s.fields.filter((f) => f.enabled !== false);
   }
 
+  protected statsOf(s: StepForm): StepStats | null {
+    return this.settings()?.stats?.find((x) => x.stepKey === s.stepKey) ?? null;
+  }
+
+  /** The question types of a form's questions that are on, in the order of the types, with their counts. */
+  protected chipsOf(s: StepForm): TypeChip[] {
+    const on = this.onFields(s);
+    return FIELD_TYPES.map((type) => ({ type, label: this.typeShort(type), count: on.filter((f) => f.type === type).length })).filter((c) => c.count);
+  }
+
+  protected typeShort(type: FeedbackFieldType): string {
+    switch (type) {
+      case 'rating': return t('staff.feedback.chip.rating', 'Stars');
+      case 'yesno': return t('staff.feedback.chip.yesno', 'Yes / No');
+      case 'choice': return t('staff.feedback.chip.choice', 'One choice');
+      case 'multichoice': return t('staff.feedback.chip.multichoice', 'Several choices');
+      case 'comment': return t('staff.feedback.chip.comment', 'Comment');
+    }
+  }
+
+  /** The status that asks a form, with an added Certification form's level. */
+  protected whenText(s: StepForm): string {
+    const status = s.triggerName ?? s.triggerStatus ?? '';
+    if (!(s.custom && (s.module ?? 'Certification') === 'Certification')) return status;
+    const level = s.level ? levelName(s.level) || s.level : t('staff.feedback.addForm.allLevels', 'Every level');
+    return `${level} · ${status}`;
+  }
+
+  protected startPreview(s: StepForm): void {
+    this.previewSent.set(false);
+    this.editStep.set(null);
+    this.previewStep.set(s);
+  }
+
+  /** Delete from the list: the form's side panel with the question to confirm. */
+  protected startDelete(s: StepForm): void {
+    this.startStep(s);
+    this.confirmDelete.set(true);
+  }
+
   protected startStep(s: StepForm): void {
     this.drawerError.set('');
     this.isNew.set(false);
@@ -446,6 +552,7 @@ export class AdminFeedbackPage implements OnInit {
     this.draft.set(s.fields.map((f) => ({
       uid: this.nextUid++, key: f.key, label: f.label, type: f.type, choices: f.options.join('\n'), required: f.required, enabled: f.enabled !== false,
     })));
+    this.previewStep.set(null);
     this.editStep.set(s);
   }
 
@@ -464,6 +571,7 @@ export class AdminFeedbackPage implements OnInit {
       { uid: this.nextUid++, key: '', label: t('staff.feedback.addForm.defaultRating', 'How satisfied are you?'), type: 'rating', choices: '', required: true, enabled: true },
       { uid: this.nextUid++, key: '', label: t('staff.feedback.addForm.defaultComment', 'Anything else you would like to tell us?'), type: 'comment', choices: '', required: false, enabled: true },
     ]);
+    this.previewStep.set(null);
     this.editStep.set({ stepKey: '', enabled: true, fields: [], updatedBy: null, updatedOn: null, custom: true, module: 'Certification', sendMail: true });
   }
 

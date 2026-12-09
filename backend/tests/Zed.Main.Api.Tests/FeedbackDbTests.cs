@@ -78,6 +78,11 @@ public sealed class FeedbackDbTests
         Assert.Equal(1, (await conn.QueryAsync<int>(FeedbackStore.AnswerSql, new { Id = due2, Stars = (byte?)null, Reasons = (string?)null, Comment = (string?)null, Channel = "App", Answers = "[]" }, tx)).Single());
         await conn.ExecuteAsync(FeedbackStore.SkipSql, new { Id = dueId, ZedId = zedId }, tx);
         await conn.QueryAsync<FeedbackMailer.UnitRow>(FeedbackMailer.UnitSql, new { ZedId = zedId }, tx);
+        // 2026-12-09 (Feedback forms redesign): each form's answers, stars and this month's, read into its record.
+        var stats = (await conn.QueryAsync<FeedbackAdminController.StepStats>(FeedbackAdminController.StatsSql,
+            new { MonthStart = FeedbackAdminController.MonthStartUtc(DateTime.UtcNow) }, tx)).ToDictionary(x => x.StepKey);
+        Assert.True(stats[FeedbackSteps.Assessment] is { Answered: >= 1, Rated: >= 1, AnsweredThisMonth: >= 1, Average: not null });
+        Assert.True(stats[FeedbackSteps.Certificate].Answered >= stats[FeedbackSteps.Certificate].Rated + 1);   // the answer without stars
 
         // The Admin's responses with every filter, and the filter lists.
         var all = string.Concat(FeedbackAdminController.ResponsesHead, FeedbackAdminController.StepFilter, FeedbackAdminController.StarsFilter,

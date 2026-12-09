@@ -170,7 +170,28 @@ public sealed class FeedbackAdminController(
     public sealed record FormLimits(int Fields, int Label, int Options, int Option, int MinOptions, int Name = FeedbackAddedForms.MaxName);
 
     public sealed record SettingsResponse(IReadOnlyList<StepForm> Steps, int LinkDays, int MaxLinkDays, FormLimits Limits,
-        IReadOnlyList<FeedbackTriggers.Module>? Modules = null);
+        IReadOnlyList<FeedbackTriggers.Module>? Modules = null, IReadOnlyList<StepStats>? Stats = null);
+
+    /// <summary>
+    /// 2026-12-09 (the Feedback forms page redesign): a form's answers so far, how many gave stars, this month's (Indian month), the
+    /// average of its first star rating, and the cards still waiting. Every form ever asked, deleted ones included (the page shows its own).
+    /// </summary>
+    public sealed record StepStats(string StepKey, int Answered, int Rated, int AnsweredThisMonth, int Pending, decimal? Average);
+
+    public const string StatsSql =
+        "SELECT d.StepKey, " +
+        "SUM(CASE WHEN r.Id IS NOT NULL THEN 1 ELSE 0 END) AS Answered, COUNT(r.Stars) AS Rated, " +
+        "SUM(CASE WHEN r.AnsweredOn >= @MonthStart THEN 1 ELSE 0 END) AS AnsweredThisMonth, " +
+        "SUM(CASE WHEN d.Status = 'Pending' THEN 1 ELSE 0 END) AS Pending, " +
+        "CAST(ROUND(AVG(CAST(r.Stars AS decimal(5, 2))), 1) AS decimal(3, 1)) AS Average " +
+        "FROM dbo.FeedbackDue d LEFT JOIN dbo.FeedbackResponses r ON r.DueId = d.Id GROUP BY d.StepKey;";
+
+    /// <summary>The first day of this Indian month as UTC (the answers' AnsweredOn is UTC).</summary>
+    public static DateTime MonthStartUtc(DateTime utcNow)
+    {
+        var ist = utcNow.AddMinutes(330);
+        return new DateTime(ist.Year, ist.Month, 1, 0, 0, 0, DateTimeKind.Unspecified).AddMinutes(-330);
+    }
 
     /// <summary>GET api/staff/feedback/settings — every form (the standard five and the Admin's, not the deleted ones), the modules'
     /// statuses an added form can be asked at, and the e-mail link's days (the Admin).</summary>
@@ -188,9 +209,10 @@ public sealed class FeedbackAdminController(
                 s.IsCustom ? s.FormName : null, s.ModuleName, s.IsCustom ? s.Level : null, trigger?.Status,
                 trigger is { } t ? FeedbackTriggers.StatusName(catalogue, t.Module, t.Level, t.Status) : null, s.IsCustom, s.SendMail);
         }).ToList();
+        var stats = await db.QuerySqlAsync<StepStats>(StatsSql, new { MonthStart = MonthStartUtc(DateTime.UtcNow) }, ct);
         return new SettingsResponse(steps, FeedbackLinks.Days(await settings.GetAsync(FeedbackLinks.DaysSetting, ct)), FeedbackLinks.MaxDays,
             new FormLimits(FeedbackForms.MaxFields, FeedbackForms.MaxLabel, FeedbackForms.MaxOptions, FeedbackForms.MaxOption, FeedbackForms.MinOptions),
-            catalogue);
+            catalogue, stats);
     }
 
     /// <summary>

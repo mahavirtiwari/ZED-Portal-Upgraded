@@ -127,7 +127,7 @@ describe('AdminFeedbackPage', () => {
     const settings = { steps: [step('assessment'), step('certificate', false)], linkDays: 30, maxLinkDays: 90, limits: LIMITS };
     http.expectOne('/api/staff/feedback/settings').flush(settings);
     await settle();
-    expect(el.textContent).toContain('Question of assessment');
+    expect(el.querySelector('.fa-row')!.textContent).toContain('2 questions');   // 2026-12-09: types and counts, not the question texts
     expect(el.textContent).not.toContain('Old question');   // off: not on the card
 
     (el.querySelectorAll('input[role=switch]')[0] as HTMLInputElement).click();
@@ -139,7 +139,7 @@ describe('AdminFeedbackPage', () => {
     http.expectOne('/api/staff/feedback/settings').flush(settings);
     await settle();
 
-    button('Edit form', el.querySelectorAll('.fa-form')[1]).click();
+    button('Edit', el.querySelectorAll('.fa-row')[1]).click();
     await settle();
     const drawer = () => el.querySelector('zed-side-drawer') as HTMLElement;
     expect(drawer().querySelectorAll('.fb-field').length).toBe(3);
@@ -194,15 +194,38 @@ describe('AdminFeedbackPage', () => {
       ...step('form_1'), name: 'Consultant visit', module: 'Handholding', level: null, triggerStatus: '13', triggerName: 'Submitted by the consultant', custom: true, sendMail: false,
     };
     const certificate: StepForm = { ...step('certificate'), module: 'Certification', triggerStatus: '16', triggerName: 'Certified' };
-    const settings = { steps: [certificate, addedForm], linkDays: 30, maxLinkDays: 90, limits: LIMITS, modules };
+    const stats = [
+      { stepKey: 'certificate', answered: 7, rated: 6, answeredThisMonth: 4, pending: 1, average: 4.3 },
+      { stepKey: 'form_1', answered: 3, rated: 2, answeredThisMonth: 1, pending: 2, average: 3 },
+    ];
+    const settings = { steps: [certificate, addedForm], linkDays: 30, maxLinkDays: 90, limits: LIMITS, modules, stats };
     http.expectOne('/api/staff/feedback/settings').flush(settings);
     await settle();
     // Each form says what asks it; an added form is marked and named.
-    const cards = el.querySelectorAll('.fa-form');
-    expect(cards[0].querySelector('.fa-trigger')!.textContent).toContain('Certification · when the case reaches "Certified"');
-    expect(cards[1].querySelector('h5')!.textContent).toContain('Consultant visit');
-    expect(cards[1].querySelector('.fa-added')).not.toBeNull();
-    expect(cards[1].querySelector('.fa-trigger')!.textContent).toContain('No request e-mail');
+    // 2026-12-09 (redesign): one list grouped by module, each row with its status, question types, answers and average.
+    expect([...el.querySelectorAll('.fh-group')].map((g) => g.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Certification 1 form', 'Handholding 1 form']);
+    const cards = el.querySelectorAll('.fa-row');
+    expect(cards[0].querySelector('.fa-when')!.textContent!.trim()).toBe('Certified');
+    expect(cards[0].querySelector('.fa-tag')!.textContent!.trim()).toBe('Built-in');
+    expect([...cards[0].querySelectorAll('.fh-chip')].map((c) => c.textContent!.trim())).toEqual(['Stars', 'Several choices']);   // the old comment is off
+    expect(cards[0].textContent).toContain('2 questions');
+    expect(cards[0].textContent).toContain('4 this month');
+    expect(cards[0].textContent).toContain('4.3');
+    expect(button('Delete', cards[0])).toBeUndefined();
+    expect(cards[1].querySelector('.fa-name')!.textContent).toContain('Consultant visit');
+    expect(cards[1].querySelector('.fa-tag.added')).not.toBeNull();
+    expect(cards[1].textContent).toContain('No request e-mail');
+    expect(cards[1].querySelector('.fa-when')!.textContent!.trim()).toBe('Submitted by the consultant');
+    // The summary strip: forms on, answers this month, the average of every answer with stars (4.3 x 6 + 3 x 2) / 8, waiting.
+    expect([...el.querySelectorAll('.fh-kpis dd')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['2 of 2', '5 10 in all', '4 ★ of 5', '3']);
+
+    // Preview: the card as the unit sees it, nothing saved.
+    button('Preview', cards[1]).click();
+    await settle();
+    expect(el.querySelector('zed-side-drawer zed-feedback-card')!.textContent).toContain('Consultant visit');
+    button('Close', el.querySelector('zed-side-drawer') as HTMLElement).click();
+    await settle();
+    expect(el.querySelector('zed-side-drawer')).toBeNull();
 
     button('Add feedback form').click();
     await settle();
@@ -258,13 +281,13 @@ describe('AdminFeedbackPage', () => {
     await settle();
 
     // The added form: its name and trigger in the panel; a standard form has no Delete.
-    button('Edit form', el.querySelectorAll('.fa-form')[0]).click();
+    button('Edit', el.querySelectorAll('.fa-row')[0]).click();
     await settle();
     expect(button('Delete form', drawer())).toBeUndefined();
     expect(drawer().querySelector('.fa-trigger')!.textContent).toContain('Certified');
     button('Cancel', drawer()).click();
     await settle();
-    button('Edit form', el.querySelectorAll('.fa-form')[1]).click();
+    button('Edit', el.querySelectorAll('.fa-row')[1]).click();
     await settle();
     expect((drawer().querySelector('#faName') as HTMLInputElement).value).toBe('Consultant visit');
     expect(status().value).toBe('13');
@@ -283,7 +306,7 @@ describe('AdminFeedbackPage', () => {
       { stepKey: 'form_1', name: 'Consultant visit', module: 'Handholding', custom: true, deleted: true },
     ] });
     await settle();
-    expect(el.querySelectorAll('.fa-form').length).toBe(1);
+    expect(el.querySelectorAll('.fa-row').length).toBe(1);
     // Its answers keep its name in the step filter.
     tab('Responses').click();
     await settle();

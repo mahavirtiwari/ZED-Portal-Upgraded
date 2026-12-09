@@ -188,6 +188,12 @@ public sealed class FeedbackAddedFormsTests : IDisposable
     public async Task The_admin_adds_changes_and_deletes_a_form()
     {
         _host.Sql.Queries[FeedbackAddedForms.InsertSql] = _ => ["form_2"];
+        string? monthStart = null;
+        _host.Sql.Queries[FeedbackAdminController.StatsSql] = args =>
+        {
+            monthStart = FakeSql.Arg(args, "MonthStart");
+            return [new FeedbackAdminController.StepStats("form_1", 7, 6, 2, 1, 4.5m)];
+        };
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
 
         // The settings: every form with what asks it, and the modules' statuses.
@@ -198,6 +204,11 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         var certificate = settings.GetProperty("steps").EnumerateArray().Single(s => s.GetProperty("stepKey").GetString() == "certificate");
         Assert.Equal(("16", false), (certificate.GetProperty("triggerStatus").GetString(), certificate.GetProperty("custom").GetBoolean()));
         Assert.Equal(4, settings.GetProperty("modules").GetArrayLength());
+        // 2026-12-09 (redesign): each form's answers and average for the list and the summary strip, this Indian month's.
+        var stat = Assert.Single(settings.GetProperty("stats").EnumerateArray());
+        Assert.Equal(("form_1", 7, 6, 2, 1, 4.5m), (stat.GetProperty("stepKey").GetString(), stat.GetProperty("answered").GetInt32(), stat.GetProperty("rated").GetInt32(),
+            stat.GetProperty("answeredThisMonth").GetInt32(), stat.GetProperty("pending").GetInt32(), stat.GetProperty("average").GetDecimal()));
+        Assert.Equal(FeedbackAdminController.MonthStartUtc(DateTime.UtcNow).ToString(), monthStart);
 
         object Form(string name, string module, string? level, string status, bool sendMail = true) => new
         {
@@ -253,5 +264,13 @@ public sealed class FeedbackAddedFormsTests : IDisposable
         Assert.Equal("Handholding milestone 2 (Gold)", FeedbackMailer.About(
             new FeedbackDueRow(1, Me, "form_2", "Consultancy", 4, FeedbackTriggers.LevelCode("gold"), 2, null, null, DateTime.UtcNow, null, "Pending"),
             Added("form_2", "Visit", "Handholding", "13")));
+    }
+
+    [Fact]
+    public void The_month_of_the_summary_is_the_indian_month()
+    {
+        // 31-12-2026 19:00 UTC is 01-01-2027 00:30 in India: January's answers count from 31-12-2026 18:30 UTC.
+        Assert.Equal(new DateTime(2026, 12, 31, 18, 30, 0), FeedbackAdminController.MonthStartUtc(new DateTime(2026, 12, 31, 19, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(new DateTime(2026, 11, 30, 18, 30, 0), FeedbackAdminController.MonthStartUtc(new DateTime(2026, 12, 31, 18, 0, 0, DateTimeKind.Utc)));
     }
 }

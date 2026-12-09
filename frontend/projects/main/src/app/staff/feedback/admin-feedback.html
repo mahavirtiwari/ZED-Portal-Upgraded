@@ -127,52 +127,104 @@
 
   @case ('forms') {
     @if (settings(); as s) {
-      <div class="zed-card list-card">
-        <div class="fa-forms-head">
-          <div>
-            <h4 class="fa-h">{{ 'One form per step' | t: 'staff.feedback.forms.title' }}</h4>
-            <p class="page-sub">{{ 'The unit is asked once per step, on its dashboard, in the ZED MSME app and by e-mail. A step that is off is not asked. Each form has its own questions: star rating, Yes / No, one choice, several choices or a written comment.' | t: 'staff.feedback.forms.sub' }}</p>
-          </div>
-          <button type="button" class="btn btn-primary" (click)="startNew()">{{ 'Add feedback form' | t: 'staff.feedback.addForm.button' }}</button>
+      <div class="zed-card list-card fh-head">
+        <div class="fh-intro">
+          <h4 class="fa-h">{{ 'Feedback forms' | t: 'staff.feedback.tab.forms' }}</h4>
+          <p class="page-sub mb-0">{{ 'Each form is asked once, when the case reaches its status: on the unit\'s dashboard, in the ZED MSME app and by e-mail.' | t: 'staff.feedback.forms.intro' }}</p>
         </div>
-        <div class="fa-form-grid">
-          @for (x of s.steps; track x.stepKey) {
-            <section class="fa-form" [class.off]="!x.enabled" [attr.aria-labelledby]="'faf-' + x.stepKey">
-              <div class="fa-form-head">
-                <h5 [id]="'faf-' + x.stepKey">{{ stepLabel(x.stepKey) }}@if (x.custom) { <span class="fa-added">{{ 'Added' | t: 'staff.feedback.forms.addedBadge' }}</span> }</h5>
-                <label class="af-switch" [class.off]="!x.enabled">
-                  <input type="checkbox" role="switch" [checked]="x.enabled" [disabled]="busy()" [attr.aria-label]="x.enabled ? ('Switch off {step}' | t: 'staff.feedback.settings.switchOffAria' : { step: stepLabel(x.stepKey) }) : ('Switch on {step}' | t: 'staff.feedback.settings.switchOnAria' : { step: stepLabel(x.stepKey) })" (click)="$event.preventDefault(); toggleStep(x)" />
-                  <span class="af-track" aria-hidden="true"></span>{{ x.enabled ? ('On' | t: 'staff.feedback.settings.on') : ('Off' | t: 'staff.feedback.settings.off') }}
-                </label>
-              </div>
-              <p class="fa-trigger">{{ triggerText(x) }}@if (x.sendMail === false) { <br />{{ 'No request e-mail' | t: 'staff.feedback.forms.noMail' }} }</p>
-              <ol class="fa-form-list">
-                @for (f of onFields(x); track f.key) {
-                  <li><span class="fa-form-q">{{ f.label }}</span> <small class="text-muted">{{ typeLabel(f.type) }}{{ f.required ? '' : (' · ' + ('optional' | t: 'staff.feedback.forms.optional')) }}</small></li>
-                } @empty { <li class="text-muted">{{ 'No question is on' | t: 'staff.feedback.forms.noFields' }}</li> }
-              </ol>
-              <div class="fa-form-foot">
-                <small class="text-muted">@if (x.updatedOn) { {{ 'Changed {date}' | t: 'staff.feedback.forms.changed' : { date: (x.updatedOn | indianTime: 'dd-MM-yyyy') } }} }</small>
-                <button type="button" class="btn btn-primary btn-sm" (click)="startStep(x)">{{ 'Edit form' | t: 'staff.feedback.forms.editButton' }}</button>
-              </div>
-            </section>
-          }
-        </div>
+        <button type="button" class="btn btn-primary" (click)="startNew()">{{ 'Add feedback form' | t: 'staff.feedback.addForm.button' }}</button>
+        <dl class="fh-kpis">
+          <div><dt>{{ 'Forms on' | t: 'staff.feedback.kpi.on' }}</dt><dd>{{ summary().on }} <small>{{ 'of {total}' | t: 'staff.feedback.kpi.ofTotal' : { total: summary().total } }}</small></dd></div>
+          <div><dt>{{ 'Answers this month' | t: 'staff.feedback.kpi.thisMonth' }}</dt><dd>{{ summary().thisMonth }} <small>{{ '{count} in all' | t: 'staff.feedback.kpi.inAll' : { count: summary().answered } }}</small></dd></div>
+          <div><dt>{{ 'Average rating' | t: 'staff.feedback.kpi.average' }}</dt><dd>@if (summary().average !== null) { {{ summary().average }} <span class="fh-star" aria-hidden="true">★ </span><small>{{ 'of 5' | t: 'staff.feedback.kpi.ofFive' }}</small> } @else { - }</dd></div>
+          <div><dt>{{ 'Waiting for an answer' | t: 'staff.feedback.kpi.waiting' }}</dt><dd>{{ summary().waiting }}</dd></div>
+        </dl>
       </div>
 
       <div class="zed-card list-card">
-        <h4 class="fa-h">{{ 'E-mail link' | t: 'staff.feedback.settings.linkTitle' }}</h4>
+        <div class="table-responsive">
+          <table class="table table-zed fh-table">
+            <thead>
+              <tr>
+                <th>{{ 'Form' | t: 'staff.feedback.list.form' }}</th>
+                <th>{{ 'Sent when the case reaches' | t: 'staff.feedback.list.when' }}</th>
+                <th>{{ 'Questions' | t: 'staff.feedback.list.questions' }}</th>
+                <th>{{ 'Answers' | t: 'staff.feedback.list.answers' }}</th>
+                <th>{{ 'Average' | t: 'staff.feedback.list.average' }}</th>
+                <th>{{ 'Asked' | t: 'staff.feedback.list.asked' }}</th>
+                <th><span class="visually-hidden">{{ 'Actions' | t: 'staff.feedback.list.actions' }}</span></th>
+              </tr>
+            </thead>
+            @for (g of groups(); track g.module) {
+              <tbody>
+                <tr class="fh-group"><th colspan="7" scope="colgroup">{{ moduleLabel(g.module) }} <small>{{ g.forms.length === 1 ? ('1 form' | t: 'staff.feedback.list.groupOne') : ('{count} forms' | t: 'staff.feedback.list.groupCount' : { count: g.forms.length }) }}</small></th></tr>
+                @for (x of g.forms; track x.stepKey) {
+                  <tr class="fa-row" [class.off]="!x.enabled">
+                    <td>
+                      <b class="fa-name">{{ stepLabel(x.stepKey) }}</b>
+                      <span class="fa-tag" [class.added]="x.custom">{{ x.custom ? ('Added' | t: 'staff.feedback.forms.addedBadge') : ('Built-in' | t: 'staff.feedback.forms.builtInBadge') }}</span>
+                      @if (x.sendMail === false) { <small class="fh-muted">{{ 'No request e-mail' | t: 'staff.feedback.forms.noMail' }}</small> }
+                    </td>
+                    <td class="fa-when">{{ whenText(x) }}</td>
+                    <td>
+                      <span class="fh-count">{{ onFields(x).length === 1 ? ('1 question' | t: 'staff.feedback.list.questionOne') : ('{count} questions' | t: 'staff.feedback.list.questionCount' : { count: onFields(x).length }) }}</span>
+                      <span class="fh-chips">@for (c of chipsOf(x); track c.type) { <span class="fh-chip">{{ c.label }}@if (c.count > 1) { ×{{ c.count }} }</span> }</span>
+                    </td>
+                    <td>
+                      @if (statsOf(x); as st) {
+                        <b>{{ st.answered }}</b>
+                        <small class="fh-muted">{{ '{count} this month' | t: 'staff.feedback.list.thisMonth' : { count: st.answeredThisMonth } }}@if (st.pending) { · {{ '{count} waiting' | t: 'staff.feedback.list.waiting' : { count: st.pending } }} }</small>
+                      } @else { <b>0</b> }
+                    </td>
+                    <td class="fa-nowrap">@if (statsOf(x)?.average; as a) { <b>{{ a }}</b> <span class="fh-star" [attr.aria-label]="'{n} of 5 stars' | t: 'staff.feedback.starsAria' : { n: a }">★</span> } @else { - }</td>
+                    <td>
+                      <label class="af-switch" [class.off]="!x.enabled">
+                        <input type="checkbox" role="switch" [checked]="x.enabled" [disabled]="busy()" [attr.aria-label]="x.enabled ? ('Switch off {step}' | t: 'staff.feedback.settings.switchOffAria' : { step: stepLabel(x.stepKey) }) : ('Switch on {step}' | t: 'staff.feedback.settings.switchOnAria' : { step: stepLabel(x.stepKey) })" (click)="$event.preventDefault(); toggleStep(x)" />
+                        <span class="af-track" aria-hidden="true"></span>{{ x.enabled ? ('On' | t: 'staff.feedback.settings.on') : ('Off' | t: 'staff.feedback.settings.off') }}
+                      </label>
+                    </td>
+                    <td>
+                      <div class="fh-actions">
+                        <button type="button" class="btn btn-primary btn-sm" (click)="startStep(x)">{{ 'Edit' | t: 'staff.feedback.forms.edit' }}</button>
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="startPreview(x)">{{ 'Preview' | t: 'staff.feedback.forms.preview' }}</button>
+                        @if (x.custom) { <button type="button" class="btn btn-danger btn-sm" (click)="startDelete(x)">{{ 'Delete' | t: 'staff.feedback.forms.delete' }}</button> }
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      </div>
+
+      <div class="zed-card list-card fh-mail">
+        <div>
+          <h4 class="fa-h">{{ 'Request e-mail' | t: 'staff.feedback.settings.mailTitle' }}</h4>
+          <p class="page-sub mb-0">{{ 'The mails themselves are edited in Administration, Email Templates, group Feedback.' | t: 'staff.feedback.settings.mailsNote' }}</p>
+        </div>
         <form class="fa-link" (ngSubmit)="saveLinkDays()">
           <label for="faDays">{{ 'The link in a feedback request mail works for (days)' | t: 'staff.feedback.settings.linkDaysLabel' }}</label>
           <input id="faDays" name="days" type="number" class="form-control" min="1" [max]="s.maxLinkDays" [(ngModel)]="linkDays" />
           <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ 'Save' | t: 'staff.feedback.settings.saveButton' }}</button>
         </form>
-        <p class="fa-note mb-0">{{ 'The mails themselves are edited in Administration, Email Templates, group Feedback.' | t: 'staff.feedback.settings.mailsNote' }}</p>
       </div>
     } @else {
       <p class="text-muted">{{ 'Loading…' | t: 'staff.feedback.loading' }}</p>
     }
   }
+}
+
+@if (previewItem(); as p) {
+  <zed-side-drawer id="feedback-preview" [title]="'Preview: {form}' | t: 'staff.feedback.preview.title' : { form: stepLabel(previewStep()!.stepKey) }" [subtitle]="'As the unit sees it on its dashboard and in the app' | t: 'staff.feedback.preview.sub'" (closed)="previewStep.set(null)">
+    <p class="fa-note">{{ 'A preview: answers given here are not saved.' | t: 'staff.feedback.preview.note' }}</p>
+    <zed-feedback-card [item]="p" [canSkip]="true" (sent)="previewSent.set(true)" (skipped)="previewStep.set(null)" />
+    @if (previewSent()) { <div class="alert alert-success mt-3" role="status">{{ 'The form works. Nothing was saved: this is a preview.' | t: 'staff.feedback.preview.sent' }}</div> }
+    <div drawer-foot class="fd-foot">
+      <button type="button" class="btn btn-secondary" (click)="previewStep.set(null)">{{ 'Close' | t: 'staff.feedback.preview.close' }}</button>
+      <button type="button" class="btn btn-primary" (click)="startStep(previewStep()!)">{{ 'Edit' | t: 'staff.feedback.forms.edit' }}</button>
+    </div>
+  </zed-side-drawer>
 }
 
 @if (editStep(); as x) {
