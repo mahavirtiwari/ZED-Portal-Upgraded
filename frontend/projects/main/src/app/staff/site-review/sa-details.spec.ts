@@ -446,7 +446,9 @@ describe('SaDetailsPage', () => {
     el.querySelector<HTMLInputElement>('input[name=saExempt41][value=No]')!.click();
     await settle();
     const req = http.expectOne('/api/staff/assessment/da/ZEDMSME000001/Silver/sections/41/exemption');
-    expect(req.request.body).toEqual({ isAssessmentExcempted: 'No' });
+    // 2026-12-09: a multipart form (migration 0156); the withdrawal sends no proof (the server keeps it, marked withdrawn).
+    expect((req.request.body as FormData).get('IsAssessmentExcempted')).toBe('No');
+    expect((req.request.body as FormData).getAll('Files')).toEqual([]);
     req.flush({ message: 'Parameter not exempted from Remote/Site Assessment' });
     await settle();
     http.expectOne(API).flush(details());

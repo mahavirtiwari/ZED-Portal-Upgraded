@@ -17,6 +17,8 @@
 
   p { margin: 0 0 2.5mm; }
   .rv-muted { color: var(--rv-muted); }
+  // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots).
+  .rv-exempt-proof { margin-top: 4px; overflow-wrap: anywhere; a { color: inherit; text-decoration: underline; } }
   .rv-em { font-style: italic; }
 
   // ------------------------------------------------------------------ sheets

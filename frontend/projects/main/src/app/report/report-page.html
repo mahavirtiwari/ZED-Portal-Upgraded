@@ -264,7 +264,15 @@
                       <span>{{ '{ok} of {total} conformed' | t: 'common.report.v3.parameterScore' : { ok: conformedIn(s), total: s.requirements.length } }}</span></div>
                   }
                 </header>
-                @if (s.exempted) { <div class="rv-rq rv-muted">{{ 'Exempted from assessment' | t: 'common.report.v3.exemptedText' }}</div> }
+                @if (s.exempted) {
+                  <div class="rv-rq rv-muted">{{ 'Exempted from assessment' | t: 'common.report.v3.exemptedText' }}
+                    @if (s.exemption; as x) {
+                      @if (x.url) { <div class="rv-exempt-proof" data-report-exemption>{{ 'Verified at' | t: 'common.report.v3.exemptionVerifiedAt' }} <a [href]="x.url" target="_blank" rel="noopener noreferrer">{{ x.url }}</a></div> }
+                      @if (x.remarks) { <div class="rv-exempt-proof">{{ 'Remarks: {remarks}' | t: 'common.report.v3.exemptionRemarks' : { remarks: x.remarks } }}</div> }
+                      @if (x.screenshots.length) { <div class="rv-exempt-proof">{{ 'Screenshots ({count}): {names}' | t: 'common.report.v3.exemptionScreenshots' : { count: x.screenshots.length, names: x.screenshots.join(', ') } }}</div> }
+                    }
+                  </div>
+                }
                 @for (q of s.requirements; track $index) {
                   <section class="rv-rq">
                     <div class="rv-rq-h"><span class="rv-rq-c">{{ q.code }}</span><b>{{ q.name || q.checkpoints[0]?.text }}</b><span [class]="'rv-pill t-' + q.tone">{{ q.result }}</span></div>

@@ -343,8 +343,26 @@ export class AssessmentApi {
     if (isVerified === 'Yes') for (const f of files) form.append('Files', f, f.name);
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/evidences/${encodeURIComponent(String(id))}/validate`, form);
   }
-  exemption(zedId: string, certification: string, id: unknown, isAssessmentExcempted: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/sections/${encodeURIComponent(String(id))}/exemption`, { isAssessmentExcempted });
+  /**
+   * The exemption of a parameter (multipart form). 2026-12-09 (migration 0156): Yes needs the proof — the verification URL and
+   * one to five screenshots, with optional remarks; No (the assessor before the final submit, the Master Admin's withdrawal)
+   * sends no proof, and the server keeps the earlier one marked withdrawn.
+   */
+  exemption(
+    zedId: string,
+    certification: string,
+    id: unknown,
+    isAssessmentExcempted: 'Yes' | 'No',
+    proof?: { url: string; remarks: string; files: File[] },
+  ): Observable<MessageResponse> {
+    const form = new FormData();
+    form.append('IsAssessmentExcempted', isAssessmentExcempted);
+    if (isAssessmentExcempted === 'Yes' && proof) {
+      form.append('Url', proof.url);
+      form.append('Remarks', proof.remarks);
+      for (const f of proof.files) form.append('Files', f, f.name);
+    }
+    return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/sections/${encodeURIComponent(String(id))}/exemption`, form);
   }
   opened(zedId: string, certification: string, type: OpenedType, id: unknown): Observable<MessageResponse> {
     return this.http.post<MessageResponse>(`${this.da(zedId, certification)}/opened`, { type, id: Number(id) });

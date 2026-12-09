@@ -19,6 +19,10 @@ public sealed class DesktopAssessmentTests : IDisposable
     /// <summary>MsmeCertifications row of ZEDMSME000001/Bronze: allotted to AGENCY1 and its accepted desktop assessor ASSESSOR1.</summary>
     private object _record = Record(status: 3);
 
+    /// <summary>2026-12-09: "Validation required" evidences of parameter 1, and the exemption proofs the details read (migration 0156).</summary>
+    private int _validationRequired = 1;
+    private object[] _proofs = [];
+
     // Sets 8 (the unit's photos) and 9 (the procedure's lat/long row) of SP_ASSESSMENT_DA_DETAILS.
     private object[] _daPhotoRows = [new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", Latitude = "28.6", Longitude = "77.2", DocumentOpenedTime = 0 }];
     private object[] _latLongRows = [new { Latitude = "28.6", Longitude = "77.2", SaLatitude = "1" }];
@@ -41,7 +45,10 @@ public sealed class DesktopAssessmentTests : IDisposable
         q[AssessmentRecords.EvidenceSql] = args => Mine(args, 31)
             ? [new { Id = 31L, NcCount = 0, SectionCode = "1", RequirementCode = "2", EvidenceCode = "3", ValidationRequired = true }]
             : [];
-        q[AssessmentRecords.SectionSql] = args => Mine(args, 41) ? [new { Id = 41L, NcCount = 0, IsAssessmentExcempted = "Yes" }] : [];
+        q[AssessmentRecords.SectionSql] = args => Mine(args, 41) ? [new { Id = 41L, NcCount = 0, IsAssessmentExcempted = "Yes", SectionCode = "1" }] : [];
+        // 2026-12-09: parameter 1 has a "Validation required" evidence (it may be exempted); the proofs saved (none by default).
+        q[DesktopAssessmentController.ValidationRequiredSql] = args => FakeSql.Arg(args, "SectionCode") == "1" ? [_validationRequired] : [0];
+        q[ExemptionProofs.Sql] = _ => _proofs;
 
         _host.Sql.Procs["SP_ASSESSMENT_DA_DETAILS"] = args =>
         {
@@ -581,6 +588,30 @@ public sealed class DesktopAssessmentTests : IDisposable
         Assert.Single(_host.Email.Sent);
     }
 
+    // ------------------------------------------------------------------ exemption from the remote / site assessment
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D, 0x49, 0x48, 0x44, 0x52];
+
+    /// <summary>The exemption form: Yes / No, the verification URL, remarks and screenshots (2026-12-09, migration 0156).</summary>
+    private static MultipartFormDataContent ExemptionForm(string value, string? url = null, string? remarks = null, params (string Name, byte[] Content, string Type)[] files)
+    {
+        var form = new MultipartFormDataContent { { new StringContent(value), "IsAssessmentExcempted" } };
+        if (url is not null) form.Add(new StringContent(url), "Url");
+        if (remarks is not null) form.Add(new StringContent(remarks), "Remarks");
+        foreach (var (name, content, type) in files)
+        {
+            var part = new ByteArrayContent(content);
+            part.Headers.ContentType = new MediaTypeHeaderValue(type);
+            form.Add(part, "Files", name);
+        }
+        return form;
+    }
+
+    private static MultipartFormDataContent ProofForm() =>
+        ExemptionForm("Yes", "https://www.bis.gov.in/certificate/123", "ISO certificate checked on the BIS site", ("shot.png", Png, "image/png"));
+
+    private IEnumerable<object?> ExemptionSaves() => _host.Sql.Calls.Where(c => c.Name == ExemptionProofs.SaveSql).Select(c => c.Args);
+
     /// <summary>
     /// 2026-12-03 (the owner: "applicable for all flow with Desktop + Onsite"): a parameter can be exempted in every case whose flow
     /// has a remote or onsite step after the desktop, Bronze included; a Desktop-only case has nothing to be exempted from.
@@ -590,28 +621,167 @@ public sealed class DesktopAssessmentTests : IDisposable
     {
         var assessor = await As("ASSESSOR1");
         // Bronze without a stored flow = Desktop only (the level's default).
-        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsync(Base + "/sections/41/exemption", ProofForm())).StatusCode);
+        Assert.False((await assessor.GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("canExempt").GetBoolean());
 
         _record = FlowRecord(3, "DesktopOnsite");
-        Assert.Equal(HttpStatusCode.OK, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await assessor.PostAsJsonAsync(Base + "/sections/99/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
-        var call = DaTestUsers.CallsTo(_host.Sql, "SP_ASSESSMENT_DA_UPDATE_PARAMETER").Single();
-        Assert.Equal("41", FakeSql.Arg(call.Args, "Id"));
-        Assert.Equal("Yes", FakeSql.Arg(call.Args, "IsAssessmentExcempted"));
+        Assert.Equal(HttpStatusCode.OK, (await assessor.PostAsync(Base + "/sections/41/exemption", ProofForm())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await assessor.PostAsync(Base + "/sections/99/exemption", ExemptionForm("No"))).StatusCode);
+        var call = ExemptionSaves().Single();
+        Assert.Equal("41", FakeSql.Arg(call, "IdText"));
+        Assert.Equal("Yes", FakeSql.Arg(call, "Value"));
         Assert.True((await assessor.GetFromJsonAsync<JsonElement>(Base)).GetProperty("permissions").GetProperty("canExempt").GetBoolean());
 
         // The master admin only withdraws (Yes -> No), at status 5, 6 or 8; on Bronze too now.
         var admin = await As("MADMIN");
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
         _record = FlowRecord(5, "DesktopRemote");
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "Yes" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ProofForm())).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
         // Past the first final submit the assessor cannot change it.
-        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await assessor.PostAsync(Base + "/sections/41/exemption", ProofForm())).StatusCode);
 
         _record = FlowRecord(5, "Desktop");
-        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Base + "/sections/41/exemption", new { isAssessmentExcempted = "No" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
     }
+
+    /// <summary>
+    /// 2026-12-09 (the user: "When desktop assessor is exempting any parameter, he has to provide verification url and screenshot for
+    /// the same"): Yes without a valid http(s) URL or without a screenshot is refused, as are files that are not PDF / JPG / PNG.
+    /// Nothing is saved or written then.
+    /// </summary>
+    [Fact]
+    public async Task Exemption_yes_needs_a_verification_url_and_a_screenshot()
+    {
+        _record = FlowRecord(3, "DesktopOnsite");
+        var assessor = await As("ASSESSOR1");
+        var url = Base + "/sections/41/exemption";
+        var shot = ("shot.png", Png, "image/png");
+
+        async Task<string?> Refused(MultipartFormDataContent form)
+        {
+            var r = await assessor.PostAsync(url, form);
+            Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+            return await r.ProblemTitle();
+        }
+
+        Assert.Equal("Please enter the verification URL.", await Refused(ExemptionForm("Yes", null, null, shot)));
+        Assert.Equal("Please enter the verification URL.", await Refused(ExemptionForm("Yes", "   ", null, shot)));
+        foreach (var bad in new[] { "www.bis.gov.in", "ftp://bis.gov.in/x", "javascript:alert(1)", "https://", "https://bis.gov.in/a b" })
+            Assert.StartsWith("Please enter a valid verification URL", await Refused(ExemptionForm("Yes", bad, null, shot)));
+        Assert.StartsWith("The verification URL must be at most", await Refused(ExemptionForm("Yes", "https://bis.gov.in/" + new string('a', 500), null, shot)));
+        Assert.Equal("Please upload at least one screenshot of the verification.", await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1")));
+        Assert.StartsWith("Remarks must be at most", await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1", new string('r', 1001), shot)));
+        // The evidence validation's file checks: the content must be a PDF / JPG / PNG, as its name says, under 2 MB, at most 5.
+        Assert.NotNull(await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1", null, ("shot.png", Encoding.ASCII.GetBytes("MZ exe"), "image/png"))));
+        Assert.NotNull(await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1", null, ("shot.html", Pdf, "application/pdf"))));
+        var big = new byte[EvidenceUploads.MaxFileBytes + 1];
+        Pdf.CopyTo(big, 0);
+        Assert.NotNull(await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1", null, ("big.pdf", big, "application/pdf"))));
+        Assert.NotNull(await Refused(ExemptionForm("Yes", "https://bis.gov.in/c/1", null, Enumerable.Range(1, 6).Select(i => ($"s{i}.png", Png, "image/png")).ToArray())));
+        // No takes no screenshots.
+        Assert.Equal("Screenshots are uploaded only when the parameter is exempted.", await Refused(ExemptionForm("No", null, null, shot)));
+
+        Assert.Empty(ExemptionSaves());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_DA_UPDATE_PARAMETER");
+        Assert.False(Directory.Exists(Path.Combine(_host.StorageRoot, "Uploads")));
+    }
+
+    /// <summary>2026-12-09: only a parameter with a "Validation required" evidence may be exempted, whatever the page sends.</summary>
+    [Fact]
+    public async Task Exemption_needs_a_validation_required_evidence()
+    {
+        _record = FlowRecord(3, "DesktopOnsite");
+        _validationRequired = 0;
+        var r = await (await As("ASSESSOR1")).PostAsync(Base + "/sections/41/exemption", ProofForm());
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("This parameter has no evidence that needs validation, so it cannot be exempted.", await r.ProblemTitle());
+        Assert.Empty(ExemptionSaves());
+    }
+
+    /// <summary>
+    /// 2026-12-09: Yes saves the URL, the remarks, who and the screenshots (generated names, beside the evidence screenshots, served
+    /// only to users who may see the record) with the legacy exemption flag in one statement.
+    /// </summary>
+    [Fact]
+    public async Task Exemption_yes_saves_the_proof()
+    {
+        _record = FlowRecord(3, "DesktopOnsite");
+        var assessor = await As("ASSESSOR1");
+        var r = await assessor.PostAsync(Base + "/sections/41/exemption",
+            ExemptionForm("Yes", "  https://www.bis.gov.in/certificate/123  ", "Checked", ("..\\evil.png", Png, "image/png"), ("cert.pdf", Pdf, "application/pdf")));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+
+        var folder = Path.Combine(_host.StorageRoot, "Uploads", "DA", Zed, "Bronze", "1.Exemption");
+        var files = Directory.GetFiles(folder).Select(Path.GetFileName).Order().ToList();
+        Assert.Equal(2, files.Count);
+        Assert.Matches(@"^Screenshot_\d{17}_1\.png$", files[0]);
+        Assert.Matches(@"^Screenshot_\d{17}_2\.pdf$", files[1]);
+
+        var call = ExemptionSaves().Single();
+        Assert.Equal("Yes", FakeSql.Arg(call, "Value"));
+        Assert.Equal("41", FakeSql.Arg(call, "Id"));
+        Assert.Equal("https://www.bis.gov.in/certificate/123", FakeSql.Arg(call, "Url"));
+        Assert.Equal("Checked", FakeSql.Arg(call, "Remarks"));
+        Assert.Equal("ASSESSOR1", FakeSql.Arg(call, "UserId"));
+        Assert.Equal(string.Join('|', files), FakeSql.Arg(call, "Screenshots"));
+        // The legacy procedure is called inside the statement, with the Id and value only (with the ZED ID it would reset the status).
+        Assert.Contains("EXEC dbo.SP_ASSESSMENT_DA_UPDATE_PARAMETER @Id = @IdText, @IsAssessmentExcempted = @Value;", ExemptionProofs.SaveSql);
+
+        var path = Base + "/files/Uploads/DA/ZEDMSME000001/Bronze/1.Exemption/" + files[0];
+        Assert.Equal(HttpStatusCode.OK, (await assessor.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await As("AGENCY1")).GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("ASSESSOR2")).GetAsync(path)).StatusCode);
+    }
+
+    /// <summary>
+    /// 2026-12-09: going back to No (the Master Admin's withdrawal at status 8 here) keeps the proof and marks it withdrawn; the page
+    /// shows the proof with the parameter, the withdrawn one too.
+    /// </summary>
+    [Fact]
+    public async Task Withdrawing_an_exemption_keeps_the_proof_marked_withdrawn()
+    {
+        _record = FlowRecord(8, "DesktopOnsite");
+        var admin = await As("MADMIN");
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(Base + "/sections/41/exemption", ExemptionForm("No"))).StatusCode);
+        var call = ExemptionSaves().Single();
+        Assert.Equal("No", FakeSql.Arg(call, "Value"));
+        Assert.Equal("MADMIN", FakeSql.Arg(call, "UserId"));
+        Assert.Null(FakeSql.Arg(call, "Url"));
+        Assert.Null(FakeSql.Arg(call, "Screenshots"));
+        // The No branch only stamps the withdrawal: the URL, remarks and screenshots stay.
+        var no = ExemptionProofs.SaveSql[ExemptionProofs.SaveSql.IndexOf("ELSE", StringComparison.Ordinal)..];
+        Assert.Contains("SET ExemptionWithdrawnBy = @UserId, ExemptionWithdrawnOn = GETDATE()", no);
+        Assert.DoesNotContain("ExemptionUrl", no);
+        Assert.DoesNotContain("ExemptionScreenshots", no);
+
+        _proofs = [new
+        {
+            Id = 41L, SectionCode = "1", IsAssessmentExcempted = "No", ExemptionUrl = "https://www.bis.gov.in/certificate/123", ExemptionRemarks = "Checked",
+            ExemptionScreenshots = "Screenshot_20261209101010101_1.png|Screenshot_20261209101010101_2.pdf", ExemptedBy = "ASSESSOR1",
+            ExemptedOn = new DateTime(2026, 12, 9, 10, 10, 10), ExemptionWithdrawnBy = "MADMIN", ExemptionWithdrawnOn = new DateTime(2026, 12, 10, 9, 0, 0),
+        }];
+        var section = (await admin.GetFromJsonAsync<JsonElement>(Base)).GetProperty("sections")[0];
+        var proof = section.GetProperty("Exemption");
+        Assert.Equal("https://www.bis.gov.in/certificate/123", proof.GetProperty("Url").GetString());
+        Assert.True(proof.GetProperty("Withdrawn").GetBoolean());
+        Assert.Equal("MADMIN", proof.GetProperty("WithdrawnBy").GetString());
+        var shots = proof.GetProperty("Screenshots");
+        Assert.Equal(2, shots.GetArrayLength());
+        Assert.Equal(Base + "/files/Uploads/DA/ZEDMSME000001/Bronze/1.Exemption/Screenshot_20261209101010101_1.png", shots[0].GetProperty("Url").GetString());
+        Assert.True(shots[1].GetProperty("IsPdf").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("https://www.bis.gov.in/certificate/123", true)]
+    [InlineData("http://mca.gov.in/x?y=1", true)]
+    [InlineData("HTTPS://GST.GOV.IN", true)]
+    [InlineData("bis.gov.in", false)]
+    [InlineData("mailto:a@b.in", false)]
+    [InlineData("file:///c:/x.pdf", false)]
+    [InlineData("", false)]
+    public void Exemption_url_must_be_http_or_https(string url, bool ok) => Assert.Equal(ok, ExemptionProofs.CheckUrl(url).Error is null);
 
     private static object FlowRecord(int status, string flow) => new
     {

@@ -550,6 +550,7 @@
                       }
                     </div>
                   }
+                  @if (exemptionOf(s); as xp) { <zed-exemption-proof [proof]="xp" [parameter]="t(s, 'SectionName')" /> }
 
                   @for (r of requirementsOf(s, d.requirements); track t(r, 'Id')) {
                     @let rst = pn.requirementStatus(r);

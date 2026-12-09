@@ -365,6 +365,8 @@ $Migrations = @(
     @{ File = '0152_feedback_forms.sql'; Dbs = @($Main); Markers = @('U:dbo.FeedbackFormFields', 'COL:dbo.FeedbackResponses.Answers') }
     @{ File = '0153_feedback_added_forms.sql'; Dbs = @($Main); Markers = @('COL:dbo.FeedbackSteps.TriggerStatus', 'COL:dbo.FeedbackSteps.DeletedBy', 'I:dbo.FeedbackSteps.UX_FeedbackSteps_Trigger') }
     @{ File = '0155_mis_improvements.sql'; Dbs = @($Main); Markers = @('COL:dbo.MisIndicators.Direction', 'COL:dbo.MisSnapshotValues.Base', 'COL:dbo.MisActions.IndicatorId', 'EP:dbo.MisIndicators:V4_0155_LowerIsBetter', 'EP:dbo.MisIndicators:V4_0155_CertsInZed', 'EP:dbo.MisCards:V4_0155_CardsSeeded') }
+    # 2026-12-09: the desktop assessor's proof of an exemption from the remote / site assessment (verification URL, screenshots).
+    @{ File = '0156_exemption_proof.sql'; Dbs = @($Main, $Cons, $Surv); Markers = @('COL:dbo.MsmeSections.ExemptionUrl', 'COL:dbo.MsmeSections.ExemptionRemarks', 'COL:dbo.MsmeSections.ExemptionScreenshots', 'COL:dbo.MsmeSections.ExemptedBy', 'COL:dbo.MsmeSections.ExemptedOn', 'COL:dbo.MsmeSections.ExemptionWithdrawnBy', 'COL:dbo.MsmeSections.ExemptionWithdrawnOn') }
 )
 $MailOutbox = @{ File = '0003_mail_outbox.sql'; Dbs = $Zed; Markers = @('U:dbo.V4MailOutbox', 'P:dbo.SP_V4_SEND_DBMAIL') }
 $NeverApply = @{

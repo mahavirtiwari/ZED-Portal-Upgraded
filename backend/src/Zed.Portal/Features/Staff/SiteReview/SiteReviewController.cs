@@ -336,6 +336,8 @@ public sealed class SiteReviewController(
             if (!qc) foreach (var f in SectionAssessorFields) d[f] = f == SectionAllotment.AssessorIdField ? SectionAllotment.AssessorId(Value(s, f)) : Value(s, f);
             return d;
         }));
+        // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots) from the desktop assessment.
+        ExemptionProofs.AttachTo(sections, await ExemptionProofs.LoadAsync(db, zedId, level, log, ct), zedId, level, host.System);
 
         var evidences = numbers.Numbered(da[7].Select(e =>
         {

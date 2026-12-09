@@ -508,6 +508,7 @@
                       <span class="zp-chip" [attr.data-v]="sst">{{ chipText(sst) }}</span>
                     </div>
                   </div>
+                  @if (exemptionOf(s); as xp) { <zed-exemption-proof [proof]="xp" [parameter]="t(s, 'SectionName')" /> }
 
                   @if (!pn.exempted(s)) {
                     <div class="zp-block zp-ofi mb-3">

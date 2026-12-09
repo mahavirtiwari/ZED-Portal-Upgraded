@@ -36,6 +36,7 @@ import { AutoConformance, AutoStatus, autoConformance, autoCountLine, autoLabel 
 import { ToastService } from '../toast';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
+import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
 
 const NUMBERS = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -123,7 +124,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -543,6 +544,9 @@ export class RemoteAssessmentPage {
   protected productPhotos(p: Row, name: string): RemotePhoto[] {
     return this.photosOf(p).filter((x) => x.name === name);
   }
+
+  /** 2026-12-09 (migration 0156): the desktop assessor's proof of an exempted (or withdrawn) parameter. */
+  protected readonly exemptionOf = exemptionOf;
 
   protected exempted(section: Row): boolean {
     return text(section, 'IsAssessmentExcempted') === 'Yes';

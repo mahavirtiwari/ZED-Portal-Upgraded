@@ -673,6 +673,55 @@ describe('DaDetailsPage', () => {
     expect(el.querySelectorAll('.zp-section-note input.option-input').length).toBe(2);
   });
 
+  // 2026-12-09 (the user: "When desktop assessor is exempting any parameter, he has to provide verification url and screenshot for the
+  // same"): Yes opens the right side panel; the exemption is sent (multipart) only with the URL and a screenshot, then the proof shows.
+  it('asks for the verification URL and a screenshot in the side panel before exempting', async () => {
+    const perms = { canAssess: true, canFinalSubmit: true, canWithdrawExemption: false, review: NO_REVIEW, canExempt: true };
+    await open(details({ permissions: perms }));
+    tab('Parameters');
+    await settle();
+    const yes = el.querySelector<HTMLInputElement>('[data-exempt-yes]')!;
+    yes.click();
+    await settle();
+    expect(yes.checked).toBe(false);
+    const panel = () => el.querySelector('[data-drawer="exemption-panel"]');
+    expect(panel()!.textContent).toContain('Leadership');
+    panel()!.querySelector<HTMLButtonElement>('[data-exemption-save]')!.click();
+    await settle();
+    expect(panel()!.textContent).toContain('valid verification URL');
+    http.expectNone(BASE + '/sections/41/exemption');
+
+    const url = panel()!.querySelector<HTMLInputElement>('#epUrl')!;
+    url.value = 'https://www.bis.gov.in/c/1';
+    url.dispatchEvent(new Event('input'));
+    const shot = new File([new Uint8Array(10)], 'shot.png', { type: 'image/png' });
+    const files = panel()!.querySelector<HTMLInputElement>('#epFiles')!;
+    Object.defineProperty(files, 'files', { value: [shot], configurable: true });
+    files.dispatchEvent(new Event('change'));
+    await settle();
+    panel()!.querySelector<HTMLButtonElement>('[data-exemption-save]')!.click();
+    await settle();
+    const req = http.expectOne(BASE + '/sections/41/exemption');
+    const body = req.request.body as FormData;
+    expect(body.get('IsAssessmentExcempted')).toBe('Yes');
+    expect(body.get('Url')).toBe('https://www.bis.gov.in/c/1');
+    expect(body.getAll('Files').length).toBe(1);
+    req.flush({ message: 'Parameter exempted from Remote/Site Assessment' });
+    await settle();
+    http.expectOne(BASE).flush(details({
+      permissions: perms,
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership', ValidationRequired: 1, IsAssessmentExcempted: 'Yes',
+        Exemption: { Url: 'https://www.bis.gov.in/c/1', Withdrawn: false, ExemptedBy: 'DAX1', ExemptedOn: '2026-12-09T10:00:00',
+          Screenshots: [{ Name: 's.png', Url: BASE + '/files/Uploads/DA/ZEDMSME000001/Bronze/1.Exemption/s.png' }] } }],
+    }));
+    await settle();
+    for (const r of http.match(() => true)) r.flush({});
+    await settle();
+    expect(panel()).toBeNull();
+    expect(el.querySelector('[data-exemption-proof] .xp-url')!.textContent).toContain('https://www.bis.gov.in/c/1');
+    expect(el.querySelectorAll('[data-exemption-proof] .xp-thumb').length).toBe(1);
+  });
+
   it('lists the parameters with their status and shows the selected one', async () => {
     await open(details({
       sections: [

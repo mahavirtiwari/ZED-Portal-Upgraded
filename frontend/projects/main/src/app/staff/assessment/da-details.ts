@@ -41,6 +41,7 @@ import { cleanAddress } from '../address';
 import { EditLeaseBanner, SubmitSummaryPanel, pageEditGuard } from '../edit-guard';
 import { NewTab } from '../new-tab';
 import { paramNo } from '../../msme/shared/parameter-number';
+import { ExemptionPanel, ExemptionProof, ExemptionProofInput, exemptionOf } from './exemption-proof';
 
 /**
  * 2026-11-17 (the user's staff design 14): the tab bar's names. 2026-11-18 (the new staff-14 series): five tabs: the NC 1 … NC 5
@@ -92,7 +93,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -943,6 +944,35 @@ export class DaDetailsPage {
       this.api.validateEvidence(d.zedId, d.certification, e.evidence['Id'], e.verified, e.source.trim(), e.remarks.trim(), e.files),
       () => this.evidenceEdit.set(null),
     );
+  }
+
+  /** 2026-12-09 (migration 0156): the parameter whose exemption proof the assessor is giving (right side panel), and the server's refusal. */
+  protected readonly exemptFor = signal<Row | null>(null);
+  protected readonly exemptError = signal('');
+  /** The proof of an exempted (or withdrawn) parameter. */
+  protected readonly exemptionOf = exemptionOf;
+
+  /** "Yes" opens the side panel asking for the verification URL and screenshots; the exemption is saved only with them. */
+  protected askExemption(section: Row): void {
+    this.exemptError.set('');
+    this.exemptFor.set(section);
+  }
+
+  protected async saveExemption(proof: ExemptionProofInput): Promise<void> {
+    const d = this.data();
+    const section = this.exemptFor();
+    if (!d || !section) return;
+    this.busy.set(true);
+    try {
+      const res = await firstValueFrom(this.api.exemption(d.zedId, d.certification, section['Id'], 'Yes', proof));
+      this.exemptFor.set(null);
+      this.notice.set({ ok: true, text: res.message });
+      await this.reload();
+    } catch (err) {
+      this.exemptError.set(apiErrorMessage(err));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async setExemption(section: Row, value: 'Yes' | 'No'): Promise<void> {

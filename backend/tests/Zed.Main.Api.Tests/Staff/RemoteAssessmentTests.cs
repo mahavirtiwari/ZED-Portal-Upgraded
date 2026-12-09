@@ -100,7 +100,7 @@ public sealed class RemoteAssessmentTests : IDisposable
             FakeSql.Arg(args, "Id") == "51" && FakeSql.Arg(args, "ZedId") == Zed ? [new { Id = 51L, NcCount = 0 }] : [];
         _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmeProducts"] = args =>
             FakeSql.Arg(args, "Id") == "31" && FakeSql.Arg(args, "ZedId") == Zed ? [new { Id = 31L, NcCount = 0 }] : [];
-        _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount, IsAssessmentExcempted FROM MsmeSections"] = args =>
+        _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount, IsAssessmentExcempted, SectionCode FROM MsmeSections"] = args =>
             FakeSql.Arg(args, "Id") == "41" && FakeSql.Arg(args, "ZedId") == Zed ? [new { Id = 41L, NcCount = 0 }] : [];
         _host.Sql.Queries["SELECT TOP 1 CAST(Id AS bigint) AS Id, MeetingType FROM Meetings"] = args => FakeSql.Arg(args, "ZedId") != Zed ? [] : FakeSql.Arg(args, "Id") switch
         {

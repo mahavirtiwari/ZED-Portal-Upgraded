@@ -354,11 +354,12 @@
                       @if (canChange(0) && perms().canExempt) {
                         <span>{{ 'Exempted from Remote/Site Assessment' | t: 'staff.daDetails.params.exempt.label' }}</span>
                         <label class="radio-label ms-2">
-                          <input type="radio" class="option-input yes radio" [name]="'exempt' + t(s, 'Id')" value="Yes" [checked]="t(s, 'IsAssessmentExcempted') === 'Yes'" [disabled]="busy()" (change)="setExemption(s, 'Yes')" /> {{ 'Yes' | t: 'staff.daDetails.params.exempt.yes.label' }}&nbsp;
+                          <input type="radio" class="option-input yes radio" [name]="'exempt' + t(s, 'Id')" value="Yes" [checked]="t(s, 'IsAssessmentExcempted') === 'Yes'" [disabled]="busy()" (click)="$event.preventDefault(); askExemption(s)" data-exempt-yes /> {{ 'Yes' | t: 'staff.daDetails.params.exempt.yes.label' }}&nbsp;
                         </label>
                         <label class="radio-label">
                           <input type="radio" class="option-input no radio" [name]="'exempt' + t(s, 'Id')" value="No" [checked]="t(s, 'IsAssessmentExcempted') === 'No'" [disabled]="busy()" (change)="setExemption(s, 'No')" /> {{ 'No' | t: 'staff.daDetails.params.exempt.no.label' }}
                         </label>
+                        @if (exempted(s)) { <button type="button" class="btn btn-primary btn-sm ms-2" data-exempt-replace [disabled]="busy()" (click)="askExemption(s)">{{ 'Replace proof' | t: 'staff.daDetails.params.exempt.replace' }}</button> }
                       } @else if (perms().canWithdrawExemption && t(s, 'IsAssessmentExcempted') === 'Yes') {
                         <span>{{ 'Exempted from Remote/Site Assessment' | t: 'staff.daDetails.params.exempt.label' }}</span>
                         <label class="radio-label ms-2">
@@ -371,6 +372,7 @@
                         <span>{{ 'Exempted from Remote/Site Assessment:' | t: 'staff.daDetails.params.exempt.value.label' }} <strong>{{ t(s, 'IsAssessmentExcempted') }}</strong></span>
                       }
                     </h5>
+                    @if (exemptionOf(s); as xp) { <zed-exemption-proof [proof]="xp" [parameter]="t(s, 'SectionName')" /> }
                   }
 
                   @for (r of requirementsOf(s, d.requirements); track t(r, 'Id')) {
@@ -988,6 +990,10 @@
   }
 }
 
+<!-- 2026-12-09 (migration 0156): exempting a parameter asks for the verification URL and screenshots in the right side panel. -->
+@if (exemptFor(); as xs) {
+  <zed-exemption-panel [parameter]="t(xs, 'SectionName')" [busy]="busy()" [error]="exemptError()" (saved)="saveExemption($event)" (closed)="exemptFor.set(null)" />
+}
 @if (evidenceEdit(); as e) {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="daEvTitle">
     <div class="modal-dialog modal-popup">

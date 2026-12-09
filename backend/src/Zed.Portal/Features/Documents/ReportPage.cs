@@ -68,7 +68,15 @@ public sealed record ReportPageRequirement(string Code, string Name, string Resu
 public sealed record ReportPageCheckpoint(string Code, string Text, IReadOnlyList<string> SubOptions, string? Answer,
     string? Desktop = null, string? Visit = null, string? Note = null);
 
-public sealed record ReportPageSection(string Code, string Name, bool Exempted, string? Ofi, IReadOnlyList<ReportPageRequirement> Requirements);
+public sealed record ReportPageSection(string Code, string Name, bool Exempted, string? Ofi, IReadOnlyList<ReportPageRequirement> Requirements)
+{
+    /// <summary>2026-12-09 (migration 0156): an exempted parameter's proof: "Verified at" the URL, the screenshots listed.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ReportPageExemption? Exemption { get; init; }
+}
+
+/// <summary>The desktop assessor's proof of an exemption from the remote / site assessment (<see cref="ExemptionProofs"/>).</summary>
+public sealed record ReportPageExemption(string? Url, string? Remarks, IReadOnlyList<string> Screenshots);
 
 /// <param name="UnitResponse">2026-12-01: the unit's corrective action as it typed it (MsmeRequirements.MsmeRemarks of the round).</param>
 public sealed record ReportPageNcItem(string Code, string Requirement, string Remarks, string Status, string Tone, string? UnitResponse = null);
@@ -144,9 +152,17 @@ public sealed partial class ReportPages(IWebHostEnvironment env, IOptions<Portal
         // ----- findings (the first assessment) and their results by section
         // Opportunities for Improvement are written at the remote / onsite step (none in surveillance, as the old report).
         // 2026-12-03 (migration 0126): parameters and requirements by the number they are shown as (s.Number, r.Number).
+        // 2026-12-09 (migration 0156): the proof of each exempted parameter (verification URL, screenshots), by parameter code.
+        var proofs = data.Sections.Any(s => s.Exempted)
+            ? (await ExemptionProofs.LoadAsync(db, recordId, level, log, ct)).Where(p => !p.Withdrawn && p.SectionCode is not null)
+                .GroupBy(p => p.SectionCode!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase)
+            : [];
+        ReportPageExemption? ProofOf(ReportSection s) => s.Exempted && proofs.TryGetValue(s.Code.Trim(), out var p)
+            ? new ReportPageExemption(p.ExemptionUrl, p.ExemptionRemarks, ExemptionProofs.Names(p.ExemptionScreenshots)) : null;
         var findings = data.Sections.Select(s => new ReportPageSection(s.Number, s.Name, s.Exempted,
             !surveillance && visit is not null && !s.Exempted && s.Ofi.Trim().Length > 0 ? s.Ofi.Trim() : null,
-            s.Requirements.Select(r => Finding(s.Number, r with { Conformance = Final(r) }, Checkpoints(r, checkpoints, level, surveillance, flow), caseRows, flow)).ToList())).ToList();
+            s.Requirements.Select(r => Finding(s.Number, r with { Conformance = Final(r) }, Checkpoints(r, checkpoints, level, surveillance, flow), caseRows, flow)).ToList())
+            { Exemption = ProofOf(s) }).ToList();
         var assessed = data.Sections.Where(s => !s.Exempted).SelectMany(s => s.Requirements).ToList();
         var conformed = assessed.Count(r => Is(Final(r), "Yes"));
         var ncs = assessed.Count(r => Is(Final(r), "No"));

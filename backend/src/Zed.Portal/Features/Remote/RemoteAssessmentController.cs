@@ -375,12 +375,15 @@ public sealed partial class RemoteAssessmentController(
                 ? new Meeting(id, NullIfEmpty(m.Text("Comments")), Pick(sa[participantSet], ["Name", "Designation"]), Photos(sa[photoSet]))
                 : null;
 
+        // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots) from the desktop assessment.
+        var sections = numbers.Numbered(Pick(da[3], SectionFields));
+        ExemptionProofs.AttachTo(sections, await ExemptionProofs.LoadAsync(db, zedId, level!, log, ct), zedId, level!, host.System);
         return new RemoteDetails(
             zedId, level!,
             Pick(main, MeetingMode ? [.. MsmeFields, .. SurveillanceMsmeFields] : MsmeFields),
             products,
             Pick(da[2], RawMaterialFields),
-            numbers.Numbered(Pick(da[3], SectionFields)),
+            sections,
             requirements,
             numbers.Numbered(Pick(da[5], OptionFields)),
             numbers.Numbered(Pick(da[6], SubOptionFields)),

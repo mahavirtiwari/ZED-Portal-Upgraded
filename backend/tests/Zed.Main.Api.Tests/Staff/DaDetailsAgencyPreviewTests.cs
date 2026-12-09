@@ -174,11 +174,14 @@ public sealed class DaDetailsAgencyPreviewTests : IDisposable
     public async Task Agency_cannot_change_the_unit_it_previews(string action)
     {
         var client = await As("AGENCY1");
-        var r = await client.PostAsJsonAsync(Base + action, new
-        {
-            conformance = "Yes", remarks = "x", isVerified = "Yes", isAssessmentExcempted = "No", type = "Evidence", id = 31,
-            answers = new[] { new { id = 501, answer = "Yes" } }, form = "f", key = "k", status = "Yes", checklist = Array.Empty<string>(),
-        });
+        // 2026-12-09: the exemption is a multipart form (its proof's screenshots, migration 0156).
+        var r = action.EndsWith("/exemption", StringComparison.Ordinal)
+            ? await client.PostAsync(Base + action, new MultipartFormDataContent { { new StringContent("No"), "IsAssessmentExcempted" } })
+            : await client.PostAsJsonAsync(Base + action, new
+            {
+                conformance = "Yes", remarks = "x", isVerified = "Yes", isAssessmentExcempted = "No", type = "Evidence", id = 31,
+                answers = new[] { new { id = 501, answer = "Yes" } }, form = "f", key = "k", status = "Yes", checklist = Array.Empty<string>(),
+            });
         Assert.Equal(HttpStatusCode.Forbidden, r.StatusCode);
         Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("SP_ASSESSMENT_DA_UPDATE") || c.Name.StartsWith("SP_ASSESSMENT_DA_FINAL_SUBMIT") ||
                                                     c.Name.StartsWith("SP_ASSESSMENT_DA_CONFIRM_FINAL_SUBMIT"));

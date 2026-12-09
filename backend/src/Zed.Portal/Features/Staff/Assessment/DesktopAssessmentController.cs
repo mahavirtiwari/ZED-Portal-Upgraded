@@ -274,6 +274,9 @@ public sealed partial class DesktopAssessmentController(
         var checkpoints = texts.AttachTo(await CheckpointAnswers.LoadAsync(db, zedId, level, null, "dbo", log, ct),
             da[4].Concat(rounds.SelectMany(r => r.Requirements.Select(x => (IDictionary<string, object?>)x))));
         var allotment = await AgencyAllotmentAsync(zedId, level, record, user, ct);
+        // 2026-12-09 (migration 0156): an exempted parameter's proof (verification URL, screenshots).
+        var sections = numbers.Numbered(Pick(da[3], SectionFields));
+        ExemptionProofs.AttachTo(sections, await ExemptionProofs.LoadAsync(db, zedId, level, log, ct), zedId, level, system);
         var versions = permissions.CanAssess || permissions.CanFinalSubmit
             ? await AnswerVersions.ReadAsync(db, zedId, level, false, ct)
             : new Dictionary<string, string>();
@@ -281,7 +284,7 @@ public sealed partial class DesktopAssessmentController(
             zedId, level, user.RoleName, msme,
             Products(da[1], zedId, level, moved, system),
             Pick(da[2], RawMaterialFields),
-            numbers.Numbered(Pick(da[3], SectionFields)),
+            sections,
             numbers.Numbered(WithVideos(Pick(da[4], RequirementFields), videos, texts)),
             numbers.Numbered(WithCheckpointTexts(Pick(da[5], OptionFields), texts)),
             numbers.Numbered(WithSubPointTexts(Pick(da[6], SubOptionFields), texts)),
@@ -651,7 +654,23 @@ public sealed partial class DesktopAssessmentController(
         return new SavedResponse("Data Updated", await AnswerVersions.ItemAsync(db, AnswerVersions.Kind.Evidence, id, zedId, ct));
     }
 
-    public sealed record ExemptionRequest(string? IsAssessmentExcempted);
+    /// <summary>
+    /// The exemption of a parameter (multipart form). 2026-12-09 (migration 0156): Yes needs the proof — the verification
+    /// <see cref="Url"/> and one to five <see cref="Files"/> (screenshots: PDF / JPG / PNG, the evidence validation's checks), with
+    /// optional <see cref="Remarks"/>; No takes no files.
+    /// </summary>
+    public sealed class ExemptionForm
+    {
+        public string? IsAssessmentExcempted { get; set; }
+        public string? Url { get; set; }
+        public string? Remarks { get; set; }
+        public List<IFormFile>? Files { get; set; }
+    }
+
+    /// <summary>Parameters with at least one "Validation required" evidence (first round) offer the exemption.</summary>
+    internal const string ValidationRequiredSql =
+        "SELECT COUNT(*) FROM dbo.MsmeEvidences WHERE ZedId = @ZedId AND SectionType = @Level AND SectionCode = @SectionCode " +
+        "AND ValidationRequired = 1 AND ISNULL(NcCount, 0) = 0";
 
     /// <summary>
     /// "Exempted from Remote/Site Assessment" of a section (ExemptedFromAssessment): the desktop assessor
@@ -659,16 +678,26 @@ public sealed partial class DesktopAssessmentController(
     /// 2026-12-03 (the owner): every case whose flow has a remote or onsite step after the desktop (Desktop + Onsite,
     /// Desktop + Remote), whatever its level; Bronze too (before, the withdrawal was Silver / Gold only). A Desktop-only case
     /// has nothing to be exempted from.
+    /// <para>
+    /// 2026-12-09 (the user: "When desktop assessor is exempting any parameter, he has to provide verification url and screenshot
+    /// for the same"; migration 0156, <see cref="ExemptionProofs"/>): Yes is saved only with the verification URL and at least one
+    /// screenshot, and only for a parameter with a "Validation required" evidence; going back to No (the assessor, or the Master
+    /// Admin's withdrawal) keeps the proof, marked withdrawn.
+    /// </para>
     /// </summary>
     [HttpPost("sections/{id:long}/exemption")]
     [StaffRoles(UserRole.DesktopAssessor, UserRole.MasterAdmin)]
     [SubRole(SubRoles.DesktopVerification)]
-    public async Task<ActionResult<MessageResponse>> Exemption(string zedId, string certification, long id, ExemptionRequest req, CancellationToken ct)
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(EvidenceUploads.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = EvidenceUploads.MaxRequestBytes)]
+    public async Task<ActionResult<MessageResponse>> Exemption(string zedId, string certification, long id, [FromForm] ExemptionForm form, CancellationToken ct)
     {
         var level = AssessmentInput.Level(certification);
         if (!AssessmentInput.IsId(zedId) || level is null) return this.Problem400("Invalid request.");
-        var value = AssessmentInput.YesNo(req.IsAssessmentExcempted);
+        var value = AssessmentInput.YesNo(form.IsAssessmentExcempted);
         if (value is null) return this.Problem400("Please select Yes or No.");
+        var files = form.Files ?? [];
 
         var record = await AssessmentRecords.CertificationAsync(db, zedId, level, ct);
         var user = CurrentUser;
@@ -681,12 +710,50 @@ public sealed partial class DesktopAssessmentController(
             ? record.Status is 5 or 6 or 8 && value == "No" && section.IsAssessmentExcempted == "Yes"
             : record.CanAssess(user) && record.Status <= 3);
         if (!allowed) return Forbidden("The exemption of this parameter cannot be changed now.");
+
+        string? url = null, remarks = null;
+        if (value == "Yes")
+        {
+            // Only a parameter with a certificate the desktop assessor validates from a source may be exempted.
+            if (!EvidenceUploads.IsCode(section.SectionCode) ||
+                (await db.QuerySqlAsync<int>(ValidationRequiredSql, new { ZedId = AssessmentInput.Ansi(zedId), Level = AssessmentInput.Ansi(level), SectionCode = section.SectionCode }, ct))
+                    .FirstOrDefault() == 0)
+                return this.Problem400("This parameter has no evidence that needs validation, so it cannot be exempted.");
+            (url, var urlError) = ExemptionProofs.CheckUrl(form.Url);
+            if (urlError is not null) return this.Problem400(urlError);
+            remarks = AssessmentInput.Text(form.Remarks);
+            if (remarks?.Length > ExemptionProofs.MaxRemarksLength) return this.Problem400($"Remarks must be at most {ExemptionProofs.MaxRemarksLength} characters.");
+            if (files.Count == 0) return this.Problem400("Please upload at least one screenshot of the verification.");
+        }
+        else if (files.Count > 0) return this.Problem400("Screenshots are uploaded only when the parameter is exempted.");
+
         // 2026-12-04: the assessor's change needs this window's edit lease (the Master Admin's withdrawal is not an assessment edit).
         if (!IsRole(UserRole.MasterAdmin)) await EditLease.RequireAsync(db, Slot(record), UserId, Request, ct);
 
-        await db.ExecuteProcAsync("SP_ASSESSMENT_DA_UPDATE_PARAMETER",
-            new { Id = id.ToString(CultureInfo.InvariantCulture), IsAssessmentExcempted = value }, ct);
-        log.LogInformation("{UserId} set exemption of section {Id} of {ZedId} {Certification} to {Value}", UserId, id, zedId, level, value);
+        var (checkedFiles, fileError) = await EvidenceUploads.CheckAsync(files, ct);
+        if (fileError is not null) return this.Problem400(fileError);
+        var saved = checkedFiles.Count > 0
+            ? await EvidenceUploads.SaveAsync(StorageRoot, ExemptionProofs.Folder(zedId, level, section.SectionCode!, host.System), checkedFiles, ct)
+            : [];
+        try
+        {
+            await db.ExecuteSqlAsync(ExemptionProofs.SaveSql, new
+            {
+                Id = id,
+                IdText = id.ToString(CultureInfo.InvariantCulture),
+                Value = value,
+                Url = url,
+                Remarks = remarks,
+                Screenshots = saved.Count > 0 ? string.Join('|', saved.Select(f => f.FileName)) : null,
+                UserId,
+            }, ct);
+        }
+        catch
+        {
+            EvidenceUploads.Delete(saved);
+            throw;
+        }
+        log.LogInformation("{UserId} set exemption of section {Id} of {ZedId} {Certification} to {Value} ({Files} screenshots)", UserId, id, zedId, level, value, saved.Count);
         return new MessageResponse(value == "Yes"
             ? "Parameter exempted from Remote/Site Assessment"
             : "Parameter not exempted from Remote/Site Assessment");

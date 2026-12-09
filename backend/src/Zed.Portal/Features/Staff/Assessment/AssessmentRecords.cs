@@ -193,7 +193,7 @@ public static class AssessmentRecords
         "SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmeProducts WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification";
 
     public const string SectionSql =
-        "SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount, IsAssessmentExcempted FROM MsmeSections WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification";
+        "SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount, IsAssessmentExcempted, SectionCode FROM MsmeSections WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification";
 
     public const string SiteExteriorPhotoSql =
         "SELECT TOP 1 CAST(Id AS bigint) AS Id, NcCount FROM MsmePhotos WHERE Id = @Id AND ZedId = @ZedId AND Certification = @Certification AND PhotoType = 'SiteExteriorPhotos'";

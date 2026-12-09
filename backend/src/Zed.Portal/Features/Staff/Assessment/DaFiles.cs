@@ -79,6 +79,10 @@ public static class DaFiles
         string zedId, string certification, string sectionCode, string requirementCode, string evidenceCode, PortalSystem system = PortalSystem.Main) =>
         $"{string.Join('/', For(system).Uploads)}/{zedId}/{certification}/{sectionCode}.{requirementCode}.{evidenceCode}";
 
+    /// <summary>2026-12-09 (migration 0156): folder of a parameter's exemption screenshots, beside its evidences' screenshots.</summary>
+    public static string ExemptionFolder(string zedId, string certification, string sectionCode, PortalSystem system = PortalSystem.Main) =>
+        $"{string.Join('/', For(system).Uploads)}/{zedId}/{certification}/{sectionCode}.Exemption";
+
     /// <summary>The path, then the moved/not-moved counterpart, then both again in the MSME's own folder.</summary>
     public static IEnumerable<string> StorageCandidates(string relative, string zedId, PortalSystem system = PortalSystem.Main)
     {

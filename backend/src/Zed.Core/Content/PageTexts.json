@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11999,
+  "count": 12029,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -2582,6 +2582,47 @@
     {
       "key": "common.report.v3.exemptedText",
       "standard": "Exempted from assessment",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exemptionRemarks",
+      "standard": "Remarks: {remarks}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "remarks"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exemptionScreenshots",
+      "standard": "Screenshots ({count}): {names}",
+      "kind": "text",
+      "portal": "common",
+      "page": "report",
+      "pageName": "Report",
+      "placeholders": [
+        "count",
+        "names"
+      ],
+      "files": [
+        "report/report-page.html"
+      ]
+    },
+    {
+      "key": "common.report.v3.exemptionVerifiedAt",
+      "standard": "Verified at",
       "kind": "text",
       "portal": "common",
       "page": "report",
@@ -45107,6 +45148,18 @@
       ]
     },
     {
+      "key": "staff.daDetails.params.exempt.replace",
+      "standard": "Replace proof",
+      "kind": "button",
+      "portal": "staff",
+      "page": "daDetails",
+      "pageName": "Da details",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-details.html"
+      ]
+    },
+    {
       "key": "staff.daDetails.params.exempt.value.label",
       "standard": "Exempted from Remote/Site Assessment:",
       "kind": "label",
@@ -55495,6 +55548,330 @@
       "placeholders": [],
       "files": [
         "staff/settings/esg-checklist.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.cancel",
+      "standard": "Cancel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.files.hint",
+      "standard": "Up to 5 files, PDF / JPG / PNG, less than 2 MB each",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.files.label",
+      "standard": "Screenshots",
+      "kind": "label",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.filesError",
+      "standard": "Please upload up to 5 files (PDF / JPG / PNG), less than 2 MB each.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.intro",
+      "standard": "Give the address where you verified the certificate and a screenshot of it. The parameter is then left out of the remote / site assessment.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.noFileError",
+      "standard": "Please upload at least one screenshot of the verification.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.remarks.label",
+      "standard": "Remarks (optional)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.remarksError",
+      "standard": "Remarks must be at most 1000 characters.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.save",
+      "standard": "Save exemption",
+      "kind": "button",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.title",
+      "standard": "Exempt from remote / site assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.url.hint",
+      "standard": "The web address of the source, starting with http:// or https://",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.url.label",
+      "standard": "Verification URL",
+      "kind": "label",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.panel.urlError",
+      "standard": "Please enter a valid verification URL starting with http:// or https://.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.exemptedBy",
+      "standard": "Exempted by {user} on {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "user",
+        "date"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.exemptedOn",
+      "standard": "Exempted on {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.openAria",
+      "standard": "Open screenshot {n}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.remarks",
+      "standard": "Remarks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.screenshots",
+      "standard": "Screenshots",
+      "kind": "text",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.verifiedAt",
+      "standard": "Verified at",
+      "kind": "text",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.withdrawn",
+      "standard": "Exemption withdrawn",
+      "kind": "text",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.withdrawnBy",
+      "standard": "by {user} on {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "user",
+        "date"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.proof.withdrawnOn",
+      "standard": "on {date}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.shot.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.shot.newTab",
+      "standard": "Open in new tab",
+      "kind": "button",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.shot.pdfNote",
+      "standard": "This screenshot is a PDF document.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
+      ]
+    },
+    {
+      "key": "staff.exemption.shot.title",
+      "standard": "Exemption screenshot",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "exemption",
+      "pageName": "Exemption",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/exemption-proof.ts"
       ]
     },
     {

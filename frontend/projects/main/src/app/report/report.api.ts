@@ -34,7 +34,9 @@ export interface ReportRequirement {
   code: string; name: string; result: string; tone: ReportTone; remarks: string; checkpoints: ReportCheckpoint[];
   desktopRemarks?: string | null; visitRemarks?: string | null;
 }
-export interface ReportSection { code: string; name: string; exempted: boolean; ofi: string | null; requirements: ReportRequirement[] }
+/** 2026-12-09 (migration 0156): the desktop assessor's proof of an exempted parameter. */
+export interface ReportExemption { url: string | null; remarks: string | null; screenshots: string[] }
+export interface ReportSection { code: string; name: string; exempted: boolean; ofi: string | null; requirements: ReportRequirement[]; exemption?: ReportExemption | null }
 export interface ReportNcItem { code: string; requirement: string; remarks: string; status: string; tone: ReportTone; unitResponse?: string | null }
 export interface ReportNcRound { round: number; products: ReportProduct[]; items: ReportNcItem[] }
 export interface ReportStep { number: number; name: string; status: string; tone: ReportTone; date: string }

@@ -25,6 +25,46 @@ public sealed class RowMappingDbTests
     /// 2026-12-03: the Certification Requirements PDF: the unit's certified levels (RequirementPdfs.CertifiedSql) and the designed
     /// PDF drawn from the real questionnaire procedures and checkpoint columns.
     /// </summary>
+    /// <summary>
+    /// 2026-12-09 (migration 0156): the exemption proofs read and saved on the real table — the row type maps, and the save (inside a
+    /// transaction rolled back) runs the legacy procedure and fills / withdraws the proof columns.
+    /// </summary>
+    [Fact]
+    public async Task The_exemption_proof_reads_and_saves_on_the_real_sections()
+    {
+        if (Db() is not { } db) return;
+        foreach (var zedId in (await SomeZedIdsAsync(db)).Take(5))
+        {
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.ExemptionProofs.Row>(Zed.Portal.Features.Staff.Assessment.ExemptionProofs.Sql,
+                new { ZedId = zedId, Level = "Bronze" });
+            await db.QuerySqlAsync<int>(Zed.Portal.Features.Staff.Assessment.DesktopAssessmentController.ValidationRequiredSql,
+                new { ZedId = zedId, Level = "Bronze", SectionCode = "1" });
+        }
+        var section = (await db.QuerySqlAsync<SectionRow>("SELECT TOP (1) CAST(Id AS bigint) AS Id FROM dbo.MsmeSections WHERE ISNULL(NcCount, 0) = 0 ORDER BY Id DESC;")).FirstOrDefault();
+        if (section is null) return;
+        const string check = " SELECT CAST(Id AS bigint) AS Id, SectionCode, IsAssessmentExcempted, ExemptionUrl, ExemptionRemarks, ExemptionScreenshots, ExemptedBy, " +
+            "ExemptedOn, ExemptionWithdrawnBy, ExemptionWithdrawnOn FROM dbo.MsmeSections WHERE Id = @Id;";
+        var save = Zed.Portal.Features.Staff.Assessment.ExemptionProofs.SaveSql;
+        var yesArgs = new { Id = section.Id, IdText = section.Id.ToString(), Value = "Yes", Url = "https://www.bis.gov.in/c/1", Remarks = "Checked",
+            Screenshots = "Screenshot_1.png|Screenshot_2.pdf", UserId = "DAX1" };
+        var yes = (await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.ExemptionProofs.Row>(
+            "SET NOCOUNT ON; BEGIN TRANSACTION; " + save + check + " ROLLBACK TRANSACTION;", yesArgs)).Single();
+        Assert.Equal("Yes", yes.IsAssessmentExcempted);
+        Assert.Equal("https://www.bis.gov.in/c/1", yes.ExemptionUrl);
+        Assert.Equal("DAX1", yes.ExemptedBy);
+        Assert.False(yes.Withdrawn);
+        var no = (await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.ExemptionProofs.Row>(
+            "SET NOCOUNT ON; BEGIN TRANSACTION; " + save + save.Replace("@Value", "@Value2").Replace("@UserId", "@UserId2") + check + " ROLLBACK TRANSACTION;",
+            new { yesArgs.Id, yesArgs.IdText, yesArgs.Value, yesArgs.Url, yesArgs.Remarks, yesArgs.Screenshots, yesArgs.UserId, Value2 = "No", UserId2 = "MADMINX" })).Single();
+        Assert.Equal("No", no.IsAssessmentExcempted);
+        Assert.Equal("https://www.bis.gov.in/c/1", no.ExemptionUrl);
+        Assert.Equal("Screenshot_1.png|Screenshot_2.pdf", no.ExemptionScreenshots);
+        Assert.Equal("MADMINX", no.ExemptionWithdrawnBy);
+        Assert.True(no.Withdrawn);
+    }
+
+    private sealed class SectionRow { public long Id { get; init; } }
+
     [Fact]
     public async Task The_requirements_pdf_reads_the_real_questionnaire()
     {
