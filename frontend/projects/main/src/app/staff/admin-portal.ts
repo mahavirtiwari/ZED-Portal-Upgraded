@@ -249,6 +249,16 @@ export const adminPortalInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 
+/** A choice of the portal switch that is a page, not a portal (the Dashboard Admin's "Incentives"). */
+export interface PortalSwitchExtra {
+  readonly label: string;
+  readonly route: string;
+  /** This page is open (the choice is the selected one). */
+  readonly on: boolean;
+  /** Where a portal choice goes from this page. */
+  readonly back: string;
+}
+
 /**
  * The portal switch at the top of a screen that each portal keeps on its own (V4 one Admin): ZED Certification,
  * Consultancy or Surveillance. `portals` limits it to the portals that have the screen.
@@ -257,12 +267,15 @@ export const adminPortalInterceptor: HttpInterceptorFn = (req, next) => {
   selector: 'zed-portal-switch',
   imports: [TextPipe],
   template: `
-    @if (service.enabled && shown().length > 1) {
+    @if (service.enabled && shown().length + (extra() ? 1 : 0) > 1) {
       <div class="portal-switch" role="group" [attr.aria-label]="'Portal' | t: 'staff.portalSwitch.label'">
         <span class="ps-label">{{ title() || ('Portal' | t: 'staff.portalSwitch.label') }}</span>
         @for (p of shown(); track p.key) {
-          <button type="button" class="ps-tab" [class.on]="p.key === selected()" [attr.aria-pressed]="p.key === selected()"
+          <button type="button" class="ps-tab" [class.on]="isOn(p.key)" [attr.aria-pressed]="isOn(p.key)"
                   (click)="choose(p.key)">{{ labels()?.[p.key] ?? p.name }}</button>
+        }
+        @if (extra(); as x) {
+          <button type="button" class="ps-tab" data-extra [class.on]="x.on" [attr.aria-pressed]="x.on" (click)="openExtra(x)">{{ x.label }}</button>
         }
       </div>
     }
@@ -286,11 +299,31 @@ export class PortalSwitchComponent {
   readonly reload = input(true);
   /** After the switch changed. */
   readonly changed = output<AdminPortal>();
+  /**
+   * 2026-12-09 (the Dashboard Admin's "Incentives"): one more choice after the portals, a page of its own (`route`); while it is
+   * that page (`on`), a portal choice goes back to `back` on the chosen portal.
+   */
+  readonly extra = input<PortalSwitchExtra | null>(null);
 
   protected readonly shown = computed(() => ADMIN_PORTALS.filter((p) => this.portals().includes(p.key)));
   protected readonly selected = computed(() => this.service.effective(this.portals()));
 
+  protected isOn(portal: AdminPortal): boolean {
+    return !this.extra()?.on && portal === this.selected();
+  }
+
+  protected openExtra(x: PortalSwitchExtra): void {
+    if (!x.on) void this.router.navigateByUrl(x.route);
+  }
+
   protected async choose(portal: AdminPortal): Promise<void> {
+    const x = this.extra();
+    if (x?.on) {
+      this.service.select(portal);
+      this.changed.emit(portal);
+      await this.router.navigateByUrl(x.back);
+      return;
+    }
     if (portal === this.selected()) return;
     this.service.select(portal);
     this.changed.emit(portal);

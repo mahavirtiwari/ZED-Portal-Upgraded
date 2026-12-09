@@ -105,6 +105,23 @@ describe('IncentivesDashboardPage (2026-11-24)', () => {
     expect(el.querySelector('.id-empty-chart')?.textContent).toContain('No scheme application was submitted in the last 12 months.');
   });
 
+  it('is view only for a Dashboard Admin given it: no links to the work screens (2026-12-09)', async () => {
+    expect(el.querySelectorAll('.app-link').length).toBeGreaterThan(0);
+    TestBed.inject(AuthService).setUser({ userId: 'DASH1', userName: 'Dashboard', roleId: 10, role: 'SuperAdmin', subRoles: [], screens: ['main:dash-registered', 'main:incentives-dashboard'] });
+    const view = TestBed.createComponent(IncentivesDashboardPage);
+    view.detectChanges();
+    await new Promise((r) => setTimeout(r));
+    flushOthers();
+    http.expectOne((r) => r.url === '/api/staff/incentives-dashboard').flush(data);
+    await view.whenStable();
+    view.detectChanges();
+    const page: HTMLElement = view.nativeElement;
+    expect(page.querySelector('[data-kpi="applications"] .id-kpi-value')?.textContent?.trim()).toBe('4');
+    expect(page.querySelectorAll('.app-link').length).toBe(0);
+    expect([...page.querySelectorAll('.ps-tab')].map((t) => t.textContent!.trim())).toEqual(['ZED Certification', 'Incentives']);
+    expect(page.querySelector('[data-extra]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('writes amounts in rupees with Indian grouping, short in lakh and crore', () => {
     expect(rupees(1234567)).toBe('₹12,34,567');
     expect(rupees(1234567, true)).toBe('₹12.35 L');

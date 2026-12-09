@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { apiErrorMessage } from '@zed/shared';
+import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PageHead } from '../../msme/shared/page-head';
 import { TextPipe, t } from '../../content/page-text';
@@ -11,6 +11,8 @@ import { staffCrumbs } from '../staff-crumbs';
 import { AttentionRow } from '../dashboard/attention-row';
 import { GroupedColumnChart, TrendPoint, formatCount } from '../dashboard/charts';
 import { TableExport, ExportSheet } from '../table-export';
+import { DASHBOARD_TAB_SCREENS, DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
+import { isDashboardAdmin } from '../admin-portal';
 
 /** api/staff/incentives-dashboard (IncentivesDashboardController). */
 export interface IncentivesHeadline {
@@ -121,7 +123,7 @@ export function rupees(n: number, short = false): string {
  */
 @Component({
   selector: 'zed-incentives-dashboard',
-  imports: [PageHead, TextPipe, FormsModule, RouterLink, DecimalPipe, AttentionRow, GroupedColumnChart],
+  imports: [PageHead, TextPipe, FormsModule, RouterLink, DecimalPipe, AttentionRow, GroupedColumnChart, DashboardPortalSwitchComponent],
   templateUrl: './incentives-dashboard.html',
   styleUrls: ['./incentives-dashboard.scss', './incentives-dashboard-cards.scss'],
 })
@@ -129,6 +131,9 @@ export class IncentivesDashboardPage {
   private readonly http = inject(HttpClient);
   private readonly tables = inject(TableExport);
   private readonly attention = viewChild(AttentionRow);
+  /** 2026-12-09: a Dashboard Admin given the Incentives dashboard: view only (no links to the work screens), with its portal switch. */
+  protected readonly viewOnly = isDashboardAdmin(inject(AuthService).currentUser());
+  protected readonly dashboardTabs = DASHBOARD_TAB_SCREENS;
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.incentivesDashboard.crumb', 'Incentives Dashboard') }));
   protected readonly data = signal<IncentivesDashboard | null>(null);

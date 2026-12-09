@@ -25,6 +25,13 @@ public static class DashboardScreens
     public const string Edits = "edits";
 
     /// <summary>
+    /// 2026-12-09 (the user: "Incentive dashboard is missing"): the Incentives Master Admin's dashboard (applications, verification and
+    /// payments of every incentive scheme and Financial Assistance; Incentives/Staff/IncentivesDashboardController), view only, served by
+    /// the main portal; on the Dashboard Admin's dashboard it is the "Incentives" choice of the portal switch.
+    /// </summary>
+    public const string IncentivesDashboard = "incentives-dashboard";
+
+    /// <summary>
     /// 2026-12-03 (approved TAT dashboard): the TAT dashboard of all modules (Assessment, Handholding, Surveillance, Incentives),
     /// served by the main portal only; the Admin can also give it to a Master Admin or an Incentives Master Admin (dbo.Users.DashboardAccess,
     /// migration 0127) and they to their Operation Admins.
@@ -57,6 +64,8 @@ public static class DashboardScreens
             ["/api/staff/dashboard/analytics", "/api/staff/dashboard/counts"], ["/staff/dashboard"]),
         new("dash-certified", "ZED Certification", "Dashboard tabs", "Certified units, status cards", All,
             ["/api/staff/dashboard/analytics", "/api/staff/dashboard/counts"], ["/staff/dashboard"]),
+        new(IncentivesDashboard, "Incentives dashboard", "Dashboard tabs", "Applications, verification and payments of every incentive scheme", [PortalSystem.Main],
+            ["/api/staff/incentives-dashboard"], ["/staff/incentives/dashboard"]),
         new("registered-msme", "Registered MSMEs", "Modules", null, All,
             ["/api/staff/dashboard/registered-msme", .. UnitDetailApis], ["/staff/registered-msme", "/staff/msme-profile", "/staff/assessment/da-details", "/staff/site-review", "/staff/pledge-certificate"]),
         new("failed-transactions", "Failed Transactions", "Modules", null, All,

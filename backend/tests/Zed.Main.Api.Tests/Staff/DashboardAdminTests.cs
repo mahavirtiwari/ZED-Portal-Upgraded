@@ -61,6 +61,9 @@ public sealed class DashboardAdminTests : IDisposable
         Assert.Contains("surveillance:reports", options);
         Assert.Contains("main:incentive-submissions", options);
         Assert.DoesNotContain("consultancy:incentive-submissions", options);
+        // 2026-12-09: the Incentives dashboard, a dashboard tab of the main portal only.
+        Assert.Contains("main:incentives-dashboard", options);
+        Assert.DoesNotContain("consultancy:incentives-dashboard", options);
 
         var created = await admin.PostAsJsonAsync("/api/staff/accounts", new
         {

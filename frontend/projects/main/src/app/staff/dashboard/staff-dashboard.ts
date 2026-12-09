@@ -179,8 +179,8 @@ export function cardText(label: string): string {
   providers: [dashboardSystemProvider(['dash-registered', 'dash-certified'])],
   imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, DashboardExportDialog, TextPipe],
   template: `
-    <!-- One Dashboard Admin (2026-11-07): the portal of this screen. -->
-    <zed-dashboard-portal-switch [screens]="['dash-registered', 'dash-certified']" />
+    <!-- One Dashboard Admin (2026-11-07): the portal of this screen; 2026-12-09: and the Incentives dashboard when ticked. -->
+    <zed-dashboard-portal-switch [screens]="['dash-registered', 'dash-certified']" [incentives]="true" />
     <div class="dash-export" #exportArea>
     <zed-page-head [crumbs]="crumbs()" [title]="'Dashboard' | t: 'staff.dashboard.title'" [subtitle]="updated()" [level]="1">
       @if (analytics(); as an) {

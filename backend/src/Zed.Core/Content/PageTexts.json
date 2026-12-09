@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 11719,
+  "count": 11721,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -84957,6 +84957,18 @@
       ]
     },
     {
+      "key": "staff.menu.item.incentivesDashboardAdminLabel",
+      "standard": "Incentives Dashboard",
+      "kind": "label",
+      "portal": "staff",
+      "page": "menu",
+      "pageName": "Menu",
+      "placeholders": [],
+      "files": [
+        "staff/staff-menu.ts"
+      ]
+    },
+    {
       "key": "staff.menu.item.incentivesDashboardLabel",
       "standard": "Dashboard",
       "kind": "label",
@@ -105692,6 +105704,18 @@
     {
       "key": "staff.portalSwitch.dashboard.consultancyLabel",
       "standard": "Handholding",
+      "kind": "label",
+      "portal": "staff",
+      "page": "portalSwitch",
+      "pageName": "Portal switch",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard-portal-switch.ts"
+      ]
+    },
+    {
+      "key": "staff.portalSwitch.dashboard.incentivesLabel",
+      "standard": "Incentives",
       "kind": "label",
       "portal": "staff",
       "page": "portalSwitch",

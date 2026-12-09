@@ -18,8 +18,11 @@ namespace Zed.Portal.Features.Incentives.Staff;
 /// 2026-11-26 (the user, signed in as an incentive verification agency: "Dashboard is still same as main certification assessment
 /// agency dashboard"): an incentive verification agency (and its sub-users) has it too, with the applications allotted to it only
 /// (a desktop agency: the desktop allotment; an onsite agency: the onsite one), no Financial Assistance and no agency counts.
+/// 2026-12-09 (the user: "Incentive dashboard is missing"): a Dashboard Admin (RoleId 10) with the "Incentives dashboard" tick of User
+/// Management (DashboardScreens.IncentivesDashboard; NULL ScreenAccess = every screen) reads it too, as the Master Admins do, within
+/// its state scope (ScopeFilter); view only (this controller only reads) and it names no agency or assessor (counts only).
 [Route(IncentivesAdmins.DashboardApi)]
-[StaffRoles(UserRole.MasterAdmin, UserRole.Agency)]
+[StaffRoles(UserRole.MasterAdmin, UserRole.Agency, UserRole.SuperAdmin)]
 [PortalSystems(PortalSystem.Main)]
 public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore store, ILogger<IncentivesDashboardController> log) : StaffApiController
 {
@@ -79,6 +82,10 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         IReadOnlyList<MonthPoint> Months, IReadOnlyList<StateRow> States, IReadOnlyList<Option> SchemeOptions, IReadOnlyList<string> StateOptions,
         string? Agency = null);
 
+    /// <summary>2026-12-09: a Dashboard Admin opens it with the "Incentives dashboard" tick (DashboardScreens).</summary>
+    public static bool CanView(ZedUser user) =>
+        user.RoleId != (int)UserRole.SuperAdmin || DashboardScreens.Has(user, PortalSystem.Main, DashboardScreens.IncentivesDashboard);
+
     /// <summary>The signed-in incentive verification agency's kind ("Desktop" / "Onsite"); null for a Master Admin, "" for another agency.</summary>
     private string? AgencyKind()
     {
@@ -94,6 +101,7 @@ public sealed class IncentivesDashboardController(ISqlExecutor db, SchemeStore s
         [FromQuery] DateOnly? to, CancellationToken ct)
     {
         if (SchemeReview.Filter(scheme, null, state, from, to, out var problem) is not { } filter) return this.Problem400(problem!);
+        if (IsRole(UserRole.SuperAdmin) && !CanView(CurrentUser)) return StatusCode(StatusCodes.Status403Forbidden);
         var kind = AgencyKind();
         // An assessment agency has the certification dashboard (this one is the incentive agencies' and the Master Admins').
         if (kind == "") return StatusCode(StatusCodes.Status403Forbidden);

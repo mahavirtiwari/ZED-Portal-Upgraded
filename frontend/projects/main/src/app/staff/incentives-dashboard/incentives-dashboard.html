@@ -1,3 +1,5 @@
+<!-- 2026-12-09: a Dashboard Admin's portal switch, with Incentives chosen. -->
+<zed-dashboard-portal-switch [screens]="dashboardTabs" [incentives]="true" [incentivesOn]="true" />
 <zed-page-head [crumbs]="crumbs()" [title]="'Incentives Dashboard' | t: 'staff.incentivesDashboard.title'" [subtitle]="updated()" [level]="1">
   <button type="button" class="btn btn-primary id-btn" [disabled]="loading()" (click)="refresh()">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg> {{ 'Refresh' | t: 'staff.incentivesDashboard.refreshButton' }}
@@ -104,7 +106,9 @@
             <span>{{ 'Approved amount' | t: 'staff.incentivesDashboard.card.approvedAmount' }} <b>{{ rupees(c.approvedAmount) }}</b></span>
           </div>
           }
+          @if (!viewOnly) {
           <a class="app-link" [routerLink]="schemesLink()">{{ d.agency ? ('Open my applications' | t: 'staff.incentivesDashboard.card.openMine') : ('Open Scheme Applications' | t: 'staff.incentivesDashboard.card.openSchemes') }}</a>
+          }
         </div>
       </div>
     }
@@ -139,7 +143,9 @@
           }
         </ul>
         }
-        <a class="app-link" routerLink="/staff/financial-assistance">{{ 'Open Financial Assistance' | t: 'staff.incentivesDashboard.fa.open' }}</a>
+        @if (!viewOnly) {
+          <a class="app-link" routerLink="/staff/financial-assistance">{{ 'Open Financial Assistance' | t: 'staff.incentivesDashboard.fa.open' }}</a>
+        }
       </div>
     </div>
     }

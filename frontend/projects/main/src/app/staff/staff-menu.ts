@@ -192,6 +192,9 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // 2026-12-03 (approved TAT dashboard): the Admin always (its Dashboards drop-down); a Dashboard Admin given the screen; a Master Admin or an Incentives Master
   // Admin the Admin gave it (and its Operation Admins given the screen).
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.SuperAdmin] },
+  // 2026-12-09 (the user: "Incentive dashboard is missing"): a Dashboard Admin given the Incentives dashboard (also the "Incentives"
+  // choice of its dashboard's portal switch).
+  { label: 'Incentives dashboard', route: INCENTIVES_DASHBOARD_ROUTE, roles: [R.SuperAdmin] },
   // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
   // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
   // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
@@ -610,6 +613,8 @@ const MENU_TEXTS: Readonly<Record<string, () => string>> = {
   'Incentive Submissions': () => t('staff.menu.item.incentiveSubmissionsLabel', 'Incentive Submissions'),
   'Upload API Incentives': () => t('staff.menu.item.uploadApiIncentivesLabel', 'Upload API Incentives'),
   'Incentives Dashboard': () => t('staff.menu.item.incentivesDashboardLabel', 'Dashboard'),
+  // 2026-12-09: the Dashboard Admin's entry (its own Dashboard is the certification one).
+  'Incentives dashboard': () => t('staff.menu.item.incentivesDashboardAdminLabel', 'Incentives Dashboard'),
   'NEFT: New Transactions': () => t('staff.menu.item.neftNewTransactionsLabel', 'NEFT: New Transactions'),
   'NEFT: Approved Transactions': () => t('staff.menu.item.neftApprovedTransactionsLabel', 'NEFT: Approved Transactions'),
   'NEFT: Rejected Transactions': () => t('staff.menu.item.neftRejectedTransactionsLabel', 'NEFT: Rejected Transactions'),

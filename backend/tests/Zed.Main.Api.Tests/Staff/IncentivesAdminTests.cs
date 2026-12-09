@@ -162,6 +162,31 @@ public sealed class IncentivesAdminTests : IDisposable
     }
 
     [Fact]
+    public async Task A_dashboard_admin_given_the_incentives_dashboard_reads_it_and_nothing_else_of_the_incentives()
+    {
+        // 2026-12-09 (the user: "Incentive dashboard is missing"): the "Incentives dashboard" tick of a Dashboard Admin (RoleId 10).
+        var ticks = "main:dash-registered,main:incentives-dashboard";
+        _host.Sql.Queries[DashboardAdmins.ScreensSql] = args => FakeSql.Arg(args, "UserId") == "SUPER1" ? [new DashboardAdmins.ScreensRow(ticks)] : [];
+        var dash = await UsersMastersLogin.SignInAsync(_host, "SUPER1");
+        var me = await dash.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        Assert.Contains(IncentivesAdmins.DashboardRoute, me.GetProperty("permissionRoutes").EnumerateArray().Select(s => s.GetString()));
+        var d = await dash.GetFromJsonAsync<JsonElement>("/api/staff/incentives-dashboard");
+        Assert.Equal(4, d.GetProperty("headline").GetProperty("applications").GetInt32());
+        Assert.Equal(3, d.GetProperty("fa").GetProperty("total").GetInt32());
+        Assert.Equal(JsonValueKind.Null, d.GetProperty("agency").ValueKind);
+        // View only: the incentive work screens stay the Incentives Master Admin's.
+        foreach (var path in new[] { "/api/staff/scheme-applications", "/api/staff/schemes/fa/submissions" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await dash.GetAsync(path)).StatusCode);
+
+        // Without the tick: refused.
+        ticks = "main:dash-registered";
+        var other = await UsersMastersLogin.SignInAsync(_host, "SUPER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync("/api/staff/incentives-dashboard")).StatusCode);
+        Assert.False(IncentivesDashboardController.CanView(new ZedUser("D", "D", (int)UserRole.SuperAdmin, null, null, null, null, Screens: "main:reports")));
+        Assert.True(IncentivesDashboardController.CanView(new ZedUser("D", "D", (int)UserRole.SuperAdmin, null, null, null, null)));
+    }
+
+    [Fact]
     public async Task Its_bell_lists_the_incentive_work_and_the_open_quality_observations()
     {
         var inc = await UsersMastersLogin.SignInAsync(_host, "INC1");
