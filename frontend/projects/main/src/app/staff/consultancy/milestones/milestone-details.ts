@@ -317,12 +317,14 @@ export class MilestoneDetailsPage {
   /** The level as shown (ZED-X for ZEDX). */
   protected readonly levelName = levelName;
   protected readonly milestone = computed(() => this.data()?.milestone ?? 0);
-  /** 2026-11-14 (frame A): "Pump Engineers · Silver handholding" (the ZED ID until loaded). */
+  /**
+   * 2026-11-14 (frame A): the unit's name (the ZED ID until loaded). 2026-12-10 (the user: remove "· Gold handholding"; "Unit
+   * Name should be selected plant unit name"): only the name of the plant the ZED ID was registered for (Msme.PUnitName), the
+   * enterprise name when the plant has none; the level and "Handholding" stay in the chips below.
+   */
   protected readonly headTitle = computed(() => {
     const m1 = this.milestoneRow(1);
-    const unit = (m1 && text(m1, 'PUnitName')) || this.zedId();
-    // 2026-11-21 (UI audit): the level registry's name (ZED-X, not ZEDX).
-    return t('staff.milestoneDetails.title', '{unit} · {level} handholding', { unit, level: levelName((m1 && text(m1, 'Certification')) || this.certification()) });
+    return (m1 && (text(m1, 'PUnitName') || text(m1, 'EnterpriseName'))) || this.zedId();
   });
   /** 2026-11-21 (UI audit): Home › Consultancy Monitoring (linked) › ZED ID, the list the Master Admin opens the case from. */
   protected readonly headCrumbs = computed(() => {

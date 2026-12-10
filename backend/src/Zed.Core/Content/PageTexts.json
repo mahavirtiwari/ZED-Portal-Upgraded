@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12259,
+  "count": 12258,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -92357,21 +92357,6 @@
       "page": "milestoneDetails",
       "pageName": "Milestone details",
       "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.ts"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.title",
-      "standard": "{unit} · {level} handholding",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "unit",
-        "level"
-      ],
       "files": [
         "staff/consultancy/milestones/milestone-details.ts"
       ]
