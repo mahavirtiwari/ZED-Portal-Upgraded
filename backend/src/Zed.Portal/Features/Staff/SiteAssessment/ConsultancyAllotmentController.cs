@@ -85,7 +85,9 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
         var sets = await ListAsync(null, null, ct);
         var consultants = People(sets[1]);
         var experts = People(sets[2]);
-        var units = sets[0].Select(r =>
+        // 2026-12-10 (the user: a sub-user saw every state): a consultant organisation's sub-user sees the units of its own states,
+        // sector and levels.
+        var units = (await Users.ScopeFilter.ApplyAsync(HttpContext, sets[0], ct)).Select(r =>
         {
             var d = Pick([r], AllotmentFields)[0];
             var co = SplitIds(r.Text("CoAssessorId"));

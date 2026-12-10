@@ -51,8 +51,10 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         string[] extra = Surveillance ? ["DaAssessorName", "LeadInCertification", "CoInCertification"] : ["DaAssessorName"];
         // V4: each unit's kind (Manufacturing / Services) and each assessor's, so the page offers only those who match.
         var types = await Users.UserSectorActivity.SectorTypesAsync(db, log, ct);
-        var rows = Pick(sets[0], [.. ListFields, .. extra]);
-        foreach (var (row, raw) in rows.Zip(sets[0]))
+        // 2026-12-10 (the user: a sub-user saw every state): an agency's sub-user sees the units of its own states, sector and levels.
+        var units = await Users.ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
+        var rows = Pick(units, [.. ListFields, .. extra]);
+        foreach (var (row, raw) in rows.Zip(units))
         {
             row["SectorCategory"] = Users.UserSectorActivity.UnitCategory(raw.Text("Activity"), raw.Text("TwoDigitActivity"), types);
             // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).

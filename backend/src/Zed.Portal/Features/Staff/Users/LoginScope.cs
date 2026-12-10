@@ -31,16 +31,35 @@ public sealed record LoginScope(string? Sector, IReadOnlyList<string> Levels, IR
 
     /// <summary>
     /// 2026-11-16 (approved): a sub-user's scope: its owner's, narrowed by the sub-user's own states (dbo.V4SubUsers.ScopeStates;
-    /// within the owner's states, or all of the owner's when none) and, for an operation admin, its agencies.
+    /// within the owner's states, or all of the owner's when none) and, for an operation admin, its agencies. 2026-12-10 (the user:
+    /// "sub-user is able to see all the states, sectors, etc.", migration 0160): and by its sector (Manufacturing / Services, when the
+    /// owner sees both) and its levels (within the owner's). A part outside the owner's leaves nothing ("-"), never everything.
     /// </summary>
-    public LoginScope Narrow(string? subStates, string? subAgencies, bool agencies)
+    public LoginScope Narrow(string? subStates, string? subAgencies, bool agencies, string? subSector = null, string? subLevels = null)
     {
-        var own = Split(subStates);
-        var states = own.Count == 0 ? StateCodes
-            : StateCodes.Count == 0 ? own
-            : own.Where(s => StateCodes.Contains(s, StringComparer.OrdinalIgnoreCase)).DefaultIfEmpty("-").ToList();
-        return this with { StateCodes = states, Agencies = agencies ? Split(subAgencies) : [] };
+        var own = CanonicalSector(subSector);
+        // A sector other than the owner's one (never saved so: SubUserScopeBounds) sees nothing.
+        var outside = own is not null && OneSector is { } ownerSector && own != ownerSector;
+        return this with
+        {
+            Sector = OneSector ?? own ?? Sector,
+            StateCodes = outside ? ["-"] : Within(StateCodes, Split(subStates)),
+            Levels = Within(Levels, Split(subLevels)),
+            Agencies = agencies ? Split(subAgencies) : [],
+        };
     }
+
+    /// <summary>The sub-user's own list within the owner's (none = the owner's; the owner's none = the sub-user's).</summary>
+    private static IReadOnlyList<string> Within(IReadOnlyList<string> owner, IReadOnlyList<string> own) =>
+        own.Count == 0 ? owner
+        : owner.Count == 0 ? own
+        : own.Where(s => owner.Contains(s, StringComparer.OrdinalIgnoreCase)).DefaultIfEmpty("-").ToList();
+
+    /// <summary>"Manufacturing" or "Services" (any case); null for both / anything else.</summary>
+    public static string? CanonicalSector(string? sector) =>
+        string.Equals(sector?.Trim(), Manufacturing, StringComparison.OrdinalIgnoreCase) ? Manufacturing
+        : string.Equals(sector?.Trim(), Services, StringComparison.OrdinalIgnoreCase) ? Services
+        : null;
 
     public const string Manufacturing = "Manufacturing";
     public const string Services = "Services";
@@ -180,10 +199,11 @@ public static class LoginScopeExtensions
             };
         if (!user.IsSubUser) return scope;
         var sub = await http.RequestServices.GetRequiredService<SubUsers.SubUserStore>().FindCachedAsync(user.ActingUserId!, ct);
-        return sub is null || (sub.ScopeStates is null && sub.ScopeAgencies is null)
+        return sub is null || !sub.HasOwnScope
             ? scope
             // 2026-11-25: not the Incentives Master Admin's Operation Admins' agencies (assessment agencies do not verify incentives;
-            // a stored list would only hide applications).
-            : scope.Narrow(sub.ScopeStates, sub.ScopeAgencies, agencies: user.RoleId == (int)Zed.Core.Security.UserRole.MasterAdmin && !IncentivesAdmins.Is(user));
+            // a stored list would only hide applications). 2026-12-10: its sector and levels too (migration 0160).
+            : scope.Narrow(sub.ScopeStates, sub.ScopeAgencies, agencies: user.RoleId == (int)Zed.Core.Security.UserRole.MasterAdmin && !IncentivesAdmins.Is(user),
+                sub.ScopeSector, sub.ScopeLevels);
     }
 }

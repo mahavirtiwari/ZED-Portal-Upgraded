@@ -128,6 +128,9 @@ public static class PortalSetup
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<Features.Staff.Users.IncentivesAdminFilter>());
         services.AddScoped<Features.Staff.Users.ScopeAccessFilter>();
         services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<Features.Staff.Users.ScopeAccessFilter>());
+        // 2026-12-10: a sub-user's case decisions name it on the History lines they write (after the scope check).
+        services.AddScoped<Features.Staff.SubUsers.SubUserHistoryFilter>();
+        services.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(o => o.Filters.AddService<Features.Staff.SubUsers.SubUserHistoryFilter>());
         return builder;
     }
 }

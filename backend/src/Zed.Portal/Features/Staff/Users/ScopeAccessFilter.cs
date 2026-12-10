@@ -38,7 +38,7 @@ public sealed class ScopeAccessFilter(ILogger<ScopeAccessFilter> log) : IAsyncAc
     private static readonly string[] LevelNames = ["certification", "level", "certificationType"];
 
     /// <summary>The unit of the call: a {zedId} route value, else a ZedId argument or a request object's ZedId (with its level).</summary>
-    private static (string? ZedId, string? Level) Unit(ActionExecutingContext context)
+    internal static (string? ZedId, string? Level) Unit(ActionExecutingContext context)
     {
         if (Route(context, "zedId") is { Length: > 0 } routeId)
             return (routeId, LevelNames.Select(n => Route(context, n)).FirstOrDefault(v => !string.IsNullOrEmpty(v)));

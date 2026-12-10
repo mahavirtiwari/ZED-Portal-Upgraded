@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12206,
+  "count": 12215,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -135803,8 +135803,8 @@
       ]
     },
     {
-      "key": "staff.subUsers.form.consultancy.scopeNoteOperation",
-      "standard": "The operation admin sees only the units whose plant is in these states and the handholding cases of these consultant organisations, on every screen given.",
+      "key": "staff.subUsers.form.consultancy.scopeNoteOperation2",
+      "standard": "The operation admin sees only the units in these states, sector and levels and the handholding cases of these consultant organisations, on every screen given.",
       "kind": "text",
       "portal": "staff",
       "page": "subUsers",
@@ -135889,8 +135889,44 @@
       ]
     },
     {
-      "key": "staff.subUsers.form.mobileInvalid",
-      "standard": "Please enter a valid 10 digit mobile number.",
+      "key": "staff.subUsers.form.levelsAll",
+      "standard": "every level",
+      "kind": "text",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.levelsLabel",
+      "standard": "Levels",
+      "kind": "label",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.levelsNote",
+      "standard": "none selected = every level",
+      "kind": "note",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.mobileInvalid69",
+      "standard": "Please enter a valid 10 digit mobile number starting with 6, 7, 8 or 9.",
       "kind": "text",
       "portal": "staff",
       "page": "subUsers",
@@ -135999,9 +136035,9 @@
       ]
     },
     {
-      "key": "staff.subUsers.form.scopeNote",
-      "standard": "The sub-user sees only your units whose plant is in these states, on every screen given.",
-      "kind": "note",
+      "key": "staff.subUsers.form.scopeNote2",
+      "standard": "The sub-user sees only your units in these states, sector and levels, on every screen given. Only the states, sectors and levels of your own login are offered.",
+      "kind": "text",
       "portal": "staff",
       "page": "subUsers",
       "pageName": "Sub users",
@@ -136011,8 +136047,8 @@
       ]
     },
     {
-      "key": "staff.subUsers.form.scopeNoteOperation",
-      "standard": "The operation admin sees only the units whose plant is in these states and the applications these agencies assess, on every screen given.",
+      "key": "staff.subUsers.form.scopeNoteOperation2",
+      "standard": "The operation admin sees only the units in these states, sector and levels and the applications these agencies assess, on every screen given.",
       "kind": "text",
       "portal": "staff",
       "page": "subUsers",
@@ -136065,6 +136101,66 @@
       "key": "staff.subUsers.form.screensTitle",
       "standard": "Screens",
       "kind": "heading",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.sectorBoth",
+      "standard": "Both sectors",
+      "kind": "label",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.sectorLabel",
+      "standard": "Sector",
+      "kind": "label",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.sectorManufacturing",
+      "standard": "Manufacturing",
+      "kind": "text",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.sectorNote",
+      "standard": "Manufacturing, Services or both",
+      "kind": "note",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.form.sectorServices",
+      "standard": "Services",
+      "kind": "text",
       "portal": "staff",
       "page": "subUsers",
       "pageName": "Sub users",
@@ -136361,6 +136457,20 @@
       "page": "subUsers",
       "pageName": "Sub users",
       "placeholders": [],
+      "files": [
+        "staff/user-management/sub-users.ts"
+      ]
+    },
+    {
+      "key": "staff.subUsers.row.levelsCount",
+      "standard": "{count} levels",
+      "kind": "text",
+      "portal": "staff",
+      "page": "subUsers",
+      "pageName": "Sub users",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/user-management/sub-users.ts"
       ]

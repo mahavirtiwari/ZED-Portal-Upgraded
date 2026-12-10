@@ -42,8 +42,10 @@ public sealed class AgencyTatController(TatDashboardData data, PortalHost host) 
         if (host.System != PortalSystem.Consultancy) milestone = null;
         var set = await data.GetAsync(fresh, ct);
         var module = TatDashboardData.ModulesOf(host.System) is [var own] ? own : TatDashboardData.Assessment;
-        var open = AgencyTat.Cases(set, UserId, module).Where(c => c.Open && (milestone is null || c.People?.Milestone == milestone))
-            .Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
+        // 2026-12-10 (the user: a sub-user saw every state): a sub-user's cases within its own states, sector and levels (the counts follow).
+        var mine = await Users.ScopeFilter.ApplyAsync(HttpContext,
+            AgencyTat.Cases(set, UserId, module).Where(c => c.Open && (milestone is null || c.People?.Milestone == milestone)), c => c.ZedId, c => c.Level, ct);
+        var open = mine.Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
         var counts = new Counts(open.Count, open.Count(x => x.Band == AgencyTat.Late), open.Count(x => x.Band == AgencyTat.DueSoon),
             open.Count(x => x.Band == AgencyTat.Within), open.Count(x => x.Band == AgencyTat.NoTat), open.Count(x => x.Band == AgencyTat.Unit));
         var rows = open.Where(x => pick is null || x.Band == pick)

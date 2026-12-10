@@ -6,20 +6,32 @@ namespace Zed.Portal.Features.Staff.SubUsers;
 
 /// <summary>
 /// A row of dbo.V4SubUsers (migration 0012). 2026-11-16 (migration 0087): <see cref="ScopeStates"/> (state codes) and
-/// <see cref="ScopeAgencies"/> (agency user IDs), comma-separated, null = no limit.
+/// <see cref="ScopeAgencies"/> (agency user IDs), comma-separated, null = no limit. 2026-12-10 (migration 0160): <see cref="ScopeSector"/>
+/// (Manufacturing or Services; null = both) and <see cref="ScopeLevels"/> (level codes, comma-separated; null = every level).
 /// </summary>
 public sealed record SubUserRow(
     string UserId, string OwnerUserId, int OwnerRoleId, string UserName, string? Email, string? MobileNo, string Permissions,
     bool IsActive, string? PasswordHash, int FailedLogins, DateTime? LockedUntil, DateTime? LastLoginAt,
-    string? CreatedBy, DateTime CreatedAt, string? ScopeStates, string? ScopeAgencies)
+    string? CreatedBy, DateTime CreatedAt, string? ScopeStates, string? ScopeAgencies, string? ScopeSector, string? ScopeLevels)
 {
+    /// <summary>A row read before migration 0160 (no sector / levels).</summary>
+    internal SubUserRow(
+        string UserId, string OwnerUserId, int OwnerRoleId, string UserName, string? Email, string? MobileNo, string Permissions,
+        bool IsActive, string? PasswordHash, int FailedLogins, DateTime? LockedUntil, DateTime? LastLoginAt,
+        string? CreatedBy, DateTime CreatedAt, string? ScopeStates, string? ScopeAgencies)
+        : this(UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil,
+            LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies, null, null) { }
+
+    /// <summary>Whether the sub-user has any scope of its own (states, agencies, sector or levels).</summary>
+    public bool HasOwnScope => ScopeStates is not null || ScopeAgencies is not null || ScopeSector is not null || ScopeLevels is not null;
+
     /// <summary>A row read before migration 0087 (no scope columns; Dapper takes non-public constructors, JSON only the public one).</summary>
     internal SubUserRow(
         string UserId, string OwnerUserId, int OwnerRoleId, string UserName, string? Email, string? MobileNo, string Permissions,
         bool IsActive, string? PasswordHash, int FailedLogins, DateTime? LockedUntil, DateTime? LastLoginAt,
         string? CreatedBy, DateTime CreatedAt)
         : this(UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil,
-            LastLoginAt, CreatedBy, CreatedAt, null, null) { }
+            LastLoginAt, CreatedBy, CreatedAt, null, null, null, null) { }
 }
 
 /// <summary>Reads and writes dbo.V4SubUsers of the host's database. A missing table (0012 not run) reads as "no sub-users".</summary>
@@ -28,24 +40,39 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
     private const string BaseColumns =
         "UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt";
     internal const string ScopeColumns = ", ScopeStates, ScopeAgencies";
+    /// <summary>2026-12-10: the sector and levels (migration 0160).</summary>
+    internal const string SectorLevelColumns = ", ScopeSector, ScopeLevels";
 
-    /// <summary>Before migration 0087 the scope columns are missing: read without them (no scope), and save no scope.</summary>
-    private static volatile bool _noScopeColumns;
+    /// <summary>
+    /// The scope columns the database has: 2 = all (0160), 1 = states and agencies only (0087), 0 = none. Lowered once when a read
+    /// finds a column missing (error 207); a missing column is never saved silently (<see cref="SaveScopeAsync"/>).
+    /// </summary>
+    private static volatile int _scopeLevel = 2;
 
-    private static string Columns => _noScopeColumns ? BaseColumns : BaseColumns + ScopeColumns;
+    private static string Columns => _scopeLevel switch
+    {
+        >= 2 => BaseColumns + ScopeColumns + SectorLevelColumns,
+        1 => BaseColumns + ScopeColumns,
+        _ => BaseColumns,
+    };
 
-    /// <summary>Runs a read with the scope columns, and once more without them when the database has none yet (error 207).</summary>
+    /// <summary>Runs a read with the scope columns, and again with fewer when the database has not all of them yet (error 207).</summary>
     private async Task<T> ReadAsync<T>(Func<string, Task<T>> read)
     {
-        try
+        while (true)
         {
-            return await read(Columns);
-        }
-        catch (SqlException ex) when (ex.Number == 207 && !_noScopeColumns)
-        {
-            log.LogWarning("dbo.V4SubUsers has no ScopeStates / ScopeAgencies (is migration 0087 applied?); sub-users have no state limit");
-            _noScopeColumns = true;
-            return await read(Columns);
+            var level = _scopeLevel;
+            try
+            {
+                return await read(Columns);
+            }
+            catch (SqlException ex) when (ex.Number == 207 && level > 0)
+            {
+                log.LogWarning(level == 2
+                    ? "dbo.V4SubUsers has no ScopeSector / ScopeLevels (is migration 0160 applied?); sub-users have no sector or level limit"
+                    : "dbo.V4SubUsers has no ScopeStates / ScopeAgencies (is migration 0087 applied?); sub-users have no state limit");
+                _scopeLevel = level - 1;
+            }
         }
     }
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromSeconds(30);
@@ -86,6 +113,16 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
         return users.Count > 0 || await FindAsync(userId, ct) is not null;
     }
 
+    /// <summary>2026-12-10: another sub-user (of any owner on this portal) with the e-mail address or mobile number.</summary>
+    internal const string ContactTakenSql =
+        "SELECT TOP (1) CASE WHEN Email = @Email THEN 'E' ELSE 'M' END FROM dbo.V4SubUsers " +
+        "WHERE (@ExceptUserId IS NULL OR UserId <> @ExceptUserId) AND (Email = @Email OR (@MobileNo IS NOT NULL AND MobileNo = @MobileNo)) " +
+        "ORDER BY CASE WHEN Email = @Email THEN 0 ELSE 1 END;";
+
+    /// <summary>"E" when another sub-user has the e-mail address, "M" the mobile number, else null.</summary>
+    public async Task<string?> ContactTakenAsync(string email, string? mobileNo, string? exceptUserId, CancellationToken ct) =>
+        (await db.QuerySqlAsync<string>(ContactTakenSql, new { Email = email, MobileNo = mobileNo, ExceptUserId = exceptUserId }, ct)).FirstOrDefault();
+
     internal const string CreateSql =
         "INSERT INTO dbo.V4SubUsers (UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, CreatedBy) " +
         "VALUES (@UserId, @OwnerUserId, @OwnerRoleId, @UserName, @Email, @MobileNo, @Permissions, @IsActive, @PasswordHash, @CreatedBy);";
@@ -93,26 +130,29 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
     /// <summary>2026-11-16: the sub-user's states and agencies (migration 0087).</summary>
     internal const string ScopeSql = "UPDATE dbo.V4SubUsers SET ScopeStates = @ScopeStates, ScopeAgencies = @ScopeAgencies WHERE UserId = @UserId;";
 
+    /// <summary>2026-12-10: the sub-user's sector and levels (migration 0160).</summary>
+    internal const string SectorLevelSql = "UPDATE dbo.V4SubUsers SET ScopeSector = @ScopeSector, ScopeLevels = @ScopeLevels WHERE UserId = @UserId;";
+
     public async Task CreateAsync(SubUserRow row, CancellationToken ct)
     {
         await db.ExecuteSqlAsync(CreateSql,
             new { row.UserId, row.OwnerUserId, row.OwnerRoleId, row.UserName, row.Email, row.MobileNo, row.Permissions, row.IsActive, row.PasswordHash, row.CreatedBy }, ct);
-        await SaveScopeAsync(row.UserId, row.ScopeStates, row.ScopeAgencies, ct);
+        await SaveScopeAsync(row.UserId, row.ScopeStates, row.ScopeAgencies, row.ScopeSector, row.ScopeLevels, ct);
     }
 
     public async Task UpdateAsync(string userId, string userName, string? email, string? mobileNo, string permissions, bool isActive, string updatedBy, CancellationToken ct,
-        string? scopeStates = null, string? scopeAgencies = null)
+        string? scopeStates = null, string? scopeAgencies = null, string? scopeSector = null, string? scopeLevels = null)
     {
         await db.ExecuteSqlAsync(
             "UPDATE dbo.V4SubUsers SET UserName = @UserName, Email = @Email, MobileNo = @MobileNo, Permissions = @Permissions, IsActive = @IsActive, " +
             "UpdatedBy = @UpdatedBy, UpdatedAt = SYSUTCDATETIME() WHERE UserId = @UserId;",
             new { UserId = userId, UserName = userName, Email = email, MobileNo = mobileNo, Permissions = permissions, IsActive = isActive, UpdatedBy = updatedBy }, ct);
-        await SaveScopeAsync(userId, scopeStates, scopeAgencies, ct);
+        await SaveScopeAsync(userId, scopeStates, scopeAgencies, scopeSector, scopeLevels, ct);
         Forget(userId);
     }
 
-    /// <summary>A scope cannot be kept before migration 0087: refused rather than silently dropped.</summary>
-    private async Task SaveScopeAsync(string userId, string? states, string? agencies, CancellationToken ct)
+    /// <summary>A scope cannot be kept before migration 0087 / 0160: refused rather than silently dropped.</summary>
+    private async Task SaveScopeAsync(string userId, string? states, string? agencies, string? sector, string? levels, CancellationToken ct)
     {
         try
         {
@@ -121,6 +161,14 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
         catch (SqlException ex) when (ex.Number == 207)
         {
             if (states is not null || agencies is not null) throw new InvalidOperationException("Migration 0087 is not applied: states and agencies cannot be saved.", ex);
+        }
+        try
+        {
+            await db.ExecuteSqlAsync(SectorLevelSql, new { UserId = userId, ScopeSector = sector, ScopeLevels = levels }, ct);
+        }
+        catch (SqlException ex) when (ex.Number == 207)
+        {
+            if (sector is not null || levels is not null) throw new InvalidOperationException("Migration 0160 is not applied: the sector and levels cannot be saved.", ex);
         }
     }
 
@@ -204,9 +252,11 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
     /// </summary>
     public static string SessionStamp(SubUserRow row)
     {
-        // 2026-11-16: its states and agencies too (a narrower scope must not wait for the session to end).
+        // 2026-11-16: its states and agencies too (a narrower scope must not wait for the session to end); 2026-12-10 its sector and
+        // levels (added only when set, so the stamps of the sub-users saved before stay the same).
         var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
-            (row.PasswordHash ?? "") + "|" + row.Permissions + (row.ScopeStates is null && row.ScopeAgencies is null ? "" : "|" + row.ScopeStates + "|" + row.ScopeAgencies)));
+            (row.PasswordHash ?? "") + "|" + row.Permissions + (row.ScopeStates is null && row.ScopeAgencies is null ? "" : "|" + row.ScopeStates + "|" + row.ScopeAgencies)
+            + (row.ScopeSector is null && row.ScopeLevels is null ? "" : "|" + row.ScopeSector + "|" + row.ScopeLevels)));
         return Convert.ToHexString(hash, 0, 12);
     }
 }

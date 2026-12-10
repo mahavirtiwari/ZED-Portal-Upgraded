@@ -96,12 +96,14 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
     public async Task<ActionResult<AllotmentsResponse>> Allotments(CancellationToken ct)
     {
         var sets = await AgencyListAsync(null, null, ct);
+        // 2026-12-10 (the user: a sub-user saw every state): an agency's sub-user sees the units of its own states, sector and levels.
+        var scoped = await Users.ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
         if (!Surveillance)
         {
             // V4: each unit's kind (Manufacturing / Services) and each assessor's, so the page offers only those who match.
             var types = await Users.UserSectorActivity.SectorTypesAsync(db, log, ct);
-            var rows = Pick(sets[0], AllotmentFields);
-            foreach (var (row, raw) in rows.Zip(sets[0]))
+            var rows = Pick(scoped, AllotmentFields);
+            foreach (var (row, raw) in rows.Zip(scoped))
             {
                 row["SectorCategory"] = Users.UserSectorActivity.UnitCategory(raw.Text("Activity"), raw.Text("TwoDigitActivity"), types);
                 // 2026-11-30: the unit's plant state and NIC sector, for the assessors' states and sectors (Users.AssessorAreas).
@@ -134,7 +136,7 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
             }).ToList());
         }
 
-        var units = Pick(sets[0], SurveillanceAllotmentFields);
+        var units = Pick(scoped, SurveillanceAllotmentFields);
         var allotted = units.Where(u => u.Text("SiteAssessorId").Length > 0).ToList();
         if (allotted.Count > 0)
         {

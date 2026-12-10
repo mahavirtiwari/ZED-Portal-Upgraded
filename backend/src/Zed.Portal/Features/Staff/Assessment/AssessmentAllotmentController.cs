@@ -350,6 +350,9 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         var level = AssessmentInput.Level(certification);
         if (!AssessmentInput.IsId(zedId) || level is null) return "Invalid request.";
         if (!AssessmentInput.IsId(agencyUserId)) return "Please select valid data.";
+        // 2026-12-10: a scoped login (an operation admin with its states, sector, levels) allots only the units it is shown; the bulk
+        // request's units are not seen by the global scope check (ScopeAccessFilter reads one ZedId per request).
+        if (!await ScopeFilter.AllowsAsync(HttpContext, zedId, level, ct)) return "This assessment can no longer be allotted.";
 
         var listed = (await AllotmentLists.List(db, UserId, RoleId, null, zedId, AllotmentLists.Filter.None with { Certification = level }, ct))[0]
             .Any(r => AllotmentLists.Same(r, "ZedId", zedId!) && AllotmentLists.Same(r, "Certification", level) && (host.System != PortalSystem.Main || Allottable(r)));

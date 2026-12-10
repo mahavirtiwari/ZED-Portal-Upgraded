@@ -70,7 +70,33 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
         };
         var result = DashboardFilters.Pick(sets[0].FirstOrDefault(), columns);
         if (host.System == PortalSystem.Consultancy) await AddHandholdingCardsAsync(result, ct);
+        // 2026-12-10 (sub-user permissions audit): the procedure counts the whole portal (or the agency's allotments); a login
+        // limited to states, a sector, levels or agencies (an operation admin, a sub-user with its own scope) gets the cards of
+        // its scope, as the dashboard's status cards. The Consultancy Master Admin's organisation and assessor counts stay.
+        if (await ScopedFiguresAsync(null, null, null, null, ct) is { Limited: true } scoped)
+            foreach (var column in columns.Where(c => !ConsultancyMasterAdminColumns.Contains(c)))
+                result[column] = scoped.Figures?.StatusCards.GetValueOrDefault(column) ?? 0;
         return result;
+    }
+
+    private static string StateMasterCode(string code) => Masters.StateMaster.Code(code);
+
+    /// <summary>
+    /// The figures of a login limited by <see cref="LoginScopeExtensions.LoginScopeAsync"/> (the analytics procedure applies the
+    /// scope; the legacy count procedures do not). Limited = false: not limited, use the procedure. Figures = null: refused.
+    /// </summary>
+    private async Task<(bool Limited, AnalyticsResponse? Figures)> ScopedFiguresAsync(
+        string? state, string? size, string? socialCategory, string? gender, CancellationToken ct)
+    {
+        var scope = await HttpContext.LoginScopeAsync(ct);
+        // Not limited, or only to the state the procedures already bind (a state-bound Ministry user): the procedure.
+        var bound = BoundStateCode;
+        if (!scope.IsLimited || (bound is not null && scope.OneSector is null && scope.Levels.Count == 0 && scope.Agencies.Count == 0
+            && scope.StateCodes.All(c => string.Equals(StateMasterCode(c), StateMasterCode(bound), StringComparison.OrdinalIgnoreCase))))
+            return (false, null);
+        var cache = HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+        var figures = await Analytics("registered", state, null, null, gender, size, socialCategory, null, null, cache, ct);
+        return (true, figures.Value);
     }
 
     // ----- Consultancy: the handholding cards from the milestone rows -----
@@ -215,6 +241,12 @@ public sealed class StaffDashboardController(ISqlExecutor db, PortalHost host, I
 
         if (BoundStateCode is { } code)
             stateName = DashboardFilters.States.TryGetValue(code, out var n) ? n : stateName;
+
+        // 2026-12-10: a limited login (states, sector, levels, agencies) counts within its scope; the procedure counts the portal.
+        if (await ScopedFiguresAsync(state, size, socialCategory, gender, ct) is { Limited: true } scoped)
+            return scoped.Figures is { Totals: var t }
+                ? new CountsResponse(t.Registered, t.Bronze, t.Silver, t.Gold)
+                : Problem(title: "You do not have access to this dashboard tab.", statusCode: StatusCodes.Status403Forbidden);
 
         var row = (await db.QueryProcMultipleAsync("SP_DASHBOARD_COUNTS_BY_FILTERS", new
         {

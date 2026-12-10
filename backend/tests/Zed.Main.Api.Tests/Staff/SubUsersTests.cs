@@ -20,27 +20,29 @@ public sealed class SubUsersTests : IDisposable
     public SubUsersTests()
     {
         UsersMastersLogin.Setup(_host);
-        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies FROM dbo.V4SubUsers WHERE UserId"] =
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies, ScopeSector, ScopeLevels FROM dbo.V4SubUsers WHERE UserId"] =
             args => _subUsers.TryGetValue(FakeSql.Arg(args, "UserId") ?? "", out var row) ? [row] : [];
-        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies FROM dbo.V4SubUsers WHERE OwnerUserId"] =
+        _host.Sql.Queries["SELECT UserId, OwnerUserId, OwnerRoleId, UserName, Email, MobileNo, Permissions, IsActive, PasswordHash, FailedLogins, LockedUntil, LastLoginAt, CreatedBy, CreatedAt, ScopeStates, ScopeAgencies, ScopeSector, ScopeLevels FROM dbo.V4SubUsers WHERE OwnerUserId"] =
             args => _subUsers.Values.Where(r => (string)r.GetType().GetProperty("OwnerUserId")!.GetValue(r)! == FakeSql.Arg(args, "OwnerUserId"));
         _host.Sql.Procs["SP_GET_USER_DETAILS_BY_USER_ID"] = args => FakeSql.Arg(args, "UserId") switch
         {
             "AGENCY1" => FakeSql.Sets([new { UserId = "AGENCY1", UserName = "Acme Assessors", RoleId = 2, IsActive = true, Email = "agency1@zed.test", MobileNo = "9999999999" }]),
             "AGENCY2" => FakeSql.Sets([new { UserId = "AGENCY2", UserName = "Blocked Agency", RoleId = 2, IsActive = false }]),
+            "MASTER1" => FakeSql.Sets([new { UserId = "MASTER1", UserName = "Master One", RoleId = 7, IsActive = true, Email = "master1@zed.test", MobileNo = "9999999998" }]),
             _ => FakeSql.Sets([]),
         };
     }
 
     public void Dispose() => _host.Dispose();
 
-    private void SubUser(string id, string owner, string permissions, bool active = true, int ownerRole = 2, string? states = null, string? agencies = null) =>
+    private void SubUser(string id, string owner, string permissions, bool active = true, int ownerRole = 2, string? states = null, string? agencies = null,
+        string? sector = null, string? levels = null) =>
         _subUsers[id] = new
         {
             UserId = id, OwnerUserId = owner, OwnerRoleId = ownerRole, UserName = "Ravi " + id, Email = "ravi@zed.test", MobileNo = (string?)null,
             Permissions = permissions, IsActive = active, PasswordHash = PasswordStore.Hash(SubPassword), FailedLogins = 0,
             LockedUntil = (DateTime?)null, LastLoginAt = (DateTime?)null, CreatedBy = owner, CreatedAt = DateTime.UtcNow,
-            ScopeStates = states, ScopeAgencies = agencies,
+            ScopeStates = states, ScopeAgencies = agencies, ScopeSector = sector, ScopeLevels = levels,
         };
 
     private async Task<(HttpClient Client, CurrentUserResponse User)> SignInSubUserAsync(string id)
@@ -400,5 +402,226 @@ public sealed class SubUsersTests : IDisposable
         var assessors = SubUserPermissions.Granted("assessors", (int)UserRole.Agency, [], PortalSystem.Consultancy);
         Assert.True(SubUserPermissions.Covers(assessors, "/api/staff/dashboard/consultant-milestones"));
         Assert.False(SubUserPermissions.Covers(assessors, "/api/staff/assessor-mobile"));
+    }
+
+    // ------------------------------------------------------------------ 2026-12-10: sub-user permissions review
+
+    /// <summary>2026-12-10 (the user: "sub-user is able to see all the states, sectors, etc."): the sector and levels narrow the owner's too.</summary>
+    [Fact]
+    public void A_sub_users_sector_and_levels_narrow_its_owners()
+    {
+        var none = Zed.Portal.Features.Staff.Users.LoginScope.None;
+        var sub = none.Narrow("28", null, agencies: false, "services", "Silver,Gold");
+        Assert.Equal("Services", sub.OneSector);
+        Assert.Equal(["Silver", "Gold"], sub.Levels);
+        Assert.Equal(["28"], sub.StateCodes);
+        Assert.True(sub.AllowsSector("Services"));
+        Assert.False(sub.AllowsSector("Manufacturing"));
+        Assert.False(sub.AllowsLevel("Bronze"));
+        Assert.True(sub.AllowsLevel("SilverSurveillance"));
+        Assert.False(Zed.Portal.Features.Staff.Users.ScopeFilter.Allows(sub, new HashSet<string> { "ZEDMSME000001" }, "ZEDMSME000001", "Bronze"));
+        Assert.True(Zed.Portal.Features.Staff.Users.ScopeFilter.Allows(sub, new HashSet<string> { "ZEDMSME000001" }, "ZEDMSME000001", "Gold"));
+
+        // A scoped owner (Master Admin: Manufacturing, Bronze and Silver): the sub-user stays inside; outside leaves nothing.
+        var owner = new Zed.Portal.Features.Staff.Users.LoginScope("Manufacturing", ["Bronze", "Silver"], []);
+        Assert.Equal(["Silver"], owner.Narrow(null, null, false, null, "Silver,Gold").Levels);
+        Assert.Equal(["-"], owner.Narrow(null, null, false, null, "Gold").Levels);
+        Assert.Equal(["Bronze", "Silver"], owner.Narrow(null, null, false).Levels);
+        Assert.Equal("Manufacturing", owner.Narrow(null, null, false, null, null).OneSector);
+        Assert.Equal(["-"], owner.Narrow(null, null, false, "Services", null).StateCodes);   // another sector: nothing
+        // No scope of its own: the owner's, unchanged.
+        Assert.Same(owner.Sector, owner.Narrow(null, null, false).Sector);
+    }
+
+    /// <summary>2026-12-10: an agency offers its sub-users only its own states, sector and levels, and the API refuses others.</summary>
+    [Fact]
+    public async Task An_agency_gives_only_its_own_states_sector_and_levels()
+    {
+        _host.Sql.Queries[SubUserScopeBounds.AgencyStatesSql] = args => FakeSql.Arg(args, "UserId") == "AGENCY1" ? ["ANDHRA PRADESH", "Telangana"] : [];
+        _host.Sql.Queries["SELECT UserId, SectorActivity FROM dbo.Users WHERE UserId"] = _ => [new { UserId = "AGENCY1", SectorActivity = "Manufacturing" }];
+        // Gold is disabled for the agency (Admin → Agency Level Allocation).
+        _host.Sql.Queries["SELECT UserId FROM dbo.Users WHERE RoleId = 2 AND AllowGoldAssessments = 0"] = _ => [new { UserId = "AGENCY1" }];
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var list = (await agency.GetFromJsonAsync<SubUsersController.SubUsersResponse>("/api/staff/sub-users"))!;
+        Assert.Equal(["28", "36"], list.States.Select(o => o.Code).Order());
+        Assert.Equal(["Manufacturing"], list.Sectors.Select(o => o.Code));
+        Assert.DoesNotContain(list.Levels, l => l.Code == "Gold");
+        Assert.Contains(list.Levels, l => l.Code == "Silver");
+
+        async Task<string?> Refused(object body) => await (await agency.PostAsJsonAsync("/api/staff/sub-users", body)).ProblemTitle();
+        Assert.Equal("Please select only the states shown.", await Refused(new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, states = new[] { "9" } }));
+        Assert.Equal("Please select only the sectors shown.", await Refused(new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, sector = "Services" }));
+        Assert.Equal("Please select only the levels shown.", await Refused(new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, levels = new[] { "Gold" } }));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO dbo.V4SubUsers"));
+
+        (await agency.PostAsJsonAsync("/api/staff/sub-users",
+            new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, states = new[] { "36" }, levels = new[] { "silver" } })).EnsureSuccessStatusCode();
+        var scope = Assert.Single(Sql("UPDATE dbo.V4SubUsers SET ScopeSector"));
+        // The agency's only sector is no narrower than the agency: not stored. The level as the portal spells it.
+        Assert.Equal(((string?)null, "Silver"), (FakeSql.Arg(scope.Args, "ScopeSector"), FakeSql.Arg(scope.Args, "ScopeLevels")));
+        Assert.Equal("36", FakeSql.Arg(Assert.Single(Sql("UPDATE dbo.V4SubUsers SET ScopeStates")).Args, "ScopeStates"));
+    }
+
+    /// <summary>2026-12-10: an agency with no states set offers every state; a Master Admin with both sectors offers both.</summary>
+    [Fact]
+    public async Task An_owner_without_limits_offers_every_state_and_both_sectors()
+    {
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var list = (await master.GetFromJsonAsync<SubUsersController.SubUsersResponse>("/api/staff/sub-users"))!;
+        Assert.True(list.States.Count > 30);
+        Assert.Equal(["Manufacturing", "Services"], list.Sectors.Select(o => o.Code));
+        Assert.Equal(["Bronze", "Silver", "Gold", "ZEDX"], list.Levels.Select(o => o.Code).Take(4));
+        (await master.PostAsJsonAsync("/api/staff/sub-users",
+            new { userName = "Ops", email = "ops@zed.test", permissions = new[] { "allot" }, sector = "services", levels = new[] { "Bronze", "Silver", "Gold", "ZEDX" } })).EnsureSuccessStatusCode();
+        var scope = Assert.Single(Sql("UPDATE dbo.V4SubUsers SET ScopeSector"));
+        // Every level ticked is no limit (a level added later is seen too).
+        Assert.Equal(("Services", (string?)null), (FakeSql.Arg(scope.Args, "ScopeSector"), FakeSql.Arg(scope.Args, "ScopeLevels")));
+    }
+
+    /// <summary>2026-12-10: one login per person, and an Indian mobile number.</summary>
+    [Fact]
+    public async Task The_form_refuses_a_taken_e_mail_or_mobile_and_a_mobile_not_starting_6_to_9()
+    {
+        _host.Sql.Queries["SELECT TOP (1) CASE WHEN Email = @Email"] = args => FakeSql.Arg(args, "Email") == "taken@zed.test" ? ["E"]
+            : FakeSql.Arg(args, "MobileNo") == "9000000001" ? ["M"] : [];
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        async Task<string?> Refused(object body) => await (await agency.PostAsJsonAsync("/api/staff/sub-users", body)).ProblemTitle();
+        Assert.Equal("Please enter a valid 10 digit mobile number starting with 6, 7, 8 or 9.",
+            await Refused(new { userName = "Ravi", email = "ravi@zed.test", mobileNo = "5876543210", permissions = new[] { "monitoring" } }));
+        Assert.StartsWith("This e-mail address is already used",
+            await Refused(new { userName = "Ravi", email = "taken@zed.test", permissions = new[] { "monitoring" } }));
+        Assert.StartsWith("This mobile number is already used",
+            await Refused(new { userName = "Ravi", email = "ravi@zed.test", mobileNo = "9000000001", permissions = new[] { "monitoring" } }));
+        Assert.Equal("Please enter the name (up to 100 characters).", await Refused(new { email = "ravi@zed.test", permissions = new[] { "monitoring" } }));
+        Assert.Equal("Please enter a valid e-mail address.", await Refused(new { userName = "Ravi", email = "ravi@", permissions = new[] { "monitoring" } }));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name.StartsWith("INSERT INTO dbo.V4SubUsers"));
+
+        // Its own e-mail is not "another login's" when it is edited (the sub-user itself is left out).
+        SubUser("AGENCY1S01", "AGENCY1", "monitoring");
+        (await agency.PutAsJsonAsync("/api/staff/sub-users/AGENCY1S01", new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, isActive = false }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal("AGENCY1S01", FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name.StartsWith("SELECT TOP (1) CASE WHEN Email")).Args, "ExceptUserId"));
+    }
+
+    /// <summary>2026-12-10: Block / Unblock keeps the states a sub-user had before its agency's own were enforced (nothing widens).</summary>
+    [Fact]
+    public async Task Editing_keeps_a_sub_users_saved_states_outside_the_agencys()
+    {
+        _host.Sql.Queries[SubUserScopeBounds.AgencyStatesSql] = _ => ["TELANGANA"];
+        SubUser("AGENCY1S01", "AGENCY1", "monitoring", states: "29");
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        (await agency.PutAsJsonAsync("/api/staff/sub-users/AGENCY1S01",
+            new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, isActive = false, states = new[] { "29" } })).EnsureSuccessStatusCode();
+        Assert.Equal("29", FakeSql.Arg(Sql("UPDATE dbo.V4SubUsers SET ScopeStates").Last().Args, "ScopeStates"));
+        Assert.Equal("Please select only the states shown.", await (await agency.PutAsJsonAsync("/api/staff/sub-users/AGENCY1S01",
+            new { userName = "Ravi", email = "ravi@zed.test", permissions = new[] { "monitoring" }, states = new[] { "9" } })).ProblemTitle());
+    }
+
+    /// <summary>
+    /// 2026-12-10 (the user: a sub-user saw every state): the agency's desktop allotment list (and the site / consultancy allotment and
+    /// TAT lists, through the same ScopeFilter) shows a sub-user only the units of its states and levels.
+    /// </summary>
+    [Fact]
+    public async Task An_agency_sub_users_allotment_list_shows_only_its_states_and_levels()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.ScopedUnits.StateUnitsSql] = _ =>
+            [new { ZedId = "ZEDMSME000001", Activity = (string?)null, TwoDigitActivity = (string?)null }, new { ZedId = "ZEDMSME000003", Activity = (string?)null, TwoDigitActivity = (string?)null }];
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets(
+            [new { ZedId = "ZEDMSME000001", Certification = "Silver" }, new { ZedId = "ZEDMSME000002", Certification = "Silver" }, new { ZedId = "ZEDMSME000003", Certification = "Gold" }],
+            [], []);
+        SubUser("AGENCY1S01", "AGENCY1", "da-allotment", states: "28", levels: "Silver");
+        var (client, _) = await SignInSubUserAsync("AGENCY1S01");
+        var r = await client.GetAsync("/api/staff/assessment/da-allotment");
+        r.EnsureSuccessStatusCode();
+        var rows = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("rows").EnumerateArray()
+            .Select(x => x.GetProperty("ZedId").GetString()).ToList();
+        Assert.Equal(["ZEDMSME000001"], rows);   // 000002: another state; 000003: Gold
+
+        // Its owner sees all of them.
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var all = (await (await agency.GetAsync("/api/staff/assessment/da-allotment")).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("rows");
+        Assert.Equal(3, all.GetArrayLength());
+
+        // An out-of-scope unit by API: refused before the allotment runs.
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot",
+            new { zedId = "ZEDMSME000002", certification = "Silver", desktopAssessorId = "ASSESSOR1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/reject",
+            new { zedId = "ZEDMSME000003", certification = "Gold", reasonId = "R1" })).StatusCode);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA" || c.Name == "SP_ASSESSMENT_REJECT_UNIT_FOR_DA");
+    }
+
+    /// <summary>
+    /// 2026-12-10: the legacy dashboard counts and summary count the whole portal (or the agency's allotments); a sub-user with
+    /// its own states, sector or levels gets the scoped analytics figures instead, and the owner keeps the procedure's.
+    /// </summary>
+    [Fact]
+    public async Task A_scoped_sub_users_dashboard_counts_stay_within_its_scope()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_COUNTS_BY_FILTERS"] = _ => FakeSql.Sets([new { Total = 900, Bronze = 500, Silver = 300, Gold = 100 }]);
+        _host.Sql.Procs["SP_DASHBOARD_GET_DETAILS"] = _ => FakeSql.Sets([new { BronzeTotal = 500, SilverTotal = 300, GoldTotal = 100 }]);
+        _host.Sql.Procs["SP_V4_DASHBOARD_ANALYTICS"] = _ => FakeSql.Sets(
+            [new { Registered = 12, Certified = 5, Bronze = 4, Silver = 1, Gold = 0 }], [], [], [], [], [], [], [], [],
+            [new { BronzeTotal = 4, SilverTotal = 1 }], []);
+        SubUser("AGENCY1S01", "AGENCY1", "reports", states: "28", levels: "Bronze,Silver");
+        var (client, _) = await SignInSubUserAsync("AGENCY1S01");
+
+        var counts = (await client.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/staff/dashboard/counts"));
+        Assert.Equal((12, 4, 1, 0), (counts.GetProperty("total").GetInt32(), counts.GetProperty("bronze").GetInt32(),
+            counts.GetProperty("silver").GetInt32(), counts.GetProperty("gold").GetInt32()));
+        var summary = (await client.GetFromJsonAsync<Dictionary<string, System.Text.Json.JsonElement>>("/api/staff/dashboard"))!;
+        Assert.Equal(4, summary["BronzeTotal"].GetInt32());
+        Assert.Equal(0, summary["GoldTotal"].GetInt32());
+        var analytics = Assert.Single(_host.Sql.Calls.Where(c => c.Name == "SP_V4_DASHBOARD_ANALYTICS").Take(1));
+        Assert.Equal(("28", "Bronze,Silver"), (FakeSql.Arg(analytics.Args, "ScopeStates"), FakeSql.Arg(analytics.Args, "ScopeLevels")));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_DASHBOARD_COUNTS_BY_FILTERS");
+
+        // The owner (no scope of its own): the procedure's figures, as before.
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        Assert.Equal(900, (await agency.GetFromJsonAsync<System.Text.Json.JsonElement>("/api/staff/dashboard/counts")).GetProperty("total").GetInt32());
+        Assert.Equal(500, (await agency.GetFromJsonAsync<Dictionary<string, System.Text.Json.JsonElement>>("/api/staff/dashboard"))!["BronzeTotal"].GetInt32());
+    }
+
+    /// <summary>2026-12-10: an operation admin's bulk allotment allots only the units of its scope (the global check reads one ZED ID).</summary>
+    [Fact]
+    public async Task An_operation_admins_bulk_allotment_refuses_units_outside_its_states()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.ScopedUnits.StateUnitsSql] = _ => [new { ZedId = "ZEDMSME000001", Activity = (string?)null, TwoDigitActivity = (string?)null }];
+        SubUser("MASTER1S01", "MASTER1", "allot", ownerRole: 7, states: "28");
+        var (client, _) = await SignInSubUserAsync("MASTER1S01");
+        var r = await client.PostAsJsonAsync("/api/staff/assessment/allot/bulk",
+            new { units = new[] { new { zedId = "ZEDMSME000002", certification = "Silver" } }, agencyUserId = "AGENCY1" });
+        r.EnsureSuccessStatusCode();
+        var result = (await r.Content.ReadFromJsonAsync<Zed.Portal.Features.Staff.Assessment.AssessmentAllotmentController.BulkAllotResponse>())!;
+        Assert.Equal((0, 1), (result.Allotted, result.Refused));
+        Assert.Equal("This assessment can no longer be allotted.", Assert.Single(result.Results).Message);
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ALLOT_LIST" && FakeSql.Arg(c.Args, "ZedId") == "ZEDMSME000002");
+    }
+
+    /// <summary>2026-12-10: History names the sub-user on the lines its decision wrote (the procedures name the owner or nobody).</summary>
+    [Fact]
+    public async Task A_sub_users_decision_names_it_on_the_history_lines()
+    {
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Monitoring.CaseHistory.LastIdSql] = _ => [(object)41L];
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets(
+            [new { ZedId = "ZEDMSME000001", Certification = "Bronze", Activity = (string?)null, TwoDigitActivity = (string?)null }],
+            [], [new { UserId = "ASSESSOR1", UserName = "Asha" }]);
+        // ASSESSOR1 is a Bronze assessor (Bronze at the desktop).
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Users.AssessorScope.OfUserSql] = _ => [new { UserId = "ASSESSOR1", AssessmentModes = (string?)null, AssessorType = "BronzeAssessor" }];
+        SubUser("AGENCY1S01", "AGENCY1", "da-allotment");
+        var (client, _) = await SignInSubUserAsync("AGENCY1S01");
+        await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot", new { zedId = "ZEDMSME000001", certification = "Bronze", desktopAssessorId = "ASSESSOR1" });
+        var append = _host.Sql.Calls.Where(c => c.Name.StartsWith("UPDATE dbo.MsmeHistory SET Descrip = LEFT(ISNULL(Descrip, '') + @By")).ToList();
+        Assert.Contains(_host.Sql.Calls, c => c.Name == "SP_ASSESSMENT_ACCEPT_UNIT_FOR_DA");
+        var a = Assert.Single(append);
+        Assert.Equal(("41", "ZEDMSME000001", "AGENCY1S01"), (FakeSql.Arg(a.Args, "Since"), FakeSql.Arg(a.Args, "ZedId"), FakeSql.Arg(a.Args, "ActingUserId")));
+        Assert.Equal(" - by sub-user Ravi AGENCY1S01 (AGENCY1S01) of Acme Assessors (AGENCY1)", FakeSql.Arg(a.Args, "By"));
+        Assert.Contains("CHARINDEX(@ActingUserId", SubUserHistoryFilter.AppendSql);   // a line that names it already is left alone
+
+        // A sub-user's refused decision, and the owner's own, add nothing.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot",
+            new { zedId = "ZEDMSME000001", certification = "Bronze", desktopAssessorId = "NOBODY" })).StatusCode);
+        var agency = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        await agency.PostAsJsonAsync("/api/staff/assessment/da-allotment/allot", new { zedId = "ZEDMSME000001", certification = "Bronze", desktopAssessorId = "ASSESSOR1" });
+        Assert.Equal(1, _host.Sql.Calls.Count(c => c.Name.StartsWith("UPDATE dbo.MsmeHistory SET Descrip = LEFT(ISNULL(Descrip, '') + @By")));
     }
 }

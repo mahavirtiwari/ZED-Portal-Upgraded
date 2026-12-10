@@ -40,6 +40,10 @@ interface SubUser {
   agencies?: string[];
   /** 0157: blocked logins only: the day the login works again; null = permanently. */
   blockedUntil?: string | null;
+  /** 2026-12-10: Manufacturing or Services; null = both. */
+  sector?: string | null;
+  /** 2026-12-10: the level codes it may see; empty = every level. */
+  levels?: string[];
 }
 
 interface ScopeOption {
@@ -54,6 +58,9 @@ interface SubUsersResponse {
   states?: ScopeOption[];
   /** Master Admin only. */
   agencies?: ScopeOption[] | null;
+  /** 2026-12-10: the owner's sectors (one, or Manufacturing and Services) and levels; empty = not offered. */
+  sectors?: ScopeOption[];
+  levels?: ScopeOption[];
 }
 
 interface SubUserForm {
@@ -67,6 +74,9 @@ interface SubUserForm {
   /** 0157: when the login is blocked (Active switched off): how long, and the day of "Until a date". */
   blockPeriod?: string | null;
   blockUntil?: string | null;
+  /** '' = both sectors. */
+  sector: string;
+  levels: string[];
 }
 
 type LoginStatus = 'active' | 'locked' | 'blocked';
@@ -235,6 +245,24 @@ const API = '/api/staff/sub-users';
                     <zed-multi-select variant="dropdown" [label]="'States' | t: 'staff.subUsers.form.statesLabel'" inputId="sub-states" [allText]="'every state' | t: 'staff.subUsers.form.statesAll'" [options]="stateOptions()" [value]="f.states"
                                       (valueChange)="patch('states', $event)" />
                   </div>
+                  <!-- 2026-12-10 (the user: "sub-user is able to see all the states, sectors, etc."): the sector and levels, only
+                       those of your own login. -->
+                  @if (sectorOptions().length > 1) {
+                    <div class="su-field" data-scope-sector>
+                      <label class="su-label" for="sub-sector">{{ 'Sector' | t: 'staff.subUsers.form.sectorLabel' }} <small>· {{ 'Manufacturing, Services or both' | t: 'staff.subUsers.form.sectorNote' }}</small></label>
+                      <select class="form-select" id="sub-sector" name="sector" [ngModel]="f.sector" (ngModelChange)="patch('sector', $event)">
+                        <option value="">{{ 'Both sectors' | t: 'staff.subUsers.form.sectorBoth' }}</option>
+                        @for (o of sectorOptions(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+                      </select>
+                    </div>
+                  }
+                  @if (levelOptions().length > 1) {
+                    <div class="su-field" data-scope-levels>
+                      <label class="su-label" for="sub-levels">{{ 'Levels' | t: 'staff.subUsers.form.levelsLabel' }} <small>· {{ 'none selected = every level' | t: 'staff.subUsers.form.levelsNote' }}</small></label>
+                      <zed-multi-select variant="dropdown" [label]="'Levels' | t: 'staff.subUsers.form.levelsLabel'" inputId="sub-levels" [allText]="'every level' | t: 'staff.subUsers.form.levelsAll'" [options]="levelOptions()" [value]="f.levels"
+                                        (valueChange)="patch('levels', $event)" />
+                    </div>
+                  }
                   @if (agencyOptions(); as ag) {
                     <div class="su-field" data-scope-agencies>
                       <!-- 2026-11-21 (UI audit): Consultant organisations on the Consultancy portal. -->
@@ -327,7 +355,7 @@ const API = '/api/staff/sub-users';
     .su-screens { min-width: 200px; max-width: 330px; }
     .su-screens .zed-chip { display: inline-block; margin: 2px 4px 2px 0; }
     .su-scope-pill { display: inline-block; padding: 4px 11px; border-radius: 11px; background: #ecf0f0; color: #6f8487; font-size: 11px; font-weight: 700;
-      letter-spacing: .4px; line-height: 14px; text-transform: uppercase; white-space: nowrap; }
+      letter-spacing: .4px; line-height: 14px; text-transform: uppercase; white-space: normal; max-width: 220px; }
     .su-login { white-space: nowrap; font-size: 12.5px; font-weight: 500; color: #3d5559; }
     .su-login small { font-size: 11.5px; color: #6f8487; }
     .su-chip-all { background: #e5f5ea !important; color: #2f9e58 !important; }
@@ -375,12 +403,15 @@ export class SubUsersPage {
   protected readonly stateOptions = signal<MultiSelectOption[]>([]);
   /** Master Admin only: null for an agency's sub-users. */
   protected readonly agencyOptions = signal<MultiSelectOption[] | null>(null);
+  /** 2026-12-10: the owner's own sectors and levels (the only ones that can be given). */
+  protected readonly sectorOptions = signal<MultiSelectOption[]>([]);
+  protected readonly levelOptions = signal<MultiSelectOption[]>([]);
   protected readonly scopeNote = computed(() =>
     this.agencyOptions()
       ? this.consultancy
-        ? t('staff.subUsers.form.consultancy.scopeNoteOperation', 'The operation admin sees only the units whose plant is in these states and the handholding cases of these consultant organisations, on every screen given.')
-        : t('staff.subUsers.form.scopeNoteOperation', 'The operation admin sees only the units whose plant is in these states and the applications these agencies assess, on every screen given.')
-      : t('staff.subUsers.form.scopeNote', 'The sub-user sees only your units whose plant is in these states, on every screen given.'));
+        ? t('staff.subUsers.form.consultancy.scopeNoteOperation2', 'The operation admin sees only the units in these states, sector and levels and the handholding cases of these consultant organisations, on every screen given.')
+        : t('staff.subUsers.form.scopeNoteOperation2', 'The operation admin sees only the units in these states, sector and levels and the applications these agencies assess, on every screen given.')
+      : t('staff.subUsers.form.scopeNote2', 'The sub-user sees only your units in these states, sector and levels, on every screen given. Only the states, sectors and levels of your own login are offered.'));
   /** The scope's second list: assessment agencies, or (Consultancy) consultant organisations. */
   protected agenciesLabel(): string {
     return this.consultancy ? t('staff.subUsers.form.consultancy.agenciesLabel', 'Consultant organisations') : t('staff.subUsers.form.agenciesLabel', 'Assessment agencies');
@@ -585,6 +616,7 @@ export class SubUsersPage {
           userName: u.userName, email: u.email ?? '', mobileNo: u.mobileNo ?? '', permissions: [...u.permissions], isActive: p.key === 'unblock',
           states: [...(u.states ?? [])], agencies: this.agencyOptions() ? [...(u.agencies ?? [])] : [],
           ...(p.key === 'block' && period ? { blockPeriod: period.period, blockUntil: period.until } : {}),
+          sector: u.sector ?? '', levels: [...(u.levels ?? [])],
         };
         await firstValueFrom(this.http.put<MessageResponse>(`${API}/${id}`, body));
         const v = { name: u.userName, id: u.userId };
@@ -604,7 +636,7 @@ export class SubUsersPage {
     this.editing.set(null);
     this.formError.set('');
     this.fieldErrors.set({});
-    this.form.set({ userName: '', email: '', mobileNo: '', permissions: [], isActive: true, states: [], agencies: [] });
+    this.form.set({ userName: '', email: '', mobileNo: '', permissions: [], isActive: true, states: [], agencies: [], sector: '', levels: [] });
   }
 
   protected edit(u: SubUser): void {
@@ -614,15 +646,19 @@ export class SubUsersPage {
     this.fieldErrors.set({});
     this.form.set({
       userName: u.userName, email: u.email ?? '', mobileNo: u.mobileNo ?? '', permissions: [...u.permissions], isActive: u.isActive,
-      states: [...(u.states ?? [])], agencies: [...(u.agencies ?? [])],
+      states: [...(u.states ?? [])], agencies: [...(u.agencies ?? [])], sector: u.sector ?? '', levels: [...(u.levels ?? [])],
     });
   }
 
-  /** The list's Scope chip: "2 states · 1 agency", "All states". */
+  /** The list's Scope chip: "2 states · Services · 1 level · 1 agency", "All states". */
   protected scopeText(u: SubUser): string {
     const s = u.states?.length ?? 0;
     const a = u.agencies?.length ?? 0;
-    const states = s === 0 ? t('staff.subUsers.row.allStates', 'All states') : s === 1 ? this.stateName(u.states![0]) : t('staff.subUsers.row.statesCount', '{count} states', { count: s });
+    const l = u.levels?.length ?? 0;
+    let states = s === 0 ? t('staff.subUsers.row.allStates', 'All states') : s === 1 ? this.stateName(u.states![0]) : t('staff.subUsers.row.statesCount', '{count} states', { count: s });
+    // 2026-12-10: its sector and levels, when it has them.
+    if (u.sector) states += ` · ${this.sectorOptions().find((o) => o.value === u.sector)?.label ?? u.sector}`;
+    if (l) states += ` · ${l === 1 ? this.levelOptions().find((o) => o.value === u.levels![0])?.label ?? u.levels![0] : t('staff.subUsers.row.levelsCount', '{count} levels', { count: l })}`;
     if (!this.agencyOptions()) return states;
     const agencies = this.consultancy
       ? a === 0 ? t('staff.subUsers.row.consultancy.allAgencies', 'all consultant organisations') : a === 1 ? t('staff.subUsers.row.consultancy.agencyCount', '{count} consultant organisation', { count: a })
@@ -653,7 +689,8 @@ export class SubUsersPage {
     if (!f.userName.trim()) errors.userName = t('staff.subUsers.form.nameRequired', 'Please enter the name.');
     if (!f.email.trim()) errors.email = t('staff.subUsers.form.emailRequired', 'Please enter the e-mail address.');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) errors.email = t('staff.subUsers.form.emailInvalid', 'Please enter a valid e-mail address.');
-    if (f.mobileNo.trim() && !/^\d{10}$/.test(f.mobileNo.trim())) errors.mobileNo = t('staff.subUsers.form.mobileInvalid', 'Please enter a valid 10 digit mobile number.');
+    // 2026-12-10: an Indian mobile number starts with 6, 7, 8 or 9 (as the server checks it).
+    if (f.mobileNo.trim() && !/^[6-9]\d{9}$/.test(f.mobileNo.trim())) errors.mobileNo = t('staff.subUsers.form.mobileInvalid69', 'Please enter a valid 10 digit mobile number starting with 6, 7, 8 or 9.');
     if (!f.permissions.length) errors.permissions = t('staff.subUsers.form.screensRequired', 'Please select at least one screen.');
     return errors;
   }
@@ -712,6 +749,9 @@ export class SubUsersPage {
       this.options.set(r.permissions);
       this.stateOptions.set((r.states ?? []).map((o) => ({ value: o.code, label: o.name })));
       this.agencyOptions.set(r.agencies ? r.agencies.map((o) => ({ value: o.code, label: o.name })) : null);
+      this.sectorOptions.set((r.sectors ?? []).map((o) => ({ value: o.code, label: o.code === 'Manufacturing' ? t('staff.subUsers.form.sectorManufacturing', 'Manufacturing')
+        : o.code === 'Services' ? t('staff.subUsers.form.sectorServices', 'Services') : o.name })));
+      this.levelOptions.set((r.levels ?? []).map((o) => ({ value: o.code, label: o.name })));
       this.users.set(r.users);
     } catch (err) {
       this.error.set(apiErrorMessage(err));

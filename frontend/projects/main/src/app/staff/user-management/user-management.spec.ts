@@ -602,7 +602,7 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/sub-users');
-      expect(post.request.body).toEqual({ userName: 'Asha', email: 'asha@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: true, states: [], agencies: [] });
+      expect(post.request.body).toEqual({ userName: 'Asha', email: 'asha@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: true, states: [], agencies: [], sector: '', levels: [] });
       post.flush({ message: 'Sub-User AG1S02 created.' });
       await settle();
       http.expectOne('/api/staff/sub-users').flush(list);
@@ -675,6 +675,48 @@ describe('User management', () => {
       expect(el.querySelector('[data-scope-agencies]')!.textContent).toContain('Acme Assessors');
     });
 
+    it("offers only the owner's sectors and levels, sends them, and wants a 6-9 mobile (2026-12-10)", async () => {
+      await create(SubUsersPage);
+      const sectors = [{ code: 'Manufacturing', name: 'Manufacturing' }, { code: 'Services', name: 'Services' }];
+      const levels = [{ code: 'Bronze', name: 'Bronze' }, { code: 'Silver', name: 'Silver' }];
+      http.expectOne('/api/staff/sub-users').flush({ ...list, sectors, levels, users: [{ ...list.users[0], sector: 'Services', levels: ['Silver'] }] });
+      await settle();
+      expect(el.querySelector('[data-scope]')!.textContent!.trim()).toBe('All states · Services · Silver');
+      button('+ Add Sub-User').click();
+      await settle();
+      expect([...el.querySelectorAll('#sub-sector option')].map((o) => o.textContent!.trim())).toEqual(['Both sectors', 'Manufacturing', 'Services']);
+      type('#sub-name', 'Asha');
+      type('#sub-email', 'asha@zed.test');
+      type('#sub-mobile', '5876543210');
+      (el.querySelector('#perm-monitoring') as HTMLInputElement).click();
+      const select = el.querySelector('#sub-sector') as HTMLSelectElement;
+      select.value = select.options[1].value;
+      select.dispatchEvent(new Event('change'));
+      const levelBox = [...el.querySelectorAll<HTMLLabelElement>('[data-scope-levels] label.option')].find((l) => l.textContent!.includes('Bronze'))!;
+      levelBox.querySelector('input')!.click();
+      await settle();
+      submit();
+      await settle();
+      http.expectNone((r) => r.method === 'POST');
+      expect(el.querySelector('#sub-mobile-err')!.textContent).toContain('starting with 6, 7, 8 or 9');
+      type('#sub-mobile', '9876543210');
+      await settle();
+      submit();
+      await settle();
+      const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/sub-users');
+      expect(post.request.body).toMatchObject({ mobileNo: '9876543210', sector: 'Manufacturing', levels: ['Bronze'] });
+    });
+
+    it('hides the sector when the owner has one only, and the levels when it has one only', async () => {
+      await create(SubUsersPage);
+      http.expectOne('/api/staff/sub-users').flush({ ...list, sectors: [{ code: 'Services', name: 'Services' }], levels: [{ code: 'Silver', name: 'Silver' }] });
+      await settle();
+      button('+ Add Sub-User').click();
+      await settle();
+      expect(el.querySelector('[data-scope-sector]')).toBeNull();
+      expect(el.querySelector('[data-scope-levels]')).toBeNull();
+    });
+
     it('edits screens and blocks a sub-user', async () => {
       await create(SubUsersPage);
       http.expectOne('/api/staff/sub-users').flush(list);
@@ -696,7 +738,7 @@ describe('User management', () => {
       submit();
       await settle();
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/sub-users/AG1S01');
-      expect(put.request.body).toEqual({ userName: 'Ravi', email: 'ravi@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: false, states: [], agencies: [],
+      expect(put.request.body).toEqual({ userName: 'Ravi', email: 'ravi@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: false, states: [], agencies: [], sector: '', levels: [],
         blockPeriod: '7d', blockUntil: null });
       put.flush({ title: 'Please select at least one screen.' }, { status: 400, statusText: 'Bad Request' });
       await settle();
@@ -856,7 +898,7 @@ describe('User management', () => {
         expect(confirmDialog()!.querySelector('textarea')).toBeNull();
         await confirm();
         const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/sub-users/MA1S01');
-        expect(put.request.body).toEqual({ userName: 'Priya Nair', email: 'ravi@zed.test', mobileNo: '9876543210', permissions: ['monitoring'], isActive: false, states: [], agencies: [],
+        expect(put.request.body).toEqual({ userName: 'Priya Nair', email: 'ravi@zed.test', mobileNo: '9876543210', permissions: ['monitoring'], isActive: false, states: [], agencies: [], sector: '', levels: [],
           blockPeriod: 'lifetime', blockUntil: null });
         put.flush({ title: 'Please select at least one screen.' }, { status: 400, statusText: 'Bad Request' });
         await settle();
