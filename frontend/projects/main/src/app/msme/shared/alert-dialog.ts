@@ -48,24 +48,26 @@ let nextId = 0;
       </div>
     }
   `,
+  // 2026-12-10 (the owner: 'enhance the UI of applicant login all pop-ups'): the applicant pop-ups' look (16px card, dark
+  // teal title and OK, light foot, soft icon circles) instead of the SweetAlert blue.
   styles: `
-    .swal-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgba(0,0,0,.4); }
-    .swal-modal { width: 478px; max-width: calc(100% - 20px); margin: 20px auto; background: #fff; border-radius: 5px; text-align: center; }
-    .swal-icon { position: relative; box-sizing: content-box; width: 80px; height: 80px; margin: 20px auto; border: 4px solid; border-radius: 50%; }
-    .swal-icon--error { border-color: #f27474; }
-    .swal-icon--error__line { position: absolute; top: 37px; display: block; width: 47px; height: 5px; border-radius: 2px; background: #f27474; }
+    .swal-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; overflow-y: auto; background: rgb(15 35 38 / 55%); backdrop-filter: blur(2px); }
+    .swal-modal { width: 440px; max-width: calc(100% - 32px); margin: 16px auto; padding: 8px 0 0; background: #fff; border-radius: 16px; text-align: center; box-shadow: 0 24px 60px rgb(15 35 38 / 28%); overflow: hidden; }
+    .swal-icon { position: relative; box-sizing: content-box; width: 80px; height: 80px; margin: 20px auto 12px; border: 4px solid; border-radius: 50%; transform: scale(.8); }
+    .swal-icon--error { border-color: #e0786e; background: #fdf1ef; }
+    .swal-icon--error__line { position: absolute; top: 37px; display: block; width: 47px; height: 5px; border-radius: 2px; background: #b0362b; }
     .swal-icon--error__line--left { left: 17px; transform: rotate(45deg); }
     .swal-icon--error__line--right { right: 16px; transform: rotate(-45deg); }
-    .swal-icon--success { border-color: rgba(165,220,134,.3); }
-    .swal-icon--success__line { position: absolute; display: block; height: 5px; border-radius: 2px; background: #a5dc86; }
+    .swal-icon--success { border-color: #bfdcd8; background: #eef6f6; }
+    .swal-icon--success__line { position: absolute; display: block; height: 5px; border-radius: 2px; background: #1f7a5c; }
     .swal-icon--success__line--long { top: 38px; right: 8px; width: 47px; transform: rotate(-45deg); }
     .swal-icon--success__line--tip { top: 46px; left: 14px; width: 25px; transform: rotate(45deg); }
-    .swal-title { padding: 13px 16px 0; margin-bottom: 13px; font-size: 27px; font-weight: 600; color: rgba(0,0,0,.65); }
-    .swal-text { display: inline-block; max-width: calc(100% - 20px); padding: 0 10px; font-size: 16px; color: rgba(0,0,0,.64); text-align: left; overflow-wrap: break-word; }
-    .swal-footer { margin-top: 13px; padding: 13px 16px; text-align: right; }
-    .swal-button { padding: 10px 24px; border: none; border-radius: 5px; background: #7cd1f9; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .swal-button:hover { background: #78cbf2; }
-    .swal-button:focus { outline: none; box-shadow: 0 0 0 1px #fff, 0 0 0 3px rgba(43,114,165,.29); }
+    .swal-title { padding: 0 20px; margin-bottom: 8px; font-size: 20px; font-weight: 700; color: #17373b; }
+    .swal-text { display: block; padding: 0 24px; font-size: 14.5px; line-height: 1.55; color: #3a4b4d; text-align: center; overflow-wrap: break-word; white-space: pre-line; }
+    .swal-footer { margin-top: 20px; padding: 14px 20px; background: #f6f9f9; border-top: 1px solid #e3ebeb; text-align: center; }
+    .swal-button { min-width: 120px; padding: 10px 28px; border: none; border-radius: 9px; background: var(--zb-main, #1f5c61); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .swal-button:hover { background: var(--zb-main-hover, #184a4e); }
+    .swal-button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgb(31 92 97 / 30%); }
   `,
   host: { '(document:keydown.escape)': 'escape($event)' },
 })

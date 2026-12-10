@@ -151,19 +151,28 @@
 }
 
 <!-- #CertificationDetails -->
+<!-- 2026-12-10 (the owner: 'enhance the UI of applicant login all pop-ups'): the level badge beside the note, Close and Apply
+     at the foot (Apply only when the level's card offers it), instead of the badge on a grey bar. -->
 @if (detailsOf(); as level) {
+  @let card = cards().find((c) => c.code === level);
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
-    <div class="modal-dialog modal-popup modal-certification modal-dialog-centered">
+    <div class="modal-dialog modal-popup modal-dialog-centered app-pop-level">
       <div class="modal-content">
         <div class="modal-header">
           <h3 class="registration-title modal-title" id="detailsTitle">{{ '{level} LEVEL' | t: 'msme.handholding.details.title' : { level: levelName(level).toUpperCase() } }}</h3>
           <button type="button" class="btn btn-link p-0" [attr.aria-label]="'Close' | t: 'msme.handholding.closeAria'" (click)="detailsOf.set(null)"><img src="/Images/svgicons/close.svg" alt="" /></button>
         </div>
         <div class="modal-body">
-          <div class="modal-info"><p>{{ 'Click on APPLY button to start Application Process' | t: 'msme.handholding.details.note' }}</p></div>
+          <div class="app-pop-badge-row">
+            <img class="app-pop-badge" [src]="logo(level)" alt="" />
+            <div class="modal-info"><p>{{ 'Click on APPLY button to start Application Process' | t: 'msme.handholding.details.note' }}</p></div>
+          </div>
         </div>
-        <div class="modal-footer" [class.footer-silver]="level === 'Silver'" [class.footer-gold]="level === 'Gold'" [class.footer-zedx]="level === 'ZEDX'">
-          <div><span class="img-bg"></span><img [src]="logo(level)" alt="" /></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-default" (click)="detailsOf.set(null)">{{ 'Close' | t: 'msme.handholding.details.close' }}</button>
+          @if (card?.canApply) {
+            <button type="button" class="btn btn-primary" (click)="detailsOf.set(null); applyLevel(card!)">{{ 'Apply' | t: 'msme.handholding.details.apply' }}</button>
+          }
         </div>
       </div>
     </div>
