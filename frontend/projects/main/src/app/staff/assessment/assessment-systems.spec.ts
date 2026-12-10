@@ -63,7 +63,7 @@ describe('assessment pages per system', () => {
     reallotTab(el).click();
     await settle(fixture);
     expect(el.textContent).toContain('Milestone 2');
-    expect(el.textContent).toContain('Allocated to CO');
+    expect(el.textContent).toContain('Waiting for the CO to accept');
     expect(el.querySelector('a[href^="/staff/assessment/"]')).toBeNull();
     const levels = [...el.querySelectorAll<HTMLOptionElement>('#allotLevel option')].map((o) => o.value);
     expect(levels).toEqual(['', 'Silver', 'Gold', 'ZEDX']);
@@ -80,7 +80,10 @@ describe('assessment pages per system', () => {
     reallotTab(el).click();
     await settle(fixture);
     const row = el.querySelector('tbody tr')!;
-    expect(row.textContent).toContain('site assessor to be allotted');
+    expect(row.textContent).toContain('Site assessor to be allotted');
+    // 2026-12-10 (approved): a sentence-case chip in the stage's tone, the name as a plain link, the ID beside it.
+    expect(row.querySelector('[data-stage]')!.getAttribute('data-tone')).toBe('info');
+    expect(row.querySelector('.al-aid')!.textContent!.trim()).toBe('ZEDV4AG01');
     expect(row.querySelector('.al-act.re-allot')!.textContent!.trim()).toBe('Re-allot');
   });
 

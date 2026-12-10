@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12203,
+  "count": 12206,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30105,6 +30105,18 @@
       ]
     },
     {
+      "key": "staff.allot.column.allottedOn",
+      "standard": "Allotted on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.column.co",
       "standard": "CO",
       "kind": "label",
@@ -31010,6 +31022,18 @@
       ]
     },
     {
+      "key": "staff.allot.row.allottedNone",
+      "standard": "Not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.row.autoAllottedLabel",
       "standard": "Auto Alloted on: {date}",
       "kind": "label",
@@ -31302,23 +31326,9 @@
       ]
     },
     {
-      "key": "staff.allot.status.acceptedLabel",
-      "standard": "{party} Accepted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.status.agencyWordLabel",
-      "standard": "Agency",
-      "kind": "label",
+      "key": "staff.allot.stage.acceptedAgency",
+      "standard": "Accepted by the agency",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -31328,23 +31338,9 @@
       ]
     },
     {
-      "key": "staff.allot.status.allocatedLabel",
-      "standard": "Allocated to {party}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.status.coWordLabel",
-      "standard": "CO",
-      "kind": "label",
+      "key": "staff.allot.stage.acceptedCo",
+      "standard": "Accepted by the CO",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -31354,43 +31350,97 @@
       ]
     },
     {
-      "key": "staff.allot.status.desktopDoneRemoteLabel",
-      "standard": "Desktop done · {party} to allot the remote assessor",
-      "kind": "label",
+      "key": "staff.allot.stage.desktopDoneRemote",
+      "standard": "Desktop done · remote assessor to be allotted",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]
     },
     {
-      "key": "staff.allot.status.desktopDoneSiteLabel",
-      "standard": "Desktop done · {party} to allot the site assessor",
-      "kind": "label",
+      "key": "staff.allot.stage.desktopDoneSite",
+      "standard": "Desktop done · site assessor to be allotted",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]
     },
     {
-      "key": "staff.allot.status.onsiteOnlyLabel",
-      "standard": "Allotted to {party} · site assessor to be allotted",
-      "kind": "label",
+      "key": "staff.allot.stage.rejectedAgency",
+      "standard": "Rejected by the agency",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.rejectedCo",
+      "standard": "Rejected by the CO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.remoteToAllot",
+      "standard": "Remote assessor to be allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.siteToAllot",
+      "standard": "Site assessor to be allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.waitingAgency",
+      "standard": "Waiting for the agency to accept",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.waitingCo",
+      "standard": "Waiting for the CO to accept",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]
@@ -31403,34 +31453,6 @@
       "page": "allot",
       "pageName": "Allot",
       "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.status.rejectedLabel",
-      "standard": "{party} Rejected",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.status.remoteOnlyLabel",
-      "standard": "Allotted to {party} · remote assessor to be allotted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [
-        "party"
-      ],
       "files": [
         "staff/assessment/allot.ts"
       ]

@@ -142,11 +142,34 @@ describe('assessment list pages', () => {
     await settle(fixture);
     rows = el.querySelectorAll('tbody tr');
     expect(rows.length).toBe(1);
-    expect(rows[0].textContent).toContain('Agency Rejected');
+    expect(rows[0].textContent).toContain('Rejected by the agency');
     expect(rows[0].textContent).toContain('Busy');
     // 2026-11-19 (rejection reasons): the agency's remarks under its reason.
     expect(rows[0].querySelector('.al-reason .al-remarks')!.textContent!.trim()).toBe('No assessor free this month');
     expect(rows[0].querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
+  });
+
+  it('Allot: To re-allot shows "Allotted on" and counts Waiting from the allotment, To allot keeps "Paid on" (2026-12-10)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [
+      { ZedId: 'ZEDM000018', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0083', AgencyName: 'WTC Agency', PaidOn: daysAgo(14), AllottedOn: daysAgo(7) },
+      { ZedId: 'ZEDM000014', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0081', AgencyName: 'QCI', PaidOn: daysAgo(10), AllottedOn: null },
+      { ZedId: 'ZEDM000030', Certification: 'Bronze', CertificationStatus: 1, PaidOn: daysAgo(4) },
+    ] });
+    await settle(fixture);
+    const heads = () => [...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim());
+    expect(heads()).toContain('Paid on');
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    expect(heads()).toContain('Allotted on');
+    expect(heads()).not.toContain('Paid on');
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const row = (id: string) => rows.find((r) => r.textContent!.includes(id))!;
+    expect(row('ZEDM000018').textContent).toContain('7 days');
+    expect(row('ZEDM000018').textContent).not.toContain('14 days');
+    expect(row('ZEDM000018').querySelector('[data-stage]')!.textContent!.trim()).toBe('Waiting for the agency to accept');
+    expect(row('ZEDM000014').textContent).toContain('Not recorded');
   });
 
   it('Allot: a case whose desktop assessment is done waits at its agency for the site assessor, to re-allot (zedv3 ZEDM000005)', async () => {
@@ -162,9 +185,9 @@ describe('assessment list pages', () => {
     await settle(fixture);
     const rows = [...el.querySelectorAll('tbody tr')];
     const row = (id: string) => rows.find((r) => r.textContent!.includes(id))!;
-    expect(row('ZEDM000005').textContent).toContain('Desktop done · Agency to allot the site assessor');
-    expect(row('ZEDM000005').textContent).not.toContain('Agency Accepted');
-    expect(row('ZEDM000006').textContent).toContain('Desktop done · Agency to allot the remote assessor');
+    expect(row('ZEDM000005').textContent).toContain('Desktop done · site assessor to be allotted');
+    expect(row('ZEDM000005').textContent).not.toContain('Accepted by the agency');
+    expect(row('ZEDM000006').textContent).toContain('Desktop done · remote assessor to be allotted');
     expect(row('ZEDM000005').querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
   });
 

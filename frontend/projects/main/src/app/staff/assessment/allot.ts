@@ -458,7 +458,8 @@ type Tab = 'allot' | 'reallot';
               <th>{{ 'Unit' | t: 'staff.allot.column.unit' }}</th>
               <th>{{ consultancy ? ('Level / Milestone' | t: 'staff.allot.column.levelMilestone') : surveillance ? ('Level / Surveillance No' | t: 'staff.allot.column.levelSurveillance') : ('Level' | t: 'staff.allot.column.level') }}</th>
               <th>{{ 'Size' | t: 'staff.allot.column.size' }}</th>
-              <th>{{ 'Paid on' | t: 'staff.allot.column.paidOn' }}</th>
+              <!-- 2026-12-10 (the user, approved): To re-allot shows the date of the allotment to the agency / CO, and Waiting counts from it. -->
+              <th>{{ tab() === 'allot' ? ('Paid on' | t: 'staff.allot.column.paidOn') : ('Allotted on' | t: 'staff.allot.column.allottedOn') }}</th>
               <th>{{ 'Waiting' | t: 'staff.allot.column.waiting' }}</th>
               <th>{{ tab() === 'allot' ? ('Status' | t: 'staff.allot.column.status') : consultancy ? ('CO' | t: 'staff.allot.column.co') : ('Agency' | t: 'staff.allot.column.agency') }}</th>
               @if (tab() === 'reallot') { <th>{{ 'Reason for rejection' | t: 'staff.allot.column.reason' }}</th> }
@@ -483,16 +484,18 @@ type Tab = 'allot' | 'reallot';
                   @if (surveillance) { <small class="sub">{{ col(s, 'SurveillanceNo') }}</small> }
                 </td>
                 <td>{{ col(s, 'EnterpriseTypee') }}</td>
-                <td class="text-nowrap">{{ paidOn(s) }}</td>
+                <td class="text-nowrap">@if (dateOf(s)) { {{ dateOf(s) }} } @else if (tab() === 'reallot') { <span class="al-none">{{ 'Not recorded' | t: 'staff.allot.row.allottedNone' }}</span> }</td>
                 <td>@if (waitDays(s); as w) { <span class="chip" [class.is-warn]="w.days >= 5 && w.days < 10" [class.is-bad]="w.days >= 10">{{ w.label }}</span> }</td>
                 @if (tab() === 'allot') {
                   <td><span class="status-badge" [class]="'status-badge ' + status(s).cls">{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
                   </td>
                 } @else {
+                  <!-- 2026-12-10 (the user: "agency section is not looking good", approved): name and ID on one line, one sentence-case stage chip. -->
                   <td class="al-agency">
-                    <zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" /><small class="sub">{{ col(s, 'CertificationBodyUserId') }}</small>
-                    <span class="status-badge" [class]="'status-badge ' + status(s).cls">{{ status(s).label }}</span>
+                    <div class="al-who"><span class="al-name"><zed-person-link [id]="col(s, 'CertificationBodyUserId')" [name]="col(s, 'AgencyName')" [bold]="false" /></span>
+                      <small class="al-aid">{{ col(s, 'CertificationBodyUserId') }}</small></div>
+                    <span class="al-stage" [attr.data-tone]="status(s).tone" data-stage>{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
                     @if (col(s, 'TimeDuration')) { <span class="chip is-warn">{{ 'No answer in 72 hours' | t: 'staff.allot.row.chip.noAnswer' }}</span> }
                     @if (surveillance && col(s, 'CertificationBodyUserId') && col(s, 'AutoAllocationDate')) {
@@ -555,7 +558,18 @@ type Tab = 'allot' | 'reallot';
     /* 2026-12-07 (the user: "fit in one page"): the agency's stage wraps under its name, so the row with its Re-allot button
        fits the card (on one line it pushed the table past it). */
     .al-agency { width: 230px; max-width: 230px; }
-    .al-agency .status-badge { display: block; width: fit-content; max-width: 100%; white-space: normal; text-align: left; }
+    .al-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+    .al-name { font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+    .al-name ::ng-deep .zpl-btn { text-decoration: none; }
+    .al-name ::ng-deep .zpl-btn:hover, .al-name ::ng-deep .zpl-btn:focus-visible { text-decoration: underline; }
+    .al-aid { font-size: 11.5px; color: #6f8487; }
+    .al-stage { display: block; width: fit-content; max-width: 100%; margin-top: 6px; padding: 3px 10px; border-radius: 12px; background: #eef3f3; color: #3d5559;
+      font-size: 12px; font-weight: 600; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+    .al-stage[data-tone='warn'] { background: #fdf1dc; color: #7a4f05; }
+    .al-stage[data-tone='info'] { background: #e6f0fb; color: #24508f; }
+    .al-stage[data-tone='good'] { background: #e3f4ea; color: #1f7a45; }
+    .al-stage[data-tone='bad'] { background: #fbe7e5; color: #a8372c; }
+    .al-none { font-size: 12px; color: #6f8487; }
     .al-remarks { display: block; margin-top: 4px; font-size: 12px; color: #6f8487; overflow-wrap: break-word; }
     td .status-badge { margin-top: 4px; }
     td .chip { margin-top: 4px; }
@@ -586,10 +600,6 @@ export class AllotPage {
     ? t('staff.allot.consultancy.sub', 'Allot the paid milestones of the MSMEs to Consultant Organisations, or re-allot them.')
     : this.surveillance ? t('staff.allot.surveillance.sub', 'Allot the surveillance assessments to assessment agencies, or re-allot the rejected and overdue ones.')
     : t('staff.allot.sub', 'Allot units to assessment agencies, or re-allot the rejected and overdue ones.'));
-  /** Who the record is allotted to, in the status column. */
-  private party(): string {
-    return this.consultancy ? t('staff.allot.status.coWordLabel', 'CO') : t('staff.allot.status.agencyWordLabel', 'Agency');
-  }
   /** Consultancy: the handholding levels; else every level (Administration → Certification Levels, the Admin's too; 2026-11-08). */
   protected readonly levels = computed(() => (this.consultancy ? [...HANDHOLDING_LEVEL_CODES] : levelCodes()));
   protected readonly levelName = levelName;
@@ -630,7 +640,7 @@ export class AllotPage {
     const list = this.rows().filter((r) => this.hasAgency(r) === reallot && this.inMilestone(r) &&
       (!q || Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q)) || this.emails.matches(r)));
     const dir = this.newestFirst() ? -1 : 1;
-    const at = (r: Row) => toDate(r['PaidOn'])?.getTime() ?? null;
+    const at = (r: Row) => toDate(r[reallot ? 'AllottedOn' : 'PaidOn'])?.getTime() ?? null;
     return list.sort((a, b) => {
       const x = at(a), y = at(b);
       return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x - y) * dir;
@@ -704,12 +714,17 @@ export class AllotPage {
     this.selected.set(new Set());
   }
 
-  protected paidOn(s: Row): string {
-    return shortDate(s['PaidOn']);
+  /** 2026-12-10 (approved): To allot: the payment date; To re-allot: the date of the allotment to the current agency / CO. */
+  private dateField(): 'PaidOn' | 'AllottedOn' {
+    return this.tab() === 'reallot' ? 'AllottedOn' : 'PaidOn';
+  }
+
+  protected dateOf(s: Row): string {
+    return shortDate(s[this.dateField()]);
   }
 
   protected waitDays(s: Row): { days: number; label: string } | null {
-    const d = daysUntil(s['PaidOn']);
+    const d = daysUntil(s[this.dateField()]);
     if (d === null) return null;
     const days = Math.max(0, -d);
     return { days, label: dayCount(days) };
@@ -721,22 +736,28 @@ export class AllotPage {
       (this.consultancy && text(s, 'DesktopAssessorId')));
   }
 
-  protected status(s: Row): { label: string; cls: string } {
-    if (!text(s, 'CertificationBodyUserId')) return { label: t('staff.allot.status.pendingLabel', 'Allotment Pending'), cls: 'is-pending' };
-    const party = this.party();
+  /**
+   * The row's stage. 2026-12-10 (the user, approved): sentence-case chips in tones by stage on To re-allot (amber: waiting for the
+   * agency / CO; blue: an assessor to be allotted; green: desktop done or accepted; red: rejected); To allot keeps its status badge.
+   */
+  protected status(s: Row): { label: string; cls: string; tone: 'warn' | 'info' | 'good' | 'bad' } {
+    if (!text(s, 'CertificationBodyUserId')) return { label: t('staff.allot.status.pendingLabel', 'Allotment Pending'), cls: 'is-pending', tone: 'warn' };
+    const co = this.consultancy;
     // 2026-12-02 (zedv3 ZEDM000005): the desktop assessment is done and approved; the agency has not yet allotted the visit's assessor.
     if (text(s, 'SitePending') === 'Remote')
-      return { label: t('staff.allot.status.desktopDoneRemoteLabel', 'Desktop done · {party} to allot the remote assessor', { party }), cls: 'is-info' };
+      return { label: t('staff.allot.stage.desktopDoneRemote', 'Desktop done · remote assessor to be allotted'), cls: 'is-info', tone: 'good' };
     if (text(s, 'SitePending'))
-      return { label: t('staff.allot.status.desktopDoneSiteLabel', 'Desktop done · {party} to allot the site assessor', { party }), cls: 'is-info' };
-    if (text(s, 'DesktopAssessorId')) return { label: t('staff.allot.status.acceptedLabel', '{party} Accepted', { party }), cls: 'is-success' };
-    if (text(s, 'ReasonForRejection')) return { label: t('staff.allot.status.rejectedLabel', '{party} Rejected', { party }), cls: 'is-rejected' };
+      return { label: t('staff.allot.stage.desktopDoneSite', 'Desktop done · site assessor to be allotted'), cls: 'is-info', tone: 'good' };
+    if (text(s, 'DesktopAssessorId'))
+      return { label: co ? t('staff.allot.stage.acceptedCo', 'Accepted by the CO') : t('staff.allot.stage.acceptedAgency', 'Accepted by the agency'), cls: 'is-success', tone: 'good' };
+    if (text(s, 'ReasonForRejection'))
+      return { label: co ? t('staff.allot.stage.rejectedCo', 'Rejected by the CO') : t('staff.allot.stage.rejectedAgency', 'Rejected by the agency'), cls: 'is-rejected', tone: 'bad' };
     // 2026-11-26 (the user): an Onsite / Remote only unit is with its agency, which has not yet allotted the visit's assessor.
     if (text(s, 'DesktopSkipped') === 'Remote')
-      return { label: t('staff.allot.status.remoteOnlyLabel', 'Allotted to {party} · remote assessor to be allotted', { party }), cls: 'is-info' };
+      return { label: t('staff.allot.stage.remoteToAllot', 'Remote assessor to be allotted'), cls: 'is-info', tone: 'info' };
     if (text(s, 'DesktopSkipped'))
-      return { label: t('staff.allot.status.onsiteOnlyLabel', 'Allotted to {party} · site assessor to be allotted', { party }), cls: 'is-info' };
-    return { label: t('staff.allot.status.allocatedLabel', 'Allocated to {party}', { party }), cls: 'is-info' };
+      return { label: t('staff.allot.stage.siteToAllot', 'Site assessor to be allotted'), cls: 'is-info', tone: 'info' };
+    return { label: co ? t('staff.allot.stage.waitingCo', 'Waiting for the CO to accept') : t('staff.allot.stage.waitingAgency', 'Waiting for the agency to accept'), cls: 'is-info', tone: 'warn' };
   }
 
   /**

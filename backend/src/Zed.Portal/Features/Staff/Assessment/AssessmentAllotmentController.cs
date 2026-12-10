@@ -67,6 +67,7 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         // A Master Admin with a scope sees only its units and levels (migration 0057).
         var rows = AllotmentLists.Pick(await ScopeFilter.ApplyAsync(HttpContext, listed, ct), [.. AllotmentLists.ListFields, .. extra, .. place]);
         await AddPaidOnAsync(rows, ct);
+        await AddAllottedOnAsync(rows, ct);
         // 2026-12-01: Consultancy too (a Consultant Organisation's rejection by reason and remarks, migration 0122).
         await AddRemarksAsync(rows, ct);
         if (host.System == PortalSystem.Consultancy)
@@ -189,6 +190,65 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
           "WHERE ZedId IN @ZedIds GROUP BY ZedId, Certification;";
 
     public sealed record PaidRow(string? ZedId, string? Certification, string? Milestone, DateTime? PaidOn);
+
+    /// <summary>
+    /// 2026-12-10 (the user, To re-allot: "paydowns should be allocated on the date on which allocation is done to the respective
+    /// organization"; "Allotted on", approved): AllottedOn, when the row was last allotted to its current agency / Consultant
+    /// Organisation (CertificationBodyUserId): the newest of its AgencyAllotmentHistory rows (main and Surveillance: every manual,
+    /// automatic and re-allotment, not incentive; Consultancy: main's handholding rows, milestone 1) and its "… Alotted to Agency {id}"
+    /// MsmeHistory lines (every portal; Consultancy by milestone, NcCount). Null when none is recorded or the history cannot be read.
+    /// </summary>
+    private async Task AddAllottedOnAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        foreach (var r in rows) r["AllottedOn"] = null;
+        var ids = rows.Where(r => !string.IsNullOrWhiteSpace(r.Text("CertificationBodyUserId"))).Select(r => r.Text("ZedId").Trim())
+            .Where(AssessmentInput.IsId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return;
+        var consultancy = host.System == PortalSystem.Consultancy;
+        var allotted = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in ids.Chunk(1000))
+                foreach (var a in await db.QuerySqlAsync<AllottedRow>(AllottedOnSql(consultancy), new { ZedIds = chunk }, ct))
+                    if (a.AllottedOn is { } d && !string.IsNullOrWhiteSpace(a.AgencyId))
+                    {
+                        var key = PaidKey(a.ZedId, a.Certification, a.Milestone) + "|" + a.AgencyId.Trim();
+                        if (!allotted.TryGetValue(key, out var seen) || d > seen) allotted[key] = d;
+                    }
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Allotment dates of the allot list could not be read");
+            return;
+        }
+        foreach (var r in rows)
+        {
+            var agency = r.Text("CertificationBodyUserId").Trim();
+            if (agency.Length == 0) continue;
+            var key = PaidKey(r.Text("ZedId"), r.Text("Certification"), consultancy ? r.Text("NcCount") : null) + "|" + agency;
+            if (allotted.TryGetValue(key, out var d)) r["AllottedOn"] = d;
+        }
+    }
+
+    private const string AllottedLines =
+        "SELECT LTRIM(RTRIM(h.ZedId)) AS ZedId, LTRIM(RTRIM(h.CertificationType)) AS Certification, {0} AS Milestone, " +
+        "LTRIM(RTRIM(LEFT(SUBSTRING(h.Descrip, CHARINDEX(' Alotted to Agency ', h.Descrip) + 19, 50), 50))) AS AgencyId, h.CreatedDate AS At " +
+        "FROM dbo.MsmeHistory h WHERE h.ZedId IN @ZedIds AND h.Descrip LIKE '% Alotted to Agency %' AND h.CreatedDate IS NOT NULL";
+
+    /// <summary>Each unit, level (Consultancy: and milestone) and agency's newest allotment.</summary>
+    internal static string AllottedOnSql(bool consultancy) =>
+        "SELECT x.ZedId, x.Certification, x.Milestone, x.AgencyId, MAX(x.At) AS AllottedOn FROM (" +
+        (consultancy
+            ? string.Format(AllottedLines, "CAST(h.NcCount AS varchar(10))") +
+              " UNION ALL SELECT LTRIM(RTRIM(ZedId)), LTRIM(RTRIM(CertificationType)), CAST('1' AS varchar(10)), LTRIM(RTRIM(AgencyId)), CreatedDate " +
+              "FROM ZEDCS_V2_LIVE.dbo.AgencyAllotmentHistory WHERE ZedId IN @ZedIds AND AllotType LIKE 'Handholding%' AND CreatedDate IS NOT NULL"
+            : string.Format(AllottedLines, "CAST(NULL AS varchar(10))") +
+              " UNION ALL SELECT LTRIM(RTRIM(ZedId)), LTRIM(RTRIM(CertificationType)), CAST(NULL AS varchar(10)), LTRIM(RTRIM(AgencyId)), CreatedDate " +
+              "FROM dbo.AgencyAllotmentHistory WHERE ZedId IN @ZedIds AND ISNULL(AllotType, '') <> 'SchemeOnsite' " +
+              "AND ISNULL(AllotType, '') NOT LIKE 'Handholding%' AND CreatedDate IS NOT NULL") +
+        ") x GROUP BY x.ZedId, x.Certification, x.Milestone, x.AgencyId;";
+
+    public sealed record AllottedRow(string? ZedId, string? Certification, string? Milestone, string? AgencyId, DateTime? AllottedOn);
 
     /// <summary>Agencies that may be given this record (GetCb), filtered as the old pop-up did.</summary>
     [HttpGet("allot/agencies")]

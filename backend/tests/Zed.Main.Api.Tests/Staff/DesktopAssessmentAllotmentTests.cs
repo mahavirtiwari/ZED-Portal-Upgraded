@@ -541,6 +541,28 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Re_allot_rows_carry_the_date_of_the_allotment_to_their_current_agency()
+    {
+        // 2026-12-10 (the user: the date "on which allocation is done to the respective organization").
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 2, CertificationBodyUserId = "AGENCY1" },
+            new { ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = 2, CertificationBodyUserId = (string?)null },
+        ], []);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.AssessmentAllotmentController.AllottedOnSql(false)] = _ =>
+        [
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", Milestone = (string?)null, AgencyId = "AGENCY1", AllottedOn = (DateTime?)new DateTime(2026, 12, 3, 9, 0, 0) },
+            // An earlier agency's allotment is not the current one's.
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", Milestone = (string?)null, AgencyId = "AGENCY2", AllottedOn = (DateTime?)new DateTime(2026, 12, 8) },
+        ];
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+        var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot")).GetProperty("rows");
+        var first = rows.EnumerateArray().Single(r => r.GetProperty("ZedId").GetString() == "ZEDMSME000001");
+        Assert.StartsWith("2026-12-03", first.GetProperty("AllottedOn").GetString());
+        var second = rows.EnumerateArray().Single(r => r.GetProperty("ZedId").GetString() == "ZEDMSME000002");
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("AllottedOn").ValueKind);
+    }
+
+    [Fact]
     public async Task Bulk_allotment_applies_the_single_rules_to_each_unit_and_answers_per_unit()
     {
         // ZEDMSME000001 waits on the list (Bronze: AGENCY1 is eligible); ZEDMSME000099 is not on it.
