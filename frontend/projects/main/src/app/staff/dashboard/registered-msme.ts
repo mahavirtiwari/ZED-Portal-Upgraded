@@ -18,6 +18,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { caseStatusName } from '../case-status';
+import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchOption } from '../unit-email-search';
 
 /**
  * Registered MSMEs. Port of Views/Dashboard/RegisteredMsme.cshtml (paged by the procedure). SuperAdmin also
@@ -87,7 +88,8 @@ export class RegisteredMsmePage {
     return LABELS[this.system].agency;
   }
   /** The API's searchBy values; searchText() gives the wording shown. */
-  protected readonly searchFields = ['Zed Id', 'Udyam Number', 'Unit Name'];
+  // 2026-12-10: "E-mail ID" (the unit's registered e-mail) only for the logins with the e-mail search (unit-email-search.ts).
+  protected readonly searchFields = computed(() => ['Zed Id', 'Udyam Number', 'Unit Name', ...(canSearchByEmail(this.user()) ? [EMAIL_SEARCH_BY] : [])]);
   /** As the old pages: main and surveillance up to 1000 per page, consultancy up to 100. */
   protected readonly pageSizes = this.consultancy ? [10, 20, 50, 100] : [10, 20, 50, 100, 200, 1000];
 
@@ -193,6 +195,7 @@ export class RegisteredMsmePage {
       case 'Zed Id': return t('staff.registeredMsme.searchBy.zedId', 'ZED ID');
       case 'Udyam Number': return t('staff.registeredMsme.searchBy.udyam', 'Udyam Number');
       case 'Unit Name': return t('staff.registeredMsme.searchBy.unitName', 'Unit Name');
+      case EMAIL_SEARCH_BY: return emailSearchOption();
       default: return field;
     }
   }

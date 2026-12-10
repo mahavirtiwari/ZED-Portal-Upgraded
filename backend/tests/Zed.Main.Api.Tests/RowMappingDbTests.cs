@@ -231,6 +231,22 @@ public sealed class RowMappingDbTests
         Assert.Equal("Bronze", unit.Level);
     }
 
+    /// <summary>2026-12-10: the lists' "E-mail ID" search reads the units of a registered e-mail (each portal's dbo.Msme).</summary>
+    [Fact]
+    public async Task The_unit_email_search_rows_map()
+    {
+        if (Db() is not { } db) return;
+        var email = (await db.QuerySqlAsync<EmailRow>("SELECT TOP (1) PledgeEmailId AS Email FROM dbo.Msme WHERE PledgeEmailId LIKE '%@%' ORDER BY ZedId DESC;"))
+            .FirstOrDefault()?.Email;
+        if (email is null) return;
+        var part = email.Trim()[..Math.Min(email.Trim().Length, 8)].ToUpperInvariant();
+        var ids = await Zed.Portal.Features.Staff.Search.UnitEmailSearch.ZedIdsAsync(db, part, default);
+        Assert.NotEmpty(ids);
+        Assert.Empty(await Zed.Portal.Features.Staff.Search.UnitEmailSearch.ZedIdsAsync(db, "_%[no-such-mail@", default));
+    }
+
+    private sealed record EmailRow(string? Email);
+
     [Fact]
     public async Task The_same_pan_status_rows_map()
     {

@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { DashboardApi, ListFilter, Row } from './dashboard.api';
 import { ClientPager, flag, text } from './dashboard-filters';
 import { PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { STAFF_SYSTEM } from '../staff-menu';
 import { ListFiltersBar } from './list-controls';
 import { PageHead } from '../../msme/shared/page-head';
@@ -101,8 +102,8 @@ export function rupees(n: number): string {
       <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
         <div class="filter wide pr-search">
           <svg class="pr-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input type="search" id="pr-search" class="form-control" maxlength="50" [placeholder]="'Search ZED ID, unit, GSTIN or TAN' | t: 'staff.paymentsReceived.search.placeholder'"
-                 [attr.aria-label]="'Search ZED ID, unit, GSTIN or TAN' | t: 'staff.paymentsReceived.search.placeholder'" [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" />
+          <input type="search" id="pr-search" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, GSTIN or TAN' | t: 'staff.paymentsReceived.search.placeholder'), ('Search ZED ID, unit, e-mail or GSTIN' | t: 'staff.paymentsReceived.search.placeholderWithEmail'))"
+                 [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, GSTIN or TAN' | t: 'staff.paymentsReceived.search.placeholder'), ('Search ZED ID, unit, e-mail or GSTIN' | t: 'staff.paymentsReceived.search.placeholderWithEmail'))" [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" />
         </div>
         <div class="filter pr-paid">
           <label class="form-label" for="pr-paid">{{ 'Paid between' | t: 'staff.paymentsReceived.paid.label' }}</label>
@@ -220,6 +221,8 @@ export class PaymentsReceivedPage {
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.paymentsReceived.crumb', 'Payment Received') }));
   protected readonly pager = new ClientPager<Row>();
+  /** 2026-12-10: the search box finds the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins. */
+  protected readonly emails = new UnitEmailMatch(() => this.pager.search()).attachTo(this.pager);
   protected readonly filter = signal<ListFilter>({});
   protected readonly loading = signal(false);
   protected readonly exporting = signal(false);

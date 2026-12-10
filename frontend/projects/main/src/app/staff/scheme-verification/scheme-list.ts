@@ -7,7 +7,8 @@ import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { ConfirmDialog } from '../confirm-dialog';
 import { ListCount, ListCounts } from '../list-counts';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { staffCrumbs } from '../staff-crumbs';
 import { ToastService } from '../toast';
@@ -55,8 +56,8 @@ const ONSITE_MODES: readonly Mode[] = ['onsiteAllotment', 'onsiteQc'];
                      (pick)="pickStatus($event)" />
     <div class="zed-card sv-filters" data-filters>
       <div class="sv-row">
-        <input type="search" class="form-control sv-q" maxlength="50" [placeholder]="'Search applications' | t: 'staff.schemeVerification.list.search'"
-               [attr.aria-label]="'Search applications' | t: 'staff.schemeVerification.list.search'" [value]="search()" (input)="search.set($any($event.target).value)" />
+        <input type="search" class="form-control sv-q" maxlength="50" [placeholder]="emails.placeholder(('Search applications' | t: 'staff.schemeVerification.list.search'), ('Search applications or e-mail' | t: 'staff.schemeVerification.list.searchWithEmail'))"
+               [attr.aria-label]="emails.placeholder(('Search applications' | t: 'staff.schemeVerification.list.search'), ('Search applications or e-mail' | t: 'staff.schemeVerification.list.searchWithEmail'))" [value]="search()" (input)="search.set($any($event.target).value)" />
         <select class="form-select sv-sel" [attr.aria-label]="'Scheme' | t: 'staff.schemeVerification.list.schemeAria'" [ngModel]="filter().scheme" (ngModelChange)="setFilter('scheme', $event)">
           <option value="">{{ 'All schemes' | t: 'staff.schemeVerification.list.allSchemes' }}</option>
           @for (s of schemes(); track s.code) { <option [value]="s.code">{{ s.name }}</option> }
@@ -223,7 +224,9 @@ export class SchemeListPage {
   }
   protected readonly filtering = computed(() => { const f = this.filter(); return !!(f.scheme || f.state || f.from || f.to); });
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.rows(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.rows(), this.search()));
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly dialogs = new SchemeDialogs(this.toast, () => this.load());

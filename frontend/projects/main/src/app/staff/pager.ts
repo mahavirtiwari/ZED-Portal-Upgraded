@@ -43,12 +43,15 @@ export class ClientPager<T extends object = Row> implements Pager {
   readonly search = signal('');
   readonly pageSize: WritableSignal<number>;
   readonly pageNo = signal(1);
+  /** 2026-12-10: a row found by the search box another way too (the unit's registered e-mail, unit-email-search.ts). */
+  alsoMatch?: (row: T) => boolean;
 
   /** Rows matching the search box: any value of the row contains the text (the old JSON.stringify match). */
   readonly filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     const rows = this.all();
-    return q ? rows.filter((r) => Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))) : rows;
+    return q ? rows.filter((r) => Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))
+      || !!this.alsoMatch?.(r)) : rows;
   });
   readonly total = computed(() => this.filtered().length);
   readonly lastPage = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));

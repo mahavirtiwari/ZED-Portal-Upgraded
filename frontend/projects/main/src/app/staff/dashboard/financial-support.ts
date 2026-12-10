@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { DashboardApi, ListFilter, Row } from './dashboard.api';
 import { ClientPager } from './dashboard-filters';
 import { PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { ListFiltersBar } from './list-controls';
 import { DashboardPortalSwitchComponent, dashboardSystemProvider } from '../dashboard-portal-switch';
 import { STAFF_SYSTEM } from '../staff-menu';
@@ -37,7 +38,7 @@ import { formatCount } from './charts';
       <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
         <div class="filter wide">
           <label class="form-label" for="fs-search">{{ 'Search' | t: 'staff.financialSupport.search.label' }}</label>
-          <input type="search" id="fs-search" class="form-control" maxlength="50" [placeholder]="'Search' | t: 'staff.financialSupport.search.placeholder'" [attr.aria-label]="'Search' | t: 'staff.financialSupport.search.label'"
+          <input type="search" id="fs-search" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search' | t: 'staff.financialSupport.search.placeholder'), ('Search or e-mail ID' | t: 'staff.financialSupport.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search' | t: 'staff.financialSupport.search.label'), ('Search or e-mail ID' | t: 'staff.financialSupport.search.labelWithEmail'))"
                  [value]="pager.search()" (input)="pager.setSearch($any($event.target).value)" />
         </div>
       </zed-list-filters>
@@ -102,6 +103,8 @@ export class FinancialSupportPage {
   protected readonly handholding = inject(STAFF_SYSTEM) === 'consultancy';
 
   protected readonly pager = new ClientPager<Row>();
+  /** 2026-12-10: the search box finds the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins. */
+  protected readonly emails = new UnitEmailMatch(() => this.pager.search()).attachTo(this.pager);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.financialSupport.crumb', 'Financial Support') }));
   /** The rows listed and the totals of the amounts (of the rows matching the search). */
   protected readonly counts = computed(() => {

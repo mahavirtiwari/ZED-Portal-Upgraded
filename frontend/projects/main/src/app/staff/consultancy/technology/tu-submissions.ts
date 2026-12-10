@@ -5,7 +5,8 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { StaffRole } from '../../staff-menu';
 import { TU_LANDING, TuApi, TuCounts, TuSubmission, TuTab, UserOption } from './tu.api';
-import { PagedView, PagerComponent, searchRows } from '../../pager';
+import { PagedView, PagerComponent } from '../../pager';
+import { UnitEmailMatch } from '../../unit-email-search';
 import { PageHead } from '../../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../../list-counts';
 import { staffCrumbs } from '../../staff-crumbs';
@@ -95,7 +96,9 @@ export class TuSubmissionsPage {
   /** Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   /** The search box above the list (any column). */
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.rows(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.rows(), this.search()));
   protected readonly counts = signal<TuCounts>(NO_COUNTS);
   protected readonly loading = signal(false);
   protected readonly error = signal('');

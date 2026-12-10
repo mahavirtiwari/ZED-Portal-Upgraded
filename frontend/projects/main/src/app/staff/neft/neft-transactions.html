@@ -10,8 +10,8 @@
 <zed-list-counts [counts]="counts()" [selected]="filterable ? (stage() ?? 'all') : undefined" [label]="'Transactions' | t: 'staff.neft.counts.label'" (pick)="pickStage($event.key)" />
 
 <div class="zed-card nf-filters">
-  <input type="search" id="neft-search" class="form-control nf-q" maxlength="50" [placeholder]="'Search ZED ID, unit, reference or account' | t: 'staff.neft.search.placeholder'"
-         [attr.aria-label]="'Search ZED ID, unit, reference or account' | t: 'staff.neft.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  <input type="search" id="neft-search" class="form-control nf-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, reference or account' | t: 'staff.neft.search.placeholder'), ('Search ZED ID, unit, e-mail or reference' | t: 'staff.neft.search.placeholderWithEmail'))"
+         [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, reference or account' | t: 'staff.neft.search.placeholder'), ('Search ZED ID, unit, e-mail or reference' | t: 'staff.neft.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
 </div>
 
 @if (error()) {

@@ -6,7 +6,8 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { NeftApi, NeftList, NeftTransaction } from './neft.api';
 import { TuApi } from '../consultancy/technology/tu.api';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
@@ -144,7 +145,9 @@ export class NeftTransactionsPage {
     const stage = this.stage();
     return stage ? this.transactions().filter((t) => String(t.VerificationStatus) === stage) : this.transactions();
   });
-  protected readonly view = new PagedView(() => searchRows(this.shown(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly form = signal<ApprovalForm | null>(null);

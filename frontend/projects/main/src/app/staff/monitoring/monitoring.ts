@@ -12,6 +12,7 @@ import {
   PENDING, STEP_ORDER, dateLabel, delayChips, delayClass, stepChips, stepLabels, tatDaysLeft, trackOf, trackTabs,
 } from './monitoring-tat';
 import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { HANDHOLDING_LEVEL_CODES, levelCodes, levelName } from '../../msme/shared/levels';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
@@ -161,6 +162,8 @@ export class MonitoringPage {
   protected readonly ncClosingDate = signal('');
   protected readonly units = signal<Row[]>([]);
   protected readonly search = signal('');
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
   protected readonly agency = signal('');
   protected readonly modeFilter = signal('');
   /** Due column: soonest first (1), latest first (-1), or the list's order (0). */
@@ -211,7 +214,7 @@ export class MonitoringPage {
     const agency = this.agency();
     return this.units().filter((u) =>
       (!agency || text(u, 'CertificationBodyUserId') === agency) &&
-      (!q || Object.values(u).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))));
+      (!q || Object.values(u).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q)) || this.emails.matches(u)));
   });
   /** The sub-tabs with their counts. */
   protected readonly tracks = computed(() => {

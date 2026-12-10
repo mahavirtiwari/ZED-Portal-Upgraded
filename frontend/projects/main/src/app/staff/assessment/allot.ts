@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { ASSESSMENT_SYSTEM, Expanded, STATES, num, text, useLegacyPortal } from './assessment-shared';
 import { LevelMedal } from './level-medal';
 import { AssessmentApi, ListFilter, Row } from './assessment.api';
@@ -404,7 +405,7 @@ type Tab = 'allot' | 'reallot';
     <div class="zed-card al-filters">
       <div class="al-q">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-        <input type="search" id="allotSearch" class="form-control" maxlength="50" [placeholder]="'Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'" [attr.aria-label]="'Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'"
+        <input type="search" id="allotSearch" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))"
                [ngModel]="search()" (ngModelChange)="search.set($event)" />
       </div>
       <select class="form-select" id="allotState" [attr.aria-label]="'State' | t: 'staff.allot.filter.stateAria'" [(ngModel)]="filter.state" (ngModelChange)="load()">
@@ -582,6 +583,8 @@ export class AllotPage {
   protected readonly rows = signal<Row[]>([]);
   protected readonly tab = signal<Tab>('allot');
   protected readonly search = signal('');
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
   protected readonly newestFirst = signal(false);
   private readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly loading = signal(false);
@@ -602,7 +605,7 @@ export class AllotPage {
     const reallot = this.tab() === 'reallot';
     const q = this.search().trim().toLowerCase();
     const list = this.rows().filter((r) => this.hasAgency(r) === reallot &&
-      (!q || Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q))));
+      (!q || Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q)) || this.emails.matches(r)));
     const dir = this.newestFirst() ? -1 : 1;
     const at = (r: Row) => toDate(r['PaidOn'])?.getTime() ?? null;
     return list.sort((a, b) => {

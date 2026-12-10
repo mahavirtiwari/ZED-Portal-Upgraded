@@ -234,6 +234,8 @@ public static class SubUserPermissions
             || path.Equals(IncentivesDashboard, StringComparison.OrdinalIgnoreCase)
             // 2026-11-17: the header's bell; it lists only the screens the sub-user was given (AttentionController).
             || path.Equals("/api/staff/attention", StringComparison.OrdinalIgnoreCase)
+            // 2026-12-10: the lists' "E-mail ID" search (UnitEmailSearchController: the owner's role and the login scope still apply).
+            || path.Equals("/api/staff/unit-email-search", StringComparison.OrdinalIgnoreCase)
             || Under(path, "/api/staff/msme-profile")
             || Under(path, "/api/staff/certification-documents"));
 

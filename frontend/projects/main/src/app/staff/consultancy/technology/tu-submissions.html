@@ -12,8 +12,8 @@
 }
 
 <div class="zed-card tu-filters">
-  <input type="search" id="tu-sub-search" class="form-control tu-q" maxlength="50" [placeholder]="'Search ZED ID, unit, CO or consultant' | t: 'staff.tuSubmissions.search.placeholder'"
-         [attr.aria-label]="'Search ZED ID, unit, CO or consultant' | t: 'staff.tuSubmissions.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  <input type="search" id="tu-sub-search" class="form-control tu-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, CO or consultant' | t: 'staff.tuSubmissions.search.placeholder'), ('Search ZED ID, unit, e-mail or consultant' | t: 'staff.tuSubmissions.search.placeholderWithEmail'))"
+         [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, CO or consultant' | t: 'staff.tuSubmissions.search.placeholder'), ('Search ZED ID, unit, e-mail or consultant' | t: 'staff.tuSubmissions.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
   @if (!isDfo() && status() === landing) { <span class="tu-hint">{{ 'Choose a status above to list its applications.' | t: 'staff.tuSubmissions.landingNote' }}</span> }
 </div>
 

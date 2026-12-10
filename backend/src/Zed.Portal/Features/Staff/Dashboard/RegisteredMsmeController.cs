@@ -34,7 +34,8 @@ public sealed class RegisteredMsmeController(
     /// <summary>"Assessment Agency / Udyam Number" column, shown only to SuperAdmin (and MasterAdmin, who cannot open the page).</summary>
     public static readonly string[] AdminColumns = ["CertificationBodyUserId", "UserName", "UdyogAadharNo"];
 
-    public static readonly string[] SearchFields = ["Zed Id", "Udyam Number", "Unit Name"];
+    /// <summary>2026-12-10: "Email", the unit's registered e-mail (<see cref="Search.UnitEmailSearch"/>; every role of this page has it).</summary>
+    public static readonly string[] SearchFields = ["Zed Id", "Udyam Number", "Unit Name", Search.UnitEmailSearch.SearchBy];
     public static readonly int[] PageSizes = [10, 20, 50, 100, 200, 1000];
 
     public sealed record ListResponse(List<Dictionary<string, object?>> Rows, int TotalCounts, int PageNo, int PageSize);
@@ -68,7 +69,8 @@ public sealed class RegisteredMsmeController(
         var field = DashboardFilters.Pick(searchBy, SearchFields, ref invalid) ?? "Zed Id";
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         if (!IsRole(RolesFor(host.System))) return Forbid();
-        if (invalid || search?.Length > 50 || pageNo < 1 || !PageSizes.Contains(pageSize))
+        if (invalid || search?.Length > 50 || pageNo < 1 || !PageSizes.Contains(pageSize)
+            || (Search.UnitEmailSearch.IsEmail(field) && !Search.UnitEmailSearch.Allowed(CurrentUser)))
             return this.Problem400("Invalid filter.");
         // 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases", "same filter also for other modules"): the
         // status (stage) filter on every portal (its own stages); duplicates: same Udyam and address (main) or same PAN (every portal).
@@ -99,6 +101,10 @@ public sealed class RegisteredMsmeController(
         // Agency and Udyam columns: not for a Dashboard Admin set to hide agency and assessor names (the old QC login's rule).
         var columns = IsRole(UserRole.SuperAdmin, UserRole.MasterAdmin) && !DashboardScreens.HidesNames(CurrentUser, host.System)
             ? [.. baseColumns, .. AdminColumns] : baseColumns;
+        // 2026-12-10: the procedure cannot search by e-mail: the units of that e-mail are kept from every row of the other filters.
+        if (search is not null && Search.UnitEmailSearch.IsEmail(field))
+            return await FilteredAsync(stateCode, cert, genderValue, sizeValue, "Zed Id", null, status, duplicates, columns, pageNo, pageSize, ct,
+                await Search.UnitEmailSearch.ZedIdsAsync(db, search, ct));
         if (status is not null || duplicates is not null)
             return await FilteredAsync(stateCode, cert, genderValue, sizeValue, field, search, status, duplicates, columns, pageNo, pageSize, ct);
 
@@ -123,13 +129,12 @@ public sealed class RegisteredMsmeController(
     /// <summary>Most rows read for a status or duplicates filter (the procedure gives at most 1,000 a call).</summary>
     public const int FilterMaxRows = 50_000;
 
-    /// <summary>
-    /// A status or duplicates filter: the procedure has no such filter (its CertificationStatus test is commented out), so every row
-    /// of the other filters is read (1,000 a call; ZED_CONSULTANT's gives all at once), marked, filtered and paged here; S.No. counts
-    /// the filtered rows.
-    /// </summary>
-    private async Task<ActionResult<ListResponse>> FilteredAsync(string? stateCode, string? cert, string? gender, string? size, string field,
-        string? search, string? status, string? duplicates, string[] columns, int pageNo, int pageSize, CancellationToken ct)
+    /// <summary>Most units of an e-mail search read one by one (more: every row of the other filters is read).</summary>
+    public const int EmailUnitsReadOneByOne = 50;
+
+    /// <summary>Every row of the procedure for the filters (1,000 a call; ZED_CONSULTANT's gives all at once), at most <see cref="FilterMaxRows"/>.</summary>
+    private async Task<List<IDictionary<string, object?>>> AllRowsAsync(string? stateCode, string? cert, string? gender, string? size, string field,
+        string? search, CancellationToken ct)
     {
         const int chunk = 1000;
         var all = new List<IDictionary<string, object?>>();
@@ -151,7 +156,31 @@ public sealed class RegisteredMsmeController(
             var total = sets.Count > 1 ? DashboardFilters.Int(sets[1].FirstOrDefault(), "TotalCounts") : 0;
             if (sets[0].Count < chunk || all.Count >= total) break;
         }
-        var rows = DashboardFilters.Pick(await ScopeFilter.ApplyAsync(HttpContext, all, ct), columns);
+        return all;
+    }
+
+    /// <summary>
+    /// A status or duplicates filter: the procedure has no such filter (its CertificationStatus test is commented out), so every row
+    /// of the other filters is read (1,000 a call; ZED_CONSULTANT's gives all at once), marked, filtered and paged here; S.No. counts
+    /// the filtered rows.
+    /// </summary>
+    private async Task<ActionResult<ListResponse>> FilteredAsync(string? stateCode, string? cert, string? gender, string? size, string field,
+        string? search, string? status, string? duplicates, string[] columns, int pageNo, int pageSize, CancellationToken ct,
+        IReadOnlySet<string>? emailUnits = null)
+    {
+        // 2026-12-10: a few units of an e-mail are read by their ZED IDs (the procedure's "contains"), else every row of the filters.
+        var all = new List<IDictionary<string, object?>>();
+        if (emailUnits is { Count: <= EmailUnitsReadOneByOne })
+            foreach (var id in emailUnits.Order(StringComparer.OrdinalIgnoreCase))
+            {
+                // Only this unit's rows (a longer ZED ID containing it is read by its own call).
+                var one = new HashSet<string>([id], StringComparer.OrdinalIgnoreCase);
+                all.AddRange((await AllRowsAsync(stateCode, cert, gender, size, "Zed Id", id, ct)).Where(r => Search.UnitEmailSearch.Matches(one, r.Text("ZedId"))));
+            }
+        else
+            all = await AllRowsAsync(stateCode, cert, gender, size, field, search, ct);
+        var scoped = await ScopeFilter.ApplyAsync(HttpContext, all, ct);
+        var rows = DashboardFilters.Pick(emailUnits is null ? scoped : scoped.Where(r => Search.UnitEmailSearch.Matches(emailUnits, r.Text("ZedId"))), columns);
         var main = host.System == PortalSystem.Main;
         if (main) await Tat.CaseFlowRows.MarkAsync(db, rows, log, ct);
         await RegisteredMsmeMarks.MarkAsync(db, rows, log, ct, main);

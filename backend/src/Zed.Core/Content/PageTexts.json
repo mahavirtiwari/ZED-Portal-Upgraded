@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12039,
+  "count": 12063,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30860,6 +30860,18 @@
       ]
     },
     {
+      "key": "staff.allot.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, SPOC or e-mail",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.selectPageAria",
       "standard": "Select the units of this page",
       "kind": "tooltip",
@@ -35870,6 +35882,18 @@
       "key": "staff.assessmentResults.search.placeholder",
       "standard": "Search ZED ID, Udyam no. or unit name",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.search.placeholderWithEmail",
+      "standard": "Search ZED ID, Udyam no., unit name or e-mail",
+      "kind": "text",
       "portal": "staff",
       "page": "assessmentResults",
       "pageName": "Assessment results",
@@ -42452,6 +42476,18 @@
       ]
     },
     {
+      "key": "staff.coAllotment.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.coAllotment.status.allotted.chip",
       "standard": "Allotted",
       "kind": "label",
@@ -43521,6 +43557,18 @@
       "key": "staff.daAllotment.search.placeholder",
       "standard": "Search ZED ID, unit, SPOC or assessor",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "daAllotment",
+      "pageName": "Da allotment",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.daAllotment.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or assessor",
+      "kind": "text",
       "portal": "staff",
       "page": "daAllotment",
       "pageName": "Da allotment",
@@ -47505,6 +47553,18 @@
       "key": "staff.daVerification.search.placeholder",
       "standard": "Search ZED ID, unit, SPOC or agency",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "daVerification",
+      "pageName": "Da verification",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/da-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.daVerification.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or agency",
+      "kind": "text",
       "portal": "staff",
       "page": "daVerification",
       "pageName": "Da verification",
@@ -53180,6 +53240,30 @@
       "placeholders": [],
       "files": [
         "staff/edit-guard.ts"
+      ]
+    },
+    {
+      "key": "staff.emailSearch.option",
+      "standard": "E-mail ID",
+      "kind": "label",
+      "portal": "staff",
+      "page": "emailSearch",
+      "pageName": "Email search",
+      "placeholders": [],
+      "files": [
+        "staff/unit-email-search.ts"
+      ]
+    },
+    {
+      "key": "staff.emailSearch.placeholder",
+      "standard": "e.g. name@example.com",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "emailSearch",
+      "pageName": "Email search",
+      "placeholders": [],
+      "files": [
+        "staff/unit-email-search.ts"
       ]
     },
     {
@@ -61247,6 +61331,18 @@
       ]
     },
     {
+      "key": "staff.faSubmissions.search.placeholderWithEmail",
+      "standard": "Search applications or e-mail",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "faSubmissions",
+      "pageName": "Fa submissions",
+      "placeholders": [],
+      "files": [
+        "staff/schemes/fa-submissions.html"
+      ]
+    },
+    {
       "key": "staff.faSubmissions.sub",
       "standard": "Applications are allotted to agencies by round robin as they are submitted; the Master Admin can re-allot.",
       "kind": "note",
@@ -63019,8 +63115,32 @@
       ]
     },
     {
+      "key": "staff.failedTransactions.search.labelWithEmail",
+      "standard": "Search or e-mail ID",
+      "kind": "text",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
       "key": "staff.failedTransactions.search.placeholder",
       "standard": "Search",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "failedTransactions",
+      "pageName": "Failed transactions",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/failed-transactions.html"
+      ]
+    },
+    {
+      "key": "staff.failedTransactions.search.placeholderWithEmail",
+      "standard": "Search or e-mail ID",
       "kind": "placeholder",
       "portal": "staff",
       "page": "failedTransactions",
@@ -70273,8 +70393,32 @@
       ]
     },
     {
+      "key": "staff.financialSupport.search.labelWithEmail",
+      "standard": "Search or e-mail ID",
+      "kind": "text",
+      "portal": "staff",
+      "page": "financialSupport",
+      "pageName": "Financial support",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/financial-support.ts"
+      ]
+    },
+    {
       "key": "staff.financialSupport.search.placeholder",
       "standard": "Search",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "financialSupport",
+      "pageName": "Financial support",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/financial-support.ts"
+      ]
+    },
+    {
+      "key": "staff.financialSupport.search.placeholderWithEmail",
+      "standard": "Search or e-mail ID",
       "kind": "placeholder",
       "portal": "staff",
       "page": "financialSupport",
@@ -98799,9 +98943,33 @@
       ]
     },
     {
+      "key": "staff.monitoring.search.ariaWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.search.consultancy.aria",
       "standard": "Search ZED ID, unit, consultant organisation or consultant",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.search.consultancy.ariaWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or consultant",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -98823,9 +98991,33 @@
       ]
     },
     {
+      "key": "staff.monitoring.search.consultancy.placeholderFullWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.search.placeholder",
       "standard": "Search ZED ID, unit, agency or assessor",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or assessor",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -103173,6 +103365,18 @@
       ]
     },
     {
+      "key": "staff.neft.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or reference",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "neft",
+      "pageName": "Neft",
+      "placeholders": [],
+      "files": [
+        "staff/neft/neft-transactions.html"
+      ]
+    },
+    {
       "key": "staff.neft.sub",
       "standard": "Financial assistance reimbursements of the units in your area, paid by NEFT.",
       "kind": "note",
@@ -104263,6 +104467,18 @@
     {
       "key": "staff.nonConformances.search.placeholder",
       "standard": "Search ZED ID, unit, SPOC or agency",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "nonConformances",
+      "pageName": "Non conformances",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/non-conformances.ts"
+      ]
+    },
+    {
+      "key": "staff.nonConformances.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or agency",
       "kind": "placeholder",
       "portal": "staff",
       "page": "nonConformances",
@@ -108892,6 +109108,18 @@
     {
       "key": "staff.paymentsReceived.search.placeholder",
       "standard": "Search ZED ID, unit, GSTIN or TAN",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or GSTIN",
       "kind": "placeholder",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -119442,6 +119670,18 @@
       ]
     },
     {
+      "key": "staff.remoteAssessments.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remoteAssessments",
+      "pageName": "Remote assessments",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/remote-assessments.ts"
+      ]
+    },
+    {
       "key": "staff.remoteAssessments.state.meetingsDone.chip",
       "standard": "Meetings done: review",
       "kind": "label",
@@ -122816,6 +123056,18 @@
       "key": "staff.saAllotment.search.placeholder",
       "standard": "Search ZED ID, unit, SPOC or assessor",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "saAllotment",
+      "pageName": "Sa allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/sa-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.saAllotment.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or assessor",
+      "kind": "text",
       "portal": "staff",
       "page": "saAllotment",
       "pageName": "Sa allotment",
@@ -129017,6 +129269,18 @@
       ]
     },
     {
+      "key": "staff.schemeVerification.list.searchWithEmail",
+      "standard": "Search applications or e-mail",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "schemeVerification",
+      "pageName": "Scheme verification",
+      "placeholders": [],
+      "files": [
+        "staff/scheme-verification/scheme-list.ts"
+      ]
+    },
+    {
       "key": "staff.schemeVerification.list.stateAria",
       "standard": "State",
       "kind": "tooltip",
@@ -133299,6 +133563,18 @@
     {
       "key": "staff.siteVerification.search.placeholder",
       "standard": "Search units",
+      "kind": "placeholder",
+      "portal": "staff",
+      "page": "siteVerification",
+      "pageName": "Site verification",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/site-verification.ts"
+      ]
+    },
+    {
+      "key": "staff.siteVerification.search.placeholderWithEmail",
+      "standard": "Search units or e-mail",
       "kind": "placeholder",
       "portal": "staff",
       "page": "siteVerification",
@@ -144161,6 +144437,18 @@
       "key": "staff.tuSubmissions.search.placeholder",
       "standard": "Search ZED ID, unit, CO or consultant",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "tuSubmissions",
+      "pageName": "Tu submissions",
+      "placeholders": [],
+      "files": [
+        "staff/consultancy/technology/tu-submissions.html"
+      ]
+    },
+    {
+      "key": "staff.tuSubmissions.search.placeholderWithEmail",
+      "standard": "Search ZED ID, unit, e-mail or consultant",
+      "kind": "text",
       "portal": "staff",
       "page": "tuSubmissions",
       "pageName": "Tu submissions",

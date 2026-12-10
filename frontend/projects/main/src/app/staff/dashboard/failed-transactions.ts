@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { DashboardApi, ListFilter, Row, UpdatePaymentRequest } from './dashboard.api';
 import { ClientPager, flag, text } from './dashboard-filters';
 import { PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { ListFiltersBar } from './list-controls';
 import { DashboardPortalSwitchComponent } from '../dashboard-portal-switch';
 import { AdminPortal, AdminPortalService, dashboardPortals, dashboardSetting, isDashboardAdmin } from '../admin-portal';
@@ -58,6 +59,8 @@ export class FailedTransactionsPage {
   }
 
   protected readonly pager = new ClientPager<Row>();
+  /** 2026-12-10: the search box finds the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins. */
+  protected readonly emails = new UnitEmailMatch(() => this.pager.search()).attachTo(this.pager);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.failedTransactions.crumb', 'Failed Transactions') }));
   protected readonly filter = signal<ListFilter>({});
   protected readonly loading = signal(false);

@@ -28,7 +28,7 @@
     <div class="filter">
       <label class="form-label" for="searchBy">{{ 'Search By' | t: 'staff.registeredMsme.searchBy.label' }}</label>
       <select class="form-select" id="searchBy" name="searchBy" [(ngModel)]="searchBy">
-        @for (f of searchFields; track f) { <option [value]="f">{{ searchText(f) }}</option> }
+        @for (f of searchFields(); track f) { <option [value]="f">{{ searchText(f) }}</option> }
       </select>
     </div>
     <div class="filter">

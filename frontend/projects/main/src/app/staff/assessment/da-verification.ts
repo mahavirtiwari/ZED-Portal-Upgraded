@@ -6,7 +6,8 @@ import { firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { ASSESSMENT_SYSTEM, flag, num, text, useLegacyPortal } from './assessment-shared';
 import { AssessmentApi, Row } from './assessment.api';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
@@ -39,8 +40,8 @@ import { PersonLink } from '../linkage/person-link';
     <zed-list-counts [counts]="counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.daVerification.countsLabel'" (pick)="pickStage($event.key)" />
 
     <div class="zed-card dv-filters">
-      <input type="search" id="da-ver-search" class="form-control dv-q" maxlength="50" [placeholder]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.daVerification.search.placeholder'"
-             [attr.aria-label]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.daVerification.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input type="search" id="da-ver-search" class="form-control dv-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.daVerification.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.daVerification.search.placeholderWithEmail'))"
+             [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.daVerification.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.daVerification.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
     </div>
 
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
@@ -188,7 +189,9 @@ export class DaVerificationPage {
     const stage = this.stage();
     return stage ? this.rows().filter((r) => this.stageOf(r) === stage) : this.rows();
   });
-  protected readonly view = new PagedView(() => searchRows(this.shown(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
   protected readonly loading = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal('');

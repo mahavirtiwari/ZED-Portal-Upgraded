@@ -5,7 +5,8 @@ import { AuthService, apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { StaffRole } from '../staff-menu';
 import { FaApi, FaCounts, FaFilter, FaStatus, FaSubmission, UserOption } from './fa.api';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { levelCodes, levelName } from '../../msme/shared/levels';
 import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
@@ -101,7 +102,9 @@ export class FaSubmissionsPage {
   /** Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   /** The search box above the list (any column). */
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.rows(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.rows(), this.search()));
   protected readonly counts = signal<FaCounts>(NO_COUNTS);
   /** Filters (2026-11-08): level, agency (master admin) and registered-on dates; the tab counts follow them. */
   /** Every level of Administration → Certification Levels (the Admin's too, 2026-11-08). */

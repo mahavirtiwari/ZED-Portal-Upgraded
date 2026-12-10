@@ -4,7 +4,8 @@ import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { text } from '../assessment/assessment-shared';
 import { Row, SiteReviewApi } from './site-review.api';
-import { ListSearchComponent, PagedView, PagerComponent, searchRows } from '../pager';
+import { ListSearchComponent, PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { TextPipe } from '../../content/page-text';
 
 /**
@@ -24,7 +25,7 @@ import { TextPipe } from '../../content/page-text';
       <div class="page-actions"><button type="button" class="btn btn-default" (click)="load()">{{ 'Refresh Data' | t: 'staff.siteVerification.refreshButton' }}</button></div>
     </div>
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
-    <zed-list-search [(value)]="search" [placeholder]="'Search units' | t: 'staff.siteVerification.search.placeholder'" inputId="sv-search" [found]="view.total()" />
+    <zed-list-search [(value)]="search" [placeholder]="emails.placeholder(('Search units' | t: 'staff.siteVerification.search.placeholder'), ('Search units or e-mail' | t: 'staff.siteVerification.search.placeholderWithEmail'))" inputId="sv-search" [found]="view.total()" />
     <div class="table-responsive">
       <table class="table table-zed table-bordered">
         <thead>
@@ -62,7 +63,9 @@ export class SiteVerificationPage {
   /** Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   /** The search box above the list (any column). */
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.rows(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.rows(), this.search()));
   protected readonly loading = signal(false);
   protected readonly error = signal('');
 

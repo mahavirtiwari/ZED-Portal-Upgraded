@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { STATES, flag, num, text, useLegacyPortal } from './assessment-shared';
 import { AssessmentApi, ListFilter, Row } from './assessment.api';
 import { levelOptions } from '../../msme/shared/levels';
@@ -44,8 +45,8 @@ type Mode = 'Desktop' | 'Remote' | 'Onsite';
     }
 
     <div class="zed-card nc-filters">
-      <input type="search" id="ncSearch" class="form-control nc-q" maxlength="50" [placeholder]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.nonConformances.search.placeholder'"
-             [attr.aria-label]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.nonConformances.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input type="search" id="ncSearch" class="form-control nc-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.nonConformances.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.nonConformances.search.placeholderWithEmail'))"
+             [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.nonConformances.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.nonConformances.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       <select class="form-select" id="ncState" [attr.aria-label]="'State' | t: 'staff.nonConformances.filter.state'" [(ngModel)]="filter.state" (ngModelChange)="load()">
         <option value="">{{ 'All states' | t: 'staff.nonConformances.filter.allStates' }}</option>
         @for (s of states; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
@@ -213,7 +214,9 @@ export class NonConformancesPage {
     return this.rows().filter((r) => (!stage || (stage === 'answered') === this.answered(r)) && (!mode || this.modeOf(r) === mode));
   });
   /** Paged as the old list (10 per page), the search box over any shown value. */
-  protected readonly view = new PagedView(() => searchRows(this.shown(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
 
   constructor() {
     void this.load();

@@ -22,6 +22,7 @@ import { LevelMedal } from './level-medal';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { EMAIL_SEARCH_BY, canSearchByEmail, emailSearchHint, emailSearchOption } from '../unit-email-search';
 
 /** Certificates and reports for staff (authorised downloads, same visibility as the DA review page). */
 const DOCUMENTS_API = withApiBase('/api/staff/certification-documents');
@@ -30,8 +31,10 @@ const DOCUMENTS_API = withApiBase('/api/staff/certification-documents');
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-12's one search box ("Search ZED ID, Udyam number or unit
  * name"): what was typed decides the API's searchBy (a Udyam number starts UDYAM-, a ZED ID is letters then digits).
  */
-export function searchKind(q: string): 'Zed Id' | 'Udyam Number' | 'Unit Name' {
+export function searchKind(q: string, email = false): 'Zed Id' | 'Udyam Number' | 'Unit Name' | typeof EMAIL_SEARCH_BY {
   const v = q.trim();
+  // 2026-12-10: an e-mail (it has an @) for the logins with the e-mail search (unit-email-search.ts).
+  if (email && v.includes('@')) return EMAIL_SEARCH_BY;
   if (/^UDYAM[-\s]/i.test(v)) return 'Udyam Number';
   if (/^ZED/i.test(v) || /^[A-Za-z]{0,8}\d{4,}$/.test(v)) return 'Zed Id';
   return 'Unit Name';
@@ -91,8 +94,8 @@ const EXPORT_LIMIT = 10_000;
         <!-- 2026-11-18: staff-12's row: one search box (left icon), All states / All levels / All sizes, no labels. -->
         <div class="filter rs-find">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input type="search" id="resSearch" class="form-control" maxlength="50" [placeholder]="'Search ZED ID, Udyam no. or unit name' | t: 'staff.assessmentResults.search.placeholder'"
-                 [attr.aria-label]="'Search ZED ID, Udyam no. or unit name' | t: 'staff.assessmentResults.search.placeholder'" [(ngModel)]="searchText" (ngModelChange)="typed()" (keyup.enter)="search()" />
+          <input type="search" id="resSearch" class="form-control" maxlength="50" [placeholder]="rejectedHint()"
+                 [attr.aria-label]="rejectedHint()" [(ngModel)]="searchText" (ngModelChange)="typed()" (keyup.enter)="search()" />
         </div>
         <div class="filter">
           <select class="form-select" id="resState" [attr.aria-label]="'State' | t: 'staff.assessmentResults.filter.stateLabel'" [(ngModel)]="state" (ngModelChange)="search()">
@@ -171,6 +174,7 @@ const EXPORT_LIMIT = 10_000;
               <option value="Zed Id">{{ 'ZED ID' | t: 'staff.assessmentResults.filter.byZedId' }}</option>
               <option value="Udyam Number">{{ 'Udyam number' | t: 'staff.assessmentResults.filter.byUdyam' }}</option>
               <option value="Unit Name">{{ 'Unit name' | t: 'staff.assessmentResults.filter.byUnitName' }}</option>
+              @if (emailSearch()) { <option [value]="emailBy">{{ emailOption() }}</option> }
             </select>
           </div>
           <div class="filter wide">
@@ -451,10 +455,12 @@ export class AssessmentResultsPage {
     this.consultancy ? t('staff.assessmentResults.consultancy.sub', 'Milestones the consultants completed, with their reports and recommended technologies.') : null);
   /** The ZED ID box's example, as staff-11 ("e.g. ZEDM000005"). */
   protected searchHint(): string {
+    if (this.searchBy === EMAIL_SEARCH_BY) return emailSearchHint();
     return this.searchBy === 'Udyam Number' ? t('staff.assessmentResults.search.udyamPlaceholder', 'e.g. UDYAM-MH-01-0000001')
       : this.searchBy === 'Unit Name' ? t('staff.assessmentResults.search.unitNamePlaceholder', 'Unit name') : t('staff.assessmentResults.search.zedIdPlaceholder', 'e.g. ZEDM000005');
   }
   protected searchLabel(): string {
+    if (this.searchBy === EMAIL_SEARCH_BY) return emailSearchOption();
     return this.searchBy === 'Udyam Number' ? t('staff.assessmentResults.search.udyamLabel', 'Udyam number')
       : this.searchBy === 'Unit Name' ? t('staff.assessmentResults.search.unitNameLabel', 'Unit name') : t('staff.assessmentResults.search.zedIdLabel', 'ZED ID');
   }
@@ -484,6 +490,15 @@ export class AssessmentResultsPage {
     return list;
   });
   protected readonly isMasterAdmin = computed(() => this.user()?.roleId === StaffRole.MasterAdmin);
+  /** 2026-12-10: "Search by: E-mail ID" (the unit's registered e-mail), only for the Master Admin, operation admins and dashboard logins. */
+  protected readonly emailSearch = computed(() => canSearchByEmail(this.user()));
+  protected readonly emailBy = EMAIL_SEARCH_BY;
+  protected readonly emailOption = emailSearchOption;
+  /** The Rejected list's one box (an e-mail is searched as such when the login has the e-mail search). */
+  protected rejectedHint(): string {
+    return this.emailSearch() ? t('staff.assessmentResults.search.placeholderWithEmail', 'Search ZED ID, Udyam no., unit name or e-mail')
+      : t('staff.assessmentResults.search.placeholder', 'Search ZED ID, Udyam no. or unit name');
+  }
   protected readonly isAgency = computed(() => this.user()?.roleId === StaffRole.Agency);
   protected readonly isAssessor = computed(() => this.user()?.roleId === StaffRole.DesktopAssessor);
   /**
@@ -709,7 +724,7 @@ export class AssessmentResultsPage {
   }
 
   private filter(pageNo: number, pageSize: number): ResultsFilter & { gender?: string } {
-    const by = !this.completed() && !this.surveillance ? searchKind(this.searchText) : this.searchBy;
+    const by = !this.completed() && !this.surveillance ? searchKind(this.searchText, this.emailSearch()) : this.searchBy;
     const filter: ResultsFilter & { gender?: string } = {
       state: this.state,
       certification: this.level,

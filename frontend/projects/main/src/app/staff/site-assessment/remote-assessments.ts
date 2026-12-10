@@ -5,7 +5,8 @@ import { ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { Row, SITE_SYSTEM, SiteAssessmentApi, dateSpan, milestoneReviewLink } from './site-assessment.api';
 import { FormsModule } from '@angular/forms';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
@@ -43,8 +44,8 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
     <zed-list-counts [counts]="consultancy ? milestoneCounts() : counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.remoteAssessments.counts.aria'" (pick)="pickStage($event.key)" />
 
     <div class="zed-card ra-filters">
-      <input type="search" id="remote-search" class="form-control ra-q" maxlength="50" [placeholder]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.remoteAssessments.search.placeholder'"
-             [attr.aria-label]="'Search ZED ID, unit, SPOC or agency' | t: 'staff.remoteAssessments.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input type="search" id="remote-search" class="form-control ra-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.remoteAssessments.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.remoteAssessments.search.placeholderWithEmail'))"
+             [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or agency' | t: 'staff.remoteAssessments.search.placeholder'), ('Search ZED ID, unit, e-mail or agency' | t: 'staff.remoteAssessments.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       @if (!consultancy) {
         <zed-chip-filter [label]="'Mode' | t: 'staff.remoteAssessments.mode.label'" [chips]="modeChips()" [value]="modeFilter()" (valueChange)="modeFilter.set($event)" />
       }
@@ -316,7 +317,9 @@ export class RemoteAssessmentsPage {
   });
   /** The search box above the list (any column). Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.shown(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
 
   /** A tile filters the list; "Allotted to me" (or the chosen tile again) shows every unit. */
   protected pickStage(key: string | undefined): void {

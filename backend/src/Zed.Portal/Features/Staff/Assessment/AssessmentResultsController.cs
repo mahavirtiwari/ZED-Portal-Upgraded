@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Zed.Core.Data;
 using Zed.Core.Http;
 using Zed.Core.Security;
+using Zed.Portal.Features.Staff.Search;
 using Zed.Portal.Features.Staff.Users;
 
 namespace Zed.Portal.Features.Staff.Assessment;
@@ -60,7 +61,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         "CertificationStatus", "DisplayRecTech", "TuStatus",
     ];
 
-    private static readonly string[] SearchBy = ["Zed Id", "Udyam Number", "Unit Name"];
+    /// <summary>2026-12-10: "Email" (the unit's registered e-mail) only for <see cref="UnitEmailSearch.Roles"/> (here the Master Admin).</summary>
+    private static readonly string[] SearchBy = ["Zed Id", "Udyam Number", "Unit Name", UnitEmailSearch.SearchBy];
 
     public sealed record PageResponse(IReadOnlyList<Dictionary<string, object?>> Rows, int TotalCount, int PageNo, int PageSize);
 
@@ -167,7 +169,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             !AssessmentInput.Filter(certification, AssessmentInput.Levels, out var c) ||
             !AssessmentInput.Filter(size, AssessmentInput.Sizes, out var z) ||
             !AssessmentInput.Filter(gender, AssessmentInput.Genders, out var g) ||
-            !AssessmentInput.Filter(searchBy, SearchBy, out var by))
+            !AssessmentInput.Filter(searchBy, SearchBy, out var by) ||
+            (UnitEmailSearch.IsEmail(by) && !UnitEmailSearch.Allowed(user)))
             return this.Problem400("Invalid filter.");
         var text = AssessmentInput.Text(search);
         if (text?.Length > 50) return this.Problem400("Search text must be at most 50 characters.");
@@ -188,7 +191,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         }
 
         // Main's paginated procedure has @Gender but its condition is commented out (and main's pages had no Gender filter).
-        if (host.System != PortalSystem.Main || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
+        // 2026-12-10: the procedure cannot search by e-mail; that search filters SP_MONITORING_GET_LIST's rows here too.
+        if (host.System != PortalSystem.Main || (text is not null && UnitEmailSearch.IsEmail(by)) || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
             return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct);
 
         var sets = await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST_PAGINATION", new
@@ -221,7 +225,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         if (!AssessmentInput.State(state, out var s) ||
             !AssessmentInput.Filter(certification, AssessmentInput.Levels, out var c) ||
             !AssessmentInput.Filter(size, AssessmentInput.Sizes, out var z) ||
-            !AssessmentInput.Filter(searchBy, SearchBy, out var by) ||
+            !AssessmentInput.Filter(searchBy, SearchBy, out var by) || UnitEmailSearch.IsEmail(by) ||
             !AssessmentInput.Filter(completedAs, CompletedAsValues, out var only))
             return this.Problem400("Invalid filter.");
         var text = AssessmentInput.Text(search);
@@ -294,11 +298,20 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             : (await MonitoringListAsync(status, state, level, size, gender, ct));
 
         IEnumerable<IDictionary<string, object?>> rows = await ScopeFilter.ApplyAsync(HttpContext, source, ct);
-        if (search is not null && host.System == PortalSystem.Surveillance)
+        // 2026-12-10: the unit's registered e-mail: "Search by: E-mail ID", and Surveillance's one box (any column) for the same logins.
+        var byEmail = search is not null && UnitEmailSearch.IsEmail(searchBy);
+        var emailUnits = byEmail || (search?.Length >= UnitEmailSearch.MinLength && host.System == PortalSystem.Surveillance && UnitEmailSearch.Allowed(CurrentUser))
+            ? await UnitEmailSearch.ZedIdsAsync(db, search!, ct) : null;
+        if (byEmail)
+        {
+            rows = rows.Where(r => UnitEmailSearch.Matches(emailUnits!, r.Text("ZedId")));
+        }
+        else if (search is not null && host.System == PortalSystem.Surveillance)
         {
             // As the old SearchText: any column of the row (case-insensitive here).
             rows = rows.Where(r => r.Values.Any(v => v is not null and not DBNull &&
-                (Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)));
+                (Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "").Contains(search, StringComparison.OrdinalIgnoreCase))
+                || (emailUnits is not null && UnitEmailSearch.Matches(emailUnits, r.Text("ZedId"))));
         }
         else if (search is not null)
         {

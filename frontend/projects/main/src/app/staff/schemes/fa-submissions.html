@@ -11,7 +11,7 @@
   <div class="fa-row">
     <label class="fa-q">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-      <input type="search" id="fa-sub-search" class="form-control" maxlength="50" [placeholder]="'Search applications' | t: 'staff.faSubmissions.search.placeholder'" [attr.aria-label]="'Search applications' | t: 'staff.faSubmissions.search.placeholder'"
+      <input type="search" id="fa-sub-search" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search applications' | t: 'staff.faSubmissions.search.placeholder'), ('Search applications or e-mail' | t: 'staff.faSubmissions.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search applications' | t: 'staff.faSubmissions.search.placeholder'), ('Search applications or e-mail' | t: 'staff.faSubmissions.search.placeholderWithEmail'))"
              [value]="search()" (input)="search.set($any($event.target).value)" />
     </label>
     <select id="fa-level" class="form-select fa-level" [attr.aria-label]="'Certification level' | t: 'staff.faSubmissions.filter.levelAria'" [ngModel]="filter().level" (ngModelChange)="setFilter('level', $event)">

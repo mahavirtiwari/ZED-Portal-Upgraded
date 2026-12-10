@@ -5,7 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Assessor, Row, SITE_SYSTEM, SiteAssessmentApi } from './site-assessment.api';
 import { CoAllotmentPage } from './co-allotment';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { SaAllotDialog, SiteAllotChoice, siteRejectAsk } from './sa-allot-actions';
 import { AssessmentApi, RejectionReason } from '../assessment/assessment.api';
 import { rejectionOf } from '../assessment/da-allot-actions';
@@ -49,8 +50,8 @@ import { PersonLink } from '../linkage/person-link';
     <zed-list-counts [counts]="counts()" [selected]="stage() ?? 'all'" [label]="'Units by status' | t: 'staff.saAllotment.counts.aria'" (pick)="pickStage($event.key)" />
 
     <div class="zed-card sa-filters">
-      <input type="search" id="sa-allot-search" class="form-control sa-q" maxlength="50" [placeholder]="'Search ZED ID, unit, SPOC or assessor' | t: 'staff.saAllotment.search.placeholder'"
-             [attr.aria-label]="'Search ZED ID, unit, SPOC or assessor' | t: 'staff.saAllotment.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input type="search" id="sa-allot-search" class="form-control sa-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or assessor' | t: 'staff.saAllotment.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.saAllotment.search.placeholderWithEmail'))"
+             [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or assessor' | t: 'staff.saAllotment.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.saAllotment.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       <zed-chip-filter [label]="'Mode' | t: 'staff.saAllotment.mode.label'" [chips]="modeChips()" [value]="mode()" (valueChange)="mode.set($event)" />
     </div>
 
@@ -177,7 +178,9 @@ export class SaAllotmentPage {
     const mode = this.mode();
     return this.units().filter((r) => (!stage || this.stageOf(r) === stage) && (!mode || this.modeOf(r) === mode));
   });
-  protected readonly view = new PagedView(() => searchRows(this.shown(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.shown(), this.search()));
   protected readonly assessors = signal<Assessor[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');

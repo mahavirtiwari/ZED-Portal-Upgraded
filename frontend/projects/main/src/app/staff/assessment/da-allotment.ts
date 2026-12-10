@@ -6,7 +6,8 @@ import { MessageResponse } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ASSESSMENT_SYSTEM, Expanded, flag, num, text, useLegacyPortal } from './assessment-shared';
 import { AssessmentApi, Person, RejectionReason, Row } from './assessment.api';
-import { PagedView, PagerComponent, searchRows } from '../pager';
+import { PagedView, PagerComponent } from '../pager';
+import { UnitEmailMatch } from '../unit-email-search';
 import { PageHead } from '../../msme/shared/page-head';
 import { ListCount, ListCounts } from '../list-counts';
 import { staffCrumbs } from '../staff-crumbs';
@@ -45,8 +46,8 @@ type Stage = 'pending' | 'allotted' | 'rejected';
     <zed-list-counts [counts]="counts()" [selected]="stage()" [label]="'Units by status' | t: 'staff.daAllotment.countsLabel'" (pick)="pickStage($event.key)" />
 
     <div class="zed-card da-filters">
-      <input type="search" id="da-allot-search" class="form-control da-q" maxlength="50" [placeholder]="'Search ZED ID, unit, SPOC or assessor' | t: 'staff.daAllotment.search.placeholder'"
-             [attr.aria-label]="'Search ZED ID, unit, SPOC or assessor' | t: 'staff.daAllotment.search.placeholder'" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input type="search" id="da-allot-search" class="form-control da-q" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, SPOC or assessor' | t: 'staff.daAllotment.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.daAllotment.search.placeholderWithEmail'))"
+             [attr.aria-label]="emails.placeholder(('Search ZED ID, unit, SPOC or assessor' | t: 'staff.daAllotment.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.daAllotment.search.placeholderWithEmail'))" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       @if (surveillance) {
         <!-- That portal's DaAllotment.cshtml: an "Enter ZED ID" search box, applied on Search / Enter. -->
         <div class="input-group da-zed">
@@ -183,7 +184,9 @@ export class DaAllotmentPage {
   });
   /** The search box above the list (any column). Paged as the old list pages (10 per page, back to page 1 when the list changes). */
   protected readonly search = signal('');
-  protected readonly view = new PagedView(() => searchRows(this.filtered(), this.search()));
+  /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
+  protected readonly emails = new UnitEmailMatch(() => this.search());
+  protected readonly view = new PagedView(() => this.emails.search(this.filtered(), this.search()));
   private readonly assessors = signal<Person[]>([]);
   private readonly bronzeAssessors = signal<Person[]>([]);
   protected readonly loading = signal(false);
