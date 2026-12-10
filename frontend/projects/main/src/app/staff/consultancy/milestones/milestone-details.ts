@@ -810,7 +810,11 @@ export class MilestoneDetailsPage {
     return true;
   }
 
+  /** 2026-12-10: changed on every reload, so the Closing Meeting tab's checklist records show a new submission. */
+  protected readonly reloads = signal(0);
+
   private reload(): Promise<void> {
+    this.reloads.update((n) => n + 1);
     return this.load(this.zedId(), this.level(), false);
   }
 

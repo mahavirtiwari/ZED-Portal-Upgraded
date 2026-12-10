@@ -60,8 +60,6 @@
       }
     </ul>
 
-    <!-- 2026-11-17 (approved): the submission checklists ticked with this assessment's submissions. -->
-    <zed-checklist-records class="uv-records" [zedId]="d.zedId" [certification]="d.certification" />
     <div class="tab-content uv-main">
       <!-- ================================================= overview -->
       @if (tab() === 1) {
@@ -550,6 +548,9 @@
           } @empty {
             <p class="ms-empty">{{ 'No meeting recorded yet.' | t: 'staff.milestoneDetails.meeting.empty' }}</p>
           }
+          <!-- 2026-11-17 (approved): the submission checklists ticked with this milestone's submissions. 2026-12-10 (the user:
+               "keep this in closing meeting"): in the Closing Meeting tab, where the submissions are made, not above every tab. -->
+          <zed-checklist-records class="uv-records ms-records" [zedId]="d.zedId" [certification]="d.certification" [refresh]="reloads()" />
           @if (d.permissions.canSendBack || d.permissions.canConsultantFinalSubmit || d.permissions.canCoFinalSubmit) {
             <div class="uv-card ms-actions">
               @if (d.permissions.canSendBack) {

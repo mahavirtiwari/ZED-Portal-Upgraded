@@ -101,3 +101,6 @@
 .ms-video { display: block; width: 100%; max-height: 420px; border-radius: 8px; background: #000; }
 .ms-thumb.ms-owner { max-width: 320px; border: 1px solid #dde7e8; border-radius: 8px; }
 .ms-owner img { object-fit: contain; }
+/* 2026-12-10 (the user): the checklist confirmations in the Closing Meeting tab, below the meetings. */
+.ms-records { display: block; margin: 14px 0; }
+.ms-records:empty { display: none; }
