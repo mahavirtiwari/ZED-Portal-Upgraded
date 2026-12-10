@@ -130,6 +130,9 @@
               @if (num(s, 'NcCount') > 1) {
                 <div><small class="sub">{{ 'Allotted' | t: 'staff.monitoring.row.allottedOn' }}</small>{{ shortDate(s['DocVerifiAllot']) || s['DocVerifiAllot'] }}</div>
                 <div><small class="sub"><abbr [title]="'Progress review {round}' | t: 'staff.monitoring.row.reviewDate.title' : { round: num(s, 'NcCount') - 1 }">{{ 'PR{round}' | t: 'staff.monitoring.row.reviewDate.abbr' : { round: num(s, 'NcCount') - 1 } }}</abbr></small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</div>
+              } @else if (oneVisit(s)) {
+                <!-- 2026-12-10 (the user): one visit range since 2026-12-01 (milestone 1 stores it as BDS and HAP alike). -->
+                <div>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</div>
               } @else {
                 <div><small class="sub"><abbr [title]="'Baseline Diagnostic Study' | t: 'staff.monitoring.row.bds.title'">{{ 'BDS' | t: 'staff.monitoring.row.bds.abbr' }}</abbr></small>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</div>
                 <div><small class="sub"><abbr [title]="'Handholding Action Plan' | t: 'staff.monitoring.row.hap.title'">{{ 'HAP' | t: 'staff.monitoring.row.hap.abbr' }}</abbr></small>{{ span(s['HapFromDate'], s['HapToDate']) }}</div>
@@ -234,6 +237,8 @@
           @if (consultancy) {
             @if (num(s, 'NcCount') > 1) {
               @if (s['SaAssessmentDate']) { <li class="done"><b>{{ 'Progress review {round}' | t: 'staff.monitoring.row.reviewDate.title' : { round: num(s, 'NcCount') - 1 } }}</b><small>{{ shortDate(s['SaAssessmentDate']) || s['SaAssessmentDate'] }}</small></li> }
+            } @else if (oneVisit(s)) {
+              @if (s['BdsFromDate']) { <li class="done"><b>{{ 'Site visit' | t: 'staff.monitoring.row.visit.title' }}</b><small>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</small></li> }
             } @else {
               @if (s['BdsFromDate']) { <li class="done"><b>{{ 'Baseline Diagnostic Study' | t: 'staff.monitoring.row.bds.title' }}</b><small>{{ span(s['BdsFromDate'], s['BdsToDate']) }}</small></li> }
               @if (s['HapFromDate']) { <li class="done"><b>{{ 'Handholding Action Plan' | t: 'staff.monitoring.row.hap.title' }}</b><small>{{ span(s['HapFromDate'], s['HapToDate']) }}</small></li> }

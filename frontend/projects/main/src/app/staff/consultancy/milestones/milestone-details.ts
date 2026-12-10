@@ -28,6 +28,7 @@ import { QualityObservationsPanel } from '../../quality/quality-observations-pan
 import { ChecklistItem, SubmissionChecklistApi } from '../../quality/quality.api';
 import { SubmitChecklist, allTicked } from '../../quality/submit-checklist';
 import { ChecklistRecords } from '../../quality/checklist-records';
+import { oneVisitRange } from '../../site-assessment/site-assessment.api';
 import { QoSection, QoTarget } from '../../quality/quality.api';
 import { TextPipe, t } from '../../../content/page-text';
 import { NewTab } from '../../new-tab';
@@ -316,6 +317,8 @@ export class MilestoneDetailsPage {
   protected readonly level = computed(() => milestoneLevel(this.certification()));
   /** The level as shown (ZED-X for ZEDX). */
   protected readonly levelName = levelName;
+  /** 2026-12-10: milestone 1's one visit range (BDS = HAP), else the older case's two. */
+  protected readonly oneVisit = (m: unknown) => oneVisitRange(m as Record<string, unknown>);
   protected readonly milestone = computed(() => this.data()?.milestone ?? 0);
   /**
    * 2026-11-14 (frame A): the unit's name (the ZED ID until loaded). 2026-12-10 (the user: remove "· Gold handholding"; "Unit

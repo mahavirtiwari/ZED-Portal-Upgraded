@@ -433,7 +433,9 @@ describe('MilestoneDetailsPage', () => {
       zedLocation: { ZedSaLatitude: '28.5', ZedSaLongitude: '77.1' },
     }));
     expect(el.textContent).toContain('Existing Level of Certification');
-    expect(el.textContent).toContain('BDSR From: May 1, 2025');
+    // 2026-12-10: one visit range (no separate HAP dates) shows once.
+    expect(el.textContent).toContain('Site visit From: May 1, 2025');
+    expect(el.textContent).not.toContain('BDSR From');
     expect(el.querySelectorAll('[data-milestone-card]')[0].textContent).toContain('Co-consultant (ID - name)');
     expect(el.textContent).toContain('ZEDCC1019 - Co One');
     expect(el.textContent).toContain('PR 1 From: June 1, 2025');

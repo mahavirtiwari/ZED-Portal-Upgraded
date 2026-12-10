@@ -24,7 +24,7 @@ import { daysUntil, shortDate } from '../assessment/allot';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress } from '../address';
-import { dateSpan } from '../site-assessment/site-assessment.api';
+import { dateSpan, oneVisitRange } from '../site-assessment/site-assessment.api';
 import { SamePanCount } from '../msme-profile/same-pan';
 import { NewTab } from '../new-tab';
 import { AcceptanceWaiting } from './acceptance-drawer';
@@ -129,6 +129,8 @@ export class MonitoringPage {
   protected readonly consultancy = this.system === 'consultancy';
   /** Consultancy: a visit's first to last day (BDS, HAP). */
   protected readonly span = dateSpan;
+  /** 2026-12-10: the one visit range of a milestone (BDS = HAP), else the older case's two. */
+  protected readonly oneVisit = oneVisitRange;
   protected readonly surveillance = this.system === 'surveillance';
   protected readonly title = computed(() => this.consultancy ? t('staff.monitoring.consultancy.title', 'Consultancy Monitoring')
     : this.surveillance ? t('staff.monitoring.surveillance.title', 'Surveillance Monitoring') : t('staff.monitoring.title', 'Assessment Monitoring'));

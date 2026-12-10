@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12258,
+  "count": 12260,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -91536,6 +91536,21 @@
       ]
     },
     {
+      "key": "staff.milestoneDetails.overview.visitDates",
+      "standard": "Site visit From: {from} To: {to}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "milestoneDetails",
+      "pageName": "Milestone details",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
       "key": "staff.milestoneDetails.overview.withCoChip",
       "standard": "Submitted, with the consultant organisation",
       "kind": "text",
@@ -99778,6 +99793,18 @@
       ],
       "files": [
         "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.row.visit.title",
+      "standard": "Site visit",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
       ]
     },
     {

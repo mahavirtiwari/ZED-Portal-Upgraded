@@ -88,9 +88,14 @@
                   <dd>
                     @switch (i) {
                       @case (0) {
+                        @if (oneVisit(m)) {
+                          <!-- 2026-12-10 (the user): one visit range since 2026-12-01 (stored as BDS and HAP alike). -->
+                          <span class="d-block">{{ 'Site visit From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.visitDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span>
+                        } @else {
                         <!-- 2026-11-21 (UI audit): the abbreviations spelt out on hover. -->
                         <span class="abbr-help d-block" [title]="'Baseline Diagnostic Study Report' | t: 'staff.milestoneDetails.overview.bdsrTitle'">{{ 'BDSR From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.bdsrDates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span>
                         <span class="abbr-help d-block" [title]="'Handholding Action Plan' | t: 'staff.milestoneDetails.overview.hapTitle'">{{ 'HAP From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.hapDates' : { from: t(m, 'HapFromDate'), to: t(m, 'HapToDate') } }}</span>
+                        }
                       }
                       @case (1) { <span class="abbr-help" [title]="'Progress review 1' | t: 'staff.milestoneDetails.overview.review1Title'">{{ 'PR 1 From: {from} PR 1 To: {to}' | t: 'staff.milestoneDetails.overview.review1Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }
                       @default { <span class="abbr-help" [title]="'Progress review 2' | t: 'staff.milestoneDetails.overview.review2Title'">{{ 'PR 2 From: {from} To: {to}' | t: 'staff.milestoneDetails.overview.review2Dates' : { from: t(m, 'BdsFromDate'), to: t(m, 'BdsToDate') } }}</span> }

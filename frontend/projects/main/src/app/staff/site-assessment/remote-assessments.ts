@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClientConfigService, apiErrorMessage } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
-import { Row, SITE_SYSTEM, SiteAssessmentApi, dateSpan, milestoneReviewLink } from './site-assessment.api';
+import { Row, SITE_SYSTEM, SiteAssessmentApi, dateSpan, oneVisitRange, milestoneReviewLink } from './site-assessment.api';
 import { FormsModule } from '@angular/forms';
 import { PagedView, PagerComponent } from '../pager';
 import { UnitEmailMatch } from '../unit-email-search';
@@ -83,7 +83,7 @@ import { DashIcon } from '../../msme/dashboard/dash-icon';
                 <td class="unit-cell"><b>{{ s['UnitSpocName'] }}</b><span class="sub">{{ str(s['UnitSpocMobileNo']) }}</span><span class="sub mail-cut" [title]="str(s['UnitSpocEmailId'])">{{ str(s['UnitSpocEmailId']) }}</span></td>
                 <td><zed-person-link [id]="s['CertificationBodyUserId']" [name]="s['AgencyName']" [bold]="false" /><span class="sub">{{ s['CertificationBodyUserId'] }}</span></td>
                 <!-- 2026-11-22 (Consultant audit): the visit's first to last day (it showed the last day only), BDS and HAP alike. -->
-                @if (milestone === 1) {
+                @if (milestone === 1 && !oneVisit(s)) {
                   <td class="ra-dates"><div>{{ 'BDS: {date}' | t: 'staff.remoteAssessments.row.bds.label' : { date: span(s['BdsFromDate'], s['BdsToDate']) } }}</div><div>{{ 'HAP: {date}' | t: 'staff.remoteAssessments.row.hap.label' : { date: span(s['HapFromDate'], s['HapToDate']) } }}</div></td>
                 } @else {
                   <td class="ra-dates">{{ span(s['BdsFromDate'], s['BdsToDate']) }}</td>
@@ -208,6 +208,8 @@ export class RemoteAssessmentsPage {
   private readonly newTab = inject(NewTab);
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
   protected readonly span = dateSpan;
+  /** 2026-12-10 (the user): one visit range since 2026-12-01 (milestone 1 stores it as BDS and HAP alike). */
+  protected readonly oneVisit = oneVisitRange;
   protected readonly profileMenu = computed<RowMenuItem[]>(() => [{ key: 'profile', label: t('staff.remoteAssessments.menu.profile.label', 'View MSME profile'), icon: 'people' }]);
   private readonly legacyUrl = signal('');
   private readonly system = inject(SITE_SYSTEM);

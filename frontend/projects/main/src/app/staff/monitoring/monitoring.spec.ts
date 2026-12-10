@@ -516,6 +516,7 @@ describe('MonitoringPage per system', () => {
       units: [
         { ZedId: 'ZEDMSME000001', Certification: 'Silver', CertificationStatus: 8, NcCount: 1, BdsFromDate: 'May 1, 2026', BdsToDate: 'May 3, 2026', HapFromDate: 'May 9, 2026', TechExpertName: 'Expert One' },
         { ZedId: 'ZEDMSME000002', Certification: 'Silver', CertificationStatus: 9, NcCount: 2, SaAssessmentDate: 'June 2, 2026', DocVerifiAllot: 'May 20, 2026' },
+        { ZedId: 'ZEDMSME000003', Certification: 'Silver', CertificationStatus: 8, NcCount: 1, BdsFromDate: 'November 30, 2026', BdsToDate: 'December 2, 2026', HapFromDate: 'November 30, 2026', HapToDate: 'December 2, 2026' },
       ],
       counts,
       canManage: true,
@@ -528,6 +529,8 @@ describe('MonitoringPage per system', () => {
     expect([...rows[0].querySelectorAll('td')[2].querySelectorAll('div')].map(words)).toEqual(['BDS May 1 – 3, 2026', 'HAP May 9, 2026']);
     expect(words(rows[0].querySelector('.mo-who')!)).toContain('Expert One Technical expert');
     expect([...rows[1].querySelectorAll('td')[2].querySelectorAll('div')].map(words)).toEqual(['Allotted 20 May 2026', 'PR1 02 Jun 2026']);
+    // 2026-12-10 (the user): one visit range since 2026-12-01 (BDS = HAP) shows once, without the BDS / HAP labels.
+    expect([...rows[2].querySelectorAll('td')[2].querySelectorAll('div')].map(words)).toEqual(['November 30 – December 2, 2026']);
     expect(el.querySelector('thead')!.textContent).not.toContain('Same PAN');
     expect((await menu(rows[0])).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
   });

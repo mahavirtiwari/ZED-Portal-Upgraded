@@ -92,6 +92,18 @@ export function dateSpan(from: unknown, to: unknown): string {
   return x[1] === y[1] ? `${x[1]} ${x[2]} – ${y[2]}, ${x[3]}` : `${x[1]} ${x[2]} – ${y[1]} ${y[2]}, ${x[3]}`;
 }
 
+/**
+ * 2026-12-10 (the user: "At present there is only one date range selection"): since 2026-12-01 a milestone is allotted with one
+ * visit range, which milestone 1 still stores as both its BDS and HAP dates (the procedures and the apps read both). True when
+ * the HAP dates are missing or the same as the BDS ones: the pages then show the one range; an older case allotted with two
+ * different ranges keeps both.
+ */
+export function oneVisitRange(row: Record<string, unknown> | null | undefined): boolean {
+  if (!row) return true;
+  const v = (k: string) => String(row[k] ?? '').trim();
+  return (!v('HapFromDate') && !v('HapToDate')) || (v('HapFromDate') === v('BdsFromDate') && v('HapToDate') === v('BdsToDate'));
+}
+
 /** Client for api/staff/site-assessment (SiteAssessmentController; ConsultancyAllotmentController under /consultancy). */
 @Injectable({ providedIn: 'root' })
 export class SiteAssessmentApi {
