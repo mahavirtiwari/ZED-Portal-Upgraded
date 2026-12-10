@@ -52,6 +52,8 @@ public static class FileLog
     public const string FileSuffix = ".jsonl";
     public const int MaxMessage = 8000;
     public const int MaxException = 30000;
+    /// <summary>The request activity's tag naming the signed-in user (UseZedLogUser), for entries logged outside its scope.</summary>
+    public const string UserTag = "zed.user";
 
     internal static readonly JsonSerializerOptions Json = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
@@ -149,6 +151,7 @@ public sealed class FileLoggerProvider : ILoggerProvider, ISupportExternalScope
                 else if (user is null && k == "ZedUser") user = v?.ToString();
             }
         }, (object?)null);
+        user ??= Activity.Current?.GetTagItem(FileLog.UserTag) as string;
         var trace = Activity.Current?.TraceId.ToHexString();
         var entry = new LogEntry(DateTime.UtcNow, level.ToString(), _source, category, eventId.Id,
             FileLog.Cut(message, FileLog.MaxMessage), exception is null ? null : FileLog.Cut(exception.ToString(), FileLog.MaxException),

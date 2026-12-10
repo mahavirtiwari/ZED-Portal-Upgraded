@@ -130,6 +130,24 @@ public static class UserBlockHistory
     public sealed record Entry(string Action, string? Reason, string? ActionBy, int? ActionByRole, DateTime? ActionDate, string? ActionByName = null,
         string? Details = null, string? ZedId = null, string? Level = null, string? Allotment = null, bool? Replaced = null);
 
+    /// <summary>
+    /// 2026-12-10 (zedv3 server log, "History of … not read with its details" on every History panel since 21 Nov): one recorded line
+    /// as <see cref="ListSql"/> / <see cref="LegacyListSql"/> select it. Read by name into settable properties: Dapper matches a
+    /// positional record only when its parameters have the columns' order, count and types, and <see cref="Entry"/> has neither.
+    /// </summary>
+    public sealed class RecordedRow
+    {
+        public string Action { get; set; } = "";
+        public string? Reason { get; set; }
+        public string? Details { get; set; }
+        public string? ActionBy { get; set; }
+        public int? ActionByRole { get; set; }
+        public DateTime? ActionDate { get; set; }
+        public string? ActionByName { get; set; }
+
+        public Entry ToEntry() => new(Action, Reason, ActionBy, ActionByRole, ActionDate, ActionByName, Details);
+    }
+
     public sealed class LatestRow
     {
         public string? UserId { get; init; }
@@ -209,14 +227,14 @@ public static class UserBlockHistory
         var entries = new List<Entry>();
         try
         {
-            entries.AddRange(await db.QuerySqlAsync<Entry>(ListSql, new { UserId = userId }, ct));
+            entries.AddRange((await db.QuerySqlAsync<RecordedRow>(ListSql, new { UserId = userId }, ct)).Select(r => r.ToEntry()));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             log.LogWarning(ex, "History of {UserId} not read with its details (is migration 0109 applied?); reading the blocks only", userId);
             try
             {
-                entries.AddRange(await db.QuerySqlAsync<Entry>(LegacyListSql, new { UserId = userId }, ct));
+                entries.AddRange((await db.QuerySqlAsync<RecordedRow>(LegacyListSql, new { UserId = userId }, ct)).Select(r => r.ToEntry()));
             }
             catch (Exception ex2) when (ex2 is not OperationCanceledException)
             {

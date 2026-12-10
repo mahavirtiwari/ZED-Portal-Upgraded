@@ -67,6 +67,12 @@ public static class SubUserPermissions
     /// <summary>2026-12-05: the people / organisation linkage panel, "Find anyone" and the Organisation tree (StaffLinkageController).</summary>
     private const string Linkage = "/api/staff/linkage";
 
+    /// <summary>
+    /// 2026-12-10 (zedv3 server log: an agency sub-user "refused: GET /api/staff/face-photos/{id}/info"): the punch reference photo
+    /// the assessor / consultant form shows and replaces (FacePhotosController), with the users the sub-user may edit.
+    /// </summary>
+    private const string FacePhotos = "/api/staff/face-photos";
+
     /// <summary>The API roots whose calls a sub-user needs a permission for (<see cref="SubUserAccessFilter"/>).</summary>
     public static readonly string[] CheckedRoots = ["/api/staff", "/api/consultancy"];
 
@@ -83,7 +89,7 @@ public static class SubUserPermissions
             ["/api/staff/users/agencies", "/api/staff/users/assessors", "/api/staff/surveillance-users", "/api/staff/expenditure/po",
              "/api/staff/assessor-mobile", ConsultantMilestones,
              // 2026-12-05 (people / organisation linkage): the side panel, "Find anyone" and the Organisation tree (Linkage).
-             Linkage],
+             Linkage, FacePhotos],
             ConsultancyLabel: "Consultant organisations and their consultants"),
         new("payments", "Payment Received", UserRole.MasterAdmin, All, None,
             ["/staff/payments-received"], ["/api/staff/dashboard/payments-received"]),
@@ -145,7 +151,8 @@ public static class SubUserPermissions
             ["/staff/monitoring", "/staff/quality-observations"], ["/api/staff/monitoring", DaDetails, SiteReview, AppFormValues, Milestones, QualityObservations]),
         new("assessors", "Assessors", UserRole.Agency, All, None,
             ["/staff/users/my-assessors", "/staff/users/assessors", "/staff/users/surveillance-assessors"],
-            ["/api/staff/users/assessors", "/api/staff/surveillance-users/assessors", "/api/staff/surveillance-users/level-counts", ConsultantMilestones], ConsultancyLabel: "Consultants"),
+            ["/api/staff/users/assessors", "/api/staff/surveillance-users/assessors", "/api/staff/surveillance-users/level-counts", ConsultantMilestones, FacePhotos],
+            ConsultancyLabel: "Consultants"),
         new("da-allotment", "Desktop allotment", UserRole.Agency, [PortalSystem.Main, PortalSystem.Surveillance], [SubRoles.DesktopVerification],
             ["/staff/assessment/da-allotment"], ["/api/staff/assessment/da-allotment", DaDetails, RejectionReasons]),
         new("sa-allotment", "Site assessment allotment", UserRole.Agency, All, [SubRoles.SiteVerification],

@@ -796,4 +796,33 @@ public sealed class RowMappingDbTests
             await db.QuerySqlAsync<FinancialDashboardData.PartyRow>(FinancialDashboardData.PartiesSql);
         }
     }
+    /// <summary>
+    /// 2026-12-10 (zedv3 server log: "History of … not read with its details" on every History panel): the recorded history reads
+    /// with its details on the real table, with no warning, and every recorded line comes back.
+    /// </summary>
+    [Fact]
+    public async Task The_account_history_reads_its_recorded_lines()
+    {
+        if (Db() is not { } db) return;
+        var users = (await db.QuerySqlAsync<string>("SELECT TOP (5) UserId FROM dbo.UserBlockHistory GROUP BY UserId ORDER BY COUNT(*) DESC;")).ToList();
+        foreach (var userId in users)
+        {
+            var log = new WarningLog();
+            var entries = await Zed.Portal.Features.Staff.Users.UserBlockHistory.ListAsync(db, userId, log, CancellationToken.None);
+            Assert.Empty(log.Warnings);
+            var count = (await db.QuerySqlAsync<int>("SELECT COUNT(*) FROM dbo.UserBlockHistory WHERE UserId = @UserId;", new { UserId = userId })).Single();
+            Assert.Equal(count, entries.Count);
+        }
+    }
+
+    private sealed class WarningLog : Microsoft.Extensions.Logging.ILogger
+    {
+        public List<string> Warnings { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning) Warnings.Add(formatter(state, exception) + " " + exception?.Message);
+        }
+    }
 }

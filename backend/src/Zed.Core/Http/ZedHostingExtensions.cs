@@ -274,7 +274,11 @@ public static class ZedHostingExtensions
         if (user is null) { await next(); return; }
         var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Zed.Request");
         var who = user.IsSubUser && !string.IsNullOrEmpty(user.ActingUserId) ? $"{user.UserId} / {user.ActingUserId}" : user.UserId;
-        using (logger.BeginScope(new Dictionary<string, object?> { ["ZedUser"] = $"{who} ({user.RoleId})" }))
+        var text = $"{who} ({user.RoleId})";
+        // 2026-12-10: also on the request's activity, for the error the exception handler logs after this scope has ended
+        // (Zed.Core.Logging reads it when no scope names the user; such entries showed no user in Admin → Server Logs).
+        System.Diagnostics.Activity.Current?.SetTag(Zed.Core.Logging.FileLog.UserTag, text);
+        using (logger.BeginScope(new Dictionary<string, object?> { ["ZedUser"] = text }))
             await next();
     });
 

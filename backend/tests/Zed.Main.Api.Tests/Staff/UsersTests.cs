@@ -623,6 +623,31 @@ public sealed class UsersTests : IDisposable
         Assert.StartsWith("Bronze Assessor Login Details", mail.Subject);
     }
 
+    /// <summary>
+    /// 2026-12-10 (the user: a consultant organisation saw an error pop-up although "the consultant is added in the system", and no
+    /// login mail came): once the account exists, a step after it that fails still answers "created", with the mail sent.
+    /// </summary>
+    [Fact]
+    public async Task A_step_failing_after_the_insert_still_answers_created_and_mails_the_login()
+    {
+        ProfessionalVerificationTests.UseMode(_host, "TrainingPortal");
+        new Zed.TestSupport.FakeStaffResets().Attach(_host.Sql.Procs);
+        _host.Sql.Executes[UserSectorActivity.UpdateSql] = (_, _) => throw new InvalidOperationException("broken step");
+        var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var r = await client.PostAsJsonAsync("/api/staff/users/assessors", new
+        {
+            assessorType = "BronzeAssessor", certificateNo = "BA1234", professionalEmail = "pro@zed.test",
+            address = "12 Main Rd", pinCode = "411001", idProofType = "PAN Card", idProofNumber = "abcde1234f",
+            states = new[] { "MAHARASHTRA" }, nicSectors = new[] { "24", "25" }, areasOfKnowledge = new[] { "Quality" }, sectorActivity = "Services",
+        });
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("ZEDBA0099", body.GetProperty("userId").GetString());
+        Assert.StartsWith("User created successfully.", body.GetProperty("message").GetString());
+        Assert.Contains(UserSectorActivity.NotSaved.Trim(), body.GetProperty("message").GetString());
+        Assert.Equal("pro@zed.test", Assert.Single(_host.Email.Sent).To);
+    }
+
     [Fact]
     public async Task Assessor_is_not_created_when_the_professional_lookup_fails()
     {

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from '@zed/shared';
-import { OLD_TU_API, OldTuApplications } from './old-tu-applications';
+import { OLD_TU_API, OldTuApplications, loginKey } from './old-tu-applications';
 import { MENUS, StaffMenuItem, menuFor } from './staff-menu';
 
 describe('OldTuApplications (2026-11-27, "finish old ones only")', () => {
@@ -27,5 +27,12 @@ describe('OldTuApplications (2026-11-27, "finish old ones only")', () => {
     expect(service.filter(items).some((i) => i.whileOldTu)).toBe(false);
     service.open.set(2);
     expect(old(service.filter(items))).toEqual(['Old TU Applications']);
+  });
+
+  it('is asked by the consultancy Master Admin but never by its sub-users (2026-12-10, server log refusals)', () => {
+    const ma = { userId: 'MA1', userName: 'MA', roleId: 7, role: 'MasterAdmin', subRoles: [] };
+    expect(loginKey(ma, 'consultancy')).toBe('MA1');
+    expect(loginKey({ ...ma, actingUserId: 'MA1S1', actingUserName: 'Sub' }, 'consultancy')).toBeNull();
+    expect(loginKey(ma, 'main')).toBeNull();
   });
 });

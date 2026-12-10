@@ -32,6 +32,22 @@ public sealed class FaceCheckPortalTests : IDisposable
 
     // ---------------------------------------------------------------- Admin → Face Check
 
+    /// <summary>
+    /// 2026-12-10 (zedv3 server log: an agency sub-user "refused: GET /api/staff/face-photos/{id}/info"): the reference photo the
+    /// assessor / consultant form shows comes with the users screens the sub-user was given, on every portal.
+    /// </summary>
+    [Fact]
+    public void Sub_users_with_the_users_screens_read_the_reference_photo()
+    {
+        foreach (var system in new[] { Zed.Core.Http.PortalSystem.Main, Zed.Core.Http.PortalSystem.Consultancy, Zed.Core.Http.PortalSystem.Surveillance })
+        {
+            Assert.True(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions.Covers(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions
+                .For((int)Zed.Core.Security.UserRole.Agency, [], system).Where(p => p.Key == "assessors"), "/api/staff/face-photos/ZEDAS1/info"));
+            Assert.True(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions.Covers(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions
+                .For((int)Zed.Core.Security.UserRole.MasterAdmin, [], system).Where(p => p.Key == "users"), "/api/staff/face-photos/ZEDAS1/info"));
+        }
+    }
+
     [Fact]
     public async Task Only_the_Admin_sets_the_threshold_and_the_selfies_per_punch_within_their_ranges()
     {

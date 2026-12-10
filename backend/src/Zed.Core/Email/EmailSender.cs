@@ -204,12 +204,22 @@ public sealed class SmtpEmailSender(IOptions<EmailOptions> options, ILogger<Smtp
         }
 
         using var smtp = new SmtpClient();
-        await smtp.ConnectAsync(profile.Host, profile.Port,
-            profile.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, ct);
-        if (!string.IsNullOrEmpty(profile.UserName))
-            await smtp.AuthenticateAsync(profile.UserName, profile.Password ?? "", ct);
-        await smtp.SendAsync(mime, ct);
-        await smtp.DisconnectAsync(true, ct);
+        try
+        {
+            await smtp.ConnectAsync(profile.Host, profile.Port,
+                profile.UseStartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, ct);
+            if (!string.IsNullOrEmpty(profile.UserName))
+                await smtp.AuthenticateAsync(profile.UserName, profile.Password ?? "", ct);
+            await smtp.SendAsync(mime, ct);
+            await smtp.DisconnectAsync(true, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && ct.IsCancellationRequested)
+        {
+            // 2026-12-10 (zedv3 server log, 4 Dec: "Registration OTP mail … failed", SslHandshakeException "certificate not trusted"):
+            // MailKit reports a request cancelled during the TLS handshake (the visitor left the page) as a certificate failure,
+            // its inner exception being the cancellation. Said as what it is, so callers do not log a cancelled request as an error.
+            throw new OperationCanceledException("The mail was not sent: the request was cancelled.", ex, ct);
+        }
     }
 
     private sealed record Routed(EmailMessage Message, IReadOnlyList<KeyValuePair<string, string>> Headers);

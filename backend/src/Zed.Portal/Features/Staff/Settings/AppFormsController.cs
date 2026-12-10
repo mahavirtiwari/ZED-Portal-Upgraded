@@ -20,6 +20,10 @@ namespace Zed.Portal.Features.Staff.Settings;
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExecutor db, ILogger<AppFormsController> log) : StaffApiController
 {
+    /// <summary>2026-12-10 (zedv3 server log: "Certification levels not read" on the Consultancy portal, whose dbo.SectionTypes has no
+    /// level columns): the levels are main's; the Surveillance portal keeps its own copy (0028).</summary>
+    private bool MainLevels => host.System == PortalSystem.Consultancy;
+
     public const int MaxCustomFields = 50;
     public const int MaxLabel = 200;
     public const int MaxHelp = 500;
@@ -95,7 +99,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
     public async Task<ActionResult<FormDetails>> Get(string form, CancellationToken ct)
     {
         if (await forms.GetAsync(host.System, form, ct) is not { } f) return NotFound();
-        var levels = (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Select(l => new LevelOption(l.Code, l.Name)).ToList();
+        var levels = (await CertLevels.CertificationLevels.AllAsync(db, log, ct, MainLevels)).Select(l => new LevelOption(l.Code, l.Name)).ToList();
         return new FormDetails(Item(f), f.Version, f.Spec.Numbered, f.Spec.Sections, AppFieldTypes.Custom, f.Fields.Select(x => Field(f, x)).ToList(), levels,
             f.Spec.CanValidate(host.System));
     }
@@ -277,7 +281,7 @@ public sealed class AppFormsController(AppForms forms, PortalHost host, ISqlExec
         var levels = AppFormUnit.Join(req.Levels);
         if (levels is not null)
         {
-            var known = (await CertLevels.CertificationLevels.AllAsync(db, log, ct)).Select(l => l.Code).ToList();
+            var known = (await CertLevels.CertificationLevels.AllAsync(db, log, ct, MainLevels)).Select(l => l.Code).ToList();
             if (AppFormUnit.Split(levels).FirstOrDefault(l => !known.Contains(l, StringComparer.OrdinalIgnoreCase)) is { } unknown)
                 return (null, null, $"Unknown certification level {unknown}.");
             // Stored in the levels' own spelling (ZEDX, Bronze), as the apps send them.

@@ -7,8 +7,10 @@ import { StaffRole, type StaffMenuItem } from './staff-menu';
 export const OLD_TU_API = '/api/staff/consultancy/tu/open';
 
 /** The logins that finish old Technology Upgradation applications on the consultancy portal; null for the others. */
-function loginKey(u: CurrentUser | null, system: string = PORTAL_SYSTEM): string | null {
-  if (system !== 'consultancy' || !u) return null;
+export function loginKey(u: CurrentUser | null, system: string = PORTAL_SYSTEM): string | null {
+  // 2026-12-10 (zedv3 server log: a Master Admin's sub-user "refused: GET /api/staff/consultancy/tu/open" at every sign-in): sub-users
+  // have no old TU screens, so they never ask.
+  if (system !== 'consultancy' || !u || u.actingUserId) return null;
   const fv = (u.subRoles ?? []).includes('FinancialVerification');
   return u.roleId === StaffRole.MasterAdmin || (fv && (u.roleId === StaffRole.Agency || u.roleId === StaffRole.DesktopAssessor)) ? u.userId : null;
 }

@@ -509,37 +509,61 @@ public sealed class StaffAssessorsController(
             return this.Problem400("The assessor could not be created. Please try again.");
         }
         log.LogInformation("Assessor {NewUserId} ({Type}) created by agency {Actor}", newId, type, UserId);
-        await Passwords.SetAsync(newId!, password, ct);
-        var activitySaved = activity is null || await UserSectorActivity.SaveAsync(db, newId!, activity, log, ct);
+        // 2026-12-10 (the user: the consultant organisation saw an error pop-up although "the consultant is added in the system" and
+        // no login mail came): from here on the account exists, so no step may answer an error; one that fails is logged and named
+        // in the answer, and the list's "Send reset link" gives the login (StaffPasswordResets).
+        async Task<bool> AfterInsert(string what, Func<Task<bool>> step)
+        {
+            try { return await step(); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                log.LogError(ex, "Assessor {NewUserId} created by {Actor}, but {Step} failed", newId, UserId, what);
+                return false;
+            }
+        }
+        var passwordSet = await AfterInsert("setting the password", async () => { await Passwords.SetAsync(newId!, password, ct); return true; });
+        var activitySaved = activity is null || await AfterInsert("saving the sector activity", () => UserSectorActivity.SaveAsync(db, newId!, activity, log, ct));
         // The legacy procedure does not know Users.PanNo (migration 0068), so it is written after it.
-        var panSaved = pan is null || await ProfessionalVerification.SavePanAsync(db, newId!, pan, log, ct);
+        var panSaved = pan is null || await AfterInsert("saving the PAN", () => ProfessionalVerification.SavePanAsync(db, newId!, pan, log, ct));
         if (panSaved && pan is not null && host.System == PortalSystem.Main)
-            await ProfessionalVerification.CopyPanToSurveillanceAsync(db, newId!, pan, log, ct);
-        var scopeSaved = scope is null || await AssessorScope.SaveAsync(db, newId!, scope, type, log, ct);
+            await AfterInsert("copying the PAN to surveillance", async () => { await ProfessionalVerification.CopyPanToSurveillanceAsync(db, newId!, pan, log, ct); return true; });
+        var scopeSaved = scope is null || await AfterInsert("saving the levels and modes", () => AssessorScope.SaveAsync(db, newId!, scope, type, log, ct));
         if (history is not null)
-            await StaffUserActions.RecordChangesAsync(this, db, newId!, host.IsConsultancy() && type == ConsultancyUsers.TechnicalExpert ? ConsultancyUsers.TechnicalExpertRole
-                : (int)UserRole.DesktopAssessor, UserBlockHistory.Created, null, history, log, ct);
+            await AfterInsert("recording the History", async () =>
+            {
+                await StaffUserActions.RecordChangesAsync(this, db, newId!, host.IsConsultancy() && type == ConsultancyUsers.TechnicalExpert ? ConsultancyUsers.TechnicalExpertRole
+                    : (int)UserRole.DesktopAssessor, UserBlockHistory.Created, null, history, log, ct);
+                return true;
+            });
 
         var subject = host.IsConsultancy()
             ? "Consultant/Expert Login Details under “MSME Sustainable (ZED) Certification” - " + newId
             : officer ? "Verification Officer Login Details for the ZED incentive schemes - " + newId
             : (bronze ? "Bronze Assessor" : "Assessor") + " Login Details for “MSME Sustainable (ZED) Certification” - " + newId;
         // A one-time link to set the password, not the password (StaffWelcomeLogin); the office's copy has neither.
-        var login = await StaffWelcomeLogin.ForAsync(HttpContext, newId!, (int)UserRole.DesktopAssessor, password, UserId, ct);
-        var sent = await Mail.SendWelcomeAsync<StaffAssessorRegisteredEmail>(email, subject, login.AddTo(new()
-            {
-                [nameof(StaffAssessorRegisteredEmail.UserId)] = newId,
-                [nameof(StaffAssessorRegisteredEmail.AgencyName)] = CurrentUser.UserName,
-                [nameof(StaffAssessorRegisteredEmail.IsBronzeAssessor)] = bronze,
-                [nameof(StaffAssessorRegisteredEmail.LoginUrl)] = Mail.LoginUrl,
-                [nameof(StaffAssessorRegisteredEmail.Consultancy)] = host.IsConsultancy(),
-            }), ct);
+        // Without the password set, a mailed password would not work: the mail then carries no password (a set-password link only).
+        var sent = await AfterInsert("sending the login mail", async () =>
+        {
+            var login = await StaffWelcomeLogin.ForAsync(HttpContext, newId!, (int)UserRole.DesktopAssessor, password, UserId, ct);
+            if (!passwordSet && login.SetPasswordUrl is null) return false;
+            return await Mail.SendWelcomeAsync<StaffAssessorRegisteredEmail>(email, subject, login.AddTo(new()
+                {
+                    [nameof(StaffAssessorRegisteredEmail.UserId)] = newId,
+                    [nameof(StaffAssessorRegisteredEmail.AgencyName)] = CurrentUser.UserName,
+                    [nameof(StaffAssessorRegisteredEmail.IsBronzeAssessor)] = bronze,
+                    [nameof(StaffAssessorRegisteredEmail.LoginUrl)] = Mail.LoginUrl,
+                    [nameof(StaffAssessorRegisteredEmail.Consultancy)] = host.IsConsultancy(),
+                }), ct);
+        });
         return new StaffAgenciesController.CreatedUserResponse((sent
             ? $"User created successfully. The login details have been sent to {email}."
-            : "User created, but the e-mail with the login details could not be sent. Please contact the ZED support team.")
+            : NotMailed)
             + (activitySaved ? "" : UserSectorActivity.NotSaved) + (panSaved ? "" : ProfessionalVerification.PanNotSaved)
             + (scopeSaved ? "" : AssessorScope.NotSaved), newId);
     }
+
+    /// <summary>The answer of a created account whose login mail did not go (the list's "Send reset link" sends the login).</summary>
+    public const string NotMailed = "User created, but the e-mail with the login details could not be sent. Please use \u201cSend reset link\u201d in the list to send the login, or contact the ZED support team.";
 
     public sealed record UpdateRequest(
         string? Address, string? PinCode, string? IdProofType, string? IdProofNumber, List<string>? States, List<string>? NicSectors,

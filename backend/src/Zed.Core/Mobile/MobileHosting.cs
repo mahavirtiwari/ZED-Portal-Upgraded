@@ -104,6 +104,16 @@ public sealed class LegacyErrorsAttribute : Attribute, IExceptionFilter
     {
         if (context.Exception is OperationCanceledException && context.HttpContext.RequestAborted.IsCancellationRequested) return;
         var logger = context.HttpContext.RequestServices.GetService(typeof(ILogger<LegacyMobileController>)) as ILogger;
+        if (ClientLeft(context.Exception, context.HttpContext))
+        {
+            // 2026-12-10 (zedv3 server log, 8 Dec: "Mobile call /msme/SubmitEvidenceV2 failed", ConnectionResetException "The client
+            // has disconnected"): the phone lost its connection while sending the photo; nothing was saved and the app sends it
+            // again. A warning, not a server error; no answer can reach the phone.
+            logger?.LogWarning("Mobile call {Path} not finished: the app disconnected while sending ({Reason})", context.HttpContext.Request.Path,
+                context.Exception.GetBaseException().Message);
+            context.ExceptionHandled = true;
+            return;
+        }
         if (context.Exception is UnsafePathException)
         {
             logger?.LogWarning("Refused unsafe path in {Path}: {Message}", context.HttpContext.Request.Path, context.Exception.Message);
@@ -118,6 +128,12 @@ public sealed class LegacyErrorsAttribute : Attribute, IExceptionFilter
         }
         context.ExceptionHandled = true;
     }
+
+    /// <summary>The request ended because the app disconnected while sending it (a reset connection, a cut-off body).</summary>
+    public static bool ClientLeft(Exception ex, HttpContext http) =>
+        ex is Microsoft.AspNetCore.Connections.ConnectionResetException
+        || ex.InnerException is Microsoft.AspNetCore.Connections.ConnectionResetException
+        || (ex is IOException or BadHttpRequestException && http.RequestAborted.IsCancellationRequested);
 }
 
 public static class MobileHostingExtensions

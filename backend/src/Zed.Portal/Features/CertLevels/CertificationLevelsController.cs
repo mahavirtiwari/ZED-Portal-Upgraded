@@ -101,7 +101,7 @@ public sealed partial class CertificationLevelsController(
         var flows = await LevelFlows.StoredAsync(db, log, ct);
         var ncRules = await LevelNcRules.StoredAsync(db, log, ct);
         var manDays = await LevelManDays.StoredAsync(db, log, ct);
-        var openTo = await LevelOpenTo.StoredAsync(db, log, ct);
+        var openTo = await LevelOpenTo.StoredAsync(db, log, ct, host.System != PortalSystem.Main);
         var items = new List<LevelItem>();
         foreach (var l in levels)
         {
@@ -312,8 +312,10 @@ public sealed partial class CertificationLevelsController(
             var survManDays = req.SurveillanceManDays is null ? stored?.SurveillanceManDays : NotSet(req.SurveillanceManDays);
             note += await LevelManDays.SaveAsync(db, code, manDays, survManDays, log, ct) ? "" : LevelManDays.NotSaved;
         }
-        // 2026-12-03: who may apply ("Manufacturing", "Services", or "Both"; left out keeps the stored value).
-        if (req.OpenTo is not null)
+        // 2026-12-03: who may apply ("Manufacturing", "Services", or "Both"; left out keeps the stored value). 2026-12-10 (zedv3 server
+        // log: "Open to of Bronze not saved" on the Surveillance portal): main's alone (migration 0124); the copy the Admin's page
+        // also saves on the Surveillance portal has no applications to hold back, so the value is not saved there.
+        if (req.OpenTo is not null && host.System == PortalSystem.Main)
             note += await LevelOpenTo.SaveAsync(db, code, req.OpenTo, log, ct) ? "" : LevelOpenTo.NotSaved;
         return note;
     }
@@ -689,7 +691,7 @@ public sealed class PublicLevelsController(ISqlExecutor db, IWebHostEnvironment 
     public async Task<IReadOnlyList<PublicLevel>> Enabled(CancellationToken ct)
     {
         var flows = await LevelFlows.StoredAsync(db, log, ct, OtherDatabase);
-        var openTo = await LevelOpenTo.StoredAsync(db, log, ct, OtherDatabase);
+        var openTo = await LevelOpenTo.StoredAsync(db, log, ct, host.System != PortalSystem.Main);
         return (await CertificationLevels.AllAsync(db, log, ct, OtherDatabase)).Where(l => l.IsEnabled)
             // Fee: none since 2026-11-08 (the dashboard shows the unit's own fee from Master → Payments, api/msme/dashboard/level-fees).
             .Select(l => new PublicLevel(l.Code, l.Name, l.Description, l.Comment, CertificationLevelsController.LogoUrl(l), l.AssessmentMode, l.ValidityMonths, null,
