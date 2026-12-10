@@ -185,6 +185,33 @@ public sealed class LinkageTests : IDisposable
     }
 
     [Fact]
+    public async Task An_organisation_shows_its_workload_and_all_states_as_one()
+    {
+        // 2026-12-10 (agency panel redesign, approved): the Workload strip and "All states (n)".
+        _host.Sql.Queries[LinkageSql.AllottedFromTableSql] = args => FakeSql.Arg(args, "UserId") == "AGENCYA" ? [new { UserId = (string?)null, Cases = 4 }] : [];
+        _host.Sql.Queries[LinkageSql.LapsesSql] = _ => [new { UserId = (string?)null, Cases = 2 }];
+        _host.Sql.Queries[LinkageSql.StateNamesSql] = _ => [new { Value = "DELHI" }, new { Value = "GOA" }];
+        _host.Sql.Queries[LinkageSql.AreasSql] = _ =>
+        [
+            new { UserId = "AGENCYA", Kind = "S", Value = "Delhi", Name = (string?)null },
+            new { UserId = "AGENCYA", Kind = "S", Value = "GOA", Name = (string?)null },
+            new { UserId = "ZEDASA1", Kind = "S", Value = "DELHI", Name = (string?)null },
+        ];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+
+        var view = (await master.GetFromJsonAsync<StaffLinkageController.UserView>("/api/staff/linkage/users/AGENCYA"))!;
+        Assert.True(view.AllStates);
+        var w = Assert.IsType<StaffLinkageController.WorkloadView>(view.Workload);
+        Assert.Equal(3, w.OpenCases);
+        Assert.Equal(4, w.AllottedThisMonth);
+        Assert.Equal(2, w.Lapses);
+
+        var person = (await master.GetFromJsonAsync<StaffLinkageController.UserView>("/api/staff/linkage/users/ZEDASA1"))!;
+        Assert.False(person.AllStates);
+        Assert.Null(person.Workload);
+    }
+
+    [Fact]
     public async Task The_tree_groups_people_under_their_organisation()
     {
         var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");

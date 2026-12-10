@@ -131,6 +131,32 @@ public static class LinkageSql
         "SELECT TOP (1) Overall, RatingMonth FROM ZEDCS_V2_LIVE.dbo.RatingScores " +
         "WHERE EntitySystem = @System AND EntityId = @UserId AND Overall IS NOT NULL ORDER BY RatingMonth DESC;";
 
+    /// <summary>2026-12-10 (agency panel redesign): the names of the state master, to tell "All states" (dbo.States).</summary>
+    public const string StateNamesSql = "SELECT UPPER(LTRIM(RTRIM(StateName))) AS Value FROM dbo.States WHERE NULLIF(LTRIM(StateName), '') IS NOT NULL;";
+
+    /// <summary>
+    /// 2026-12-10 (agency panel redesign, the Workload strip): the cases allotted to the organisation from @From (main and
+    /// ZED_SURVEILLANCE: dbo.AgencyAllotmentHistory, every manual, automatic and re-allotment, not handholding nor incentive, as the
+    /// ratings count them, RatingEngine.AllotmentsFromTable).
+    /// </summary>
+    public const string AllottedFromTableSql =
+        "SELECT COUNT(DISTINCT ZedId + '|' + ISNULL(CertificationType, '')) AS Cases FROM dbo.AgencyAllotmentHistory WITH (NOLOCK) " +
+        "WHERE LTRIM(RTRIM(AgencyId)) = @UserId AND CreatedDate >= @From AND ISNULL(AllotType, '') <> 'SchemeOnsite' AND ISNULL(AllotType, '') NOT LIKE 'Handholding%';";
+
+    /// <summary>ZED_CONSULTANT (no AgencyAllotmentHistory there): its "… Alotted to Agency {id}" history lines (RatingEngine.AllotmentsFromLines).</summary>
+    public const string AllottedFromLinesSql =
+        "SELECT COUNT(DISTINCT h.ZedId + '|' + ISNULL(h.CertificationType, '')) AS Cases FROM dbo.MsmeHistory h WITH (NOLOCK) " +
+        "CROSS APPLY (SELECT LTRIM(RTRIM(LEFT(SUBSTRING(h.Descrip, CHARINDEX(' Alotted to Agency ', h.Descrip) + 19, 50), 50))) AS AgencyId) x " +
+        "WHERE h.Descrip LIKE '% Alotted to Agency %' AND h.CreatedDate >= @From AND x.AgencyId = @UserId;";
+
+    /// <summary>The units the agency let lapse (Users.AcceptanceLapses, migration 0136; main and ZED_SURVEILLANCE).</summary>
+    public const string LapsesSql = "SELECT ISNULL(AcceptanceLapses, 0) AS Cases FROM dbo.Users WHERE RoleId = 2 AND UserId = @UserId;";
+
+    public sealed class ValueRow
+    {
+        public string? Value { get; init; }
+    }
+
     public sealed class UserRow
     {
         public string? UserId { get; init; }

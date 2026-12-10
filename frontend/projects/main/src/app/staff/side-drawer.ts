@@ -17,9 +17,11 @@ import { TextPipe } from '../content/page-text';
     <aside class="sd" [class.wide]="wide()" role="dialog" aria-modal="true" [attr.aria-labelledby]="id() + '-title'" [attr.data-drawer]="id()">
       <header class="sd-head" [class.teal]="tone() === 'teal'">
         @if (badge()) { <span class="sd-badge">{{ badge() }}</span> }
+        @if (avatar()) { <span class="sd-avatar" aria-hidden="true">{{ avatar() }}</span> }
         <div class="sd-titles">
           <h3 [id]="id() + '-title'">{{ title() }}</h3>
           @if (subtitle()) { <small>{{ subtitle() }}</small> }
+          <ng-content select="[drawer-head]" />
         </div>
         <button type="button" class="sd-x" [attr.aria-label]="'Close' | t: 'staff.sideDrawer.closeAria'" (click)="closed.emit()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18 M6 6l12 12" /></svg></button>
       </header>
@@ -43,6 +45,8 @@ import { TextPipe } from '../content/page-text';
     .sd-head.teal small { color: #d7ecec; }
     .sd-head.teal .sd-x { background: rgba(255, 255, 255, 0.16); color: #fff; }
     .sd-badge { flex: none; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: #fff; color: #23656b; font-size: 14px; font-weight: 700; }
+    .sd-avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #23656b; color: #fff;
+      font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
     .sd-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .sd-body { flex: 1; overflow: auto; padding: 20px 28px; }
     .sd-foot { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 14px 28px; border-top: 1px solid #dde7e8; background: #fff; color: inherit; }
@@ -63,6 +67,8 @@ export class SideDrawer {
   readonly tone = input<'plain' | 'teal'>('plain');
   /** 2026-12-01: a short badge before the title (a section's number). */
   readonly badge = input('');
+  /** 2026-12-10 (agency panel redesign): the round initials before the title (a person, organisation or unit). */
+  readonly avatar = input('');
   /** 2026-12-03: 1000px wide for a table of many columns (the TAT dashboard's cases). */
   readonly wide = input(false);
   readonly closed = output<void>();

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12172,
+  "count": 12184,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -84872,6 +84872,18 @@
       ]
     },
     {
+      "key": "staff.linkage.details.title",
+      "standard": "Contact and details",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
       "key": "staff.linkage.fact.address",
       "standard": "Address",
       "kind": "label",
@@ -85109,6 +85121,32 @@
       "placeholders": [],
       "files": [
         "staff/linkage/person-link.ts"
+      ]
+    },
+    {
+      "key": "staff.linkage.list.fewer",
+      "standard": "Show fewer",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.list.more",
+      "standard": "+{n} more",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
       ]
     },
     {
@@ -85439,6 +85477,30 @@
       ]
     },
     {
+      "key": "staff.linkage.quick.call",
+      "standard": "Call",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.quick.email",
+      "standard": "E-mail",
+      "kind": "button",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
       "key": "staff.linkage.rating",
       "standard": "Rating {score} / 5 ({month})",
       "kind": "text",
@@ -85638,9 +85700,97 @@
       ]
     },
     {
+      "key": "staff.linkage.states.all",
+      "standard": "All states ({n})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
       "key": "staff.linkage.states.none",
       "standard": "No states recorded.",
       "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.lapses",
+      "standard": "Units it let lapse so far: {n}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.month",
+      "standard": "Allotted this month",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.open",
+      "standard": "Open cases",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.overdue",
+      "standard": "Past the acceptance window",
+      "kind": "text",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.title",
+      "standard": "Workload",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "linkage",
+      "pageName": "Linkage",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/linkage-panel.html"
+      ]
+    },
+    {
+      "key": "staff.linkage.workload.waiting",
+      "standard": "Waiting to accept",
+      "kind": "text",
       "portal": "staff",
       "page": "linkage",
       "pageName": "Linkage",

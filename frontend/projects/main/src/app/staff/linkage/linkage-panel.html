@@ -1,19 +1,32 @@
 <!-- 2026-12-05 (people / organisation linkage): the History-style right drawer; see linkage-panel.ts. -->
 @if (linkage.current(); as current) {
-  <zed-side-drawer id="linkage-panel" [title]="title()" [subtitle]="subtitle()" (closed)="linkage.close()">
-    <div class="lk-bar">
-      @if (linkage.canGoBack()) {
-        <button type="button" class="lk-back" (click)="linkage.back()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>{{ 'Back' | t: 'staff.linkage.backButton' }}
-        </button>
-      }
-      <form class="lk-search" role="search" (submit)="$event.preventDefault(); submit()">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input #box type="search" name="linkSearch" [value]="text()" (input)="typed($any($event.target).value)" maxlength="100" autocomplete="off" spellcheck="false"
-               [placeholder]="'Name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.placeholder'"
-               [attr.aria-label]="'Find anyone by name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.aria'" />
-      </form>
-    </div>
+  <!-- 2026-12-10 (agency panel redesign, approved): initials, status and rating in the header; the search box only in Find anyone. -->
+  <zed-side-drawer id="linkage-panel" [title]="title()" [subtitle]="subtitle()" [avatar]="initials()" (closed)="linkage.close()">
+    @if (user(); as u) {
+      <div drawer-head class="lk-head">
+        <span class="lk-chip" [class.good]="u.active" [class.bad]="!u.active">{{ u.active ? ('Active' | t: 'staff.linkage.active') : ('Blocked' | t: 'staff.linkage.blocked') }}</span>
+        @if (u.rating) {
+          <span class="lk-chip star" data-rating><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>{{ 'Rating {score} / 5 ({month})' | t: 'staff.linkage.rating' : { score: (u.rating.overall | number: '1.1-1'), month: (u.rating.month | date: 'MMM yyyy') } }}</span>
+        }
+      </div>
+    }
+    @if (current.kind === 'search' || linkage.canGoBack()) {
+      <div class="lk-bar">
+        @if (linkage.canGoBack()) {
+          <button type="button" class="lk-back" (click)="linkage.back()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>{{ 'Back' | t: 'staff.linkage.backButton' }}
+          </button>
+        }
+        @if (current.kind === 'search') {
+          <form class="lk-search" role="search" (submit)="$event.preventDefault(); submit()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input #box type="search" name="linkSearch" [value]="text()" (input)="typed($any($event.target).value)" maxlength="100" autocomplete="off" spellcheck="false"
+                   [placeholder]="'Name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.placeholder'"
+                   [attr.aria-label]="'Find anyone by name, ID, e-mail, mobile or PAN' | t: 'staff.linkage.search.aria'" />
+          </form>
+        }
+      </div>
+    }
 
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -45,39 +58,62 @@
         </ul>
       }
     } @else if (user(); as u) {
-      <div class="lk-status">
-        <span class="lk-chip" [class.good]="u.active" [class.bad]="!u.active">{{ u.active ? ('Active' | t: 'staff.linkage.active') : ('Blocked' | t: 'staff.linkage.blocked') }}</span>
-        @if (u.rating) {
-          <span class="lk-chip info" data-rating>{{ 'Rating {score} / 5 ({month})' | t: 'staff.linkage.rating' : { score: (u.rating.overall | number: '1.1-1'), month: (u.rating.month | date: 'MMM yyyy') } }}</span>
-        }
-      </div>
-      @if (!u.active && u.blockReason) { <p class="lk-note">{{ 'Reason: {reason}' | t: 'staff.linkage.blockReason' : { reason: u.blockReason } }}</p> }
+      @if (!u.active && u.blockReason) { <p class="lk-note lk-reason">{{ 'Reason: {reason}' | t: 'staff.linkage.blockReason' : { reason: u.blockReason } }}</p> }
+      <ng-container *ngTemplateOutlet="quick; context: { email: u.email, mobile: u.mobile }" />
 
-      <dl class="lk-facts">
-        <dt>{{ 'ID' | t: 'staff.linkage.fact.id' }}</dt><dd>{{ u.id }}</dd>
+      @if (u.workload; as w) {
+        <h4 class="lk-first">{{ 'Workload' | t: 'staff.linkage.workload.title' }}</h4>
+        <div class="lk-stats" data-workload>
+          <div class="lk-stat"><b>{{ w.openCases }}</b><span>{{ 'Open cases' | t: 'staff.linkage.workload.open' }}</span></div>
+          <div class="lk-stat"><b>{{ w.allottedThisMonth }}</b><span>{{ 'Allotted this month' | t: 'staff.linkage.workload.month' }}</span></div>
+          @if (w.waiting !== null) {
+            <div class="lk-stat" [class.warn]="w.waiting > 0"><b>{{ w.waiting }}</b><span>{{ 'Waiting to accept' | t: 'staff.linkage.workload.waiting' }}</span></div>
+          }
+          @if (w.overdue !== null) {
+            <div class="lk-stat" [class.bad]="w.overdue > 0"><b>{{ w.overdue }}</b><span>{{ 'Past the acceptance window' | t: 'staff.linkage.workload.overdue' }}</span></div>
+          }
+        </div>
+        @if (w.lapses !== null) { <p class="lk-note lk-lapses">{{ 'Units it let lapse so far: {n}' | t: 'staff.linkage.workload.lapses' : { n: w.lapses } }}</p> }
+      }
+
+      <h4 [class.lk-first]="!u.workload">{{ 'Contact and details' | t: 'staff.linkage.details.title' }}</h4>
+      <dl class="lk-card">
+        <div><dt>{{ 'ID' | t: 'staff.linkage.fact.id' }}</dt><dd>{{ u.id }}</dd></div>
         @if (u.kind === 'person') {
-          <dt>{{ 'Organisation' | t: 'staff.linkage.fact.organisation' }}</dt>
-          <dd>@if (u.organisation) { <zed-person-link [id]="u.organisation.id" [name]="u.organisation.name" [chain]="true" /> <small>{{ u.organisation.id }}</small> } @else { {{ 'Not linked to an organisation' | t: 'staff.linkage.noOrganisation' }} }</dd>
+          <div class="wide"><dt>{{ 'Organisation' | t: 'staff.linkage.fact.organisation' }}</dt>
+            <dd>@if (u.organisation) { <zed-person-link [id]="u.organisation.id" [name]="u.organisation.name" [chain]="true" /> <small>{{ u.organisation.id }}</small> } @else { {{ 'Not linked to an organisation' | t: 'staff.linkage.noOrganisation' }} }</dd></div>
         }
-        @if (u.spoc) { <dt>{{ 'SPOC' | t: 'staff.linkage.fact.spoc' }}</dt><dd>{{ u.spoc }}</dd> }
-        <dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt><dd>{{ u.email || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
-        <dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt><dd>{{ u.mobile || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
-        @if (u.pan) { <dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ u.pan }}</dd> }
-        @if (u.address) { <dt>{{ 'Address' | t: 'staff.linkage.fact.address' }}</dt><dd>{{ u.address }}</dd> }
-        @if (u.sectorActivity) { <dt>{{ 'Sector type' | t: 'staff.linkage.fact.sectorType' }}</dt><dd>{{ u.sectorActivity }}</dd> }
-        @if (u.createdOn) { <dt>{{ 'Created' | t: 'staff.linkage.fact.created' }}</dt><dd>{{ u.createdOn | date: 'dd MMM yyyy' }}</dd> }
+        @if (u.spoc) { <div><dt>{{ 'SPOC' | t: 'staff.linkage.fact.spoc' }}</dt><dd>{{ u.spoc }}</dd></div> }
+        @if (u.sectorActivity) { <div><dt>{{ 'Sector type' | t: 'staff.linkage.fact.sectorType' }}</dt><dd>{{ u.sectorActivity }}</dd></div> }
+        <div class="wide"><dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt>
+          <dd>@if (u.email) { <a [href]="'mailto:' + u.email">{{ u.email }}</a> } @else { {{ 'Not given' | t: 'staff.linkage.notGiven' }} }</dd></div>
+        <div><dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt>
+          <dd>@if (u.mobile) { <a [href]="'tel:' + u.mobile">{{ u.mobile }}</a> } @else { {{ 'Not given' | t: 'staff.linkage.notGiven' }} }</dd></div>
+        @if (u.pan) { <div><dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ u.pan }}</dd></div> }
+        @if (u.createdOn) { <div><dt>{{ 'Created' | t: 'staff.linkage.fact.created' }}</dt><dd>{{ u.createdOn | date: 'dd MMM yyyy' }}</dd></div> }
+        @if (u.address) { <div class="wide"><dt>{{ 'Address' | t: 'staff.linkage.fact.address' }}</dt><dd>{{ u.address }}</dd></div> }
       </dl>
 
       @if (u.levels.length) {
         <h4>{{ u.kind === 'organisation' ? ('Levels it may be allotted' | t: 'staff.linkage.levels.organisation') : ('Levels and modes' | t: 'staff.linkage.levels.person') }}</h4>
-        <div class="lk-chips">@for (l of u.levels; track l.code) { <span class="lk-chip">{{ l.name }}@if (l.modes.length) { · {{ l.modes.join(', ') }} }</span> }</div>
+        <div class="lk-chips" data-levels>@for (l of u.levels; track l.code) { <span class="lk-lvl" [attr.data-level]="levelTone(l.code, l.name)">{{ l.name }}@if (l.modes.length) { <small>· {{ l.modes.join(', ') }}</small> }</span> }</div>
       }
       <h4>{{ 'States' | t: 'staff.linkage.states' }}</h4>
-      @if (u.states.length) { <div class="lk-chips">@for (s of u.states; track s) { <span class="lk-chip">{{ s }}</span> }</div> }
-      @else { <p class="lk-none">{{ 'No states recorded.' | t: 'staff.linkage.states.none' }}</p> }
+      @if (u.allStates) {
+        <div class="lk-chips"><span class="lk-chip info" data-all-states>{{ 'All states ({n})' | t: 'staff.linkage.states.all' : { n: u.states.length } }}</span></div>
+      } @else if (u.states.length) {
+        <div class="lk-chips" data-states>
+          @for (s of shown(u.states, 'states'); track s) { <span class="lk-chip">{{ niceName(s) }}</span> }
+          <ng-container *ngTemplateOutlet="more; context: { total: u.states.length, list: 'states' }" />
+        </div>
+      } @else { <p class="lk-none">{{ 'No states recorded.' | t: 'staff.linkage.states.none' }}</p> }
       <h4>{{ 'NIC sectors' | t: 'staff.linkage.sectors' }}</h4>
-      @if (u.sectors.length) { <div class="lk-chips">@for (s of u.sectors; track s.code) { <span class="lk-chip">{{ s.code }}@if (s.name) { · {{ s.name }} }</span> }</div> }
-      @else { <p class="lk-none">{{ 'No NIC sectors recorded.' | t: 'staff.linkage.sectors.none' }}</p> }
+      @if (u.sectors.length) {
+        <div class="lk-chips" data-sectors>
+          @for (s of shown(u.sectors, 'sectors'); track s.code) { <span class="lk-chip">{{ s.code }}@if (s.name) { · {{ s.name }} }</span> }
+          <ng-container *ngTemplateOutlet="more; context: { total: u.sectors.length, list: 'sectors' }" />
+        </div>
+      } @else { <p class="lk-none">{{ 'No NIC sectors recorded.' | t: 'staff.linkage.sectors.none' }}</p> }
 
       @if (u.kind === 'organisation') {
         @if (u.purchaseOrders.length) {
@@ -148,27 +184,32 @@
       } @else { <p class="lk-none">{{ 'Nothing recorded yet.' | t: 'staff.linkage.history.none' }}</p> }
       <p class="lk-note">{{ 'Shown: creation, blocks and unblocks, and edits of organisation partner, levels, states, sectors and type.' | t: 'staff.linkage.history.note' }}</p>
     } @else if (msme(); as m) {
-      <dl class="lk-facts">
-        <dt>{{ 'ZED ID' | t: 'staff.linkage.fact.zedId' }}</dt><dd>{{ m.zedId }}</dd>
-        @if (m.enterpriseName) { <dt>{{ 'Enterprise' | t: 'staff.linkage.fact.enterprise' }}</dt><dd>{{ m.enterpriseName }}</dd> }
-        @if (m.ownerName) { <dt>{{ 'Owner' | t: 'staff.linkage.fact.owner' }}</dt><dd>{{ m.ownerName }}</dd> }
-        <dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt><dd>{{ m.email || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
-        <dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt><dd>{{ m.mobile || ('Not given' | t: 'staff.linkage.notGiven') }}</dd>
-        @if (m.pan) { <dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ m.pan }}</dd> }
-        @if (m.state) { <dt>{{ 'Plant' | t: 'staff.linkage.fact.plant' }}</dt><dd>@if (m.district) { {{ m.district }}, }{{ m.state }}</dd> }
+      <ng-container *ngTemplateOutlet="quick; context: { email: m.email, mobile: m.mobile }" />
+      <h4 class="lk-first">{{ 'Contact and details' | t: 'staff.linkage.details.title' }}</h4>
+      <dl class="lk-card">
+        <div><dt>{{ 'ZED ID' | t: 'staff.linkage.fact.zedId' }}</dt><dd>{{ m.zedId }}</dd></div>
+        @if (m.pan) { <div><dt>{{ 'PAN' | t: 'staff.linkage.fact.pan' }}</dt><dd>{{ m.pan }}</dd></div> }
+        @if (m.enterpriseName) { <div class="wide"><dt>{{ 'Enterprise' | t: 'staff.linkage.fact.enterprise' }}</dt><dd>{{ m.enterpriseName }}</dd></div> }
+        @if (m.ownerName) { <div><dt>{{ 'Owner' | t: 'staff.linkage.fact.owner' }}</dt><dd>{{ m.ownerName }}</dd></div> }
+        @if (m.state) { <div><dt>{{ 'Plant' | t: 'staff.linkage.fact.plant' }}</dt><dd>@if (m.district) { {{ m.district }}, }{{ m.state }}</dd></div> }
+        <div class="wide"><dt>{{ 'E-mail' | t: 'staff.linkage.fact.email' }}</dt>
+          <dd>@if (m.email) { <a [href]="'mailto:' + m.email">{{ m.email }}</a> } @else { {{ 'Not given' | t: 'staff.linkage.notGiven' }} }</dd></div>
+        <div><dt>{{ 'Mobile' | t: 'staff.linkage.fact.mobile' }}</dt>
+          <dd>@if (m.mobile) { <a [href]="'tel:' + m.mobile">{{ m.mobile }}</a> } @else { {{ 'Not given' | t: 'staff.linkage.notGiven' }} }</dd></div>
       </dl>
       <h4>{{ 'Cases ({n})' | t: 'staff.linkage.msme.cases' : { n: m.cases.length } }}</h4>
       @if (m.cases.length) { <ng-container *ngTemplateOutlet="caseList; context: { $implicit: m.cases, all: true }" /> }
       @else { <p class="lk-none">{{ 'No case on this portal.' | t: 'staff.linkage.msme.noCase' }}</p> }
     }
 
+    <!-- 2026-12-10: Close (second tier) left, the main dark button right. -->
     <div drawer-foot class="lk-foot">
-      @if (pageLink(); as link) {
-        <a class="btn btn-outline-primary" [routerLink]="link">{{ 'Open full page' | t: 'staff.linkage.openPage' }}</a>
-      } @else if (msme(); as m) {
-        <a class="btn btn-outline-primary" [routerLink]="['/staff/msme-profile', m.zedId]">{{ 'Open MSME profile' | t: 'staff.linkage.openProfile' }}</a>
-      } @else { <span></span> }
       <button type="button" class="btn btn-default" (click)="linkage.close()">{{ 'Close' | t: 'staff.linkage.close' }}</button>
+      @if (pageLink(); as link) {
+        <a class="btn btn-primary" [routerLink]="link">{{ 'Open full page' | t: 'staff.linkage.openPage' }}</a>
+      } @else if (msme(); as m) {
+        <a class="btn btn-primary" [routerLink]="['/staff/msme-profile', m.zedId]">{{ 'Open MSME profile' | t: 'staff.linkage.openProfile' }}</a>
+      }
     </div>
   </zed-side-drawer>
 }
@@ -194,4 +235,27 @@
       </li>
     }
   </ul>
+</ng-template>
+
+<!-- 2026-12-10: the e-mail and call shortcuts under the header. -->
+<ng-template #quick let-email="email" let-mobile="mobile">
+  @if (email || mobile) {
+    <div class="lk-quick">
+      @if (email) {
+        <a class="lk-act" [href]="'mailto:' + email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>{{ 'E-mail' | t: 'staff.linkage.quick.email' }}</a>
+      }
+      @if (mobile) {
+        <a class="lk-act" [href]="'tel:' + mobile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>{{ 'Call' | t: 'staff.linkage.quick.call' }}</a>
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- 2026-12-10: "+N more" / "Show fewer" under a long list of states or sectors. -->
+<ng-template #more let-total="total" let-list="list">
+  @if (total > shortList) {
+    <button type="button" class="lk-more-btn" [attr.aria-expanded]="expanded().has(list)" (click)="toggle(list)">
+      {{ expanded().has(list) ? ('Show fewer' | t: 'staff.linkage.list.fewer') : ('+{n} more' | t: 'staff.linkage.list.more' : { n: total - shortList }) }}
+    </button>
+  }
 </ng-template>

@@ -52,6 +52,12 @@ export class LinkagePanel {
   protected readonly roleWord = roleWord;
   protected readonly partWord = partWord;
   protected readonly minSearch = MIN_SEARCH;
+  /** 2026-12-10 (agency panel redesign): states and sectors shown before "+N more". */
+  protected readonly shortList = SHORT_LIST;
+  /** The lists opened with "+N more" ('states', 'sectors'); closed again for the next person. */
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  protected readonly levelTone = levelTone;
+  protected readonly niceName = niceName;
 
   protected readonly user = computed(() => { const l = this.loaded(); return l?.kind === 'user' ? l.data : null; });
   protected readonly msme = computed(() => { const l = this.loaded(); return l?.kind === 'msme' ? l.data : null; });
@@ -65,6 +71,14 @@ export class LinkagePanel {
     return this.user()?.name ?? this.msme()?.unitName ?? c.name ?? c.id;
   });
 
+  /** 2026-12-10: the header's round initials (none in Find anyone). */
+  protected readonly initials = computed(() => {
+    const c = this.linkage.current();
+    if (!c || c.kind === 'search' || this.loading()) return '';
+    const name = this.user()?.name ?? this.msme()?.unitName ?? this.msme()?.enterpriseName ?? '';
+    return initialsOf(name);
+  });
+
   protected readonly subtitle = computed(() => {
     const c = this.linkage.current();
     if (!c || c.kind === 'search') return t('staff.linkage.search.subtitle', 'Assessors, consultants, agencies, consultant organisations and MSMEs');
@@ -76,7 +90,7 @@ export class LinkagePanel {
   constructor() {
     effect(() => {
       const target = this.linkage.current();
-      untracked(() => void this.load(target));
+      untracked(() => { this.expanded.set(new Set()); void this.load(target); });
     });
     // Following a link (a case's details page, a full profile) closes the panel.
     inject(Router).events.subscribe((e) => { if (e instanceof NavigationStart) this.linkage.close(); });
@@ -136,6 +150,16 @@ export class LinkagePanel {
     return c.people.filter((p) => p.id.toUpperCase() === me).map((p) => partWord(p.part)).join(', ');
   }
 
+  protected shown<T>(list: readonly T[], name: string): readonly T[] {
+    return this.expanded().has(name) || list.length <= SHORT_LIST ? list : list.slice(0, SHORT_LIST);
+  }
+
+  protected toggle(name: string): void {
+    const next = new Set(this.expanded());
+    if (!next.delete(name)) next.add(name);
+    this.expanded.set(next);
+  }
+
   protected poWord(state: string): string {
     switch (state) {
       case 'Stopped': return t('staff.linkage.po.stopped', 'Stopped: PO cases used up');
@@ -148,4 +172,32 @@ export class LinkagePanel {
   protected hitWord(type: string, roleId: number): string {
     return type === 'msme' ? t('staff.linkage.msme.word', 'MSME') : roleWord(roleId);
   }
+}
+
+/** 2026-12-10 (agency panel redesign): states and sectors listed before "+N more". */
+export const SHORT_LIST = 8;
+
+/** Up to two initials of a name ("WTC Agency" → "WA"; "M/S Paras Engineers" → "PE"). */
+export function initialsOf(name: string): string {
+  const words = name.replace(/^M\/S\.?\s*/gi, '').split(/[^A-Za-z0-9]+/).filter((w) => w.length > 0);
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
+
+/** The level colour of a level chip (Bronze, Silver, Gold, ZED-X); '' for the other levels. */
+export function levelTone(code: string, name = ''): string {
+  const key = `${code} ${name}`.toLowerCase();
+  if (key.includes('bronze')) return 'bronze';
+  if (key.includes('silver')) return 'silver';
+  if (key.includes('gold')) return 'gold';
+  if (key.includes('zedx') || key.includes('zed-x')) return 'zedx';
+  return '';
+}
+
+const SMALL_WORDS = new Set(['and', 'of', 'the']);
+
+/** A state as written in the masters (often capitals) in normal case: "ANDAMAN AND NICOBAR ISLANDS" → "Andaman and Nicobar Islands". */
+export function niceName(value: string): string {
+  if (value !== value.toUpperCase()) return value;
+  return value.toLowerCase().split(/(\s+)/)
+    .map((w, i) => (i > 0 && SMALL_WORDS.has(w)) || !w.trim() ? w : w[0].toUpperCase() + w.slice(1)).join('');
 }

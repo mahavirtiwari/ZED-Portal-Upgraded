@@ -81,7 +81,15 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         string? Spoc, string? Address, string? SectorActivity, DateTime? CreatedOn, Ref? Organisation, IReadOnlyList<LevelView> Levels,
         IReadOnlyList<string> States, IReadOnlyList<SectorView> Sectors, IReadOnlyList<CaseView> Cases, int OpenCases,
         IReadOnlyList<StatusCount> ByStatus, IReadOnlyList<MemberView> Members, IReadOnlyList<PoView> PurchaseOrders,
-        IReadOnlyList<BusyView> Busy, RatingView? Rating, IReadOnlyList<UserBlockHistory.Entry> History);
+        IReadOnlyList<BusyView> Busy, RatingView? Rating, IReadOnlyList<UserBlockHistory.Entry> History, WorkloadView? Workload = null,
+        bool AllStates = false);
+
+    /// <summary>
+    /// 2026-12-10 (agency panel redesign, approved): an organisation's workload for the person allotting: its open cases, the cases
+    /// allotted to it this calendar month and, on main and Surveillance (the agency acceptance window), the units waiting for it to
+    /// accept, those past the window and the units it let lapse so far. Null where a figure does not apply.
+    /// </summary>
+    public sealed record WorkloadView(int OpenCases, int AllottedThisMonth, int? Waiting, int? Overdue, int? Lapses);
 
     public sealed record MsmeView(
         string ZedId, string? UnitName, string? EnterpriseName, string? OwnerName, string? Email, string? Mobile, string? Pan, string? State,
@@ -189,7 +197,8 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
                 members.Where(m => Clean(m.UserId) is not null)
                     .Select(m => new MemberView(m.UserId!.Trim(), NameOf(m.UserName, m.UserId!.Trim()), m.RoleId ?? 3, m.IsActive != false, Clean(m.Email), Clean(m.MobileNo),
                         counts.GetValueOrDefault(m.UserId!.Trim()))).ToList(),
-                await PurchaseOrdersAsync(id, ct), [], await RatingAsync(id, ct), history);
+                await PurchaseOrdersAsync(id, ct), [], await RatingAsync(id, ct), history,
+                await WorkloadAsync(id, open.Count, scope, ct), await AllStatesAsync(areas.States, ct));
         }
 
         Ref? organisation = null;
@@ -202,7 +211,7 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         return new UserView("person", id, NameOf(user.UserName, id), user.RoleId ?? 3, active, blockReason, Clean(user.Email), Clean(user.MobileNo), Clean(user.PanNo),
             null, Clean(user.Address), Clean(user.SectorActivity), user.CreatedDate, organisation, await PersonLevelsAsync(id, ct),
             areas.States, areas.Sectors, await ViewsAsync(mine, coConsultants, ct), mine.Count, [], [], [],
-            await BusyAsync(id, user.RoleId ?? 3, ct), await RatingAsync(id, ct), history);
+            await BusyAsync(id, user.RoleId ?? 3, ct), await RatingAsync(id, ct), history, null, await AllStatesAsync(areas.States, ct));
     }
 
     // ---- a unit -------------------------------------------------------------------------------------------------------------------
@@ -501,6 +510,63 @@ public sealed class StaffLinkageController(ISqlExecutor db, PortalHost host, Zed
         var today = DateTime.Today;
         var busy = await AssessorBusyDays.ForAsync(db, id, today, today.AddDays(BusyDaysAhead), null, null, null, log, ct);
         return busy.Select(b => new BusyView(b.ZedId, LevelRegistry.NameOf(b.Certification), b.Source, b.From, b.To)).ToList();
+    }
+
+    /// <summary>The organisation's workload (<see cref="WorkloadView"/>); a figure that cannot be read is left out (logged).</summary>
+    private async Task<WorkloadView> WorkloadAsync(string id, int openCases, LoginScope scope, CancellationToken ct)
+    {
+        var now = DateTime.Now;
+        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var allotted = 0;
+        try
+        {
+            allotted = (await db.QuerySqlAsync<LinkageSql.CountRow>(Consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql,
+                new { UserId = Arg(id, 50), From = monthStart }, ct)).FirstOrDefault()?.Cases ?? 0;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Linkage panel: the allotments of {UserId} this month not read", id);
+        }
+        if (!Assessment.AgencyAcceptance.Supported(host.System)
+            || HttpContext?.RequestServices?.GetService(typeof(Assessment.AgencyAcceptance)) is not Assessment.AgencyAcceptance acceptance)
+            return new WorkloadView(openCases, allotted, null, null, null);
+
+        int? waiting = null, overdue = null, lapses = null;
+        if (await acceptance.WaitingAsync(now, refresh: false, ct) is { } rows)
+        {
+            var mine = rows.Where(r => string.Equals(r.Row.Agency?.Trim(), id, StringComparison.OrdinalIgnoreCase)
+                && scope.AllowsState(r.Row.PStateName) && scope.AllowsLevel(r.Row.Certification)).ToList();
+            waiting = mine.Count;
+            overdue = mine.Count(r => r.Window.Overdue(now));
+        }
+        try
+        {
+            lapses = (await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.LapsesSql, new { UserId = Arg(id, 50) }, ct)).FirstOrDefault()?.Cases ?? 0;
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Linkage panel: the acceptance lapses of {UserId} not read (is migration 0136 applied?)", id);
+        }
+        return new WorkloadView(openCases, allotted, waiting, overdue, lapses);
+    }
+
+    /// <summary>True when the login's states cover every state of the state master (shown as one "All states (n)" chip).</summary>
+    private async Task<bool> AllStatesAsync(IReadOnlyList<string> states, CancellationToken ct)
+    {
+        if (states.Count == 0) return false;
+        try
+        {
+            var master = (await db.QuerySqlAsync<LinkageSql.ValueRow>(LinkageSql.StateNamesSql, null, ct))
+                .Select(r => r.Value?.Trim()).Where(v => !string.IsNullOrEmpty(v)).Select(v => v!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (master.Count == 0) return false;
+            var mine = states.Select(s => s.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return master.All(mine.Contains);
+        }
+        catch (DbException ex)
+        {
+            log.LogWarning(ex, "Linkage panel: the state master not read");
+            return false;
+        }
     }
 
     private async Task<RatingView?> RatingAsync(string id, CancellationToken ct)

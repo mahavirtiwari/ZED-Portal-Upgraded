@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '@zed/shared';
 import { FindAnyone } from './find-anyone';
-import { LinkagePanel } from './linkage-panel';
+import { LinkagePanel, initialsOf, levelTone, niceName } from './linkage-panel';
 import { LinkUser, LinkageService, canUseLinkage, caseLink, userPageLink } from './linkage.api';
 import { PersonLink } from './person-link';
 
@@ -184,6 +184,61 @@ describe('LinkagePanel', () => {
     expect(service.depth()).toBe(2);
     f.detectChanges();
     http.expectOne('/api/staff/linkage/users/ASR001');
+  });
+
+  it('shows an organisation with initials, workload, a contact card, coloured levels and compact states (2026-12-10 redesign)', async () => {
+    const { service, http } = setup({ roleId: 7 });
+    const f = TestBed.createComponent(LinkagePanel);
+    service.start({ kind: 'user', id: 'AGY001', name: 'Alpha Agency' });
+    f.detectChanges();
+    const states = Array.from({ length: 12 }, (_, i) => `STATE NUMBER ${i + 1}`);
+    http.expectOne('/api/staff/linkage/users/AGY001').flush({
+      ...person, kind: 'organisation', id: 'AGY001', name: 'WTC Agency', roleId: 2, organisation: null, cases: [], states, allStates: false,
+      levels: [{ code: 'Bronze', name: 'Bronze', modes: [] }, { code: 'ZED-X (Export)', name: 'ZED-X (Export)', modes: [] }],
+      workload: { openCases: 6, allottedThisMonth: 3, waiting: 2, overdue: 1, lapses: 0 },
+    });
+    await settle(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.sd-avatar')!.textContent!.trim()).toBe('WA');
+    expect(el.querySelector('.lk-search')).toBeNull();
+    expect(el.querySelector('a.lk-act[href="mailto:asha@example.in"]')).not.toBeNull();
+    expect(el.querySelector('a.lk-act[href="tel:9876543210"]')).not.toBeNull();
+    const stats = el.querySelector('[data-workload]')!;
+    expect(stats.querySelectorAll('.lk-stat').length).toBe(4);
+    expect(stats.querySelector('.lk-stat.bad')!.textContent).toContain('1');
+    expect(Array.from(el.querySelectorAll('[data-levels] .lk-lvl')).map((x) => x.getAttribute('data-level'))).toEqual(['bronze', 'zedx']);
+    const list = el.querySelector('[data-states]') as HTMLElement;
+    expect(list.querySelectorAll('.lk-chip').length).toBe(8);
+    expect(list.textContent).toContain('State Number 1');
+    (list.querySelector('.lk-more-btn') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(list.querySelectorAll('.lk-chip').length).toBe(12);
+    const foot = Array.from(el.querySelectorAll('.lk-foot .btn')).map((b) => b.textContent!.trim());
+    expect(foot).toEqual(['Close', 'Open full page']);
+    expect(el.querySelector('.lk-foot a.btn-primary')).not.toBeNull();
+  });
+
+  it('shows "All states (n)" as one chip, and no workload for a person', async () => {
+    const { service, http } = setup({ roleId: 7 });
+    const f = TestBed.createComponent(LinkagePanel);
+    service.start({ kind: 'user', id: 'ASR001' });
+    f.detectChanges();
+    http.expectOne('/api/staff/linkage/users/ASR001').flush({ ...person, states: ['GOA', 'KERALA'], allStates: true, workload: null });
+    await settle(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-all-states]')!.textContent).toContain('All states (2)');
+    expect(el.querySelector('[data-states]')).toBeNull();
+    expect(el.querySelector('[data-workload]')).toBeNull();
+  });
+
+  it('writes initials, level colours and state names', () => {
+    expect(initialsOf('M/S PARAS ENGINEERS')).toBe('PE');
+    expect(initialsOf('QCI')).toBe('Q');
+    expect(levelTone('L2', 'Silver')).toBe('silver');
+    expect(levelTone('ZEDX', 'ZED-X (Export)')).toBe('zedx');
+    expect(levelTone('L9', 'Platinum')).toBe('');
+    expect(niceName('ANDAMAN AND NICOBAR ISLANDS')).toBe('Andaman and Nicobar Islands');
+    expect(niceName('Kerala')).toBe('Kerala');
   });
 
   it('says when a record is outside what the login may see', async () => {

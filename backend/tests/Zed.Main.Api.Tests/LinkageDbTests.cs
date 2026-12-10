@@ -67,7 +67,7 @@ public sealed class LinkageDbTests
         var described = sql.Replace("IN @Ids", "IN (@Id)").Replace("IN @Final", "IN (@F)");
         var columns = await db.QuerySqlAsync<DescribedColumn>(
             "SELECT name AS Name, system_type_name AS SystemTypeName FROM sys.dm_exec_describe_first_result_set(@Sql, " +
-            "N'@UserId varchar(50), @ZedId varchar(50), @Like varchar(110), @Text varchar(100), @Id varchar(50), @F int, @System varchar(20)', 0);",
+            "N'@UserId varchar(50), @ZedId varchar(50), @Like varchar(110), @Text varchar(100), @Id varchar(50), @F int, @System varchar(20), @From datetime', 0);",
             new { Sql = described });
         Assert.NotEmpty(columns);
         foreach (var c in columns)
@@ -109,6 +109,10 @@ public sealed class LinkageDbTests
                 await AssertColumnsMapAsync(db, sql, row, where);
             if (system == PortalSystem.Main) await AssertColumnsMapAsync(db, LinkageSql.BronzeSql, typeof(LinkageSql.AllowRow), where);
             if (consultancy) await AssertColumnsMapAsync(db, LinkageSql.MsmeCoConsultantsSql, typeof(LinkageSql.CoConsultantRow), where);
+            // 2026-12-10 (agency panel redesign): the Workload strip and "All states".
+            await AssertColumnsMapAsync(db, consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql, typeof(LinkageSql.CountRow), where);
+            await AssertColumnsMapAsync(db, LinkageSql.StateNamesSql, typeof(LinkageSql.ValueRow), where);
+            if (!consultancy) await AssertColumnsMapAsync(db, LinkageSql.LapsesSql, typeof(LinkageSql.CountRow), where);
 
             // The statements run for real logins and units of this database.
             var orgs = (await db.QuerySqlAsync<IdRow>("SELECT TOP (3) LTRIM(RTRIM(UserId)) AS Id FROM dbo.Users WHERE RoleId = 2 ORDER BY Id DESC;")).Select(r => r.Id!).ToList();
@@ -120,7 +124,11 @@ public sealed class LinkageDbTests
                 await db.QuerySqlAsync<LinkageSql.UserRow>(LinkageSql.MembersSql, new { UserId = id });
                 await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.PersonCasesSql(consultancy), new { UserId = id, Final });
                 await db.QuerySqlAsync<LinkageSql.CaseRow>(LinkageSql.OrganisationCasesSql, new { UserId = id, Final });
+                await db.QuerySqlAsync<LinkageSql.CountRow>(consultancy ? LinkageSql.AllottedFromLinesSql : LinkageSql.AllottedFromTableSql,
+                    new { UserId = id, From = new DateTime(2026, 1, 1) });
+                if (!consultancy) await db.QuerySqlAsync<LinkageSql.CountRow>(LinkageSql.LapsesSql, new { UserId = id });
             }
+            await db.QuerySqlAsync<LinkageSql.ValueRow>(LinkageSql.StateNamesSql);
             await db.QuerySqlAsync<LinkageSql.AreaRow>(LinkageSql.AreasSql, new { Ids = orgs.Concat(people).DefaultIfEmpty("NONE").ToArray() });
             await db.QuerySqlAsync<LinkageSql.NameRow>(LinkageSql.NamesSql, new { Ids = orgs.Concat(people).DefaultIfEmpty("NONE").ToArray() });
             foreach (var zedId in units)

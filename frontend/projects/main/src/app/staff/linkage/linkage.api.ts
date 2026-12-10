@@ -60,7 +60,14 @@ export interface LinkUser {
   busy: { zedId: string; level: string; source: string; from: string; to: string }[];
   rating: { overall: number; month: string } | null;
   history: BlockHistoryEntry[];
+  /** 2026-12-10 (agency panel redesign): an organisation's workload for the person allotting (null for a person). */
+  workload?: LinkWorkload | null;
+  /** 2026-12-10: the states cover the whole state master (one "All states (n)" chip). */
+  allStates?: boolean;
 }
+
+/** Waiting, overdue and lapses: main and Surveillance only (the agency acceptance window); null elsewhere. */
+export interface LinkWorkload { openCases: number; allottedThisMonth: number; waiting: number | null; overdue: number | null; lapses: number | null }
 
 export interface LinkMsme {
   zedId: string;
