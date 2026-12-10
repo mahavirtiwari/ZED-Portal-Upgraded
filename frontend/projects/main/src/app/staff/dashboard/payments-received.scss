@@ -1,0 +1,95 @@
+// 2026-12-10 (approved Payments Received redesign). Kept short: the component style budget is 8 kB.
+$ink: #17373b;
+$mid: #3d5559;
+$grey: #6f8487;
+$line: #dde7e8;
+$teal: #24666b;
+
+.pr-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.pr-portal { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #e6f0f0; color: #1a4c50; font-size: 12px; font-weight: 600; }
+.pr-period { display: inline-flex; flex-wrap: wrap; }
+.pr-period button { border: 1px solid #cfdcdd; background: #fff; color: $mid; font-size: 12.5px; padding: 6px 11px; margin-left: -1px; }
+.pr-period button:first-child { border-radius: 8px 0 0 8px; }
+.pr-period button:last-child { border-radius: 0 8px 8px 0; }
+.pr-period button.on { background: $teal; border-color: $teal; color: #fff; position: relative; }
+.pr-btn, .pr-foot .btn { display: inline-flex; align-items: center; gap: 8px; }
+.pr-dates { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 14px; margin-bottom: 12px; }
+.pr-dates .form-label { margin: 0; font-size: 12px; font-weight: 600; color: $grey; }
+.pr-dates .form-control { width: 170px; }
+
+.pr-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pr-tile { background: #fff; border: 1px solid $line; border-radius: 14px; padding: 12px 14px; min-width: 0; }
+.pr-tile span { display: block; font-size: 12px; color: $grey; font-weight: 600; }
+.pr-tile b { display: block; font-size: 22px; font-weight: 800; color: $teal; line-height: 1.25; overflow-wrap: anywhere; }
+.pr-tile b.good { color: #2f9e58; }
+.pr-tile b.warn { color: #9a5f06; }
+.pr-tile small { display: block; font-size: 11.5px; color: $grey; }
+
+.pr-strip { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 14px; margin-bottom: 12px; font-size: 12.5px; color: $mid; }
+.pr-strip-label { font-size: 12px; font-weight: 600; color: $grey; }
+.pr-bar { flex: 1 1 200px; display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #eef3f3; }
+.pr-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+.pr-filters { padding: 12px 14px; margin-bottom: 12px; }
+.pr-filters .form-label { font-size: 11.5px; font-weight: 600; color: $grey; }
+.pr-filters .filter { flex: 0 1 160px; }
+.pr-filters .filter.pr-search { order: -1; flex: 1 1 340px; max-width: 100%; position: relative; }
+.pr-search .pr-ico { position: absolute; left: 12px; bottom: 12px; color: $grey; }
+.pr-search input { padding-left: 36px; background-image: none !important; }
+.pr-clear { align-self: flex-end; font-size: 12.5px; color: $teal; }
+
+.pr-table > tbody > tr > td { font-size: 13px; font-weight: 500; color: $mid; vertical-align: middle; }
+.pr-row { cursor: pointer; }
+.pr-row:hover > td, .pr-row.on > td { background: #eef6f6; }
+.pr-day { white-space: nowrap; }
+.unit-cell b { color: $ink; }
+.unit-cell small { display: block; font-size: 11.5px; font-weight: 700; color: $teal; letter-spacing: .3px; }
+td .sub { display: block; font-size: 11.5px; font-weight: 500; color: $grey; }
+.sub.ref { overflow-wrap: anywhere; }
+.list-card th.num, .list-card td.num { text-align: right !important; white-space: nowrap; }
+.pr-paid b { color: $ink; font-weight: 700; }
+.chip { display: inline-block; margin-top: 2px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+.chip.on { background: #e3f1ff; color: #0c447c; }
+.chip.nf { background: #efe9fb; color: #3c3489; }
+.chip.zr { background: #e1f5ee; color: #085041; }
+.chip.m1 { background: #faeeda; color: #633806; }
+.pr-go .btn { color: $teal; padding: 2px 6px; }
+.sk i, .pr-drawer-sk i { display: block; height: 12px; margin: 6px 0; border-radius: 4px; background: #e6eeee; }
+.pr-tile.sk i:last-child { width: 60%; height: 20px; }
+.pr-empty-cell { padding: 0 !important; }
+.pr-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.pr-empty b { color: $ink; font-size: 15px; }
+.pr-empty span { font-size: 12.5px; color: $grey; }
+
+// The side panel.
+.pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+zed-side-drawer h4 { margin: 16px 0 6px; font-size: 12px; font-weight: 700; color: $grey; }
+.pr-lines { width: 100%; font-size: 13px; color: $mid; }
+.pr-lines td { padding: 4px 0; }
+.pr-lines .num { text-align: right; white-space: nowrap; }
+.pr-lines .l-total td, .pr-lines .l-unitShare td { border-top: 1px solid $line; font-weight: 700; color: $ink; }
+.pr-lines .l-subsidy .num { color: #2f9e58; }
+.pr-lines .l-tds .num { color: #9a5f06; }
+.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding-top: 6px; font-size: 15px; font-weight: 800; color: $ink; }
+.pr-dl { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.pr-dl dt { font-weight: 500; color: $grey; }
+.pr-dl dd { margin: 0; text-align: right; color: $ink; overflow-wrap: anywhere; }
+.pr-note { margin: 14px 0 0; font-size: 12px; color: $grey; }
+.pr-foot { flex-wrap: wrap; justify-content: flex-start !important; }
+
+@media (max-width: 1199.98px) { .pr-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) {
+  .pr-head { justify-content: flex-start; }
+  .pr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pr-tile b { font-size: 18px; }
+  .pr-filters .filter { flex: 1 1 140px; }
+  // Rows become cards: the unit on top, each other cell a label and its value.
+  .pr-table thead { display: none; }
+  .pr-table, .pr-table tbody, .pr-table tr, .pr-table td { display: block; width: 100%; }
+  .pr-table tr { border: 1px solid $line; border-radius: 12px; margin-bottom: 10px; padding: 8px 12px; background: #fff; }
+  .pr-table > tbody > tr > td { overflow: hidden; padding: 4px 0; border: 0; text-align: right !important; white-space: normal; }
+  .pr-table > tbody > tr > td::before { content: attr(data-label); float: left; max-width: 45%; text-align: left; font-size: 11.5px; color: $grey; }
+  .pr-table > tbody > tr > td.unit-cell { text-align: left !important; }
+  .pr-table > tbody > tr > td.pr-go { display: none; }
+  .pr-table > tbody > tr > td .sub { display: inline; margin-left: 6px; }
+}

@@ -127,12 +127,22 @@ describe('staff pages per system', () => {
 
   it('shows the milestone of a Consultancy payment', async () => {
     await create(PaymentsReceivedPage, 'consultancy');
-    http.expectOne((r) => r.url === '/api/staff/dashboard/payments-received').flush([{ RowNumber: 1, ZedId: 'ZEDMSME000001', MileStoneNum: 2, IsCouponUsed: true }]);
+    // 2026-12-10 (approved redesign): one page with the totals; the milestone under the level, the strip by milestone.
+    http.expectOne((r) => r.url === '/api/staff/dashboard/payments-received').flush({
+      total: 1, pageNo: 1, pageSize: 25,
+      summary: { amount: 5900, count: 1, online: 1, neft: 0, zero: 0, other: 0, subsidy: 41300, stateShare: 11800, tds: 0, tdsCount: 0, rewardCount: 0, rewardAmount: 0,
+        groups: [{ key: '2', amount: 5900, count: 1 }] },
+      rows: [{ id: 1, zedId: 'ZEDMSME000001', unitName: 'Acme', certification: 'Silver', milestone: 2, paidOn: null, mode: 'PaymentGateway', reference: null,
+        size: null, gender: null, category: null, stateName: null, district: null, fee: 59000, subsidy: 41300, subsidyPercentage: 70, stateShare: 11800, tds: 0,
+        tdsLabel: null, reward: false, rewardAmount: 0, paid: 5900, gstinNumber: null, tanNumber: null }],
+    });
     await settle();
-    expect(headers()).toContain('Milestone');
-    expect(headers()).not.toContain('Joining Reward');
+    expect(headers()).toContain('Level / Milestone');
+    expect(headers()).not.toContain('Joining reward');
     // 2026-11-21: shown as "Milestone 2".
-    expect([...el.querySelectorAll('tbody td')].map((td) => td.textContent!.trim())).toContain('Milestone 2');
+    expect(el.querySelector('tbody tr')!.textContent).toContain('Milestone 2');
+    expect(el.querySelector('.pr-strip')!.textContent).toContain('By milestone');
+    expect(el.querySelector('#pr-reward')).toBeNull();
   });
 
   it('lists Consultancy NEFT transactions per technology with Approve, View Details and Visit Report', async () => {

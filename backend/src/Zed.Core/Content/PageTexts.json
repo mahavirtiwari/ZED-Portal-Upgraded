@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12106,
+  "count": 12172,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -86048,7 +86048,8 @@
       "pageName": "List filters",
       "placeholders": [],
       "files": [
-        "staff/dashboard/list-controls.ts"
+        "staff/dashboard/list-controls.ts",
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109006,6 +109007,18 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.clear",
+      "standard": "Clear filters",
+      "kind": "button",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.column.amount",
       "standard": "Amount paid",
       "kind": "label",
@@ -109014,7 +109027,31 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.column.details",
+      "standard": "Details",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.column.fee",
+      "standard": "Fee with GST",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109026,19 +109063,31 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
-      "key": "staff.paymentsReceived.column.milestone",
-      "standard": "Milestone",
+      "key": "staff.paymentsReceived.column.levelMilestone",
+      "standard": "Level / Milestone",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.column.mode",
+      "standard": "Mode / Reference",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109050,7 +109099,7 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109062,31 +109111,19 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
       "key": "staff.paymentsReceived.column.sizeGender",
-      "standard": "Size / Gender",
+      "standard": "Size · Gender · Category",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
-      ]
-    },
-    {
-      "key": "staff.paymentsReceived.column.social",
-      "standard": "Social category",
-      "kind": "label",
-      "portal": "staff",
-      "page": "paymentsReceived",
-      "pageName": "Payments received",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109098,7 +109135,7 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109110,31 +109147,7 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
-      ]
-    },
-    {
-      "key": "staff.paymentsReceived.column.tax",
-      "standard": "GSTIN / TAN",
-      "kind": "label",
-      "portal": "staff",
-      "page": "paymentsReceived",
-      "pageName": "Payments received",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/payments-received.ts"
-      ]
-    },
-    {
-      "key": "staff.paymentsReceived.column.tds",
-      "standard": "TDS",
-      "kind": "label",
-      "portal": "staff",
-      "page": "paymentsReceived",
-      "pageName": "Payments received",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109146,12 +109159,12 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
       "key": "staff.paymentsReceived.crumb",
-      "standard": "Payment Received",
+      "standard": "Payments Received",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109162,15 +109175,277 @@
       ]
     },
     {
-      "key": "staff.paymentsReceived.empty",
-      "standard": "No payment matches these filters.",
+      "key": "staff.paymentsReceived.drawer.approvalRef",
+      "standard": "Approval reference",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.approvedOn",
+      "standard": "Received on",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.bankRef",
+      "standard": "Bank reference",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.breakdown",
+      "standard": "Payment breakdown",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.email",
+      "standard": "E-mail",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.history",
+      "standard": "ZED ID History",
+      "kind": "button",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.invoice",
+      "standard": "Tax invoice {no}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.invoiceMissing",
+      "standard": "Tax invoice {no}: the file is not stored yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "no"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.levelMilestone",
+      "standard": "{level} · milestone {no}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "level",
+        "no"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.mobile",
+      "standard": "Mobile",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.noInvoice",
+      "standard": "Tax invoice not issued yet.",
       "kind": "note",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.noRef",
+      "standard": "None: nothing was paid online or by NEFT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.noRefLabel",
+      "standard": "Reference",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.orderId",
+      "standard": "Order no.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.paidOn",
+      "standard": "paid {day}, {time}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "day",
+        "time"
+      ],
+      "files": [
         "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.pgType",
+      "standard": "Payment type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.receipt",
+      "standard": "Open receipt",
+      "kind": "button",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.received",
+      "standard": "Received",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.reference",
+      "standard": "Payment reference",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.drawer.utr",
+      "standard": "UTR no.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.empty",
+      "standard": "No payments in this period",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.emptyHint",
+      "standard": "Try a wider period, or clear the filters.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109188,6 +109463,18 @@
     {
       "key": "staff.paymentsReceived.export.column.district",
       "standard": "District",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.export.column.fee",
+      "standard": "Fee with GST (Rs.)",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109218,6 +109505,7 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
+        "staff/dashboard/payments-received.html",
         "staff/dashboard/payments-received.ts"
       ]
     },
@@ -109258,8 +109546,32 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.export.column.reference",
+      "standard": "Order / UTR no.",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.export.column.reward",
       "standard": "Joining reward",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.export.column.rewardAmount",
+      "standard": "Reward (Rs.)",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109318,8 +109630,32 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.export.column.stateShare",
+      "standard": "State share (Rs.)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.export.column.subsidy",
       "standard": "Subsidy (%)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.export.column.subsidyAmount",
+      "standard": "Subsidy (Rs.)",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109338,12 +109674,13 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
+        "staff/dashboard/payments-received.html",
         "staff/dashboard/payments-received.ts"
       ]
     },
     {
       "key": "staff.paymentsReceived.export.column.tds",
-      "standard": "TDS (%)",
+      "standard": "TDS (Rs.)",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109355,7 +109692,7 @@
     },
     {
       "key": "staff.paymentsReceived.export.column.type",
-      "standard": "Payment type",
+      "standard": "Payment mode",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109391,14 +109728,14 @@
     },
     {
       "key": "staff.paymentsReceived.exportButton",
-      "standard": "Export",
+      "standard": "Export Excel",
       "kind": "button",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109410,12 +109747,12 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
-      "key": "staff.paymentsReceived.loadingText",
-      "standard": "Please wait ...",
+      "key": "staff.paymentsReceived.line.fee",
+      "standard": "Assessment fee",
       "kind": "note",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109423,6 +109760,202 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.feeAfterReward",
+      "standard": "Fee after the reward",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.feeHandholding",
+      "standard": "Handholding fee",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.feeSurveillance",
+      "standard": "Surveillance fee",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.gst",
+      "standard": "GST 18%",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.paid",
+      "standard": "Amount paid",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.reward",
+      "standard": "Joining reward",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.stateShare",
+      "standard": "State share",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.subsidy",
+      "standard": "Subsidy",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.subsidyRate",
+      "standard": "Subsidy {rate}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "rate"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.tds",
+      "standard": "TDS deducted",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.tdsRate",
+      "standard": "TDS deducted {rate}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "rate"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.total",
+      "standard": "Total fee",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.unitFee",
+      "standard": "Unit's fee",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.unitGst",
+      "standard": "GST on the unit's fee",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.line.unitShare",
+      "standard": "Unit's share",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.loadingText",
+      "standard": "Please wait ...",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109436,7 +109969,20 @@
         "no"
       ],
       "files": [
+        "staff/dashboard/payments-received.html",
         "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.mode.label",
+      "standard": "Payment mode",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109472,19 +110018,19 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
       "key": "staff.paymentsReceived.paid.label",
-      "standard": "Paid between",
+      "standard": "Period",
       "kind": "label",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109502,18 +110048,6 @@
     {
       "key": "staff.paymentsReceived.paid.last7",
       "standard": "Last 7 days",
-      "kind": "text",
-      "portal": "staff",
-      "page": "paymentsReceived",
-      "pageName": "Payments received",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/payments-received.ts"
-      ]
-    },
-    {
-      "key": "staff.paymentsReceived.paid.last90",
-      "standard": "Last 90 days",
       "kind": "text",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109544,6 +110078,109 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.paidNote.reward",
+      "standard": "Reward {amount} off",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.paidNote.tds",
+      "standard": "TDS {amount}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.paidNote.zero",
+      "standard": "Nothing to pay",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.period.all",
+      "standard": "All dates",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.period.range",
+      "standard": "{from} to {to}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "from",
+        "to"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.portal.consultancy",
+      "standard": "Handholding portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.portal.main",
+      "standard": "Certification portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.portal.surveillance",
+      "standard": "Surveillance portal",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
         "staff/dashboard/payments-received.ts"
       ]
     },
@@ -109560,6 +110197,30 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.reward.notUsed",
+      "standard": "Not used",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.reward.used",
+      "standard": "Used",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.reward.yes",
       "standard": "Yes",
       "kind": "text",
@@ -109572,39 +110233,87 @@
       ]
     },
     {
-      "key": "staff.paymentsReceived.search.placeholder",
-      "standard": "Search ZED ID, unit, GSTIN or TAN",
-      "kind": "placeholder",
+      "key": "staff.paymentsReceived.search.hint",
+      "standard": "Search by ZED ID, unit, e-mail, GSTIN, TAN, order no. or UTR no.",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
-      "key": "staff.paymentsReceived.search.placeholderWithEmail",
-      "standard": "Search ZED ID, unit, e-mail or GSTIN",
+      "key": "staff.paymentsReceived.search.label",
+      "standard": "Search",
+      "kind": "label",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.search.placeholder",
+      "standard": "ZED ID, unit, e-mail, GSTIN or UTR no.",
       "kind": "placeholder",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.strip.level",
+      "standard": "By level",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.strip.milestone",
+      "standard": "By milestone",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
       "key": "staff.paymentsReceived.sub",
-      "standard": "Payments received from the units, with the TDS, subsidy and amount paid.",
+      "standard": "Fees received from the units, with the GST, subsidy, TDS and amount paid.",
       "kind": "note",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.subsidyWord",
+      "standard": "subsidy",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109616,7 +110325,7 @@
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109644,8 +110353,24 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.tile.paymentsNote",
+      "standard": "Online {online} · NEFT {neft} · Zero amount {zero}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "online",
+        "neft",
+        "zero"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.tile.reward",
-      "standard": "Used Joining Reward",
+      "standard": "Joining reward used",
       "kind": "text",
       "portal": "staff",
       "page": "paymentsReceived",
@@ -109656,13 +110381,79 @@
       ]
     },
     {
-      "key": "staff.paymentsReceived.tile.tds",
-      "standard": "With TDS deducted",
+      "key": "staff.paymentsReceived.tile.rewardNote",
+      "standard": "{amount} off the fees",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.tile.subsidy",
+      "standard": "Subsidy given",
       "kind": "text",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.tile.subsidyNote",
+      "standard": "Fee less the unit's share",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.tile.subsidyStateNote",
+      "standard": "State share {amount} more",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "amount"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.tile.tds",
+      "standard": "TDS deducted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.tile.tdsNote",
+      "standard": "On {count} payments",
+      "kind": "note",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/dashboard/payments-received.ts"
       ]
@@ -109680,9 +110471,9 @@
       ]
     },
     {
-      "key": "staff.paymentsReceived.tilesAria",
-      "standard": "Totals of the payments shown",
-      "kind": "tooltip",
+      "key": "staff.paymentsReceived.tile.zeroNote",
+      "standard": "Nothing to pay after the subsidy",
+      "kind": "note",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
@@ -109692,15 +110483,27 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.tilesAria",
+      "standard": "Totals of the payments shown",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.html"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.title",
-      "standard": "Payment Received",
+      "standard": "Payments Received",
       "kind": "heading",
       "portal": "staff",
       "page": "paymentsReceived",
       "pageName": "Payments received",
       "placeholders": [],
       "files": [
-        "staff/dashboard/payments-received.ts"
+        "staff/dashboard/payments-received.html"
       ]
     },
     {
@@ -109756,6 +110559,18 @@
       ]
     },
     {
+      "key": "staff.paymentsReceived.toast.fileFailed",
+      "standard": "The file could not be opened",
+      "kind": "message",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
       "key": "staff.paymentsReceived.type.milestone1",
       "standard": "Paid at milestone 1",
       "kind": "text",
@@ -109801,6 +110616,20 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/payments-received.ts"
+      ]
+    },
+    {
+      "key": "staff.paymentsReceived.viewAria",
+      "standard": "View payment of {unit}",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "paymentsReceived",
+      "pageName": "Payments received",
+      "placeholders": [
+        "unit"
+      ],
+      "files": [
+        "staff/dashboard/payments-received.html"
       ]
     },
     {

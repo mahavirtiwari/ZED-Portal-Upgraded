@@ -844,6 +844,55 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>
+    /// 2026-12-10 (approved redesign of Payments Received): the payments as the page reads them (PaymentsReceivedList.Sql), on
+    /// ZED_TEST_SQL's database and its ZED_CONSULTANT and ZED_SURVEILLANCE namesakes, with every filter set and one payment by Id,
+    /// the handholding milestone mapping and the invoice number.
+    /// </summary>
+    [Fact]
+    public async Task The_payments_received_rows_map_on_every_portal()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var main = b.InitialCatalog;
+        foreach (var (system, catalog) in new[]
+                 {
+                     (Zed.Core.Http.PortalSystem.Main, main),
+                     (Zed.Core.Http.PortalSystem.Consultancy, main.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase)),
+                     (Zed.Core.Http.PortalSystem.Surveillance, main.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase)),
+                 })
+        {
+            if (system != Zed.Core.Http.PortalSystem.Main && catalog == main) continue;
+            b.InitialCatalog = catalog;
+            var db = new SqlExecutor(b.ConnectionString);
+            var sql = Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Sql(system);
+            var all = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Row>(sql, new
+            {
+                Id = (int?)null, From = (DateTime?)null, To = (DateTime?)null, State = (int?)null, Level = (string?)null, Size = (string?)null, Gender = (string?)null,
+            });
+            await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Row>(sql, new
+            {
+                Id = (int?)null, From = (DateTime?)new DateTime(2026, 4, 1), To = (DateTime?)new DateTime(2026, 12, 11), State = (int?)9, Level = (string?)"Silver",
+                Size = (string?)"Micro", Gender = (string?)"Female",
+            });
+            Assert.Equal(all.Count, all.Select(r => r.Id).Distinct().Count());
+            foreach (var r in all.Take(5))
+            {
+                var one = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Row>(sql, new
+                {
+                    Id = (int?)r.Id, From = (DateTime?)null, To = (DateTime?)null, State = (int?)null, Level = (string?)null, Size = (string?)null, Gender = (string?)null,
+                });
+                Assert.Equal(r.Id, Assert.Single(one).Id);
+                Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Breakdown(r);
+                await db.QuerySqlAsync<string?>(Zed.Portal.Features.Staff.Dashboard.PaymentsDashboardController.InvoiceNoSql, new { r.Id });
+            }
+            Zed.Portal.Features.Staff.Dashboard.PaymentsReceivedList.Totals(all, system == Zed.Core.Http.PortalSystem.Consultancy);
+            if (system == Zed.Core.Http.PortalSystem.Consultancy && all.Count > 0)
+                await db.QuerySqlAsync<Zed.Portal.Features.Staff.Dashboard.PaymentsDashboardController.HandholdingMilestoneRow>(
+                    Zed.Portal.Features.Staff.Dashboard.PaymentsDashboardController.HandholdingMilestoneSql, new { Ids = all.Select(r => r.Id).ToArray() });
+        }
+    }
+
     private sealed class WarningLog : Microsoft.Extensions.Logging.ILogger
     {
         public List<string> Warnings { get; } = [];

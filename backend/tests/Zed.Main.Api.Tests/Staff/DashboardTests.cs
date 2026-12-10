@@ -352,54 +352,116 @@ public sealed class DashboardTests : IDisposable
         Assert.Equal(new DateTime(2026, 3, 3, 18, 30, 0).ToString(), FakeSql.Arg(call.Args, "PaymentReceivedDate"));
     }
 
-    [Fact]
-    public async Task Payments_received_is_for_master_admin_with_the_shown_columns()
-    {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_TRANSACTIONS"] = _ => FakeSql.Sets([new
+    // 2026-12-10 (approved redesign of Payments Received): the payments read from MsmePaymentInfo (one row each, no 5,000 cap), one page
+    // with the totals of every matching payment, the amount the unit paid (a NEFT payment counted 0 before).
+    private const string ReceivedSql = "SELECT P.Id, LTRIM(RTRIM(P.ZedId))";
+
+    private static readonly object[] ReceivedRows =
+    [
+        new
         {
-            RowNumber = 1, ZedId = "ZEDMSME000001", Certification = "Gold", PUnitName = "Acme", FinalAmountPaid = 9000, PaymentType = "ZeroAmount",
-            MobileNo = "9999999999", EmailId = "owner@acme.test", PledgeEmailId = "owner@acme.test", OwnerName = "A Kumar",
-        }]);
+            Id = 13, ZedId = "ZEDMSME000003", Certification = "Gold", PaidOn = (DateTime?)new DateTime(2026, 12, 9, 16, 12, 0), PaymentType = "PaymentGateway",
+            UseCoupon = "No", TdsDeductible = "No", Total = 94400m, AssessmentFee = 80000m, Gst = 14400m, SubsidyPercentage = 60m, UnitShare = 37760m,
+            GatewayAmount = 37760m, OrderId = "8812045531", BankRefNumber = "634218876602", PgType = "Unified Payments", UnitName = "Kaveri Polymers",
+            StateName = "Karnataka", District = "Mysuru", Size = "Small", Gender = "Female", Category = "OBC", GstinNumber = "29AAKFK4471M1Z3",
+            PledgeEmailId = "accounts@kaveri.test", MobileNo = "9822014537",
+        },
+        new
+        {
+            Id = 12, ZedId = "ZEDMSME000002", Certification = "Silver", PaidOn = (DateTime?)new DateTime(2026, 12, 8, 11, 5, 0), PaymentType = "NEFT",
+            UseCoupon = "Yes", Coupon = 10000m, TotalAfterCoupon = 37200m, TdsDeductible = "Yes", TdsRate = "1.5", Tds15 = 120m, Total = 47200m,
+            AssessmentFee = 40000m, Gst = 7200m, SubsidyPercentage = 80m, UnitFee = 6304m, UnitGst = 1136m, UnitShare = 7440m, AmountPaid = 7320m,
+            UtrNumber = "SBIN26342887710", UnitName = "Rathi Castings", StateName = "Gujarat", Size = "Micro", Gender = "Male",
+        },
+        new
+        {
+            Id = 11, ZedId = "ZEDMSME000001", Certification = "Bronze", PaidOn = (DateTime?)new DateTime(2026, 12, 8, 9, 40, 0), PaymentType = "ZeroAmount",
+            UseCoupon = "No", TdsDeductible = "No", Total = 11800m, SubsidyPercentage = 100m, UnitShare = 0m, AmountPaid = 0m, UnitName = "Annapurna Foods",
+            StateName = "Uttar Pradesh", Size = "Micro", Gender = "Female",
+        },
+    ];
+
+    private void ServeReceived() =>
+        _host.Sql.Queries[ReceivedSql] = args => FakeSql.Arg(args, "Id") is { } id
+            ? ReceivedRows.Where(r => r.GetType().GetProperty("Id")!.GetValue(r)!.ToString() == id)
+            : ReceivedRows;
+
+    [Fact]
+    public async Task Payments_received_is_a_page_with_the_totals_of_every_matching_payment()
+    {
+        ServeReceived();
         var master = await _host.SignInAsync("MASTER1");
-        var row = (await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?gender=female"))[0];
-        Assert.Equal(9000, row.GetProperty("FinalAmountPaid").GetInt32());
-        // 2026-11-17: the payment type, so a zero-amount payment (100% subsidy) shows as such.
-        Assert.Equal("ZeroAmount", row.GetProperty("PaymentType").GetString());
-        foreach (var hidden in new[] { "MobileNo", "EmailId", "PledgeEmailId", "OwnerName" })
-            Assert.False(row.TryGetProperty(hidden, out _), hidden);
-        var call = _host.LastCall("SP_DASHBOARD_PAYMENT_TRANSACTIONS");
+        var page = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?gender=female&pageSize=2");
+
+        Assert.Equal(3, page.GetProperty("total").GetInt32());
+        var rows = page.GetProperty("rows");
+        Assert.Equal(2, rows.GetArrayLength());
+        Assert.Equal(37760m, rows[0].GetProperty("paid").GetDecimal());
+        Assert.Equal("8812045531", rows[0].GetProperty("reference").GetString());
+        Assert.Equal("PaymentGateway", rows[0].GetProperty("mode").GetString());
+        // NEFT: the amount recorded with it; the reward and the TDS (1.5, shown 2% as on the receipt).
+        Assert.Equal(7320m, rows[1].GetProperty("paid").GetDecimal());
+        Assert.Equal("SBIN26342887710", rows[1].GetProperty("reference").GetString());
+        Assert.True(rows[1].GetProperty("reward").GetBoolean());
+        Assert.Equal(10000m, rows[1].GetProperty("rewardAmount").GetDecimal());
+        Assert.Equal(120m, rows[1].GetProperty("tds").GetDecimal());
+        Assert.Equal("2%", rows[1].GetProperty("tdsLabel").GetString());
+        // The subsidy: the fee after the reward less the unit's share.
+        Assert.Equal(29760m, rows[1].GetProperty("subsidy").GetDecimal());
+        // The list carries no contacts: they are in the side panel.
+        Assert.False(rows[0].TryGetProperty("email", out _));
+        Assert.False(rows[0].TryGetProperty("mobileNo", out _));
+
+        var s = page.GetProperty("summary");
+        Assert.Equal(45080m, s.GetProperty("amount").GetDecimal());
+        Assert.Equal(3, s.GetProperty("count").GetInt32());
+        Assert.Equal(1, s.GetProperty("online").GetInt32());
+        Assert.Equal(1, s.GetProperty("neft").GetInt32());
+        Assert.Equal(1, s.GetProperty("zero").GetInt32());
+        Assert.Equal(120m, s.GetProperty("tds").GetDecimal());
+        Assert.Equal(1, s.GetProperty("tdsCount").GetInt32());
+        Assert.Equal(1, s.GetProperty("rewardCount").GetInt32());
+        Assert.Equal(56640m + 29760m + 11800m, s.GetProperty("subsidy").GetDecimal());
+        Assert.Equal(["Bronze", "Silver", "Gold"], s.GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("key").GetString()!).ToArray());
+
+        var call = _host.Sql.Calls.Last(c => c.Name.StartsWith(ReceivedSql, StringComparison.Ordinal));
         Assert.Equal("female", FakeSql.Arg(call.Args, "Gender"));
-        Assert.Null(FakeSql.Arg(call.Args, "PageSize"));
+        Assert.Null(FakeSql.Arg(call.Args, "From"));
+
+        var second = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?pageSize=2&page=2");
+        Assert.Equal("ZEDMSME000001", Assert.Single(second.GetProperty("rows").EnumerateArray()).GetProperty("zedId").GetString());
     }
 
-    // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the design's "Paid on" column and "Paid between" filter.
+    // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the "Paid between" filter, now in SQL (both days kept).
     [Fact]
-    public async Task Payments_received_rows_carry_the_payment_date_and_filter_by_it()
+    public async Task Payments_received_filters_the_period_in_sql_and_by_mode_reward_and_search()
     {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_TRANSACTIONS"] = _ => FakeSql.Sets([
-            new { ZedId = "ZEDMSME000001", Certification = "Gold", TransactionId = 11, FinalAmountPaid = 9000 },
-            new { ZedId = "ZEDMSME000002", Certification = "Bronze", TransactionId = 12, FinalAmountPaid = 0 },
-            new { ZedId = "ZEDMSME000003", Certification = "Silver", TransactionId = 13, FinalAmountPaid = 5000 },
-        ]);
-        _host.Sql.Queries[Zed.Portal.Features.Staff.Dashboard.PaymentsDashboardController.PaidOnSql] = _ =>
-        [
-            new { Id = 11, PaidOn = (DateTime?)new DateTime(2026, 11, 13, 10, 0, 0) },
-            new { Id = 12, PaidOn = (DateTime?)new DateTime(2026, 10, 2, 9, 0, 0) },
-        ];
+        ServeReceived();
         var master = await _host.SignInAsync("MASTER1");
 
-        var all = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received");
-        Assert.Equal(3, all.GetArrayLength());
-        Assert.StartsWith("2026-11-13", all[0].GetProperty("PaidOn").GetString());
-        Assert.Equal(JsonValueKind.Null, all[2].GetProperty("PaidOn").ValueKind);
-        Assert.False(all[0].TryGetProperty("TransactionId", out _));
+        await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?paidFrom=2026-11-01&paidTo=2026-11-13&state=9");
+        var call = _host.Sql.Calls.Last(c => c.Name.StartsWith(ReceivedSql, StringComparison.Ordinal));
+        Assert.Equal(new DateTime(2026, 11, 1).ToString(), FakeSql.Arg(call.Args, "From"));
+        Assert.Equal(new DateTime(2026, 11, 14).ToString(), FakeSql.Arg(call.Args, "To"));
+        Assert.Equal("9", FakeSql.Arg(call.Args, "State"));
 
-        // Both ends are kept; a payment without a date is left out once a range is asked for.
-        var november = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?paidFrom=2026-11-01&paidTo=2026-11-13");
-        Assert.Equal(1, november.GetArrayLength());
-        Assert.Equal("ZEDMSME000001", november[0].GetProperty("ZedId").GetString());
-        var since = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?paidFrom=2026-10-02");
-        Assert.Equal(2, since.GetArrayLength());
+        async Task<string[]> Ids(string query) => (await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?" + query))
+            .GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("zedId").GetString()!).ToArray();
+        Assert.Equal(["ZEDMSME000002"], await Ids("mode=neft"));
+        Assert.Equal(["ZEDMSME000001"], await Ids("mode=zero"));
+        Assert.Equal(["ZEDMSME000003", "ZEDMSME000001"], await Ids("reward=no"));
+        // The order number, the UTR, the GSTIN and the unit.
+        Assert.Equal(["ZEDMSME000003"], await Ids("search=8812045"));
+        Assert.Equal(["ZEDMSME000002"], await Ids("search=sbin2634"));
+        Assert.Equal(["ZEDMSME000003"], await Ids("search=29AAKFK"));
+        Assert.Equal(["ZEDMSME000001"], await Ids("search=annapurna"));
+        // The unit's e-mail for the Master Admin (dbo.Msme's pledge or profile e-mail).
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Search.UnitEmailSearch.Sql] = _ => [new { ZedId = "ZEDMSME000002" }];
+        Assert.Equal(["ZEDMSME000002"], await Ids("search=rathi.accounts@"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?mode=cash")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?reward=maybe")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?pageSize=500")).StatusCode);
     }
 
     [Theory]
@@ -408,9 +470,55 @@ public sealed class DashboardTests : IDisposable
     [InlineData("paidFrom=2026-11-10&paidTo=2026-11-01")]
     public async Task Payments_received_refuses_invalid_payment_dates(string query)
     {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_TRANSACTIONS"] = _ => FakeSql.Sets([new { ZedId = "ZEDMSME000001" }]);
+        ServeReceived();
         var master = await _host.SignInAsync("MASTER1");
         Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?" + query)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received/export?" + query)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_payment_received_opens_with_its_breakdown_order_and_contacts_in_full()
+    {
+        ServeReceived();
+        var master = await _host.SignInAsync("MASTER1");
+        var d = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received/12");
+
+        Assert.Equal("Rathi Castings", d.GetProperty("payment").GetProperty("unitName").GetString());
+        var lines = d.GetProperty("lines").EnumerateArray().ToDictionary(l => l.GetProperty("key").GetString()!, l => l.GetProperty("amount").GetDecimal());
+        Assert.Equal(47200m, lines["total"]);
+        Assert.Equal(-10000m, lines["reward"]);
+        Assert.Equal(37200m, lines["feeAfterReward"]);
+        Assert.Equal(-29760m, lines["subsidy"]);
+        Assert.Equal(7440m, lines["unitShare"]);
+        Assert.Equal(-120m, lines["tds"]);
+        Assert.Equal(7320m, lines["paid"]);
+        Assert.False(lines.ContainsKey("stateShare"));
+        Assert.Equal("SBIN26342887710", d.GetProperty("utrNumber").GetString());
+        // No receipt file and no invoice in the test host.
+        Assert.Equal(JsonValueKind.Null, d.GetProperty("receiptUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, d.GetProperty("invoiceUrl").ValueKind);
+
+        var online = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received/13");
+        Assert.Equal("accounts@kaveri.test", online.GetProperty("email").GetString());
+        Assert.Equal("9822014537", online.GetProperty("mobileNo").GetString());
+        Assert.Equal("634218876602", online.GetProperty("bankRefNumber").GetString());
+
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/dashboard/payments-received/99")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/dashboard/payments-received/12/receipt")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await master.GetAsync("/api/staff/dashboard/payments-received/12/invoice")).StatusCode);
+        var super = await _host.SignInAsync("SUPER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await super.GetAsync("/api/staff/dashboard/payments-received/12")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Payments_received_export_has_every_matching_payment()
+    {
+        ServeReceived();
+        var master = await _host.SignInAsync("MASTER1");
+        var rows = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received/export?mode=zero");
+        Assert.Equal("ZEDMSME000001", Assert.Single(rows.EnumerateArray()).GetProperty("zedId").GetString());
+        var all = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received/export");
+        Assert.Equal(3, all.GetArrayLength());
     }
 
     [Fact]

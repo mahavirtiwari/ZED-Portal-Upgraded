@@ -119,6 +119,90 @@ export interface UpdatePaymentRequest {
   paymentRemarks: string;
 }
 
+/** 2026-12-10 (approved redesign of Payments Received): the filters of api/staff/dashboard/payments-received. */
+export interface PaymentsQuery extends ListFilter {
+  paidFrom?: string;
+  paidTo?: string;
+  /** online, neft, zero or milestone1. */
+  mode?: string;
+  /** yes / no: the joining reward was taken off. */
+  reward?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/** A payment of the list (PaymentsReceivedList.ListRow). */
+export interface PaymentRow {
+  id: number;
+  zedId: string | null;
+  unitName: string | null;
+  certification: string | null;
+  milestone: number | null;
+  paidOn: string | null;
+  /** PaymentGateway, NEFT, ZeroAmount, PaidAtMilestone1 or ''. */
+  mode: string;
+  reference: string | null;
+  size: string | null;
+  gender: string | null;
+  category: string | null;
+  stateName: string | null;
+  district: string | null;
+  fee: number;
+  subsidy: number;
+  subsidyPercentage: number | null;
+  stateShare: number;
+  tds: number;
+  tdsLabel: string | null;
+  reward: boolean;
+  rewardAmount: number;
+  paid: number;
+  gstinNumber: string | null;
+  tanNumber: string | null;
+}
+
+export interface PaymentsSummary {
+  amount: number;
+  count: number;
+  online: number;
+  neft: number;
+  zero: number;
+  other: number;
+  subsidy: number;
+  stateShare: number;
+  tds: number;
+  tdsCount: number;
+  rewardCount: number;
+  rewardAmount: number;
+  /** By level (Consultancy: by milestone, key '1' to '3'). */
+  groups: { key: string; amount: number; count: number }[];
+}
+
+export interface PaymentsPage {
+  total: number;
+  pageNo: number;
+  pageSize: number;
+  summary: PaymentsSummary;
+  rows: PaymentRow[];
+}
+
+/** The side panel: the breakdown lines (key: fee, gst, total, reward, feeAfterReward, subsidy, stateShare, unitFee, unitGst, unitShare, tds, paid). */
+export interface PaymentDetails {
+  payment: PaymentRow;
+  lines: { key: string; amount: number; rate: string | null }[];
+  orderId: string | null;
+  bankRefNumber: string | null;
+  pgType: string | null;
+  utrNumber: string | null;
+  approverReferenceNo: string | null;
+  approvedOn: string | null;
+  email: string | null;
+  mobileNo: string | null;
+  receiptUrl: string | null;
+  invoiceUrl: string | null;
+  invoiceNo: string | null;
+}
+
 function params(values: object): HttpParams {
   let p = new HttpParams();
   for (const [k, v] of Object.entries(values)) if (v !== undefined && v !== null && v !== '') p = p.set(k, String(v));
@@ -170,8 +254,19 @@ export class DashboardApi {
     return this.http.post<MessageResponse>(`${this.base}/failed-transactions/update-payment`, body);
   }
 
-  paymentsReceived(filter: ListFilter): Observable<Row[]> {
-    return this.http.get<Row[]>(`${this.base}/payments-received`, { params: params(filter) });
+  /** 2026-12-10 (approved redesign): one page of the payments received with the totals of every matching payment. */
+  paymentsReceived(query: PaymentsQuery): Observable<PaymentsPage> {
+    return this.http.get<PaymentsPage>(`${this.base}/payments-received`, { params: params(query) });
+  }
+
+  /** Every matching payment, for Export Excel. */
+  paymentsReceivedExport(query: PaymentsQuery): Observable<PaymentRow[]> {
+    return this.http.get<PaymentRow[]>(`${this.base}/payments-received/export`, { params: params(query) });
+  }
+
+  /** The side panel of one payment. */
+  paymentReceived(id: number): Observable<PaymentDetails> {
+    return this.http.get<PaymentDetails>(`${this.base}/payments-received/${id}`);
   }
 
   financialSupport(filter: ListFilter): Observable<Row[]> {

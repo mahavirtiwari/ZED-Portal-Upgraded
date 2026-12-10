@@ -1,0 +1,178 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'Payments Received' | t: 'staff.paymentsReceived.title'"
+  [subtitle]="'Fees received from the units, with the GST, subsidy, TDS and amount paid.' | t: 'staff.paymentsReceived.sub'">
+  <div class="pr-head">
+    <span class="pr-portal"><zed-dash-icon name="building" [size]="15" />{{ portalLabel() }}</span>
+    <div class="pr-period" role="group" [attr.aria-label]="'Period' | t: 'staff.paymentsReceived.paid.label'">
+      @for (r of paidRanges; track r.value) {
+        <button type="button" [class.on]="paid() === r.value" [attr.aria-pressed]="paid() === r.value" (click)="onPaid(r.value)">{{ r.label }}</button>
+      }
+    </div>
+    <button type="button" class="btn btn-primary pr-btn" [disabled]="exporting() || !pager.total()" (click)="exportRows()">
+      <zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.paymentsReceived.exportingButton') : ('Export Excel' | t: 'staff.paymentsReceived.exportButton') }}</button>
+  </div>
+</zed-page-head>
+
+@if (paid() === 'custom') {
+  <div class="zed-card pr-dates">
+    <label class="form-label" for="pr-from">{{ 'From' | t: 'staff.paymentsReceived.paid.from' }}</label>
+    <input type="date" class="form-control" id="pr-from" [value]="paidStart()" [max]="paidEnd() || today" (change)="onDates($any($event.target).value, paidEnd())" />
+    <label class="form-label" for="pr-to">{{ 'To' | t: 'staff.paymentsReceived.paid.to' }}</label>
+    <input type="date" class="form-control" id="pr-to" [value]="paidEnd()" [min]="paidStart()" [max]="today" (change)="onDates(paidStart(), $any($event.target).value)" />
+  </div>
+}
+
+<div class="pr-tiles" role="list" [attr.aria-label]="'Totals of the payments shown' | t: 'staff.paymentsReceived.tilesAria'">
+  @for (tile of tiles(); track tile.label) {
+    <div class="pr-tile" role="listitem"><span>{{ tile.label }}</span><b [class]="tile.tone">{{ tile.value }}</b><small>{{ tile.note }}</small></div>
+  } @empty {
+    @for (n of skeleton; track n) { <div class="pr-tile sk" aria-hidden="true"><i></i><i></i></div> }
+  }
+</div>
+
+@if (groups().length) {
+  <div class="zed-card pr-strip">
+    <span class="pr-strip-label">{{ consultancy ? ('By milestone' | t: 'staff.paymentsReceived.strip.milestone') : ('By level' | t: 'staff.paymentsReceived.strip.level') }}</span>
+    <div class="pr-bar" aria-hidden="true">@for (g of groups(); track g.label) { <i [style.width.%]="g.width" [style.background]="g.tone"></i> }</div>
+    @for (g of groups(); track g.label) {
+      <span class="pr-key"><i [style.background]="g.tone"></i>{{ g.label }} {{ g.amount }} · {{ g.count }}</span>
+    }
+  </div>
+}
+
+<div class="zed-card pr-filters">
+  <zed-list-filters [filter]="filter()" [milestone]="true" (filterChange)="onFilter($event)">
+    <div class="filter pr-search">
+      <label class="form-label" for="pr-search">{{ 'Search' | t: 'staff.paymentsReceived.search.label' }}</label>
+      <svg class="pr-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+      <input type="search" id="pr-search" class="form-control" maxlength="100"
+        [placeholder]="'ZED ID, unit, e-mail, GSTIN or UTR no.' | t: 'staff.paymentsReceived.search.placeholder'"
+        [title]="'Search by ZED ID, unit, e-mail, GSTIN, TAN, order no. or UTR no.' | t: 'staff.paymentsReceived.search.hint'"
+        [value]="search()" (input)="onSearch($any($event.target).value)" />
+    </div>
+    <div class="filter">
+      <label class="form-label" for="pr-mode">{{ 'Payment mode' | t: 'staff.paymentsReceived.mode.label' }}</label>
+      <select class="form-select" id="pr-mode" (change)="onMode($any($event.target).value)">
+        <option value="">{{ 'Show All' | t: 'staff.listFilters.showAll' }}</option>
+        @for (m of modeFilter; track m.value) { <option [value]="m.value" [selected]="mode() === m.value">{{ m.label() }}</option> }
+      </select>
+    </div>
+    @if (main) {
+      <div class="filter">
+        <label class="form-label" for="pr-reward">{{ 'Joining reward' | t: 'staff.paymentsReceived.column.reward' }}</label>
+        <select class="form-select" id="pr-reward" (change)="onReward($any($event.target).value)">
+          <option value="">{{ 'Show All' | t: 'staff.listFilters.showAll' }}</option>
+          <option value="yes" [selected]="reward() === 'yes'">{{ 'Used' | t: 'staff.paymentsReceived.reward.used' }}</option>
+          <option value="no" [selected]="reward() === 'no'">{{ 'Not used' | t: 'staff.paymentsReceived.reward.notUsed' }}</option>
+        </select>
+      </div>
+    }
+    @if (anyFilter()) { <button type="button" class="btn btn-link pr-clear" (click)="clear()">{{ 'Clear filters' | t: 'staff.paymentsReceived.clear' }}</button> }
+  </zed-list-filters>
+</div>
+
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+<div class="list-card">
+  <div class="table-responsive">
+    <table class="table table-zed pr-table" [attr.aria-busy]="loading()">
+      <thead>
+        <tr>
+          <th>{{ 'Paid on' | t: 'staff.paymentsReceived.column.paidOn' }}</th>
+          <th>{{ 'Unit' | t: 'staff.paymentsReceived.column.unit' }}</th>
+          <th>{{ consultancy ? ('Level / Milestone' | t: 'staff.paymentsReceived.column.levelMilestone') : ('Level' | t: 'staff.paymentsReceived.column.level') }}</th>
+          <th>{{ 'Size · Gender · Category' | t: 'staff.paymentsReceived.column.sizeGender' }}</th>
+          <th>{{ 'State / District' | t: 'staff.paymentsReceived.column.stateDistrict' }}</th>
+          <th>{{ 'Mode / Reference' | t: 'staff.paymentsReceived.column.mode' }}</th>
+          <th class="num">{{ 'Fee with GST' | t: 'staff.paymentsReceived.column.fee' }}</th>
+          <th class="num">{{ 'Subsidy' | t: 'staff.paymentsReceived.column.subsidy' }}</th>
+          <th class="num">{{ 'Amount paid' | t: 'staff.paymentsReceived.column.amount' }}</th>
+          <th><span class="visually-hidden">{{ 'Details' | t: 'staff.paymentsReceived.column.details' }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && !rows().length) {
+          @for (n of skeleton; track n) { <tr class="sk" aria-hidden="true"><td colspan="10"><i></i></td></tr> }
+        }
+        @for (r of rows(); track r.id) {
+          <tr class="pr-row" [class.on]="open()?.id === r.id" (click)="show(r)">
+            <td [attr.data-label]="'Paid on' | t: 'staff.paymentsReceived.column.paidOn'" class="pr-day"><span>{{ day(r.paidOn) || '—' }}</span><small class="sub">{{ clock(r.paidOn) }}</small></td>
+            <td class="unit-cell"><b>{{ r.unitName }}</b><small>{{ r.zedId }}</small>
+              @if (r.reward) { <span class="chip zr">{{ 'Joining reward' | t: 'staff.paymentsReceived.column.reward' }}</span> }</td>
+            <td [attr.data-label]="consultancy ? ('Level / Milestone' | t: 'staff.paymentsReceived.column.levelMilestone') : ('Level' | t: 'staff.paymentsReceived.column.level')">
+              <zed-level-medal [level]="r.certification" />
+              @if (consultancy && r.milestone) { <small class="sub">{{ 'Milestone {no}' | t: 'staff.paymentsReceived.milestoneText' : { no: r.milestone } }}</small> }</td>
+            <td [attr.data-label]="'Size · Gender · Category' | t: 'staff.paymentsReceived.column.sizeGender'"><span>{{ r.size || '—' }}</span><small class="sub">{{ join(' · ', r.gender, r.category) }}</small></td>
+            <td [attr.data-label]="'State / District' | t: 'staff.paymentsReceived.column.stateDistrict'"><span>{{ r.stateName || '—' }}</span><small class="sub">{{ r.district }}</small></td>
+            <td [attr.data-label]="'Mode / Reference' | t: 'staff.paymentsReceived.column.mode'">
+              @if (modeOf(r); as m) { <span class="chip" [class]="m.tone">{{ m.label }}</span> }
+              <small class="sub ref">{{ r.reference || (r.mode === 'ZeroAmount' ? percent(r.subsidyPercentage) + ' ' + ('subsidy' | t: 'staff.paymentsReceived.subsidyWord') : '') }}</small></td>
+            <td class="num" [attr.data-label]="'Fee with GST' | t: 'staff.paymentsReceived.column.fee'">{{ rupees(r.fee) }}</td>
+            <td class="num" [attr.data-label]="'Subsidy' | t: 'staff.paymentsReceived.column.subsidy'">{{ rupees(r.subsidy) }}<small class="sub">{{ percent(r.subsidyPercentage) }}</small></td>
+            <td class="num pr-paid" [attr.data-label]="'Amount paid' | t: 'staff.paymentsReceived.column.amount'"><b>{{ rupees(r.paid) }}</b><small class="sub">{{ paidNote(r) }}</small></td>
+            <td class="pr-go"><button type="button" class="btn btn-sm" [attr.aria-label]="'View payment of {unit}' | t: 'staff.paymentsReceived.viewAria' : { unit: r.unitName || r.zedId }" (click)="$event.stopPropagation(); show(r)">
+              <zed-dash-icon name="chevron" [size]="16" /></button></td>
+          </tr>
+        } @empty {
+          @if (!loading()) {
+            <tr><td colspan="10" class="pr-empty-cell"><div class="pr-empty">
+              <b>{{ 'No payments in this period' | t: 'staff.paymentsReceived.empty' }}</b>
+              <span>{{ 'Try a wider period, or clear the filters.' | t: 'staff.paymentsReceived.emptyHint' }}</span>
+              @if (anyFilter()) { <button type="button" class="btn btn-outline-primary btn-sm" (click)="clear()">{{ 'Clear filters' | t: 'staff.paymentsReceived.clear' }}</button> }
+            </div></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <zed-pager [pager]="pager" />
+</div>
+
+@if (open(); as row) {
+  <zed-side-drawer id="pr-drawer" [title]="row.unitName || row.zedId || ''" [subtitle]="subtitle(row)" (closed)="close()">
+    @if (details(); as d) {
+      <div class="pr-chips"><span class="chip zr">{{ 'Received' | t: 'staff.paymentsReceived.drawer.received' }}</span>
+        @if (modeOf(d.payment); as m) { <span class="chip" [class]="m.tone">{{ m.label }}{{ d.pgType ? ' · ' + d.pgType : '' }}</span> }</div>
+      <h4>{{ 'Payment breakdown' | t: 'staff.paymentsReceived.drawer.breakdown' }}</h4>
+      <table class="pr-lines">
+        @for (l of d.lines; track l.key) {
+          <tr [class]="'l-' + l.key"><td>{{ lineLabel(l.key, l.rate) }}</td><td class="num">{{ signed(l.amount) }}</td></tr>
+        }
+      </table>
+      <h4>{{ 'Payment reference' | t: 'staff.paymentsReceived.drawer.reference' }}</h4>
+      <dl class="pr-dl">
+        @if (d.orderId) { <dt>{{ 'Order no.' | t: 'staff.paymentsReceived.drawer.orderId' }}</dt><dd>{{ d.orderId }}</dd> }
+        @if (d.bankRefNumber) { <dt>{{ 'Bank reference' | t: 'staff.paymentsReceived.drawer.bankRef' }}</dt><dd>{{ d.bankRefNumber }}</dd> }
+        @if (d.pgType) { <dt>{{ 'Payment type' | t: 'staff.paymentsReceived.drawer.pgType' }}</dt><dd>{{ d.pgType }}</dd> }
+        @if (d.utrNumber) { <dt>{{ 'UTR no.' | t: 'staff.paymentsReceived.drawer.utr' }}</dt><dd>{{ d.utrNumber }}</dd> }
+        @if (d.approverReferenceNo) { <dt>{{ 'Approval reference' | t: 'staff.paymentsReceived.drawer.approvalRef' }}</dt><dd>{{ d.approverReferenceNo }}</dd> }
+        @if (d.approvedOn) { <dt>{{ 'Received on' | t: 'staff.paymentsReceived.drawer.approvedOn' }}</dt><dd>{{ day(d.approvedOn) }}</dd> }
+        @if (!d.orderId && !d.utrNumber && !d.approverReferenceNo) { <dt>{{ 'Reference' | t: 'staff.paymentsReceived.drawer.noRefLabel' }}</dt><dd>{{ 'None: nothing was paid online or by NEFT' | t: 'staff.paymentsReceived.drawer.noRef' }}</dd> }
+      </dl>
+      <h4>{{ 'Unit' | t: 'staff.paymentsReceived.column.unit' }}</h4>
+      <dl class="pr-dl">
+        <dt>{{ 'GSTIN' | t: 'staff.paymentsReceived.export.column.gstin' }}</dt><dd>{{ d.payment.gstinNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
+        <dt>{{ 'TAN' | t: 'staff.paymentsReceived.export.column.tan' }}</dt><dd>{{ d.payment.tanNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
+        <dt>{{ 'E-mail' | t: 'staff.paymentsReceived.drawer.email' }}</dt><dd>{{ d.email || '—' }}</dd>
+        <dt>{{ 'Mobile' | t: 'staff.paymentsReceived.drawer.mobile' }}</dt><dd>{{ d.mobileNo || '—' }}</dd>
+        <dt>{{ 'Size · Gender · Category' | t: 'staff.paymentsReceived.column.sizeGender' }}</dt><dd>{{ join(' · ', d.payment.size, d.payment.gender, d.payment.category) || '—' }}</dd>
+        <dt>{{ 'State / District' | t: 'staff.paymentsReceived.column.stateDistrict' }}</dt><dd>{{ join(' / ', d.payment.stateName, d.payment.district) || '—' }}</dd>
+      </dl>
+      @if (!d.invoiceUrl) {
+        <p class="pr-note">{{ d.invoiceNo ? ('Tax invoice {no}: the file is not stored yet.' | t: 'staff.paymentsReceived.drawer.invoiceMissing' : { no: d.invoiceNo }) : ('Tax invoice not issued yet.' | t: 'staff.paymentsReceived.drawer.noInvoice') }}</p>
+      }
+    } @else if (detailsError()) {
+      <div class="alert alert-danger" role="alert">{{ detailsError() }}</div>
+    } @else {
+      <div class="pr-drawer-sk" role="status" aria-live="polite"><i></i><i></i><i></i><span class="visually-hidden">{{ 'Please wait ...' | t: 'staff.paymentsReceived.loadingText' }}</span></div>
+    }
+    <div drawer-foot class="pr-foot">
+      @if (details()?.receiptUrl; as url) {
+        <button type="button" class="btn btn-primary" (click)="openFile(url)"><zed-dash-icon name="file" [size]="16" />{{ 'Open receipt' | t: 'staff.paymentsReceived.drawer.receipt' }}</button>
+      }
+      @if (details()?.invoiceUrl; as url) {
+        <button type="button" class="btn btn-primary" (click)="openFile(url)"><zed-dash-icon name="file" [size]="16" />{{ 'Tax invoice {no}' | t: 'staff.paymentsReceived.drawer.invoice' : { no: details()?.invoiceNo || '' } }}</button>
+      }
+      <a class="btn btn-outline-primary" routerLink="/staff/history" [queryParams]="{ zedId: row.zedId }">{{ 'ZED ID History' | t: 'staff.paymentsReceived.drawer.history' }}</a>
+    </div>
+  </zed-side-drawer>
+}

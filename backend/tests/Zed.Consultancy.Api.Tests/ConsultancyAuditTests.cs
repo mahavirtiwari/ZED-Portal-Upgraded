@@ -78,31 +78,37 @@ public sealed class ConsultancyAuditTests : IDisposable
     [Fact]
     public async Task Payments_received_show_the_level_and_milestone_of_the_milestone_row_and_filter_on_them()
     {
-        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_TRANSACTIONS"] = _ => FakeSql.Sets(
+        // 2026-12-10 (approved redesign): read from MsmePaymentInfo (Milestone as a number), orders matched by milestone.
+        _host.Sql.Queries["SELECT P.Id, LTRIM(RTRIM(P.ZedId))"] = _ =>
         [
-            new { RowNumber = 1, ZedId = "ZEDM000005", Certification = "Bronze", MileStoneNum = "MileStone 5", TransactionId = 7, FinalAmountPaid = 0, IsCouponUsed = true, PaymentType = "ZeroAmount" },
-            new { RowNumber = 2, ZedId = "ZEDM000006", Certification = "Gold", MileStoneNum = "MileStone 2", TransactionId = 8, FinalAmountPaid = 5900, IsCouponUsed = false, PaymentType = "PaymentGateway" },
-        ]);
+            new { Id = 7, ZedId = "ZEDM000005", Certification = "Bronze", Milestone = (int?)5, PaymentType = "ZeroAmount", UseCoupon = "Yes", AmountPaid = 0m, StateShare = 11800m, Total = 59000m, UnitShare = 0m },
+            new { Id = 8, ZedId = "ZEDM000006", Certification = "Gold", Milestone = (int?)2, PaymentType = "PaymentGateway", UseCoupon = "No", GatewayAmount = 5900m, Total = 59000m, UnitShare = 5900m },
+        ];
         _host.Sql.Queries["SELECT P.Id, LTRIM(RTRIM(H.Certification))"] = _ => [new { Id = 7, Level = "Silver", MileStone = 1 }];
         var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
 
-        var rows = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received");
-        Assert.Equal("Silver", rows[0].GetProperty("Certification").GetString());
-        Assert.Equal("MileStone 1", rows[0].GetProperty("MileStoneNum").GetString());
+        var page = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received");
+        var rows = page.GetProperty("rows");
+        Assert.Equal("Silver", rows[0].GetProperty("certification").GetString());
+        Assert.Equal(1, rows[0].GetProperty("milestone").GetInt32());
+        Assert.Equal(11800m, rows[0].GetProperty("stateShare").GetDecimal());
         // A payment without a matching milestone row keeps its own values.
-        Assert.Equal("Gold", rows[1].GetProperty("Certification").GetString());
+        Assert.Equal("Gold", rows[1].GetProperty("certification").GetString());
+        Assert.Contains("X.MileStoneNumber = P.MileStoneNum", _host.Sql.Calls.Last(c => c.Name.StartsWith("SELECT P.Id, LTRIM(RTRIM(P.ZedId))", StringComparison.Ordinal)).Name);
+        // The strip is by milestone.
+        Assert.Equal(["1", "2"], page.GetProperty("summary").GetProperty("groups").EnumerateArray().Select(g => g.GetProperty("key").GetString()!).ToArray());
 
-        // The level filter is applied after the mapping (the procedure is asked for every level), Bronze is not a handholding level.
+        // The level filter is applied after the mapping (the query is asked for every level), Bronze is not a handholding level.
         var silver = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?certification=Silver");
-        Assert.Equal(1, silver.GetArrayLength());
-        Assert.Null(FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == "SP_DASHBOARD_PAYMENT_TRANSACTIONS").Args, "CertificationType"));
+        Assert.Equal(1, silver.GetProperty("total").GetInt32());
+        Assert.Null(FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name.StartsWith("SELECT P.Id, LTRIM(RTRIM(P.ZedId))", StringComparison.Ordinal)).Args, "Level"));
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?certification=Bronze")).StatusCode);
 
         // 2026-12-10 (the user: "milestone-wise filters"): the milestone filter, also on the mapped milestone.
         var first = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?milestone=1");
-        Assert.Equal("ZEDM000005", Assert.Single(first.EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal("ZEDM000005", Assert.Single(first.GetProperty("rows").EnumerateArray()).GetProperty("zedId").GetString());
         var second = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?milestone=2");
-        Assert.Equal("ZEDM000006", Assert.Single(second.EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal("ZEDM000006", Assert.Single(second.GetProperty("rows").EnumerateArray()).GetProperty("zedId").GetString());
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?milestone=5")).StatusCode);
     }
 

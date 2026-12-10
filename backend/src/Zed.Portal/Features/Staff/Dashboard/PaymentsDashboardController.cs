@@ -13,7 +13,7 @@ namespace Zed.Portal.Features.Staff.Dashboard;
 /// Payment lists of the staff dashboard. Port of DashboardController.FailedTransactions / GetFailedTransactions
 /// (SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS) with its "Update payment status" pop-up
 /// (SP_MSME_MANUAL_UPDATE_PAYMENT_GATEWAY_DETAILS_WITH_INFO, then the ERP postings), and of
-/// PaymentReceived / GetPaymentTransactions (SP_DASHBOARD_PAYMENT_TRANSACTIONS).
+/// PaymentReceived / GetPaymentTransactions (since the 2026-12-10 redesign read from MsmePaymentInfo, see PaymentsReceivedList).
 /// The pages page and search in the browser, as before; only the shown columns are sent.
 /// <para>
 /// Also served by Consultancy and Surveillance, where the MasterAdmin may also open the failed transactions (legacy
@@ -36,24 +36,11 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         "Tds", "SubsidyPercentage", "GstinNumber", "TanNumber", "Gstin", "PanNo", "TanNo",
     ];
 
-    /// <summary>Columns of Views/Dashboard/PaymentReceived.cshtml.</summary>
-    public static readonly string[] ReceivedColumns =
-    [
-        "RowNumber", "ZedId", "Certification", "PUnitName", "EnterpriseTypee", "Gender", "SocialCategoryName", "IsCouponUsed",
-        "PStateName", "PDistrictName", "Tds", "SubsidyPercentage", "GstinNumber", "TanNumber", "FinalAmountPaid",
-        // 2026-11-17 (approved redesign): how it was paid (PaymentGateway, NEFT, ZeroAmount for a 100% subsidy, PaidAtMilestone1).
-        "PaymentType",
-        // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the design's "Paid on" column, when the payment was
-        // recorded (MsmePaymentInfo.CreatedDate of the row; the procedure returns its Id as TransactionId but no date).
-        "PaidOn",
-    ];
-
     /// <summary>PG Type drop-down of the pop-up (value stored in PaymentGatewayTransactions.PgType).</summary>
     public static readonly string[] PgTypes = ["Unified Payments", "Debit Card", "Credit Card", "Net Banking"];
 
     /// <summary>Consultancy: milestone of the payment (SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS / _TRANSACTIONS of ZED_CONSULTANT).</summary>
     public const string ConsultancyFailedMilestone = "MileStoneNumber";
-    public const string ConsultancyReceivedMilestone = "MileStoneNum";
 
     /// <summary>Main: SuperAdmin only; Consultancy and Surveillance: also the MasterAdmin.</summary>
     private bool MayUseFailedTransactions => IsRole(UserRole.SuperAdmin) || (host.System != PortalSystem.Main && IsRole(UserRole.MasterAdmin));
@@ -74,41 +61,221 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         return DashboardFilters.Pick(rows, consultancy ? [.. FailedColumns, ConsultancyFailedMilestone] : FailedColumns);
     }
 
+    /// <summary>
+    /// 2026-12-10 (approved redesign): one page of the portal's payments received with the totals of every matching payment
+    /// (<see cref="PaymentsReceivedList"/>). Filters: the office state, level, size, gender, the period it was recorded in (paidFrom /
+    /// paidTo, yyyy-MM-dd, both days kept), the payment mode, the joining reward (main), the milestone (Consultancy) and the search
+    /// box (the unit's e-mail too for the logins of <see cref="Search.UnitEmailSearch.Roles"/>).
+    /// </summary>
     [HttpGet("payments-received")]
     [StaffRoles(UserRole.MasterAdmin)]
-    public async Task<ActionResult<List<Dictionary<string, object?>>>> PaymentsReceived(
+    public async Task<ActionResult<PaymentsReceivedList.Page>> PaymentsReceived(
         string? state, string? certification, string? size, string? gender, string? paidFrom, string? paidTo, CancellationToken ct,
-        int? milestone = null)
+        int? milestone = null, string? mode = null, string? reward = null, string? search = null, int page = 1, int pageSize = 25)
+    {
+        if (pageSize is < 1 or > PaymentsReceivedList.MaxPageSize || page < 1) return this.Problem400("Invalid page.");
+        var result = await ReceivedAsync(state, certification, size, gender, paidFrom, paidTo, milestone, mode, reward, search, ct);
+        if (result.Error is { } error) return error;
+        var rows = result.Rows!;
+        var shown = rows.Skip((page - 1) * pageSize).Take(pageSize).Select(PaymentsReceivedList.ToList).ToList();
+        return new PaymentsReceivedList.Page(rows.Count, page, pageSize,
+            PaymentsReceivedList.Totals(rows, host.System == PortalSystem.Consultancy), shown);
+    }
+
+    /// <summary>Export Excel: every matching payment (the page's filters), at most <see cref="PaymentsReceivedList.MaxExport"/>.</summary>
+    [HttpGet("payments-received/export")]
+    [StaffRoles(UserRole.MasterAdmin)]
+    public async Task<ActionResult<List<PaymentsReceivedList.ListRow>>> PaymentsReceivedExport(
+        string? state, string? certification, string? size, string? gender, string? paidFrom, string? paidTo, CancellationToken ct,
+        int? milestone = null, string? mode = null, string? reward = null, string? search = null)
+    {
+        var result = await ReceivedAsync(state, certification, size, gender, paidFrom, paidTo, milestone, mode, reward, search, ct);
+        if (result.Error is { } error) return error;
+        if (result.Rows!.Count > PaymentsReceivedList.MaxExport)
+            return this.Problem400("More than 50,000 payments match. Choose a shorter period to export them.");
+        return result.Rows.Select(PaymentsReceivedList.ToList).ToList();
+    }
+
+    /// <summary>The side panel: one payment's breakdown, order, the unit's contacts (in full) and its receipt and tax invoice.</summary>
+    [HttpGet("payments-received/{id:int}")]
+    [StaffRoles(UserRole.MasterAdmin)]
+    public async Task<ActionResult<PaymentsReceivedList.Details>> PaymentReceived(int id, CancellationToken ct)
+    {
+        if (await OnePaymentAsync(id, ct) is not { } r) return NotFound();
+        var files = await PaymentFilesAsync(r, ct);
+        return new PaymentsReceivedList.Details(PaymentsReceivedList.ToList(r), PaymentsReceivedList.Breakdown(r), r.OrderId, r.BankRefNumber,
+            r.PgType, r.UtrNumber, r.ApproverReferenceNo, r.ApprovedOn, r.Email, r.MobileNo,
+            files.Receipt is null ? null : $"/api/staff/dashboard/payments-received/{id}/receipt",
+            files.Invoice is null ? null : $"/api/staff/dashboard/payments-received/{id}/invoice", files.InvoiceNo);
+    }
+
+    [HttpGet("payments-received/{id:int}/receipt")]
+    [StaffRoles(UserRole.MasterAdmin)]
+    public async Task<IActionResult> PaymentReceipt(int id, CancellationToken ct)
+    {
+        if (await OnePaymentAsync(id, ct) is not { } r || (await PaymentFilesAsync(r, ct)).Receipt is not { } file) return NotFound();
+        return Inline(file);
+    }
+
+    [HttpGet("payments-received/{id:int}/invoice")]
+    [StaffRoles(UserRole.MasterAdmin)]
+    public async Task<IActionResult> PaymentInvoice(int id, CancellationToken ct)
+    {
+        if (await OnePaymentAsync(id, ct) is not { } r || (await PaymentFilesAsync(r, ct)).Invoice is not { } file) return NotFound();
+        return Inline(file);
+    }
+
+    private IActionResult Inline(string file)
+    {
+        Response.Headers.XContentTypeOptions = "nosniff";
+        Response.Headers.ContentDisposition = new Microsoft.Net.Http.Headers.ContentDispositionHeaderValue("inline")
+            { FileNameStar = Path.GetFileName(file) }.ToString();
+        var type = Path.GetExtension(file).ToLowerInvariant() switch
+        {
+            ".pdf" => "application/pdf",
+            ".png" => "image/png",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            _ => "application/octet-stream",
+        };
+        return PhysicalFile(file, type, enableRangeProcessing: true);
+    }
+
+    private sealed record Received(List<PaymentsReceivedList.Row>? Rows, ActionResult? Error);
+
+    private async Task<Received> ReceivedAsync(string? state, string? certification, string? size, string? gender, string? paidFrom,
+        string? paidTo, int? milestone, string? mode, string? reward, string? search, CancellationToken ct)
     {
         if (Filters(state, certification, size, gender) is not { } f || !Assessment.AssessmentInput.Milestone(milestone))
-            return this.Problem400("Invalid filter.");
+            return new(null, this.Problem400("Invalid filter."));
         // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the design's "Paid between" filter (yyyy-MM-dd, both ends kept).
         if (!PaidDate(paidFrom, out var from) || !PaidDate(paidTo, out var to) || (from is { } a && to is { } b && a > b))
-            return this.Problem400("Invalid payment dates.");
-        // The legacy action passed PageNo/PageSize, which this procedure does not declare; only its own parameters are sent.
-        // Consultancy: the level filter is applied after the level is read from the milestone row (MapHandholdingAsync).
+            return new(null, this.Problem400("Invalid payment dates."));
+        var modeKey = mode?.Trim().ToLowerInvariant() ?? "";
+        if (modeKey.Length > 0 && !PaymentsReceivedList.Modes.Contains(modeKey)) return new(null, this.Problem400("Invalid filter."));
+        var rewardKey = reward?.Trim().ToLowerInvariant() ?? "";
+        if (rewardKey is not ("" or "yes" or "no")) return new(null, this.Problem400("Invalid filter."));
+        var text = search?.Trim() ?? "";
+        if (text.Length > Search.UnitEmailSearch.MaxLength) return new(null, this.Problem400("Search text must be at most 100 characters."));
+
         var consultancy = host.System == PortalSystem.Consultancy;
-        var sets = await db.QueryProcMultipleAsync("SP_DASHBOARD_PAYMENT_TRANSACTIONS", new
+        // Consultancy: the level filter is applied after the level is read from the milestone row (MapHandholdingAsync).
+        var rows = (await db.QuerySqlAsync<PaymentsReceivedList.Row>(PaymentsReceivedList.Sql(host.System), new
         {
-            Status = "0", State = f.State, UserId, RoleId = RoleId.ToString(), CertificationType = consultancy ? null : f.Certification,
-            Gender = f.Gender, MsmeSize = f.Size,
-        }, ct);
-        var raw = await ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
-        var rows = DashboardFilters.Pick(raw, consultancy ? [.. ReceivedColumns, ConsultancyReceivedMilestone] : ReceivedColumns);
-        await AddPaidOnAsync(raw, rows, ct);
+            Id = (int?)null,
+            From = from?.ToDateTime(TimeOnly.MinValue),
+            To = to?.AddDays(1).ToDateTime(TimeOnly.MinValue),
+            State = f.State is { } s && int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var code) ? code : (int?)null,
+            Level = consultancy ? null : f.Certification,
+            f.Size,
+            f.Gender,
+        }, ct)).ToList();
+        rows = await ScopeFilter.ApplyAsync(HttpContext, rows, r => r.ZedId, r => r.Certification, ct);
         if (consultancy)
         {
-            await MapHandholdingAsync(raw, rows, ct);
+            rows = await MapHandholdingAsync(rows, ct);
             if (f.Certification is { } level)
-                rows = rows.Where(r => string.Equals(r["Certification"]?.ToString(), level, StringComparison.OrdinalIgnoreCase)).ToList();
-            // 2026-12-10 (the user: "milestone-wise filters"): the milestone as mapped above ("MileStone 2").
-            if (milestone is not null)
-                rows = rows.Where(r => Assessment.AssessmentInput.InMilestone(r, ConsultancyReceivedMilestone, milestone)).ToList();
+                rows = rows.Where(r => string.Equals(r.Certification, level, StringComparison.OrdinalIgnoreCase)).ToList();
+            // 2026-12-10 (the user: "milestone-wise filters"): the milestone as mapped above.
+            if (milestone is not null) rows = rows.Where(r => r.Milestone == milestone).ToList();
         }
-        if (from is null && to is null) return rows;
-        return rows.Where(r => r["PaidOn"] is DateTime d &&
-            (from is null || DateOnly.FromDateTime(d) >= from) && (to is null || DateOnly.FromDateTime(d) <= to)).ToList();
+        if (modeKey.Length > 0) rows = rows.Where(r => PaymentsReceivedList.InMode(r, modeKey)).ToList();
+        if (rewardKey.Length > 0) rows = rows.Where(r => r.Reward == (rewardKey == "yes")).ToList();
+        if (text.Length > 0)
+        {
+            IReadOnlySet<string>? emails = null;
+            if (text.Length >= Search.UnitEmailSearch.MinLength && Search.UnitEmailSearch.Allowed(CurrentUser))
+                emails = await Search.UnitEmailSearch.ZedIdsAsync(db, text, ct);
+            rows = rows.Where(r => PaymentsReceivedList.Matches(r, text, emails)).ToList();
+        }
+        return new(rows, null);
     }
+
+    /// <summary>One payment of the portal, inside the login's scope (Consultancy: its level and milestone mapped); null when not found.</summary>
+    private async Task<PaymentsReceivedList.Row?> OnePaymentAsync(int id, CancellationToken ct)
+    {
+        var rows = (await db.QuerySqlAsync<PaymentsReceivedList.Row>(PaymentsReceivedList.Sql(host.System), new
+        {
+            Id = (int?)id, From = (DateTime?)null, To = (DateTime?)null, State = (int?)null, Level = (string?)null, Size = (string?)null,
+            Gender = (string?)null,
+        }, ct)).ToList();
+        rows = await ScopeFilter.ApplyAsync(HttpContext, rows, r => r.ZedId, r => r.Certification, ct);
+        if (host.System == PortalSystem.Consultancy) rows = await MapHandholdingAsync(rows, ct);
+        return rows.FirstOrDefault();
+    }
+
+    private sealed record PaymentFiles(string? Receipt, string? Invoice, string? InvoiceNo);
+
+    /// <summary>
+    /// The receipt written when the payment was recorded (PDFs/SA/{ZedId}/…, as the unit's payment page finds it) and the ERP's tax
+    /// invoice (My Documents' invoice with the payment's TadaInvoiceNo, of this portal's module, level and milestone); null when missing.
+    /// </summary>
+    private async Task<PaymentFiles> PaymentFilesAsync(PaymentsReceivedList.Row r, CancellationToken ct)
+    {
+        var zedId = r.ZedId ?? "";
+        var level = r.Certification ?? "";
+        string? receipt = null, invoice = null, invoiceNo = null;
+        var services = HttpContext.RequestServices;
+        try
+        {
+            receipt = host.System switch
+            {
+                PortalSystem.Consultancy => Payments.Consultancy.ConsultancyPaymentCompletion.Create(services).ReceiptPath(zedId,
+                    Payments.Consultancy.ConsultancyPaymentCompletion.ReceiptFileName(level, r.Milestone?.ToString(CultureInfo.InvariantCulture))),
+                PortalSystem.Surveillance => await SurveillanceReceiptAsync(services.GetRequiredService<Payments.SurveillancePaymentCompletion>(), zedId, level, ct),
+                _ => await MainReceiptAsync(services.GetRequiredService<Payments.PaymentCompletion>(), zedId, level, ct),
+            };
+            if (receipt is not null && !System.IO.File.Exists(receipt)) receipt = null;
+
+            invoiceNo = await InvoiceNoAsync(r.Id, ct);
+            if (invoiceNo is { Length: > 0 })
+            {
+                var module = host.System switch
+                {
+                    PortalSystem.Consultancy => Payments.Consultancy.ConsultancyConfirmationController.InvoiceModule,
+                    PortalSystem.Surveillance => Payments.SurveillancePaymentCompletion.ModuleName,
+                    _ => "ZED",
+                };
+                var root = Msme.MsmeFilePaths.Root(services.GetRequiredService<IWebHostEnvironment>(),
+                    services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PortalOptions>>().Value);
+                var docs = await Msme.MsmeMyDocuments.LoadAsync(db, zedId, ct);
+                foreach (var row in docs[3])
+                {
+                    if (!string.Equals(row.Text("TadaInvoiceNo").Trim(), invoiceNo, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (row.Text("ModuleName") is { Length: > 0 } m && !string.Equals(m.Trim(), module, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (row.Text("Certification") is { Length: > 0 } c && !string.Equals(c.Trim(), level, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (row.Text("MileStoneNo") is { Length: > 0 } ms && r.Milestone is { } pm && ms.Trim() != pm.ToString(CultureInfo.InvariantCulture)) continue;
+                    if (row.Text("DocumentType").Contains("receipt", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Msme.MsmeFilePaths.FromLegacy(row.Text("InvoicePath")) is not { } path || !Msme.MsmeFilePaths.BelongsTo(path, zedId)) continue;
+                    if (Msme.MsmeFilePaths.Find(root, path) is not { } full) continue;
+                    invoice = full;
+                    break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or IOException)
+        {
+            log.LogWarning(ex, "Receipt or invoice of payment {Id} ({ZedId}) could not be found", r.Id, zedId);
+        }
+        return new PaymentFiles(receipt, invoice, invoiceNo is { Length: > 0 } ? invoiceNo : null);
+    }
+
+    private static async Task<string?> MainReceiptAsync(Payments.PaymentCompletion completion, string zedId, string level, CancellationToken ct)
+    {
+        var d = await completion.LoadAsync(zedId, level, ct);
+        return completion.ReceiptPath(zedId, Payments.PaymentCompletion.ReceiptFileName(level, d.Basic));
+    }
+
+    private static async Task<string?> SurveillanceReceiptAsync(Payments.SurveillancePaymentCompletion completion, string zedId, string level, CancellationToken ct)
+    {
+        var d = await completion.LoadAsync(zedId, level, ct);
+        return completion.ReceiptPath(zedId, Payments.SurveillancePaymentCompletion.ReceiptFileName(level, d.Msme, d.Basic));
+    }
+
+    /// <summary>The ERP's invoice number of a payment (TadaInvoiceNo; ZED_CONSULTANT and ZED_SURVEILLANCE spell it TaDaInvoiceNo).</summary>
+    internal const string InvoiceNoSql = "SELECT LTRIM(RTRIM(TadaInvoiceNo)) FROM dbo.MsmePaymentInfo WHERE Id = @Id;";
+
+    private async Task<string?> InvoiceNoAsync(int id, CancellationToken ct) =>
+        (await db.QuerySqlAsync<string?>(InvoiceNoSql, new { Id = id }, ct)).FirstOrDefault();
 
     /// <summary>
     /// 2026-11-21 (UI audit: the only handholding payment showed Level "Bronze" and "MileStone 5" while Monitoring had the case
@@ -133,14 +300,15 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
 
     public sealed record HandholdingMilestoneRow(int Id, string? Level, int MileStone);
 
-    private async Task MapHandholdingAsync(IReadOnlyList<IDictionary<string, object?>> raw, List<Dictionary<string, object?>> rows, CancellationToken ct)
+    /// <summary>Each handholding payment with the level and milestone of the milestone row it opened (see <see cref="HandholdingMilestoneSql"/>).</summary>
+    private async Task<List<PaymentsReceivedList.Row>> MapHandholdingAsync(List<PaymentsReceivedList.Row> rows, CancellationToken ct)
     {
-        var ids = raw.Select(r => int.TryParse(r.Text("TransactionId"), out var id) ? id : 0).ToList();
-        var wanted = ids.Where(id => id > 0).Distinct().ToList();
-        if (wanted.Count == 0) return;
+        var wanted = rows.Select(r => r.Id).Where(id => id > 0).Distinct().ToList();
+        if (wanted.Count == 0) return rows;
         var found = new Dictionary<int, HandholdingMilestoneRow>();
         try
         {
+            // In chunks: SQL Server takes at most 2,100 parameters.
             foreach (var chunk in wanted.Chunk(1000))
                 foreach (var m in await db.QuerySqlAsync<HandholdingMilestoneRow>(HandholdingMilestoneSql, new { Ids = chunk }, ct))
                     found[m.Id] = m;
@@ -148,50 +316,16 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
         catch (System.Data.Common.DbException ex)
         {
             log.LogWarning(ex, "Milestone rows of the payments received list could not be read; the payment records' levels are shown");
-            return;
+            return rows;
         }
-        for (var i = 0; i < rows.Count && i < ids.Count; i++)
+        return rows.Select(r =>
         {
-            if (!found.TryGetValue(ids[i], out var m) || string.IsNullOrEmpty(m.Level)) continue;
-            var milestone = $"MileStone {m.MileStone}";
-            if (!string.Equals(rows[i]["Certification"]?.ToString(), m.Level, StringComparison.OrdinalIgnoreCase) ||
-                !string.Equals(rows[i][ConsultancyReceivedMilestone]?.ToString(), milestone, StringComparison.OrdinalIgnoreCase))
-                log.LogWarning("Payment record {Id} of {ZedId} says {Certification} {Milestone}; its milestone row is {Level} milestone {MileStone}",
-                    ids[i], rows[i]["ZedId"], rows[i]["Certification"], rows[i][ConsultancyReceivedMilestone], m.Level, m.MileStone);
-            rows[i]["Certification"] = m.Level;
-            rows[i][ConsultancyReceivedMilestone] = milestone;
-        }
-    }
-
-    /// <summary>When each payment of the list was recorded: MsmePaymentInfo.CreatedDate by the row's Id (TransactionId).</summary>
-    internal const string PaidOnSql = "SELECT Id, CreatedDate AS PaidOn FROM dbo.MsmePaymentInfo WHERE Id IN @Ids;";
-
-    public sealed record PaidRow(int Id, DateTime? PaidOn);
-
-    /// <summary>
-    /// Sets PaidOn on each shown row from its procedure row (same order). Null when the payment row has no date or the table
-    /// cannot be read: the page then shows "—" rather than a guessed date.
-    /// </summary>
-    private async Task AddPaidOnAsync(IReadOnlyList<IDictionary<string, object?>> raw, List<Dictionary<string, object?>> rows, CancellationToken ct)
-    {
-        var ids = raw.Select(r => int.TryParse(r.Text("TransactionId"), out var id) ? id : 0).ToList();
-        var wanted = ids.Where(id => id > 0).Distinct().ToList();
-        if (wanted.Count == 0) return;
-        var paid = new Dictionary<int, DateTime>();
-        try
-        {
-            // In chunks: SQL Server takes at most 2,100 parameters.
-            foreach (var chunk in wanted.Chunk(1000))
-                foreach (var p in await db.QuerySqlAsync<PaidRow>(PaidOnSql, new { Ids = chunk }, ct))
-                    if (p.PaidOn is { } d) paid[p.Id] = d;
-        }
-        catch (System.Data.Common.DbException ex)
-        {
-            log.LogWarning(ex, "Payment dates of the payments received list could not be read");
-            return;
-        }
-        for (var i = 0; i < rows.Count && i < ids.Count; i++)
-            if (paid.TryGetValue(ids[i], out var d)) rows[i]["PaidOn"] = d;
+            if (!found.TryGetValue(r.Id, out var m) || string.IsNullOrEmpty(m.Level)) return r;
+            if (!string.Equals(r.Certification, m.Level, StringComparison.OrdinalIgnoreCase) || r.Milestone != m.MileStone)
+                log.LogWarning("Payment record {Id} of {ZedId} says {Certification} milestone {Milestone}; its milestone row is {Level} milestone {MileStone}",
+                    r.Id, r.ZedId, r.Certification, r.Milestone, m.Level, m.MileStone);
+            return r with { Certification = m.Level, Milestone = m.MileStone };
+        }).ToList();
     }
 
     private static bool PaidDate(string? value, out DateOnly? date)
