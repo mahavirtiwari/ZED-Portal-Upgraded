@@ -11,6 +11,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { ToastService } from '../toast';
 import { AgencyAreaDrawer, areaSummary } from './agency-area-drawer';
 import { IncentiveAgencyType, OnsiteAgencyRow, SchemeOnsiteApi } from './scheme-onsite.api';
+import { blockedLabel } from '../users/block-duration';
 
 type Action = 'edit' | 'deactivate' | 'activate' | 'reset';
 
@@ -77,7 +78,7 @@ export function agencyTypeLabel(type: IncentiveAgencyType): string {
                 </td>
                 <td>{{ schemeNames(r) || '–' }}</td>
                 <td class="text-end">{{ r.assessors }}</td>
-                <td><span [class]="'chip ' + (r.isActive ? 'is-good' : 'is-bad')">{{ r.isActive ? ('Active' | t: 'staff.schemeOnsite.row.active') : ('Inactive' | t: 'staff.schemeOnsite.row.inactive') }}</span></td>
+                <td><span [class]="'chip bd-chip ' + (r.isActive ? 'is-good' : 'is-bad')">{{ r.isActive ? ('Active' | t: 'staff.schemeOnsite.row.active') : blockedLabel(r.blockedUntil) }}</span></td>
                 <td class="text-end">
                   <div class="oa-act">
                     <a class="btn btn-outline-primary btn-sm" [routerLink]="[r.userId]">{{ 'Edit' | t: 'staff.schemeOnsite.action.edit' }}</a>
@@ -120,6 +121,7 @@ export function agencyTypeLabel(type: IncentiveAgencyType): string {
   `,
 })
 export class IncentiveAgenciesPage {
+  protected readonly blockedLabel = blockedLabel;
   private readonly api = inject(SchemeOnsiteApi);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -219,7 +221,7 @@ export class IncentiveAgenciesPage {
         this.dialog.set({
           ask: {
             title: active ? t('staff.schemeOnsite.dialog.activateTitle', 'Activate the agency') : t('staff.schemeOnsite.dialog.deactivateTitle', 'Deactivate the agency'),
-            subtitle, danger: !active, icon: active ? 'unlock' : 'lock',
+            subtitle, danger: !active, icon: active ? 'unlock' : 'lock', duration: !active,
             message: active
               ? t('staff.schemeOnsite.dialog.activateMessage', 'The agency can sign in again and is allotted applications of its states and districts.')
               : t('staff.schemeOnsite.dialog.deactivateMessage', 'The agency can no longer sign in and is not allotted new applications.'),
@@ -227,7 +229,7 @@ export class IncentiveAgenciesPage {
               hint: t('staff.schemeOnsite.dialog.reasonHint', 'Kept in the history and e-mailed to the agency.') },
             confirmLabel: active ? t('staff.schemeOnsite.dialog.activateButton', 'Activate') : t('staff.schemeOnsite.dialog.deactivateButton', 'Deactivate'),
           },
-          run: async (res) => (await firstValueFrom(this.api.setActive(r.userId, active, res.reason))).message,
+          run: async (res) => (await firstValueFrom(this.api.setActive(r.userId, active, res.reason, res.block))).message,
         });
         return;
       }

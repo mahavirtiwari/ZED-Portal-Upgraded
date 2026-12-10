@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { blockPeriodText } from './block-duration';
 import { Component, ElementRef, HostListener, afterNextRender, computed, effect, inject, input, output, signal } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
 import { TableExport } from '../table-export';
@@ -162,9 +163,17 @@ export function blockHistoryItems(entries: readonly BlockHistoryEntry[], agencyW
     const changes = parseChanges(e.details);
     const join = (...parts: string[]) => parts.filter(Boolean).join(' · ');
     switch (e.action) {
-      case 'Blocked':
-        return { kind: 'blocked', title: historyKindLabel('blocked'), detail: join(byWho, reason), at: e.actionDate, tone: 'bad' };
+      case 'Blocked': {
+        // 2026-12-10: how long ("Blocked for 3 months, until 10 Mar 2027" / "Blocked permanently"); nothing for blocks made before durations.
+        const period = blockPeriodText(e.blockPeriod, e.blockedUntil);
+        return { kind: 'blocked', title: period ? t('staff.userLists.history.title.blockedFor', 'Blocked {period}', { period }) : historyKindLabel('blocked'),
+          detail: join(byWho, reason), at: e.actionDate, tone: 'bad' };
+      }
       case 'Unblocked':
+        // 2026-12-10: the automatic unblock at the end of a timed block.
+        if (e.blockPeriod === 'auto' || e.blockPeriod === 'auto-mail')
+          return { kind: 'unblocked', title: t('staff.userLists.history.title.autoUnblocked', 'Unblocked automatically'),
+            detail: t('staff.userLists.history.autoUnblocked', 'The block period ended; the user was e-mailed.'), at: e.actionDate, tone: 'good' };
         return { kind: 'unblocked', title: historyKindLabel('unblocked'), detail: join(byWho, reason), at: e.actionDate, tone: 'good' };
       case 'Created':
         return { kind: 'created', title: t('staff.userLists.history.title.created', 'Account created'), detail: byWho, at: e.actionDate, tone: 'good',

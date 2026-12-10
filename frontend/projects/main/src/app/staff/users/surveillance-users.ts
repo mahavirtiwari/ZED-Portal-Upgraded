@@ -9,6 +9,7 @@ import { StaffRole } from '../staff-menu';
 import { AssessorMobilePanel, canSeeAssessorMobile } from './assessor-mobile';
 import { MultiSelect, MultiSelectOption } from './multi-select';
 import { CodeName, SurveillanceAgency, SurveillanceAssessor, SurveillanceUsersApi } from './users.api';
+import { BlockPeriodRequest, blockedLabel } from './block-duration';
 import { PagedView, PagerComponent } from '../pager';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
@@ -121,7 +122,7 @@ interface Target {
                     @if (!a.allowBronzeSurveillance && a.reasonForRejectionForBS) { <small class="sv-sub">{{ a.reasonForRejectionForBS }}</small> }
                     @if (a.tuPreferredState) { <small class="sv-sub">{{ 'Preferred State:' | t: 'staff.surveillanceUsers.row.preferredState' }} <strong>{{ stateName(a.tuPreferredState) }}</strong></small> }
                   </td>
-                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ status(a) }}</span></td>
+                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge bd-chip" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ status(a) }}</span></td>
                   <td class="sv-actions">
                     <div class="sv-btns">
                       <button type="button" class="btn btn-outline-primary" [disabled]="busy()" (click)="openBronze(a)">{{ 'Bronze surveillance' | t: 'staff.surveillanceUsers.row.bronzeButton' }}</button>
@@ -175,7 +176,7 @@ interface Target {
                       {{ s.allowBronzeSurveillance ? ('Allowed' | t: 'staff.surveillanceUsers.row.allowed') : ('Not allowed' | t: 'staff.surveillanceUsers.row.notAllowed') }}
                     </label>
                   </td>
-                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge" [class.is-active]="s.isActive" [class.is-rejected]="!s.isActive">{{ status(s) }}</span>
+                  <td class="text-center sv-status-cell" [attr.data-label]="'Status' | t: 'staff.surveillanceUsers.column.status'"><span class="status-badge bd-chip" [class.is-active]="s.isActive" [class.is-rejected]="!s.isActive">{{ status(s) }}</span>
                     <!-- 2026-11-18: the registered phone (site assessor app or Bronze surveillance app), Admin and Master Admin only. -->
                     @if (showsMobile) { <zed-phone-chip class="sv-phone" [phone]="phoneOf(s.userId)" /> }</td>
                   <td class="sv-actions">
@@ -268,7 +269,7 @@ interface Target {
       <zed-confirm-dialog [ask]="r.ask" [busy]="busy()" [failed]="dialogError()" (confirmed)="sendReset(r.target)" (cancel)="closeDialogs()" />
     }
     @if (blockFor(); as b) {
-      <zed-confirm-dialog [ask]="b.ask" [busy]="busy()" [failed]="dialogError()" inputId="sv-block-reason" (confirmed)="block(b.target, $event)" (cancel)="closeDialogs()" />
+      <zed-confirm-dialog [ask]="b.ask" [busy]="busy()" [failed]="dialogError()" inputId="sv-block-reason" (decided)="block(b.target, $event.reason, $event.block)" (cancel)="closeDialogs()" />
     }
     @if (reasonAsk(); as r) {
       <zed-reason-dialog [ask]="r" [busy]="busy()" [failed]="dialogError()" (confirmed)="unblockWithReason(r, $event)" (cancel)="closeDialogs()" />
@@ -606,6 +607,7 @@ export class SurveillanceUsersPage {
         : t('staff.surveillanceUsers.block.assessorMessage', 'The assessor can no longer sign in to surveillance until unblocked. Nothing is deleted; the reason is kept in the history and e-mailed to the assessor.')),
       confirmLabel: agency ? t('staff.surveillanceUsers.block.agencyButton', 'Block agency') : t('staff.surveillanceUsers.block.assessorButton', 'Block assessor'),
       danger: true,
+      duration: true,
       reason: {
         label: t('staff.surveillanceUsers.block.reasonLabel', 'Reason for blocking'),
         placeholder: t('staff.surveillanceUsers.block.reasonPlaceholder', 'Shown in the history and e-mailed'), maxLength: 2000,
@@ -623,8 +625,8 @@ export class SurveillanceUsersPage {
     this.dialogError.set('');
   }
 
-  protected async block(x: Target, reason: string): Promise<void> {
-    await this.confirmed(this.api.block(x.kind, x.userId, reason.trim()), (m) => {
+  protected async block(x: Target, reason: string, period?: BlockPeriodRequest): Promise<void> {
+    await this.confirmed(this.api.block(x.kind, x.userId, reason.trim(), period), (m) => {
       this.toast.success(x.kind === 'agencies' ? t('staff.surveillanceUsers.toast.agencyBlocked', 'Agency blocked') : t('staff.surveillanceUsers.toast.assessorBlocked', 'Assessor blocked'), m);
       return true;
     });
@@ -729,8 +731,8 @@ export class SurveillanceUsersPage {
   }
 
   /** The old IdStatus column: Active / In-Active from IsActive. */
-  protected status(u: { isActive: boolean | null }): string {
-    return u.isActive ? t('staff.surveillanceUsers.status.active', 'Active') : t('staff.surveillanceUsers.status.inactive', 'In-Active');
+  protected status(u: { isActive: boolean | null; blockedUntil?: string | null }): string {
+    return u.isActive ? t('staff.surveillanceUsers.status.active', 'Active') : blockedLabel(u.blockedUntil);
   }
 
   /**

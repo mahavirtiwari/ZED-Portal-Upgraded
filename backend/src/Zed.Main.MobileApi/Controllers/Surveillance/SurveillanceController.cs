@@ -85,6 +85,8 @@ public sealed partial class SurveillanceController(
         if (throttle.IsLocked(assessorId))
             return LegacyJson(new MsmeLoginResponse { status = "0", errorMessage = TooManyAttempts });
 
+        // 2026-12-10: a timed block that has ended is lifted first (the portal mails the unblock).
+        await BlockExpiry.LiftAsync(db, PortalSystem.Surveillance, assessorId, log, ct);
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
         var login = await passwords.BeginLoginAsync(assessorId, request.password, ct);
         var sets = await db.QueryProcMultipleAsync("SP_APP_SURVEILLANCE_CHECK_LOGIN",
@@ -95,6 +97,8 @@ public sealed partial class SurveillanceController(
         {
             if (masterPassword) log.LogWarning("Blocked surveillance app login with a procedure master password for {UserId}", assessorId);
             throttle.Failed(assessorId);
+            if (user is null && await BlockExpiry.BlockedAsync(db, assessorId, login.ProcedurePassword, log, ct) is { } blocked)
+                return LegacyJson(new MsmeLoginResponse { status = "0", errorMessage = BlockExpiry.Message(blocked.Until) });
             return LegacyJson(new MsmeLoginResponse { status = "0", errorMessage = InvalidCredentials });
         }
         throttle.Succeeded(assessorId);

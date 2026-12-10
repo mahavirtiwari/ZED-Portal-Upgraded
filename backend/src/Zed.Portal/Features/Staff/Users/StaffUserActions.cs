@@ -51,14 +51,19 @@ internal static class StaffUserActions
     /// whose database has no such procedure, the legacy inline UPDATE (<see cref="ConsultancyUsers.SetActiveAsync"/>) and,
     /// as the old UserController.Block did, a "blocked" mail to the user.
     /// </summary>
+    /// <remarks>2026-12-10: with its <paramref name="period"/> (Users.BlockedUntil, the history entry, the mail); null = lifetime.</remarks>
     public static async Task<ActionResult<MessageResponse>> BlockAsync(
-        ControllerBase c, ISqlExecutor db, PortalHost host, StaffUserMail mail, ManagedUser user, string reason, string actor, ILogger log, CancellationToken ct)
+        ControllerBase c, ISqlExecutor db, PortalHost host, StaffUserMail mail, ManagedUser user, string reason, string actor, ILogger log, CancellationToken ct,
+        BlockPeriod? period = null)
     {
+        period ??= BlockPeriod.Permanent;
         if (!user.IsActive) return c.Problem400("This user is already blocked.");
         if (!await SetActiveAsync(db, host, user, false, reason, ct))
             return c.Problem400("The user could not be blocked. Please try again.");
-        log.LogInformation("User {UserId} blocked by {Actor}", user.UserId, actor);
-        await UserBlockHistory.RecordAsync(db, user.UserId, RoleOf(user), UserBlockHistory.Blocked, reason, HistoryActor(c, actor), ActorRole(c), log, ct);
+        await StaffBlockStore.SetAsync(db, host, user.UserId, period, surveillanceCopy: true, log, ct);
+        log.LogInformation("User {UserId} blocked by {Actor} {Period}", user.UserId, actor, period.Describe());
+        await UserBlockHistory.RecordAsync(db, user.UserId, RoleOf(user), UserBlockHistory.Blocked, reason, HistoryActor(c, actor), ActorRole(c), log, ct,
+            period: period);
         // M12: the user's open sessions end too (on main also those of the Surveillance portal, which the procedure blocks as well).
         await SessionStamps.EndSessionsAsync(db, host.System, user.UserId, log, ct);
 
@@ -75,6 +80,7 @@ internal static class StaffUserActions
                     [nameof(StaffAccountBlockedEmail.IsOrganisation)] = organisation,
                     [nameof(StaffAccountBlockedEmail.Consultancy)] = host.IsConsultancy(),
                     [nameof(StaffAccountBlockedEmail.Reason)] = reason,
+                    [nameof(StaffAccountBlockedEmail.BlockedUntil)] = BlockedUntilText(period),
                 }, ct);
         }
         return new MessageResponse("User Blocked successful");
@@ -87,6 +93,7 @@ internal static class StaffUserActions
         if (user.IsActive) return c.Problem400("This user is not blocked.");
         if (!await SetActiveAsync(db, host, user, true, "", ct))
             return c.Problem400("The user could not be unblocked. Please try again.");
+        await StaffBlockStore.SetAsync(db, host, user.UserId, null, surveillanceCopy: true, log, ct);
         log.LogInformation("User {UserId} unblocked by {Actor}", user.UserId, actor);
         await UserBlockHistory.RecordAsync(db, user.UserId, RoleOf(user), UserBlockHistory.Unblocked, reason, HistoryActor(c, actor), ActorRole(c), log, ct);
         await SessionStamps.EndSessionsAsync(db, host.System, user.UserId, log, ct);
@@ -104,6 +111,19 @@ internal static class StaffUserActions
         return new MessageResponse("User UnBlocked successful");
     }
 
+    /// <summary>The block mail's "Blocked until" line: "10 Mar 2027 (for 3 months)" / "Permanently (until unblocked by an authorised user)".</summary>
+    internal static string BlockedUntilText(BlockPeriod? period) =>
+        period?.Until is { } u
+            ? BlockPeriod.Day(u) + (BlockPeriod.Describe(period.Key, u) is var d && d.StartsWith("for ", StringComparison.Ordinal) ? $" ({d[..d.IndexOf(',')]})" : "") +
+              "; the login is unblocked automatically on that day"
+            : "Permanently: only an unblock by an authorised user brings the login back";
+
+    /// <summary>
+    /// 2026-12-10: the period of a block request (<see cref="BlockPeriod.TryParse"/>, today's date), or the message that refuses it.
+    /// </summary>
+    public static string? PeriodError(string? period, string? until, out BlockPeriod parsed) =>
+        BlockPeriod.TryParse(period, until, DateTime.Today, out parsed);
+
     /// <summary>The reason of a block or an unblock (required, up to 2000 characters), or the message that refuses it.</summary>
     public static string? ReasonError(string? raw, bool block, out string? reason) =>
         StaffUserRules.TryText(raw, 2000, required: true, multiline: true, out reason)
@@ -114,10 +134,14 @@ internal static class StaffUserActions
     /// 2026-11-16 (the user): a login of User Management or the NEFT Admin blocked or unblocked: the history row and the mail
     /// with the reason, as for agencies and assessors (the caller has already changed Users.IsActive).
     /// </summary>
+    /// <remarks>2026-12-10: a block with its <paramref name="period"/> (null = lifetime): Users.BlockedUntil, the history entry and the mail.</remarks>
     public static async Task RecordAndMailLoginAsync(ControllerBase c, ISqlExecutor db, PortalHost host, StaffUserMail mail, string userId, int roleId,
-        string? userName, string? email, string roleLabel, bool blocked, string reason, string actor, ILogger log, CancellationToken ct)
+        string? userName, string? email, string roleLabel, bool blocked, string reason, string actor, ILogger log, CancellationToken ct, BlockPeriod? period = null)
     {
-        await UserBlockHistory.RecordAsync(db, userId, roleId, blocked ? UserBlockHistory.Blocked : UserBlockHistory.Unblocked, reason, HistoryActor(c, actor), ActorRole(c), log, ct);
+        period = blocked ? period ?? BlockPeriod.Permanent : null;
+        await StaffBlockStore.SetAsync(db, host, userId, period, surveillanceCopy: false, log, ct);
+        await UserBlockHistory.RecordAsync(db, userId, roleId, blocked ? UserBlockHistory.Blocked : UserBlockHistory.Unblocked, reason, HistoryActor(c, actor), ActorRole(c), log, ct,
+            period: period);
         if (!StaffUserRules.IsEmail(email)) return;
         if (blocked)
             await mail.SendAsync<StaffAccountBlockedEmail>(email!, $"{roleLabel} Login Details for “MSME Sustainable (ZED) Certification” - {userId}", new()
@@ -127,6 +151,7 @@ internal static class StaffUserActions
                 [nameof(StaffAccountBlockedEmail.Consultancy)] = host.IsConsultancy(),
                 [nameof(StaffAccountBlockedEmail.RoleLabel)] = roleLabel,
                 [nameof(StaffAccountBlockedEmail.Reason)] = reason,
+                [nameof(StaffAccountBlockedEmail.BlockedUntil)] = BlockedUntilText(period),
             }, ct);
         else
             await mail.SendAsync<StaffAccountUnblockedEmail>(email!, "“MSME Sustainable (ZED) Certification” - Account Unblocked - " + userId, new()

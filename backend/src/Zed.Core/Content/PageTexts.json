@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12085,
+  "count": 12106,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -27751,18 +27751,6 @@
       ]
     },
     {
-      "key": "staff.agencies.row.blocked",
-      "standard": "Blocked",
-      "kind": "text",
-      "portal": "staff",
-      "page": "agencies",
-      "pageName": "Agencies",
-      "placeholders": [],
-      "files": [
-        "staff/users/agencies.html"
-      ]
-    },
-    {
       "key": "staff.agencies.row.consultantsButton",
       "standard": "Consultants",
       "kind": "button",
@@ -37286,18 +37274,6 @@
       ]
     },
     {
-      "key": "staff.assessorForm.profile.blocked",
-      "standard": "Blocked",
-      "kind": "text",
-      "portal": "staff",
-      "page": "assessorForm",
-      "pageName": "Assessor form",
-      "placeholders": [],
-      "files": [
-        "staff/users/assessor-form.html"
-      ]
-    },
-    {
       "key": "staff.assessorForm.profile.certificate",
       "standard": "Certificate no. {number}",
       "kind": "text",
@@ -40089,6 +40065,305 @@
         "staff/assessment/da-details.html",
         "staff/case-overview/basic-compare.ts",
         "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.chip.permanent",
+      "standard": "Blocked permanently",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.chip.until",
+      "standard": "Blocked until {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.dateLabel",
+      "standard": "Blocked until (the login works again on this day)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.error.date",
+      "standard": "Please choose the date until which the login is blocked.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.error.far",
+      "standard": "Please choose a date within {years} years.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "years"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.error.past",
+      "standard": "Please choose a date after today.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.error.required",
+      "standard": "Please choose how long the login is blocked.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.history.for",
+      "standard": "for {period}, until {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "period",
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.history.permanent",
+      "standard": "permanently",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.history.until",
+      "standard": "until {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.label",
+      "standard": "How long is the login blocked?",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.15d",
+      "standard": "15 days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.1m",
+      "standard": "1 month",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.1y",
+      "standard": "1 year",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.3m",
+      "standard": "3 months",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.6m",
+      "standard": "6 months",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.7d",
+      "standard": "7 days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.date",
+      "standard": "Until a date",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.option.lifetime",
+      "standard": "Lifetime (permanent)",
+      "kind": "label",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.summary.none",
+      "standard": "Choose a period to see until when the login stays blocked.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.summary.permanent",
+      "standard": "Blocked permanently",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.summary.permanentNote",
+      "standard": "Only an unblock by an authorised user brings the login back.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.summary.until",
+      "standard": "Blocked until {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/users/block-duration.ts"
+      ]
+    },
+    {
+      "key": "staff.blockDuration.summary.untilNote",
+      "standard": "The login is unblocked automatically on that day (the user is e-mailed). You can unblock it earlier at any time.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "blockDuration",
+      "pageName": "Block duration",
+      "placeholders": [],
+      "files": [
+        "staff/users/block-duration.ts"
       ]
     },
     {
@@ -128044,18 +128319,6 @@
       ]
     },
     {
-      "key": "staff.schemeOnsite.row.inactive",
-      "standard": "Inactive",
-      "kind": "text",
-      "portal": "staff",
-      "page": "schemeOnsite",
-      "pageName": "Scheme onsite",
-      "placeholders": [],
-      "files": [
-        "staff/scheme-onsite/incentive-agencies.ts"
-      ]
-    },
-    {
       "key": "staff.schemeOnsite.row.menuAria",
       "standard": "More actions for {name}",
       "kind": "tooltip",
@@ -135230,18 +135493,6 @@
       ]
     },
     {
-      "key": "staff.subUsers.status.blocked",
-      "standard": "Blocked",
-      "kind": "label",
-      "portal": "staff",
-      "page": "subUsers",
-      "pageName": "Sub users",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/sub-users.ts"
-      ]
-    },
-    {
       "key": "staff.subUsers.status.locked",
       "standard": "Locked",
       "kind": "label",
@@ -138011,18 +138262,6 @@
     {
       "key": "staff.surveillanceUsers.status.active",
       "standard": "Active",
-      "kind": "label",
-      "portal": "staff",
-      "page": "surveillanceUsers",
-      "pageName": "Surveillance users",
-      "placeholders": [],
-      "files": [
-        "staff/users/surveillance-users.ts"
-      ]
-    },
-    {
-      "key": "staff.surveillanceUsers.status.inactive",
-      "standard": "In-Active",
       "kind": "label",
       "portal": "staff",
       "page": "surveillanceUsers",
@@ -146801,6 +147040,18 @@
       ]
     },
     {
+      "key": "staff.userLists.history.autoUnblocked",
+      "standard": "The block period ended; the user was e-mailed.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
       "key": "staff.userLists.history.by",
       "standard": "By {name}",
       "kind": "text",
@@ -147701,6 +147952,32 @@
       ]
     },
     {
+      "key": "staff.userLists.history.title.autoUnblocked",
+      "standard": "Unblocked automatically",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.userLists.history.title.blockedFor",
+      "standard": "Blocked {period}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userLists",
+      "pageName": "User lists",
+      "placeholders": [
+        "period"
+      ],
+      "files": [
+        "staff/users/history-panel.ts"
+      ]
+    },
+    {
       "key": "staff.userLists.history.title.created",
       "standard": "Account created",
       "kind": "heading",
@@ -147911,8 +148188,8 @@
       ]
     },
     {
-      "key": "staff.userLists.reason.blockMessage",
-      "standard": "The login cannot sign in until it is unblocked. The reason is kept in its history and e-mailed to the user.",
+      "key": "staff.userLists.reason.blockMessageDuration",
+      "standard": "The login cannot sign in while it is blocked. The reason and the period are kept in its history and e-mailed to the user.",
       "kind": "text",
       "portal": "staff",
       "page": "userLists",
@@ -149084,18 +149361,6 @@
       "key": "staff.userManagement.row.blockButton",
       "standard": "Block",
       "kind": "button",
-      "portal": "staff",
-      "page": "userManagement",
-      "pageName": "User management",
-      "placeholders": [],
-      "files": [
-        "staff/user-management/accounts.ts"
-      ]
-    },
-    {
-      "key": "staff.userManagement.row.blocked",
-      "standard": "Blocked",
-      "kind": "text",
       "portal": "staff",
       "page": "userManagement",
       "pageName": "User management",

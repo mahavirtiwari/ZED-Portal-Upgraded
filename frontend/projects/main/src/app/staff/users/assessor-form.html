@@ -17,7 +17,7 @@
       <span class="af-id">{{ userId }}@if (model.certificateNo) { · {{ 'Certificate no. {number}' | t: 'staff.assessorForm.profile.certificate' : { number: model.certificateNo } }} }@if (panNo()) { · {{ 'PAN {pan}' | t: 'staff.assessorForm.profile.pan' : { pan: panNo() } }} }</span>
       <div class="af-tags">
         @if (isActive() !== null) {
-          <span class="status-badge" [class.is-active]="isActive()" [class.is-rejected]="!isActive()">@if (isActive()) {<svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>}{{ isActive() ? ('Active' | t: 'staff.assessorForm.profile.active') : ('Blocked' | t: 'staff.assessorForm.profile.blocked') }}</span>
+          <span class="status-badge bd-chip" [class.is-active]="isActive()" [class.is-rejected]="!isActive()">@if (isActive()) {<svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.check" /></svg>}{{ isActive() ? ('Active' | t: 'staff.assessorForm.profile.active') : blockedLabel(blockedUntil()) }}</span>
         }
         @if (model.assessorType) { <span class="status-badge is-info">{{ typeLabel(model.assessorType) }}</span> }
         @if (!consultancy && model.sectorActivity) { <span class="status-badge is-inactive">{{ model.sectorActivity }}</span> }
@@ -342,7 +342,7 @@
 </div>
 
 @if (confirmAsk(); as a) {
-  <zed-confirm-dialog [ask]="a" [busy]="confirmBusy()" [failed]="confirmFailed()" (confirmed)="confirmed($event)" (cancel)="closeConfirm()" />
+  <zed-confirm-dialog [ask]="a" [busy]="confirmBusy()" [failed]="confirmFailed()" (decided)="confirmed($event.reason, $event.block)" (cancel)="closeConfirm()" />
 }
 @if (unblockAsk(); as u) {
   <zed-reason-dialog [ask]="u" [busy]="confirmBusy()" [failed]="confirmFailed()" (confirmed)="unblock($event)" (cancel)="closeUnblock()" />

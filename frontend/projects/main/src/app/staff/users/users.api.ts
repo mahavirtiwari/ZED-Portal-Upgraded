@@ -1,4 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { BlockPeriodRequest } from './block-duration';
 import { Injectable, inject } from '@angular/core';
 import { MessageResponse } from '@zed/shared';
 import { Observable } from 'rxjs';
@@ -7,6 +8,8 @@ import { LevelCount } from './level-counts';
 
 /** Row of SP_GET_USERS_BY_ROLE (RoleId 2) as returned by api/staff/users/agencies (legacy column names). */
 export interface AgencyRow {
+  /** 2026-12-10: when a timed block ends (blocked rows; none = blocked permanently). */
+  BlockedUntil?: string | null;
   Id: number;
   UserId: string;
   UserName: string;
@@ -187,6 +190,8 @@ export interface AssessorRow {
   Address: string | null;
   IdStatus: string | null;
   IsActive: boolean;
+  /** 0157: when a blocked login is unblocked automatically; null/absent = permanently. */
+  BlockedUntil?: string | null;
   AssessorType: string | null;
   /** Consultancy (2026-12-06): Consultant or TechnicalExpert (RoleId 33). */
   UserType?: string | null;
@@ -217,6 +222,10 @@ export interface BlockHistoryEntry {
   actionByName?: string | null;
   /** The change list: [{ field, old, new, added, removed, addedCount, removedCount }] (JSON). */
   details?: string | null;
+  /** 2026-12-10: a block's end (the day the login works again; null = lifetime, or before durations). */
+  blockedUntil?: string | null;
+  /** 2026-12-10: a block's choice (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime), or 'auto' / 'auto-mail' on the automatic unblock at its end. */
+  blockPeriod?: string | null;
   /** An allotment's ZED ID (or the old scheme's registration number) and level. */
   zedId?: string | null;
   level?: string | null;
@@ -238,6 +247,8 @@ export interface OwnAssessorRow {
   Email: string | null;
   IdStatus: string | null;
   IsActive: boolean;
+  /** 0157: when a blocked login is unblocked automatically; null/absent = permanently. */
+  BlockedUntil?: string | null;
   AssessorType: string | null;
   SectorActivity?: SectorActivity | null;
   IsCertAttached: number;
@@ -295,6 +306,8 @@ export interface AssessorDetails {
   areasOfKnowledge: string[];
   reasonForRejection: string | null;
   isActive: boolean;
+  /** 0157: blocked logins only: the day the login works again; null = permanently. */
+  blockedUntil?: string | null;
   agencyUserId: string | null;
   canEdit: boolean;
   /** Consultancy: Consultant | TechnicalExpert. */
@@ -462,8 +475,9 @@ export class UsersApi {
     return this.http.put<MessageResponse>(`${this.base}/assessors/${encodeURIComponent(userId)}`, req);
   }
 
-  block(kind: ManagedKind, userId: string, reason: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason });
+  /** 2026-12-10: with its period (<code>{ period, until }</code>; none = lifetime). */
+  block(kind: ManagedKind, userId: string, reason: string, period?: BlockPeriodRequest): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason, ...(period ?? {}) });
   }
 
   /** 2026-11-16: with its reason (recorded and e-mailed to the user). */
@@ -504,6 +518,8 @@ export interface SurveillanceAgency {
   email: string | null;
   mobileNo: string | null;
   isActive: boolean | null;
+  /** 0157: blocked logins only: the day the login works again; null = permanently. */
+  blockedUntil?: string | null;
   reasonForRejection: string | null;
   desktopVerification: boolean | null;
   siteVerification: boolean | null;
@@ -521,6 +537,8 @@ export interface SurveillanceAssessor {
   email: string | null;
   mobileNo: string | null;
   isActive: boolean | null;
+  /** 0157: blocked logins only: the day the login works again; null = permanently. */
+  blockedUntil?: string | null;
   reasonForRejection: string | null;
   desktopVerification: boolean | null;
   siteVerification: boolean | null;
@@ -583,8 +601,9 @@ export class SurveillanceUsersApi {
     return this.http.put<MessageResponse>(`${this.base}/assessors/${encodeURIComponent(userId)}/bronze-surveillance`, { allow });
   }
 
-  block(kind: ManagedKind, userId: string, reason: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason });
+  /** 2026-12-10: with its period (<code>{ period, until }</code>; none = lifetime). */
+  block(kind: ManagedKind, userId: string, reason: string, period?: BlockPeriodRequest): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${this.base}/${kind}/${encodeURIComponent(userId)}/block`, { reason, ...(period ?? {}) });
   }
 
   /** 2026-11-16: with its reason (recorded and e-mailed to the user). */

@@ -250,7 +250,8 @@ public sealed class SubUsersTests : IDisposable
         var wrong = await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "AGENCY1S01", password = "Wrong#Pass1" });
         Assert.Equal("Invalid credentials.", await wrong.ProblemTitle());
         Assert.Single(Sql("UPDATE dbo.V4SubUsers SET FailedLogins = CASE"));
-        Assert.Equal("Invalid credentials.",
+        // 2026-12-10: a blocked sub-user with the right password is told it is blocked (here for life: no BlockedUntil).
+        Assert.Equal(Zed.Core.Security.BlockExpiry.Message(null),
             await (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "AGENCY1S02", password = SubPassword })).ProblemTitle());
         Assert.Equal("The account you work for is not active. Please contact your administrator.",
             await (await client.PostAsJsonAsync("/api/staff/auth/login", new { userId = "AGENCY2S01", password = SubPassword })).ProblemTitle());

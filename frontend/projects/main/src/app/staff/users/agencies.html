@@ -84,7 +84,7 @@
               <td [attr.data-label]="'Category and sector type' | t: 'staff.agencies.column.category'">
                 <div class="chips">
                   @for (c of categories(a); track c) { <span>{{ c }}</span> }
-                  @if (mode === 'levels' && !a.IsActive) { <span class="is-unset">{{ a.IdStatus || ('Blocked' | t: 'staff.agencies.row.blocked') }}</span> }
+                  @if (mode === 'levels' && !a.IsActive) { <span class="is-unset">{{ blockedLabel(a.BlockedUntil) }}</span> }
                   @if (a.SectorActivity) { <span class="is-sector" [title]="'Sector type' | t: 'staff.agencies.filter.sector'">{{ a.SectorActivity }}</span> }
                   @else { <span class="is-unset">{{ 'Sector type not set' | t: 'staff.agencies.row.noSector' }}</span> }
                 </div>
@@ -114,7 +114,7 @@
                 <span class="count">{{ a.NoOfUsers ?? 0 }}</span>
               </td>
               <td class="text-center half" [attr.data-label]="'Status' | t: 'staff.agencies.column.status'">
-                <span class="status-badge" [class.is-active]="a.IsActive" [class.is-rejected]="!a.IsActive">{{ a.IdStatus }}</span>
+                <span class="status-badge bd-chip" [class.is-active]="a.IsActive" [class.is-rejected]="!a.IsActive">{{ a.IsActive ? a.IdStatus : blockedLabel(a.BlockedUntil) }}</span>
               </td>
               <td class="text-end">
                 <div class="acts row-actions">
@@ -150,7 +150,7 @@
 </div>
 
 @if (pending(); as p) {
-  <zed-confirm-dialog [ask]="p.ask" [busy]="saving()" [failed]="failed()" (confirmed)="confirmed($event)" (cancel)="closeAsk()" />
+  <zed-confirm-dialog [ask]="p.ask" [busy]="saving()" [failed]="failed()" (decided)="confirmed($event.reason, $event.block)" (cancel)="closeAsk()" />
 }
 @if (reasonAsk(); as r) {
   <zed-reason-dialog [ask]="r" [busy]="saving()" [failed]="failed()" (confirmed)="unblockWithReason(r, $event)" (cancel)="closeAsk()" />

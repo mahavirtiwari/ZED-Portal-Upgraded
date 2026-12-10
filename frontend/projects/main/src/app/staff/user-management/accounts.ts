@@ -16,6 +16,7 @@ import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
 import { ToastService } from '../toast';
 import { staffCrumbs } from '../staff-crumbs';
 import { plain } from '../users/user-display';
+import { BlockPeriodRequest, blockedLabel } from '../users/block-duration';
 import { revealError } from '../reveal-error';
 import { TestRecordTick } from '../settings/test-record-tick';
 
@@ -108,6 +109,8 @@ interface AccountsResponse {
   accounts: Account[];
   levels?: { code: string; name: string }[];
   screens?: ScreenOption[];
+  /** 0157: blocked logins' end days by user ID; a blocked login missing here is blocked permanently. */
+  blockEnds?: Record<string, string>;
 }
 
 interface AccountForm {
@@ -252,7 +255,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                       <span class="acc-name">{{ a.userName || '—' }}</span>
                       <span class="acc-id">{{ a.userId }}</span>
                     </span>
-                    <span class="status-badge acc-badge-phone" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ a.isActive ? ('Active' | t: 'staff.userManagement.row.active') : ('Blocked' | t: 'staff.userManagement.row.blocked') }}</span>
+                    <span class="status-badge bd-chip acc-badge-phone" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ a.isActive ? ('Active' | t: 'staff.userManagement.row.active') : blockedLabel(blockEnds()[a.userId]) }}</span>
                   </div>
                 </td>
                 @if (!neft) {
@@ -273,7 +276,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                     <span class="acc-mail" [title]="a.email"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2z M2 4l6 4.5L14 4"/></svg><span class="acc-txt">{{ a.email }}</span></span>
                   }
                 </td>
-                <td class="text-center acc-status-cell"><span class="status-badge" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ a.isActive ? ('Active' | t: 'staff.userManagement.row.active') : ('Blocked' | t: 'staff.userManagement.row.blocked') }}</span></td>
+                <td class="text-center acc-status-cell"><span class="status-badge bd-chip" [class.is-active]="a.isActive" [class.is-rejected]="!a.isActive">{{ a.isActive ? ('Active' | t: 'staff.userManagement.row.active') : blockedLabel(blockEnds()[a.userId]) }}</span></td>
                 <td class="text-center acc-actions-cell">
                   <div class="row-actions justify-content-center">
                     <button type="button" class="btn btn-outline-primary" (click)="edit(a)">{{ 'Edit' | t: 'staff.userManagement.row.editButton' }}</button>
@@ -643,10 +646,10 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
       <div class="modal-backdrop show"></div>
     }
     @if (reasonAsk(); as r) {
-      <zed-reason-dialog [ask]="r" [busy]="busy()" [failed]="reasonError()" (confirmed)="blockOrUnblock(r, $event)" (cancel)="reasonAsk.set(null)" />
+      <zed-reason-dialog [ask]="r" [busy]="busy()" [failed]="reasonError()" (decided)="blockOrUnblock(r, $event.reason, $event.block)" (cancel)="reasonAsk.set(null)" />
     }
     @if (pending(); as p) {
-      <zed-confirm-dialog [ask]="p.ask" [busy]="busy()" [failed]="reasonError()" (confirmed)="confirmed(p, $event)" (cancel)="pending.set(null)" />
+      <zed-confirm-dialog [ask]="p.ask" [busy]="busy()" [failed]="reasonError()" (decided)="confirmed(p, $event.reason, $event.block)" (cancel)="pending.set(null)" />
     }
     @if (busy()) {
       <div class="loadingdiv"><div class="loader"></div></div>
@@ -775,6 +778,9 @@ export class AccountsPage {
   protected readonly types = signal<AccountType[]>([]);
   protected readonly states = signal<{ code: string; name: string }[]>([]);
   protected readonly accounts = signal<Account[]>([]);
+  /** 0157: blocked logins' end days by user ID (absent = permanently). */
+  protected readonly blockEnds = signal<Record<string, string>>({});
+  protected readonly blockedLabel = blockedLabel;
   protected readonly filter = signal(0);
   protected readonly search = signal('');
   protected readonly status = signal<'all' | 'active' | 'blocked'>('all');
@@ -1091,6 +1097,7 @@ export class AccountsPage {
         message: t('staff.neftAdmins.block.message', 'The NEFT desk login cannot sign in until it is unblocked. Nothing is deleted; you can unblock it at any time.'),
         confirmLabel: t('staff.neftAdmins.block.confirmButton', 'Block login'),
         danger: true,
+        duration: true,
         reason: { label: t('staff.neftAdmins.block.reasonLabel', 'Reason for blocking'), placeholder: t('staff.neftAdmins.block.reasonPlaceholder', "Shown in the login's history"),
           maxLength: 2000, hint: t('staff.neftAdmins.block.reasonHint', 'Kept in its history and e-mailed to the user.') },
       } });
@@ -1099,9 +1106,9 @@ export class AccountsPage {
     }
   }
 
-  protected async confirmed(p: { account: Account; action: 'reset-password' | 'block' }, reason: string): Promise<void> {
+  protected async confirmed(p: { account: Account; action: 'reset-password' | 'block' }, reason: string, period?: BlockPeriodRequest): Promise<void> {
     if (p.action === 'block') {
-      await this.blockOrUnblock({ action: 'block', userId: p.account.userId, userName: p.account.userName }, reason);
+      await this.blockOrUnblock({ action: 'block', userId: p.account.userId, userName: p.account.userName }, reason, period);
       return;
     }
     this.busy.set(true);
@@ -1119,11 +1126,12 @@ export class AccountsPage {
     }
   }
 
-  protected async blockOrUnblock(r: ReasonAsk, reason: string): Promise<void> {
+  protected async blockOrUnblock(r: ReasonAsk, reason: string, period?: BlockPeriodRequest): Promise<void> {
     this.busy.set(true);
     this.error.set('');
     try {
-      await firstValueFrom(this.http.post<MessageResponse>(`${this.api}/${encodeURIComponent(r.userId)}/${r.action}`, { reason }));
+      const body = r.action === 'block' ? { reason, ...(period ?? {}) } : { reason };
+      await firstValueFrom(this.http.post<MessageResponse>(`${this.api}/${encodeURIComponent(r.userId)}/${r.action}`, body));
       this.reasonAsk.set(null);
       this.pending.set(null);
       const block = r.action === 'block';
@@ -1166,6 +1174,7 @@ export class AccountsPage {
       this.accounts.set(r.accounts.map((a) => (a.typeId !== undefined ? { ...a, roleId: a.typeId } : a)));
       this.levels.set(r.levels ?? []);
       this.screenOptions.set(r.screens ?? []);
+      this.blockEnds.set(r.blockEnds ?? {});
       this.loaded.set(true);
     } catch (err) {
       this.error.set(apiErrorMessage(err));

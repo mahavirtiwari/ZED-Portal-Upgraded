@@ -60,6 +60,8 @@ public sealed class SurveillanceUsersController(
         public int NoOfUsers { get; init; }
         /// <summary>2026-11-18: units allotted per level in this database (<see cref="UserLevelCounts"/>); list only, null when not read.</summary>
         public IReadOnlyList<UserLevelCounts.LevelCount>? LevelCounts { get; set; }
+        /// <summary>2026-12-10: when the timed block of a blocked login ends (null = for life, or not blocked).</summary>
+        public DateTime? BlockedUntil { get; set; }
     }
 
     public const string AgenciesSql =
@@ -93,7 +95,12 @@ public sealed class SurveillanceUsersController(
         var rows = (await db.QuerySqlAsync<AgencyRow>(AgenciesSql, null, ct)).Where(r => scope.AllowsAgency(r.UserId)).ToList();
         // 2026-11-18 (the user): units allotted per level, one grouped query for the whole list.
         var allotted = await UserLevelCounts.AgenciesAsync(db, null, log, ct);
-        foreach (var r in rows) r.LevelCounts = allotted?.Of(r.UserId);
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
+        foreach (var r in rows)
+        {
+            r.LevelCounts = allotted?.Of(r.UserId);
+            r.BlockedUntil = StaffBlockStore.Of(blockEnds, r.UserId);
+        }
         return rows;
     }
 
@@ -184,6 +191,8 @@ public sealed class SurveillanceUsersController(
         public string? PanNo { get; set; }
         /// <summary>2026-11-18: assessments allotted per level in this database (<see cref="UserLevelCounts"/>); null when not read.</summary>
         public IReadOnlyList<UserLevelCounts.LevelCount>? LevelCounts { get; set; }
+        /// <summary>2026-12-10: when the timed block of a blocked login ends (null = for life, or not blocked).</summary>
+        public DateTime? BlockedUntil { get; set; }
     }
 
     /// <summary>Assessors: all of them for the MasterAdmin (optionally of one agency), the agency's own for an agency.</summary>
@@ -204,10 +213,12 @@ public sealed class SurveillanceUsersController(
         var pans = await ProfessionalVerification.PansAsync(db, log, ct);
         // 2026-11-18 (the user): per level, scoped as the list (an agency: only its own assessors).
         var allotted = await UserLevelCounts.AssessorsAsync(db, agency, log, ct);
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         foreach (var r in rows)
         {
             r.PanNo = r.UserId is { } id ? pans.GetValueOrDefault(id.Trim()) : null;
             r.LevelCounts = allotted?.Of(r.UserId);
+            r.BlockedUntil = StaffBlockStore.Of(blockEnds, r.UserId);
         }
         return Ok(rows);
     }
@@ -229,7 +240,9 @@ public sealed class SurveillanceUsersController(
         return new MessageResponse(req.Allow ? "The assessor can now be assigned Bronze surveillance." : "The assessor can no longer be assigned Bronze surveillance.");
     }
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     [HttpPost("agencies/{userId}/block")]
     [StaffRoles(UserRole.MasterAdmin)]
@@ -288,7 +301,8 @@ public sealed class SurveillanceUsersController(
         if (user is null) return NotFound();
         if (!StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out var reason))
             return this.Problem400("Please enter the reason for blocking (up to 2000 characters).");
-        return await StaffUserActions.BlockAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, reason!, UserId, log, ct);
+        if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        return await StaffUserActions.BlockAsync(this, db, new PortalHost(PortalSystem.Surveillance), Mail, user, reason!, UserId, log, ct, period);
     }
 
     private async Task<ActionResult<MessageResponse>> UnblockAsync(string userId, UserRole role, ReasonRequest? req, CancellationToken ct)

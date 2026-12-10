@@ -21,6 +21,7 @@ import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-pane
 import { MultiSelect, MultiSelectOption } from './multi-select';
 import { ReasonAsk, ReasonDialog } from './reason-dialog';
 import { resetLinkAsk, sentTo } from './user-display';
+import { BlockPeriodRequest, blockUntilOf, blockedLabel } from './block-duration';
 import { AssessmentModeName, AssessorAssessment, LevelModes, Professional, SECTOR_ACTIVITIES, SectorActivity, UsersApi, VerificationMode } from './users.api';
 
 interface AssessorModel {
@@ -158,6 +159,9 @@ export class AssessorFormPage implements HasUnsavedChanges {
   protected readonly error = signal('');
   /** Status of a saved assessor (shown on the profile card); null for a new one. */
   protected readonly isActive = signal<boolean | null>(null);
+  /** 0157: a blocked login's end day (null = permanently), for the profile chip. */
+  protected readonly blockedUntil = signal<string | null>(null);
+  protected readonly blockedLabel = blockedLabel;
   /** A field was changed since the page loaded or was last saved (the save bar says so). */
   protected readonly dirty = signal(false);
   protected readonly idProofs = ['Aadhaar Card', 'PAN Card'];
@@ -308,6 +312,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
         t('staff.assessorForm.block.point3', 'Nothing is deleted; you can unblock at any time.')].filter(Boolean),
       confirmLabel: t('staff.assessorForm.block.confirmButton', 'Block {noun}', { noun: this.noun.toLowerCase() }),
       danger: true,
+      duration: true,
       reason: {
         label: t('staff.assessorForm.block.reasonLabel', 'Reason for blocking'),
         placeholder: t('staff.assessorForm.block.reasonPlaceholder', "Shown in the {who}'s history", { who }),
@@ -326,15 +331,16 @@ export class AssessorFormPage implements HasUnsavedChanges {
     if (!this.confirmBusy()) this.confirming.set(null);
   }
 
-  protected async confirmed(reason: string): Promise<void> {
+  protected async confirmed(reason: string, period?: BlockPeriodRequest): Promise<void> {
     const kind = this.confirming();
     if (!kind || !this.userId) return;
     this.confirmBusy.set(true);
     this.confirmFailed.set('');
     try {
       if (kind === 'block') {
-        const r = await firstValueFrom(this.api.block('assessors', this.userId, reason));
+        const r = await firstValueFrom(this.api.block('assessors', this.userId, reason, period));
         this.isActive.set(false);
+        this.blockedUntil.set(blockUntilOf(period));
         this.model.reasonForRejection = reason;
         this.toast.success(t('staff.assessorForm.toast.blocked', '{noun} blocked', { noun: this.noun }), r.message);
       } else {
@@ -588,6 +594,7 @@ export class AssessorFormPage implements HasUnsavedChanges {
         this.panNo.set(a.panNo ?? null);
         this.storedIdProofType.set(a.idProofType);
         this.isActive.set(a.isActive);
+        this.blockedUntil.set(a.blockedUntil ?? null);
         this.agencyUserId.set(a.agencyUserId ?? null);
         if (a.agencyUserId && this.auth.currentUser()?.roleId === StaffRole.MasterAdmin) void this.loadAgencyName(a.agencyUserId);
         this.canEdit.set(a.canEdit && this.isAgency);

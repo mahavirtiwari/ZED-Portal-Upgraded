@@ -116,6 +116,8 @@ public sealed class StaffAccountsController(
     {
         public IReadOnlyList<LevelOption> Levels { get; init; } = [];
         public IReadOnlyList<ScreenOption> Screens { get; init; } = [];
+        /// <summary>2026-12-10: user ID → when its timed block ends (a blocked login not listed is blocked for life).</summary>
+        public IReadOnlyDictionary<string, DateTime> BlockEnds { get; init; } = new Dictionary<string, DateTime>();
     }
 
     /// <param name="SectorActivity">Master Admin / Ministry: Manufacturing, Services or Both (empty = Both).</param>
@@ -172,7 +174,7 @@ public sealed class StaffAccountsController(
             FinancialDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Financial),
             Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
-        }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions };
+        }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions, BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct) };
     }
 
     // ---- Dashboard Admin screens (migration 0058) --------------------------------------------------
@@ -545,11 +547,13 @@ public sealed class StaffAccountsController(
         return new MessageResponse("Login updated. The user is signed out and the change applies at the next sign-in." + (dashboardsSaved ? "" : DashboardsNotSaved));
     }
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     /// <summary>2026-11-16 (the user): a block and an unblock ask for the reason, recorded and mailed to the login.</summary>
     [HttpPost("{userId}/block")]
-    public Task<ActionResult<MessageResponse>> Block(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, false, req?.Reason, ct);
+    public Task<ActionResult<MessageResponse>> Block(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, false, req?.Reason, ct, req);
 
     [HttpPost("{userId}/unblock")]
     public Task<ActionResult<MessageResponse>> Unblock(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, true, req?.Reason, ct);
@@ -593,17 +597,18 @@ public sealed class StaffAccountsController(
         return rows.Count > 0 ? rows[0] : null;
     }
 
-    private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct)
+    private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct, ReasonRequest? req = null)
     {
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
         if (StaffUserActions.ReasonError(rawReason, block: !active, out var reason) is { } error) return this.Problem400(error);
+        if (StaffUserActions.PeriodError(active ? null : req?.Period, req?.Until, out var period) is { } periodError) return this.Problem400(periodError);
         await db.ExecuteSqlAsync("UPDATE Users SET IsActive = @IsActive WHERE UserId = @UserId AND RoleId = @RoleId;",
             new { IsActive = active, row.UserId, row.RoleId }, ct);
         log.LogInformation("Login {UserId} {Action} by {Actor}", row.UserId, active ? "unblocked" : "blocked", UserId);
         await SessionStamps.EndSessionsAsync(db, host.System, row.UserId, log, ct);
         var label = LabelOf(await TypeIdOfAsync(row, ct));
         await StaffUserActions.RecordAndMailLoginAsync(this, db, host, new StaffUserMail(email, templates, portal, addresses, log), row.UserId, row.RoleId,
-            row.UserName, row.Email, label, blocked: !active, reason!, UserId, log, ct);
+            row.UserName, row.Email, label, blocked: !active, reason!, UserId, log, ct, active ? null : period);
         return new MessageResponse(active ? "Login unblocked." : "Login blocked.");
     }
 

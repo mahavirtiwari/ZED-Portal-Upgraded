@@ -19,6 +19,7 @@ import { ToastService } from '../toast';
 import { ContentService } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
 import { plain, resetLinkAsk, sentTo } from './user-display';
+import { BlockPeriodRequest, blockedLabel } from './block-duration';
 import { HistoryItem, UserHistoryPanel, blockHistoryItems } from './history-panel';
 import { LevelCount, LevelCounts, levelCountTiles } from './level-counts';
 
@@ -143,7 +144,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
                     @if (u.Email) { <span class="ma-sub" [title]="u.Email">{{ email(u.Email) }}</span> }
                   </td>
                   <td class="text-center ma-status" [attr.data-label]="'Status' | t: 'staff.myAssessors.column.status'">
-                    <span class="status-badge" [class.is-active]="u.IsActive" [class.is-rejected]="!u.IsActive">{{ u.IdStatus }}</span>
+                    <span class="status-badge bd-chip" [class.is-active]="u.IsActive" [class.is-rejected]="!u.IsActive">{{ u.IsActive ? u.IdStatus : blockedLabel(u.BlockedUntil) }}</span>
                     @if (!u.IsActive && !canUnblock(u)) {
                       <small class="ma-note">{{ 'The certificate is attached to another active Bronze Assessor.' | t: 'staff.myAssessors.row.certAttachedNote' }}</small>
                     }
@@ -177,7 +178,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
       <zed-confirm-dialog [ask]="r.ask" [busy]="saving()" [failed]="dialogError()" (confirmed)="sendReset(r.row)" (cancel)="closeDialogs()" />
     }
     @if (blockFor(); as b) {
-      <zed-confirm-dialog [ask]="b.ask" [busy]="saving()" [failed]="dialogError()" inputId="assessor-reason" (confirmed)="block(b.row, $event)" (cancel)="closeDialogs()" />
+      <zed-confirm-dialog [ask]="b.ask" [busy]="saving()" [failed]="dialogError()" inputId="assessor-reason" (decided)="block(b.row, $event.reason, $event.block)" (cancel)="closeDialogs()" />
     }
     @if (reasonAsk(); as r) {
       <zed-reason-dialog [ask]="r" [busy]="saving()" [failed]="dialogError()" (confirmed)="unblockWithReason(r, $event)" (cancel)="closeDialogs()" />
@@ -249,6 +250,7 @@ type StatusFilter = 'all' | 'active' | 'blocked';
   `,
 })
 export class MyAssessorsPage {
+  protected readonly blockedLabel = blockedLabel;
   private readonly system = inject(STAFF_SYSTEM);
   protected readonly consultancy = this.system === 'consultancy';
   /** 2026-11-26: an incentive verification agency's assessors are its Verification Officers. */
@@ -396,8 +398,8 @@ export class MyAssessorsPage {
     this.blockFor.set({ row: u, ask: assessorBlockAsk(u.UserName, u.UserId, open, assessorBlockNote(this.content, this.consultancy), this.consultancy, null) });
   }
 
-  protected async block(u: OwnAssessorRow, reason: string): Promise<void> {
-    await this.run(this.api.block('assessors', u.UserId, reason), (m) => {
+  protected async block(u: OwnAssessorRow, reason: string, period?: BlockPeriodRequest): Promise<void> {
+    await this.run(this.api.block('assessors', u.UserId, reason, period), (m) => {
       this.toast.success(t('staff.myAssessors.toast.blocked', '{assessor} blocked', { assessor: this.labels.assessor }), m);
       return true;
     });

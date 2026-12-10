@@ -47,6 +47,11 @@ public static class UserBlockHistory
         "INSERT INTO dbo.UserBlockHistory (UserId, RoleId, Action, Reason, ActionBy, ActionByRole, ActionDate) " +
         "VALUES (@UserId, @RoleId, @Action, @Reason, @ActionBy, @ActionByRole, GETDATE());";
 
+    /// <summary>2026-12-10: a block with its period (BlockedUntil, BlockPeriod; migration 0157).</summary>
+    internal const string InsertPeriodSql =
+        "INSERT INTO dbo.UserBlockHistory (UserId, RoleId, Action, Reason, ActionBy, ActionByRole, ActionDate, BlockedUntil, BlockPeriod) " +
+        "VALUES (@UserId, @RoleId, @Action, @Reason, @ActionBy, @ActionByRole, GETDATE(), @BlockedUntil, @BlockPeriod);";
+
     /// <summary>With the change list (Details, migration 0109).</summary>
     internal const string InsertDetailsSql =
         "INSERT INTO dbo.UserBlockHistory (UserId, RoleId, Action, Reason, Details, ActionBy, ActionByRole, ActionDate) " +
@@ -57,9 +62,31 @@ public static class UserBlockHistory
     /// (Master Admin)" rather than a login ID; the ID is shown when the name is not found. 2026-11-21: with Details (0109), and a
     /// sub-user's action ("owner / sub-user", <see cref="ActorOf"/>) named as "owner's name / sub-user's name" (dbo.V4SubUsers).
     /// </remarks>
-    internal const string ListSql =
-        "SELECT h.Action, h.Reason, h.Details, h.ActionBy, h.ActionByRole, h.ActionDate, " +
-        "CASE WHEN s.P > 0 THEN CONCAT(ISNULL(n.UserName, LEFT(h.ActionBy, s.P - 1)), ' / ', ISNULL(v.UserName, SUBSTRING(h.ActionBy, s.P + 3, 50))) ELSE n.UserName END AS ActionByName " +
+    internal const string ListSql = ListPeriodSql;
+
+    /// <summary>2026-12-10: with the block's period (BlockedUntil, BlockPeriod; migration 0157).</summary>
+    /// <remarks>
+    /// 2026-12-10: every column of <see cref="Entry"/>, in its order and with its types: Dapper builds a positional record only from a
+    /// constructor of exactly the columns read, so the shorter lists threw on a real database and the history showed no recorded
+    /// entry (RowMappingDbTests).
+    /// </remarks>
+    internal const string ListPeriodSql =
+        "SELECT h.Action, h.Reason, h.ActionBy, h.ActionByRole, h.ActionDate, " + ListName + ", h.Details, " + NoAllotment +
+        ", h.BlockedUntil, h.BlockPeriod " + ListFrom;
+
+    /// <summary><see cref="ListPeriodSql"/> before migration 0157 (no period).</summary>
+    internal const string ListDetailsSql =
+        "SELECT h.Action, h.Reason, h.ActionBy, h.ActionByRole, h.ActionDate, " + ListName + ", h.Details, " + NoAllotment +
+        ", CAST(NULL AS datetime) AS BlockedUntil, CAST(NULL AS varchar(20)) AS BlockPeriod " + ListFrom;
+
+    /// <summary>The allotment columns of <see cref="Entry"/> (merged in from the allotments, not recorded here).</summary>
+    private const string NoAllotment =
+        "CAST(NULL AS varchar(50)) AS ZedId, CAST(NULL AS varchar(50)) AS Level, CAST(NULL AS varchar(50)) AS Allotment, CAST(NULL AS bit) AS Replaced";
+
+    private const string ListName =
+        "CASE WHEN s.P > 0 THEN CONCAT(ISNULL(n.UserName, LEFT(h.ActionBy, s.P - 1)), ' / ', ISNULL(v.UserName, SUBSTRING(h.ActionBy, s.P + 3, 50))) ELSE n.UserName END AS ActionByName";
+
+    private const string ListFrom =
         "FROM dbo.UserBlockHistory h " +
         "CROSS APPLY (SELECT CHARINDEX(' / ', ISNULL(h.ActionBy, '')) AS P) s " +
         "OUTER APPLY (SELECT TOP (1) NULLIF(LTRIM(RTRIM(u.UserName)), '') AS UserName FROM dbo.Users u " +
@@ -70,12 +97,18 @@ public static class UserBlockHistory
 
     /// <summary><see cref="ListSql"/> before migration 0109 (no Details).</summary>
     internal const string LegacyListSql =
-        "SELECT h.Action, h.Reason, h.ActionBy, h.ActionByRole, h.ActionDate, n.UserName AS ActionByName FROM dbo.UserBlockHistory h " +
+        "SELECT h.Action, h.Reason, h.ActionBy, h.ActionByRole, h.ActionDate, n.UserName AS ActionByName, CAST(NULL AS nvarchar(max)) AS Details, " +
+        NoAllotment + ", CAST(NULL AS datetime) AS BlockedUntil, CAST(NULL AS varchar(20)) AS BlockPeriod FROM dbo.UserBlockHistory h " +
         "OUTER APPLY (SELECT TOP (1) NULLIF(LTRIM(RTRIM(u.UserName)), '') AS UserName FROM dbo.Users u WHERE u.UserId = h.ActionBy) n " +
         "WHERE h.UserId = @UserId ORDER BY h.ActionDate DESC, h.Id DESC;";
 
     /// <summary>The latest block of each user that is blocked now (for the reason and date under the Blocked badge).</summary>
     internal const string LatestBlocksSql =
+        "SELECT h.UserId, h.Reason, h.ActionDate, h.BlockedUntil FROM dbo.UserBlockHistory h " +
+        "WHERE h.Action = 'Blocked' AND h.Id = (SELECT MAX(x.Id) FROM dbo.UserBlockHistory x WHERE x.UserId = h.UserId);";
+
+    /// <summary><see cref="LatestBlocksSql"/> before migration 0157.</summary>
+    internal const string LegacyLatestBlocksSql =
         "SELECT h.UserId, h.Reason, h.ActionDate FROM dbo.UserBlockHistory h " +
         "WHERE h.Action = 'Blocked' AND h.Id = (SELECT MAX(x.Id) FROM dbo.UserBlockHistory x WHERE x.UserId = h.UserId);";
 
@@ -127,8 +160,12 @@ public static class UserBlockHistory
     /// <param name="Allotment">An allotment's kind: the agency's allotment type (Manual, Auto, Direct, Reallot, SchemeOnsite, CoAlloted,
     /// OldSchemeRejected …) or the assessor's part (Desktop, Site, SiteCo, Expert, OnsiteSurveillance, OnsiteSurveillanceCo).</param>
     /// <param name="Replaced">An assessor's allotment that was later given to another assessor (the procedures mark its line "_DEL").</param>
+    /// <param name="BlockedUntil">2026-12-10: a block's end (the day the login works again; null = lifetime or before migration 0157).</param>
+    /// <param name="BlockPeriod">2026-12-10: a block's choice (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; null before migration 0157), or
+    /// 'auto' / 'auto-mail' on the automatic unblock at its end (<see cref="BlockExpiry"/>).</param>
     public sealed record Entry(string Action, string? Reason, string? ActionBy, int? ActionByRole, DateTime? ActionDate, string? ActionByName = null,
-        string? Details = null, string? ZedId = null, string? Level = null, string? Allotment = null, bool? Replaced = null);
+        string? Details = null, string? ZedId = null, string? Level = null, string? Allotment = null, bool? Replaced = null,
+        DateTime? BlockedUntil = null, string? BlockPeriod = null);
 
     /// <summary>
     /// 2026-12-10 (zedv3 server log, "History of … not read with its details" on every History panel since 21 Nov): one recorded line
@@ -144,8 +181,11 @@ public static class UserBlockHistory
         public int? ActionByRole { get; set; }
         public DateTime? ActionDate { get; set; }
         public string? ActionByName { get; set; }
+        public DateTime? BlockedUntil { get; set; }
+        public string? BlockPeriod { get; set; }
 
-        public Entry ToEntry() => new(Action, Reason, ActionBy, ActionByRole, ActionDate, ActionByName, Details);
+        public Entry ToEntry() => new(Action, Reason, ActionBy, ActionByRole, ActionDate, ActionByName, Details,
+            BlockedUntil: BlockedUntil, BlockPeriod: BlockPeriod);
     }
 
     public sealed class LatestRow
@@ -153,6 +193,8 @@ public static class UserBlockHistory
         public string? UserId { get; init; }
         public string? Reason { get; init; }
         public DateTime? ActionDate { get; init; }
+        /// <summary>2026-12-10 (migration 0157): when the block ends; null = lifetime.</summary>
+        public DateTime? BlockedUntil { get; init; }
     }
 
     public sealed class AllotmentRow
@@ -173,12 +215,29 @@ public static class UserBlockHistory
     }
 
     public static async Task RecordAsync(ISqlExecutor db, string userId, int? roleId, string action, string? reason, string? actionBy, int? actionByRole,
-        ILogger log, CancellationToken ct, string? details = null)
+        ILogger log, CancellationToken ct, string? details = null, BlockPeriod? period = null)
     {
+        var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Length > ReasonLength ? reason[..ReasonLength] : reason;
+        var by = actionBy is { Length: > ActorLength } ? actionBy[..ActorLength] : actionBy;
+        if (period is not null)
+        {
+            try
+            {
+                await db.ExecuteSqlAsync(InsertPeriodSql, new
+                {
+                    UserId = userId, RoleId = roleId, Action = action, Reason = text, ActionBy = by, ActionByRole = actionByRole,
+                    BlockedUntil = period.Until, BlockPeriod = period.Key,
+                }, ct);
+                return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Before migration 0157: recorded without the period, as before.
+                log.LogWarning(ex, "{Action} of {UserId} recorded without its period (is migration 0157 applied?)", action, userId);
+            }
+        }
         try
         {
-            var text = string.IsNullOrWhiteSpace(reason) ? null : reason.Length > ReasonLength ? reason[..ReasonLength] : reason;
-            var by = actionBy is { Length: > ActorLength } ? actionBy[..ActorLength] : actionBy;
             if (details is null)
                 await db.ExecuteSqlAsync(InsertSql, new
                 {
@@ -218,6 +277,20 @@ public static class UserBlockHistory
         await RecordAsync(db, userId, roleId, action, null, actionBy, actionByRole, log, ct, details);
     }
 
+    /// <summary>The recorded entries with the blocks' periods; before migration 0157 without them (<see cref="ListDetailsSql"/>).</summary>
+    private static async Task<IReadOnlyList<Entry>> ReadWithPeriodAsync(ISqlExecutor db, string userId, ILogger log, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<RecordedRow>(ListSql, new { UserId = userId }, ct)).Select(r => r.ToEntry()).ToList();
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
+        {
+            log.LogWarning("History of {UserId} read without the block periods (is migration 0157 applied?)", userId);
+            return (await db.QuerySqlAsync<RecordedRow>(ListDetailsSql, new { UserId = userId }, ct)).Select(r => r.ToEntry()).ToList();
+        }
+    }
+
     /// <summary>
     /// The account's history, latest first: what is recorded (<see cref="ListSql"/>; before migration 0109 <see cref="LegacyListSql"/>)
     /// and, by <paramref name="allotments"/>, its allotments merged in by date. A source that cannot be read is left out (a warning).
@@ -227,7 +300,7 @@ public static class UserBlockHistory
         var entries = new List<Entry>();
         try
         {
-            entries.AddRange((await db.QuerySqlAsync<RecordedRow>(ListSql, new { UserId = userId }, ct)).Select(r => r.ToEntry()));
+            entries.AddRange(await ReadWithPeriodAsync(db, userId, log, ct));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -356,7 +429,16 @@ public static class UserBlockHistory
     {
         try
         {
-            return (await db.QuerySqlAsync<LatestRow>(LatestBlocksSql, null, ct)).Where(r => r.UserId is not null)
+            IReadOnlyList<LatestRow> rows;
+            try
+            {
+                rows = await db.QuerySqlAsync<LatestRow>(LatestBlocksSql, null, ct);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
+            {
+                rows = await db.QuerySqlAsync<LatestRow>(LegacyLatestBlocksSql, null, ct);
+            }
+            return rows.Where(r => r.UserId is not null)
                 .GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         }
         catch (System.Data.Common.DbException ex)

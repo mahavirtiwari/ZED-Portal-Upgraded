@@ -233,6 +233,8 @@ public sealed partial class ConsultancySAController(
         if (string.IsNullOrEmpty(userId) || string.IsNullOrEmpty(password)) return Refuse("0", InvalidCredentials);
         if (throttle.IsLocked(userId)) return Refuse("0", TooManyAttempts);
 
+        // 2026-12-10: a timed block that has ended is lifted first (the portal mails the unblock).
+        await BlockExpiry.LiftAsync(db, HttpContext.RequestServices.GetService<PortalHost>()?.System ?? PortalSystem.Consultancy, userId, log, ct);
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
         var login = await passwords.BeginLoginAsync(userId, password, ct);
         var sets = await db.QueryProcMultipleAsync("SP_APP_SA_CHECK_LOGIN_V2",
@@ -242,6 +244,8 @@ public sealed partial class ConsultancySAController(
         if (first is null)
         {
             throttle.Failed(userId);
+            if (await BlockExpiry.BlockedAsync(db, userId, login.ProcedurePassword, log, ct) is { } blockedLogin)
+                return Refuse("0", BlockExpiry.Message(blockedLogin.Until));
             return Refuse("0", InvalidDetails);
         }
         if (first.Text("StatusCode") != "1")
@@ -253,6 +257,9 @@ public sealed partial class ConsultancySAController(
             if (zedId is not null || credentials || !allocation)
             {
                 if (credentials) throttle.Failed(userId);
+                // 2026-12-10: a blocked login with the right password is told until when.
+                if (credentials && await BlockExpiry.BlockedAsync(db, userId, login.ProcedurePassword, log, ct) is { } blocked)
+                    return Refuse("0", BlockExpiry.Message(blocked.Until));
                 return Refuse("0", message);
             }
             var row = (await db.QuerySqlAsync<SignInUserRow>(SignInUserSql, new

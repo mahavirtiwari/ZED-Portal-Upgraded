@@ -581,9 +581,13 @@ describe('MyAssessorsPage', () => {
     const reason = el.querySelector('#assessor-reason') as HTMLTextAreaElement;
     reason.value = ' Certificate expired ';
     reason.dispatchEvent(new Event('input'));
+    // 2026-12-10: how long (here for life).
+    el.querySelectorAll<HTMLInputElement>('zed-confirm-dialog .bd-opt input')[7].click();
+    await settle(fixture);
+    expect(dialog().querySelector('.bd-sum')!.textContent).toContain('Blocked permanently');
     await submit();
     const refused = http.expectOne('/api/staff/users/assessors/ZEDBA0001/block');
-    expect(refused.request.body).toEqual({ reason: 'Certificate expired' });
+    expect(refused.request.body).toEqual({ reason: 'Certificate expired', period: 'lifetime', until: null });
     refused.flush({ title: 'The assessor is on an open assessment.' }, { status: 400, statusText: 'Bad Request' });
     await settle(fixture);
     expect(dialog().querySelector('.help-block')!.textContent).toContain('The assessor is on an open assessment.');
@@ -750,9 +754,11 @@ describe('AssessorListPage', () => {
     const reason = el.querySelector('#as-block-reason') as HTMLTextAreaElement;
     reason.value = 'Certificate expired';
     reason.dispatchEvent(new Event('input'));
+    el.querySelectorAll<HTMLInputElement>('zed-confirm-dialog .bd-opt input')[3].click();
+    await settle(fixture);
     await submit();
     const block = http.expectOne('/api/staff/users/assessors/ZEDDA01/block');
-    expect(block.request.body).toEqual({ reason: 'Certificate expired' });
+    expect(block.request.body).toEqual({ reason: 'Certificate expired', period: '3m', until: null });
     block.flush({ message: 'User Blocked successful' });
     await settle(fixture);
     http.expectOne((r) => r.url === '/api/staff/users/assessors').flush(list);

@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { t } from '../../content/page-text';
-import { ConfirmAsk, ConfirmDialog } from '../confirm-dialog';
+import { ConfirmAsk, ConfirmDialog, ConfirmResult } from '../confirm-dialog';
 
 /** What a reason pop-up asks for: block or unblock a login. */
 export interface ReasonAsk {
@@ -19,7 +19,7 @@ export interface ReasonAsk {
   selector: 'zed-reason-dialog',
   imports: [ConfirmDialog],
   template: `<zed-confirm-dialog [ask]="confirm()" [busy]="busy()" [failed]="failed()" inputId="reason-dialog-text"
-                                 (confirmed)="confirmed.emit($event)" (cancel)="cancel.emit()" />`,
+                                 (confirmed)="confirmed.emit($event)" (decided)="decided.emit($event)" (cancel)="cancel.emit()" />`,
 })
 export class ReasonDialog {
   readonly ask = input.required<ReasonAsk>();
@@ -27,6 +27,8 @@ export class ReasonDialog {
   /** The server's refusal, shown in the pop-up. */
   readonly failed = input('');
   readonly confirmed = output<string>();
+  /** 2026-12-10: with the block's period (<code>block</code>) on a block. */
+  readonly decided = output<ConfirmResult>();
   readonly cancel = output<void>();
 
   protected readonly confirm = computed<ConfirmAsk>(() => {
@@ -36,10 +38,12 @@ export class ReasonDialog {
     return {
       title: block ? t('staff.userLists.reason.blockTitle', 'Block {name}', { name }) : t('staff.userLists.reason.unblockTitle', 'Unblock {name}', { name }),
       message: block
-        ? t('staff.userLists.reason.blockMessage', 'The login cannot sign in until it is unblocked. The reason is kept in its history and e-mailed to the user.')
+        ? t('staff.userLists.reason.blockMessageDuration', 'The login cannot sign in while it is blocked. The reason and the period are kept in its history and e-mailed to the user.')
         : t('staff.userLists.reason.unblockMessage', 'The login can sign in again with its existing password. The reason is kept in its history and e-mailed to the user.'),
       confirmLabel: block ? t('staff.userLists.reason.blockButton', 'Block') : t('staff.userLists.reason.unblockButton', 'Unblock'),
       danger: block,
+      // 2026-12-10: how long the block lasts.
+      duration: block,
       reason: {
         label: t('staff.userLists.reason.reasonLabel', 'Reason'),
         placeholder: block ? t('staff.userLists.reason.blockPlaceholder', 'Why the login is blocked') : t('staff.userLists.reason.unblockPlaceholder', 'Why the login is unblocked'),

@@ -44,6 +44,9 @@ public sealed class SubUsersController(
 
         /// <summary>2026-11-16, operation admins: the assessment agencies (user IDs) it may see; empty = every agency.</summary>
         public IReadOnlyList<string> Agencies { get; init; } = [];
+
+        /// <summary>2026-12-10: when the timed block of a blocked sub-user ends (null = for life, or active).</summary>
+        public DateTime? BlockedUntil { get; init; }
     }
 
     public sealed record Option(string Code, string Name);
@@ -59,8 +62,10 @@ public sealed class SubUsersController(
 
     /// <param name="States">2026-11-16: state codes; empty = every state.</param>
     /// <param name="Agencies">2026-11-16, Master Admin: agency user IDs; empty = every agency.</param>
+    /// <param name="BlockPeriod">2026-12-10: when the login is blocked (IsActive turned off): how long (7d … 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="BlockUntil">2026-12-10: the yyyy-MM-dd of BlockPeriod "date".</param>
     public sealed record SubUserRequest(string? UserName, string? Email, string? MobileNo, List<string>? Permissions, bool IsActive = true,
-        List<string>? States = null, List<string>? Agencies = null);
+        List<string>? States = null, List<string>? Agencies = null, string? BlockPeriod = null, string? BlockUntil = null);
 
     internal const string AgenciesSql = "SELECT UserId AS Code, UserName AS Name FROM dbo.Users WHERE RoleId = 2 AND IsActive = 1 AND UserId IS NOT NULL ORDER BY UserName;";
 
@@ -86,8 +91,9 @@ public sealed class SubUsersController(
         if (CurrentUser.IsSubUser) return Forbidden();
         var available = Available;
         var rows = await store.ListAsync(UserId, ct);
+        var blockEnds = await store.BlockEndsAsync(UserId, ct);
         return new SubUsersResponse(AccountType, available.Select(p => new PermissionOption(p.Key, p.LabelFor(host.System))).ToList(),
-            rows.Select(r => Item(r, available)).ToList())
+            rows.Select(r => Item(r, available) with { BlockedUntil = r.IsActive ? null : Users.StaffBlockStore.Of(blockEnds, r.UserId) }).ToList())
         {
             States = await StateOptionsAsync(ct),
             Agencies = AgencyScope ? await AgencyOptionsAsync(ct) : null,
@@ -132,10 +138,16 @@ public sealed class SubUsersController(
         if (await MineAsync(userId, ct) is not { } row) return NotFound();
         var (values, error) = await ValidateAsync(req, ct);
         if (error is not null) return this.Problem400(error);
+        // 2026-12-10: a block (Active switched off) lasts the chosen period; an unblock clears it; an edit of a blocked login keeps it.
+        var blocking = row.IsActive && !req.IsActive;
+        if (Zed.Core.Security.BlockPeriod.TryParse(blocking ? req.BlockPeriod : null, req.BlockUntil, DateTime.Today, out var period) is { } periodError)
+            return this.Problem400(periodError);
         await store.UpdateAsync(row.UserId, values!.UserName, values.Email, values.MobileNo, values.Permissions, req.IsActive, UserId, ct,
             values.States, values.Agencies);
-        log.LogInformation("Sub-user {SubUserId} updated by {Owner}: active {Active}, {Permissions}, states {States}, agencies {Agencies}",
-            row.UserId, UserId, req.IsActive, values.Permissions, values.States ?? "all", values.Agencies ?? "all");
+        if (blocking) await store.SetBlockedUntilAsync(row.UserId, period.Until, ct);
+        else if (req.IsActive && !row.IsActive) await store.SetBlockedUntilAsync(row.UserId, null, ct);
+        log.LogInformation("Sub-user {SubUserId} updated by {Owner}: active {Active}{Period}, {Permissions}, states {States}, agencies {Agencies}",
+            row.UserId, UserId, req.IsActive, blocking ? " (blocked " + period.Describe() + ")" : "", values.Permissions, values.States ?? "all", values.Agencies ?? "all");
         return new MessageResponse($"{AccountType} {row.UserId} updated.");
     }
 

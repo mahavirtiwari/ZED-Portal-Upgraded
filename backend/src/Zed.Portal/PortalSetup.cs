@@ -68,6 +68,9 @@ public static class PortalSetup
         // Sub-users (operation admins of MasterAdmins, sub-users of agencies): checked on every request.
         services.AddMemoryCache();
         services.AddScoped<Features.Staff.SubUsers.SubUserStore>();
+        // 2026-12-10: block durations (migration 0157): logins whose block has ended are unblocked and mailed.
+        services.AddScoped<Features.Staff.Users.BlockExpirySweep>();
+        services.AddHostedService<Features.Staff.Users.BlockExpirySweepService>();
         // The scope of Master Admin and Ministry logins (migration 0057).
         services.AddScoped<Features.Staff.Users.LoginScopes>();
         // Financial assistance: round-robin allotment to agencies (2026-11-08), and its sweep on the main portal.

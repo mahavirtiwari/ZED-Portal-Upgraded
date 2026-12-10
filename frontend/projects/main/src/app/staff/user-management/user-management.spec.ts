@@ -56,11 +56,17 @@ describe('User management', () => {
     return items;
   };
   const confirmDialog = () => el.querySelector('zed-confirm-dialog') as HTMLElement | null;
-  const confirm = async (reason?: string) => {
+  /** <code>period</code>: a block pop-up's duration (0 = 7 days … 7 = lifetime), picked when none is chosen yet (2026-12-10). */
+  const confirm = async (reason?: string, period = 7) => {
     if (reason !== undefined) {
       const box = confirmDialog()!.querySelector('textarea') as HTMLTextAreaElement;
       box.value = reason;
       box.dispatchEvent(new Event('input'));
+      await settle();
+    }
+    const options = confirmDialog()!.querySelectorAll<HTMLInputElement>('.bd-opt input');
+    if (options.length && !confirmDialog()!.querySelector('.bd-opt.is-on')) {
+      options[period].click();
       await settle();
     }
     (confirmDialog()!.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -329,8 +335,15 @@ describe('User management', () => {
       await settle();
       (el.querySelector('zed-reason-dialog form') as HTMLFormElement).dispatchEvent(new Event('submit'));
       await settle();
+      // 2026-12-10: and how long.
+      http.expectNone('/api/staff/accounts/DFO9/block');
+      expect(el.querySelector('zed-reason-dialog')!.textContent).toContain('Please choose how long the login is blocked.');
+      el.querySelectorAll<HTMLInputElement>('zed-reason-dialog .bd-opt input')[2].click();
+      await settle();
+      (el.querySelector('zed-reason-dialog form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+      await settle();
       const req = http.expectOne('/api/staff/accounts/DFO9/block');
-      expect(req.request.body).toEqual({ reason: 'Transferred' });
+      expect(req.request.body).toEqual({ reason: 'Transferred', period: '1m', until: null });
       req.flush({ title: 'Not allowed.' }, { status: 400, statusText: 'Bad Request' });
       await settle();
       expect(el.querySelector('zed-reason-dialog')!.textContent).toContain('Not allowed.');
@@ -532,7 +545,7 @@ describe('User management', () => {
       expect(confirmDialog()!.textContent).toContain('Please enter the reason.');
       await confirm('Left the desk');
       const block = http.expectOne('/api/staff/neft-admins/NEFT01/block');
-      expect(block.request.body).toEqual({ reason: 'Left the desk' });
+      expect(block.request.body).toEqual({ reason: 'Left the desk', period: 'lifetime', until: null });
       block.flush({ title: 'Not allowed.' }, { status: 400, statusText: 'Bad Request' });
       await settle();
       expect(confirmDialog()!.textContent).toContain('Not allowed.');
@@ -673,10 +686,18 @@ describe('User management', () => {
       (el.querySelector('#perm-monitoring') as HTMLInputElement).click();
       (el.querySelector('#sub-active') as HTMLInputElement).click();
       await settle();
+      // 2026-12-10: switching Active off asks how long the login is blocked.
+      submit();
+      await settle();
+      http.expectNone((r) => r.method === 'PUT');
+      expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Please choose how long the login is blocked.');
+      el.querySelectorAll<HTMLInputElement>('.modal .bd-opt input')[0].click();
+      await settle();
       submit();
       await settle();
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/sub-users/AG1S01');
-      expect(put.request.body).toEqual({ userName: 'Ravi', email: 'ravi@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: false, states: [], agencies: [] });
+      expect(put.request.body).toEqual({ userName: 'Ravi', email: 'ravi@zed.test', mobileNo: '', permissions: ['monitoring'], isActive: false, states: [], agencies: [],
+        blockPeriod: '7d', blockUntil: null });
       put.flush({ title: 'Please select at least one screen.' }, { status: 400, statusText: 'Bad Request' });
       await settle();
       expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('Please select at least one screen.');
@@ -728,7 +749,7 @@ describe('User management', () => {
       await settle();
       expect(rows().length).toBe(1);
       expect(el.querySelector('tbody .su-id')!.textContent).toBe('MA1S03');
-      expect(el.querySelector('tbody .su-status-cell')!.textContent!.trim()).toBe('Blocked');
+      expect(el.querySelector('tbody .su-status-cell')!.textContent!.trim()).toBe('Blocked permanently');
       expect(el.querySelector('.su-showing')!.textContent).toContain('1 of 3 logins · blocked only');
 
       type('#sub-users-search', 'nobody');
@@ -835,7 +856,8 @@ describe('User management', () => {
         expect(confirmDialog()!.querySelector('textarea')).toBeNull();
         await confirm();
         const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/sub-users/MA1S01');
-        expect(put.request.body).toEqual({ userName: 'Priya Nair', email: 'ravi@zed.test', mobileNo: '9876543210', permissions: ['monitoring'], isActive: false, states: [], agencies: [] });
+        expect(put.request.body).toEqual({ userName: 'Priya Nair', email: 'ravi@zed.test', mobileNo: '9876543210', permissions: ['monitoring'], isActive: false, states: [], agencies: [],
+          blockPeriod: 'lifetime', blockUntil: null });
         put.flush({ title: 'Please select at least one screen.' }, { status: 400, statusText: 'Bad Request' });
         await settle();
         expect(confirmDialog()!.textContent).toContain('Please select at least one screen.');

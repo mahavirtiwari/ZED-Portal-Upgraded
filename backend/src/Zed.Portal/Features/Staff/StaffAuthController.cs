@@ -46,6 +46,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
             return this.Problem400("Please enter your User ID and password.");
         if (!await captcha.VerifyAsync(req.CaptchaToken, HttpContext.Connection.RemoteIpAddress?.ToString(), ct))
             return this.Problem400("Invalid Captcha.");
+        // 2026-12-10: a timed block that has ended is lifted first (with its history entry and the unblock mail).
+        await HttpContext.RequestServices.GetRequiredService<Users.BlockExpirySweep>().RunAsync(req.UserId.Trim(), ct);
         var subUsers = HttpContext.RequestServices.GetRequiredService<SubUserStore>();
         if (await subUsers.FindAsync(req.UserId.Trim(), ct) is { } subUser)
             return await SubUserLoginAsync(subUsers, subUser, req.Password, ct);
@@ -68,6 +70,9 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
             // M12: an account locked by wrong passwords also loses its open sessions.
             if (IsLocked(message))
                 await SessionStamps.EndSessionsAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, req.UserId.Trim(), log, ct);
+            // 2026-12-10: a blocked login with the right password is told until when ("Your login is blocked until 10 Mar 2027.").
+            else if (await BlockExpiry.BlockedAsync(db, req.UserId.Trim(), login.ProcedurePassword, log, ct) is { } blocked)
+                return this.Problem400(BlockExpiry.Message(blocked.Until));
             return this.Problem400(string.IsNullOrEmpty(message) || message.StartsWith("INVALID", StringComparison.OrdinalIgnoreCase) ? "Invalid credentials." : message);
         }
         if (!await passwords.CompleteLoginAsync(login, row, ct))
@@ -204,7 +209,8 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
             log.LogWarning("Sub-user login failed for {UserId}", sub.UserId);
             return this.Problem400("Invalid credentials.");
         }
-        if (!sub.IsActive) return this.Problem400("Invalid credentials.");
+        // 2026-12-10: the password is right, so the sub-user is told how long its block lasts.
+        if (!sub.IsActive) return this.Problem400(BlockExpiry.Message(await store.BlockedUntilAsync(sub.UserId, ct)));
 
         var owner = (await db.QueryProcMultipleAsync("SP_GET_USER_DETAILS_BY_USER_ID", new { UserId = sub.OwnerUserId }, ct))[0].FirstOrDefault();
         var roleId = int.TryParse(owner?.Text("RoleId"), out var r) ? r : 0;

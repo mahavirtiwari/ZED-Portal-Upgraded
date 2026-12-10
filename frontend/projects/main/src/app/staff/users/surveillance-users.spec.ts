@@ -107,13 +107,17 @@ describe('surveillance agencies and assessors', () => {
     const reason = el.querySelector('#sv-block-reason') as HTMLTextAreaElement;
     reason.value = ' Left ';
     reason.dispatchEvent(new Event('input'));
+    el.querySelectorAll<HTMLInputElement>('zed-confirm-dialog .bd-opt input')[1].click();
+    await settle(fixture);
     await submit(fixture);
     const post = http.expectOne('/api/staff/surveillance-users/assessors/ZEDAS0001/block');
-    expect(post.request.body).toEqual({ reason: 'Left' });
+    expect(post.request.body).toEqual({ reason: 'Left', period: '15d', until: null });
     post.flush({ message: 'User Blocked successful' });
     await settle(fixture);
-    http.expectOne('/api/staff/surveillance-users/assessors').flush([{ ...assessor, isActive: false }]);
+    http.expectOne('/api/staff/surveillance-users/assessors').flush([{ ...assessor, isActive: false, blockedUntil: '2026-12-25T00:00:00' }]);
     await settle(fixture);
+    // 2026-12-10: the status says until when.
+    expect(el.querySelector('tbody .status-badge')!.textContent!.trim()).toBe('Blocked until 25 Dec 2026');
     expect(el.querySelector('zed-confirm-dialog')).toBeNull();
     expect(el.querySelector('.alert-success')).toBeNull();
     expect(lastToast()).toMatchObject({ tone: 'success', title: 'Assessor blocked', message: 'User Blocked successful' });
@@ -153,7 +157,7 @@ describe('surveillance agencies and assessors', () => {
     expect(tr.textContent).not.toContain('ABCDE1234F');
     expect([...cells[1].children].map((s) => s.textContent!.trim())).toEqual(['9812345678', 'a@x.test']);
     expect(cells[3].querySelector('input[type=checkbox]')).not.toBeNull();
-    expect(cells[4].textContent!.trim()).toBe('In-Active');
+    expect(cells[4].textContent!.trim()).toBe('Blocked permanently');
     expect(await menuOf(fixture, tr)).toEqual(['View history', 'Unblock assessor']);
     expect(table.querySelector('.sv-agency-line')).toBeNull();
     expect(el.querySelector('#sv-agency')).toBeNull();

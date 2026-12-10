@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TextPipe, t } from '../content/page-text';
 import { ChecklistItem } from './quality/quality.api';
 import { SubmitChecklist, allTicked } from './quality/submit-checklist';
+import { BlockChoice, BlockDuration, BlockPeriodRequest, blockChoiceError, blockRequest } from './users/block-duration';
 
 /** The icon in the pop-up's tile (popups 03 / 04 / 09). */
 export type ConfirmIcon = 'lock' | 'unlock' | 'mail' | 'warn' | 'info' | 'check';
@@ -62,6 +63,11 @@ export interface ConfirmAsk {
    * button works; the ticked ids come with <code>decided</code> (<code>ticked</code>). Nothing shown when empty.
    */
   checklist?: readonly ChecklistItem[];
+  /**
+   * 2026-12-10 (block durations): a block's "How long is the login blocked?" choice (7 days … 1 year, Until a date, Lifetime), required,
+   * above the reason; its value comes with <code>decided</code> (<code>block</code>). <code>true</code> or the field's own label.
+   */
+  duration?: boolean | { label?: string };
 }
 
 /** One option of the drop-down (<code>ConfirmAsk.choice</code>). */
@@ -79,6 +85,8 @@ export interface ConfirmResult {
   choice: string;
   /** 2026-12-09: the ids of the ticked checklist items ([] without a checklist). */
   ticked?: string[];
+  /** 2026-12-10: the block's period, for the block API (<code>ConfirmAsk.duration</code>; absent without one). */
+  block?: BlockPeriodRequest;
 }
 
 const ICONS: Record<ConfirmIcon, string> = {
@@ -106,7 +114,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'zed-confirm-dialog',
-  imports: [FormsModule, TextPipe, SubmitChecklist],
+  imports: [FormsModule, TextPipe, SubmitChecklist, BlockDuration],
   template: `
     @let a = ask();
     <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" [attr.aria-labelledby]="id + '-title'"
@@ -153,6 +161,9 @@ let nextId = 0;
                   @for (o of c.options; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
                 </select>
                 @if (pickedNote(); as n) { <small class="cd-hint cd-choice-note" role="status"><span class="cd-i" aria-hidden="true">i</span>{{ n }}</small> }
+              }
+              @if (a.duration) {
+                <zed-block-duration [(choice)]="blockChoice" [label]="durationLabel()" />
               }
               @if (a.reason; as r) {
                 <label class="cd-label" [for]="inputId()">{{ r.label ?? ('Reason' | t: 'common.confirm.reasonLabel') }}@if (needsReason()) {<span class="req">*</span>}</label>
@@ -267,6 +278,9 @@ export class ConfirmDialog {
   private readonly host = inject(ElementRef<HTMLElement>);
   /** 2026-12-09: the ids of the ticked checklist items. */
   protected readonly ticks = signal<string[]>([]);
+  /** 2026-12-10: the block's period (<code>ConfirmAsk.duration</code>). */
+  protected readonly blockChoice = signal<BlockChoice | null>(null);
+  protected readonly durationLabel = computed(() => { const d = this.ask().duration; return typeof d === 'object' ? d.label ?? null : null; });
   protected readonly blocked = computed(() =>
     (this.holdUntilReason() && this.needsReason() && !this.typed().trim()) || !allTicked(this.ask().checklist ?? [], this.ticks()));
   protected readonly tone = computed(() => this.ask().tone ?? (this.ask().danger ? 'danger' : 'teal'));
@@ -276,7 +290,7 @@ export class ConfirmDialog {
     // The reason field first, else the confirm button.
     afterNextRender(() => {
       const el = this.host.nativeElement as HTMLElement;
-      (el.querySelector<HTMLElement>('.cd-select') ?? el.querySelector('textarea') ?? el.querySelector<HTMLButtonElement>('.cd-ok'))?.focus();
+      (el.querySelector<HTMLElement>('.cd-select') ?? el.querySelector<HTMLElement>('.bd-opt input') ?? el.querySelector('textarea') ?? el.querySelector<HTMLButtonElement>('.cd-ok'))?.focus();
     });
   }
 
@@ -311,9 +325,15 @@ export class ConfirmDialog {
       this.error.set(this.ask().reason?.requiredMessage ?? t('common.confirm.reasonError', 'Please enter the reason.'));
       return;
     }
+    const durationError = this.ask().duration ? blockChoiceError(this.blockChoice()) : '';
+    if (durationError) {
+      this.error.set(durationError);
+      return;
+    }
     this.error.set('');
     this.confirmed.emit(reason);
-    this.decided.emit({ reason, checked: !!this.ask().checkbox && this.checked(), choice, ticked: this.ask().checklist?.length ? this.ticks() : [] });
+    this.decided.emit({ reason, checked: !!this.ask().checkbox && this.checked(), choice, ticked: this.ask().checklist?.length ? this.ticks() : [],
+      ...(this.ask().duration ? { block: blockRequest(this.blockChoice()) } : {}) });
   }
 }
 

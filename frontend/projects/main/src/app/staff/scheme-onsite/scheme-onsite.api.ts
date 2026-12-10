@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { MessageResponse } from '@zed/shared';
+import { BlockPeriodRequest } from '../users/block-duration';
 
 /** 'Desktop' (desktop verification agency) or 'Onsite' (onsite verification agency); chosen at creation, never changed. */
 export type IncentiveAgencyType = 'Desktop' | 'Onsite';
@@ -19,6 +20,8 @@ export interface OnsiteAgencyRow {
   email: string | null;
   mobileNo: string | null;
   isActive: boolean;
+  /** 0157: deactivated logins only: the day the login works again; null = permanently. */
+  blockedUntil?: string | null;
   states: OnsiteArea[];
   schemes: string[];
   assessors: number;
@@ -108,8 +111,9 @@ export class SchemeOnsiteApi {
     return this.http.put<MessageResponse>(`${INCENTIVE_AGENCIES_API}/${encodeURIComponent(userId)}`, body);
   }
 
-  setActive(userId: string, active: boolean, reason: string): Observable<MessageResponse> {
-    return this.http.post<MessageResponse>(`${INCENTIVE_AGENCIES_API}/${encodeURIComponent(userId)}/${active ? 'activate' : 'deactivate'}`, { reason });
+  setActive(userId: string, active: boolean, reason: string, period?: BlockPeriodRequest): Observable<MessageResponse> {
+    return this.http.post<MessageResponse>(`${INCENTIVE_AGENCIES_API}/${encodeURIComponent(userId)}/${active ? 'activate' : 'deactivate'}`,
+      active ? { reason } : { reason, ...(period ?? {}) });
   }
 
   passwordReset(userId: string): Observable<MessageResponse> {

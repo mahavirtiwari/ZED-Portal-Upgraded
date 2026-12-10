@@ -16,6 +16,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { ToastService } from '../toast';
 import { MultiSelect, MultiSelectOption } from '../users/multi-select';
 import { plain } from '../users/user-display';
+import { BlockChoice, BlockDuration, BlockPeriodRequest, blockChoiceError, blockRequest, blockedLabel } from '../users/block-duration';
 import { STAFF_SYSTEM, agencyKindOf } from '../staff-menu';
 
 interface PermissionOption {
@@ -37,6 +38,8 @@ interface SubUser {
   states?: string[];
   /** 2026-11-16, operation admins: the assessment agencies it may see; empty = every agency. */
   agencies?: string[];
+  /** 0157: blocked logins only: the day the login works again; null = permanently. */
+  blockedUntil?: string | null;
 }
 
 interface ScopeOption {
@@ -61,6 +64,9 @@ interface SubUserForm {
   isActive: boolean;
   states: string[];
   agencies: string[];
+  /** 0157: when the login is blocked (Active switched off): how long, and the day of "Until a date". */
+  blockPeriod?: string | null;
+  blockUntil?: string | null;
 }
 
 type LoginStatus = 'active' | 'locked' | 'blocked';
@@ -91,7 +97,7 @@ const API = '/api/staff/sub-users';
  */
 @Component({
   selector: 'zed-staff-sub-users',
-  imports: [FormsModule, DatePipe, IndianTimePipe, NgTemplateOutlet, PagerComponent, ListSearchComponent, MultiSelect, PageHead, ListCounts, RowMenu, ConfirmDialog, TextPipe],
+  imports: [FormsModule, DatePipe, IndianTimePipe, NgTemplateOutlet, PagerComponent, ListSearchComponent, MultiSelect, PageHead, ListCounts, RowMenu, ConfirmDialog, BlockDuration, TextPipe],
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="typePlural()"
                    [subtitle]="'They sign in with their own User ID and work as your login on the screens you give them. Their work is recorded under your login.' | t: 'staff.subUsers.subtitle'">
@@ -181,7 +187,7 @@ const API = '/api/staff/sub-users';
       <zed-pager [pager]="view" />
     </div>
     <ng-template #badge let-u let-phone="phone">
-      <span class="status-badge" [class.su-badge-phone]="phone" [class.is-active]="statusOf(u) === 'active'" [class.is-pending]="statusOf(u) === 'locked'"
+      <span class="status-badge bd-chip" [class.su-badge-phone]="phone" [class.is-active]="statusOf(u) === 'active'" [class.is-pending]="statusOf(u) === 'locked'"
             [class.is-rejected]="statusOf(u) === 'blocked'">
         @if (statusOf(u) === 'locked') { <svg class="su-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" /></svg> }
         {{ statusLabel(u) }}
@@ -244,6 +250,9 @@ const API = '/api/staff/sub-users';
                       <input class="form-check-input" type="checkbox" role="switch" id="sub-active" name="isActive" [checked]="f.isActive" (change)="patch('isActive', !f.isActive)" />
                       <span><strong>{{ 'Active' | t: 'staff.subUsers.form.activeLabel' }}</strong><small class="muted d-block">{{ 'Switch off to block this login; it can no longer sign in.' | t: 'staff.subUsers.form.activeNote' }}</small></span>
                     </label>
+                    @if (formBlocking()) {
+                      <div class="su-block-duration"><zed-block-duration [(choice)]="formBlock" /></div>
+                    }
                   }
                 </div>
                 <div class="su-col">
@@ -283,7 +292,7 @@ const API = '/api/staff/sub-users';
       <div class="modal-backdrop show"></div>
     }
     @if (pending(); as p) {
-      <zed-confirm-dialog [ask]="p.ask" [busy]="busy()" [failed]="pendingError()" (confirmed)="confirmed(p)" (cancel)="pending.set(null)" />
+      <zed-confirm-dialog [ask]="p.ask" [busy]="busy()" [failed]="pendingError()" (decided)="confirmed(p, $event.block)" (cancel)="pending.set(null)" />
     }
     @if (busy()) {
       <div class="loadingdiv"><div class="loader"></div></div>
@@ -406,6 +415,13 @@ export class SubUsersPage {
     searchRows(this.users().filter((u) => this.status() === 'all' || this.statusOf(u) === this.status()), this.search()),
   );
   protected readonly form = signal<SubUserForm | null>(null);
+  /** 0157: the edit form's block period, asked when an active login's Active switch is turned off. */
+  protected readonly formBlock = signal<BlockChoice | null>(null);
+  protected readonly formBlocking = computed(() => {
+    const f = this.form();
+    const id = this.editing();
+    return !!f && !!id && !f.isActive && !!this.users().find((u) => u.userId === id)?.isActive;
+  });
   protected readonly editing = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -475,7 +491,7 @@ export class SubUsersPage {
   }
 
   protected statusLabel(u: SubUser): string {
-    return u.isActive ? (u.locked ? t('staff.subUsers.status.locked', 'Locked') : t('staff.subUsers.status.active', 'Active')) : t('staff.subUsers.status.blocked', 'Blocked');
+    return u.isActive ? (u.locked ? t('staff.subUsers.status.locked', 'Locked') : t('staff.subUsers.status.active', 'Active')) : blockedLabel(u.blockedUntil);
   }
 
   protected mobileOf(u: SubUser): string {
@@ -538,6 +554,7 @@ export class SubUsersPage {
         message: t('staff.subUsers.block.message', '{name} ({id}) cannot sign in until you unblock the login. Its screens and scope are kept; nothing is deleted.', v),
         confirmLabel: t('staff.subUsers.block.confirmButton', 'Block login'),
         danger: true,
+        duration: true,
       };
     } else if (key === 'unblock') {
       ask = {
@@ -553,7 +570,7 @@ export class SubUsersPage {
   }
 
   /** The confirmed row action: a new password (reset-password), or Block / Unblock (the same update as Edit's Active switch). */
-  protected async confirmed(p: PendingAction): Promise<void> {
+  protected async confirmed(p: PendingAction, period?: BlockPeriodRequest): Promise<void> {
     const u = p.user;
     const id = encodeURIComponent(u.userId);
     this.busy.set(true);
@@ -567,6 +584,7 @@ export class SubUsersPage {
         const body: SubUserForm = {
           userName: u.userName, email: u.email ?? '', mobileNo: u.mobileNo ?? '', permissions: [...u.permissions], isActive: p.key === 'unblock',
           states: [...(u.states ?? [])], agencies: this.agencyOptions() ? [...(u.agencies ?? [])] : [],
+          ...(p.key === 'block' && period ? { blockPeriod: period.period, blockUntil: period.until } : {}),
         };
         await firstValueFrom(this.http.put<MessageResponse>(`${API}/${id}`, body));
         const v = { name: u.userName, id: u.userId };
@@ -590,6 +608,7 @@ export class SubUsersPage {
   }
 
   protected edit(u: SubUser): void {
+    this.formBlock.set(null);
     this.editing.set(u.userId);
     this.formError.set('');
     this.fieldErrors.set({});
@@ -659,10 +678,18 @@ export class SubUsersPage {
       if (first) document.getElementById(first)?.focus();
       return;
     }
+    const blocking = this.formBlocking();
+    const blockError = blocking ? blockChoiceError(this.formBlock()) : '';
+    if (blockError) {
+      this.formError.set(blockError);
+      return;
+    }
+    const block = blocking ? blockRequest(this.formBlock()) : null;
     this.busy.set(true);
     try {
       // 2026-11-25: no agency list where the scope has none (the Incentives Master Admin's Operation Admins: an older saved list is cleared).
-      const body: SubUserForm = this.agencyOptions() ? f : { ...f, agencies: [] };
+      const scoped: SubUserForm = this.agencyOptions() ? f : { ...f, agencies: [] };
+      const body: SubUserForm = block ? { ...scoped, blockPeriod: block.period, blockUntil: block.until } : scoped;
       const r = await firstValueFrom(id ? this.http.put<MessageResponse>(`${API}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(API, body));
       this.close();
       // 2026-11-21 (UI audit): the success message once the list is loaded again (the loading veil hid it while the list

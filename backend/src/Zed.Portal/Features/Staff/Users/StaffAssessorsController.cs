@@ -64,6 +64,7 @@ public sealed class StaffAssessorsController(
         var sets = await db.QueryProcMultipleAsync("SP_GET_ASSESSORS", new { UserId, AssessorType = type ?? "", CertificationBodyUserId = agencyId ?? "" }, ct);
         var activities = host.IsConsultancy() ? [] : await UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
         var blocks = await UserBlockHistory.LatestBlocksAsync(db, log, ct);
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         var pans = await ProfessionalVerification.PansAsync(db, log, ct);
         var scopes = host.IsConsultancy() ? [] : await AssessorScope.ByRoleAsync(db, log, ct);
         // 2026-11-18 (the user): assessments allotted per level (UserLevelCounts has the rule), one grouped query.
@@ -96,7 +97,7 @@ public sealed class StaffAssessorsController(
             if (scopes.TryGetValue(r.Text("UserId").Trim(), out var scope)) row["Assessments"] = AssessorScope.Items(scope);
             row["SectorActivity"] = activities.GetValueOrDefault(r.Text("UserId"));
             if (!host.IsConsultancy()) row["LevelCounts"] = allotted?.Of(r.Text("UserId"));
-            AddBlock(row, blocks);
+            AddBlock(row, blocks, blockEnds);
             return row;
         }).ToList();
     }
@@ -126,6 +127,7 @@ public sealed class StaffAssessorsController(
     {
         var sets = await db.QueryProcMultipleAsync("SP_GET_USERS_BY_ROLE", new { UserId, RoleId = Assessor }, ct);
         var blocks = await UserBlockHistory.LatestBlocksAsync(db, log, ct);
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         var activities = host.IsConsultancy() ? [] : await UserSectorActivity.ByRoleAsync(db, (int)UserRole.DesktopAssessor, log, ct);
         var pans = await ProfessionalVerification.PansAsync(db, log, ct);
         var scopes = host.IsConsultancy() ? [] : await AssessorScope.ByRoleAsync(db, log, ct);
@@ -139,7 +141,7 @@ public sealed class StaffAssessorsController(
             if (scopes.TryGetValue(r.Text("UserId").Trim(), out var scope)) row["Assessments"] = AssessorScope.Items(scope);
             row["SectorActivity"] = activities.GetValueOrDefault(r.Text("UserId"));
             if (!host.IsConsultancy()) row["LevelCounts"] = allotted?.Of(r.Text("UserId"));
-            AddBlock(row, blocks);
+            AddBlock(row, blocks, blockEnds);
             if (host.IsConsultancy())
             {
                 // SP_GET_USERS_BY_ROLE returns consultants and technical experts together (UserType column).
@@ -169,8 +171,10 @@ public sealed class StaffAssessorsController(
     }
 
     /// <summary>A blocked assessor: the reason and date of its latest block (2026-11-08).</summary>
-    private static void AddBlock(Dictionary<string, object?> row, Dictionary<string, UserBlockHistory.LatestRow> blocks)
+    /// <remarks>2026-12-10: and when the block ends (Users.BlockedUntil; null = for life).</remarks>
+    private static void AddBlock(Dictionary<string, object?> row, Dictionary<string, UserBlockHistory.LatestRow> blocks, Dictionary<string, DateTime> blockEnds)
     {
+        if (row["IsActive"] is not true) row["BlockedUntil"] = StaffBlockStore.Of(blockEnds, row.Text("UserId"));
         if (row["IsActive"] is true || !blocks.TryGetValue(row.Text("UserId").Trim(), out var b)) return;
         row["BlockReason"] = b.Reason;
         row["BlockedOn"] = b.ActionDate;
@@ -257,7 +261,7 @@ public sealed class StaffAssessorsController(
         string? CertificateNo, string? IdProofType, string? IdProofNumberMasked, IReadOnlyList<string> States,
         IReadOnlyList<string> NicSectors, IReadOnlyList<string> AreasOfKnowledge, string? ReasonForRejection, bool IsActive,
         string? AgencyUserId, bool CanEdit, string? UserType = null, string? SectorActivity = null, string? AgencySectorActivity = null,
-        string? PanNo = null, IReadOnlyList<AssessorScope.Item>? Assessments = null);
+        string? PanNo = null, IReadOnlyList<AssessorScope.Item>? Assessments = null, DateTime? BlockedUntil = null);
 
     /// <summary>One assessor (SP_GET_USER_DETAILS_BY_USER_ID). An agency only gets its own; the MasterAdmin any (read-only).</summary>
     [HttpGet("{userId}")]
@@ -274,6 +278,7 @@ public sealed class StaffAssessorsController(
             T("ReasonForRejection"), a.IsActive, T("CreatedBy"), CanEdit: IsRole(UserRole.Agency),
             UserType: host.IsConsultancy() ? (r.Text("RoleId") == "33" ? ConsultancyUsers.TechnicalExpert : ConsultancyUsers.Consultant) : null,
             PanNo: T("PanNo") ?? await ProfessionalVerification.PanOfAsync(db, a.UserId, log, ct));
+        if (!a.IsActive) details = details with { BlockedUntil = StaffBlockStore.Of(await StaffBlockStore.UntilAsync(db, log, ct), a.UserId) };
         if (host.IsConsultancy()) return details;
         return details with
         {
@@ -635,7 +640,9 @@ public sealed class StaffAssessorsController(
     /// <summary>An edit of an assessor without an assessor type that does not tick its levels and modes (the form's own wording: staff.assessorForm.error.noScope).</summary>
     public const string TypeRequiredMessage = "Please tick at least one certification level and mode the assessor may assess: the assessor type is required.";
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     [HttpPost("{userId}/block")]
     [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
@@ -645,7 +652,8 @@ public sealed class StaffAssessorsController(
         if (a is null) return NotFound();
         if (!StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out var reason))
             return this.Problem400("Please enter the reason for blocking (up to 2000 characters).");
-        return await StaffUserActions.BlockAsync(this, db, host, Mail, a, reason!, UserId, log, ct);
+        if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        return await StaffUserActions.BlockAsync(this, db, host, Mail, a, reason!, UserId, log, ct, period);
     }
 
     /// <summary>

@@ -145,6 +145,8 @@ public sealed partial class SAController(
         if (string.IsNullOrEmpty(assessorId) || string.IsNullOrEmpty(password)) return Refuse("0", InvalidCredentials);
         if (throttle.IsLocked(assessorId)) return Refuse("0", TooManyAttempts);
 
+        // 2026-12-10: a timed block that has ended is lifted first (the portal mails the unblock).
+        await BlockExpiry.LiftAsync(db, portal.System, assessorId, log, ct);
         var passwords = PasswordStore.For(db, HttpContext.RequestServices);
         var login = await passwords.BeginLoginAsync(assessorId, password, ct);
         var sets = await db.QueryProcMultipleAsync("SP_APP_SA_CHECK_LOGIN",
@@ -161,6 +163,9 @@ public sealed partial class SAController(
         {
             if (masterPassword) log.LogWarning("Blocked SA app login with a procedure master password for {UserId}", assessorId);
             throttle.Failed(assessorId);
+            // 2026-12-10: a blocked login with the right password is told until when.
+            if (user is null && await BlockExpiry.BlockedAsync(db, assessorId, login.ProcedurePassword, log, ct) is { } blocked)
+                return Refuse("0", BlockExpiry.Message(blocked.Until));
             return Refuse("0", InvalidCredentials);
         }
         throttle.Succeeded(assessorId);

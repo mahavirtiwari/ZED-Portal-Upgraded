@@ -474,6 +474,7 @@ public sealed class UsersTests : IDisposable
     public async Task An_agency_cannot_reach_another_agencys_assessor(string method, string action)
     {
         var client = await UsersMastersLogin.SignInAsync(_host, "AGENCY1");
+        var signedIn = _host.Sql.Calls.Count; // the sign-in's own statements (2026-12-10: it lifts the agency's ended block)
         var url = "/api/staff/users/assessors/ZEDAS0002" + action;
         var r = method switch
         {
@@ -482,7 +483,7 @@ public sealed class UsersTests : IDisposable
             _ => await client.PostAsJsonAsync(url, new { reason = "x", mobileNo = "9123456780" }),
         };
         Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
-        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name is "SP_BLOCK_UNBLOCK_USER" or "SP_UPDATE_USER" || c.Name.StartsWith("UPDATE", StringComparison.Ordinal));
+        Assert.DoesNotContain(_host.Sql.Calls.Skip(signedIn), c => c.Name is "SP_BLOCK_UNBLOCK_USER" or "SP_UPDATE_USER" || c.Name.StartsWith("UPDATE", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -519,10 +520,13 @@ public sealed class UsersTests : IDisposable
         Assert.Equal(2, (await master.GetFromJsonAsync<JsonElement>("/api/staff/users/assessors/ZEDAS0001/open-assessments")).GetProperty("count").GetInt32());
 
         (await master.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0001/block", new { reason = "Certificate expired" })).EnsureSuccessStatusCode();
-        var blocked = _host.Sql.Calls.Single(c => c.Name == UserBlockHistory.InsertSql);
+        // 2026-12-10: with its period; none chosen = lifetime (the block before durations).
+        var blocked = _host.Sql.Calls.Single(c => c.Name == UserBlockHistory.InsertPeriodSql);
         Assert.Equal(("ZEDAS0001", "3", "Blocked", "Certificate expired", "MASTER1", "7"),
             (UsersMastersLogin.Arg(blocked.Args, "UserId"), UsersMastersLogin.Arg(blocked.Args, "RoleId"), UsersMastersLogin.Arg(blocked.Args, "Action"),
              UsersMastersLogin.Arg(blocked.Args, "Reason"), UsersMastersLogin.Arg(blocked.Args, "ActionBy"), UsersMastersLogin.Arg(blocked.Args, "ActionByRole")));
+        Assert.Equal("lifetime", UsersMastersLogin.Arg(blocked.Args, "BlockPeriod"));
+        Assert.Null(UsersMastersLogin.Arg(blocked.Args, "BlockedUntil"));
 
         _users["ZEDAS0001"]["IsActive"] = false;
         try
@@ -538,6 +542,35 @@ public sealed class UsersTests : IDisposable
         // An agency sees only its own assessors' history.
         var other = await UsersMastersLogin.SignInAsync(_host, "AGENCY2");
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync("/api/staff/users/assessors/ZEDAS0001/history")).StatusCode);
+    }
+
+    /// <summary>
+    /// 2026-12-10 (the user: "Please provide option for duration selection during the block of users ... with lifetime block also"):
+    /// a block for 7 days keeps its end in dbo.Users.BlockedUntil and in the history entry, and the mail says until when; a date in
+    /// the past or an unknown period is refused before anything is written.
+    /// </summary>
+    [Fact]
+    public async Task A_timed_block_keeps_its_end_in_the_login_the_history_and_the_mail()
+    {
+        _host.Sql.Queries[StaffAssessorsController.OpenAssessmentsSql] = _ => [0];
+        var master = await UsersMastersLogin.SignInAsync(_host, "MASTER1");
+        var past = await master.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0001/block",
+            new { reason = "Absent", period = "date", until = DateTime.Today.ToString("yyyy-MM-dd") });
+        Assert.Equal(HttpStatusCode.BadRequest, past.StatusCode);
+        Assert.Equal("Please choose a date after today.", await past.ProblemTitle());
+        Assert.Equal("Please choose how long the login is blocked.",
+            await (await master.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0001/block", new { reason = "Absent", period = "2w" })).ProblemTitle());
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == UserBlockHistory.InsertPeriodSql);
+
+        (await master.PostAsJsonAsync("/api/staff/users/assessors/ZEDAS0001/block", new { reason = "Absent", period = "7d" })).EnsureSuccessStatusCode();
+        var end = DateTime.Today.AddDays(7);
+        var set = Assert.Single(_host.Sql.Calls, c => c.Name == StaffBlockStore.SetSql);
+        Assert.Equal(("ZEDAS0001", end.ToString()), (UsersMastersLogin.Arg(set.Args, "UserId"), UsersMastersLogin.Arg(set.Args, "Until")));
+        var entry = Assert.Single(_host.Sql.Calls, c => c.Name == UserBlockHistory.InsertPeriodSql);
+        Assert.Equal(("7d", end.ToString()), (UsersMastersLogin.Arg(entry.Args, "BlockPeriod"), UsersMastersLogin.Arg(entry.Args, "BlockedUntil")));
+        var mail = _host.Email.Sent.Last();
+        Assert.Contains(Zed.Core.Security.BlockPeriod.Day(end), mail.HtmlBody);
+        Assert.Contains("unblocked automatically", mail.HtmlBody);
     }
 
     [Fact]

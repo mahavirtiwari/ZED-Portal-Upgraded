@@ -88,12 +88,15 @@ public sealed class StaffAgenciesController(
         var scope = await HttpContext.LoginScopeAsync(ct);
         // 2026-11-20: the incentive verification agencies (desktop and onsite) have their own page (not these lists).
         var onsite = host.IsConsultancy() ? new HashSet<string>() : await global::Zed.Portal.Features.Incentives.Agencies.IncentiveAgencies.IdsAsync(db, log, ct);
+        // 2026-12-10: when a timed block ends ("Blocked until …"; a blocked row without one is blocked for life).
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         return listed.Where(r => scope.AllowsAgency(r.Text("UserId")) && !onsite.Contains(r.Text("UserId").Trim())).Select(r =>
         {
             var row = StaffUserRules.Pick(r, ListColumns);
             row["IsActive"] = StaffUserRules.Bool(r, "IsActive");
             row["AllowBronzeAssessments"] = StaffUserRules.Bool(r, "AllowBronzeAssessments");
             row["SectorActivity"] = activities.GetValueOrDefault(r.Text("UserId"));
+            row["BlockedUntil"] = row["IsActive"] is true ? null : StaffBlockStore.Of(blockEnds, r.Text("UserId"));
             if (!host.IsConsultancy())
             {
                 // The levels it may be allotted (2026-11-08): NULL = allowed.
@@ -381,7 +384,9 @@ public sealed class StaffAgenciesController(
         return null;
     }
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     /// <summary>Blocks an agency (SP_BLOCK_UNBLOCK_USER, which also blocks it in ZED_SURVEILLANCE).</summary>
     [HttpPost("{userId}/block")]
@@ -391,7 +396,8 @@ public sealed class StaffAgenciesController(
         if (agency is null) return NotFound();
         if (!StaffUserRules.TryText(req.Reason, 2000, required: true, multiline: true, out var reason))
             return this.Problem400("Please enter the reason for blocking (up to 2000 characters).");
-        return await StaffUserActions.BlockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct);
+        if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        return await StaffUserActions.BlockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct, period);
     }
 
     [HttpPost("{userId}/unblock")]

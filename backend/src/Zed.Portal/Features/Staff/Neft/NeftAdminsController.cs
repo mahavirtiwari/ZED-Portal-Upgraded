@@ -40,7 +40,11 @@ public sealed class NeftAdminsController(
     public sealed record LoginType(int RoleId, string Label, bool NeedsState);
 
     /// <summary>The shape of User Management's list, with this one login type.</summary>
-    public sealed record NeftAdminsResponse(IReadOnlyList<LoginType> Types, IReadOnlyList<object> States, IReadOnlyList<NeftAdminRow> Accounts);
+    public sealed record NeftAdminsResponse(IReadOnlyList<LoginType> Types, IReadOnlyList<object> States, IReadOnlyList<NeftAdminRow> Accounts)
+    {
+        /// <summary>2026-12-10: user ID → when its timed block ends (a blocked login not listed is blocked for life).</summary>
+        public IReadOnlyDictionary<string, DateTime> BlockEnds { get; init; } = new Dictionary<string, DateTime>();
+    }
 
     public sealed record NeftAdminRequest(string? UserId, string? UserName, string? Email, string? MobileNo);
 
@@ -60,7 +64,7 @@ public sealed class NeftAdminsController(
 
     [HttpGet]
     public async Task<NeftAdminsResponse> List(CancellationToken ct) =>
-        new([new LoginType(Role, Label, false)], [], await db.QuerySqlAsync<NeftAdminRow>(ListSql, null, ct));
+        new([new LoginType(Role, Label, false)], [], await db.QuerySqlAsync<NeftAdminRow>(ListSql, null, ct)) { BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct) };
 
     [HttpPost]
     public async Task<ActionResult<CreatedResponse>> Create(NeftAdminRequest req, CancellationToken ct)
@@ -100,11 +104,13 @@ public sealed class NeftAdminsController(
         return new MessageResponse("Login updated. The user is signed out and the change applies at the next sign-in.");
     }
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     /// <summary>2026-11-16 (the user): a block and an unblock ask for the reason, recorded and mailed to the login.</summary>
     [HttpPost("{userId}/block")]
-    public Task<ActionResult<MessageResponse>> Block(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, false, req?.Reason, ct);
+    public Task<ActionResult<MessageResponse>> Block(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, false, req?.Reason, ct, req);
 
     [HttpPost("{userId}/unblock")]
     public Task<ActionResult<MessageResponse>> Unblock(string userId, ReasonRequest? req, CancellationToken ct) => SetActiveAsync(userId, true, req?.Reason, ct);
@@ -150,17 +156,18 @@ public sealed class NeftAdminsController(
             : this.Problem400($"{active.UserId} is already the NEFT Admin. Please block that login first: there is one NEFT Admin.");
     }
 
-    private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct)
+    private async Task<ActionResult<MessageResponse>> SetActiveAsync(string userId, bool active, string? rawReason, CancellationToken ct, ReasonRequest? req = null)
     {
         if (await FindAsync(userId, ct) is not { } row) return NotFound();
         if (StaffUserActions.ReasonError(rawReason, block: !active, out var reason) is { } error) return this.Problem400(error);
+        if (StaffUserActions.PeriodError(active ? null : req?.Period, req?.Until, out var period) is { } periodError) return this.Problem400(periodError);
         if (active && await RefusedAsync(row.UserId, ct) is { } refused) return refused;
         await db.ExecuteSqlAsync("UPDATE Users SET IsActive = @IsActive WHERE UserId = @UserId AND RoleId = 6 AND StateCode = 'ALL';",
             new { IsActive = active, row.UserId }, ct);
         log.LogInformation("NEFT Admin {UserId} {Action} by {Actor}", row.UserId, active ? "unblocked" : "blocked", UserId);
         await SessionStamps.EndSessionsAsync(db, host.System, row.UserId, log, ct);
         await StaffUserActions.RecordAndMailLoginAsync(this, db, host, new StaffUserMail(email, templates, portal, addresses, log), row.UserId, row.RoleId,
-            row.UserName, row.Email, Label, blocked: !active, reason!, UserId, log, ct);
+            row.UserName, row.Email, Label, blocked: !active, reason!, UserId, log, ct, active ? null : period);
         return new MessageResponse(active ? "Login unblocked." : "Login blocked.");
     }
 

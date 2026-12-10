@@ -134,7 +134,7 @@ public sealed class StaffAccountsTests : IDisposable
         Assert.Empty(Sql("UPDATE Users SET IsActive"));
         (await admin.PostAsJsonAsync("/api/staff/accounts/DFO9/block", new { reason = "Transferred" })).EnsureSuccessStatusCode();
         Assert.Equal("False", FakeSql.Arg(Assert.Single(Sql("UPDATE Users SET IsActive")).Args, "IsActive"));
-        var history = _host.Sql.Calls.Last(c => c.Name == UserBlockHistory.InsertSql);
+        var history = _host.Sql.Calls.Last(c => c.Name == UserBlockHistory.InsertPeriodSql);
         Assert.Equal(("DFO9", "Blocked", "Transferred"), (FakeSql.Arg(history.Args, "UserId"), FakeSql.Arg(history.Args, "Action"), FakeSql.Arg(history.Args, "Reason")));
         var blocked = Assert.Single(_host.Email.Sent);
         Assert.Equal("dfo@zed.test", blocked.To);

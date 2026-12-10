@@ -115,7 +115,11 @@ public sealed class IncentiveAgenciesController(
     /// <param name="Type"><see cref="DesktopType"/> or <see cref="OnsiteType"/>.</param>
     public sealed record ListItem(
         string UserId, string UserName, string? SpocName, string? Email, string? MobileNo, bool IsActive, IReadOnlyList<StateArea> States,
-        IReadOnlyList<string> Schemes, int Assessors, string Type);
+        IReadOnlyList<string> Schemes, int Assessors, string Type)
+    {
+        /// <summary>2026-12-10: when the timed block of a deactivated agency ends (null = for life, or active).</summary>
+        public DateTime? BlockedUntil { get; init; }
+    }
 
     /// <summary>GET api/staff/scheme-agencies — every incentive verification agency, both types (an operation admin limited to some agencies: those).</summary>
     [HttpGet]
@@ -125,8 +129,10 @@ public sealed class IncentiveAgenciesController(
         var rows = (await db.QuerySqlAsync<AgencyRow>(ListSql, null, ct)).Where(r => !string.IsNullOrWhiteSpace(r.UserId) && scope.AllowsAgency(r.UserId)).ToList();
         if (rows.Count == 0) return [];
         var areas = await AreasAsync(rows.Select(r => r.UserId!.Trim()).ToArray(), ct);
+        var blockEnds = await StaffBlockStore.UntilAsync(db, log, ct);
         return rows.Select(r => new ListItem(r.UserId!.Trim(), r.UserName?.Trim() ?? r.UserId!.Trim(), r.SpocName, r.Email, r.MobileNo, r.IsActive == true,
-            areas.GetValueOrDefault(r.UserId!.Trim()) ?? [], Codes(r.SchemeVerification, r.Kind), r.Assessors ?? 0, TypeOf(r.Kind))).ToList();
+            areas.GetValueOrDefault(r.UserId!.Trim()) ?? [], Codes(r.SchemeVerification, r.Kind), r.Assessors ?? 0, TypeOf(r.Kind))
+        { BlockedUntil = r.IsActive == true ? null : StaffBlockStore.Of(blockEnds, r.UserId) }).ToList();
     }
 
     /// <param name="Schemes">The schemes an onsite agency may serve (the Desktop + Onsite schemes).</param>
@@ -282,7 +288,9 @@ public sealed class IncentiveAgenciesController(
         return new MessageResponse("Agency updated successfully.");
     }
 
-    public sealed record ReasonRequest(string? Reason);
+    /// <param name="Period">2026-12-10: a block's duration (7d, 15d, 1m, 3m, 6m, 1y, date, lifetime; empty = lifetime).</param>
+    /// <param name="Until">2026-12-10: the yyyy-MM-dd of Period "date".</param>
+    public sealed record ReasonRequest(string? Reason, string? Period = null, string? Until = null);
 
     /// <summary>POST …/{userId}/deactivate — blocks the login (SP_BLOCK_UNBLOCK_USER, the reason recorded and mailed).</summary>
     [HttpPost("{userId}/deactivate")]
@@ -290,7 +298,8 @@ public sealed class IncentiveAgenciesController(
     {
         if (await ManagedAsync(userId, ct) is not { } agency) return NotFound();
         if (StaffUserActions.ReasonError(req.Reason, block: true, out var reason) is { } error) return this.Problem400(error);
-        return await StaffUserActions.BlockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct);
+        if (StaffUserActions.PeriodError(req.Period, req.Until, out var period) is { } periodError) return this.Problem400(periodError);
+        return await StaffUserActions.BlockAsync(this, db, host, Mail, agency, reason!, UserId, log, ct, period);
     }
 
     [HttpPost("{userId}/activate")]

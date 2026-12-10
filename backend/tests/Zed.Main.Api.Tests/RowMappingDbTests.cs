@@ -854,4 +854,82 @@ public sealed class RowMappingDbTests
             if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning) Warnings.Add(formatter(state, exception) + " " + exception?.Message);
         }
     }
+
+    /// <summary>
+    /// 2026-12-10 (migration 0157): block durations on the real tables — the history, latest-block, end-day and sub-user reads map;
+    /// a refused sign-in finds a timed block with its end day; and an ended block (inside a rolled-back transaction) is lifted on
+    /// main and on its ZED_SURVEILLANCE copy, with the automatic 'Unblocked' entry waiting for its mail ('auto-mail').
+    /// </summary>
+    [Fact]
+    public async Task Block_durations_read_and_lift_on_the_real_tables()
+    {
+        if (Db() is not { } db) return;
+        var catalog = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ZED_TEST_SQL")).InitialCatalog;
+        if (!catalog.Contains("ZEDCS_V2_LIVE", StringComparison.OrdinalIgnoreCase)) return;
+        var surveillance = catalog.Replace("ZEDCS_V2_LIVE", "ZED_SURVEILLANCE", StringComparison.OrdinalIgnoreCase);
+        var userId = (await db.QuerySqlAsync<string>(
+            $"SELECT TOP (1) m.UserId FROM dbo.Users m JOIN {surveillance}.dbo.Users s ON s.UserId = m.UserId COLLATE DATABASE_DEFAULT " +
+            "WHERE m.IsActive = 1 AND s.IsActive = 1 AND m.Password IS NOT NULL ORDER BY m.UserId;")).FirstOrDefault();
+        if (userId is null) return;
+
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserBlockHistory.RecordedRow>(Zed.Portal.Features.Staff.Users.UserBlockHistory.ListSql, new { UserId = userId });
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.UserBlockHistory.LatestRow>(Zed.Portal.Features.Staff.Users.UserBlockHistory.LatestBlocksSql);
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilRow>(Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilSql);
+        await db.QuerySqlAsync<Zed.Portal.Features.Staff.Users.StaffBlockStore.UntilRow>(Zed.Portal.Features.Staff.SubUsers.SubUserStore.BlockEndsSql, new { OwnerUserId = userId });
+
+        // A timed block: the refused sign-in reads it (with the password the procedures compare) and its end day.
+        var blocked = (await db.QuerySqlAsync<BlockedCheck>(
+            "SET NOCOUNT ON; BEGIN TRANSACTION; UPDATE dbo.Users SET IsActive = 0, BlockedUntil = '2099-01-01' WHERE UserId = @UserId; " +
+            Zed.Core.Security.BlockExpiry.BlockedSql.Replace("@Password", "(SELECT TOP (1) Password FROM dbo.Users WHERE UserId = @UserId)") +
+            " ROLLBACK TRANSACTION;", new { UserId = userId })).Single();
+        Assert.True(blocked.Blocked);
+        Assert.Equal(new DateTime(2099, 1, 1), blocked.BlockedUntil);
+
+        // An ended block: lifted on main and on the surveillance copy (same end), one 'auto-mail' entry on main, 'auto' on the copy.
+        var lift = Zed.Core.Security.BlockExpiry.LiftSql(Zed.Core.Http.PortalSystem.Main).Replace("ZED_SURVEILLANCE", surveillance);
+        Assert.EndsWith("SELECT DISTINCT UserId FROM #Lifted;", lift);
+        lift = lift[..^"SELECT DISTINCT UserId FROM #Lifted;".Length];
+        var after = (await db.QuerySqlAsync<LiftCheck>(
+            "SET NOCOUNT ON; BEGIN TRANSACTION; " +
+            "UPDATE dbo.Users SET IsActive = 0, BlockedUntil = '2000-01-01' WHERE UserId = @UserId; " +
+            $"UPDATE {surveillance}.dbo.Users SET IsActive = 0, BlockedUntil = '2000-01-01' WHERE UserId = @UserId; " +
+            lift +
+            "SELECT (SELECT COUNT(DISTINCT UserId) FROM #Lifted WHERE UserId = @UserId) AS Lifted, " +
+            "(SELECT MIN(CAST(IsActive AS int)) FROM dbo.Users WHERE UserId = @UserId) AS MainActive, " +
+            $"(SELECT MIN(CAST(IsActive AS int)) FROM {surveillance}.dbo.Users WHERE UserId = @UserId) AS CopyActive, " +
+            "(SELECT TOP (1) BlockPeriod FROM dbo.UserBlockHistory WHERE UserId = @UserId ORDER BY Id DESC) AS MainPeriod, " +
+            "(SELECT TOP (1) Reason FROM dbo.UserBlockHistory WHERE UserId = @UserId ORDER BY Id DESC) AS MainReason, " +
+            $"(SELECT TOP (1) BlockPeriod FROM {surveillance}.dbo.UserBlockHistory WHERE UserId = @UserId ORDER BY Id DESC) AS CopyPeriod; " +
+            "ROLLBACK TRANSACTION;",
+            new { UserId = userId, Reason = Zed.Core.Security.BlockExpiry.AutoReason, Actor = Zed.Core.Security.BlockExpiry.Actor })).Single();
+        Assert.Equal(1, after.Lifted);
+        Assert.Equal(1, after.MainActive);
+        Assert.Equal(1, after.CopyActive);
+        Assert.Equal(Zed.Core.Security.BlockExpiry.MailPeriod, after.MainPeriod);
+        Assert.Equal(Zed.Core.Security.BlockExpiry.AutoReason, after.MainReason);
+        Assert.Equal(Zed.Core.Security.BlockExpiry.AutoPeriod, after.CopyPeriod);
+
+        // A lifetime block (no end) is never lifted.
+        var lifetime = (await db.QuerySqlAsync<int>(
+            "SET NOCOUNT ON; BEGIN TRANSACTION; UPDATE dbo.Users SET IsActive = 0, BlockedUntil = NULL WHERE UserId = @UserId; " + lift +
+            "SELECT COUNT(*) FROM #Lifted; ROLLBACK TRANSACTION;",
+            new { UserId = userId, Reason = Zed.Core.Security.BlockExpiry.AutoReason, Actor = Zed.Core.Security.BlockExpiry.Actor })).Single();
+        Assert.Equal(0, lifetime);
+    }
+
+    private sealed class BlockedCheck
+    {
+        public bool Blocked { get; init; }
+        public DateTime? BlockedUntil { get; init; }
+    }
+
+    private sealed class LiftCheck
+    {
+        public int Lifted { get; init; }
+        public int? MainActive { get; init; }
+        public int? CopyActive { get; init; }
+        public string? MainPeriod { get; init; }
+        public string? MainReason { get; init; }
+        public string? CopyPeriod { get; init; }
+    }
 }

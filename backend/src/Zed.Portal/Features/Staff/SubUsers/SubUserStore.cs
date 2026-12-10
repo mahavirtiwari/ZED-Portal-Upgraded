@@ -124,6 +124,58 @@ public sealed class SubUserStore(ISqlExecutor db, IMemoryCache cache, ILogger<Su
         }
     }
 
+    /// <summary>2026-12-10 (migration 0157): when the sub-user's block ends (null = for life, or cleared on an unblock).</summary>
+    internal const string BlockedUntilSql =
+        "IF COL_LENGTH('dbo.V4SubUsers', 'BlockedUntil') IS NOT NULL " +
+        "EXEC sp_executesql N'UPDATE dbo.V4SubUsers SET BlockedUntil = @Until WHERE UserId = @UserId;', N'@UserId varchar(50), @Until datetime', @UserId = @UserId, @Until = @Until;";
+
+    internal const string BlockEndsSql =
+        "SELECT UserId, BlockedUntil FROM dbo.V4SubUsers WHERE OwnerUserId = @OwnerUserId AND IsActive = 0 AND BlockedUntil IS NOT NULL;";
+
+    public async Task SetBlockedUntilAsync(string userId, DateTime? until, CancellationToken ct)
+    {
+        try
+        {
+            await db.ExecuteSqlAsync(BlockedUntilSql, new { UserId = userId, Until = until }, ct);
+        }
+        catch (SqlException ex)
+        {
+            log.LogWarning(ex, "The block end of sub-user {UserId} was not saved (is migration 0157 applied?)", userId);
+        }
+        Forget(userId);
+    }
+
+    /// <summary>The owner's blocked sub-users with an end (the others are blocked for life); empty before migration 0157.</summary>
+    public async Task<Dictionary<string, DateTime>> BlockEndsAsync(string ownerUserId, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<Users.StaffBlockStore.UntilRow>(BlockEndsSql, new { OwnerUserId = ownerUserId }, ct))
+                .Where(r => r.UserId is not null && r.BlockedUntil is not null)
+                .GroupBy(r => r.UserId!.Trim(), StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().BlockedUntil!.Value, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (SqlException)
+        {
+            return new(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>The block end of one sub-user (null = for life, not blocked, or before migration 0157).</summary>
+    public async Task<DateTime?> BlockedUntilAsync(string userId, CancellationToken ct)
+    {
+        try
+        {
+            var rows = await db.QuerySqlAsync<Users.StaffBlockStore.UntilRow>(
+                "SELECT UserId, BlockedUntil FROM dbo.V4SubUsers WHERE UserId = @UserId AND IsActive = 0;", new { UserId = userId }, ct);
+            return rows.FirstOrDefault()?.BlockedUntil;
+        }
+        catch (SqlException)
+        {
+            return null;
+        }
+    }
+
     public async Task SetPasswordAsync(string userId, string passwordHash, string updatedBy, CancellationToken ct)
     {
         await db.ExecuteSqlAsync(

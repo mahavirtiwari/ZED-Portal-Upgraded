@@ -28,6 +28,7 @@ import { PhoneChip, PhoneSummary, hasPhone, loadPhones, phonesById, releaseMobil
 import { canSeeAssessorMobile } from './assessor-mobile';
 import { LevelCounts } from './level-counts';
 import { PersonLink } from '../linkage/person-link';
+import { BlockPeriodRequest, blockedLabel } from './block-duration';
 
 /** Which assessors the list shows: the status tiles, the type chips and the sector type / agency drop-downs. */
 type StatusFilter = 'all' | 'active' | 'blocked';
@@ -128,6 +129,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
       : t('staff.assessors.block.assessor.point3', 'Nothing is deleted; the reason is kept in the history and e-mailed to the assessor.')].filter(Boolean),
     confirmLabel: consultancy ? t('staff.assessors.block.consultant.confirmButton', 'Block consultant') : t('staff.assessors.block.assessor.confirmButton', 'Block assessor'),
     danger: true,
+    duration: true,
     reason: {
       label: t('staff.assessors.block.reasonLabel', 'Reason for blocking'),
       placeholder: t('staff.assessors.block.reasonPlaceholder', 'Shown in the history and e-mailed'), maxLength: 2000,
@@ -261,7 +263,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
                 }
                 <td class="text-center as-status" [attr.data-label]="'Status' | t: 'staff.assessors.column.status'">
                   <!-- 2026-11-21 (UI audit): one word with the status tiles (Active / Blocked), not the procedure's ACTIVE / IN-ACTIVE. -->
-                  <span class="status-badge" [class.is-active]="s.IsActive" [class.is-rejected]="!s.IsActive">{{ s.IsActive ? ('Active' | t: 'staff.assessors.count.active') : ('Blocked' | t: 'staff.assessors.count.blocked') }}</span>
+                  <span class="status-badge bd-chip" [class.is-active]="s.IsActive" [class.is-rejected]="!s.IsActive">{{ s.IsActive ? ('Active' | t: 'staff.assessors.count.active') : blockedLabel(s.BlockedUntil) }}</span>
                   <!-- 2026-11-18: the registered phone of the app (one phone per user), for the Admin and the Master Admin. -->
                   @if (showsPhone) { <zed-phone-chip class="as-phone" [phone]="phoneOf(s)" /> }
                   @if (!s.IsActive && (s.BlockReason || s.BlockedOn)) {
@@ -302,7 +304,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
       <zed-confirm-dialog [ask]="r.ask" [busy]="busy()" [failed]="dialogError()" (confirmed)="sendReset(r.row)" (cancel)="closeDialogs()" />
     }
     @if (blockFor(); as b) {
-      <zed-confirm-dialog [ask]="b.ask" [busy]="busy()" [failed]="dialogError()" inputId="as-block-reason" (confirmed)="block(b.row, $event)" (cancel)="closeDialogs()" />
+      <zed-confirm-dialog [ask]="b.ask" [busy]="busy()" [failed]="dialogError()" inputId="as-block-reason" (decided)="block(b.row, $event.reason, $event.block)" (cancel)="closeDialogs()" />
     }
     @if (releaseFor(); as m) {
       <zed-confirm-dialog [ask]="m.ask" [busy]="busy()" [failed]="dialogError()" inputId="as-release-reason" (confirmed)="releaseMobile(m.row, $event)" (cancel)="closeDialogs()" />
@@ -403,6 +405,7 @@ export class AssessorListPage {
   private readonly system = inject(STAFF_SYSTEM);
   protected readonly consultancy = this.system === 'consultancy';
   protected readonly labels = LABELS[this.system];
+  protected readonly blockedLabel = blockedLabel;
   protected readonly noun = computed(() => (this.consultancy ? t('staff.assessors.consultantsNoun', 'Consultants') : this.labels.assessors));
   protected readonly crumbs = computed(() => staffCrumbs({ label: this.noun() }));
   private readonly api = inject(UsersApi);
@@ -646,8 +649,8 @@ export class AssessorListPage {
     this.blockFor.set({ row: s, ask: assessorBlockAsk(s.UserName, s.UserId, open, assessorBlockNote(this.content, this.consultancy), this.consultancy, reAllotBy) });
   }
 
-  protected async block(s: AssessorRow, reason: string): Promise<void> {
-    await this.act(this.api.block('assessors', s.UserId, reason), (m) => {
+  protected async block(s: AssessorRow, reason: string, period?: BlockPeriodRequest): Promise<void> {
+    await this.act(this.api.block('assessors', s.UserId, reason, period), (m) => {
       this.toast.success(t('staff.assessors.toast.blocked', '{who} blocked', { who: this.consultancy ? t('staff.assessors.toast.consultant', 'Consultant') : this.labels.assessor }), m);
       return true;
     });

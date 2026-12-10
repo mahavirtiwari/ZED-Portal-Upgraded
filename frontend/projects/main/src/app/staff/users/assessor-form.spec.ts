@@ -7,6 +7,7 @@ import { AuthService } from '@zed/shared';
 import { StaffRole } from '../staff-menu';
 import { ToastService } from '../toast';
 import { AssessorFormPage } from './assessor-form';
+import { blockUntilOf, blockedLabel } from './block-duration';
 
 /** 2026-11-17 (approved staff redesign, staff-05): the assessor page's head actions, pop-ups, toasts and right rail. */
 async function settle(fixture: ComponentFixture<unknown>) {
@@ -84,11 +85,14 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
   const act = (name: string) => el.querySelector(`[data-act="${name}"]`) as HTMLButtonElement | null;
   const dialog = () => el.querySelector('zed-confirm-dialog') as HTMLElement | null;
 
-  async function confirm(reason?: string) {
+  /** <code>period</code>: the block pop-up's duration choice (0 = 7 days … 7 = lifetime), picked with the reason when not yet chosen. */
+  async function confirm(reason?: string, period = 7) {
     if (reason !== undefined) {
       const box = dialog()!.querySelector('textarea') as HTMLTextAreaElement;
       box.value = reason;
       box.dispatchEvent(new Event('input', { bubbles: true }));
+      const options = dialog()!.querySelectorAll<HTMLInputElement>('.bd-opt input');
+      if (options.length && !dialog()!.querySelector('.bd-opt.is-on')) options[period].click();
       await settle(fixture);
     }
     dialog()!.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -142,15 +146,16 @@ describe('AssessorFormPage (staff-05 redesign)', () => {
     expect(dialog()!.textContent).toContain('Please enter the reason for blocking.');
     http.expectNone(`${BASE}/ZEDAS0001/block`);
 
-    await confirm('Left the agency');
+    await confirm('Left the agency', 0);
     const req = http.expectOne(`${BASE}/ZEDAS0001/block`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ reason: 'Left the agency' });
+    expect(req.request.body).toEqual({ reason: 'Left the agency', period: '7d', until: null });
     req.flush({ message: 'User blocked successfully.' });
     await settle(fixture);
     expect(dialog()).toBeNull();
     expect(toast.success).toHaveBeenCalledWith('Assessor blocked', 'User blocked successfully.');
-    expect(el.querySelector('.af-profile .status-badge')!.textContent!.trim()).toBe('Blocked');
+    // 2026-12-10: the chip says until when (7 days from today).
+    expect(el.querySelector('.af-profile .status-badge')!.textContent!.trim()).toBe(blockedLabel(blockUntilOf({ period: '7d', until: null })));
     expect(act('block')).toBeNull();
     expect(act('unblock')).not.toBeNull();
     expect(el.querySelector('[data-view="block-reason"]')!.textContent!.trim()).toBe('Left the agency');

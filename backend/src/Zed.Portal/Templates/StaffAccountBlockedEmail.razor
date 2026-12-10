@@ -35,6 +35,13 @@
                 <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Reason</td>
                 <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@Reason</td>
             </tr>
+            @if (!string.IsNullOrWhiteSpace(BlockedUntil))
+            {
+                <tr>
+                    <td style="border-bottom:2px solid #f0f0f0;padding: 15px; width: 30%; font-size: 13px; text-align: left; padding-right: 20px;">Blocked until</td>
+                    <td style="border-bottom:2px solid #f0f0f0;font-weight: 700;">@BlockedUntil</td>
+                </tr>
+            }
         </tbody>
     </table>
     <p style="font-size: 13px; margin-bottom: 0;">In case of any query, please mail us at: zed.support@qcin.org.</p>
@@ -51,5 +58,7 @@
     [Parameter] public string? Reason { get; set; }
     /// <summary>2026-11-16: a login of User Management or the NEFT Admin (e.g. "State Coordinator"); otherwise an agency / assessor.</summary>
     [Parameter] public string? RoleLabel { get; set; }
+    /// <summary>2026-12-10: how long the block lasts ("17 Dec 2026 (for 7 days); the login is unblocked automatically on that day" / "Permanently: ...").</summary>
+    [Parameter] public string? BlockedUntil { get; set; }
     [Parameter, EditorRequired] public string PublicBaseUrl { get; set; } = "";
 }

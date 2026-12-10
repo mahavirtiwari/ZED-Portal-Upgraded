@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { BlockPeriodRequest, blockedLabel } from './block-duration';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
@@ -121,6 +122,8 @@ const DISABLE_NOTE_KEY = 'staff.users.agencyLevel.disableNote';
   `,
 })
 export class AgenciesPage {
+  /** 2026-12-10: "Blocked until 17 Dec 2026" / "Blocked permanently". */
+  protected readonly blockedLabel = blockedLabel;
   /** 2026-12-05: the Users tabs (lists ↔ Organisation tree) for a login that may use the linkage panel. */
   protected readonly canTree = inject(LinkageService).canUse();
   private readonly api = inject(UsersApi);
@@ -323,6 +326,8 @@ export class AgenciesPage {
       ],
       confirmLabel: t('staff.agencies.block.confirmButton', 'Block {word}', { word }),
       danger: true,
+      // 2026-12-10: how long the block lasts.
+      duration: true,
       reason: { label: t('staff.agencies.block.reasonLabel', 'Reason for blocking'),
         placeholder: t('staff.agencies.block.reasonPlaceholder', "Shown in the {word}'s history", { word }), maxLength: 2000 },
     };
@@ -379,12 +384,12 @@ export class AgenciesPage {
   }
 
   /** The confirmation's answer: the call, then a toast; a refusal stays in the pop-up. */
-  protected async confirmed(reason: string): Promise<void> {
+  protected async confirmed(reason: string, period?: BlockPeriodRequest): Promise<void> {
     const p = this.pending();
     if (!p) return;
     const id = p.agency.UserId;
     const call =
-      p.kind === 'block' ? this.api.block('agencies', id, reason)
+      p.kind === 'block' ? this.api.block('agencies', id, reason, period)
       : p.kind === 'reset' ? this.api.passwordReset('agencies', id)
       : this.api.levelAssessments(id, p.level!.code, p.level!.allow, p.level!.allow ? '' : reason);
     const message = await this.run(call, this.failed);

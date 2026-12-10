@@ -135,9 +135,16 @@ describe('AgenciesPage', () => {
 
     await type('zed-confirm-dialog textarea', 'Complaint received');
     await submit();
+    // 2026-12-10: how long, too (7 days … lifetime).
+    expect(el.querySelector('zed-confirm-dialog .help-block')!.textContent).toContain('Please choose how long the login is blocked.');
+    http.expectNone('/api/staff/users/agencies/ZEDAA0001/block');
+    el.querySelectorAll<HTMLInputElement>('zed-confirm-dialog .bd-opt input')[0].click();
+    await settle();
+    expect(el.querySelector('zed-confirm-dialog .bd-sum')!.textContent).toContain('Blocked until');
+    await submit();
     const req = http.expectOne('/api/staff/users/agencies/ZEDAA0001/block');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ reason: 'Complaint received' });
+    expect(req.request.body).toEqual({ reason: 'Complaint received', period: '7d', until: null });
     req.flush({ message: 'User Blocked successful' });
     await settle();
     http.expectOne('/api/staff/users/agencies').flush([]);

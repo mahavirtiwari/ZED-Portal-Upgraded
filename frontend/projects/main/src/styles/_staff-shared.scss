@@ -38,6 +38,8 @@ time, .date, .num, td.num, .text-nowrap {
   word-break: normal;
 }
 .status-badge { max-width: none; }
+// 2026-12-10: "Blocked until 10 Mar 2027" wraps between words inside its cell rather than running over the next column.
+.status-badge.bd-chip, .chip.bd-chip { max-width: 100%; white-space: normal; }
 // Phones: a page button may go onto two lines, but only between words.
 @media (max-width: 575.98px) {
   .btn:not(td .btn):not(.modal-footer .btn):not(.seg .btn) { white-space: normal; text-align: center; }
