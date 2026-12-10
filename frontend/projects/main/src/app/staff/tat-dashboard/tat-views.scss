@@ -10,12 +10,19 @@ button:disabled { cursor: default; opacity: 1; }
 .tv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tv-chip { border: 1px solid #b9cdcf; border-radius: 16px; background: #fff; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #3d5559; }
 .tv-chip.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tv-chip[data-band]::before, .tv-tag::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.tv-chip[data-band="breaching"]::before { background: var(--bad); }
+.tv-chip[data-band="average"]::before { background: #d08a1e; }
+.tv-chip[data-band="within"]::before { background: #008f94; }
+.tv-chip[data-band="low-volume"]::before { background: #a3b3b5; }
 .tv-tag { display: inline-block; border-radius: 12px; padding: 2px 9px; font-size: 11.5px; font-weight: 700; white-space: nowrap; background: #edf3f3; color: #3d5559; }
 .tv-tag.red, .tv-tag.mostly-late, .tv-tag.breaching { background: #fbe4e1; color: #a1281b; }
 .tv-tag.amber, .tv-tag.some-delays, .tv-tag.average { background: #fdf0d9; color: #8a5200; }
 .tv-tag.green, .tv-tag.on-time, .tv-tag.within { background: #dff1ec; color: #1d5c52; }
 .tv-table { margin: 0; font-size: 12.5px; }
-.tv-table td, .tv-table th { padding: 6px 8px; overflow-wrap: anywhere; vertical-align: middle; }
+/* Compact rows: the staff pages' table rule (16px padding, 16px text) is wider than these cards need. */
+.tv-box table.table.table-zed.tv-table > * > tr > * { padding: 7px 10px; font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; vertical-align: middle; }
+.tv-box table.table.table-zed.tv-table > thead > tr > th { padding: 9px 10px; font-size: 11px; line-height: 15px; }
 .tv-table .num { text-align: right; white-space: nowrap; }
 .tv-table .sub { display: block; font-size: 11px; color: var(--mute); }
 .tv-link { border: 0; background: none; padding: 0; font-weight: 700; color: var(--ok); text-align: left; }

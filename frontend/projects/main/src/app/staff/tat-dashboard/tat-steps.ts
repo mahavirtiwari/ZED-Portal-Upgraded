@@ -1,4 +1,5 @@
 import { Component, computed, input, output, signal } from '@angular/core';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { TatStepRow, tatDays, tatModuleName, tatStageId, tatStageKindName, tatVerdictName } from './tat-dashboard.api';
 
@@ -12,17 +13,56 @@ type SortKey = 'name' | 'steps' | 'within' | 'late' | 'latePercent' | 'averageDa
  */
 @Component({
   selector: 'zed-tat-steps',
-  imports: [TextPipe],
-  styleUrl: './tat-views.scss',
+  imports: [TextPipe, DashIcon],
+  styleUrls: ['./tat-views.scss', './tat-cards.scss'],
   styles: `
     .ts-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
-    .ts-sort { border: 0; background: none; padding: 0; font: inherit; font-weight: inherit; color: inherit; text-align: inherit; }
+    .ts-sort { border: 0; background: none; padding: 0; font: inherit; font-weight: inherit; color: inherit; text-align: inherit; text-transform: inherit; letter-spacing: inherit; }
     .ts-sort:hover { text-decoration: underline; }
     .ts-sort .arrow { margin-left: 3px; font-size: 11px; }
     .ts-bar { width: 22%; min-width: 110px; }
-    .ts-group td { padding-top: 12px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--mute); background: #f7fbfb; }
+    .tv-box table.table.tv-table > tbody > tr.ts-group > td { padding: 10px 10px 6px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #24666b; background: #f3f8f8; }
+    .ts-group small { margin-left: 6px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mute); }
   `,
   template: `
+    @let k = totals();
+    <div class="tv-kpis" role="group" [attr.aria-label]="'Finished steps' | t: 'staff.tatDashboard.steps.kpi.aria'" data-steps-kpis>
+      <div class="tv-kpi" data-kpi="finished">
+        <span class="tv-ico"><zed-dash-icon name="file" [size]="16" /></span>
+        <span class="tv-kpi-label">{{ 'Steps finished' | t: 'staff.tatDashboard.steps.kpi.finished' }}</span>
+        <b>{{ k.steps }}</b>
+        <span class="tv-split" role="img" [attr.aria-label]="splitAria(k)">
+          @if (k.within) { <span [style.flex-grow]="k.within"></span> }
+          @if (k.late) { <span class="bad" [style.flex-grow]="k.late"></span> }
+          @if (k.none) { <span class="none" [style.flex-grow]="k.none"></span> }
+        </span>
+        <span class="tv-kpi-note">{{ '{count} statuses and relations' | t: 'staff.tatDashboard.steps.kpi.stages' : { count: k.stages } }}</span>
+      </div>
+      <div class="tv-kpi ok" data-kpi="within">
+        <span class="tv-ico"><zed-dash-icon name="checkCircle" [size]="16" /></span>
+        <span class="tv-kpi-label">{{ 'Finished in time' | t: 'staff.tatDashboard.steps.kpi.within' }}</span>
+        <b>{{ k.within }}</b>
+        <span class="tv-kpi-note">{{ k.onTime === null ? ('No step with a TAT finished' | t: 'staff.tatDashboard.steps.kpi.noTimed') : ('{percent}% of the steps with a TAT' | t: 'staff.tatDashboard.steps.kpi.onTime' : { percent: k.onTime }) }}</span>
+      </div>
+      <div class="tv-kpi bad" data-kpi="late">
+        <span class="tv-ico"><zed-dash-icon name="alert" [size]="16" /></span>
+        <span class="tv-kpi-label">{{ 'Finished late' | t: 'staff.tatDashboard.steps.kpi.late' }}</span>
+        <b>{{ k.late }}</b>
+        <span class="tv-kpi-note">{{ 'Took longer than the TAT of the step' | t: 'staff.tatDashboard.steps.kpi.lateNote' }}</span>
+      </div>
+      <div class="tv-kpi" [class.bad]="k.slowest && k.slowest.averageDays > (k.slowest.tatDays ?? 0)" data-kpi="slowest">
+        <span class="tv-ico"><zed-dash-icon name="clock" [size]="16" /></span>
+        <span class="tv-kpi-label">{{ 'Slowest against its TAT' | t: 'staff.tatDashboard.steps.kpi.slowest' }}</span>
+        @if (k.slowest; as w) {
+          <b>{{ '{days} days' | t: 'staff.tatDashboard.steps.kpi.days' : { days: days(w.averageDays) } }}</b>
+          <span class="tv-kpi-note">{{ '{stage} · TAT {tat} days' | t: 'staff.tatDashboard.steps.kpi.slowestNote' : { stage: w.name, tat: days(w.tatDays) } }}</span>
+        } @else {
+          <b>–</b>
+          <span class="tv-kpi-note">{{ 'No step with a TAT finished' | t: 'staff.tatDashboard.steps.kpi.noTimed' }}</span>
+        }
+      </div>
+    </div>
+
     <section class="tv-box" aria-labelledby="ts-h" data-steps>
       <div class="tv-head">
         <h3 id="ts-h">{{ 'Completed-step performance' | t: 'staff.tatDashboard.steps.heading' }}</h3>
@@ -46,7 +86,7 @@ type SortKey = 'name' | 'steps' | 'within' | 'late' | 'latePercent' | 'averageDa
             </tr></thead>
             <tbody>
               @for (g of groups(); track g.module) {
-                @if (groups().length > 1) { <tr class="ts-group"><td colspan="10">{{ moduleName(g.module) }}</td></tr> }
+                @if (groups().length > 1) { <tr class="ts-group"><td colspan="10">{{ moduleName(g.module) }}<small>{{ '{count} stages' | t: 'staff.tatDashboard.steps.groupCount' : { count: g.rows.length } }}</small></td></tr> }
                 @for (r of g.rows; track r.kind + r.key) {
                   <tr [attr.data-step]="r.module + ':' + r.kind + ':' + r.key">
                     <td>
@@ -73,7 +113,11 @@ type SortKey = 'name' | 'steps' | 'within' | 'late' | 'latePercent' | 'averageDa
           </table>
         </div>
       } @else {
-        <p class="tv-none">{{ 'No finished steps under these filters' | t: 'staff.tatDashboard.steps.none' }}</p>
+        <p class="tv-empty">
+          <span class="tv-ico"><zed-dash-icon name="clock" [size]="20" /></span>
+          <b>{{ 'No finished steps under these filters' | t: 'staff.tatDashboard.steps.none' }}</b>
+          <span>{{ 'Steps appear here once cases finish a status or relation with dates kept. Try a wider date range or another module.' | t: 'staff.tatDashboard.steps.noneNote' }}</span>
+        </p>
       }
       <p class="tv-hint">{{ 'Steps finished by the cases read (open, or closed in the last 13 months). A status counts only when its start and end dates are kept; one without its own date (e.g. desktop assessment in progress) shows through the TAT relations. Mostly on time: up to 20% late; mostly late: half or more.' | t: 'staff.tatDashboard.steps.hint' }}</p>
     </section>
@@ -112,6 +156,21 @@ export class TatSteps {
 
   protected readonly shown = computed(() => this.steps().filter((r) => !this.kind() || r.kind === this.kind()));
 
+  /** The headline cards: steps finished in time, late and with no TAT, and the stage slowest against its TAT. */
+  protected readonly totals = computed(() => {
+    const rows = this.shown();
+    let steps = 0, within = 0, late = 0;
+    let slowest: TatStepRow | null = null;
+    for (const r of rows) {
+      steps += r.steps;
+      within += r.within;
+      late += r.late;
+      if (r.tatDays && r.steps && (!slowest || r.averageDays / r.tatDays > slowest.averageDays / slowest.tatDays!)) slowest = r;
+    }
+    const timed = within + late;
+    return { steps, within, late, none: Math.max(0, steps - timed), stages: rows.length, onTime: timed ? Math.round((100 * within) / timed) : null, slowest };
+  });
+
   /** The longest of the averages and TATs: the bars' scale. */
   private readonly max = computed(() => Math.max(1, ...this.shown().map((r) => Math.max(r.averageDays, r.tatDays ?? 0))));
 
@@ -146,6 +205,10 @@ export class TatSteps {
 
   protected width(days: number): number {
     return Math.min(100, (100 * days) / this.max());
+  }
+
+  protected splitAria(k: { within: number; late: number; none: number }): string {
+    return t('staff.tatDashboard.steps.kpi.splitAria', '{within} in time, {late} late, {none} with no TAT', k);
   }
 
   protected barText(r: TatStepRow): string {

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12220,
+  "count": 12237,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -143141,7 +143141,7 @@
     {
       "key": "staff.tatDashboard.stage.kpi.breaching",
       "standard": "Breaching",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -143165,7 +143165,7 @@
     {
       "key": "staff.tatDashboard.stage.kpi.running",
       "standard": "Still running within TAT",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -143189,7 +143189,7 @@
     {
       "key": "staff.tatDashboard.stage.kpi.within",
       "standard": "Finished within TAT",
-      "kind": "text",
+      "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -143201,7 +143201,7 @@
     {
       "key": "staff.tatDashboard.stage.noAgencies",
       "standard": "No agency has breached this stage",
-      "kind": "note",
+      "kind": "text",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -143213,6 +143213,18 @@
     {
       "key": "staff.tatDashboard.stage.noFinished",
       "standard": "No finished steps yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.noFinishedNote",
+      "standard": "The spread of days taken shows here once cases finish this stage.",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",
@@ -143254,6 +143266,34 @@
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
       "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.stand",
+      "standard": "Where the steps stand",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-stage-review.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.stage.standAria",
+      "standard": "{within} finished within TAT, {breaching} breaching, {running} still running",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "breaching",
+        "running"
+      ],
       "files": [
         "staff/tat-dashboard/tat-stage-review.ts"
       ]
@@ -143405,6 +143445,20 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.steps.groupCount",
+      "standard": "{count} stages",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.steps.heading",
       "standard": "Completed-step performance",
       "kind": "heading",
@@ -143465,8 +143519,177 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.steps.kpi.aria",
+      "standard": "Finished steps",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.days",
+      "standard": "{days} days",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "days"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.finished",
+      "standard": "Steps finished",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.late",
+      "standard": "Finished late",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.lateNote",
+      "standard": "Took longer than the TAT of the step",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.noTimed",
+      "standard": "No step with a TAT finished",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.onTime",
+      "standard": "{percent}% of the steps with a TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.slowest",
+      "standard": "Slowest against its TAT",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.slowestNote",
+      "standard": "{stage} · TAT {tat} days",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "stage",
+        "tat"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.splitAria",
+      "standard": "{within} in time, {late} late, {none} with no TAT",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "within",
+        "late",
+        "none"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.stages",
+      "standard": "{count} statuses and relations",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.kpi.within",
+      "standard": "Finished in time",
+      "kind": "label",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.steps.none",
       "standard": "No finished steps under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-steps.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.steps.noneNote",
+      "standard": "Steps appear here once cases finish a status or relation with dates kept. Try a wider date range or another module.",
       "kind": "note",
       "portal": "staff",
       "page": "tatDashboard",

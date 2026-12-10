@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, model, signal, untracked } 
 import { FormsModule } from '@angular/forms';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import {
   TAT_DASHBOARD_API, TatAgencyRow, TatBand, TatBands, TatStageOption, TatStageDetail, TatStageResponse, tatAgencyLabel, tatBandName, tatDays, tatModuleName,
@@ -20,28 +21,32 @@ const RANKING_ROWS = 15;
  */
 @Component({
   selector: 'zed-tat-stage-review',
-  imports: [FormsModule, TextPipe],
-  styleUrl: './tat-views.scss',
+  imports: [FormsModule, TextPipe, DashIcon],
+  styleUrls: ['./tat-views.scss', './tat-cards.scss'],
   styles: `
     .sr-pick { flex: 0 1 420px; min-width: 220px; height: 38px; font-size: 13px; color: var(--ink); border-color: #b9cdcf; }
-    .sr-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
-    .sr-kpi { border: 1px solid #e3ecec; border-radius: 10px; background: #f7fbfb; padding: 8px 10px; font-size: 11.5px; color: #3d5559; }
-    .sr-kpi b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
-    .sr-kpi.ok b { color: var(--ok); } .sr-kpi.bad b { color: var(--bad); }
+    .sr-kpis { --cols: 6; }
+    .sr-stand { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; margin: -4px 0 16px; padding: 10px 14px; border-radius: 10px; background: #f7fbfb; }
+    .sr-stand > b { font-size: 12px; color: #3d5559; }
+    .sr-stand .tv-split { height: 12px; }
+    .sr-stand .tv-keys { grid-column: 2; margin: 0; }
     .sr-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; }
     .sr-sub { margin: 4px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
     .sr-hist { position: relative; display: flex; align-items: stretch; gap: 4px; height: 180px; }
     .sr-bin { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .sr-bin-val { font-size: 11.5px; font-weight: 700; color: var(--ink); }
-    .sr-bin-bar { flex: 1; width: 80%; display: flex; align-items: flex-end; border-radius: 5px 5px 0 0; background: #edf3f3; }
-    .sr-bin-bar span { width: 100%; border-radius: 5px 5px 0 0; background: var(--ok); }
+    .sr-bin-bar { flex: 1; width: 80%; display: flex; align-items: flex-end; border-bottom: 1px solid #c2cfd0; background: linear-gradient(to bottom, #e9efef 1px, transparent 1px) 0 0 / 100% 25%; }
+    .sr-bin-bar span { width: 100%; border-radius: 4px 4px 0 0; background: #008f94; }
+    .sr-bin-bar span.some { min-height: 3px; }
     .sr-bin-bar span.over { background: var(--bad); }
     .sr-bin-label { font-size: 11px; color: var(--mute); text-align: center; line-height: 13px; }
     .sr-tat { position: absolute; top: 16px; bottom: 30px; width: 0; border-left: 2px dashed var(--ink); }
     .sr-tat span { position: absolute; top: 4px; left: 4px; padding: 1px 5px; border-radius: 4px; background: #fff; box-shadow: 0 0 0 1px #d5e3e3; font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; }
     .sr-more { margin-top: 8px; }
-    .sr-legend { margin: 0 0 10px; font-size: 12px; color: #3d5559; }
-    @media (max-width: 1199.98px) { .sr-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sr-cols { grid-template-columns: 1fr; } }
+    .sr-legend { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid #b9cdcf; background: #f7fbfb; font-size: 12px; color: #3d5559; }
+    .sr-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; border-radius: 12px; background: #edf3f3; font-size: 11.5px; font-weight: 800; color: var(--ink); }
+    tr[data-band="breaching"] .sr-rank { background: #fbe4e1; color: #a1281b; }
+    @media (max-width: 1199.98px) { .sr-kpis { --cols: 3; } .sr-cols { grid-template-columns: 1fr; } }
   `,
   template: `
     <section class="tv-box" aria-labelledby="sr-h" data-stage-review>
@@ -59,14 +64,30 @@ const RANKING_ROWS = 15;
       @if (!stages().length) {
         <p class="tv-none">{{ 'No stage measured under these filters' | t: 'staff.tatDashboard.stage.none' }}</p>
       } @else if (review(); as r) {
-        <div class="sr-kpis" [style.opacity]="loading() ? .55 : 1">
-          <div class="sr-kpi" data-kpi="tat"><b>{{ tatText(r) }}</b>{{ 'Defined TAT (days)' | t: 'staff.tatDashboard.stage.kpi.tat' }}</div>
-          <div class="sr-kpi" data-kpi="average"><b>{{ days(r.averageDays) }}</b>{{ 'Average days' | t: 'staff.tatDashboard.stage.kpi.average' }}</div>
-          <div class="sr-kpi" data-kpi="longest"><b>{{ days(r.longestDays) }}</b>{{ 'Longest days' | t: 'staff.tatDashboard.stage.kpi.longest' }}</div>
-          <div class="sr-kpi ok" data-kpi="within"><b>{{ r.within }}</b>{{ 'Finished within TAT' | t: 'staff.tatDashboard.stage.kpi.within' }}</div>
-          <div class="sr-kpi bad" data-kpi="breaching"><b>{{ r.breaching }}</b>{{ 'Breaching' | t: 'staff.tatDashboard.stage.kpi.breaching' }}</div>
-          <div class="sr-kpi" data-kpi="running"><b>{{ r.running }}</b>{{ 'Still running within TAT' | t: 'staff.tatDashboard.stage.kpi.running' }}</div>
+        <div class="tv-kpis sr-kpis" [style.opacity]="loading() ? .55 : 1">
+          @for (c of cards(r); track c.key) {
+            <div class="tv-kpi" [class]="c.tone" [attr.data-kpi]="c.key">
+              <span class="tv-ico"><zed-dash-icon [name]="c.icon" [size]="16" /></span>
+              <span class="tv-kpi-label">{{ c.label() }}</span>
+              <b>{{ c.value }}</b>
+            </div>
+          }
         </div>
+        @if (r.within + r.breaching + r.running) {
+          <div class="sr-stand" data-stand>
+            <b>{{ 'Where the steps stand' | t: 'staff.tatDashboard.stage.stand' }}</b>
+            <span class="tv-split" role="img" [attr.aria-label]="standAria(r)">
+              @if (r.within) { <span [style.flex-grow]="r.within"></span> }
+              @if (r.breaching) { <span class="bad" [style.flex-grow]="r.breaching"></span> }
+              @if (r.running) { <span class="none" [style.flex-grow]="r.running"></span> }
+            </span>
+            <ul class="tv-keys">
+              <li><i></i>{{ 'Finished within TAT' | t: 'staff.tatDashboard.stage.kpi.within' }} · {{ r.within }}</li>
+              <li><i class="bad"></i>{{ 'Breaching' | t: 'staff.tatDashboard.stage.kpi.breaching' }} · {{ r.breaching }}</li>
+              <li><i class="none"></i>{{ 'Still running within TAT' | t: 'staff.tatDashboard.stage.kpi.running' }} · {{ r.running }}</li>
+            </ul>
+          </div>
+        }
         <div class="sr-cols">
           <div>
             <p class="sr-sub">{{ 'Days taken, finished steps' | t: 'staff.tatDashboard.stage.histogram' }}</p>
@@ -75,7 +96,7 @@ const RANKING_ROWS = 15;
                 @for (b of bins(); track b.from) {
                   <div class="sr-bin" [attr.data-bin]="b.from">
                     <span class="sr-bin-val">{{ b.count }}</span>
-                    <span class="sr-bin-bar"><span [class.over]="b.over" [style.height.%]="b.height"></span></span>
+                    <span class="sr-bin-bar"><span [class.over]="b.over" [class.some]="b.count > 0" [style.height.%]="b.height"></span></span>
                     <span class="sr-bin-label">{{ b.label }}</span>
                   </div>
                 }
@@ -84,7 +105,11 @@ const RANKING_ROWS = 15;
                 }
               </div>
             } @else {
-              <p class="tv-none">{{ 'No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished' }}</p>
+              <p class="tv-empty" data-no-finished>
+                <span class="tv-ico"><zed-dash-icon name="clock" [size]="20" /></span>
+                <b>{{ 'No finished steps yet' | t: 'staff.tatDashboard.stage.noFinished' }}</b>
+                <span>{{ 'The spread of days taken shows here once cases finish this stage.' | t: 'staff.tatDashboard.stage.noFinishedNote' }}</span>
+              </p>
             }
             <p class="tv-hint">{{ 'Breaching counts the steps finished late and the cases still at this stage past the TAT.' | t: 'staff.tatDashboard.stage.hint' }}</p>
           </div>
@@ -105,14 +130,17 @@ const RANKING_ROWS = 15;
                         <td>{{ agencyLabel(a, $index) }}@if (a.name && a.id) { <small class="sub">{{ a.id }}</small> }</td>
                         <td class="num">{{ a.checks }}</td>
                         <td class="num late">{{ a.breaching }}</td>
-                        <td class="num">{{ percent(a.breachPercent) }}</td>
+                        <td class="num"><span class="tv-share"><span><i [style.width.%]="a.breachPercent ?? 0"></i></span>{{ percent(a.breachPercent) }}</span></td>
                       </tr>
                     }
                   </tbody>
                 </table>
               </div>
             } @else {
-              <p class="tv-none">{{ 'No agency has breached this stage' | t: 'staff.tatDashboard.stage.noAgencies' }}</p>
+              <p class="tv-empty ok">
+                <span class="tv-ico"><zed-dash-icon name="checkCircle" [size]="20" /></span>
+                <b>{{ 'No agency has breached this stage' | t: 'staff.tatDashboard.stage.noAgencies' }}</b>
+              </p>
             }
           </div>
         </div>
@@ -149,13 +177,13 @@ const RANKING_ROWS = 15;
             <tbody>
               @for (a of ranked(); track a.rank) {
                 <tr [attr.data-rank]="a.rank" [attr.data-agency]="a.row.id" [attr.data-band]="a.row.band">
-                  <td class="num">{{ a.rank }}</td>
+                  <td class="num"><span class="sr-rank">{{ a.rank }}</span></td>
                   <td>{{ agencyLabel(a.row, a.rank - 1) }}@if (a.row.name && a.row.id) { <small class="sub">{{ a.row.id }}</small> }</td>
                   <td>{{ moduleName(a.row.module) }}</td>
                   <td class="num">{{ a.row.checks }}</td>
                   <td class="num">{{ a.row.within }}</td>
                   <td class="num" [class.late]="a.row.breaching > 0">{{ a.row.breaching }}</td>
-                  <td class="num">{{ percent(a.row.breachPercent) }}</td>
+                  <td class="num"><span class="tv-share"><span><i [style.width.%]="a.row.breachPercent ?? 0"></i></span>{{ percent(a.row.breachPercent) }}</span></td>
                   <td class="num">{{ days(a.row.averageDays) }}</td>
                   <td><span class="tv-tag" [class]="a.row.band">{{ bandName(a.row.band) }}</span></td>
                 </tr>
@@ -167,7 +195,10 @@ const RANKING_ROWS = 15;
           <button type="button" class="btn btn-link sr-more" (click)="all.set(true)">{{ 'Show all {count}' | t: 'staff.tatDashboard.agencies.showAll' : { count: filtered().length } }}</button>
         }
       } @else {
-        <p class="tv-none">{{ 'No agency stage checks under these filters' | t: 'staff.tatDashboard.agencies.none' }}</p>
+        <p class="tv-empty">
+          <span class="tv-ico"><zed-dash-icon name="building" [size]="20" /></span>
+          <b>{{ 'No agency stage checks under these filters' | t: 'staff.tatDashboard.agencies.none' }}</b>
+        </p>
       }
       <p class="tv-hint">{{ 'A stage check is a status or relation with a TAT that the agency finished, or is still at past the TAT. Time the unit takes to reply to a non-conformance or a correction is not counted.' | t: 'staff.tatDashboard.agencies.hint' }}</p>
     </section>
@@ -269,6 +300,22 @@ export class TatStageReview {
   protected tatText(r: TatStageDetail): string {
     if (r.tatDays === null) return t('staff.tatDashboard.stage.noTat', 'Not set');
     return r.tatMin !== null && r.tatMax !== null && r.tatMin !== r.tatMax ? `${r.tatMin}–${r.tatMax}` : tatDays(r.tatDays);
+  }
+
+  /** The six headline cards of the stage under review. */
+  protected cards(r: TatStageDetail): { key: string; icon: string; tone: string; label: () => string; value: string | number }[] {
+    return [
+      { key: 'tat', icon: 'clock', tone: '', label: () => t('staff.tatDashboard.stage.kpi.tat', 'Defined TAT (days)'), value: this.tatText(r) },
+      { key: 'average', icon: 'trend', tone: '', label: () => t('staff.tatDashboard.stage.kpi.average', 'Average days'), value: tatDays(r.averageDays) },
+      { key: 'longest', icon: 'zap', tone: r.longestDays !== null && r.tatDays !== null && r.longestDays > r.tatDays ? 'bad' : '', label: () => t('staff.tatDashboard.stage.kpi.longest', 'Longest days'), value: tatDays(r.longestDays) },
+      { key: 'within', icon: 'checkCircle', tone: 'ok', label: () => t('staff.tatDashboard.stage.kpi.within', 'Finished within TAT'), value: r.within },
+      { key: 'breaching', icon: 'alert', tone: 'bad', label: () => t('staff.tatDashboard.stage.kpi.breaching', 'Breaching'), value: r.breaching },
+      { key: 'running', icon: 'refresh', tone: 'none', label: () => t('staff.tatDashboard.stage.kpi.running', 'Still running within TAT'), value: r.running },
+    ];
+  }
+
+  protected standAria(r: TatStageDetail): string {
+    return t('staff.tatDashboard.stage.standAria', '{within} finished within TAT, {breaching} breaching, {running} still running', { within: r.within, breaching: r.breaching, running: r.running });
   }
 
   protected percent(n: number | null): string {

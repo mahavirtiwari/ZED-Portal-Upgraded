@@ -318,6 +318,15 @@ describe('TatDashboardPage', () => {
     expect(el.querySelector('[data-step="Handholding:status:1"] .tv-tag')!.textContent!.trim()).toBe('No TAT set');
     expect(el.querySelector('[data-step="Handholding:status:1"] .tv-mark')).toBeNull();
 
+    // The headline cards: finished, in time (share of the steps with a TAT), late, and the stage slowest against its TAT.
+    const card = (k: string) => el.querySelector(`[data-steps-kpis] [data-kpi="${k}"]`) as HTMLElement;
+    expect(['finished', 'within', 'late'].map((k) => card(k).querySelector('b')!.textContent!.trim())).toEqual(['22', '13', '7']);
+    expect(card('within').textContent).toContain('65% of the steps with a TAT');
+    expect(card('finished').querySelectorAll('.tv-split > span').length).toBe(3);
+    expect(card('slowest').textContent).toContain('7.7 days');
+    expect(card('slowest').textContent).toContain('Site assessment scheduled · TAT 7 days');
+    expect(card('slowest').classList).toContain('bad');
+
     // Sort by average days (longest first), then the other way.
     const header = (label: string) => [...el.querySelectorAll<HTMLButtonElement>('.ts-sort')].find((b) => b.textContent!.includes(label))!;
     header('Average days').click();
@@ -332,6 +341,7 @@ describe('TatDashboardPage', () => {
     [...el.querySelectorAll<HTMLButtonElement>('[data-steps] .tv-chip')].find((b) => b.textContent!.trim() === 'Relations')!.click();
     await settle();
     expect(keys()).toEqual(['Assessment:relation:Registration to certification']);
+    expect(card('finished').querySelector('b')!.textContent!.trim()).toBe('4');
 
     // A stage's name opens its review.
     (el.querySelector('[data-step="Assessment:relation:Registration to certification"] .tv-link') as HTMLButtonElement).click();
@@ -358,6 +368,8 @@ describe('TatDashboardPage', () => {
     expect(bins[9].querySelector('.sr-bin-label')!.textContent!.trim()).toBe('18+');
     expect((el.querySelector('.sr-tat') as HTMLElement).style.left).toBe('35%');   // 7 of 20 days
     expect(el.querySelector('[data-stage-agency="AGY1"]')!.textContent).toContain('Acme Agency');
+    expect(el.querySelector('[data-kpi="breaching"]')!.classList).toContain('bad');
+    expect(el.querySelector('[data-stand] .tv-keys')!.textContent).toContain('Breaching · 5');
 
     // Another stage.
     const pick = el.querySelector('.sr-pick') as HTMLSelectElement;
