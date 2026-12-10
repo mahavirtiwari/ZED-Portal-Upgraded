@@ -58,6 +58,9 @@ export class FailedTransactionsPage {
     return isDashboardAdmin(user) ? this.portals.effective(dashboardPortals(user, ['failed-transactions'])) : this.system;
   }
 
+  /** 2026-12-11 (Consultancy Master Admin audit): the Joining Reward is the certification portal's alone; no column elsewhere. */
+  protected get showReward(): boolean { return this.portal === 'main'; }
+
   protected readonly pager = new ClientPager<Row>();
   /** 2026-12-10: the search box finds the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins. */
   protected readonly emails = new UnitEmailMatch(() => this.pager.search()).attachTo(this.pager);

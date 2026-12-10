@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { states as allStates } from '../../msme/shared/states';
 import { TextPipe, t } from '../../content/page-text';
 import { PageHead } from '../../msme/shared/page-head';
 import { PORTAL_LABELS } from '../../portal-labels';
@@ -81,7 +82,7 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
               <div class="ot-who">
                 @if (g.org; as o) {
                   <span class="ot-name"><zed-person-link [id]="o.id" [name]="o.name" /></span>
-                  <small>{{ o.id }}@if (o.states.length) { · {{ o.states.join(', ') }} }</small>
+                  <small>{{ o.id }}@if (o.states.length) { · {{ stateList(o.states) }} }</small>
                 } @else {
                   <span class="ot-name"><b>{{ 'Not linked to any organisation' | t: 'staff.orgTree.unlinked' }}</b></span>
                 }
@@ -112,7 +113,7 @@ interface ShownOrganisation { org: TreeOrganisation | null; members: TreeMember[
                         <td><zed-person-link [id]="m.id" [name]="m.name" /><small class="ot-sub">{{ m.id }}</small></td>
                         <td>{{ roleWord(m.roleId) }}</td>
                         <td>{{ m.levels.join(', ') || '—' }}</td>
-                        <td>{{ m.states.join(', ') || '—' }}</td>
+                        <td>{{ stateList(m.states) || '—' }}</td>
                         <td class="text-center">{{ m.openCases }}</td>
                         <td class="text-center">
                           @if (m.active) { <span class="ot-chip good">{{ 'Active' | t: 'staff.orgTree.activeChip' }}</span> }
@@ -178,6 +179,15 @@ export class OrganisationTreePage {
 
   protected readonly levels = computed(() => this.tree()?.levels ?? []);
   protected readonly states = computed(() => this.tree()?.states ?? []);
+
+  /**
+   * 2026-12-11 (Consultancy Master Admin audit): an organisation or person covering every state and UT showed all 36 names in
+   * capitals under its name; "All states and UTs (36)" instead, the names only when some are covered.
+   */
+  protected stateList(list: readonly string[]): string {
+    const all = allStates().length;
+    return all && list.length >= all ? t('staff.orgTree.allStates', 'All states and UTs ({count})', { count: list.length }) : list.join(', ');
+  }
 
   protected readonly shown = computed<ShownOrganisation[]>(() => {
     const tree = this.tree();

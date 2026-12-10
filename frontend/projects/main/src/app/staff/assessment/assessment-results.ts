@@ -163,8 +163,9 @@ const EXPORT_LIMIT = 10_000;
             </select>
           </div>
         }
-        @if (surveillance) {
-          <!-- Completed Surveillance's Gender filter (the procedure's @Gender), with the old option values. -->
+        @if (surveillance || consultancy) {
+          <!-- Completed Surveillance's Gender filter (the procedure's @Gender), with the old option values. 2026-12-11 (Consultancy
+               Master Admin audit): the old Consultancy Completed page had it too (SP_MONITORING_GET_LIST's @Gender). -->
           <div class="filter">
             <label class="form-label" for="resGender">{{ 'Gender' | t: 'staff.assessmentResults.filter.genderLabel' }}</label>
             <select class="form-select" id="resGender" [(ngModel)]="gender" (ngModelChange)="search()">
@@ -172,6 +173,8 @@ const EXPORT_LIMIT = 10_000;
               @for (g of genders(); track g[0]) { <option [value]="g[0]">{{ g[1] }}</option> }
             </select>
           </div>
+        }
+        @if (surveillance) {
           <!-- Completed Surveillance: one search box that filters as you type (the old SearchText). -->
           <div class="filter wide">
             <label class="form-label" for="resSearch">{{ 'Search' | t: 'staff.assessmentResults.filter.searchLabel' }}</label>
@@ -567,7 +570,7 @@ export class AssessmentResultsPage {
 
   /** Consultancy: the report of each milestone up to the row's (Milestone 1 Report, Progress Review 1, Progress Review 2). */
   protected milestones(s: Row): { n: number; label: string; href: string }[] {
-    const labels = [t('staff.assessmentResults.menu.milestone1', 'MileStone 1 Report'), t('staff.assessmentResults.menu.review1', 'Progress Review 1'),
+    const labels = [t('staff.assessmentResults.menu.milestone1', 'Milestone 1 Report'), t('staff.assessmentResults.menu.review1', 'Progress Review 1'),
       t('staff.assessmentResults.menu.review2', 'Progress Review 2')];
     const upTo = Math.min(Math.max(num(s, 'NcCount'), 1), 3);
     return labels.slice(0, upTo).map((label, i) => ({ n: i + 1, label, href: milestoneReportUrl(text(s, 'ZedId'), text(s, 'Certification'), i + 1) }));
@@ -748,7 +751,7 @@ export class AssessmentResultsPage {
       pageSize,
     };
     // Sent as a query parameter like the others (empty values are left out).
-    if (this.surveillance && this.completed()) filter.gender = this.gender;
+    if ((this.surveillance || this.consultancy) && this.completed()) filter.gender = this.gender;
     if (this.assessorView()) filter.completedAs = this.completedAs;
     if (this.consultancy) filter.milestone = this.milestone;
     return filter;

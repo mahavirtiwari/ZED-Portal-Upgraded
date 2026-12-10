@@ -324,7 +324,7 @@ export function assessorBlockAsk(name: string, userId: string, open: number | nu
     /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-04: 380px search, 210 / 250px drop-downs, fixed
        columns that line up with their heads, the skin's avatar tint, pills and buttons. */
     .as-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 62px; padding: 12px 16px; margin-bottom: 16px; }
-    .as-search { position: relative; flex: 0 1 380px; margin: 0; }
+    .as-search { position: relative; flex: 0 1 440px; min-width: 0; margin: 0; }
     .as-search svg { position: absolute; left: 12px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
     .as-search input { height: 38px; padding-left: 36px; border-radius: 9px; background-image: none; }
     .as-select { flex: 0 1 210px; width: auto; min-width: 0; height: 38px; border-radius: 9px; }

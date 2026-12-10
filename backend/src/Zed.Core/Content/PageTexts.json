@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12260,
+  "count": 12282,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -35914,7 +35914,7 @@
     },
     {
       "key": "staff.assessmentResults.menu.milestone1",
-      "standard": "MileStone 1 Report",
+      "standard": "Milestone 1 Report",
       "kind": "label",
       "portal": "staff",
       "page": "assessmentResults",
@@ -71165,6 +71165,18 @@
       ]
     },
     {
+      "key": "staff.findAnyone.consultancy.tooltip",
+      "standard": "Find consultants, consultant organisations and MSMEs (Ctrl Shift F)",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "findAnyone",
+      "pageName": "Find anyone",
+      "placeholders": [],
+      "files": [
+        "staff/linkage/find-anyone.ts"
+      ]
+    },
+    {
       "key": "staff.findAnyone.tooltip",
       "standard": "Find assessors, consultants, organisations and MSMEs (Ctrl Shift F)",
       "kind": "tooltip",
@@ -71531,6 +71543,30 @@
     {
       "key": "staff.history.actor.assessor",
       "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.actor.consultant",
+      "standard": "Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.actor.consultantOrganisation",
+      "standard": "Consultant Organisation",
       "kind": "text",
       "portal": "staff",
       "page": "history",
@@ -72101,6 +72137,20 @@
       ]
     },
     {
+      "key": "staff.history.group.handholding",
+      "standard": "{level} Handholding",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "level"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
       "key": "staff.history.group.registration",
       "standard": "Registration",
       "kind": "text",
@@ -72121,6 +72171,235 @@
       "pageName": "History",
       "placeholders": [
         "level"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.closing",
+      "standard": "Closing meeting done by consultant {id} ({level})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "id",
+        "level"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.co",
+      "standard": "co-consultants {ids}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "ids"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.coAllotted",
+      "standard": "{level} handholding allotted to Consultant Organisation {id}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "level",
+        "id"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.coCompleted",
+      "standard": "Consultant Organisation completed on",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.consultantsAllotted",
+      "standard": "{level} handholding: consultants allotted, {who}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "level",
+        "who"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.event.accepted",
+      "standard": "Accepted by Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.event.coAllotted",
+      "standard": "Consultant Organisation Allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.event.completed",
+      "standard": "Milestone Completed",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.event.consultantAllotted",
+      "standard": "Consultant Allotted",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.event.rejected",
+      "standard": "Handholding Rejected",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.experts",
+      "standard": "technical experts {ids}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "ids"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.lead",
+      "standard": "lead consultant {id}",
+      "kind": "note",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "id"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.opening",
+      "standard": "Opening meeting done by consultant {id} ({level})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "id",
+        "level"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.reviewVisit",
+      "standard": "Progress review {number} visit on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "number",
+        "date"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.scheduled",
+      "standard": "Site visit scheduled on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.sections",
+      "standard": "Parameters allocated by the lead consultant to the co-consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [],
+      "files": [
+        "staff/history/zed-history.ts"
+      ]
+    },
+    {
+      "key": "staff.history.hh.visitFrom",
+      "standard": "Site visit from {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "history",
+      "pageName": "History",
+      "placeholders": [
+        "date"
       ],
       "files": [
         "staff/history/zed-history.ts"
@@ -105921,6 +106200,20 @@
       "page": "orgTree",
       "pageName": "Org tree",
       "placeholders": [],
+      "files": [
+        "staff/users/organisation-tree.ts"
+      ]
+    },
+    {
+      "key": "staff.orgTree.allStates",
+      "standard": "All states and UTs ({count})",
+      "kind": "text",
+      "portal": "staff",
+      "page": "orgTree",
+      "pageName": "Org tree",
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/users/organisation-tree.ts"
       ]

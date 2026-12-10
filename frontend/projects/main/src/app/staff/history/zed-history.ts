@@ -118,23 +118,92 @@ export function actorOf(row: Pick<HistoryRow, 'Description' | 'StatusType'>): Hi
 /**
  * 2026-11-21 (UI audit W7): the legacy procedures write "Alotted" (and "Alotted to" with no space before the user ID) into the
  * stored history; shown as "Allotted to …". V4 itself does not write these lines.
+ * <p>2026-12-11 (Consultancy Master Admin audit; the user: "Why agency and assessor words are used for handholding module?"):
+ * the stored lines are shown tidied, the table is not changed (the TAT reads them): no empty "and" of a site allotment without
+ * co-assessors ("Allotted to ZEDCC4631 and and"), "Done by ZEDCC4631 for Gold" (not "ZEDCC4631forGold"), single spaces; and the
+ * handholding lines (source HANDHOLDING) in the handholding's words: consultants and Consultant Organisations, the site visit.</p>
  */
-export function cleanDescription(text: string | null): string | null {
+export function cleanDescription(text: string | null, source?: string | null, status?: string | null): string | null {
   if (!text) return text;
-  return text.replace(/\bAl+ot+ed\b/gi, (w) => (w[0] === 'a' ? 'allotted' : 'Allotted')).replace(/\b(Allotted to)(?=[A-Z0-9])/g, '$1 ');
+  let d = text.replace(/\bAl+ot+ed\b/gi, (w) => (w[0] === 'a' ? 'allotted' : 'Allotted')).replace(/\b(Allotted to)(?=[A-Z0-9])/g, '$1 ');
+  d = d.replace(/\b(by\s+[A-Z0-9]+?)for\s*(Bronze|Silver|Gold|ZED-?X\b[^\s]*)/gi, '$1 for $2').replace(/\s{2,}/g, ' ').trim();
+  const site = /^SA for (\S+) Allotted to\s*(.*)$/i.exec(d);
+  if (source === 'HANDHOLDING') return handholdingLine(d, status, site);
+  if (site) {
+    const people = site[2].split(/\band\b/i).map((x) => x.trim()).filter(Boolean);
+    return `SA for ${site[1]} Allotted to ${people.join(' and ')}`.trim();
+  }
+  return d;
 }
 
-/** An actor (MSME, Agency, Assessor, ZED, Other) as shown; the code value stays for the filter and data-actor. */
-export function actorText(actor: string | null | undefined): string {
+/** A handholding line in the handholding's words (cleanDescription has already tidied the spelling and spaces). */
+function handholdingLine(d: string, status: string | null | undefined, site: RegExpExecArray | null): string {
+  if (site) {
+    const [lead, co, experts] = site[2].split(/\band\b/i).map((x) => x.trim().replace(/\s*,\s*/g, ', '));
+    const who = [
+      lead ? t('staff.history.hh.lead', 'lead consultant {id}', { id: lead }) : '',
+      co ? t('staff.history.hh.co', 'co-consultants {ids}', { ids: co }) : '',
+      experts ? t('staff.history.hh.experts', 'technical experts {ids}', { ids: experts }) : '',
+    ].filter(Boolean).join('; ');
+    return t('staff.history.hh.consultantsAllotted', '{level} handholding: consultants allotted, {who}', { level: site[1], who });
+  }
+  if (/^Sections allocation done/i.test(d)) return t('staff.history.hh.sections', 'Parameters allocated by the lead consultant to the co-consultants');
+  const co = /^DA for (\S+) Allotted to Agency\s*(\S*)/i.exec(d);
+  if (co) return t('staff.history.hh.coAllotted', '{level} handholding allotted to Consultant Organisation {id}', { level: co[1], id: co[2] });
+  const scheduled = /^Scheduled on\s*(.*)$/i.exec(d);
+  if (status === 'ScheduledOn' && scheduled) return t('staff.history.hh.scheduled', 'Site visit scheduled on {date}', { date: scheduled[1] });
+  const from = /^BDS Start Date:\s*(.*)$/i.exec(d);
+  if (from) return t('staff.history.hh.visitFrom', 'Site visit from {date}', { date: from[1] });
+  const review = /^PR\s*(\d+)\s*Date:\s*(.*)$/i.exec(d);
+  if (review) return t('staff.history.hh.reviewVisit', 'Progress review {number} visit on {date}', { number: review[1], date: review[2] });
+  const meeting = /^(Open|Close) Meeting Done by (\S+) for (\S+)$/i.exec(d);
+  if (meeting) {
+    return meeting[1].toLowerCase() === 'open'
+      ? t('staff.history.hh.opening', 'Opening meeting done by consultant {id} ({level})', { id: meeting[2], level: meeting[3] })
+      : t('staff.history.hh.closing', 'Closing meeting done by consultant {id} ({level})', { id: meeting[2], level: meeting[3] });
+  }
+  return d.replace(/^Agency Completed On\b/i, () => t('staff.history.hh.coCompleted', 'Consultant Organisation completed on'));
+}
+
+/**
+ * 2026-12-11: the handholding lines that repeat another since the one site visit range (2026-12-01): the allotment writes "Completed
+ * On" with the visit date of its "Scheduled on", and "HAP Start Date" with the BDS date (empty from milestone 2). Not shown; a HAP date
+ * other than the allotment's BDS date (a case allotted with two ranges) still is.
+ */
+export function repeatsAnother(row: HistoryRow, rows: readonly HistoryRow[]): boolean {
+  if (row.Source_DB !== 'HANDHOLDING') return false;
+  if (row.StatusType === 'AllocationCompleted') return rows.some((r) => r !== row && r.Source_DB === 'HANDHOLDING' && r.StatusType === 'ScheduledOn' && r.CreatedDate === row.CreatedDate);
+  if (row.StatusType !== 'HapScheduledOn') return false;
+  const value = (r: HistoryRow) => (r.Description ?? '').replace(/^[^:]*:/, '').trim();
+  const hap = value(row);
+  return !hap || rows.some((r) => r.Source_DB === 'HANDHOLDING' && r.StatusType === 'BdsScheduledOn' && r.CreatedDate === row.CreatedDate && value(r) === hap);
+}
+
+/**
+ * An actor (MSME, Agency, Assessor, ZED, Other) as shown; the code value stays for the filter and data-actor. 2026-12-11 (the user:
+ * "It should be consultant organisation and Consultant"): a handholding line's agency is its Consultant Organisation and its assessor
+ * the consultant; with no line (the chips and the rail), the handholding portal's words on that portal.
+ */
+export function actorText(actor: string | null | undefined, source?: string | null): string {
+  const handholding = source === undefined ? PORTAL_SYSTEM === 'consultancy' : source === 'HANDHOLDING';
   switch (actor) {
     case 'MSME': return t('staff.history.actor.msme', 'MSME');
-    case 'Agency': return t('staff.history.actor.agency', 'Agency');
-    case 'Assessor': return t('staff.history.actor.assessor', 'Assessor');
+    case 'Agency': return handholding ? t('staff.history.actor.consultantOrganisation', 'Consultant Organisation') : t('staff.history.actor.agency', 'Agency');
+    case 'Assessor': return handholding ? t('staff.history.actor.consultant', 'Consultant') : t('staff.history.actor.assessor', 'Assessor');
     case 'ZED': return t('staff.history.actor.zed', 'ZED');
     case 'Other': return t('staff.history.actor.other', 'Other');
     default: return actor ?? '';
   }
 }
+
+/** 2026-12-11: the status labels of the handholding lines, where the certification's say "assessment", "assessor" or "certification". */
+const HANDHOLDING_LABELS: Record<string, () => string> = {
+  AgencyAlloted: () => t('staff.history.hh.event.coAllotted', 'Consultant Organisation Allotted'),
+  DocVerifiAllot: () => t('staff.history.hh.event.consultantAllotted', 'Consultant Allotted'),
+  Completed: () => t('staff.history.hh.event.completed', 'Milestone Completed'),
+  Rejected: () => t('staff.history.hh.event.rejected', 'Handholding Rejected'),
+  Accepted: () => t('staff.history.hh.event.accepted', 'Accepted by Consultant'),
+};
 
 export const HISTORY_ACTORS: HistoryActor[] = ['MSME', 'Agency', 'Assessor', 'ZED'];
 /** The chip of the events no portal is named for. */
@@ -163,25 +232,30 @@ function writeRecent(list: string[]): void {
 
 /** Sorts by date and groups events by certification level and phase (same rules as the old page). */
 export function buildTimeline(rows: HistoryRow[]): TimelineGroup[] {
-  const sorted = [...rows].sort((a, b) => new Date(a.CreatedDate ?? 0).getTime() - new Date(b.CreatedDate ?? 0).getTime());
+  const sorted = [...rows].filter((r) => !repeatsAnother(r, rows))
+    .sort((a, b) => new Date(a.CreatedDate ?? 0).getTime() - new Date(b.CreatedDate ?? 0).getTime());
   const groups: TimelineGroup[] = [];
   const byKey = new Map<string, TimelineGroup>();
   for (const r of sorted) {
     const m = meta(r);
-    const phase = r.Source_DB === 'SURVEILLANCE' ? 'Surveillance' : 'Certification';
+    const handholding = r.Source_DB === 'HANDHOLDING';
+    // 2026-12-11: the handholding of a level is its own group ("Gold Handholding"), apart from the level's certification.
+    const phase = r.Source_DB === 'SURVEILLANCE' ? 'Surveillance' : handholding && r.CertificationType ? 'Handholding' : 'Certification';
     const cert = r.CertificationType ?? '';
     const key = `${cert}|${phase}`;
     let g = byKey.get(key);
     if (!g) {
       const title = !cert ? t('staff.history.group.registration', 'Registration')
         : phase === 'Surveillance' ? t('staff.history.group.surveillance', '{level} Surveillance', { level: cert })
+        : phase === 'Handholding' ? t('staff.history.group.handholding', '{level} Handholding', { level: cert })
         : t('staff.history.group.certification', '{level} Certification', { level: cert });
       g = { cert, title, start: r.CreatedDate, end: r.CreatedDate, events: [] };
       byKey.set(key, g);
       groups.push(g);
     }
     g.end = r.CreatedDate;
-    g.events.push({ ...r, Description: cleanDescription(r.Description), kind: m.kind, label: m.label(), icon: m.icon, alert: !!m.alert,
+    const label = (handholding && HANDHOLDING_LABELS[m.kind]) || m.label;
+    g.events.push({ ...r, Description: cleanDescription(r.Description, r.Source_DB, r.StatusType), kind: m.kind, label: label(), icon: m.icon, alert: !!m.alert,
       done: r.StatusType === 'GetCertified' || r.StatusType === 'Completed', actor: m.actor ?? actorOf(r) });
   }
   return groups;
@@ -394,7 +468,7 @@ export class ZedHistoryPage {
           t('staff.history.export.column.description', 'Description'), t('staff.history.export.column.level', 'Level'),
           t('staff.history.export.column.phase', 'Phase'), t('staff.history.export.column.portal', 'Portal'),
         ],
-        rows: this.events().map((e) => [e.CreatedDate, e.actor ? actorText(e.actor) : '', e.label, e.Description, e.CertificationType,
+        rows: this.events().map((e) => [e.CreatedDate, e.actor ? actorText(e.actor, e.Source_DB) : '', e.label, e.Description, e.CertificationType,
           e.Source_DB === 'SURVEILLANCE' ? t('staff.history.export.phase.surveillance', 'Surveillance')
             : e.CertificationType ? t('staff.history.export.phase.certification', 'Certification') : t('staff.history.export.phase.registration', 'Registration'),
           e.Source_DB]),

@@ -31,7 +31,7 @@
         <th>{{ 'Unit Name' | t: 'staff.failedTransactions.column.unitName' }}<br />{{ 'Transaction Id' | t: 'staff.failedTransactions.column.transactionId' }}</th>
         <th class="text-center">{{ 'Size/Gender' | t: 'staff.failedTransactions.column.sizeGender' }}</th>
         <th class="text-center">{{ 'Social Category' | t: 'staff.failedTransactions.column.social' }}</th>
-        <th class="text-center">{{ 'Joining Reward' | t: 'staff.failedTransactions.column.reward' }}</th>
+        @if (showReward) { <th class="text-center">{{ 'Joining Reward' | t: 'staff.failedTransactions.column.reward' }}</th> }
         <th>{{ 'State' | t: 'staff.failedTransactions.column.state' }}<br />{{ 'District' | t: 'staff.failedTransactions.column.district' }}</th>
         <th class="text-center">{{ 'Amount Paid (Rs.)' | t: 'staff.failedTransactions.column.amount' }}</th>
         <!-- 2026-11-26 (floating text on a laptop): TDS and subsidy in one column (the table was wider than the card). -->
@@ -61,16 +61,18 @@
           <td class="cell-lines"><strong>{{ s['PUnitName'] }}</strong><strong>{{ s['TransactionId'] }}</strong></td>
           <td class="cell-lines text-center"><span>{{ s['EnterpriseTypee'] }}</span><span>{{ s['Gender'] }}</span></td>
           <td class="text-center">{{ s['SocialCategoryName'] }}</td>
-          <td class="text-center">
-            <span class="status-badge" [class.is-success]="flag(s, 'IsCouponUsed')" [class.is-inactive]="!flag(s, 'IsCouponUsed')">{{ flag(s, 'IsCouponUsed') ? ('Yes' | t: 'staff.failedTransactions.reward.yes') : ('No' | t: 'staff.failedTransactions.reward.no') }}</span>
-          </td>
+          @if (showReward) {
+            <td class="text-center">
+              <span class="status-badge" [class.is-success]="flag(s, 'IsCouponUsed')" [class.is-inactive]="!flag(s, 'IsCouponUsed')">{{ flag(s, 'IsCouponUsed') ? ('Yes' | t: 'staff.failedTransactions.reward.yes') : ('No' | t: 'staff.failedTransactions.reward.no') }}</span>
+            </td>
+          }
           <td class="cell-lines"><strong>{{ s['PStateName'] }}</strong><span>{{ s['PDistrictName'] }}</span></td>
           <td class="text-center"><strong>{{ s['FinalAmountPaid'] }}</strong></td>
           <td class="cell-lines text-center"><span>{{ s['Tds'] }}</span><span class="muted">{{ s['SubsidyPercentage'] }}</span></td>
           <td class="text-center">{{ s['GstinNumber'] }} {{ s['TanNumber'] }}</td>
         </tr>
       } @empty {
-        @if (!loading()) { <tr><td colspan="12" style="padding: 0"><div class="no-data">{{ 'No failed transaction to show.' | t: 'staff.failedTransactions.empty' }}</div></td></tr> }
+        @if (!loading()) { <tr><td [attr.colspan]="showReward ? 12 : 11" style="padding: 0"><div class="no-data">{{ 'No failed transaction to show.' | t: 'staff.failedTransactions.empty' }}</div></td></tr> }
       }
     </tbody>
   </table>

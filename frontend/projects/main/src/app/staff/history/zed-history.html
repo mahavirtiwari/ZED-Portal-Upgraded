@@ -71,7 +71,7 @@
                   <div class="tl-body">
                     <p class="tl-label">{{ e.label || e.Description }}</p>
                     <div class="tl-meta">
-                      @if (e.actor) { <span class="tl-actor" [attr.data-actor]="e.actor">{{ actorText(e.actor) }}</span> }
+                      @if (e.actor) { <span class="tl-actor" [attr.data-actor]="e.actor">{{ actorText(e.actor, e.Source_DB) }}</span> }
                       <span class="tl-source">{{ e.Source_DB }}</span>
                     </div>
                     @if (e.label && e.Description) { <p class="tl-desc">{{ e.Description }}</p> }

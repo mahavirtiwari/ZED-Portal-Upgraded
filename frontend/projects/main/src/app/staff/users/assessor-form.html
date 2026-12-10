@@ -282,6 +282,7 @@
 @if (showsFacePhoto && !loading()) {
   <zed-face-photo [userId]="userId" [editable]="editsFacePhoto()" />
 }
+@if (viewOnly && !isNew && isActive() !== null) { <ng-container [ngTemplateOutlet]="aboutCards" /> }
 <!-- 2026-11-20 (incentive schemes, Part C): the schemes the assessor verifies (its agency ticks them, within its own), saved on its own.
      2026-11-20 (the product owner): only an incentive verification agency (desktop / onsite) verifies schemes, so only its assessors have them.
      2026-11-26: only the agency's own mode's column. -->
@@ -297,6 +298,14 @@
     @if (showsMobile && userId) {
       <zed-assessor-mobile [userId]="userId" [system]="mobileSystem" [name]="model.userName" [word]="consultancy ? ('consultant' | t: 'staff.assessorForm.word.consultant') : ('assessor' | t: 'staff.assessorForm.word.assessor')" />
     }
+    @if (!viewOnly) { <ng-container [ngTemplateOutlet]="aboutCards" /> }
+  </aside>
+}
+</div>
+
+<!-- 2026-12-11 (Consultancy Master Admin audit): the organisation, coverage and open cases. On the view-only page they sit under
+     the contact details and photo (the left column was half empty beside the long mobile card); on the form, in the rail. -->
+<ng-template #aboutCards>
     @if (agencyUserId(); as agency) {
       <section class="zed-card af-card" data-rail="agency">
         <h4 class="af-card-head"><span class="af-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.building" /></svg></span>{{ agencyWord }}</h4>
@@ -337,9 +346,7 @@
         <p class="af-open">@if (n) { {{ openLine(n) }} } @else { {{ 'None: nothing allotted is open.' | t: 'staff.assessorForm.rail.open.none' }} }</p>
       </section>
     }
-  </aside>
-}
-</div>
+</ng-template>
 
 @if (confirmAsk(); as a) {
   <zed-confirm-dialog [ask]="a" [busy]="confirmBusy()" [failed]="confirmFailed()" (decided)="confirmed($event.reason, $event.block)" (cancel)="closeConfirm()" />

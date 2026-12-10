@@ -345,7 +345,7 @@ describe('assessment pages per system', () => {
     await settle(fixture);
     // 2026-11-26: technology upgradation moved to the incentive schemes: no new recommendation.
     expect(el.textContent).not.toContain('Recommend Technologies');
-    expect(el.textContent).not.toContain('MileStone 1 Report');
+    expect(el.textContent).not.toContain('Milestone 1 Report');
   });
 
   it('surveillance Rejected: heading and Surveillance No in the completed list', async () => {

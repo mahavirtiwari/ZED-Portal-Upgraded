@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { HistoryRow, RECENT_KEY, ZedHistoryPage, buildTimeline, keyDates } from './zed-history';
+import { HistoryRow, RECENT_KEY, ZedHistoryPage, actorText, buildTimeline, cleanDescription, keyDates } from './zed-history';
 
 const row = (o: Partial<HistoryRow>): HistoryRow => ({
   Source_DB: 'CERTIFICATION', ZedId: 'ZEDMSME000001', Description: '', CreatedDate: '2024-01-01T10:00:00',
@@ -71,6 +71,49 @@ describe('buildTimeline', () => {
     expect(bronze.events.map((e) => e.actor)).toEqual(['Agency', 'ZED', 'Agency', 'Agency', 'ZED', 'ZED', 'ZED']);
     expect(bronze.events[0].Description).toContain('Remarks: Recheck 1.2');
     expect(bronze.events[0].alert).toBe(true);
+  });
+
+  it('shows the handholding lines in its own words, with Consultant Organisation and Consultant (2026-12-11)', () => {
+    const at = '2026-12-09T12:19:00';
+    const hh = (o: Partial<HistoryRow>) => row({ Source_DB: 'HANDHOLDING', CertificationType: 'Gold', CreatedDate: at, ...o });
+    const groups = buildTimeline([
+      hh({ Description: 'SA for Gold Alotted toZEDCC4631 and  and ' }),
+      hh({ Description: 'Sections allocation done by Lead assessor to Co assessor', CreatedDate: '2026-12-09T12:26:00' }),
+      hh({ Description: 'Open Meeting Done by ZEDCC4631forGold', CreatedDate: '2026-12-09T12:45:00' }),
+      hh({ Description: 'Scheduled on  2026-12-09', StatusType: 'ScheduledOn' }),
+      hh({ Description: 'Completed On  2026-12-09', StatusType: 'AllocationCompleted' }),
+      hh({ Description: 'PR 1 Date: 2026-12-09', StatusType: 'BdsScheduledOn' }),
+      hh({ Description: 'HAP Start Date: ', StatusType: 'HapScheduledOn' }),
+      hh({ Description: 'DA for Gold Allotted to Agency ZEDCO0207', CreatedDate: '2026-12-05T19:39:00' }),
+    ]);
+    expect(groups.map((g) => g.title)).toEqual(['Gold Handholding']);
+    const lines = groups[0].events.map((e) => e.Description);
+    expect(lines).toEqual([
+      'Gold handholding allotted to Consultant Organisation ZEDCO0207',
+      'Gold handholding: consultants allotted, lead consultant ZEDCC4631',
+      'Site visit scheduled on 2026-12-09',
+      'Progress review 1 visit on 2026-12-09',
+      'Parameters allocated by the lead consultant to the co-consultants',
+      'Opening meeting done by consultant ZEDCC4631 (Gold)',
+    ]);
+    const tags = groups[0].events.map((e) => (e.actor ? actorText(e.actor, e.Source_DB) : ''));
+    expect(tags).toContain('Consultant Organisation');
+    expect(tags).toContain('Consultant');
+    expect(tags).not.toContain('Agency');
+    expect(tags).not.toContain('Assessor');
+  });
+
+  it('keeps a HAP date other than the BDS date, and tidies the certification lines too (2026-12-11)', () => {
+    const at = '2026-11-01T10:00:00';
+    const groups = buildTimeline([
+      row({ Source_DB: 'HANDHOLDING', CertificationType: 'Silver', CreatedDate: at, StatusType: 'BdsScheduledOn', Description: 'BDS Start Date: 2026-11-01' }),
+      row({ Source_DB: 'HANDHOLDING', CertificationType: 'Silver', CreatedDate: at, StatusType: 'HapScheduledOn', Description: 'HAP Start Date: 2026-11-05' }),
+    ]);
+    expect(groups[0].events.map((e) => e.Description)).toEqual(['Site visit from 2026-11-01', 'HAP Start Date: 2026-11-05']);
+    expect(cleanDescription('SA for Bronze Alotted toZEDA1 and  and ', 'CERTIFICATION')).toBe('SA for Bronze Allotted to ZEDA1');
+    expect(cleanDescription('Close Meeting Done by ZEDA1forSilver', 'CERTIFICATION')).toBe('Close Meeting Done by ZEDA1 for Silver');
+    expect(actorText('Agency', 'CERTIFICATION')).toBe('Agency');
+    expect(actorText('Assessor', 'CERTIFICATION')).toBe('Assessor');
   });
 
   it('lists the key dates the history has', () => {
