@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -26,7 +27,11 @@ interface FormSection {
   id: string;
   label: string;
   hint: string;
+  /** One line under the section's title (2026-12-10). */
+  sub: string;
   done: boolean;
+  /** Fields of the section showing a message now (format as you type, "required" after a submit). */
+  fix: number;
 }
 
 function emptyAgency(): AgencyRequest {
@@ -52,80 +57,10 @@ function emptyAgency(): AgencyRequest {
  */
 @Component({
   selector: 'zed-staff-agency-form',
-  imports: [FormsModule, RouterLink, MultiSelect, PageHead, TextPipe],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, MultiSelect, PageHead, TextPipe],
   templateUrl: './agency-form.html',
-  styles: `
-    /* 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-02 values. */
-    .af { display: grid; grid-template-columns: 260px minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
-    .af-left, .af-rail { position: sticky; top: 12px; }
-    .af-nav { padding: 8px; margin: 0; }
-    .af-step { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 10px; background: none; text-align: left; }
-    .af-step:hover { background: #f1f9f9; }
-    .af-step.current { background: #e6f2f3; }
-    .af-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #17373b; color: #17373b; font-size: 11px; font-weight: 700; }
-    .af-step.done .af-dot { background: #2f9e58; border-color: #2f9e58; }
-    .af-dot svg, .ok, .ic, .step svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .af-dot svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 3; }
-    .af-step-text { display: flex; flex-direction: column; min-width: 0; }
-    .af-step-text strong { font-size: 13.5px; color: #17373b; }
-    .af-step-text small { font-size: 11.5px; font-weight: 500; color: #6f8487; }
-    .req-note { margin: 10px 4px 0; font-size: 12px; color: #6f8487; }
-    .form-section { padding: 0; overflow: hidden; scroll-margin-top: 12px; }
-    .section-head { display: flex; align-items: center; gap: 12px; margin: 0; padding: 13px 20px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
-    .step { flex: none; width: 30px; height: 30px; border-radius: 8px; background: #e6f2f3; color: #24666b; display: grid; place-items: center; }
-    .step svg { width: 16px; height: 16px; }
-    .ic { flex: none; width: 16px; height: 16px; }
-    .fs-body { padding: 18px 24px 20px; display: flex; flex-direction: column; gap: 14px; }
-    .fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .fld > label, .lbl { margin: 0; font-size: 12.5px; font-weight: 600; color: #17373b; text-transform: none; }
-    .fld .form-control, .fld .form-select { min-height: 40px; border-radius: 9px; font-size: 13px; }
-    .fld-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; align-items: start; }
-    .fld-row.pin-row { grid-template-columns: 200px 300px; }
-    .fs-note { display: flex; align-items: center; gap: 6px; align-self: end; margin: 0 0 11px; font-size: 12px; font-weight: 500; color: #6f8487; }
-    .fs-note .ic { width: 14px; height: 14px; }
-    .fs-hint { font-size: 12px; color: #6f8487; }
-    .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; border-radius: 9px; background: #eef3f3; }
-    .seg label { position: relative; flex: 1; margin: 0; padding: 6px 12px; border-radius: 7px; text-align: center; cursor: pointer; color: #6f8487; font-size: 13px; font-weight: 500; }
-    .seg label.active { background: #fff; color: #24666b; font-weight: 700; box-shadow: inset 0 0 0 1.5px #24666b; }
-    .seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-    .seg label:focus-within { outline: 2px solid var(--zt-mid2, #2a8a8c); }
-    .checks { display: flex; flex-wrap: wrap; gap: 10px 36px; min-height: 36px; align-items: center; }
-    .chk { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 13.5px; font-weight: 600; color: #17373b; cursor: pointer; text-transform: none; }
-    .chk .form-check-input { flex: none; float: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid #24666b; border-radius: 5px; }
-    .chk small { display: block; font-weight: 400; color: #9a5f06; }
-    .chk.locked { color: #8a9899; cursor: not-allowed; }
-    .login-id { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    .user-id { font: 700 14px/1.5 SFMono-Regular, Consolas, monospace; color: #24666b; }
-    .af-rail { padding: 0; margin: 0; overflow: hidden; }
-    .af-rail h4 { margin: 0; padding: 18px 24px 16px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
-    .af-rail ul { list-style: none; margin: 0; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; font-size: 12px; font-weight: 500; color: #3d5559; }
-    .af-rail li { display: flex; align-items: flex-start; gap: 12px; }
-    .help-block { color: #c8473c; font-size: 12.5px; }
-    .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 18px; padding: 16px 24px;
-      background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 -2px 12px rgba(16, 61, 64, 0.08); }
-    .save-bar.is-dirty { border-color: #e9c46a; background: #fffcf2; }
-    .save-bar .btn { min-width: 110px; min-height: 40px; }
-    .save-bar .btn-primary { min-width: 170px; }
-    .save-progress { display: inline-flex; align-items: center; gap: 12px; font-size: 13.5px; font-weight: 500; color: #3d5559; }
-    .ok { flex: none; width: 20px; height: 20px; }
-    .ok circle { fill: #2f9e58; stroke: none; }
-    .ok path { stroke: #fff; stroke-width: 2.4; }
-    .unsaved { font-weight: 600; color: #9a5f06; }
-    .save-error { font-weight: 600; color: #c8473c; }
-    .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
-    @media (max-width: 1199.98px) {
-      .af { grid-template-columns: 220px minmax(0, 1fr); }
-      .af-rail { position: static; grid-column: 2; }
-    }
-    @media (max-width: 767.98px) {
-      .af { grid-template-columns: minmax(0, 1fr); }
-      .af-left { position: static; }
-      .af-rail { grid-column: auto; }
-      .fld-row, .fld-row.pin-row { grid-template-columns: minmax(0, 1fr); }
-      .fs-body, .section-head { padding-left: 14px; padding-right: 14px; }
-      .save-bar > span { flex-basis: 100%; }
-    }
-  `,
+  // 2026-12-10 (approved): the sheets moved out of the component (each under the 8 kB style budget).
+  styleUrls: ['./agency-form.scss', './agency-form-fields.scss'],
 })
 export class AgencyFormPage {
   private readonly api = inject(UsersApi);
@@ -166,9 +101,6 @@ export class AgencyFormPage {
     shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
     info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01',
   };
-  protected readonly railIcons: string[] = this.isEdit
-    ? [this.icon.info, this.icon.mail, this.icon.lock, this.icon.shield]
-    : [this.icon.person, this.icon.mail, this.icon.people, this.icon.shield];
   protected readonly tuStates = signal<CodeName[]>([]);
   protected readonly districts = signal<MultiSelectOption[]>([]);
 
@@ -288,29 +220,63 @@ export class AgencyFormPage {
     return this.isEdit ? p.name : `${p.name} - [${p.userId}]`;
   }
 
-  /** The sections and whether each is complete (ticks on the left). */
+  /**
+   * The sections, whether each is complete and how many of its fields show a message (2026-12-10, approved: the status bar on
+   * top of the form and the pill in each section head).
+   */
   protected sections(): FormSection[] {
     const m = this.model;
+    const n = (...checks: boolean[]) => checks.filter(Boolean).length;
     const list: FormSection[] = [
       { id: 'sec-org', label: this.consultancy ? t('staff.agencyForm.nav.organisation', 'Organisation') : t('staff.agencyForm.nav.agency', 'Agency'),
         hint: t('staff.agencyForm.nav.orgHint', 'Name, address, GSTIN'),
-        done: !!m.userName.trim() && !!m.address.trim() && PIN.test(m.pinCode.trim()) && this.gstOk() },
+        sub: this.consultancy ? t('staff.agencyForm.org.organisationSub', "As on the organisation's registration") : t('staff.agencyForm.org.agencySub', "As on the agency's registration"),
+        done: !!m.userName.trim() && !!m.address.trim() && PIN.test(m.pinCode.trim()) && this.gstOk(),
+        fix: n(this.missing(m.userName), this.missing(m.address), !!this.fieldError('pinCode'), !!this.fieldError('gstNumber')) },
       { id: 'sec-spoc', label: t('staff.agencyForm.nav.spoc', 'SPOC contact'), hint: t('staff.agencyForm.nav.spocHint', 'Login and messages go here'),
-        done: !!m.spocName.trim() && EMAIL.test(m.emailId.trim()) && MOBILE.test(m.mobileNo.trim()) },
+        sub: t('staff.agencyForm.spoc.sub', 'Login details and messages go here'),
+        done: !!m.spocName.trim() && EMAIL.test(m.emailId.trim()) && MOBILE.test(m.mobileNo.trim()),
+        fix: n(this.missing(m.spocName), !!this.fieldError('emailId'), !!this.fieldError('mobileNo')) },
       { id: 'sec-cover', label: t('staff.agencyForm.nav.cover', 'Coverage'), hint: t('staff.agencyForm.nav.coverHint', 'States, sectors, category'),
-        done: (m.desktopVerification || m.siteVerification || m.financialVerification) && (this.consultancy || !!m.sectorActivity) },
+        sub: t('staff.agencyForm.cover.sub', 'Where and what it assesses'),
+        done: (m.desktopVerification || m.siteVerification || m.financialVerification) && (this.consultancy || !!m.sectorActivity),
+        fix: n(this.submitted() && this.noCategory(), this.submitted() && !this.consultancy && !m.sectorActivity) },
     ];
-    if (this.isEdit) list.push({ id: 'sec-login', label: t('staff.agencyForm.nav.login', 'Login'), hint: t('staff.agencyForm.nav.loginHint', 'User ID, status'), done: true });
+    if (this.isEdit) list.push({ id: 'sec-login', label: t('staff.agencyForm.nav.login', 'Login'), hint: t('staff.agencyForm.nav.loginHint', 'User ID, status'),
+      sub: t('staff.agencyForm.login.sub', 'User ID and status'), done: true, fix: 0 });
     return list;
   }
 
-  /** The first section not complete yet (tinted in the list, as the design's current section). */
+  /** The section to look at: the first with a message, else the first not complete (tinted in the status bar). */
   protected currentId(): string | null {
-    return this.sections().find((s) => !s.done)?.id ?? null;
+    const list = this.sections();
+    return (list.find((s) => s.fix) ?? list.find((s) => !s.done))?.id ?? null;
+  }
+
+  /** The line under a step of the status bar: complete, the fields to fix, or what the section holds. */
+  protected stepNote(s: FormSection): string {
+    if (s.done) return t('staff.agencyForm.status.complete', 'Complete');
+    if (s.fix) return s.fix === 1 ? t('staff.agencyForm.status.fixOne', '1 field to fix') : t('staff.agencyForm.status.fixMany', '{count} fields to fix', { count: s.fix });
+    return s.hint;
+  }
+
+  /** The pill in a section head. */
+  protected pill(s: FormSection): string {
+    if (s.done) return t('staff.agencyForm.status.complete', 'Complete');
+    return s.fix ? t('staff.agencyForm.status.toFix', '{count} to fix', { count: s.fix }) : t('staff.agencyForm.status.notComplete', 'Not complete');
+  }
+
+  protected section(id: string): FormSection {
+    return this.sections().find((s) => s.id === id)!;
   }
 
   protected doneCount(): number {
     return this.sections().filter((s) => s.done).length;
+  }
+
+  /** The share of sections complete, for the bar of the status bar (0-100). */
+  protected donePercent(): number {
+    return Math.round((this.doneCount() / this.sections().length) * 100);
   }
 
   protected progressText(): string {
@@ -320,6 +286,21 @@ export class AgencyFormPage {
       ? t('staff.agencyForm.save.progress', '{done} of {total} sections complete. Finish {section} to create the {word}.',
         { done: this.doneCount(), total: list.length, section: next.label, word: this.word() })
       : t('staff.agencyForm.save.progressDone', 'All {total} sections complete. Create the {word}.', { total: list.length, word: this.word() });
+  }
+
+  /** A field filled in that passes its check (a green tick, 2026-12-10). */
+  protected ok(field: 'userName' | 'address' | 'spocName' | 'pinCode' | 'gstNumber' | 'emailId' | 'mobileNo'): boolean {
+    const v = (this.model[field] ?? '').trim();
+    if (!v) return false;
+    switch (field) {
+      case 'pinCode': case 'gstNumber': case 'emailId': case 'mobileNo': return !this.fieldError(field);
+      default: return true;
+    }
+  }
+
+  /** "34 / 100": characters used of a field's maximum. */
+  protected count(value: string | null | undefined, max: number): string {
+    return t('staff.agencyForm.hint.count', '{count} / {max}', { count: (value ?? '').length, max });
   }
 
   protected goTo(id: string): void {

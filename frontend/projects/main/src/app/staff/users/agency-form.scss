@@ -1,0 +1,70 @@
+/* Add / update agency: layout, status bar, "On submit", save bar (2026-12-10, approved: the section list became a status bar
+   above the form). Field styles are in agency-form-fields.scss (each sheet under the 8 kB budget). */
+.af { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 20px; align-items: start; }
+.af-rail { position: sticky; top: 12px; }
+.af-dot svg, .ok, .warn, .ic, .step svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The status bar: a step per section, a line between, the progress (or the user ID) on the right. */
+.af-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 18px; margin: 0 0 20px; }
+.af-steps { flex: 1 1 520px; display: flex; align-items: center; min-width: 0; }
+.af-step { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; padding: 7px 10px; border: 0; border-radius: 10px; background: none; text-align: left; }
+.af-step:hover { background: #f1f9f9; }
+.af-step.current { background: #e6f2f3; }
+.af-step.current.fix { background: #fdeeed; }
+.af-dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #17373b; color: #17373b; font-size: 12px; font-weight: 700; }
+.af-step.done .af-dot { background: #2f9e58; border-color: #2f9e58; }
+.af-step.fix .af-dot { background: #c8473c; border-color: #c8473c; color: #fff; }
+.af-dot svg { width: 14px; height: 14px; stroke: #fff; stroke-width: 3; }
+.af-step-text { display: flex; flex-direction: column; min-width: 0; }
+.af-step-text strong { font-size: 13.5px; color: #17373b; }
+.af-step-text small { font-size: 11.5px; font-weight: 500; color: #6f8487; }
+.af-step.done .af-step-text small { color: #2b7a46; }
+.af-step.fix .af-step-text strong, .af-step.fix .af-step-text small { color: #b03a30; }
+.af-line { flex: 1 1 24px; min-width: 16px; height: 2px; margin: 0 4px; border-radius: 1px; background: #d3dfe0; }
+.af-line.done { background: #8fcf9f; }
+.af-progress { flex: 0 0 auto; display: flex; flex-direction: column; gap: 5px; min-width: 150px; padding-left: 20px; border-left: 1px solid #dde7e8; }
+.af-count { font-size: 12.5px; font-weight: 600; color: #3d5559; }
+.af-bar { display: block; height: 5px; border-radius: 3px; background: #e7eeef; overflow: hidden; }
+.af-bar span { display: block; height: 100%; background: #2f9e58; transition: width .2s; }
+.af-who { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.req-note { font-size: 12px; color: #6f8487; }
+
+/* "On submit" / "On update": a numbered list. */
+.af-rail { padding: 0; margin: 0; overflow: hidden; }
+.af-rail h4 { margin: 0; padding: 16px 20px 14px; border-bottom: 1px solid #dde7e8; font-size: 16px; font-weight: 700; color: #17373b; }
+.af-rail ul { list-style: none; margin: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; font-weight: 500; color: #3d5559; }
+.af-rail li { display: flex; align-items: flex-start; gap: 12px; }
+.af-num { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e6f2f3; color: #24666b; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+
+/* The save bar, at the foot of the window while the form scrolls. */
+.save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 20px 0 18px; padding: 14px 22px;
+  background: #fff; border: 1px solid #dde7e8; border-radius: 14px; box-shadow: 0 -2px 12px rgba(16, 61, 64, 0.08); }
+.save-bar.is-dirty { border-color: #e9c46a; background: #fffcf2; }
+.save-bar .btn { min-width: 110px; min-height: 40px; }
+.save-bar .btn-primary { min-width: 170px; }
+.save-progress { display: inline-flex; align-items: center; gap: 10px; min-width: 0; font-size: 13.5px; font-weight: 500; color: #3d5559; }
+.save-progress.todo { color: #7a4b05; }
+.ok, .warn { flex: none; width: 20px; height: 20px; }
+.ok circle { fill: #2f9e58; stroke: none; }
+.ok path { stroke: #fff; stroke-width: 2.4; }
+.warn { stroke: #b7791f; }
+.unsaved { font-weight: 600; color: #9a5f06; }
+.save-error { font-weight: 600; color: #c8473c; }
+.loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
+
+@media (max-width: 1199.98px) {
+  .af { grid-template-columns: minmax(0, 1fr); }
+  .af-rail { position: static; }
+}
+@media (max-width: 767.98px) {
+  .af-status { padding: 10px 12px; }
+  .af-steps { flex-basis: 100%; align-items: flex-start; }
+  .af-step { flex: 1 1 0; flex-direction: column; gap: 4px; padding: 6px 4px; text-align: center; }
+  .af-step-text strong { font-size: 12px; }
+  .af-step-text small { font-size: 11px; }
+  .af-line { flex: 0 1 18px; margin-top: 18px; }
+  .af-progress { flex-basis: 100%; padding: 8px 0 0; border-left: 0; border-top: 1px solid #dde7e8; }
+  .save-bar { padding: 12px 14px; }
+  .save-bar > span { flex-basis: 100%; }
+  .save-bar .btn, .save-bar .btn-primary { flex: 1 1 0; min-width: 0; }
+}

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12184,
+  "count": 12203,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -28093,6 +28093,18 @@
       ]
     },
     {
+      "key": "staff.agencyForm.cover.desktopHint",
+      "standard": "Documents the MSME uploads",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
       "key": "staff.agencyForm.cover.desktopLabel",
       "standard": "Desktop",
       "kind": "label",
@@ -28108,6 +28120,18 @@
       "key": "staff.agencyForm.cover.desktopTooltip",
       "standard": "Desktop assessment of the documents an MSME uploads.",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.cover.financialHint",
+      "standard": "Financial assistance applications",
+      "kind": "note",
       "portal": "staff",
       "page": "agencyForm",
       "pageName": "Agency form",
@@ -28309,6 +28333,18 @@
       ]
     },
     {
+      "key": "staff.agencyForm.cover.siteHint",
+      "standard": "Visit or video assessment",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
       "key": "staff.agencyForm.cover.siteLabel",
       "standard": "Remote / Onsite",
       "kind": "label",
@@ -28354,6 +28390,18 @@
       "placeholders": [],
       "files": [
         "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.cover.sub",
+      "standard": "Where and what it assesses",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
       ]
     },
     {
@@ -28673,6 +28721,69 @@
       ]
     },
     {
+      "key": "staff.agencyForm.hint.atLeastOne",
+      "standard": "At least one",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.hint.count",
+      "standard": "{count} / {max}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [
+        "count",
+        "max"
+      ],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.hint.mobile",
+      "standard": "10 digits",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.hint.optional",
+      "standard": "Optional",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.hint.pin",
+      "standard": "6 digits",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
       "key": "staff.agencyForm.loading",
       "standard": "Loading…",
       "kind": "text",
@@ -28718,6 +28829,18 @@
       "placeholders": [],
       "files": [
         "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.login.sub",
+      "standard": "User ID and status",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
       ]
     },
     {
@@ -28925,6 +29048,18 @@
       ]
     },
     {
+      "key": "staff.agencyForm.org.agencySub",
+      "standard": "As on the agency's registration",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
       "key": "staff.agencyForm.org.agencyTitle",
       "standard": "Agency",
       "kind": "heading",
@@ -28982,6 +29117,18 @@
       "placeholders": [],
       "files": [
         "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.org.organisationSub",
+      "standard": "As on the organisation's registration",
+      "kind": "text",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
       ]
     },
     {
@@ -29288,6 +29435,18 @@
       ]
     },
     {
+      "key": "staff.agencyForm.spoc.sub",
+      "standard": "Login details and messages go here",
+      "kind": "note",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
       "key": "staff.agencyForm.spoc.title",
       "standard": "SPOC contact",
       "kind": "heading",
@@ -29297,6 +29456,85 @@
       "placeholders": [],
       "files": [
         "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.complete",
+      "standard": "Complete",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.count",
+      "standard": "{done} of {total} complete",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [
+        "done",
+        "total"
+      ],
+      "files": [
+        "staff/users/agency-form.html"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.fixMany",
+      "standard": "{count} fields to fix",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.fixOne",
+      "standard": "1 field to fix",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.notComplete",
+      "standard": "Not complete",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [],
+      "files": [
+        "staff/users/agency-form.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyForm.status.toFix",
+      "standard": "{count} to fix",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyForm",
+      "pageName": "Agency form",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/users/agency-form.ts"
       ]
     },
     {

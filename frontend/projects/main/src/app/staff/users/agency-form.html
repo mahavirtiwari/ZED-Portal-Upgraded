@@ -2,7 +2,10 @@
      2026-11-17 (approved staff redesign, staff-02): sections on the left with ticks, the form, "On submit" on the right.
      2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-02's 260 / 716 / 280 columns, the current section
      tinted, icon tiles in the section heads, sentence-case labels, PIN 200 / GSTIN 300, the states and NIC sectors as chip
-     fields, 20px category boxes, icons in "On submit", a grey Cancel. -->
+     fields, 20px category boxes, icons in "On submit", a grey Cancel.
+     2026-12-10 (approved, "make the highlighted part as a status bar"): the section list is a status bar above the form (a tick,
+     or the fields to fix, under each step), each section head has a one-line note and a status pill, the fields show their
+     limit next to the label and a tick when valid, the categories are tiles, "On submit" is a numbered list. -->
 <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()">
   <a routerLink="/staff/users/agencies" class="btn btn-default"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5 M12 19l-7-7 7-7" /></svg>{{ 'Back' | t: 'staff.agencyForm.backButton' }}</a>
 </zed-page-head>
@@ -11,43 +14,57 @@
 }
 
 <form class="agency-form" (ngSubmit)="submit()" novalidate (input)="changed($event)" (change)="changed($event)">
-  <div class="af">
-    <div class="af-left">
-      <nav class="zed-card af-nav" [attr.aria-label]="'Sections' | t: 'staff.agencyForm.nav.aria'">
-        @for (s of sections(); track s.id; let i = $index) {
-          <button type="button" class="af-step" [class.done]="s.done" [class.current]="s.id === currentId()" (click)="goTo(s.id)">
-            <span class="af-dot" aria-hidden="true">@if (s.done) {<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>} @else { {{ i + 1 }} }</span>
-            <span class="af-step-text"><strong>{{ s.label }}</strong><small>{{ s.hint }}</small></span>
-            <span class="visually-hidden">{{ s.done ? ('(complete)' | t: 'staff.agencyForm.nav.complete') : ('(not complete)' | t: 'staff.agencyForm.nav.notComplete') }}</span>
-          </button>
-        }
-      </nav>
-      <p class="req-note"><span class="req">*</span> {{ 'Required' | t: 'staff.agencyForm.requiredNote' }}</p>
+  <nav class="zed-card af-status" [attr.aria-label]="'Sections' | t: 'staff.agencyForm.nav.aria'">
+    <div class="af-steps">
+      @for (s of sections(); track s.id; let i = $index; let last = $last) {
+        <button type="button" class="af-step" [class.done]="s.done" [class.fix]="s.fix > 0" [class.current]="s.id === currentId()" (click)="goTo(s.id)">
+          <span class="af-dot" aria-hidden="true">@if (s.done) {<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>} @else { {{ i + 1 }} }</span>
+          <span class="af-step-text"><strong>{{ s.label }}</strong><small>{{ stepNote(s) }}</small></span>
+          <span class="visually-hidden">{{ s.done ? ('(complete)' | t: 'staff.agencyForm.nav.complete') : ('(not complete)' | t: 'staff.agencyForm.nav.notComplete') }}</span>
+        </button>
+        @if (!last) { <span class="af-line" [class.done]="s.done" aria-hidden="true"></span> }
+      }
     </div>
+    <div class="af-progress">
+      @if (isEdit) {
+        <span class="af-who"><strong class="user-id">{{ userId }}</strong>
+          @if (isActive() !== null) {
+            <span class="status-badge" [class.is-active]="isActive()" [class.is-rejected]="!isActive()">{{ isActive() ? ('Active' | t: 'staff.agencyForm.login.active') : ('In-Active' | t: 'staff.agencyForm.login.inactive') }}</span>
+          }</span>
+      } @else {
+        <span class="af-count">{{ '{done} of {total} complete' | t: 'staff.agencyForm.status.count' : { done: doneCount(), total: sections().length } }}</span>
+        <span class="af-bar" aria-hidden="true"><span [style.width.%]="donePercent()"></span></span>
+      }
+      <span class="req-note"><span class="req">*</span> {{ 'Required' | t: 'staff.agencyForm.requiredNote' }}</span>
+    </div>
+  </nav>
 
+  <div class="af">
     <div class="af-main">
       <section class="zed-card form-section" id="sec-org" aria-labelledby="sec-org-h">
-        <h4 class="section-head" id="sec-org-h"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.building" /></svg></span>1&nbsp; {{ consultancy ? ('Organisation' | t: 'staff.agencyForm.org.organisationTitle') : ('Agency' | t: 'staff.agencyForm.org.agencyTitle') }}</h4>
+        <div class="section-head"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.building" /></svg></span>
+          <span class="sh-text"><h4 id="sec-org-h">1 · {{ consultancy ? ('Organisation' | t: 'staff.agencyForm.org.organisationTitle') : ('Agency' | t: 'staff.agencyForm.org.agencyTitle') }}</h4><small>{{ section('sec-org').sub }}</small></span>
+          <ng-container *ngTemplateOutlet="pillTpl; context: { $implicit: section('sec-org') }" /></div>
         <div class="fs-body">
           <div class="fld">
-            <label for="userName">{{ consultancy ? ('Consultant organisation name' | t: 'staff.agencyForm.org.organisationNameLabel') : ('Agency name' | t: 'staff.agencyForm.org.agencyNameLabel') }}<span class="req">*</span></label>
-            <input id="userName" name="userName" class="form-control" maxlength="100" [(ngModel)]="model.userName" required />
+            <label for="userName">{{ consultancy ? ('Consultant organisation name' | t: 'staff.agencyForm.org.organisationNameLabel') : ('Agency name' | t: 'staff.agencyForm.org.agencyNameLabel') }}<span class="req">*</span><span class="lim">{{ count(model.userName, 100) }}</span></label>
+            <input id="userName" name="userName" class="form-control" [class.is-ok]="ok('userName')" maxlength="100" [(ngModel)]="model.userName" required />
             @if (missing(model.userName)) { <span class="help-block">{{ consultancy ? ('Please enter the organisation name.' | t: 'staff.agencyForm.error.organisationNameRequired') : ('Please enter the agency name.' | t: 'staff.agencyForm.error.agencyNameRequired') }}</span> }
           </div>
           <div class="fld">
             <label for="address">{{ 'Registered address' | t: 'staff.agencyForm.org.addressLabel' }}<span class="req">*</span></label>
-            <textarea id="address" name="address" class="form-control" maxlength="2000" rows="2" [placeholder]="'Building, street, city, state' | t: 'staff.agencyForm.org.addressPlaceholder'" [(ngModel)]="model.address" required></textarea>
+            <textarea id="address" name="address" class="form-control" [class.is-ok]="ok('address')" maxlength="2000" rows="2" [placeholder]="'Building, street, city, state' | t: 'staff.agencyForm.org.addressPlaceholder'" [(ngModel)]="model.address" required></textarea>
             @if (missing(model.address)) { <span class="help-block">{{ 'Please enter the registered address.' | t: 'staff.agencyForm.error.addressRequired' }}</span> }
           </div>
           <div class="fld-row pin-row">
             <div class="fld">
-              <label for="pinCode">{{ 'PIN code' | t: 'staff.agencyForm.org.pinLabel' }}<span class="req">*</span></label>
-              <input id="pinCode" name="pinCode" class="form-control" maxlength="6" inputmode="numeric" [(ngModel)]="model.pinCode" required [attr.aria-invalid]="!!fieldError('pinCode')" />
+              <label for="pinCode">{{ 'PIN code' | t: 'staff.agencyForm.org.pinLabel' }}<span class="req">*</span><span class="lim">{{ '6 digits' | t: 'staff.agencyForm.hint.pin' }}</span></label>
+              <input id="pinCode" name="pinCode" class="form-control" [class.is-ok]="ok('pinCode')" maxlength="6" inputmode="numeric" [(ngModel)]="model.pinCode" required [attr.aria-invalid]="!!fieldError('pinCode')" />
               @if (fieldError('pinCode'); as e) { <span class="help-block">{{ e }}</span> }
             </div>
             <div class="fld">
-              <label for="gstNumber">{{ consultancy ? ('GST Number' | t: 'staff.agencyForm.org.gstNumberLabel') : ('GSTIN' | t: 'staff.agencyForm.org.gstinLabel') }}</label>
-              <input id="gstNumber" name="gstNumber" class="form-control" maxlength="20" [placeholder]="'15 characters (optional)' | t: 'staff.agencyForm.org.gstPlaceholder'" [(ngModel)]="model.gstNumber" [attr.aria-invalid]="!!fieldError('gstNumber')" />
+              <label for="gstNumber">{{ consultancy ? ('GST Number' | t: 'staff.agencyForm.org.gstNumberLabel') : ('GSTIN' | t: 'staff.agencyForm.org.gstinLabel') }}<span class="lim">{{ 'Optional' | t: 'staff.agencyForm.hint.optional' }}</span></label>
+              <input id="gstNumber" name="gstNumber" class="form-control" [class.is-ok]="ok('gstNumber')" maxlength="20" [placeholder]="'15 characters (optional)' | t: 'staff.agencyForm.org.gstPlaceholder'" [(ngModel)]="model.gstNumber" [attr.aria-invalid]="!!fieldError('gstNumber')" />
               @if (fieldError('gstNumber'); as e) { <span class="help-block">{{ e }}</span> }
             </div>
           </div>
@@ -55,24 +72,26 @@
       </section>
 
       <section class="zed-card form-section" id="sec-spoc" aria-labelledby="sec-spoc-h">
-        <h4 class="section-head" id="sec-spoc-h"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.person" /></svg></span>2&nbsp; {{ 'SPOC contact' | t: 'staff.agencyForm.spoc.title' }}</h4>
+        <div class="section-head"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.person" /></svg></span>
+          <span class="sh-text"><h4 id="sec-spoc-h">2 · {{ 'SPOC contact' | t: 'staff.agencyForm.spoc.title' }}</h4><small>{{ section('sec-spoc').sub }}</small></span>
+          <ng-container *ngTemplateOutlet="pillTpl; context: { $implicit: section('sec-spoc') }" /></div>
         <div class="fs-body">
           <div class="fld-row">
             <div class="fld">
               <label for="spocName">{{ 'SPOC name' | t: 'staff.agencyForm.spoc.nameLabel' }}<span class="req">*</span></label>
-              <input id="spocName" name="spocName" class="form-control" maxlength="100" [(ngModel)]="model.spocName" required />
+              <input id="spocName" name="spocName" class="form-control" [class.is-ok]="ok('spocName')" maxlength="100" [(ngModel)]="model.spocName" required />
               @if (missing(model.spocName)) { <span class="help-block">{{ 'Please enter the SPOC name.' | t: 'staff.agencyForm.error.spocNameRequired' }}</span> }
             </div>
             <div class="fld">
               <label for="emailId">{{ 'SPOC e-mail ID' | t: 'staff.agencyForm.spoc.emailLabel' }}<span class="req">*</span></label>
-              <input id="emailId" name="emailId" type="email" class="form-control" maxlength="100" [(ngModel)]="model.emailId" required [attr.aria-invalid]="!!fieldError('emailId')" />
+              <input id="emailId" name="emailId" type="email" class="form-control" [class.is-ok]="ok('emailId')" maxlength="100" [(ngModel)]="model.emailId" required [attr.aria-invalid]="!!fieldError('emailId')" />
               @if (fieldError('emailId'); as e) { <span class="help-block">{{ e }}</span> }
             </div>
           </div>
           <div class="fld-row">
             <div class="fld">
-              <label for="mobileNo">{{ 'SPOC mobile number' | t: 'staff.agencyForm.spoc.mobileLabel' }}<span class="req">*</span></label>
-              <input id="mobileNo" name="mobileNo" class="form-control" maxlength="10" inputmode="numeric" [(ngModel)]="model.mobileNo" required [attr.aria-invalid]="!!fieldError('mobileNo')" />
+              <label for="mobileNo">{{ 'SPOC mobile number' | t: 'staff.agencyForm.spoc.mobileLabel' }}<span class="req">*</span><span class="lim">{{ '10 digits' | t: 'staff.agencyForm.hint.mobile' }}</span></label>
+              <input id="mobileNo" name="mobileNo" class="form-control" [class.is-ok]="ok('mobileNo')" maxlength="10" inputmode="numeric" [(ngModel)]="model.mobileNo" required [attr.aria-invalid]="!!fieldError('mobileNo')" />
               @if (fieldError('mobileNo'); as e) { <span class="help-block">{{ e }}</span> }
             </div>
             <p class="fs-note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icon.info" /></svg>{{ 'Login details and messages go to this e-mail address.' | t: 'staff.agencyForm.spoc.note' }}</p>
@@ -81,7 +100,9 @@
       </section>
 
       <section class="zed-card form-section" id="sec-cover" aria-labelledby="sec-cover-h">
-        <h4 class="section-head" id="sec-cover-h"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.pin" /></svg></span>3&nbsp; {{ 'Coverage' | t: 'staff.agencyForm.cover.title' }}</h4>
+        <div class="section-head"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.pin" /></svg></span>
+          <span class="sh-text"><h4 id="sec-cover-h">3 · {{ 'Coverage' | t: 'staff.agencyForm.cover.title' }}</h4><small>{{ section('sec-cover').sub }}</small></span>
+          <ng-container *ngTemplateOutlet="pillTpl; context: { $implicit: section('sec-cover') }" /></div>
         <div class="fs-body">
           <zed-multi-select variant="chips" inputId="states" [label]="'Applicable States' | t: 'staff.agencyForm.cover.statesAria'" [heading]="'Applicable states' | t: 'staff.agencyForm.cover.statesLabel'"
                             [placeholder]="'Type to add a state' | t: 'staff.agencyForm.cover.statesPlaceholder'"
@@ -105,7 +126,7 @@
                 @if (submitted() && !model.sectorActivity) { <span class="help-block">{{ 'Please select the sector type.' | t: 'staff.agencyForm.error.sectorTypeRequired' }}</span> }
               </div>
               <div class="fld">
-                <label for="orgPartnerId">{{ 'Organising partner' | t: 'staff.agencyForm.cover.partnerLabel' }}</label>
+                <label for="orgPartnerId">{{ 'Organising partner' | t: 'staff.agencyForm.cover.partnerLabel' }}<span class="lim">{{ 'Optional' | t: 'staff.agencyForm.hint.optional' }}</span></label>
                 <!-- 2026-11-21 (UI audit F3): with no organising partner to choose, a note instead of an empty drop-down. -->
                 @if (sortedPartners().length) {
                   <select id="orgPartnerId" name="orgPartnerId" class="form-select" [(ngModel)]="model.orgPartnerId">
@@ -126,18 +147,19 @@
           <!-- Consultancy: the old form had Desktop Verification commented out, and Handholding Support and Technology
                Intervention exclude each other (ticking one unticks and disables the other). -->
           <div class="fld">
-            <span class="lbl">{{ consultancy ? ('Category' | t: 'staff.agencyForm.cover.categoryLabel') : ('Assessment category' | t: 'staff.agencyForm.cover.assessmentCategoryLabel') }}<span class="req">*</span></span>
-            <div class="checks">
+            <span class="lbl">{{ consultancy ? ('Category' | t: 'staff.agencyForm.cover.categoryLabel') : ('Assessment category' | t: 'staff.agencyForm.cover.assessmentCategoryLabel') }}<span class="req">*</span>@if (!consultancy) {<span class="lim">{{ 'At least one' | t: 'staff.agencyForm.hint.atLeastOne' }}</span>}</span>
+            <div class="checks tiles">
               @if (!consultancy) {
                 <label class="chk" [class.active]="model.desktopVerification" [title]="'Desktop assessment of the documents an MSME uploads.' | t: 'staff.agencyForm.cover.desktopTooltip'">
                   <input type="checkbox" class="form-check-input" name="desktopVerification" [(ngModel)]="model.desktopVerification" />
-                  <span class="choice-name">{{ 'Desktop' | t: 'staff.agencyForm.cover.desktopLabel' }}</span>
+                  <span><span class="choice-name">{{ 'Desktop' | t: 'staff.agencyForm.cover.desktopLabel' }}</span><small class="tile-hint">{{ 'Documents the MSME uploads' | t: 'staff.agencyForm.cover.desktopHint' }}</small></span>
                 </label>
               }
               <label class="chk" [class.active]="model.siteVerification" [class.locked]="siteLocked()">
                 <input type="checkbox" class="form-check-input" id="siteVerification" name="siteVerification" [disabled]="siteLocked()"
                        [ngModel]="model.siteVerification" (ngModelChange)="setSiteVerification($event)" />
                 <span><span class="choice-name">{{ consultancy ? ('Handholding Support' | t: 'staff.agencyForm.cover.handholdingLabel') : ('Remote / Onsite' | t: 'staff.agencyForm.cover.siteLabel') }}</span>
+                  @if (!consultancy) { <small class="tile-hint">{{ 'Visit or video assessment' | t: 'staff.agencyForm.cover.siteHint' }}</small> }
                   @if (consultancy && siteLocked()) { <small>{{ 'Not with Technology Intervention.' | t: 'staff.agencyForm.cover.notWithTechnology' }}</small> }</span>
               </label>
               <!-- 2026-11-26 (the user: "remove this"; technology upgradation moved to the incentive schemes): no Technology Intervention
@@ -147,6 +169,7 @@
                 <input type="checkbox" class="form-check-input" id="financialVerification" name="financialVerification" [disabled]="financialLocked()"
                        [ngModel]="model.financialVerification" (ngModelChange)="setFinancialVerification($event)" />
                 <span><span class="choice-name">{{ consultancy ? ('Technology Intervention' | t: 'staff.agencyForm.cover.technologyLabel') : ('Financial assistance' | t: 'staff.agencyForm.cover.financialLabel') }}</span>
+                  @if (!consultancy) { <small class="tile-hint">{{ 'Financial assistance applications' | t: 'staff.agencyForm.cover.financialHint' }}</small> }
                   @if (consultancy && financialLocked()) { <small>{{ 'Not with Handholding Support.' | t: 'staff.agencyForm.cover.notWithHandholding' }}</small> }</span>
               </label>
               }
@@ -177,7 +200,8 @@
 
       @if (isEdit) {
         <section class="zed-card form-section" id="sec-login" aria-labelledby="sec-login-h">
-          <h4 class="section-head" id="sec-login-h"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.lock" /></svg></span>4&nbsp; {{ 'Login' | t: 'staff.agencyForm.login.title' }}</h4>
+          <div class="section-head"><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="icon.lock" /></svg></span>
+            <span class="sh-text"><h4 id="sec-login-h">4 · {{ 'Login' | t: 'staff.agencyForm.login.title' }}</h4><small>{{ section('sec-login').sub }}</small></span></div>
           <div class="fs-body">
             <div class="login-id">
               <span class="lbl">{{ 'User ID' | t: 'staff.agencyForm.login.userIdLabel' }}</span>
@@ -187,7 +211,7 @@
               }
             </div>
             <div class="fld">
-              <label for="reasonForRejection">{{ 'Reason for block' | t: 'staff.agencyForm.login.reasonLabel' }}</label>
+              <label for="reasonForRejection">{{ 'Reason for block' | t: 'staff.agencyForm.login.reasonLabel' }}<span class="lim">{{ count(model.reasonForRejection, 2000) }}</span></label>
               <textarea id="reasonForRejection" name="reasonForRejection" class="form-control" maxlength="2000" rows="2"
                         [(ngModel)]="model.reasonForRejection"></textarea>
             </div>
@@ -200,7 +224,7 @@
       <h4 id="af-rail-h">{{ isEdit ? ('On update' | t: 'staff.agencyForm.rail.updateTitle') : ('On submit' | t: 'staff.agencyForm.rail.submitTitle') }}</h4>
       <ul>
         @for (p of railPoints(); track p; let i = $index) {
-          <li><span class="step" aria-hidden="true"><svg viewBox="0 0 24 24"><path [attr.d]="railIcons[i]" /></svg></span>{{ p }}</li>
+          <li><span class="af-num" aria-hidden="true">{{ i + 1 }}</span>{{ p }}</li>
         }
       </ul>
     </aside>
@@ -214,7 +238,7 @@
     } @else if (isEdit) {
       <span class="muted me-auto">{{ 'No changes.' | t: 'staff.agencyForm.save.noChanges' }}</span>
     } @else {
-      <span class="me-auto save-progress" [class.all]="doneCount() === sections().length">@if (doneCount()) {<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>}{{ progressText() }}</span>
+      <span class="me-auto save-progress" [class.todo]="doneCount() < sections().length" [class.all]="doneCount() === sections().length">@if (doneCount() === sections().length) {<svg class="ok" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M7.5 12.5l3 3 6-6.5" /></svg>} @else {<svg class="warn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9.5 17h-19z M12 10v4 M12 17h.01" /></svg>}{{ progressText() }}</span>
     }
     <a routerLink="/staff/users/agencies" class="btn btn-default">{{ 'Cancel' | t: 'staff.agencyForm.save.cancelButton' }}</a>
     <button type="submit" class="btn btn-primary" [disabled]="saving() || loading()">{{ isEdit ? ('Update' | t: 'staff.agencyForm.save.updateButton') : ('Create {word}' | t: 'staff.agencyForm.save.createButton' : { word: word() }) }}</button>
@@ -226,3 +250,8 @@
 @if (loading() || saving()) {
   <div class="loadingdiv" role="status" aria-live="polite"><div class="spinner-border text-light"></div><span class="visually-hidden">{{ 'Loading…' | t: 'staff.agencyForm.loading' }}</span></div>
 }
+
+<!-- 2026-12-10: the status pill of a section head. -->
+<ng-template #pillTpl let-s>
+  <span class="status-badge sh-pill" [class.is-active]="s.done" [class.is-rejected]="!s.done && s.fix" [class.is-inactive]="!s.done && !s.fix">{{ pill(s) }}</span>
+</ng-template>

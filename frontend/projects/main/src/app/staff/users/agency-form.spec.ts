@@ -207,4 +207,47 @@ describe('AgencyFormPage', () => {
     expect(ticks()).toEqual([true, true, true]);
     expect(bar()).toContain('Create agency');
   });
+  it('shows the sections as a status bar with what to fix, a pill per section and a tick on valid fields (2026-12-10)', async () => {
+    await create(null);
+    http.expectOne('/api/staff/users/agencies/options').flush(options);
+    await settle();
+    const notes = () => [...el.querySelectorAll('.af-status .af-step small')].map((s) => s.textContent!.trim());
+    const pills = () => [...el.querySelectorAll('.section-head .sh-pill')].map((s) => s.textContent!.trim());
+    expect(el.querySelector('.af-left')).toBeNull();
+    expect(el.querySelector('.af-status .af-count')!.textContent).toContain('0 of 3 complete');
+    expect(notes()).toEqual(['Name, address, GSTIN', 'Login and messages go here', 'States, sectors, category']);
+    expect(pills()).toEqual(['Not complete', 'Not complete', 'Not complete']);
+    expect(el.querySelector('label[for="pinCode"] .lim')!.textContent).toContain('6 digits');
+    expect(el.querySelector('label[for="mobileNo"] .lim')!.textContent).toContain('10 digits');
+    expect(el.querySelector('.tile-hint')!.textContent).toContain('Documents the MSME uploads');
+
+    await type('#userName', 'New Agency');
+    expect(el.querySelector('label[for="userName"] .lim')!.textContent).toContain('10 / 100');
+    expect(el.querySelector('#userName')!.classList).toContain('is-ok');
+    await type('#address', 'Addr');
+    await type('#pinCode', '110001');
+    await type('#mobileNo', '98765');
+    expect(el.querySelector('#mobileNo')!.classList).not.toContain('is-ok');
+    expect(notes()).toEqual(['Complete', '1 field to fix', 'States, sectors, category']);
+    expect(pills()).toEqual(['Complete', '1 to fix', 'Not complete']);
+    expect(el.querySelector('.af-step.current strong')!.textContent).toBe('SPOC contact');
+    expect(el.querySelector('.af-step.current')!.classList).toContain('fix');
+    expect(el.querySelector('.af-status .af-count')!.textContent).toContain('1 of 3 complete');
+  });
+
+  it('shows the user ID and status in the status bar when updating, with the Login step (2026-12-10)', async () => {
+    await create('ZEDAA0001');
+    http.expectOne('/api/staff/users/agencies/options').flush(options);
+    await settle();
+    http.expectOne('/api/staff/users/agencies/ZEDAA0001').flush({
+      userId: 'ZEDAA0001', userName: 'Agency One', spocName: 'Spoc', emailId: 'a@b.test', mobileNo: '9876543210', address: 'Addr', pinCode: '110001',
+      gstNumber: null, states: [], nicSectors: [], orgPartnerId: null, orgPartnerName: null, desktopVerification: true, siteVerification: false,
+      financialVerification: false, reasonForRejection: null, isActive: false, sectorActivity: 'Both',
+    });
+    await settle();
+    expect([...el.querySelectorAll('.af-step strong')].map((s) => s.textContent)).toEqual(['Agency', 'SPOC contact', 'Coverage', 'Login']);
+    expect(el.querySelector('.af-status .af-who')!.textContent).toContain('ZEDAA0001');
+    expect(el.querySelector('.af-status .af-who .status-badge')!.textContent).toContain('In-Active');
+    expect(el.querySelector('.af-status .af-count')).toBeNull();
+  });
 });
