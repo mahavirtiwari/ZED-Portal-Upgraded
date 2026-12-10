@@ -213,6 +213,64 @@ describe('assessment pages per system', () => {
     expect(chips()).toEqual(['Chosen by the unit', 'Round robin']);
   });
 
+  // 2026-12-10 (the user: "milestone-wise filters"): the list is read whole, so the milestone filters it here, both tabs and their counts.
+  it('consultancy Allot: the milestone drop-down filters both tabs and their counts', async () => {
+    await setup('consultancy');
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({
+      rows: [
+        { ZedId: 'ZEDMSME000001', Certification: 'Silver', NcCount: 1 },
+        { ZedId: 'ZEDMSME000002', Certification: 'Silver', NcCount: 2 },
+        { ZedId: 'ZEDMSME000003', Certification: 'Gold', NcCount: 2, CertificationBodyUserId: 'CO2', AgencyName: 'CO Two' },
+        { ZedId: 'ZEDMSME000004', Certification: 'Gold', NcCount: 3, CertificationBodyUserId: 'CO2', AgencyName: 'CO Two' },
+      ],
+    });
+    await settle(fixture);
+    const select = el.querySelector<HTMLSelectElement>('#allotMilestone')!;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['All milestones', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    const ids = () => [...el.querySelectorAll('tbody .al-id')].map((c) => c.textContent!.trim());
+    const counts = () => [...el.querySelectorAll('.al-tabs .cf-n')].map((c) => c.textContent!.trim());
+    expect(ids()).toEqual(['ZEDMSME000001', 'ZEDMSME000002']);
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(ids()).toEqual(['ZEDMSME000002']);
+    expect(counts()).toEqual(['1', '1']);
+    reallotTab(el).click();
+    await settle(fixture);
+    expect(ids()).toEqual(['ZEDMSME000003']);
+    // Still one request: the filter does not read the list again.
+    http.expectNone((r) => r.url === '/api/staff/assessment/allot');
+  });
+
+  it('main Allot: no milestone drop-down', async () => {
+    await setup('main');
+    const fixture = await create(AllotPage);
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [] });
+    await settle(fixture);
+    expect((fixture.nativeElement as HTMLElement).querySelector('#allotMilestone')).toBeNull();
+  });
+
+  it('consultancy Completed: the milestone filter is sent to the server', async () => {
+    await setup('consultancy');
+    TestBed.inject(AuthService).setUser({ userId: 'MADMIN', userName: 'M', roleId: 7, role: 'MasterAdmin', subRoles: [] });
+    const fixture = await create(AssessmentResultsPage, 'completed');
+    const el: HTMLElement = fixture.nativeElement;
+    const first = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(first.request.params.has('milestone')).toBe(false);
+    first.flush({ rows: [], totalCount: 0, pageNo: 1, pageSize: 10 });
+    await settle(fixture);
+    const select = el.querySelector<HTMLSelectElement>('#resMilestone')!;
+    expect(el.querySelector('label[for="resMilestone"]')!.textContent).toContain('Milestone');
+    select.value = select.options[3].value;
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(req.request.params.get('milestone')).toBe('3');
+    req.flush({ rows: [], totalCount: 0, pageNo: 1, pageSize: 10 });
+  });
+
   it('consultancy Completed: milestone reports and recommended technologies', async () => {
     await setup('consultancy');
     TestBed.inject(AuthService).setUser({ userId: 'MADMIN', userName: 'M', roleId: 7, role: 'MasterAdmin', subRoles: [] });

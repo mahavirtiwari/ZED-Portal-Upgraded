@@ -402,7 +402,7 @@ type Tab = 'allot' | 'reallot';
       <button type="button" class="btn btn-link al-sort" (click)="newestFirst.set(!newestFirst())">{{ newestFirst() ? ('Newest first' | t: 'staff.allot.sort.newestButton') : ('Oldest first' | t: 'staff.allot.sort.oldestButton') }}</button>
     </div>
 
-    <div class="zed-card al-filters">
+    <div class="zed-card al-filters" [class.al-m]="consultancy">
       <div class="al-q">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <input type="search" id="allotSearch" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))"
@@ -416,6 +416,12 @@ type Tab = 'allot' | 'reallot';
         <option value="">{{ 'All levels' | t: 'staff.allot.filter.allLevelsLabel' }}</option>
         @for (l of levels(); track l) { <option [value]="l">{{ levelName(l) }}</option> }
       </select>
+      @if (consultancy) {
+        <select class="form-select" id="allotMilestone" [attr.aria-label]="'Milestone' | t: 'staff.allot.filter.milestoneAria'" [ngModel]="milestone()" (ngModelChange)="milestone.set($event)">
+          <option value="">{{ 'All milestones' | t: 'staff.allot.filter.allMilestonesLabel' }}</option>
+          @for (m of milestones; track m) { <option [value]="m">{{ 'Milestone {number}' | t: 'staff.allot.filter.milestoneOption' : { number: m } }}</option> }
+        </select>
+      }
       <select class="form-select" id="allotSize" [attr.aria-label]="'MSME Size' | t: 'staff.allot.filter.sizeAria'" [(ngModel)]="filter.size" (ngModelChange)="load()">
         <option value="">{{ 'All sizes' | t: 'staff.allot.filter.allSizesLabel' }}</option>
         <option value="Micro">{{ 'Micro' | t: 'staff.allot.filter.microLabel' }}</option>
@@ -521,6 +527,7 @@ type Tab = 'allot' | 'reallot';
     .al-sort { font-weight: 600; color: var(--zt-dark, #1f5c61); text-decoration: none; padding: 0; }
     .al-tabs ::ng-deep .cf-label { display: none; }
     .al-filters { display: grid; grid-template-columns: 320px 190px 170px 150px 150px; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .al-filters.al-m { grid-template-columns: repeat(5, minmax(0, 1fr)); } .al-m .al-q { grid-column: 1 / -1; }
     .al-q { position: relative; }
     .al-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
     .al-q input { padding-left: 36px; background-image: none !important; }
@@ -547,7 +554,7 @@ type Tab = 'allot' | 'reallot';
     .al-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     .al-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }
     .al-act.re-allot:hover { background: #ffe6b5; border-color: #ffe6b5; }
-    @media (max-width: 1199.98px) { .al-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-q { grid-column: 1 / -1; } }
+    @media (max-width: 1199.98px) { .al-filters, .al-filters.al-m { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-q { grid-column: 1 / -1; } }
   `,
 })
 export class AllotPage {
@@ -585,6 +592,13 @@ export class AllotPage {
   protected readonly search = signal('');
   /** 2026-12-10: the unit's registered e-mail too, for the Master Admin, operation admins and dashboard logins (unit-email-search.ts). */
   protected readonly emails = new UnitEmailMatch(() => this.search());
+  /**
+   * 2026-12-10 (the user, Allot Consultancy: "Please provide milestone-wise filters"): Consultancy, the milestone chosen ('' every
+   * one; the rows' NcCount). The list is read whole, so it filters here, both tabs and their counts.
+   */
+  protected readonly milestone = signal('');
+  protected readonly milestones = ['1', '2', '3'];
+  private readonly inMilestone = (r: Row) => !this.milestone() || text(r, 'NcCount') === this.milestone();
   protected readonly newestFirst = signal(false);
   private readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly loading = signal(false);
@@ -597,14 +611,14 @@ export class AllotPage {
   /** As the procedure's ALLOT / RE-ALLOT: re-allot once an agency was given the record. */
   private readonly hasAgency = (s: Row) => !!text(s, 'CertificationBodyUserId');
   protected readonly chips = computed(() => [
-    { key: 'allot', label: t('staff.allot.chip.allot', 'To allot'), count: this.rows().filter((r) => !this.hasAgency(r)).length },
-    { key: 'reallot', label: t('staff.allot.chip.reallot', 'To re-allot'), count: this.rows().filter(this.hasAgency).length },
+    { key: 'allot', label: t('staff.allot.chip.allot', 'To allot'), count: this.rows().filter((r) => !this.hasAgency(r) && this.inMilestone(r)).length },
+    { key: 'reallot', label: t('staff.allot.chip.reallot', 'To re-allot'), count: this.rows().filter((r) => this.hasAgency(r) && this.inMilestone(r)).length },
   ]);
   /** The tab's rows matching the search box (any value, as the old search), by payment date (no date last). */
   protected readonly shown = computed(() => {
     const reallot = this.tab() === 'reallot';
     const q = this.search().trim().toLowerCase();
-    const list = this.rows().filter((r) => this.hasAgency(r) === reallot &&
+    const list = this.rows().filter((r) => this.hasAgency(r) === reallot && this.inMilestone(r) &&
       (!q || Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q)) || this.emails.matches(r)));
     const dir = this.newestFirst() ? -1 : 1;
     const at = (r: Row) => toDate(r['PaidOn'])?.getTime() ?? null;

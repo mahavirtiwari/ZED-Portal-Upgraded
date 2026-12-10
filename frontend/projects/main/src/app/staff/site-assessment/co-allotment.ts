@@ -260,8 +260,10 @@ export class CoAllotmentPage {
   protected readonly stage = signal<string | null>(null);
   protected readonly milestone = signal('');
   private readonly stageOf = (r: Row) => (r['SiteAssessorId'] ? 'allotted' : r['ReasonForRejection'] ? 'rejected' : 'waiting');
+  /** 2026-12-10 (the user: "milestone-wise filters"): the tiles count the chosen milestone's units, the chips the chosen tile's. */
+  private readonly inMilestone = (r: Row) => !this.milestone() || String(r['NcCount'] ?? '') === this.milestone();
   protected readonly counts = computed<ListCount[]>(() => {
-    const rows = this.units();
+    const rows = this.units().filter(this.inMilestone);
     const by = (k: string) => rows.filter((r) => this.stageOf(r) === k).length;
     return [
       { key: 'all', label: t('staff.coAllotment.count.all.label', 'All milestones'), value: rows.length },
@@ -271,7 +273,8 @@ export class CoAllotmentPage {
     ];
   });
   protected readonly milestoneChips = computed<FilterChip[]>(() => {
-    const rows = this.units();
+    const stage = this.stage();
+    const rows = this.units().filter((r) => !stage || this.stageOf(r) === stage);
     return [{ key: '', label: t('staff.coAllotment.milestone.all.chip', 'All'), count: rows.length },
       ...['1', '2', '3'].map((m) => ({ key: m, label: t('staff.coAllotment.milestone.chip', 'Milestone {number}', { number: m }), count: rows.filter((r) => String(r['NcCount'] ?? '') === m).length }))];
   });

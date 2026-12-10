@@ -46,6 +46,8 @@ describe('AgencyTatPage (2026-12-05)', () => {
   afterEach(() => http.verify());
 
   it('shows the counts and the cases most late first with who holds them', () => {
+    // No milestone filter off the Consultancy portal.
+    expect(el.querySelector('#atMilestone')).toBeNull();
     expect(el.querySelector('.lc')!.textContent).toContain('Past TAT');
     const rows = el.querySelectorAll('tbody tr');
     expect(rows.length).toBe(2);
@@ -112,6 +114,17 @@ describe('AgencyTatPage on Consultancy (2026-12-06)', () => {
     expect(rows[1].textContent).toContain('Consultant Organisation');
     expect(rows[1].lastElementChild!.textContent!.trim()).toBe('2');
     expect(el.textContent).toContain("the unit has to accept the deliverables of the milestone");
+
+    // 2026-12-10 (the user: "milestone-wise filters"): the server filters, with the chosen count band kept.
+    const select = el.querySelector<HTMLSelectElement>('#atMilestone')!;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['Show all', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/agency-tat');
+    expect(req.request.params.get('milestone')).toBe('2');
+    req.flush({ generatedAt: '2026-12-06T10:00:00', dueSoonDays: 2, total: 0, counts: { open: 0, late: 0, dueSoon: 0, within: 0, noTat: 0, unit: 0 }, rows: [] });
+    await settle();
     http.verify();
   });
 });

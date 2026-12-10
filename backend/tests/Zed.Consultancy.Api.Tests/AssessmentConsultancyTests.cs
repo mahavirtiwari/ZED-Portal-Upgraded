@@ -103,6 +103,27 @@ public sealed class AssessmentConsultancyTests : IDisposable
         Assert.Equal("6", FakeSql.Arg(args, "Status"));
     }
 
+    /// <summary>2026-12-10 (the user: "milestone-wise filters"): Consultancy Completed keeps one milestone's rows; the count follows.</summary>
+    [Fact]
+    public async Task Completed_list_filters_by_milestone()
+    {
+        _s.Sql.Procs["SP_MONITORING_GET_LIST"] = _ => FakeSql.Sets([
+            new { RowNumber = 1, ZedId = Zed, Certification = "Silver", NcCount = 1, CertificationStatus = 100, PUnitName = "Acme" },
+            new { RowNumber = 2, ZedId = "ZEDMSME000002", Certification = "Gold", NcCount = 2, CertificationStatus = 100, PUnitName = "Beta" },
+            new { RowNumber = 3, ZedId = "ZEDMSME000003", Certification = "Silver", NcCount = 2, CertificationStatus = 100, PUnitName = "Gamma" },
+        ]);
+        var client = await _s.SignInAsync("MADMIN", 7);
+        var two = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?milestone=2");
+        Assert.Equal(2, two.GetProperty("totalCount").GetInt32());
+        Assert.All(two.GetProperty("rows").EnumerateArray(), r => Assert.Equal(2, r.GetProperty("NcCount").GetInt32()));
+        var one = await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed?milestone=1&pageSize=10");
+        Assert.Equal(Zed, Assert.Single(one.GetProperty("rows").EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal(1, (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed/counts?milestone=1")).GetProperty("total").GetInt32());
+        Assert.Equal(3, (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/completed")).GetProperty("totalCount").GetInt32());
+        foreach (var bad in new[] { "0", "4", "x" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/staff/assessment/completed?milestone=" + bad)).StatusCode);
+    }
+
     [Fact]
     public async Task Monitoring_list_has_no_nc_closing_date_and_no_nc_actions()
     {

@@ -8,7 +8,7 @@
 </zed-page-head>
 
 <div class="zed-card">
-  <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
+  <zed-list-filters [filter]="filter()" [milestone]="true" (filterChange)="onFilter($event)">
     <div class="filter wide">
       <label class="form-label" for="ft-search">{{ 'Search' | t: 'staff.failedTransactions.search.label' }}</label>
       <input type="search" id="ft-search" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search' | t: 'staff.failedTransactions.search.placeholder'), ('Search or e-mail ID' | t: 'staff.failedTransactions.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search' | t: 'staff.failedTransactions.search.label'), ('Search or e-mail ID' | t: 'staff.failedTransactions.search.labelWithEmail'))"

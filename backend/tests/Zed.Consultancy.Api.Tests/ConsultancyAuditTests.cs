@@ -97,6 +97,13 @@ public sealed class ConsultancyAuditTests : IDisposable
         Assert.Equal(1, silver.GetArrayLength());
         Assert.Null(FakeSql.Arg(_host.Sql.Calls.Last(c => c.Name == "SP_DASHBOARD_PAYMENT_TRANSACTIONS").Args, "CertificationType"));
         Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?certification=Bronze")).StatusCode);
+
+        // 2026-12-10 (the user: "milestone-wise filters"): the milestone filter, also on the mapped milestone.
+        var first = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?milestone=1");
+        Assert.Equal("ZEDM000005", Assert.Single(first.EnumerateArray()).GetProperty("ZedId").GetString());
+        var second = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/payments-received?milestone=2");
+        Assert.Equal("ZEDM000006", Assert.Single(second.EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/payments-received?milestone=5")).StatusCode);
     }
 
     [Fact]

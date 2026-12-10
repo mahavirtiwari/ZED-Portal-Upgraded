@@ -93,7 +93,7 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
     [HttpGet("{id}/download")]
     [StaffRoles(UserRole.SuperAdmin, UserRole.CitizenFeedback, UserRole.Ministry, UserRole.Agency, UserRole.StateCoordinator)]
     public async Task<IActionResult> Download(string id, CancellationToken ct, string? state = null, string? certification = null, string? size = null,
-        string? gender = null, string? status = null, string? from = null, string? to = null, string? dateOf = null)
+        string? gender = null, string? status = null, string? from = null, string? to = null, string? dateOf = null, int? milestone = null)
     {
         if (!MayUseReports() || ReportCatalog.Find(host.System, RoleId, CurrentUser.SubRoles ?? [], id) is not { } report || HiddenForNames(report.Procedure))
             return NotFound();
@@ -106,11 +106,14 @@ public sealed class ReportsController(ISqlExecutor db, PortalHost host, IConfigu
         var dateBasis = Dashboard.DashboardFilters.Pick(dateOf, ReportFilter.DateBases, ref invalid) ?? ReportFilter.Registration;
         var statusText = string.IsNullOrWhiteSpace(status) ? null : status.Trim();
         if (statusText is { Length: > 60 } || (statusText is not null && !statusText.All(c => char.IsLetterOrDigit(c) || " -/().,&'".Contains(c)))) invalid = true;
+        // 2026-12-10 (the user: "milestone-wise filters"): the handholding milestone, on the Consultancy portal's reports only.
+        if (!Assessment.AssessmentInput.Milestone(milestone)) invalid = true;
+        if (host.System != PortalSystem.Consultancy) milestone = null;
         if (invalid) return this.Problem400("Invalid filter.");
         if (!TryDate(from, out var fromDate) || !TryDate(to, out var toDate)) return this.Problem400("Please enter the dates as yyyy-MM-dd.");
         if (fromDate is { } fd && toDate is { } td && fd > td) return this.Problem400("The From date is after the To date.");
         var filter = new ReportFilter(stateCode is not null && Dashboard.DashboardFilters.States.TryGetValue(stateCode, out var sn) ? sn : null,
-            level, sizeValue, genderValue, statusText, fromDate, toDate, dateBasis);
+            level, sizeValue, genderValue, statusText, fromDate, toDate, dateBasis, milestone);
 
         ResultSets sets;
         if (AgencyReports.IsBuiltIn(report.Procedure))

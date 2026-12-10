@@ -132,6 +132,16 @@ const EXPORT_LIMIT = 10_000;
             @for (l of levels(); track l) { <option [value]="l">{{ levelName(l) }}</option> }
           </select>
         </div>
+        @if (consultancy) {
+          <!-- 2026-12-10 (the user: "milestone-wise filters"): the completed milestones of one milestone (the server filters; counts and export follow). -->
+          <div class="filter">
+            <label class="form-label" for="resMilestone">{{ 'Milestone' | t: 'staff.assessmentResults.filter.milestoneLabel' }}</label>
+            <select class="form-select" id="resMilestone" [(ngModel)]="milestone" (ngModelChange)="search()">
+              <option value="">{{ 'Show all' | t: 'staff.assessmentResults.filter.showAll' }}</option>
+              @for (m of milestoneOptions; track m) { <option [value]="m">{{ 'Milestone {number}' | t: 'staff.assessmentResults.filter.milestoneOption' : { number: m } }}</option> }
+            </select>
+          </div>
+        }
         <div class="filter">
           <label class="form-label" for="resSize">{{ 'MSME size' | t: 'staff.assessmentResults.filter.sizeLabel' }}</label>
           <select class="form-select" id="resSize" [(ngModel)]="size" (ngModelChange)="search()">
@@ -410,6 +420,9 @@ export class AssessmentResultsPage {
 
   protected state = '';
   protected level = '';
+  /** Consultancy: the milestone ('' every one). */
+  protected milestone = '';
+  protected readonly milestoneOptions = ['1', '2', '3'];
   protected size = '';
   /** Surveillance Completed only: value and label of the old Gender options, in their order. */
   protected readonly genders = computed(() => [['male', t('staff.assessmentResults.filter.genderMale', 'Male')], ['female', t('staff.assessmentResults.filter.genderFemale', 'Female')],
@@ -720,7 +733,7 @@ export class AssessmentResultsPage {
 
   /** 2026-11-21 (UI audit C4): some filter is set (else the empty list says there is none yet). */
   protected anyFilter(): boolean {
-    return !!(this.state || this.level || this.size || this.gender || this.completedAs || this.searchText.trim());
+    return !!(this.state || this.level || this.milestone || this.size || this.gender || this.completedAs || this.searchText.trim());
   }
 
   private filter(pageNo: number, pageSize: number): ResultsFilter & { gender?: string } {
@@ -737,6 +750,7 @@ export class AssessmentResultsPage {
     // Sent as a query parameter like the others (empty values are left out).
     if (this.surveillance && this.completed()) filter.gender = this.gender;
     if (this.assessorView()) filter.completedAs = this.completedAs;
+    if (this.consultancy) filter.milestone = this.milestone;
     return filter;
   }
 

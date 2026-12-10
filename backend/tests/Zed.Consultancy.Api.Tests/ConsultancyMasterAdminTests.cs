@@ -155,6 +155,12 @@ public sealed class ConsultancyMasterAdminTests : IDisposable
         Assert.Equal(("consultant", "Harsha", 1), (rows[0].GetProperty("ownerType").GetString(), rows[0].GetProperty("ownerName").GetString(), rows[0].GetProperty("milestone").GetInt32()));
         Assert.Equal(("co", 2), (rows[1].GetProperty("ownerType").GetString(), rows[1].GetProperty("milestone").GetInt32()));
 
+        // 2026-12-10 (the user: "milestone-wise filters"): one milestone's cases, the counts too.
+        var second = await co.GetFromJsonAsync<JsonElement>("/api/staff/agency-tat?milestone=2");
+        Assert.Equal((1, 0), (second.GetProperty("counts").GetProperty("open").GetInt32(), second.GetProperty("counts").GetProperty("late").GetInt32()));
+        Assert.Equal("ZEDM5", Assert.Single(second.GetProperty("rows").EnumerateArray()).GetProperty("zedId").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await co.GetAsync("/api/staff/agency-tat?milestone=4")).StatusCode);
+
         // Its sub-users can be given the screen; a consultant cannot open it.
         Assert.Contains(Zed.Portal.Features.Staff.SubUsers.SubUserPermissions.For(2, [Zed.Core.Security.SubRoles.SiteVerification], Zed.Core.Http.PortalSystem.Consultancy),
             p => p.Key == "agency-tat");

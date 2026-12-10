@@ -59,7 +59,7 @@ public sealed class RegisteredMsmeController(
     [HttpGet]
     public async Task<ActionResult<ListResponse>> List(
         string? state, string? certification, string? size, string? gender, string? searchBy, string? search,
-        int pageNo = 1, int pageSize = 10, string? status = null, string? duplicates = null, CancellationToken ct = default)
+        int pageNo = 1, int pageSize = 10, string? status = null, string? duplicates = null, CancellationToken ct = default, int? milestone = null)
     {
         var invalid = false;
         var stateCode = DashboardFilters.Pick(state, DashboardFilters.States.Keys, ref invalid);
@@ -77,8 +77,11 @@ public sealed class RegisteredMsmeController(
         status = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
         duplicates = string.IsNullOrWhiteSpace(duplicates) ? null : duplicates.Trim().ToLowerInvariant();
         if (status is not null && !RegisteredMsmeMarks.StagesFor(host.System).Contains(status)
-            || duplicates is not null && !(duplicates == "pan" || duplicates == "udyam" && host.System == PortalSystem.Main))
+            || duplicates is not null && !(duplicates == "pan" || duplicates == "udyam" && host.System == PortalSystem.Main)
+            || !Assessment.AssessmentInput.Milestone(milestone))
             return this.Problem400("Invalid filter.");
+        // 2026-12-10 (the user: "milestone-wise filters"): Handholding's rows are milestones (MileStoneNo); elsewhere there is none.
+        if (host.System != PortalSystem.Consultancy) milestone = null;
 
         // The procedure applies a Ministry user's state only when no state is chosen, so a state-bound
         // Ministry user could pick another state on the old page. Here the user's own state always applies.
@@ -104,9 +107,9 @@ public sealed class RegisteredMsmeController(
         // 2026-12-10: the procedure cannot search by e-mail: the units of that e-mail are kept from every row of the other filters.
         if (search is not null && Search.UnitEmailSearch.IsEmail(field))
             return await FilteredAsync(stateCode, cert, genderValue, sizeValue, "Zed Id", null, status, duplicates, columns, pageNo, pageSize, ct,
-                await Search.UnitEmailSearch.ZedIdsAsync(db, search, ct));
-        if (status is not null || duplicates is not null)
-            return await FilteredAsync(stateCode, cert, genderValue, sizeValue, field, search, status, duplicates, columns, pageNo, pageSize, ct);
+                await Search.UnitEmailSearch.ZedIdsAsync(db, search, ct), milestone);
+        if (status is not null || duplicates is not null || milestone is not null)
+            return await FilteredAsync(stateCode, cert, genderValue, sizeValue, field, search, status, duplicates, columns, pageNo, pageSize, ct, milestone: milestone);
 
         var sets = await db.QueryProcMultipleAsync("SP_DASHBOARD_REGISTERED_MSME", parameters, ct);
         var rows = await ScopeFilter.ApplyAsync(HttpContext, sets[0], ct);
@@ -160,13 +163,13 @@ public sealed class RegisteredMsmeController(
     }
 
     /// <summary>
-    /// A status or duplicates filter: the procedure has no such filter (its CertificationStatus test is commented out), so every row
-    /// of the other filters is read (1,000 a call; ZED_CONSULTANT's gives all at once), marked, filtered and paged here; S.No. counts
-    /// the filtered rows.
+    /// A status, duplicates or (Handholding) milestone filter: the procedure has no such filter (its CertificationStatus test is commented
+    /// out), so every row of the other filters is read (1,000 a call; ZED_CONSULTANT's gives all at once), marked, filtered and paged
+    /// here; S.No. counts the filtered rows.
     /// </summary>
     private async Task<ActionResult<ListResponse>> FilteredAsync(string? stateCode, string? cert, string? gender, string? size, string field,
         string? search, string? status, string? duplicates, string[] columns, int pageNo, int pageSize, CancellationToken ct,
-        IReadOnlySet<string>? emailUnits = null)
+        IReadOnlySet<string>? emailUnits = null, int? milestone = null)
     {
         // 2026-12-10: a few units of an e-mail are read by their ZED IDs (the procedure's "contains"), else every row of the filters.
         var all = new List<IDictionary<string, object?>>();
@@ -186,6 +189,7 @@ public sealed class RegisteredMsmeController(
         await RegisteredMsmeMarks.MarkAsync(db, rows, log, ct, main);
         var kept = rows.Where(r =>
             (status is null || RegisteredMsmeMarks.StageOf(r, host.System) == status)
+            && Assessment.AssessmentInput.InMilestone(r, "MileStoneNo", milestone)
             && (duplicates is null || (duplicates == "udyam"
                 ? RegisteredMsmeMarks.IsDuplicate(r)
                 : r.TryGetValue(RegisteredMsmeMarks.SamePanField, out var n) && n is int c && c > 0))).ToList();

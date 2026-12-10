@@ -61,6 +61,18 @@ export interface AgencyTatResponse {
       <button type="button" class="btn btn-ph refresh-link" [disabled]="loading()" (click)="load(true)"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.agencyTat.refreshButton' }}</button>
     </zed-page-head>
     @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+    @if (consultancy) {
+      <!-- 2026-12-10 (the user: "milestone-wise filters"): one milestone's cases; the server filters, the counts follow. -->
+      <div class="zed-card at-filters">
+        <div class="filter">
+          <label class="form-label" for="atMilestone">{{ 'Milestone' | t: 'staff.agencyTat.milestone.label' }}</label>
+          <select class="form-select" id="atMilestone" (change)="setMilestone($any($event.target).value)">
+            <option value="">{{ 'Show all' | t: 'staff.agencyTat.milestone.all' }}</option>
+            @for (m of milestones; track m) { <option [value]="m" [selected]="milestone() === m">{{ 'Milestone {number}' | t: 'staff.agencyTat.milestone.option' : { number: m } }}</option> }
+          </select>
+        </div>
+      </div>
+    }
     <zed-list-counts class="at-counts" [counts]="counts()" [selected]="band() ?? 'open'" [label]="'Cases by TAT' | t: 'staff.agencyTat.countsAria'" (pick)="pick($event)" />
     <p class="at-note">{{ dueNote() }}</p>
     <div class="list-card">
@@ -109,6 +121,9 @@ export interface AgencyTatResponse {
   `,
   styles: `
     .at-counts { margin-bottom: 6px; }
+    .at-filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .at-filters .filter { flex: 0 1 200px; min-width: 0; }
+    .at-filters .form-label { font-size: 11.5px; font-weight: 600; color: #6f8487; margin-bottom: 4px; }
     .at-note { font-size: 12px; color: #6f8487; margin: 4px 0 12px; }
     .at-sub { font-size: 12px; color: #6f8487; }
     .at-table td { white-space: normal; }
@@ -126,6 +141,9 @@ export class AgencyTatPage {
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.agencyTat.crumb', 'My cases against TAT') }));
   protected readonly data = signal<AgencyTatResponse | null>(null);
   protected readonly band = signal<AgencyTatBand | null>(null);
+  /** Consultancy (2026-12-10): the milestone chosen ('' every one). */
+  protected readonly milestone = signal('');
+  protected readonly milestones = ['1', '2', '3'];
   protected readonly loading = signal(false);
   protected readonly loaded = signal(false);
   protected readonly error = signal('');
@@ -164,6 +182,7 @@ export class AgencyTatPage {
       let params = new HttpParams();
       const b = this.band();
       if (b) params = params.set('band', b);
+      if (this.consultancy && this.milestone()) params = params.set('milestone', this.milestone());
       if (fresh) params = params.set('fresh', 'true');
       this.data.set(await firstValueFrom(this.http.get<AgencyTatResponse>('/api/staff/agency-tat', { params })));
     } catch (err) {
@@ -172,6 +191,11 @@ export class AgencyTatPage {
       this.loading.set(false);
       this.loaded.set(true);
     }
+  }
+
+  protected setMilestone(value: string): void {
+    this.milestone.set(value);
+    void this.load(false);
   }
 
   protected pick(c: ListCount): void {

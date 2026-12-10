@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { apiErrorMessage } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { AdminPortal } from '../admin-portal';
@@ -25,11 +25,20 @@ import { TextPipe, t } from '../../content/page-text';
         @if (rows() === null) {
           <p role="status">{{ 'Loading…' | t: 'staff.expenditure.cases.loadingText' }}</p>
         } @else {
+          @if (hasMilestones()) {
+            <!-- 2026-12-10 (the user: "milestone-wise filters"): a consultant organisation's cases are milestones (M1-M3). -->
+            <label class="xd-field xd-narrow"><span>{{ 'Milestone' | t: 'staff.expenditure.cases.milestone.label' }}</span>
+              <select class="form-select" id="xcMilestone" (change)="milestone.set($any($event.target).value)">
+                <option value="">{{ 'All milestones' | t: 'staff.expenditure.cases.milestone.all' }}</option>
+                @for (m of milestones; track m) { <option [value]="m" [selected]="milestone() === m">{{ 'Milestone {number}' | t: 'staff.expenditure.cases.milestone.option' : { number: m } }}</option> }
+              </select>
+            </label>
+          }
           <div class="table-responsive">
             <table class="table table-zed">
               <thead><tr><th>{{ 'ZED ID' | t: 'staff.expenditure.cases.column.zedId' }}</th><th>{{ 'Unit' | t: 'staff.expenditure.cases.column.unit' }}</th><th>{{ 'State' | t: 'staff.expenditure.cases.column.state' }}</th><th>{{ 'Case' | t: 'staff.expenditure.cases.column.case' }}</th><th>{{ 'Counted on' | t: 'staff.expenditure.cases.column.countedOn' }}</th><th class="num">{{ 'Rate' | t: 'staff.expenditure.cases.column.rate' }}</th></tr></thead>
               <tbody>
-                @for (c of rows(); track $index) {
+                @for (c of shown(); track $index) {
                   <tr>
                     <td class="nowrap">{{ c.zedId }}</td><td>{{ c.unitName || '—' }}</td><td>{{ c.state || '—' }}</td>
                     <td>{{ caseText(c) }}</td><td class="nowrap">{{ date(c.countedOn) }}</td><td class="num">{{ money(c.rate) }}</td>
@@ -44,7 +53,7 @@ import { TextPipe, t } from '../../content/page-text';
         }
       </div>
       <div class="xd-foot">
-        <button type="button" class="btn btn-outline-primary" [disabled]="!rows()?.length" (click)="export()">{{ 'Export' | t: 'staff.expenditure.cases.exportButton' }}</button>
+        <button type="button" class="btn btn-outline-primary" [disabled]="!shown().length" (click)="export()">{{ 'Export' | t: 'staff.expenditure.cases.exportButton' }}</button>
         <button type="button" class="btn btn-default" (click)="closed.emit()">{{ 'Close' | t: 'staff.expenditure.cases.closeButton' }}</button>
       </div>
     </div>
@@ -62,6 +71,11 @@ export class ExpenditureCasesDialog implements OnInit {
   readonly closed = output<void>();
 
   protected readonly rows = signal<ExpenditureCase[] | null>(null);
+  /** 2026-12-10: the milestone chosen ('' every one), offered when the cases are milestones; the export follows it. */
+  protected readonly milestone = signal('');
+  protected readonly milestones = ['1', '2', '3'];
+  protected readonly hasMilestones = computed(() => (this.rows() ?? []).some((c) => c.kind === 'Milestone'));
+  protected readonly shown = computed(() => (this.rows() ?? []).filter((c) => !this.milestone() || String(c.milestone ?? '') === this.milestone()));
   protected readonly error = signal('');
   protected readonly money = rupees;
   protected readonly date = shownDate;
@@ -82,7 +96,7 @@ export class ExpenditureCasesDialog implements OnInit {
   protected readonly caseText = caseText;
 
   protected async export(): Promise<void> {
-    const rows = this.rows() ?? [];
+    const rows = this.shown();
     try {
       await this.excel.xlsx(`expenditure-cases-${this.filter().partyId ?? ''}-${this.filter().level ?? ''}`, [{
         name: 'Cases',

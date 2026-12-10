@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12065,
+  "count": 12078,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -29670,6 +29670,44 @@
       ]
     },
     {
+      "key": "staff.agencyTat.milestone.all",
+      "standard": "Show all",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.milestone.label",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
+      "key": "staff.agencyTat.milestone.option",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "agencyTat",
+      "pageName": "Agency tat",
+      "placeholders": [
+        "number"
+      ],
+      "files": [
+        "staff/agency-tat/agency-tat.ts"
+      ]
+    },
+    {
       "key": "staff.agencyTat.owner.agency",
       "standard": "Agency",
       "kind": "text",
@@ -30480,6 +30518,18 @@
       ]
     },
     {
+      "key": "staff.allot.filter.allMilestonesLabel",
+      "standard": "All milestones",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.filter.allSizesLabel",
       "standard": "All sizes",
       "kind": "label",
@@ -30583,6 +30633,32 @@
       "page": "allot",
       "pageName": "Allot",
       "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.filter.milestoneAria",
+      "standard": "Milestone",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.filter.milestoneOption",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/assessment/allot.ts"
       ]
@@ -35402,6 +35478,32 @@
       "page": "assessmentResults",
       "pageName": "Assessment results",
       "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.milestoneLabel",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/assessment-results.ts"
+      ]
+    },
+    {
+      "key": "staff.assessmentResults.filter.milestoneOption",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "assessmentResults",
+      "pageName": "Assessment results",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/assessment/assessment-results.ts"
       ]
@@ -56307,6 +56409,44 @@
       "page": "expenditure",
       "pageName": "Expenditure",
       "placeholders": [],
+      "files": [
+        "staff/expenditure/cases-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.cases.milestone.all",
+      "standard": "All milestones",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/cases-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.cases.milestone.label",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [],
+      "files": [
+        "staff/expenditure/cases-dialog.ts"
+      ]
+    },
+    {
+      "key": "staff.expenditure.cases.milestone.option",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "expenditure",
+      "pageName": "Expenditure",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/expenditure/cases-dialog.ts"
       ]
@@ -85581,6 +85721,32 @@
       "page": "listFilters",
       "pageName": "List filters",
       "placeholders": [],
+      "files": [
+        "staff/dashboard/list-controls.ts"
+      ]
+    },
+    {
+      "key": "staff.listFilters.milestoneLabel",
+      "standard": "Milestone",
+      "kind": "label",
+      "portal": "staff",
+      "page": "listFilters",
+      "pageName": "List filters",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/list-controls.ts"
+      ]
+    },
+    {
+      "key": "staff.listFilters.milestoneOption",
+      "standard": "Milestone {number}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "listFilters",
+      "pageName": "List filters",
+      "placeholders": [
+        "number"
+      ],
       "files": [
         "staff/dashboard/list-controls.ts"
       ]

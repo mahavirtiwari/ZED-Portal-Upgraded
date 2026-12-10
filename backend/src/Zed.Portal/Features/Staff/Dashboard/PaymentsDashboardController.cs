@@ -58,23 +58,30 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
     /// <summary>Main: SuperAdmin only; Consultancy and Surveillance: also the MasterAdmin.</summary>
     private bool MayUseFailedTransactions => IsRole(UserRole.SuperAdmin) || (host.System != PortalSystem.Main && IsRole(UserRole.MasterAdmin));
 
+    /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the payments of one handholding milestone (1-3).</param>
     [HttpGet("failed-transactions")]
     [StaffRoles(UserRole.SuperAdmin, UserRole.MasterAdmin)]
     public async Task<ActionResult<List<Dictionary<string, object?>>>> FailedTransactions(
-        string? state, string? certification, string? size, string? gender, CancellationToken ct)
+        string? state, string? certification, string? size, string? gender, CancellationToken ct, int? milestone = null)
     {
         if (!MayUseFailedTransactions) return Forbid();
-        if (Filters(state, certification, size, gender) is not { } f) return this.Problem400("Invalid filter.");
-        return DashboardFilters.Pick(await ScopeFilter.ApplyAsync(HttpContext, await LoadFailed(f, ct), ct),
-            host.System == PortalSystem.Consultancy ? [.. FailedColumns, ConsultancyFailedMilestone] : FailedColumns);
+        if (Filters(state, certification, size, gender) is not { } f || !Assessment.AssessmentInput.Milestone(milestone))
+            return this.Problem400("Invalid filter.");
+        var consultancy = host.System == PortalSystem.Consultancy;
+        var rows = await ScopeFilter.ApplyAsync(HttpContext, await LoadFailed(f, ct), ct);
+        if (consultancy && milestone is not null)
+            rows = rows.Where(r => Assessment.AssessmentInput.InMilestone(r, ConsultancyFailedMilestone, milestone)).ToList();
+        return DashboardFilters.Pick(rows, consultancy ? [.. FailedColumns, ConsultancyFailedMilestone] : FailedColumns);
     }
 
     [HttpGet("payments-received")]
     [StaffRoles(UserRole.MasterAdmin)]
     public async Task<ActionResult<List<Dictionary<string, object?>>>> PaymentsReceived(
-        string? state, string? certification, string? size, string? gender, string? paidFrom, string? paidTo, CancellationToken ct)
+        string? state, string? certification, string? size, string? gender, string? paidFrom, string? paidTo, CancellationToken ct,
+        int? milestone = null)
     {
-        if (Filters(state, certification, size, gender) is not { } f) return this.Problem400("Invalid filter.");
+        if (Filters(state, certification, size, gender) is not { } f || !Assessment.AssessmentInput.Milestone(milestone))
+            return this.Problem400("Invalid filter.");
         // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): the design's "Paid between" filter (yyyy-MM-dd, both ends kept).
         if (!PaidDate(paidFrom, out var from) || !PaidDate(paidTo, out var to) || (from is { } a && to is { } b && a > b))
             return this.Problem400("Invalid payment dates.");
@@ -94,6 +101,9 @@ public sealed partial class PaymentsDashboardController(ISqlExecutor db, PortalH
             await MapHandholdingAsync(raw, rows, ct);
             if (f.Certification is { } level)
                 rows = rows.Where(r => string.Equals(r["Certification"]?.ToString(), level, StringComparison.OrdinalIgnoreCase)).ToList();
+            // 2026-12-10 (the user: "milestone-wise filters"): the milestone as mapped above ("MileStone 2").
+            if (milestone is not null)
+                rows = rows.Where(r => Assessment.AssessmentInput.InMilestone(r, ConsultancyReceivedMilestone, milestone)).ToList();
         }
         if (from is null && to is null) return rows;
         return rows.Where(r => r["PaidOn"] is DateTime d &&

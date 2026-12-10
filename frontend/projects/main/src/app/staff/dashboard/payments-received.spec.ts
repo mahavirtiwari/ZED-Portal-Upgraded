@@ -40,6 +40,11 @@ describe('PaymentsReceivedPage (2026-11-17 redesign)', () => {
 
   afterEach(() => http.verify());
 
+  // 2026-12-10: the milestone filter is Handholding's (list-controls: shown on the Consultancy portal only).
+  it('has no milestone filter on main', () => {
+    expect(el.querySelector('#f-milestone')).toBeNull();
+  });
+
   const tiles = () => [...el.querySelectorAll('.pr-tile')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim());
 
   it('shows the four totals of the loaded list, the merged unit column, the full tax numbers and the payment type', () => {

@@ -701,6 +701,59 @@ public sealed class ConsultancyStaffTests : IDisposable
         (await master.GetAsync("/api/staff/dashboard/registered-msme?duplicates=pan")).EnsureSuccessStatusCode();
     }
 
+    /// <summary>2026-12-10 (the user: "milestone-wise filters"): Handholding's rows are milestones (MileStoneNo).</summary>
+    [Fact]
+    public async Task Registered_msme_filters_by_milestone()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_REGISTERED_MSME"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME1", MileStoneNo = 1, CertificationStatus = 9 },
+            new { ZedId = "ZEDMSME2", MileStoneNo = 2, CertificationStatus = 16 },
+            new { ZedId = "ZEDMSME3", MileStoneNo = 1, CertificationStatus = 16 },
+        ]);
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        var one = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?milestone=1");
+        Assert.Equal(["ZEDMSME1", "ZEDMSME3"], one.GetProperty("rows").EnumerateArray().Select(x => x.GetProperty("ZedId").GetString()!).ToArray());
+        Assert.Equal(2, one.GetProperty("totalCounts").GetInt32());
+        // With the status filter too.
+        var done = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/registered-msme?milestone=1&status=completed");
+        Assert.Equal("ZEDMSME3", Assert.Single(done.GetProperty("rows").EnumerateArray()).GetProperty("ZedId").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/registered-msme?milestone=4")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Failed_transactions_filter_by_milestone()
+    {
+        _host.Sql.Procs["SP_DASHBOARD_PAYMENT_FAILED_TRANSACTIONS"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME1", TransactionId = "T1", Certification = "Silver", AllowManualUpdate = 1, IsCouponUsed = 0, MileStoneNumber = 1 },
+            new { ZedId = "ZEDMSME2", TransactionId = "T2", Certification = "Gold", AllowManualUpdate = 1, IsCouponUsed = 0, MileStoneNumber = 3 },
+        ]);
+        var master = await ConsultancyLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(2, (await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/failed-transactions")).GetArrayLength());
+        var three = await master.GetFromJsonAsync<JsonElement>("/api/staff/dashboard/failed-transactions?milestone=3");
+        Assert.Equal("T2", Assert.Single(three.EnumerateArray()).GetProperty("TransactionId").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await master.GetAsync("/api/staff/dashboard/failed-transactions?milestone=0")).StatusCode);
+    }
+
+    [Fact]
+    public void Report_downloads_keep_the_rows_of_the_milestone_where_the_report_has_the_column()
+    {
+        IReadOnlyList<IDictionary<string, object?>> rows =
+        [
+            new Dictionary<string, object?> { ["ZedId"] = "ZEDMSME1", ["MileStoneNum"] = "MileStone 1" },
+            new Dictionary<string, object?> { ["ZedId"] = "ZEDMSME2", ["MileStoneNum"] = "MileStone 2" },
+        ];
+        var filter = new Zed.Portal.Features.Staff.Reports.ReportFilter(null, null, null, null, null, null, null, "registration", Milestone: 2);
+        Assert.True(filter.Any);
+        var (kept, applied) = Zed.Portal.Features.Staff.Reports.ReportFilters.Apply(rows, filter);
+        Assert.Equal("ZEDMSME2", Assert.Single(kept)["ZedId"]);
+        Assert.Equal("MileStoneNum", Assert.Single(applied).Column);
+        // A report without a milestone column keeps its rows and says the filter was not applied.
+        var (all, notApplied) = Zed.Portal.Features.Staff.Reports.ReportFilters.Apply(
+            [new Dictionary<string, object?> { ["ZedId"] = "ZEDMSME1" }], filter);
+        Assert.Single(all);
+        Assert.Null(Assert.Single(notApplied).Column);
+    }
+
     [Fact]
     public async Task Master_admin_may_fix_a_failed_payment_and_nothing_is_posted_to_the_erp()
     {

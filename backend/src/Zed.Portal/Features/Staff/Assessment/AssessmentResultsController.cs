@@ -81,10 +81,12 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     public sealed record CountsResponse(int Total, int CertifiedThisMonth, int SurveillanceDue90, int Duplicates, int? WaitingReallot, int? Reallotted,
         int? CompletedDa = null, int? CompletedSa = null, int? CompletedBoth = null);
 
+    /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the handholding milestone (1-3) of the rows.</param>
     [HttpGet("completed/counts")]
     public Task<ActionResult<CountsResponse>> CompletedCounts(
-        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, string? completedAs, CancellationToken ct) =>
-        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct, completedAs);
+        string? state, string? certification, string? size, string? gender, string? searchBy, string? search, string? completedAs, CancellationToken ct,
+        int? milestone = null) =>
+        Counts(CompletedStatus, state, certification, size, gender, searchBy, search, ct, completedAs, milestone);
 
     [HttpGet("rejected/counts")]
     public async Task<ActionResult<CountsResponse>> RejectedCounts(
@@ -101,11 +103,11 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
     private async Task<ActionResult<CountsResponse>> Counts(
         int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, CancellationToken ct,
-        string? completedAs = null)
+        string? completedAs = null, int? milestone = null)
     {
         if (status == CompletedStatus && ForAssessorList)
             return await AssessorCounts(state, certification, size, searchBy, search, completedAs, ct);
-        var res = await List(status, state, certification, size, gender, searchBy, search, 1, null, ct, all: true);
+        var res = await List(status, state, certification, size, gender, searchBy, search, 1, null, ct, all: true, milestone: milestone);
         if (res.Value is not { } page) return res.Result!;
         var rows = page.Rows;
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddMinutes(330));
@@ -141,11 +143,12 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             ? DateOnly.FromDateTime(d) : null;
     }
 
+    /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the handholding milestone (1-3) of the rows.</param>
     [HttpGet("completed")]
     public Task<ActionResult<PageResponse>> Completed(
         string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
-        string? completedAs, CancellationToken ct) =>
-        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct, completedAs: completedAs);
+        string? completedAs, CancellationToken ct, int? milestone = null) =>
+        List(CompletedStatus, state, certification, size, gender, searchBy, search, pageNo, pageSize, ct, completedAs: completedAs, milestone: milestone);
 
     [HttpGet("rejected")]
     public async Task<ActionResult<PageResponse>> Rejected(
@@ -158,7 +161,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
 
     private async Task<ActionResult<PageResponse>> List(
         int status, string? state, string? certification, string? size, string? gender, string? searchBy, string? search, int? pageNo, int? pageSize,
-        CancellationToken ct, bool all = false, string? completedAs = null)
+        CancellationToken ct, bool all = false, string? completedAs = null, int? milestone = null)
     {
         // Agencies use these screens with desktop or site verification (menu: either sub-role).
         var user = CurrentUser;
@@ -170,7 +173,8 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             !AssessmentInput.Filter(size, AssessmentInput.Sizes, out var z) ||
             !AssessmentInput.Filter(gender, AssessmentInput.Genders, out var g) ||
             !AssessmentInput.Filter(searchBy, SearchBy, out var by) ||
-            (UnitEmailSearch.IsEmail(by) && !UnitEmailSearch.Allowed(user)))
+            (UnitEmailSearch.IsEmail(by) && !UnitEmailSearch.Allowed(user)) ||
+            !AssessmentInput.Milestone(milestone))
             return this.Problem400("Invalid filter.");
         var text = AssessmentInput.Text(search);
         if (text?.Length > 50) return this.Problem400("Search text must be at most 50 characters.");
@@ -193,7 +197,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
         // Main's paginated procedure has @Gender but its condition is commented out (and main's pages had no Gender filter).
         // 2026-12-10: the procedure cannot search by e-mail; that search filters SP_MONITORING_GET_LIST's rows here too.
         if (host.System != PortalSystem.Main || (text is not null && UnitEmailSearch.IsEmail(by)) || (await HttpContext.LoginScopeAsync(ct)).IsLimited)
-            return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct);
+            return await FromMonitoringList(status, s, c, z, g, text is null ? null : by ?? "Zed Id", text, page, size2, ct, milestone);
 
         var sets = await db.QueryProcMultipleAsync("SP_MONITORING_GET_LIST_PAGINATION", new
         {
@@ -290,7 +294,7 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
     /// </summary>
     private async Task<PageResponse> FromMonitoringList(
         int status, string? state, string? level, string? size, string? gender, string? searchBy, string? search, int page, int pageSize,
-        CancellationToken ct)
+        CancellationToken ct, int? milestone = null)
     {
         // 2026-12-01: a surveillance assessor's Completed list adds the assessments it submitted that are not completed yet.
         var source = status == CompletedStatus && ForSurveillanceAssessorList
@@ -298,6 +302,9 @@ public sealed partial class AssessmentResultsController(ISqlExecutor db, PortalH
             : (await MonitoringListAsync(status, state, level, size, gender, ct));
 
         IEnumerable<IDictionary<string, object?>> rows = await ScopeFilter.ApplyAsync(HttpContext, source, ct);
+        // 2026-12-10: Consultancy's rows are milestones (NcCount); the milestone filter keeps the chosen one (the list and its counts).
+        if (milestone is not null && host.System == PortalSystem.Consultancy)
+            rows = rows.Where(r => AssessmentInput.InMilestone(r, "NcCount", milestone));
         // 2026-12-10: the unit's registered e-mail: "Search by: E-mail ID", and Surveillance's one box (any column) for the same logins.
         var byEmail = search is not null && UnitEmailSearch.IsEmail(searchBy);
         var emailUnits = byEmail || (search?.Length >= UnitEmailSearch.MinLength && host.System == PortalSystem.Surveillance && UnitEmailSearch.Allowed(CurrentUser))

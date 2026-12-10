@@ -28,6 +28,15 @@ import { TextPipe } from '../../content/page-text';
           @for (c of certifications(); track c.value) { <option [value]="c.value" [selected]="filter().certification === c.value">{{ c.label }}</option> }
         </select>
       </div>
+      @if (showMilestone()) {
+        <div class="filter">
+          <label class="form-label" for="f-milestone">{{ 'Milestone' | t: 'staff.listFilters.milestoneLabel' }}</label>
+          <select class="form-select" id="f-milestone" (change)="set('milestone', $event)">
+            <option value="">{{ 'Show All' | t: 'staff.listFilters.showAll' }}</option>
+            @for (m of milestones; track m) { <option [value]="m" [selected]="filter().milestone === m">{{ 'Milestone {number}' | t: 'staff.listFilters.milestoneOption' : { number: m } }}</option> }
+          </select>
+        </div>
+      }
       <div class="filter">
         <label class="form-label" for="f-size">{{ 'MSME Size' | t: 'staff.listFilters.sizeLabel' }}</label>
         <select class="form-select" id="f-size" (change)="set('size', $event)">
@@ -49,6 +58,12 @@ import { TextPipe } from '../../content/page-text';
 export class ListFiltersBar {
   readonly filter = input.required<ListFilter>();
   readonly filterChange = output<ListFilter>();
+  /**
+   * 2026-12-10 (the user, Allot Consultancy: "Please provide milestone-wise filters ... in each screen, wherever applicable"): the
+   * page's rows carry a handholding milestone, so the Consultancy bar offers Milestone 1 to 3 after the level.
+   */
+  readonly milestone = input(false);
+  protected readonly milestones = ['1', '2', '3'];
 
   protected readonly states = STATES;
   /** 2026-11-21 (UI audit): Consultancy offers the handholding levels only (Silver, Gold, ZED-X), named "Level". */
@@ -56,6 +71,7 @@ export class ListFiltersBar {
   /** Every level, the Admin's too (Administration → Certification Levels, 2026-11-08); Consultancy: the handholding levels. */
   protected readonly certifications = computed(() =>
     levelOptions().filter((o) => !this.consultancy || HANDHOLDING_LEVEL_CODES.some((c) => c.toLowerCase() === o.value.toLowerCase())));
+  protected readonly showMilestone = computed(() => this.milestone() && this.consultancy);
   protected readonly sizes = SIZES;
   protected readonly genders = GENDERS;
 

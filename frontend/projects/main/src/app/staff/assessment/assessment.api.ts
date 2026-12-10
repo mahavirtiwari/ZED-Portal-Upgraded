@@ -83,6 +83,8 @@ export interface ResultsFilter {
   search?: string;
   /** Assessor, Completed on main (2026-12-01): 'DA' only, 'SA' only or 'Both'; empty for all. */
   completedAs?: string;
+  /** Consultancy (2026-12-10): the handholding milestone, '1' to '3'; empty for all. */
+  milestone?: string;
   pageNo: number;
   pageSize: number;
 }

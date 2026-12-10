@@ -12,6 +12,8 @@ export interface ListFilter {
   certification?: string;
   size?: string;
   gender?: string;
+  /** 2026-12-10 (the user: "milestone-wise filters"): Handholding, the milestone ('1' to '3'; '' every one). */
+  milestone?: string;
 }
 
 export interface CountsFilter {

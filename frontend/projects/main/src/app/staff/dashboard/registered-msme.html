@@ -8,7 +8,7 @@
 </zed-page-head>
 
 <form class="zed-card" (ngSubmit)="doSearch()">
-  <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
+  <zed-list-filters [filter]="filter()" [milestone]="true" (filterChange)="onFilter($event)">
     <!-- 2026-12-09 (the user: "Add status filter also", "highlight the duplicate cases"; every portal, its own stages). -->
       <div class="filter">
         <label class="form-label" for="stage">{{ 'Status' | t: 'staff.registeredMsme.stage.label' }}</label>

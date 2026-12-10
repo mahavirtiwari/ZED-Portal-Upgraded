@@ -44,6 +44,28 @@ public static partial class AssessmentInput
         return true;
     }
 
+    /// <summary>
+    /// 2026-12-10 (the user, Allot Consultancy: "Please provide milestone-wise filters ... in each screen, wherever applicable"): a
+    /// handholding milestone filter is 1, 2 or 3; null means every milestone.
+    /// </summary>
+    public static bool Milestone(int? value) => value is null or (>= 1 and <= 3);
+
+    /// <summary>The milestone of a list cell: 2, "2" or the procedures' "MileStone 2"; null when it has no number.</summary>
+    public static int? MilestoneOf(object? value)
+    {
+        if (value is null or DBNull) return null;
+        if (value is int i) return i;
+        var m = MilestoneDigits().Match(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "");
+        return m.Success ? int.Parse(m.Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+    }
+
+    /// <summary>The row is of the milestone (always, when no milestone is chosen).</summary>
+    public static bool InMilestone(IDictionary<string, object?> row, string column, int? milestone) =>
+        milestone is null || MilestoneOf(row.TryGetValue(column, out var v) ? v : null) == milestone;
+
+    [GeneratedRegex(@"\d{1,3}")]
+    private static partial Regex MilestoneDigits();
+
     /// <summary>"Yes" / "No" answers of the validation pop-ups.</summary>
     public static string? YesNo(string? value) =>
         string.Equals(value?.Trim(), "Yes", StringComparison.OrdinalIgnoreCase) ? "Yes"

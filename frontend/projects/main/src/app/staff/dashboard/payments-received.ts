@@ -99,7 +99,7 @@ export function rupees(n: number): string {
       }
     </div>
     <div class="zed-card pr-filters">
-      <zed-list-filters [filter]="filter()" (filterChange)="onFilter($event)">
+      <zed-list-filters [filter]="filter()" [milestone]="true" (filterChange)="onFilter($event)">
         <div class="filter wide pr-search">
           <svg class="pr-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input type="search" id="pr-search" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit, GSTIN or TAN' | t: 'staff.paymentsReceived.search.placeholder'), ('Search ZED ID, unit, e-mail or GSTIN' | t: 'staff.paymentsReceived.search.placeholderWithEmail'))"
@@ -191,12 +191,13 @@ export function rupees(n: number): string {
     .pr-tile span { font-size: 12.5px; color: #3d5559; font-weight: 500; }
     .pr-btn { display: inline-flex; align-items: center; gap: 8px; }
     .pr-filters { padding: 12px 14px; margin-bottom: 14px; }
-    .pr-filters .form-label { font-size: 11.5px; font-weight: 600; color: #6f8487; }
-    .pr-filters .filter { flex: 0 1 170px; }
-    /* 2026-11-21 (UI audit L5): wide enough for the whole placeholder; it shrinks only below the phone width. */
-    .pr-filters .filter.pr-search { order: -1; flex: 0 0 330px; max-width: 100%; position: relative; }
-    .pr-filters .filter.pr-paid { flex-basis: 200px; }
-    .pr-filters .filter.pr-date { flex-basis: 170px; }
+    .pr-filters ::ng-deep .form-label { font-size: 11.5px; font-weight: 600; color: #6f8487; }
+    /* 2026-12-10 (the user: "It is overflowing"): with the Milestone box the bar wraps, so it is a grid: the rows line up,
+       the search (2 columns, wide enough for the whole placeholder) first. */
+    .pr-filters ::ng-deep .filter-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+    .pr-filters ::ng-deep .filter-bar > .filter { max-width: none; min-width: 0; }
+    .pr-filters .filter.pr-search { order: -1; position: relative; }
+    @media (min-width: 576px) { .pr-filters .filter.pr-search { grid-column: span 2; } }
     .pr-search .pr-ico { position: absolute; left: 12px; bottom: 12px; color: #6f8487; }
     .pr-search input { padding-left: 36px; background-image: none !important; }
     .pr-table > tbody > tr > td { font-size: 13.5px; font-weight: 500; color: #3d5559; vertical-align: middle; }

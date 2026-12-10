@@ -220,6 +220,26 @@ describe('RegisteredMsmePage', () => {
     expect(el.querySelector('zed-list-counts')).toBeNull();
   });
 
+  it('Handholding lists offer the milestone filter and send it; main has none (2026-12-10)', async () => {
+    TestBed.inject(AdminPortalService).select('consultancy');
+    await render(10, { MileStoneNo: 1 });
+    const select = el.querySelector('#f-milestone') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['Show All', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    const req = http.expectOne((r) => r.url === '/api/staff/dashboard/registered-msme');
+    expect(req.request.params.get('milestone')).toBe('2');
+    expect(req.request.params.get('pageNo')).toBe('1');
+    req.flush({ rows: [], totalCounts: 0, pageNo: 1, pageSize: 10 });
+    await settle();
+  });
+
+  it('the main portal has no milestone filter', async () => {
+    await render(10);
+    expect(el.querySelector('#f-milestone')).toBeNull();
+  });
+
   it('shows a dash for a unit that has not applied, and the surveillance date label only with a date', async () => {
     await render(10, { Certification: null, CertificationPhase: null, CertificationStatus: null });
     const level = el.querySelectorAll('tbody tr td')[1];

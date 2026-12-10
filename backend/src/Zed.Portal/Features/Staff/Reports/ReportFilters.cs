@@ -8,14 +8,17 @@ namespace Zed.Portal.Features.Staff.Reports;
 /// so a filter applies where the sheet has a matching column and is reported as not applied where it has none; the file's
 /// "Filters" sheet says which column each filter used. Nothing is sent to the procedures (they take no filter).
 /// </summary>
-public sealed record ReportFilter(string? State, string? Level, string? Size, string? Gender, string? Status, DateOnly? From, DateOnly? To, string DateOf)
+/// <param name="Milestone">2026-12-10 (the user: "milestone-wise filters"): Handholding, the milestone (1-3) of the rows.</param>
+public sealed record ReportFilter(string? State, string? Level, string? Size, string? Gender, string? Status, DateOnly? From, DateOnly? To, string DateOf,
+    int? Milestone = null)
 {
     public const string Registration = "registration";
     public const string Certification = "certification";
     public const string Payment = "payment";
     public static readonly string[] DateBases = [Registration, Certification, Payment];
 
-    public bool Any => State is not null || Level is not null || Size is not null || Gender is not null || Status is not null || From is not null || To is not null;
+    public bool Any => State is not null || Level is not null || Size is not null || Gender is not null || Status is not null || From is not null || To is not null
+        || Milestone is not null;
 }
 
 /// <summary>What one filter did on one sheet: the column it used, or null when the sheet has none.</summary>
@@ -27,6 +30,8 @@ public static class ReportFilters
     internal static readonly string[] LevelColumns = ["Certification", "CertificationType", "CertificationLevel", "Level"];
     internal static readonly string[] SizeColumns = ["EnterpriseTypee", "EnterpriseType", "MsmeSize", "Size", "EnterpriseSize"];
     internal static readonly string[] GenderColumns = ["Gender"];
+    /// <summary>The handholding reports' milestone columns (2, or "MileStone 2").</summary>
+    internal static readonly string[] MilestoneColumns = ["MileStoneNum", "MileStoneNumber", "MileStoneNo", "MilestoneNumber", "MileStone"];
 
     /// <summary>The date column per basis, the first present is used (the procedures' own spellings, "CertificactionDate" too).</summary>
     internal static readonly IReadOnlyDictionary<string, string[]> DateColumns = new Dictionary<string, string[]>
@@ -56,6 +61,8 @@ public static class ReportFilters
         Add("Certification level", f.Level, Col(LevelColumns), v => Letters(v) == Letters(f.Level));
         Add("MSME size", f.Size, Col(SizeColumns), v => v.StartsWith(f.Size!, StringComparison.OrdinalIgnoreCase));
         Add("Gender", f.Gender, Col(GenderColumns), v => SameGender(v, f.Gender!));
+        Add("Milestone", f.Milestone?.ToString(CultureInfo.InvariantCulture), Col(MilestoneColumns),
+            v => Assessment.AssessmentInput.MilestoneOf(v) == f.Milestone);
 
         // Status: any column named ...Status (UnitStatus, AssessmentStatus, TransactionStatus, ZedIdStatus...), the text contained.
         if (f.Status is not null)

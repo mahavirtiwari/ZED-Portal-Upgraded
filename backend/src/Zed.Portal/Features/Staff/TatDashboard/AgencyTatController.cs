@@ -31,15 +31,19 @@ public sealed class AgencyTatController(TatDashboardData data, PortalHost host) 
 
     public sealed record Response(DateTime GeneratedAt, int DueSoonDays, Counts Counts, IReadOnlyList<CaseLine> Rows, int Total);
 
-    /// <summary>GET api/staff/agency-tat?band=late|due|within|none|unit&amp;fresh=</summary>
+    /// <summary>GET api/staff/agency-tat?band=late|due|within|none|unit&amp;fresh=&amp;milestone=</summary>
+    /// <param name="milestone">2026-12-10 (the user: "milestone-wise filters"): Consultancy, the cases of one handholding milestone (1-3);
+    /// the counts follow it.</param>
     [HttpGet]
-    public async Task<ActionResult<Response>> Get([FromQuery] string? band, [FromQuery] bool fresh, CancellationToken ct)
+    public async Task<ActionResult<Response>> Get([FromQuery] string? band, [FromQuery] bool fresh, CancellationToken ct, [FromQuery] int? milestone = null)
     {
         var pick = string.IsNullOrWhiteSpace(band) ? null : band.Trim().ToLowerInvariant();
-        if (pick is not null && !AgencyTat.Bands.Contains(pick)) return this.Problem400("Invalid filter.");
+        if (pick is not null && !AgencyTat.Bands.Contains(pick) || !Assessment.AssessmentInput.Milestone(milestone)) return this.Problem400("Invalid filter.");
+        if (host.System != PortalSystem.Consultancy) milestone = null;
         var set = await data.GetAsync(fresh, ct);
         var module = TatDashboardData.ModulesOf(host.System) is [var own] ? own : TatDashboardData.Assessment;
-        var open = AgencyTat.Cases(set, UserId, module).Where(c => c.Open).Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
+        var open = AgencyTat.Cases(set, UserId, module).Where(c => c.Open && (milestone is null || c.People?.Milestone == milestone))
+            .Select(c => (Case: c, Band: AgencyTat.Band(c))).ToList();
         var counts = new Counts(open.Count, open.Count(x => x.Band == AgencyTat.Late), open.Count(x => x.Band == AgencyTat.DueSoon),
             open.Count(x => x.Band == AgencyTat.Within), open.Count(x => x.Band == AgencyTat.NoTat), open.Count(x => x.Band == AgencyTat.Unit));
         var rows = open.Where(x => pick is null || x.Band == pick)

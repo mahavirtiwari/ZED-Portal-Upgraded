@@ -54,7 +54,7 @@ async function blobError(err: unknown): Promise<string> {
     <!-- 2026-11-26 (the user: "Please put filters like statuses, date range, size, gender, etc."): applied to every download where
          the report has the column; the file's Filters sheet says what was applied (ReportFilters). -->
     <div class="zed-card rp-filterbox">
-      <zed-list-filters [filter]="filter()" (filterChange)="filter.set($event)">
+      <zed-list-filters [filter]="filter()" [milestone]="true" (filterChange)="filter.set($event)">
         <div class="filter">
           <label class="form-label" for="rp-status">{{ 'Status' | t: 'staff.reports.filter.statusLabel' }}</label>
           <input type="text" id="rp-status" class="form-control" maxlength="60" list="rp-statuses" [placeholder]="'Any status' | t: 'staff.reports.filter.statusPlaceholder'"
@@ -163,7 +163,7 @@ export class ReportsPage {
     'Completed', 'Certified', 'Rejected', 'Suspended', 'Active', 'Success', 'Failed'];
   protected readonly anyFilter = computed(() => {
     const f = this.filter();
-    return !!(f.state || f.certification || f.size || f.gender || this.status().trim() || this.from() || this.to());
+    return !!(f.state || f.certification || f.milestone || f.size || f.gender || this.status().trim() || this.from() || this.to());
   });
 
   protected clear(): void {
@@ -179,6 +179,7 @@ export class ReportsPage {
     const set = (k: string, v: string | undefined | null) => { if (v && v.trim()) p = p.set(k, v.trim()); };
     set('state', f.state);
     set('certification', f.certification);
+    set('milestone', f.milestone);
     set('size', f.size);
     set('gender', f.gender);
     set('status', this.status());
