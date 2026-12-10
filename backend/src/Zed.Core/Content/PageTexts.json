@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12237,
+  "count": 12259,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -142115,6 +142115,42 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.concerns.group.amber",
+      "standard": "Watch",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.group.green",
+      "standard": "On track",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.group.red",
+      "standard": "Act now",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.concerns.heading",
       "standard": "Areas of concern",
       "kind": "heading",
@@ -142135,6 +142171,164 @@
       "pageName": "Tat dashboard",
       "placeholders": [
         "min"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.agency",
+      "standard": "Agency past the TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.clear",
+      "standard": "All clear",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.lateStage",
+      "standard": "Stage finishing late",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.noSite",
+      "standard": "No site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.pendingState",
+      "standard": "Pending cases by state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.slowState",
+      "standard": "Slow state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kind.trend",
+      "standard": "On-time trend",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.amber",
+      "standard": "Slipping; keep an eye on them",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.green",
+      "standard": "Measured and within the TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.noTrend",
+      "standard": "Not enough finished steps to compare quarters",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.red",
+      "standard": "Need action now",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.trend",
+      "standard": "On time this quarter",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.kpi.trendNote",
+      "standard": "Last quarter {previous}%",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "previous"
       ],
       "files": [
         "staff/tat-dashboard/tat-concerns.ts"
@@ -142188,6 +142382,65 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.concerns.meter.breach",
+      "standard": "{percent}% past the TAT · band {limit}%",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "limit"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.meter.late",
+      "standard": "{percent}% late · limit {limit}%",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "limit"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.meter.share",
+      "standard": "{percent}% past the TAT",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.meter.trend",
+      "standard": "{percent}% on time · last quarter {previous}%",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [
+        "percent",
+        "previous"
+      ],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.concerns.noSite",
       "standard": "{agency} ({module}): {count} open cases allotted over {days} days ago, no site assessment yet",
       "kind": "text",
@@ -142234,6 +142487,18 @@
       ]
     },
     {
+      "key": "staff.tatDashboard.concerns.none",
+      "standard": "Nothing flagged under these filters",
+      "kind": "note",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
       "key": "staff.tatDashboard.concerns.pendingState",
       "standard": "{state}: {late} of {total} pending cases past the TAT ({percent}%)",
       "kind": "text",
@@ -142254,6 +142519,18 @@
       "key": "staff.tatDashboard.concerns.reviewButton",
       "standard": "Review stage",
       "kind": "button",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-concerns.ts"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.concerns.showAria",
+      "standard": "Show",
+      "kind": "tooltip",
       "portal": "staff",
       "page": "tatDashboard",
       "pageName": "Tat dashboard",
@@ -142490,6 +142767,7 @@
       "pageName": "Tat dashboard",
       "placeholders": [],
       "files": [
+        "staff/tat-dashboard/tat-concerns.ts",
         "staff/tat-dashboard/tat-dashboard.html",
         "staff/tat-dashboard/tat-stage-review.ts"
       ]

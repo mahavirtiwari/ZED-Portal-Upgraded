@@ -273,7 +273,20 @@ describe('TatDashboardPage', () => {
     tab('Areas of concern').click();
     await settle();
     const rows = [...el.querySelectorAll<HTMLElement>('[data-concern]')];
-    expect(rows.map((r) => r.dataset['tone'])).toEqual(['red', 'red', 'amber', 'amber', 'red', 'green']);
+    // 2026-12-10: grouped by tone (act, watch, on track), the server's order within each.
+    expect(rows.map((r) => r.dataset['concern'])).toEqual(['late-stage', 'agency-breach', 'trend', 'no-site', 'slow-state', 'pending-state']);
+    const kpi = (k: string) => el.querySelector(`[data-concern-kpis] [data-kpi="${k}"]`)!.textContent!.replace(/\s+/g, ' ');
+    expect(['red', 'amber', 'green'].map((k) => el.querySelector(`[data-concern-kpis] [data-kpi="${k}"] b`)!.textContent!.trim())).toEqual(['3', '2', '1']);
+    expect(kpi('trend')).toContain('33.3%');
+    expect(kpi('trend')).toContain('Last quarter 70%');
+    expect(el.querySelector('[data-concern="late-stage"] .tc-meter')!.textContent).toContain('66.7% late · limit 25%');
+    expect((el.querySelector('[data-concern="late-stage"] .tc-meter em') as HTMLElement).style.left).toBe('25%');
+    // Only the concerns to act on.
+    (el.querySelector('.tc-chip[data-tone="red"]') as HTMLButtonElement).click();
+    await settle();
+    expect([...el.querySelectorAll<HTMLElement>('[data-concern]')].map((r) => r.dataset['tone'])).toEqual(['red', 'red', 'red']);
+    (el.querySelector('[data-concerns] .tv-chip') as HTMLButtonElement).click();
+    await settle();
     const text = (kind: string) => el.querySelector(`[data-concern="${kind}"]`)!.textContent!.replace(/\s+/g, ' ');
     expect(text('late-stage')).toContain('Site assessment scheduled (Assessment): 4 of 6 finished late (66.7%)');
     expect(text('late-stage')).toContain('7.7 days on average against a TAT of 7 days');

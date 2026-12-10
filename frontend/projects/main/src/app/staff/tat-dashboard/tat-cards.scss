@@ -6,10 +6,12 @@
 .tv-kpi.ok { border-top-color: #008f94; }
 .tv-kpi.bad { border-top-color: var(--bad); }
 .tv-kpi.none { border-top-color: #a3b3b5; }
+.tv-kpi.warn { border-top-color: #c77d00; }
 .tv-ico { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: #e6f0f0; color: #24666b; }
 .ok .tv-ico { background: #e0f3f3; color: #00747a; }
 .bad .tv-ico { background: #fbe7e4; color: var(--bad); }
 .none .tv-ico { background: #eef2f2; color: #5d7275; }
+.warn .tv-ico { background: #fdf0d9; color: #8a5200; }
 .tv-kpi-label { font-size: 12px; font-weight: 700; line-height: 15px; color: #3d5559; }
 .tv-kpi > b { grid-column: 1 / -1; font-size: 26px; line-height: 32px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tv-kpi.bad > b { color: var(--bad); }
