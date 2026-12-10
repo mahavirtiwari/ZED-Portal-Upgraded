@@ -16,6 +16,7 @@ import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, Milest
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
 import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../../case-overview/case-overview';
+import { BeforeAccept } from '../../case-overview/before-accept';
 import { DashIcon } from '../../../msme/dashboard/dash-icon';
 import { TrackerStep } from '../../../msme/shared/step-tracker';
 import { shortDay } from '../../assessment/da-details.overview';
@@ -222,7 +223,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace, EditLeaseBanner, SubmitSummaryPanel],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.

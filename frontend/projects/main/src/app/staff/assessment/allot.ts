@@ -19,6 +19,7 @@ import { AttentionService } from '../attention';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { SamePanCount } from '../msme-profile/same-pan';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -107,7 +108,7 @@ export const BULK_LIMIT = 100;
  */
 @Component({
   selector: 'zed-allot-dialog',
-  imports: [FormsModule, TextPipe],
+  imports: [FormsModule, TextPipe, SamePanCount],
   template: `
     <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="allotTitle">
       <div class="modal-dialog modal-dialog-centered ad">
@@ -169,6 +170,9 @@ export const BULK_LIMIT = 100;
                   <dl>
                     <dt>{{ 'Level' | t: 'staff.allot.dialog.levelLabel' }}</dt><dd>{{ levelName(col(u, 'Certification')) }}@if (consultancy) { · {{ 'Milestone {milestone}' | t: 'staff.allot.dialog.milestoneLabel' : { milestone: col(u, 'NcCount') } }} }</dd>
                     @if (col(u, 'EnterpriseTypee')) { <dt>{{ 'MSME size' | t: 'staff.allot.dialog.sizeLabel' }}</dt><dd>{{ col(u, 'EnterpriseTypee') }}</dd> }
+                    @if (consultancy && num(u, 'SamePanCount') > 0) {
+                      <dt>{{ 'Same PAN' | t: 'staff.allot.dialog.samePanLabel' }}</dt><dd><zed-same-pan-count variant="pan" [zedId]="col(u, 'ZedId')" [count]="num(u, 'SamePanCount')" /></dd>
+                    }
                     @if (paid(u)) { <dt>{{ 'Paid on' | t: 'staff.allot.dialog.paidOnLabel' }}</dt><dd>{{ paid(u) }}</dd><dt>{{ 'Waiting' | t: 'staff.allot.dialog.waitingLabel' }}</dt><dd class="warn">{{ waiting(u) }}</dd> }
                     @if (col(u, 'UnitSpocName')) {
                       <dt>{{ 'SPOC' | t: 'staff.allot.dialog.spocLabel' }}</dt><dd>{{ col(u, 'UnitSpocName') }}<small>{{ col(u, 'UnitSpocMobileNo') }}</small><small>{{ col(u, 'UnitSpocEmailId') }}</small></dd>
@@ -264,6 +268,7 @@ export class AllotDialog {
     return many ? t('staff.allot.dialog.empty.noAgencyMany', 'No agency may take these units.') : t('staff.allot.dialog.empty.noAgency', 'No agency may take this unit.');
   });
   protected readonly col = text;
+  protected readonly num = num;
   protected readonly place = place;
   protected readonly levelName = levelName;
 
@@ -390,7 +395,7 @@ type Tab = 'allot' | 'reallot';
  */
 @Component({
   selector: 'zed-staff-allot',
-  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe, PersonLink],
+  imports: [FormsModule, PagerComponent, PageHead, ChipFilter, RowMenu, AllotDialog, LevelMedal, TextPipe, PersonLink, SamePanCount],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="title()" [subtitle]="subtitle()" />
@@ -469,6 +474,8 @@ type Tab = 'allot' | 'reallot';
                   <span class="dash-text-clr al-id">{{ col(s, 'ZedId') }}</span>
                   <small class="al-addr" [title]="col(s, 'UnitAddress')">{{ place(s) }}</small>
                   @if (main && col(s, 'UdyamStatus') === 'Duplicate') { <span class="chip is-warn">{{ 'Duplicate Udyam' | t: 'staff.allot.row.chip.duplicate' }}</span> }
+                  <!-- 2026-12-10 (Handholding): the other ZED units of the unit's PAN, as the Consultant Organisation sees them. -->
+                  @if (consultancy && num(s, 'SamePanCount') > 0) { <zed-same-pan-count class="al-pan" variant="pan" [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" /> }
                 </td>
                 <td>
                   <zed-level-medal [level]="col(s, 'Certification')" />
@@ -543,6 +550,7 @@ type Tab = 'allot' | 'reallot';
     .al-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
     .al-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
     .unit-cell { min-width: 200px; }
+    .al-pan { display: flex; margin-top: 4px; }
     .al-reason { min-width: 160px; max-width: 260px; white-space: pre-wrap; }
     /* 2026-12-07 (the user: "fit in one page"): the agency's stage wraps under its name, so the row with its Re-allot button
        fits the card (on one line it pushed the table past it). */
@@ -564,6 +572,7 @@ export class AllotPage {
   protected readonly legacy = useLegacyPortal();
   protected readonly states = STATES;
   protected readonly col = text;
+  protected readonly num = num;
   protected readonly n = num;
   protected readonly place = place;
   private readonly system = inject(ASSESSMENT_SYSTEM);

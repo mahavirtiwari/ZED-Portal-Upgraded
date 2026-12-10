@@ -113,7 +113,12 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
     /// <param name="ZedId">2026-11-22: the Master Admin and its operation admins only (null for agencies, assessors and others).</param>
     /// <param name="Status">As <paramref name="ZedId"/>: the unit's current level and status ("Silver · Site assessment quality check").</param>
     /// <param name="Duplicate">As <paramref name="ZedId"/>: the same Udyam registration and plant address as the unit (<see cref="SamePanUnits"/>).</param>
-    public sealed record SamePanUnit(string? UnitName, string Address, string? ZedId = null, string? Status = null, bool? Duplicate = null);
+    /// <param name="Certification">2026-12-10, Handholding (as <paramref name="ZedId"/>): the unit's latest certification level and status on
+    /// the main portal ("Silver · Certified"); null when it has none.</param>
+    /// <param name="Handholding">2026-12-10, Handholding (as <paramref name="ZedId"/>): whether the unit has a Handholding case;
+    /// <paramref name="Status"/> is then its Handholding level and status (null without a case).</param>
+    public sealed record SamePanUnit(string? UnitName, string Address, string? ZedId = null, string? Status = null, bool? Duplicate = null,
+        string? Certification = null, bool? Handholding = null);
 
     /// <param name="Pan">In full (2026-11-18, the user: PAN, e-mail and mobile are never masked on signed-in pages).</param>
     public sealed record SamePanResponse(string? Pan, SamePanUnit? This, IReadOnlyList<SamePanUnit> Others);
@@ -146,28 +151,39 @@ public sealed class StaffMsmeProfileController(ISqlExecutor db, PortalHost host,
         var allotments = await AllotmentsAsync(id, ct);
         if (await AccessAsync(id, allotments, ct) == Access.None) return NotFound();
         var p = new { ZedId = AssessmentInput.Ansi(id) };
-        var pan = (await db.QuerySqlAsync<PanRow>(PanSql, p, ct)).FirstOrDefault()?.PanNo;
+        // 2026-12-10: Handholding reads the PAN's units in the main database's registrations, as its lists count them (SamePanUnits.MainMaster).
+        var master = SamePanUnits.MasterFor(host.System);
+        var consultancy = host.System == PortalSystem.Consultancy;
+        var pan = (await db.QuerySqlAsync<PanRow>(SamePanUnits.In(PanSql, master), p, ct)).FirstOrDefault()?.PanNo;
         if (string.IsNullOrWhiteSpace(pan)) return new SamePanResponse(null, null, []);
         // 2026-11-26 (zedv3: the Monitoring "Same PAN" count opened nothing, the call answered 500): a unit with two
         // MsmeBasicInformation rows came twice, and its status lookup refused the repeated ZED ID. One row per unit.
-        var rows = (await db.QuerySqlAsync<SamePanRow>(SamePanSql, p, ct))
+        var rows = (await db.QuerySqlAsync<SamePanRow>(SamePanUnits.In(SamePanSql, master), p, ct))
             .Where(r => !string.IsNullOrWhiteSpace(r.ZedId))
             .GroupBy(r => r.ZedId!.Trim(), StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
         var self = rows.FirstOrDefault(r => string.Equals(r.ZedId?.Trim(), id, StringComparison.OrdinalIgnoreCase));
         // 2026-11-22 (the product owner): the Master Admin and its operation admins also see each unit's ZED ID, its current status
         // and which one is a duplicate; an agency, an assessor and the other logins see the unit name and address only.
         var full = IsRole(UserRole.MasterAdmin);
+        var ids = rows.Select(r => r.ZedId?.Trim() ?? "").Where(z => z.Length > 0).ToList();
+        // Handholding: the Handholding level and status of the units that have a case here (none for the others), and each one's
+        // certification on the main portal.
         var statuses = full
-            ? await SamePanUnits.StatusesAsync(db, host.System, rows.Select(r => r.ZedId?.Trim() ?? "").Where(z => z.Length > 0).ToList(), log, ct,
-                host.System == PortalSystem.Main ? await Tat.CaseStatusNames.LoadAsync(store, ct) : null)
+            ? await SamePanUnits.StatusesAsync(db, host.System, ids, log, ct,
+                host.System == PortalSystem.Main ? await Tat.CaseStatusNames.LoadAsync(store, ct) : null, unlisted: consultancy ? null : "Registered")
+            : null;
+        var certifications = full && consultancy
+            ? await SamePanUnits.StatusesAsync(db, PortalSystem.Main, ids, log, ct, master: master, unlisted: null)
             : null;
         SamePanUnit Unit(SamePanRow r)
         {
             if (!full) return new(r.PUnitName?.Trim(), AddressOf(r));
             var z = r.ZedId?.Trim() ?? "";
             var isSelf = string.Equals(z, id, StringComparison.OrdinalIgnoreCase);
-            return new(r.PUnitName?.Trim(), AddressOf(r), z, statuses!.GetValueOrDefault(z),
-                !isSelf && self is not null && SamePanUnits.IsDuplicate(r.UdyogAadharNo, r.PAddress, self.UdyogAadharNo, self.PAddress));
+            var status = statuses!.GetValueOrDefault(z);
+            return new(r.PUnitName?.Trim(), AddressOf(r), z, status,
+                !isSelf && self is not null && SamePanUnits.IsDuplicate(r.UdyogAadharNo, r.PAddress, self.UdyogAadharNo, self.PAddress),
+                certifications?.GetValueOrDefault(z), consultancy ? status is not null : null);
         }
         return new SamePanResponse(pan.Trim().ToUpperInvariant(), self is null ? null : Unit(self),
             rows.Where(r => !string.Equals(r.ZedId?.Trim(), id, StringComparison.OrdinalIgnoreCase)).Select(Unit).ToList());

@@ -66,6 +66,9 @@
       <!-- ================================================= overview -->
       @if (tab() === 1) {
         <div class="tab-pane fade show active" role="tabpanel">
+          <!-- 2026-12-10 (the user: "duplicate cases like in assessment"): the same-PAN check before the summary, as the assessment
+               overview's "Before you accept" (the Master Admin reads it as "Checks on this unit"). -->
+          <zed-before-accept [zedId]="d.zedId" [accepting]="!qoMaster()" />
           <!-- 2026-12-02 (approved redesign): the unit and the handholding as two cards with separated cells. -->
           <zed-case-summary [cards]="summaryCards()" [steps]="stage().steps" [current]="stage().current" />
           <!-- 2026-12-06 (the approved design): the three milestones side by side in one card. -->

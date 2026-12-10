@@ -1,4 +1,5 @@
 import { HttpClient } from '@angular/common/http';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, Injectable, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TextPipe, t } from '../../content/page-text';
@@ -15,6 +16,10 @@ export interface SamePanUnit {
   status?: string | null;
   /** As zedId: the same Udyam registration and plant address as the unit (the old portal's duplicate). */
   duplicate?: boolean | null;
+  /** 2026-12-10, Handholding (as zedId): the unit's latest certification level and status on the main portal. */
+  certification?: string | null;
+  /** 2026-12-10, Handholding (as zedId): whether the unit has a Handholding case (status is then its Handholding level and status). */
+  handholding?: boolean | null;
 }
 
 export interface SamePanResponse {
@@ -53,7 +58,7 @@ export class SamePanStore {
  */
 @Component({
   selector: 'zed-same-pan-drawer',
-  imports: [TextPipe, SideDrawer],
+  imports: [TextPipe, SideDrawer, NgTemplateOutlet],
   template: `
     <zed-side-drawer id="same-pan-drawer" [title]="'Units with the same PAN' | t: 'staff.samePan.drawer.title'" [subtitle]="subtitle()" (closed)="closed.emit()">
       @if (failed()) {
@@ -69,7 +74,7 @@ export class SamePanStore {
           @if (data()!.this; as me) {
             <li class="spd-this">
               <div class="spd-top"><b>{{ me.unitName || '—' }}</b><span class="spd-tag spd-tag-this">{{ 'This unit' | t: 'staff.samePan.drawer.thisUnit' }}</span></div>
-              @if (full()) { <div class="spd-meta"><span>{{ me.zedId }}</span>@if (me.status) { <span>{{ me.status }}</span> }</div> }
+              @if (full()) { <ng-container *ngTemplateOutlet="meta; context: { $implicit: me, mine: true }" /> }
               <span class="spd-addr">{{ me.address || '—' }}</span>
             </li>
           }
@@ -77,7 +82,7 @@ export class SamePanStore {
             <li [class.spd-dup]="u.duplicate" [attr.data-duplicate]="u.duplicate ? 'yes' : null">
               <div class="spd-top"><b>{{ u.unitName || '—' }}</b>
                 @if (u.duplicate) { <span class="spd-tag spd-tag-dup">{{ 'Duplicate' | t: 'staff.samePan.drawer.duplicate' }}</span> }</div>
-              @if (full()) { <div class="spd-meta" data-same-pan-meta><span>{{ u.zedId }}</span>@if (u.status) { <span>{{ u.status }}</span> }</div> }
+              @if (full()) { <ng-container *ngTemplateOutlet="meta; context: { $implicit: u }" /> }
               <span class="spd-addr">{{ u.address || '—' }}</span>
             </li>
           } @empty {
@@ -86,6 +91,22 @@ export class SamePanStore {
         </ol>
         <p class="spd-note">{{ 'For tracing repeat registrations: check that each is a different plant before you accept the application.' | t: 'staff.samePan.drawer.note' }}</p>
       }
+      <!-- The ZED ID and current status; on Handholding (2026-12-10) the Handholding level and status and the certification. -->
+      <ng-template #meta let-u let-mine="mine">
+        <div class="spd-meta" [attr.data-same-pan-meta]="mine ? null : ''">
+          <span>{{ u.zedId }}</span>
+          @if (u.handholding === true) {
+            <span data-same-pan-handholding>{{ 'Handholding: {status}' | t: 'staff.samePan.drawer.handholdingStatus' : { status: u.status } }}</span>
+          } @else if (u.handholding === false) {
+            <span class="spd-muted" data-same-pan-handholding>{{ 'Not in Handholding' | t: 'staff.samePan.drawer.noHandholding' }}</span>
+          } @else if (u.status) {
+            <span>{{ u.status }}</span>
+          }
+          @if (u.handholding !== undefined && u.handholding !== null) {
+            <span [class.spd-muted]="!u.certification" data-same-pan-certification>{{ u.certification ? ('Certification: {status}' | t: 'staff.samePan.drawer.certificationStatus' : { status: u.certification }) : ('No certification yet' | t: 'staff.samePan.drawer.noCertification') }}</span>
+          }
+        </div>
+      </ng-template>
       <div drawer-foot class="spd-foot">
         <span></span>
         <button type="button" class="btn btn-default" (click)="closed.emit()">{{ 'Close' | t: 'staff.samePan.drawer.close' }}</button>
@@ -93,6 +114,8 @@ export class SamePanStore {
     </zed-side-drawer>
   `,
   styles: `
+    /* 2026-12-10: opened from a dialog's right-aligned cell (Allot consultancy), the panel keeps its own alignment. */
+    :host { text-align: left; }
     .spd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
     .spd-list li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid #dde7e8; border-radius: 10px; font-size: 12.5px; color: #3d5559; }
     .spd-list li.spd-this { background: #f4f9f9; }
@@ -103,6 +126,7 @@ export class SamePanStore {
     .spd-tag-this { background: #e2eff0; color: #24666b; }
     .spd-tag-dup { background: #b0362b; color: #fff; }
     .spd-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 600; color: #24666b; }
+    .spd-meta .spd-muted { color: #6f8487; font-weight: 500; }
     .spd-addr { overflow-wrap: break-word; }
     .spd-note { margin: 12px 0 0; font-size: 12px; color: #6f8487; border: 0; padding: 0; }
     .spd-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fdf3f2; color: #a32d2d; font-size: 13px; font-weight: 600; }
@@ -226,6 +250,12 @@ export class SamePanUnits {
       } @else {
         <span class="spc-chip spc-none" data-same-pan-count>{{ shownCount() === 0 ? ('No other unit' | t: 'staff.samePan.count.chipNone') : '—' }}</span>
       }
+    } @else if (variant() === 'pan') {
+      <!-- 2026-12-10 (Handholding allot lists and dialogs): "Same PAN: N other units ›", only when the PAN has other units. -->
+      @if (shownCount(); as n) {
+        <button type="button" class="spc-pan" data-same-pan-count (click)="openIt()"
+          [attr.aria-label]="'Units with the same PAN: {count}' | t: 'staff.samePan.count.aria' : { count: n }">{{ n === 1 ? ('Same PAN: 1 other unit' | t: 'staff.samePan.count.panOne') : ('Same PAN: {count} other units' | t: 'staff.samePan.count.panMany' : { count: n }) }}<span aria-hidden="true">›</span></button>
+      }
     } @else if (shownCount(); as n) {
       <button type="button" class="spc" [class.spc-many]="n > 0" data-same-pan-count (click)="openIt()"
         [attr.aria-label]="'Units with the same PAN: {count}' | t: 'staff.samePan.count.aria' : { count: n }">{{ n }}</button>
@@ -243,6 +273,9 @@ export class SamePanUnits {
       padding: 2px 10px; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 20px; cursor: pointer; }
     .spc-chip:hover { background: #e0eff0; }
     .spc-chip.spc-none { cursor: default; background: #f3f6f6; border-color: #e3eaea; color: #6f8487; }
+    .spc-pan { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #ecd98a; background: #fdf2dc; color: #9a5f06; border-radius: 12px;
+      padding: 2px 10px; font: inherit; font-size: 12px; font-weight: 700; line-height: 20px; cursor: pointer; text-align: left; }
+    .spc-pan:hover { background: #fbe9c4; }
   `,
 })
 export class SamePanCount {
@@ -250,8 +283,9 @@ export class SamePanCount {
   readonly zedId = input.required<string>();
   /** The list's count (Monitoring); null: asked from the server. */
   readonly count = input<number | null>(null);
-  /** 'link': the number as a link (lists); 'chip': "N units ›" (the case summary cards). */
-  readonly variant = input<'link' | 'chip'>('link');
+  /** 'link': the number as a link (lists); 'chip': "N units ›" (the case summary cards); 'pan': "Same PAN: N other units ›", nothing
+   * without other units (Handholding allot lists and dialogs, 2026-12-10). */
+  readonly variant = input<'link' | 'chip' | 'pan'>('link');
   protected readonly data = signal<SamePanResponse | null>(null);
   protected readonly open = signal(false);
   protected readonly failed = signal(false);

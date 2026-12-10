@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12078,
+  "count": 12085,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30336,6 +30336,18 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.samePanLabel",
+      "standard": "Same PAN",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.searchAgencyPlaceholder",
       "standard": "Search agency name or ID",
       "kind": "placeholder",
@@ -40914,7 +40926,8 @@
       "pageName": "Case overview",
       "placeholders": [],
       "files": [
-        "staff/case-overview/before-accept.ts"
+        "staff/case-overview/before-accept.ts",
+        "staff/site-assessment/co-allotment.ts"
       ]
     },
     {
@@ -126911,6 +126924,46 @@
       ]
     },
     {
+      "key": "staff.samePan.count.panMany",
+      "standard": "Same PAN: {count} other units",
+      "kind": "label",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.count.panOne",
+      "standard": "Same PAN: 1 other unit",
+      "kind": "label",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.drawer.certificationStatus",
+      "standard": "Certification: {status}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [
+        "status"
+      ],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
       "key": "staff.samePan.drawer.close",
       "standard": "Close",
       "kind": "button",
@@ -126973,9 +127026,47 @@
       ]
     },
     {
+      "key": "staff.samePan.drawer.handholdingStatus",
+      "standard": "Handholding: {status}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [
+        "status"
+      ],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
       "key": "staff.samePan.drawer.loading",
       "standard": "Loading…",
       "kind": "note",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.drawer.noCertification",
+      "standard": "No certification yet",
+      "kind": "text",
+      "portal": "staff",
+      "page": "samePan",
+      "pageName": "Same pan",
+      "placeholders": [],
+      "files": [
+        "staff/msme-profile/same-pan.ts"
+      ]
+    },
+    {
+      "key": "staff.samePan.drawer.noHandholding",
+      "standard": "Not in Handholding",
+      "kind": "text",
       "portal": "staff",
       "page": "samePan",
       "pageName": "Same pan",

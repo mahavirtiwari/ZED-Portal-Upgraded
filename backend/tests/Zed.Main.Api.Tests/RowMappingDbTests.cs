@@ -255,6 +255,35 @@ public sealed class RowMappingDbTests
         Assert.NotEmpty(await db.QuerySqlAsync<SamePanUnits.StatusRow>(SamePanUnits.StatusSql, new { Ids = ids }));
     }
 
+    /// <summary>
+    /// 2026-12-10: Handholding's same-PAN reads of the main database's registrations (ZEDCS_V2_LIVE.dbo, same server), run from
+    /// ZED_TEST_SQL's ZED_CONSULTANT namesake as the Consultancy host runs them: the PAN, the units, the counts and the certifications.
+    /// </summary>
+    [Fact]
+    public async Task The_handholding_same_pan_reads_of_the_main_registrations_map()
+    {
+        if (Environment.GetEnvironmentVariable("ZED_TEST_SQL") is not { Length: > 0 } cs) return;
+        var b = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(cs);
+        var consultant = b.InitialCatalog.Replace("ZEDCS_V2_LIVE", "ZED_CONSULTANT", StringComparison.OrdinalIgnoreCase);
+        if (consultant == b.InitialCatalog) return;
+        b.InitialCatalog = consultant;
+        var db = new SqlExecutor(b.ConnectionString);
+        var m = SamePanUnits.MainMaster;
+        var ids = (await db.QuerySqlAsync<IdRow>($"SELECT TOP (20) ZedId FROM {m}.MsmeBasicInformation WHERE NULLIF(LTRIM(RTRIM(PanNo)), '') IS NOT NULL ORDER BY ZedId DESC;"))
+            .Select(r => r.ZedId!.Trim()).ToList();
+        Assert.NotEmpty(ids);
+        var p = new { ZedId = new Dapper.DbString { Value = ids[0], IsAnsi = true, Length = 50 } };
+        Assert.NotEmpty(await db.QuerySqlAsync<PanOnly>(SamePanUnits.In(Zed.Portal.Features.Staff.MsmeProfile.StaffMsmeProfileController.PanSql, m), p));
+        Assert.NotEmpty(await db.QuerySqlAsync<Zed.Portal.Features.Staff.MsmeProfile.StaffMsmeProfileController.SamePanRow>(
+            SamePanUnits.In(Zed.Portal.Features.Staff.MsmeProfile.StaffMsmeProfileController.SamePanSql, m), p));
+        Assert.NotEmpty(await db.QuerySqlAsync<SamePanUnits.CountRow>(SamePanUnits.In(SamePanUnits.CountsSql, m), new { Ids = ids }));
+        await db.QuerySqlAsync<SamePanUnits.StatusRow>(SamePanUnits.In(SamePanUnits.StatusSql, m), new { Ids = ids });
+        // The Handholding cases themselves, in the Consultancy database.
+        await db.QuerySqlAsync<SamePanUnits.StatusRow>(SamePanUnits.StatusSql, new { Ids = ids });
+    }
+
+    private sealed record PanOnly(string? PanNo);
+
     /// <summary>2026-12-04 (zedv3 server logs: "Incorrect syntax near the keyword 'By'" since 17 Nov): the submission checklists
     /// ticked with a case, read with the column alias bracketed.</summary>
     [Fact]

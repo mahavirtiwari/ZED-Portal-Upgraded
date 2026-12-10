@@ -26,6 +26,29 @@ public static class SamePanUnits
         "SELECT LTRIM(RTRIM(C.ZedId)) AS ZedId, C.Certification, C.CertificationStatus, C.Id FROM dbo.MsmeCertifications C " +
         "WHERE C.ZedId IN @Ids AND CHARINDEX('_', C.ZedId) = 0;";
 
+    /// <summary>
+    /// 2026-12-10 (the user: "In the consultancy login, duplicate cases like in assessment is not being shown ... Please keep. Provision
+    /// for the same"): Handholding counts and lists the units of a PAN in the main database's registrations (<see cref="MainMaster"/>,
+    /// same server, as the contact person is read), so a Consultant Organisation and the Master Admin see the number the main portal
+    /// shows for the same unit. Handholding's own MsmeBasicInformation only holds the units moved there once certified.
+    /// </summary>
+    public const string MainMaster = Zed.Portal.Features.Msme.RegistrationContactPerson.MainMaster;
+
+    /// <summary>"dbo" on main; the main database (<see cref="MainMaster"/>) on Handholding; Surveillance keeps its own tables.</summary>
+    public static string MasterFor(PortalSystem system) => system == PortalSystem.Consultancy ? MainMaster : "dbo";
+
+    /// <summary>An SQL of these tables read in <paramref name="master"/> ("dbo": as written).</summary>
+    public static string In(string sql, string master) => master == "dbo" ? sql
+        : sql.Replace("dbo.MsmeBasicInformation", master + ".MsmeBasicInformation", StringComparison.Ordinal)
+             .Replace("dbo.MsmeCertifications", master + ".MsmeCertifications", StringComparison.Ordinal)
+             .Replace("dbo.Msme ", master + ".Msme ", StringComparison.Ordinal);
+
+    /// <summary>Handholding's paid milestone waiting for a Consultant Organisation (the Master Admin's Allot Consultancy rows), which
+    /// the TAT catalogue does not time.</summary>
+    public const int HandholdingPaid = 6;
+
+    public const string HandholdingPaidName = "Milestone paid, waiting for a consultant organisation";
+
     public sealed record CountRow(string? ZedId, int Others);
 
     /// <remarks>2026-11-30 (zedv3: the profile's same-PAN panel answered 500): Id is MsmeCertifications.Id, an int; as a long
@@ -33,8 +56,11 @@ public static class SamePanUnits
     public sealed record StatusRow(string? ZedId, string? Certification, int? CertificationStatus, int Id);
 
     /// <summary>Other units of the same PAN by (base) ZED ID; empty when not readable (the list still loads).</summary>
-    public static async Task<IReadOnlyDictionary<string, int>> CountsAsync(ISqlExecutor db, IEnumerable<string?> zedIds, ILogger log, CancellationToken ct)
+    /// <param name="master">"dbo", or <see cref="MainMaster"/> from Handholding (<see cref="MasterFor"/>).</param>
+    public static async Task<IReadOnlyDictionary<string, int>> CountsAsync(ISqlExecutor db, IEnumerable<string?> zedIds, ILogger log, CancellationToken ct,
+        string master = "dbo")
     {
+        var sql = In(CountsSql, master);
         var ids = zedIds.Where(z => !string.IsNullOrWhiteSpace(z)).Select(z => AssessmentInput.BaseZedId(z!.Trim()))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (ids.Count == 0) return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -43,7 +69,7 @@ public static class SamePanUnits
             var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             // A few hundred ids per query (SQL Server allows 2100 parameters).
             foreach (var chunk in ids.Chunk(500))
-                foreach (var r in await db.QuerySqlAsync<CountRow>(CountsSql, new { Ids = chunk }, ct))
+                foreach (var r in await db.QuerySqlAsync<CountRow>(sql, new { Ids = chunk }, ct))
                     if (r.ZedId is { Length: > 0 } z) result[z] = Math.Max(result.GetValueOrDefault(z), r.Others);
             return result;
         }
@@ -56,24 +82,29 @@ public static class SamePanUnits
 
     /// <summary>"Silver · Desktop assessment in progress" (the TAT page's status names); "Registered" without an assessment row.</summary>
     /// <param name="names">Main (2026-12-08, STATUS-NAMESv2): the status names by the case's flow; null: TatCatalog's (the other portals).</param>
+    /// <param name="master">2026-12-10: the database whose MsmeCertifications are read ("dbo", or <see cref="MainMaster"/> for the
+    /// certification of a Handholding unit, with <paramref name="system"/> Main).</param>
+    /// <param name="unlisted">The name of a unit without a row; null: such a unit is left out of the answer.</param>
     public static async Task<IReadOnlyDictionary<string, string>> StatusesAsync(ISqlExecutor db, PortalSystem system, IReadOnlyCollection<string> zedIds,
-        ILogger log, CancellationToken ct, CaseStatusNames.Namer? names = null)
+        ILogger log, CancellationToken ct, CaseStatusNames.Namer? names = null, string master = "dbo", string? unlisted = "Registered")
     {
         // A ZED ID given twice is counted once (ToDictionary refused it, 2026-11-26).
+        var ids = zedIds.Where(z => !string.IsNullOrWhiteSpace(z)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var z in zedIds) result[z] = names?.Name(0, null) ?? "Registered";
-        if (result.Count == 0) return result;
+        if (unlisted is not null || names is not null)
+            foreach (var z in ids) result[z] = names?.Name(0, null) ?? unlisted ?? "Registered";
+        if (ids.Count == 0) return result;
         try
         {
-            var flowOf = names is null ? null : await CaseFlowRows.LookupAsync(db, result.Keys, log, ct);
-            foreach (var g in (await db.QuerySqlAsync<StatusRow>(StatusSql, new { Ids = result.Keys.ToList() }, ct))
+            var flowOf = names is null ? null : await CaseFlowRows.LookupAsync(db, ids, log, ct);
+            foreach (var g in (await db.QuerySqlAsync<StatusRow>(In(StatusSql, master), new { Ids = ids }, ct))
                          .Where(r => r.ZedId is { Length: > 0 }).GroupBy(r => r.ZedId!, StringComparer.OrdinalIgnoreCase))
             {
                 var latest = g.OrderByDescending(r => r.Id).First();
                 var code = latest.CertificationStatus?.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var name = code is null ? null
                     : names is not null && flowOf is not null ? names.Name(latest.CertificationStatus!.Value, flowOf(g.Key, latest.Certification))
-                    : TatCatalog.Find(system, code)?.Name;
+                    : TatCatalog.Find(system, code)?.Name ?? (system == PortalSystem.Consultancy && latest.CertificationStatus == HandholdingPaid ? HandholdingPaidName : null);
                 var level = LevelRegistry.NameOf(latest.Certification);
                 result[g.Key] = string.Join(" · ", new[] { level, name ?? (code is null ? null : $"Status {code}") }.Where(s => !string.IsNullOrWhiteSpace(s)));
             }

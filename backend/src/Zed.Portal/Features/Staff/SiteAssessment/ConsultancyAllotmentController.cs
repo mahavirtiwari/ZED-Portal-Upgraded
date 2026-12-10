@@ -96,7 +96,21 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
             d["TechnicalExpertNames"] = Names(te, experts);
             return d;
         }).ToList();
+        // 2026-12-10 (the user: "duplicate cases like in assessment is not being shown ... before acceptance he can see that with this
+        // number of units with the same PAN number"): how many other ZED units the main registrations have with the unit's PAN, as main counts.
+        await AddSamePanCountAsync(db, units, log, ct);
         return new AllotmentsResponse(units, consultants, experts);
+    }
+
+    /// <summary>
+    /// SamePanCount on each row: the other ZED units registered with the unit's PAN in the main database (0 without a PAN or another
+    /// unit; absent when not readable, the list still loads). The chip opens GET api/staff/msme-profile/{zedId}/same-pan.
+    /// </summary>
+    internal static async Task AddSamePanCountAsync(ISqlExecutor db, IReadOnlyList<Dictionary<string, object?>> rows, ILogger log, CancellationToken ct)
+    {
+        var counts = await MsmeProfile.SamePanUnits.CountsAsync(db, rows.Select(r => r.Text("ZedId")), log, ct, MsmeProfile.SamePanUnits.MainMaster);
+        foreach (var r in rows)
+            r["SamePanCount"] = counts.GetValueOrDefault(AssessmentInput.BaseZedId(r.Text("ZedId").Trim()));
     }
 
     /// <summary>Accepts the unit's current milestone and names the consultancy team (also used to re-allot).</summary>

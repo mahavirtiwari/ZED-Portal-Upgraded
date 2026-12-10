@@ -18,6 +18,7 @@ import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
+import { SamePanCount } from '../msme-profile/same-pan';
 
 interface CoForm {
   unit: Row;
@@ -43,7 +44,7 @@ interface CoForm {
  */
 @Component({
   selector: 'zed-staff-co-allotment',
-  imports: [PersonLink, FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
+  imports: [PersonLink, SamePanCount, FormsModule, PagerComponent, PageHead, ListCounts, ChipFilter, RowMenu, ConfirmDialog, RouterLink, TextPipe],
   host: { class: 'list-v2 d-block' },
   template: `
     <zed-page-head [crumbs]="crumbs()" [title]="'Allot Consultancy' | t: 'staff.coAllotment.title'"
@@ -83,6 +84,8 @@ interface CoForm {
                 <b>{{ s['PUnitName'] }}</b>
                 <span class="dash-text-clr co-id">{{ s['ZedId'] }}</span>
                 <small class="co-addr" [title]="str(s['UnitAddress'])">{{ s['UnitAddress'] }}</small>
+                <!-- 2026-12-10 (the user: "duplicate cases like in assessment"): the other ZED units of the PAN, before accepting. -->
+                @if (samePan(s)) { <zed-same-pan-count class="co-pan" variant="pan" [zedId]="str(s['ZedId'])" [count]="samePan(s)" /> }
               </td>
               <td><span [class]="'lv-tag lv-' + str(s['Certification']).toLowerCase()">{{ s['Certification'] }}</span></td>
               <td><span class="chip is-info">{{ 'Milestone {number}' | t: 'staff.coAllotment.row.milestone.chip' : { number: s['NcCount'] } }}</span></td>
@@ -129,6 +132,10 @@ interface CoForm {
               <div>
                 <h3 class="co-pop-title" id="co-allot-title">{{ f.unit['SiteAssessorId'] ? ('Re-allot unit' | t: 'staff.coAllotment.dialog.reallotTitle') : ('Allot unit' | t: 'staff.coAllotment.dialog.allotTitle') }}</h3>
                 <p class="co-pop-sub">{{ f.unit['ZedId'] }} · {{ '{level}, Milestone {number}' | t: 'staff.coAllotment.dialog.unit.sub' : { level: f.unit['Certification'], number: f.milestone } }}@if (f.unit['PUnitName']) { · {{ f.unit['PUnitName'] }} }</p>
+                @if (samePan(f.unit)) {
+                  <p class="co-pop-pan"><zed-same-pan-count variant="pan" [zedId]="str(f.unit['ZedId'])" [count]="samePan(f.unit)" />
+                    <span>{{ 'Check that this is a different plant.' | t: 'staff.caseOverview.beforeAccept.samePanNote' }}</span></p>
+                }
               </div>
               <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.coAllotment.dialog.closeAria'" (click)="close()"></button>
             </div>
@@ -214,6 +221,8 @@ interface CoForm {
     .unit { min-width: 200px; }
     .co-id { display: block; font-size: 12.5px; font-weight: 700; }
     .co-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
+    .co-pan { display: flex; margin-top: 4px; }
+    .co-pop-pan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0 0; font-size: 12px; color: #5f6f70; }
     .consultants > div + div { margin-top: 6px; }
     .consultants .muted { font-size: 12px; color: #7a8a8b; }
     tr.co-flag > td:first-child { box-shadow: inset 3px 0 0 #d64532; }
@@ -236,6 +245,8 @@ export class CoAllotmentPage {
   private readonly toast = inject(ToastService);
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.coAllotment.title', 'Allot Consultancy') }));
   protected readonly str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+  /** The other ZED units of the unit's PAN (SamePanCount; 0 or absent: none to show). */
+  protected readonly samePan = (s: Row) => Number(s['SamePanCount']) || 0;
   private readonly newTab = inject(NewTab);
 
   /** The milestone review page of the unit (Consultancy's assessment details; read-only for the CO before it allots). */

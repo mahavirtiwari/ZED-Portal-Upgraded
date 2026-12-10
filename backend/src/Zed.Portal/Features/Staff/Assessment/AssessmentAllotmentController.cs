@@ -69,7 +69,12 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         await AddPaidOnAsync(rows, ct);
         // 2026-12-01: Consultancy too (a Consultant Organisation's rejection by reason and remarks, migration 0122).
         await AddRemarksAsync(rows, ct);
-        if (host.System == PortalSystem.Consultancy) await AddCoAllotTypeAsync(rows, ct);
+        if (host.System == PortalSystem.Consultancy)
+        {
+            await AddCoAllotTypeAsync(rows, ct);
+            // 2026-12-10: the other ZED units of the unit's PAN (main registrations), as the Consultant Organisation's list.
+            await SiteAssessment.ConsultancyAllotmentController.AddSamePanCountAsync(db, rows, log, ct);
+        }
         return new ListResponse(rows);
     }
 
