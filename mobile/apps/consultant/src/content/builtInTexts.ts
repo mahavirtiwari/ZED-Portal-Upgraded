@@ -297,10 +297,6 @@ export const BUILT_IN_TEXTS: Readonly<Record<string, string>> = {
   "app.consultant.milestone.schedule.heading": "Schedule",
   // Milestone: schedule: visit date (Consultancy)
   "app.consultant.milestone.schedule.date": "Scheduled",
-  // Milestone: schedule: BDS dates (Consultancy)
-  "app.consultant.milestone.schedule.bds": "BDS (From &amp; To)",
-  // Milestone: schedule: HAP dates (Consultancy)
-  "app.consultant.milestone.schedule.hap": "HAP (From &amp; To)",
   // Milestone: schedule: address (opens the map) (Consultancy)
   "app.consultant.milestone.schedule.address": "Address · tap to view on map",
   // Milestone: unit SPOC section label (Consultancy)

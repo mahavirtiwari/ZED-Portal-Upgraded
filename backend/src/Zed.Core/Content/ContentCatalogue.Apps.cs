@@ -1699,8 +1699,6 @@ public static partial class ContentCatalogue
         App("app.consultant.milestone.progress", "Milestone: sections completed", ConsultantApp, Consultancy, "{{Done}} of {{Total}} sections completed", "Done", "Total"),
         App("app.consultant.milestone.schedule.heading", "Milestone: schedule section label", ConsultantApp, Consultancy, "Schedule"),
         App("app.consultant.milestone.schedule.date", "Milestone: schedule: visit date", ConsultantApp, Consultancy, "Scheduled"),
-        App("app.consultant.milestone.schedule.bds", "Milestone: schedule: BDS dates", ConsultantApp, Consultancy, "BDS (From &amp; To)"),
-        App("app.consultant.milestone.schedule.hap", "Milestone: schedule: HAP dates", ConsultantApp, Consultancy, "HAP (From &amp; To)"),
         App("app.consultant.milestone.schedule.address", "Milestone: schedule: address (opens the map)", ConsultantApp, Consultancy, "Address · tap to view on map"),
         App("app.consultant.milestone.spoc.heading", "Milestone: unit SPOC section label", ConsultantApp, Consultancy, "Unit SPOC"),
         App("app.consultant.milestone.spoc.mail", "Milestone: unit SPOC: e-mail button (spoken label)", ConsultantApp, Consultancy, "Email"),
