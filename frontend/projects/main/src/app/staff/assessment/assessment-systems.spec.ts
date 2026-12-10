@@ -9,6 +9,7 @@ import { AllotPage } from './allot';
 import { AssessmentResultsPage } from './assessment-results';
 import { ASSESSMENT_SYSTEM } from './assessment-shared';
 import { DaAllotmentPage } from './da-allotment';
+import { TableExport } from '../table-export';
 
 /** The consultancy and surveillance variants of the assessment pages (ASSESSMENT_SYSTEM). */
 describe('assessment pages per system', () => {
@@ -269,6 +270,34 @@ describe('assessment pages per system', () => {
     const req = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
     expect(req.request.params.get('milestone')).toBe('3');
     req.flush({ rows: [], totalCount: 0, pageNo: 1, pageSize: 10 });
+  });
+
+  it('consultancy Completed, CO login: the milestone filter is there, after Level, and the Export follows it', async () => {
+    await setup('consultancy');
+    const xlsx = vi.spyOn(TestBed.inject(TableExport), 'xlsx').mockResolvedValue(undefined);
+    TestBed.inject(AuthService).setUser({ userId: 'HCOX', userName: 'CO', roleId: 2, role: 'CB', subRoles: [] });
+    const fixture = await create(AssessmentResultsPage, 'completed');
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush({ rows: [], totalCount: 0, pageNo: 1, pageSize: 10 });
+    await settle(fixture);
+    const labels = [...el.querySelectorAll('.filter .form-label')].map((l) => l.textContent!.trim());
+    expect(labels.indexOf('Milestone')).toBe(labels.indexOf('Level') + 1);
+    const select = el.querySelector<HTMLSelectElement>('#resMilestone')!;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['Show all', 'Milestone 1', 'Milestone 2', 'Milestone 3']);
+    select.value = select.options[2].value;
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const one = { RowNumber: 1, ZedId: 'ZEDMSME000002', Certification: 'Silver', NcCount: 2 };
+    http.expectOne((r) => r.url === '/api/staff/assessment/completed').flush({ rows: [one], totalCount: 1, pageNo: 1, pageSize: 10 });
+    await settle(fixture);
+    [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.includes('Export'))!.click();
+    await settle(fixture);
+    const exp = http.expectOne((r) => r.url === '/api/staff/assessment/completed');
+    expect(exp.request.params.get('milestone')).toBe('2');
+    expect(exp.request.params.get('pageSize')).toBe('200');
+    exp.flush({ rows: [one], totalCount: 1, pageNo: 1, pageSize: 200 });
+    await settle(fixture);
+    expect(xlsx).toHaveBeenCalledTimes(1);
   });
 
   it('consultancy Completed: milestone reports and recommended technologies', async () => {
