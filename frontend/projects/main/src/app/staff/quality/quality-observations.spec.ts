@@ -358,7 +358,11 @@ describe('Quality observations (2026-11-16)', () => {
     expect(el.querySelector('[data-qo-tiles]')!.textContent).toContain('3 days');
     const cells = [...el.querySelectorAll('[data-qo-rank="Assessment agencies"] tbody tr td')].map((td) => td.textContent!.replace(/\s+/g, ' ').trim());
     // 2026-11-18 (the user: staff pages 'not aligned with SVG files'): staff-19's eight columns; the average times on the score's tooltip.
-    expect(cells).toEqual(['1', 'Acme AG1', '2', '1', '1', '1 / 2 / 0', '1', '3.5']);
+    // 2026-12-10 (the page redesign): the minor / major / critical counts as three chips, rank 1 with its gold badge.
+    expect(cells).toEqual(['1', 'Acme AG1', '2', '1', '1', '1 2 0', '1', '3.5']);
+    expect(el.querySelector('[data-qo-rank="Assessment agencies"] .qo-rk')!.getAttribute('data-rank')).toBe('1');
+    expect(el.querySelector('[data-qo-rank="Assessment agencies"] .qo-sev[data-sev="Critical"]')!.classList).toContain('zero');
+    expect(el.querySelector('[data-qo-tiles]')!.textContent).toContain('33% of all');
     expect(el.querySelector('[data-qo-rank="Assessment agencies"] td.qo-big')!.getAttribute('title')).toBe('Avg. reply 10 h · avg. close 3 days');
     expect(el.querySelector('[data-qo-rank="Assessors"]')!.textContent).toContain('R Sharma');
     // The open count is coloured; the category is a bar with its major / critical share; the scoring rule has its card.

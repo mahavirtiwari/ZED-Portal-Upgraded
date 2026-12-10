@@ -1,0 +1,139 @@
+<zed-page-head [crumbs]="crumbs()" [title]="'Quality Observations' | t: 'staff.quality.title'" [subtitle]="master() ? words().masterSub : words().agencySub">
+  @if (master() && tab() === 'dashboard' && dash()) {
+    <button type="button" class="btn btn-primary qo-csv" (click)="exportCsv(dash()!)">
+      <zed-dash-icon name="download" [size]="16" />{{ 'Download ranking (CSV)' | t: 'staff.quality.csv.button' }}
+    </button>
+  }
+</zed-page-head>
+@if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+<!-- 2026-12-10 (the user: "Please improve the design of the page"): the filters in one card, the view switch on its right. -->
+<div class="zed-card qo-filters" data-qo-filters>
+  <div class="qo-f">
+    <label class="form-label" for="qo-days">{{ 'Period' | t: 'staff.quality.period.label' }}</label>
+    <select id="qo-days" class="form-select qo-period" [ngModel]="period()" (ngModelChange)="setPeriod($event)">
+      <option [ngValue]="30">{{ 'Last 30 days' | t: 'staff.quality.period.days30.option' }}</option>
+      <option [ngValue]="90">{{ 'Last 3 months' | t: 'staff.quality.period.months3.option' }}</option>
+      <option [ngValue]="365">{{ 'Last year' | t: 'staff.quality.period.year.option' }}</option>
+      <option [ngValue]="3650">{{ 'All time' | t: 'staff.quality.period.all.option' }}</option>
+      <option ngValue="custom">{{ 'Custom range…' | t: 'staff.quality.period.custom.option' }}</option>
+    </select>
+  </div>
+  @if (period() === 'custom') {
+    <div class="qo-f">
+      <label class="form-label" for="qo-from">{{ 'From' | t: 'staff.quality.period.from.aria' }}</label>
+      <input id="qo-from" type="date" class="form-control qo-date" [title]="'From (dd-mm-yyyy)' | t: 'staff.quality.period.from.tooltip'"
+             [max]="to() || today" [ngModel]="from()" (ngModelChange)="setDate('from', $event)" />
+    </div>
+    <div class="qo-f">
+      <label class="form-label" for="qo-to">{{ 'To' | t: 'staff.quality.period.to.aria' }}</label>
+      <input id="qo-to" type="date" class="form-control qo-date" [title]="'To (dd-mm-yyyy)' | t: 'staff.quality.period.to.tooltip'"
+             [min]="from()" [max]="today" [ngModel]="to()" (ngModelChange)="setDate('to', $event)" />
+    </div>
+  }
+  <div class="qo-f">
+    <label class="form-label" for="qo-level">{{ consultancy ? ('Level' | t: 'staff.quality.consultancy.level.label') : ('Certification level' | t: 'staff.quality.level.label') }}</label>
+    <select id="qo-level" class="form-select qo-level" [ngModel]="level()" (ngModelChange)="level.set($event); load()">
+      <option value="">{{ 'All levels' | t: 'staff.quality.level.all.option' }}</option>
+      @for (l of levels(); track l.value) { <option [value]="l.value">{{ l.label }}</option> }
+    </select>
+  </div>
+  @if (filtered()) { <button type="button" class="btn btn-link qo-reset" (click)="clearAll()">{{ 'Clear All' | t: 'staff.quality.clear.button' }}</button> }
+  @if (master()) {
+    <div class="qo-seg" role="tablist" [attr.aria-label]="'View' | t: 'staff.quality.view.aria'">
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'dashboard'" [class.on]="tab() === 'dashboard'" (click)="tab.set('dashboard')">
+        <zed-dash-icon name="trend" [size]="15" />{{ 'Dashboard' | t: 'staff.quality.view.dashboard.tab' }}</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab() === 'list'" [class.on]="tab() === 'list'" (click)="tab.set('list')">
+        <zed-dash-icon name="file" [size]="15" />{{ 'Observations' | t: 'staff.quality.view.list.tab' }}</button>
+    </div>
+  }
+</div>
+@if (rangeError()) { <p class="qo-range-err" role="alert">{{ rangeError() }}</p> }
+
+@if (master() && tab() === 'dashboard') {
+  @if (dash(); as d) {
+    <div class="qo-tiles" role="list" data-qo-tiles>
+      @for (k of tiles(d); track k.key) {
+        <div class="qo-tile" role="listitem" [attr.data-tone]="k.tone">
+          <span class="qo-tile-ico"><zed-dash-icon [name]="k.icon" [size]="18" /></span>
+          <div class="qo-tile-t"><span>{{ k.label }}</span><b>{{ k.value }}</b>@if (k.note) { <small>{{ k.note }}</small> }</div>
+        </div>
+      }
+    </div>
+    <div class="qo-grid">
+      <div class="qo-main">
+        @for (block of [{ title: words().agencies, rows: d.agencies }, { title: words().assessors, rows: d.assessors }]; track block.title) {
+          <section class="qo-card">
+            <div class="qo-card-h">
+              <h4>{{ '{list} · ranking' | t: 'staff.quality.ranking.title' : { list: block.title } }}</h4>
+              <span class="qo-count">{{ '{count} ranked' | t: 'staff.quality.ranking.count' : { count: block.rows.length } }}</span>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-zed qo-rank" [attr.data-qo-rank]="block.title">
+                <thead><tr><th>{{ 'Rank' | t: 'staff.quality.ranking.column.rank' }}</th><th>{{ 'Name' | t: 'staff.quality.ranking.column.name' }}</th><th class="text-center">{{ words().units }}</th>
+                  <th class="text-center">{{ 'Open' | t: 'staff.quality.ranking.column.open' }}</th><th class="text-center">{{ 'Closed' | t: 'staff.quality.ranking.column.closed' }}</th>
+                  <th class="text-center">{{ 'Minor / Major / Critical' | t: 'staff.quality.ranking.column.severity' }}</th><th class="text-center">{{ 'Reopened' | t: 'staff.quality.ranking.column.reopened' }}</th>
+                  <th class="text-center">{{ 'Score' | t: 'staff.quality.ranking.column.score' }}</th></tr></thead>
+                <tbody>
+                  @for (s of block.rows; track s.userId) {
+                    <tr>
+                      <td><span class="qo-rk" [attr.data-rank]="s.rank <= 3 ? s.rank : null">{{ s.rank }}</span></td>
+                      <td><span class="qo-name">{{ s.name || s.userId }}</span>&ngsp;<small class="qo-id">{{ s.userId }}</small></td>
+                      <td class="text-center">{{ s.assessments }}</td>
+                      <td class="text-center"><span class="qo-open" [class.on]="s.open > 0">{{ s.open }}</span></td>
+                      <td class="text-center">{{ s.closed }}</td>
+                      <td class="text-center qo-sevs">
+                        <span class="qo-sev" data-sev="Minor" [class.zero]="!s.minor" [title]="severityLabel('Minor')">{{ s.minor }}</span>&ngsp;<span class="qo-sev" data-sev="Major" [class.zero]="!s.major" [title]="severityLabel('Major')">{{ s.major }}</span>&ngsp;<span class="qo-sev" data-sev="Critical" [class.zero]="!s.critical" [title]="severityLabel('Critical')">{{ s.critical }}</span>
+                      </td>
+                      <td class="text-center">{{ s.reopens }}</td>
+                      <td class="text-center qo-big" [title]="'Avg. reply {reply} · avg. close {close}' | t: 'staff.quality.ranking.score.tooltip' : { reply: hours(s.avgReplyHours), close: hours(s.avgCloseHours) }"><span class="qo-pill">{{ score(s.score) }}</span></td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="8" class="qo-empty-cell"><div class="qo-empty"><zed-dash-icon name="checkCircle" [size]="26" /><span>{{ 'No observations in this period.' | t: 'staff.quality.ranking.empty' }}</span></div></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+      </div>
+      <aside class="qo-side">
+        @if (d.categories.length) {
+          <section class="qo-card qo-box" aria-labelledby="qo-cat-h" data-qo-categories>
+            <div class="qo-card-h"><span class="qo-ico"><zed-dash-icon name="alert" [size]="16" /></span><h4 id="qo-cat-h">{{ 'By category' | t: 'staff.quality.categories.title' }}</h4></div>
+            <ul class="qo-cats">
+              @for (c of d.categories; track c.category) {
+                <li>
+                  <div class="qo-cat-t"><span>{{ c.category }}</span><b>{{ c.total }}</b></div>
+                  <div class="qo-bar" role="img" [attr.aria-label]="'{total} observations, {major} major or critical' | t: 'staff.quality.categories.bar.aria' : { total: c.total, major: c.major }">
+                    <span class="qo-bar-all" [style.width.%]="share(c.total, maxCategory(d))">
+                      <span class="qo-bar-major" [style.width.%]="share(c.major, c.total)"></span>
+                    </span>
+                  </div>
+                  <small class="qo-cat-n">{{ '{total} · {major} major / critical' | t: 'staff.quality.categories.count.label' : { total: c.total, major: c.major } }}</small>
+                </li>
+              }
+            </ul>
+            <div class="qo-key"><span><i class="mi"></i>{{ severityLabel('Minor') }}</span><span><i class="ma"></i>{{ 'Major / critical' | t: 'staff.quality.categories.key.major' }}</span></div>
+          </section>
+        }
+        <section class="qo-card qo-box" aria-labelledby="qo-score-h" data-qo-score>
+          <div class="qo-card-h"><span class="qo-ico"><zed-dash-icon name="info" [size]="16" /></span><h4 id="qo-score-h">{{ 'How the score works' | t: 'staff.quality.score.title' }}</h4></div>
+          <div class="qo-weights" aria-hidden="true">
+            @for (w of weights; track w.sev) { <span class="qo-w" [attr.data-sev]="w.sev"><b>{{ w.points }}</b>{{ severityLabel(w.sev) }}</span> }
+          </div>
+          <p class="qo-score">{{ 'Points per {unit} with an observation: minor 1, major 3, critical 5. A lower score ranks higher, then the faster reply.' | t: 'staff.quality.score.text' : { unit: words().unit } }}</p>
+        </section>
+      </aside>
+    </div>
+  }
+} @else {
+  <div class="zed-card qo-listbar">
+    <zed-chip-filter [label]="'Status' | t: 'staff.quality.status.label'" [chips]="statusChips()" [value]="status()" (valueChange)="status.set($any($event))" />
+  </div>
+  @for (o of shown(); track o.id) {
+    <zed-qo-item [item]="o" [showUnit]="true" [canRespond]="!master()" [canClose]="canClose()" (changed)="changed($event)" />
+  } @empty {
+    <div class="qo-card qo-empty"><zed-dash-icon name="checkCircle" [size]="28" /><b>{{ 'No observations.' | t: 'staff.quality.list.empty' }}</b></div>
+  }
+}

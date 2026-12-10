@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12216,
+  "count": 12220,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -112761,7 +112761,7 @@
         "major"
       ],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -112776,7 +112776,19 @@
         "major"
       ],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.categories.key.major",
+      "standard": "Major / critical",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -112788,7 +112800,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -112848,7 +112860,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -112896,7 +112908,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113028,7 +113040,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113288,7 +113300,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113300,7 +113312,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113312,7 +113324,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113423,7 +113435,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113435,7 +113447,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113447,7 +113459,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113459,7 +113471,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113471,7 +113483,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113495,7 +113507,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113507,7 +113519,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113531,19 +113543,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
-      ]
-    },
-    {
-      "key": "staff.quality.period.to.label",
-      "standard": "to",
-      "kind": "label",
-      "portal": "staff",
-      "page": "quality",
-      "pageName": "Quality",
-      "placeholders": [],
-      "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113555,7 +113555,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113567,7 +113567,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113873,7 +113873,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113885,7 +113885,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113897,7 +113897,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113909,7 +113909,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113921,7 +113921,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113933,7 +113933,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113945,7 +113945,21 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
+      ]
+    },
+    {
+      "key": "staff.quality.ranking.count",
+      "standard": "{count} ranked",
+      "kind": "label",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113957,7 +113971,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113972,7 +113986,7 @@
         "close"
       ],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -113986,7 +114000,7 @@
         "list"
       ],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114000,7 +114014,7 @@
         "unit"
       ],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114012,7 +114026,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114168,7 +114182,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114292,6 +114306,44 @@
       ]
     },
     {
+      "key": "staff.quality.tile.average.note",
+      "standard": "on average",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.tile.share.note",
+      "standard": "{pct}% of all",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [
+        "pct"
+      ],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
+      "key": "staff.quality.tile.total.note",
+      "standard": "in this period",
+      "kind": "note",
+      "portal": "staff",
+      "page": "quality",
+      "pageName": "Quality",
+      "placeholders": [],
+      "files": [
+        "staff/quality/quality-observations-page.ts"
+      ]
+    },
+    {
       "key": "staff.quality.time.days.label",
       "standard": "{count} days",
       "kind": "label",
@@ -114341,7 +114393,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114377,7 +114429,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114389,7 +114441,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {
@@ -114401,7 +114453,7 @@
       "pageName": "Quality",
       "placeholders": [],
       "files": [
-        "staff/quality/quality-observations-page.ts"
+        "staff/quality/quality-observations-page.html"
       ]
     },
     {

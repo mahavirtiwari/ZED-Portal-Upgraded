@@ -5,6 +5,7 @@ import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage, AuthService } from '@zed/shared';
 import { firstValueFrom } from 'rxjs';
 import { HANDHOLDING_LEVEL_CODES, levelName, levelOptions } from '../../msme/shared/levels';
+import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { PageHead } from '../../msme/shared/page-head';
 import { ASSESSMENT_SYSTEM } from '../assessment/assessment-shared';
 import { AttentionService } from '../attention';
@@ -13,7 +14,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { ToastService } from '../toast';
 import { QualityObservationItem } from './quality-observation-item';
-import { QoDashboard, QoFilter, QoObservation, QoStanding, QoStatus, QualityApi } from './quality.api';
+import { QoDashboard, QoFilter, QoObservation, QoSeverity, QoStanding, QoStatus, QualityApi, severityLabel } from './quality.api';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -31,177 +32,15 @@ import { TextPipe, t } from '../../content/page-text';
  * 2026-11-18 (the user: 'please also keep date range selection and certification level filter'): the period keeps its presets
  * and adds "Custom range…" (From / To dates beside it, To not before From, neither after today), a certification level, and
  * Clear All; the server filters both views and so the CSV (the date the observation was raised, the assessment's level).
+ * 2026-12-10 (the user: "Please improve the design of the page"): the filters in one card with labels and the view switch on
+ * its right; tiles with an icon, a coloured top edge and the share of all; rank badges (1-3 gold / silver / bronze), the
+ * severities as chips and the score as a pill; the category bars with their key and the score's weights as chips.
  */
 @Component({
   selector: 'zed-staff-quality-observations',
-  imports: [FormsModule, QualityObservationItem, PageHead, ChipFilter, TextPipe],
-  template: `
-    <zed-page-head [crumbs]="crumbs()" [title]="'Quality Observations' | t: 'staff.quality.title'" [subtitle]="master() ? words().masterSub : words().agencySub">
-      @if (master() && tab() === 'dashboard' && dash()) {
-        <button type="button" class="btn btn-primary qo-csv" (click)="exportCsv(dash()!)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" /></svg> {{ 'Download ranking (CSV)' | t: 'staff.quality.csv.button' }}
-        </button>
-      }
-    </zed-page-head>
-    @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
-
-    <div class="qo-filters" data-qo-filters>
-      <label class="visually-hidden" for="qo-days">{{ 'Period' | t: 'staff.quality.period.label' }}</label>
-      <select id="qo-days" class="form-select qo-period" [ngModel]="period()" (ngModelChange)="setPeriod($event)">
-        <option [ngValue]="30">{{ 'Last 30 days' | t: 'staff.quality.period.days30.option' }}</option>
-        <option [ngValue]="90">{{ 'Last 3 months' | t: 'staff.quality.period.months3.option' }}</option>
-        <option [ngValue]="365">{{ 'Last year' | t: 'staff.quality.period.year.option' }}</option>
-        <option [ngValue]="3650">{{ 'All time' | t: 'staff.quality.period.all.option' }}</option>
-        <option ngValue="custom">{{ 'Custom range…' | t: 'staff.quality.period.custom.option' }}</option>
-      </select>
-      @if (period() === 'custom') {
-        <input id="qo-from" type="date" class="form-control qo-date" [attr.aria-label]="'From' | t: 'staff.quality.period.from.aria'" [title]="'From (dd-mm-yyyy)' | t: 'staff.quality.period.from.tooltip'"
-               [max]="to() || today" [ngModel]="from()" (ngModelChange)="setDate('from', $event)" />
-        <span class="qo-to" aria-hidden="true">{{ 'to' | t: 'staff.quality.period.to.label' }}</span>
-        <input id="qo-to" type="date" class="form-control qo-date" [attr.aria-label]="'To' | t: 'staff.quality.period.to.aria'" [title]="'To (dd-mm-yyyy)' | t: 'staff.quality.period.to.tooltip'"
-               [min]="from()" [max]="today" [ngModel]="to()" (ngModelChange)="setDate('to', $event)" />
-      }
-      <label class="visually-hidden" for="qo-level">{{ consultancy ? ('Level' | t: 'staff.quality.consultancy.level.label') : ('Certification level' | t: 'staff.quality.level.label') }}</label>
-      <select id="qo-level" class="form-select qo-level" [ngModel]="level()" (ngModelChange)="level.set($event); load()">
-        <option value="">{{ 'All levels' | t: 'staff.quality.level.all.option' }}</option>
-        @for (l of levels(); track l.value) { <option [value]="l.value">{{ l.label }}</option> }
-      </select>
-      @if (filtered()) { <button type="button" class="btn btn-link qo-reset" (click)="clearAll()">{{ 'Clear All' | t: 'staff.quality.clear.button' }}</button> }
-      @if (master()) {
-        <div class="qo-seg" role="tablist" [attr.aria-label]="'View' | t: 'staff.quality.view.aria'">
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'dashboard'" [class.on]="tab() === 'dashboard'" (click)="tab.set('dashboard')">{{ 'Dashboard' | t: 'staff.quality.view.dashboard.tab' }}</button>
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'list'" [class.on]="tab() === 'list'" (click)="tab.set('list')">{{ 'Observations' | t: 'staff.quality.view.list.tab' }}</button>
-        </div>
-      }
-    </div>
-    @if (rangeError()) { <p class="qo-range-err" role="alert">{{ rangeError() }}</p> }
-
-    @if (master() && tab() === 'dashboard') {
-      @if (dash(); as d) {
-        <div class="qo-tiles" data-qo-tiles>
-          <div class="qo-tile"><b>{{ d.total }}</b><span>{{ 'Observations' | t: 'staff.quality.count.total' }}</span></div>
-          <div class="qo-tile" [class.warn]="d.open > 0"><b>{{ d.open }}</b><span>{{ 'Open' | t: 'staff.quality.count.open' }}</span></div>
-          <div class="qo-tile"><b>{{ d.responded }}</b><span>{{ 'Replied' | t: 'staff.quality.count.replied' }}</span></div>
-          <div class="qo-tile ok"><b>{{ d.closed }}</b><span>{{ 'Closed' | t: 'staff.quality.count.closed' }}</span></div>
-          <div class="qo-tile"><b>{{ hours(d.avgReplyHours) }}</b><span>{{ 'Avg. time to reply' | t: 'staff.quality.count.replyTime' }}</span></div>
-          <div class="qo-tile"><b>{{ hours(d.avgCloseHours) }}</b><span>{{ 'Avg. time to close' | t: 'staff.quality.count.closeTime' }}</span></div>
-        </div>
-        <div class="qo-grid">
-          <div class="qo-main">
-            @for (block of [{ title: words().agencies, rows: d.agencies }, { title: words().assessors, rows: d.assessors }]; track block.title) {
-              <h4 class="qo-h">{{ '{list} · ranking' | t: 'staff.quality.ranking.title' : { list: block.title } }}</h4>
-              <div class="table-responsive qo-card">
-                <table class="table table-zed qo-rank" [attr.data-qo-rank]="block.title">
-                  <thead><tr><th>{{ 'Rank' | t: 'staff.quality.ranking.column.rank' }}</th><th>{{ 'Name' | t: 'staff.quality.ranking.column.name' }}</th><th class="text-center">{{ words().units }}</th>
-                    <th class="text-center">{{ 'Open' | t: 'staff.quality.ranking.column.open' }}</th><th class="text-center">{{ 'Closed' | t: 'staff.quality.ranking.column.closed' }}</th>
-                    <th class="text-center">{{ 'Minor / Major / Critical' | t: 'staff.quality.ranking.column.severity' }}</th><th class="text-center">{{ 'Reopened' | t: 'staff.quality.ranking.column.reopened' }}</th>
-                    <th class="text-center">{{ 'Score' | t: 'staff.quality.ranking.column.score' }}</th></tr></thead>
-                  <tbody>
-                    @for (s of block.rows; track s.userId) {
-                      <tr>
-                        <td><b>{{ s.rank }}</b></td>
-                        <td><span class="qo-name">{{ s.name || s.userId }}</span>&ngsp;<small class="d-block muted">{{ s.userId }}</small></td>
-                        <td class="text-center">{{ s.assessments }}</td>
-                        <td class="text-center"><span class="qo-open" [class.on]="s.open > 0">{{ s.open }}</span></td>
-                        <td class="text-center">{{ s.closed }}</td>
-                        <td class="text-center">{{ s.minor }} / {{ s.major }} / {{ s.critical }}</td>
-                        <td class="text-center">{{ s.reopens }}</td>
-                        <td class="text-center qo-big" [title]="'Avg. reply {reply} · avg. close {close}' | t: 'staff.quality.ranking.score.tooltip' : { reply: hours(s.avgReplyHours), close: hours(s.avgCloseHours) }"><b>{{ score(s.score) }}</b></td>
-                      </tr>
-                    } @empty {
-                      <tr><td colspan="8" class="text-center muted">{{ 'No observations in this period.' | t: 'staff.quality.ranking.empty' }}</td></tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            }
-          </div>
-          <aside class="qo-side">
-            @if (d.categories.length) {
-              <section class="qo-card qo-box" aria-labelledby="qo-cat-h" data-qo-categories>
-                <div class="qo-box-h"><span class="qo-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg></span>
-                  <h4 id="qo-cat-h">{{ 'By category' | t: 'staff.quality.categories.title' }}</h4></div>
-                <ul class="qo-cats">
-                  @for (c of d.categories; track c.category) {
-                    <li>
-                      <div class="qo-cat-t"><span>{{ c.category }}</span><small>{{ '{total} · {major} major / critical' | t: 'staff.quality.categories.count.label' : { total: c.total, major: c.major } }}</small></div>
-                      <div class="qo-bar" role="img" [attr.aria-label]="'{total} observations, {major} major or critical' | t: 'staff.quality.categories.bar.aria' : { total: c.total, major: c.major }">
-                        <span class="qo-bar-all" [style.width.%]="share(c.total, maxCategory(d))">
-                          <span class="qo-bar-major" [style.width.%]="share(c.major, c.total)"></span>
-                        </span>
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
-            <section class="qo-card qo-box" aria-labelledby="qo-score-h" data-qo-score>
-              <div class="qo-box-h"><span class="qo-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg></span>
-                <h4 id="qo-score-h">{{ 'How the score works' | t: 'staff.quality.score.title' }}</h4></div>
-              <p class="qo-score">{{ 'Points per {unit} with an observation: minor 1, major 3, critical 5. A lower score ranks higher, then the faster reply.' | t: 'staff.quality.score.text' : { unit: words().unit } }}</p>
-            </section>
-          </aside>
-        </div>
-      }
-    } @else {
-      <div class="qo-filters">
-        <zed-chip-filter [label]="'Status' | t: 'staff.quality.status.label'" [chips]="statusChips()" [value]="status()" (valueChange)="status.set($any($event))" />
-      </div>
-      @for (o of shown(); track o.id) {
-        <zed-qo-item [item]="o" [showUnit]="true" [canRespond]="!master()" [canClose]="canClose()" (changed)="changed($event)" />
-      } @empty {
-        <p class="muted">{{ 'No observations.' | t: 'staff.quality.list.empty' }}</p>
-      }
-    }
-  `,
-  styles: `
-    .qo-csv { display: inline-flex; align-items: center; gap: 8px; border-radius: 8px; font-weight: 600; padding: 8px 18px; }
-    .qo-csv svg, .qo-ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .qo-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 16px; }
-    .qo-filters .form-select, .qo-date { flex: none; border-radius: 8px; }
-    .qo-period { width: 210px; }
-    .qo-level { width: 190px; }
-    .qo-date { width: 150px; }
-    .qo-to { font-size: 13px; color: #5f6f70; }
-    .qo-reset { font-size: 12.5px; font-weight: 700; color: #6f8487; white-space: nowrap; padding: 4px; text-decoration: none; }
-    .qo-range-err { margin: -8px 0 14px; font-size: 13px; color: #b42318; }
-    .qo-seg { display: inline-flex; background: #e8eff0; border-radius: 10px; padding: 3px; }
-    .qo-seg button { height: 30px; border: 0; background: none; border-radius: 8px; padding: 0 22px; font-size: 13px; font-weight: 500; color: #17373b; }
-    .qo-seg button.on { font-weight: 700; }
-    .qo-seg button.on { background: var(--zt-dark, #1f5c61); color: #fff; }
-    .qo-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 0 0 18px; }
-    .qo-tile, .qo-card { background: #fff; border: 1px solid #e1eaea; border-radius: 12px; box-shadow: 0 2px 8px rgba(16, 61, 64, 0.05); }
-    .qo-tile { padding: 14px 16px; display: flex; flex-direction: column; }
-    .qo-tile b { font-size: 24px; font-weight: 800; color: var(--zt-ink, #173f44); line-height: 1.15; }
-    .qo-tile span { font-size: 13px; color: #5f6f70; font-weight: 600; }
-    .qo-tile.warn b, .qo-rank .qo-open.on { color: #9a5f06; }
-    .qo-tile.ok b { color: #1e8a4c; }
-    .qo-grid { display: grid; gap: 20px; align-items: start; }
-    @media (min-width: 1200px) { .qo-grid { grid-template-columns: minmax(0, 1fr) 380px; } }
-    .qo-main, .qo-side { min-width: 0; }
-    .qo-h { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 8px; color: #4a5c5e; }
-    .qo-main .qo-card { margin-bottom: 18px; overflow: auto; }
-    .qo-rank { margin: 0; }
-    .qo-rank th { white-space: nowrap; }
-    .qo-rank td { vertical-align: middle; font-size: 12.5px; font-weight: 500; color: #3d5559; }
-    .qo-rank td:first-child, .qo-rank td.qo-big, .qo-rank .qo-open { font-size: 16px; font-weight: 800; color: #17373b; }
-    .qo-name { font-size: 13.5px; font-weight: 700; color: #17373b; white-space: nowrap; }
-    .qo-rank td small { font-size: 11.5px; }
-    .qo-open { font-weight: 700; }
-    .qo-box { margin-bottom: 18px; }
-    .qo-box-h { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid #edf2f2; }
-    .qo-box-h h4 { margin: 0; font-size: 16px; font-weight: 700; color: var(--zt-ink, #173f44); }
-    .qo-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: #eef6f5; display: grid; place-items: center; color: var(--zt-dark, #1f5c61); }
-    .qo-cats { list-style: none; margin: 0; padding: 12px 18px 14px; }
-    .qo-cats li + li { margin-top: 12px; }
-    .qo-cat-t { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: #24393b; }
-    .qo-cat-t small { color: #5f6f70; white-space: nowrap; }
-    .qo-bar { height: 6px; border-radius: 3px; background: #edf2f2; margin-top: 5px; overflow: hidden; }
-    .qo-bar-all { display: block; height: 100%; background: var(--zt-mid2, #2a8a8c); border-radius: 3px; overflow: hidden; }
-    .qo-bar-major { display: block; height: 100%; background: #d4891c; }
-    .qo-score { margin: 0; padding: 14px 18px 16px; font-size: 13.5px; color: #3d4f50; line-height: 1.55; }
-    .muted { color: #5f6f70; }
-  `,
+  imports: [FormsModule, QualityObservationItem, PageHead, ChipFilter, TextPipe, DashIcon],
+  templateUrl: './quality-observations-page.html',
+  styleUrl: './quality-observations-page.scss',
 })
 export class QualityObservationsPage {
   private readonly api = inject(QualityApi);
@@ -281,6 +120,23 @@ export class QualityObservationsPage {
       }
     });
     void this.load();
+  }
+
+  protected readonly severityLabel = severityLabel;
+  protected readonly weights: { sev: QoSeverity; points: number }[] = [{ sev: 'Minor', points: 1 }, { sev: 'Major', points: 3 }, { sev: 'Critical', points: 5 }];
+
+  /** The six tiles: the counts (open amber while any, closed green) with their share of all, and the two average times. */
+  protected tiles(d: QoDashboard): { key: string; label: string; value: string | number; note: string; icon: string; tone: string }[] {
+    const of = (n: number) => (d.total ? t('staff.quality.tile.share.note', '{pct}% of all', { pct: Math.round((n / d.total) * 100) }) : '');
+    const avg = t('staff.quality.tile.average.note', 'on average');
+    return [
+      { key: 'total', label: t('staff.quality.count.total', 'Observations'), value: d.total, note: t('staff.quality.tile.total.note', 'in this period'), icon: 'file', tone: 'teal' },
+      { key: 'open', label: t('staff.quality.count.open', 'Open'), value: d.open, note: of(d.open), icon: 'alert', tone: d.open > 0 ? 'amber' : 'grey' },
+      { key: 'replied', label: t('staff.quality.count.replied', 'Replied'), value: d.responded, note: of(d.responded), icon: 'refresh', tone: 'blue' },
+      { key: 'closed', label: t('staff.quality.count.closed', 'Closed'), value: d.closed, note: of(d.closed), icon: 'checkCircle', tone: 'green' },
+      { key: 'reply', label: t('staff.quality.count.replyTime', 'Avg. time to reply'), value: this.hours(d.avgReplyHours), note: avg, icon: 'clock', tone: 'teal' },
+      { key: 'close', label: t('staff.quality.count.closeTime', 'Avg. time to close'), value: this.hours(d.avgCloseHours), note: avg, icon: 'clock', tone: 'teal' },
+    ];
   }
 
   /** staff-19: the score with one decimal ("1.1", "3.0"). */
