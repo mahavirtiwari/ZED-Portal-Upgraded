@@ -92,7 +92,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     expect(rows[2].querySelector('button.co-act')).toBeNull();
   });
 
-  it('View details (the milestone review page) on the row and in its menu, with the profile (2026-11-18)', async () => {
+  it('View details (the milestone review page) on the row only; the menu has the profile and Reject (2026-11-18, 2026-12-10)', async () => {
     const links = [...el.querySelectorAll<HTMLAnchorElement>('tbody a.co-view')];
     expect(links.length).toBe(3);
     expect(links[0].getAttribute('href')).toBe('/staff/consultancy/milestones/ZEDMSME000001/Silver');
@@ -102,9 +102,10 @@ describe('SaAllotmentPage (consultancy)', () => {
       await settle(fixture);
       return [...tr.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim());
     };
-    expect(await menuOf(0)).toEqual(['View details', 'View MSME profile', 'Reject']);
-    expect(await menuOf(1)).toEqual(['View details', 'View MSME profile']);
-    expect(await menuOf(2)).toEqual(['View details', 'View MSME profile']);
+    // 2026-12-10 (the user: "Why two view details are there?"): not repeated in the menu.
+    expect(await menuOf(0)).toEqual(['View MSME profile', 'Reject']);
+    expect(await menuOf(1)).toEqual(['View MSME profile']);
+    expect(await menuOf(2)).toEqual(['View MSME profile']);
   });
 
   // 2026-12-01 (the user: "Keep only one allocation with date range. You can write Milestone 1").
@@ -174,7 +175,7 @@ describe('SaAllotmentPage (consultancy)', () => {
     await settle(fixture);
     http.expectOne('/api/staff/assessment/rejection-reasons').flush([
       { id: 'workload', text: 'Workload: cannot take more units now', autoReallot: true },
-      { id: 'other', text: 'Other', autoReallot: false },
+      { id: 'other', text: 'Other', autoReallot: false, remarksRequired: true },
     ]);
     await settle(fixture);
     expect(el.querySelector('.modal h3')!.textContent).toContain('Reject unit?');
@@ -184,7 +185,19 @@ describe('SaAllotmentPage (consultancy)', () => {
     await settle(fixture);
     expect(el.querySelector('.modal .help-block')!.textContent).toContain('Please select the reason for rejection.');
     http.expectNone('/api/staff/site-assessment/consultancy/allotments/reject');
+    // 2026-12-10: "Other" needs the remarks; the line under the drop-down says where the milestone goes.
+    choose(el, '#ReasonForRejection-choice', 'other');
+    await settle(fixture);
+    expect(el.querySelector('.modal .cd-choice-note')!.textContent).toContain('It waits for the Master Admin to re-allot it.');
+    expect(el.querySelector('.modal label[for="ReasonForRejection"]')!.textContent).toContain('*');
+    (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();
+    await settle(fixture);
+    expect(el.querySelector('.modal .help-block')!.textContent).toContain('Please enter the remarks for this reason.');
+    http.expectNone('/api/staff/site-assessment/consultancy/allotments/reject');
     choose(el, '#ReasonForRejection-choice', 'workload');
+    await settle(fixture);
+    expect(el.querySelector('.modal .cd-choice-note')!.textContent).toContain('another Consultant Organisation by round robin');
+    expect(el.querySelector('.modal label[for="ReasonForRejection"]')!.textContent).not.toContain('*');
     choose(el, '#ReasonForRejection', 'Consultants busy');
     await settle(fixture);
     (el.querySelector('.modal .cd-ok') as HTMLButtonElement).click();

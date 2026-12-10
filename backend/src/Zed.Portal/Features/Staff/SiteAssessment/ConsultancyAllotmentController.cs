@@ -190,7 +190,7 @@ public sealed class ConsultancyAllotmentController(ISqlExecutor db, ILogger<Cons
             return this.Problem400("Please select valid data.");
         if (RejectionReasons.Find(await rejections.ReasonsAsync(ct), req.ReasonId) is not { } picked)
             return this.Problem400("Please select the reason for rejection.");
-        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError)) return this.Problem400(remarksError!);
+        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError, picked.RemarksRequired)) return this.Problem400(remarksError!);
         var reason = RejectionReasons.LegacyText(picked, remarks, MaxReason);
 
         var sets = await ListAsync(zedId, certification, ct);

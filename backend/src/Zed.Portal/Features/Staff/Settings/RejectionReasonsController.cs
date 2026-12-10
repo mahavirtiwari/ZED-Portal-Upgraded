@@ -15,7 +15,7 @@ namespace Zed.Portal.Features.Staff.Settings;
 [Route("api/staff/settings/rejection-reasons")]
 [StaffRoles(UserRole.Admin)]
 [PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
-public sealed class RejectionReasonsController(IPortalSettings settings, ILogger<RejectionReasonsController> log) : StaffApiController
+public sealed class RejectionReasonsController(IPortalSettings settings, PortalHost host, ILogger<RejectionReasonsController> log) : StaffApiController
 {
     public sealed record ReasonsResponse(IReadOnlyList<RejectionReason> Reasons, IReadOnlyList<string> Actions, bool Customised);
 
@@ -23,7 +23,7 @@ public sealed class RejectionReasonsController(IPortalSettings settings, ILogger
 
     [HttpGet]
     public async Task<ReasonsResponse> Get(CancellationToken ct) =>
-        new(await RejectionReasons.LoadAsync(settings, ct), RejectionReasons.Actions,
+        new(await RejectionReasons.LoadAsync(settings, ct, host.System), RejectionReasons.Actions,
             !string.IsNullOrWhiteSpace(await settings.GetAsync(RejectionReasons.Key, ct)));
 
     [HttpPut]

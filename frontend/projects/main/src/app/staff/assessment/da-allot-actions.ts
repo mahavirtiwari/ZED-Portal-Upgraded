@@ -42,8 +42,13 @@ export function agencyRejectAsk(unit: Row, reasons: readonly RejectionReason[]):
       })),
       requiredMessage: t('staff.daAllotment.actions.reject.reasonRequired.message', 'Please select the reason for rejection.'),
     },
-    reason: { label: t('staff.daAllotment.actions.reject.remarksLabel', 'Remarks'), required: false, maxLength: REJECT_REMARKS_MAX },
+    reason: { label: t('staff.daAllotment.actions.reject.remarksLabel', 'Remarks'), required: false, requiredFor: remarksRequiredFor(reasons), maxLength: REJECT_REMARKS_MAX },
   };
+}
+
+/** 2026-12-10: the reasons that need the remarks (Admin → Rejection reasons, "Remarks required"). */
+export function remarksRequiredFor(reasons: readonly RejectionReason[]): string[] {
+  return reasons.filter((r) => r.remarksRequired).map((r) => r.id);
 }
 
 /** The remarks' limit (the server's). */

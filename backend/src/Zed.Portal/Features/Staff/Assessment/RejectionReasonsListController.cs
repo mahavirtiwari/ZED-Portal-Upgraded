@@ -11,9 +11,10 @@ namespace Zed.Portal.Features.Staff.Assessment;
 [StaffRoles(UserRole.Agency, UserRole.MasterAdmin)]
 public sealed class RejectionReasonsListController(AgencyRejections rejections) : StaffApiController
 {
-    public sealed record ReasonOption(string Id, string Text, bool AutoReallot);
+    /// <param name="RemarksRequired">2026-12-10: the remarks must be typed with this reason.</param>
+    public sealed record ReasonOption(string Id, string Text, bool AutoReallot, bool RemarksRequired);
 
     [HttpGet]
     public async Task<IReadOnlyList<ReasonOption>> Get(CancellationToken ct) =>
-        (await rejections.ReasonsAsync(ct)).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.AutoReallot)).ToList();
+        (await rejections.ReasonsAsync(ct)).Where(r => r.Active).Select(r => new ReasonOption(r.Id, r.Text, r.AutoReallot, r.RemarksRequired)).ToList();
 }

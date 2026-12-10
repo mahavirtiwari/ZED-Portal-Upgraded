@@ -276,7 +276,7 @@ describe('assessment list pages', () => {
     await settle(fixture);
     (el.querySelector('tbody .rm-btn') as HTMLButtonElement).click();
     await settle(fixture);
-    expect([...el.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile', 'Reject']);
+    expect([...el.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim())).toEqual(['View MSME profile', 'Reject']);
     ([...el.querySelectorAll<HTMLButtonElement>('.rm-item')].find((b) => b.textContent!.trim() === 'Reject')!).click();
     await settle(fixture);
     http.expectOne('/api/staff/assessment/rejection-reasons').flush(rejectionReasons);
@@ -338,7 +338,7 @@ describe('assessment list pages', () => {
     await settle(fixture);
   });
 
-  it('DA Allotment: View details on the row and in its menu opens the assessment details of the unit and level (2026-11-18)', async () => {
+  it('DA Allotment: View details on the row (not again in its menu) opens the assessment details of the unit and level (2026-11-18, 2026-12-10)', async () => {
     const fixture = await create(DaAllotmentPage);
     const el: HTMLElement = fixture.nativeElement;
     http.expectOne('/api/staff/assessment/da-allotment').flush({
@@ -357,12 +357,10 @@ describe('assessment list pages', () => {
     const cell = links[0].closest('td')!;
     expect([...cell.querySelectorAll('button, a')].map((b) => b.textContent!.trim()).slice(0, 2)).toEqual(['Accept', 'View details']);
 
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    // 2026-12-10 (the user: "Why two view details are there?"): the row menu no longer repeats it.
     (el.querySelector('tbody .rm-btn') as HTMLButtonElement).click();
     await settle(fixture);
-    ([...el.querySelectorAll<HTMLButtonElement>('.rm-item')].find((b) => b.textContent!.trim() === 'View details')!).click();
-    await settle(fixture);
-    expect(open).toHaveBeenCalledWith('/staff/assessment/da-details/ZEDMSME000001/Bronze', '_blank', 'noopener');
+    expect([...el.querySelectorAll('.rm-item')].map((b) => b.textContent!.trim())).not.toContain('View details');
     // 2026-12-01 (the user: open details in a new tab): the row's link too.
     expect(links[0].getAttribute('target')).toBe('_blank');
   });

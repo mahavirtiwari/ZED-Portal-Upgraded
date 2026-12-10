@@ -4,7 +4,7 @@ import { AllotRequest, Assessor, ONSITE, REMOTE, Row, SITE_SYSTEM, isWebLink, to
 import { coversUnit, mayAssess } from '../users/assessor-scope';
 import { ConfirmAsk } from '../confirm-dialog';
 import type { RejectionReason } from '../assessment/assessment.api';
-import { REJECT_REMARKS_MAX } from '../assessment/da-allot-actions';
+import { REJECT_REMARKS_MAX, remarksRequiredFor } from '../assessment/da-allot-actions';
 import { TextPipe, t } from '../../content/page-text';
 
 /**
@@ -60,7 +60,7 @@ export function siteRejectAsk(unit: Row, reasons: readonly RejectionReason[]): C
       })),
       requiredMessage: t('staff.saAllotment.actions.reject.reasonRequired.message', 'Please select the reason for rejection.'),
     },
-    reason: { label: t('staff.saAllotment.actions.reject.remarksLabel', 'Remarks'), required: false, maxLength: REJECT_REMARKS_MAX },
+    reason: { label: t('staff.saAllotment.actions.reject.remarksLabel', 'Remarks'), required: false, requiredFor: remarksRequiredFor(reasons), maxLength: REJECT_REMARKS_MAX },
   };
 }
 

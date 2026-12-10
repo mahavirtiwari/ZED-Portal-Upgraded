@@ -82,7 +82,7 @@ public sealed class AgencyRejections(ISqlExecutor db, PortalHost host, IPortalSe
 
     private sealed record LastRow(string? AgencyId);
 
-    public Task<IReadOnlyList<RejectionReason>> ReasonsAsync(CancellationToken ct) => RejectionReasons.LoadAsync(settings, ct);
+    public Task<IReadOnlyList<RejectionReason>> ReasonsAsync(CancellationToken ct) => RejectionReasons.LoadAsync(settings, ct, host.System);
 
     /// <summary>After the legacy reject procedure: records the rejection and re-allots when the reason says so.</summary>
     /// <param name="milestone">Consultancy: the handholding milestone rejected (its row only); null elsewhere.</param>

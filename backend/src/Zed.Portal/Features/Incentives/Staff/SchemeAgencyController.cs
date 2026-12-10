@@ -99,7 +99,7 @@ public sealed class SchemeAgencyController(
     {
         var reason = RejectionReasons.Find(await RejectionReasons.LoadAsync(settings, ct), req.ReasonId);
         if (reason is null) return this.Problem400("Please select the reason for rejection.");
-        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var error)) return this.Problem400(error!);
+        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var error, reason.RemarksRequired)) return this.Problem400(error!);
         await using (await SchemeCaseLock.EnterAsync(db, ct))
         {
             if (await Mine(id, ct) is not { } c) return NotFound();

@@ -342,7 +342,7 @@ public sealed class SiteAssessmentController(ISqlExecutor db, PortalHost host, I
         // 2026-11-19 (approved): a reason from Admin → Rejection Reasons and optional remarks (Assessment.AgencyRejections).
         if (Assessment.RejectionReasons.Find(await rejections.ReasonsAsync(ct), req.ReasonId) is not { } picked)
             return this.Problem400("Please select the reason for rejection.");
-        if (!Assessment.RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError)) return this.Problem400(remarksError!);
+        if (!Assessment.RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError, picked.RemarksRequired)) return this.Problem400(remarksError!);
         var reason = Assessment.RejectionReasons.LegacyText(picked, remarks, MaxReason);
 
         var sets = await AgencyListAsync(zedId, certification, ct);

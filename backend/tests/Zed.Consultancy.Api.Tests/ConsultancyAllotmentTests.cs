@@ -282,10 +282,30 @@ public sealed class ConsultancyAllotmentTests : IDisposable
     [Fact]
     public async Task The_CO_gets_the_reasons_of_the_Consultancy_portal()
     {
+        // 2026-12-10: the Consultancy's own standard reasons (not the agencies'); location mismatch waits on the Master Admin.
         var reasons = await (await Co()).GetFromJsonAsync<JsonElement>("/api/staff/assessment/rejection-reasons");
-        Assert.Equal(RejectionReasons.Defaults.Count, reasons.GetArrayLength());
-        Assert.Equal("conflict", reasons[0].GetProperty("id").GetString());
-        Assert.True(reasons[0].GetProperty("autoReallot").GetBoolean());
+        Assert.Equal(RejectionReasons.ConsultancyDefaults.Count, reasons.GetArrayLength());
+        Assert.Equal("location-mismatch", reasons[0].GetProperty("id").GetString());
+        Assert.False(reasons[0].GetProperty("autoReallot").GetBoolean());
+        Assert.True(reasons[1].GetProperty("autoReallot").GetBoolean());
+        Assert.Equal("other", reasons[reasons.GetArrayLength() - 1].GetProperty("id").GetString());
+        Assert.True(reasons[reasons.GetArrayLength() - 1].GetProperty("remarksRequired").GetBoolean());
+        Assert.False(reasons[0].GetProperty("remarksRequired").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Other_needs_the_remarks()
+    {
+        var client = await Co();
+        var r = await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody(remarks: "  "));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal("Please enter the remarks for this reason.", await r.ProblemTitle());
+        Assert.Empty(CallsTo("SP_ASSESSMENT_REJECT_UNIT_FOR_SA"));
+        // Location mismatch: no remarks needed; the milestone waits on the Master Admin with the reason's wording.
+        var ok = await client.PostAsJsonAsync(Base + "/allotments/reject", RejectBody(reasonId: "location-mismatch", remarks: null));
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.False((await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("reallotted").GetBoolean());
+        Assert.Equal("Location mismatch", FakeSql.Arg(Assert.Single(CallsTo("SP_ASSESSMENT_REJECT_UNIT_FOR_SA")), "ReasonForRejection"));
     }
 
     // ----- milestone lists -----
@@ -366,7 +386,7 @@ public sealed class ConsultancyRejectionReallotTests : IDisposable
         _host.Dispose();
     }
 
-    private async Task<HttpResponseMessage> Reject(string reasonId = "workload") =>
+    private async Task<HttpResponseMessage> Reject(string reasonId = "capacity-full") =>
         await (await StaffTestSignIn.BrowserAsync(_app, "CO1", 2, "SiteVerification")).PostAsJsonAsync(Url,
             new { zedId = "ZEDMSME000001", certification = "Silver", reasonId, remarks = "Consultants on another project" });
 

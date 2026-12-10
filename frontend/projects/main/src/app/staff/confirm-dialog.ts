@@ -33,6 +33,8 @@ export interface ConfirmAsk {
     placeholder?: string;
     /** Default true. */
     required?: boolean;
+    /** 2026-12-10: the drop-down's values (<code>choice</code>) with which the text is required even when <code>required</code> is false ("Other"). */
+    requiredFor?: readonly string[];
     /** Shown when a required reason is empty (default "Please enter the reason."). */
     requiredMessage?: string;
     maxLength?: number;
@@ -153,7 +155,7 @@ let nextId = 0;
                 @if (pickedNote(); as n) { <small class="cd-hint cd-choice-note" role="status"><span class="cd-i" aria-hidden="true">i</span>{{ n }}</small> }
               }
               @if (a.reason; as r) {
-                <label class="cd-label" [for]="inputId()">{{ r.label ?? ('Reason' | t: 'common.confirm.reasonLabel') }}@if (r.required !== false) {<span class="req">*</span>}</label>
+                <label class="cd-label" [for]="inputId()">{{ r.label ?? ('Reason' | t: 'common.confirm.reasonLabel') }}@if (needsReason()) {<span class="req">*</span>}</label>
                 <textarea [id]="inputId()" name="reason" class="form-control" rows="3" [attr.maxlength]="r.maxLength ?? 2000" [(ngModel)]="text"
                           [placeholder]="r.placeholder ?? ''" [attr.aria-invalid]="!!error()"></textarea>
                 @if (r.hint) { <small class="cd-hint">{{ r.hint }}</small> }
@@ -278,9 +280,9 @@ export class ConfirmDialog {
     });
   }
 
-  private needsReason(): boolean {
+  protected needsReason(): boolean {
     const r = this.ask().reason;
-    return !!r && r.required !== false;
+    return !!r && (r.required !== false || !!r.requiredFor?.includes(this.picked()));
   }
 
   protected pick(value: string): void {

@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12063,
+  "count": 12065,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -42262,18 +42262,6 @@
       ]
     },
     {
-      "key": "staff.coAllotment.menu.details.label",
-      "standard": "View details",
-      "kind": "label",
-      "portal": "staff",
-      "page": "coAllotment",
-      "pageName": "Co allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/co-allotment.ts"
-      ]
-    },
-    {
       "key": "staff.coAllotment.menu.profile.label",
       "standard": "View MSME profile",
       "kind": "label",
@@ -42360,6 +42348,18 @@
       ]
     },
     {
+      "key": "staff.coAllotment.reject.autoNote",
+      "standard": "It goes at once to another Consultant Organisation by round robin.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
       "key": "staff.coAllotment.reject.choiceMessage",
       "standard": "{zedId} ({level}, Milestone {number}) leaves your organisation. The reason you pick decides where it goes next.",
       "kind": "text",
@@ -42379,6 +42379,18 @@
       "key": "staff.coAllotment.reject.confirmButton",
       "standard": "Reject",
       "kind": "button",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coAllotment.reject.masterAdminNote",
+      "standard": "It waits for the Master Admin to re-allot it.",
+      "kind": "note",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -42415,6 +42427,18 @@
       "key": "staff.coAllotment.reject.remarksLabel",
       "standard": "Remarks",
       "kind": "label",
+      "portal": "staff",
+      "page": "coAllotment",
+      "pageName": "Co allotment",
+      "placeholders": [],
+      "files": [
+        "staff/site-assessment/co-allotment.ts"
+      ]
+    },
+    {
+      "key": "staff.coAllotment.reject.remarksRequired.message",
+      "standard": "Please enter the remarks for this reason.",
+      "kind": "message",
       "portal": "staff",
       "page": "coAllotment",
       "pageName": "Co allotment",
@@ -43387,18 +43411,6 @@
       "key": "staff.daAllotment.loading.text",
       "standard": "Loading…",
       "kind": "note",
-      "portal": "staff",
-      "page": "daAllotment",
-      "pageName": "Da allotment",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/da-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.daAllotment.menu.detailsLabel",
-      "standard": "View details",
-      "kind": "label",
       "portal": "staff",
       "page": "daAllotment",
       "pageName": "Da allotment",
@@ -115354,6 +115366,18 @@
       ]
     },
     {
+      "key": "staff.rejectionReasons.dialog.remarksRequired.label",
+      "standard": "Remarks required with this reason",
+      "kind": "label",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
       "key": "staff.rejectionReasons.dialog.saveButton",
       "standard": "Save",
       "kind": "button",
@@ -115579,6 +115603,18 @@
       "key": "staff.rejectionReasons.row.onTooltip",
       "standard": "Switch this reason on",
       "kind": "tooltip",
+      "portal": "staff",
+      "page": "rejectionReasons",
+      "pageName": "Rejection reasons",
+      "placeholders": [],
+      "files": [
+        "staff/settings/rejection-reasons.ts"
+      ]
+    },
+    {
+      "key": "staff.rejectionReasons.row.remarksRequiredChip",
+      "standard": "Remarks required",
+      "kind": "text",
       "portal": "staff",
       "page": "rejectionReasons",
       "pageName": "Rejection reasons",
@@ -122922,18 +122958,6 @@
       "key": "staff.saAllotment.loading.text",
       "standard": "Loading…",
       "kind": "note",
-      "portal": "staff",
-      "page": "saAllotment",
-      "pageName": "Sa allotment",
-      "placeholders": [],
-      "files": [
-        "staff/site-assessment/sa-allotment.ts"
-      ]
-    },
-    {
-      "key": "staff.saAllotment.menu.details.label",
-      "standard": "View details",
-      "kind": "label",
       "portal": "staff",
       "page": "saAllotment",
       "pageName": "Sa allotment",

@@ -17,6 +17,8 @@ export interface RejectionReasonDef {
   text: string;
   action: RejectionAction;
   active: boolean;
+  /** 2026-12-10: the remarks must be typed with this reason (e.g. "Other"). */
+  remarksRequired?: boolean;
 }
 
 export interface RejectionReasonsResponse {
@@ -41,6 +43,7 @@ interface Editing {
   text: string;
   action: RejectionAction;
   active: boolean;
+  remarksRequired: boolean;
 }
 
 /**
@@ -90,7 +93,9 @@ interface Editing {
             @for (r of d.reasons; track r.id; let n = $index, last = $last) {
               <tr [class.is-off]="!r.active" [attr.data-id]="r.id">
                 <td class="text-center"><span class="order-no">{{ n + 1 }}</span></td>
-                <td><span class="reason-text">{{ r.text }}</span></td>
+                <td><span class="reason-text">{{ r.text }}</span>
+                  @if (r.remarksRequired) { <span class="needs-remarks">{{ 'Remarks required' | t: 'staff.rejectionReasons.row.remarksRequiredChip' }}</span> }
+                </td>
                 <td><span class="after" [class.is-auto]="r.action === 'Auto'">{{ actionLabel(r.action) }}</span></td>
                 <td>
                   <div class="st-actions">
@@ -137,7 +142,11 @@ interface Editing {
               <select class="form-select" id="rejectionReasonAction" [(ngModel)]="e.action">
                 @for (a of data()?.actions ?? []; track a) { <option [value]="a">{{ actionLabel(a) }}</option> }
               </select>
-              <label class="check-line mt-3" for="rejectionReasonActive">
+              <label class="check-line mt-3" for="rejectionReasonRemarks">
+                <input class="form-check-input" type="checkbox" id="rejectionReasonRemarks" [(ngModel)]="e.remarksRequired" />
+                <span>{{ 'Remarks required with this reason' | t: 'staff.rejectionReasons.dialog.remarksRequired.label' }}</span>
+              </label>
+              <label class="check-line mt-2" for="rejectionReasonActive">
                 <input class="form-check-input" type="checkbox" id="rejectionReasonActive" [(ngModel)]="e.active" />
                 <span>{{ 'In use' | t: 'staff.rejectionReasons.dialog.active.label' }}</span>
               </label>
@@ -164,6 +173,7 @@ interface Editing {
     .reasons-table tr.is-off td { color: #8a9899; }
     .reason-text { font-size: 14px; color: #232527; }
     .is-off .reason-text { color: #8a9899; }
+    .needs-remarks { display: inline-block; margin-left: 8px; font-size: 11.5px; padding: 1px 8px; border-radius: 10px; background: #fff4e5; color: #8a5a00; border: 1px solid #f1d9ae; }
     .after { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 10px; background: #eef2f2; color: #3d4f50; border: 1px solid #d9e2e2; }
     .after.is-auto { background: #e6f2f3; color: #24666b; border-color: #cfe3e5; }
     .order-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 14px;
@@ -224,13 +234,13 @@ export class RejectionReasonsPage {
   protected add(): void {
     this.modalError.set('');
     this.tried.set(false);
-    this.editing.set({ reason: null, text: '', action: 'MasterAdmin', active: true });
+    this.editing.set({ reason: null, text: '', action: 'MasterAdmin', active: true, remarksRequired: false });
   }
 
   protected edit(r: RejectionReasonDef): void {
     this.modalError.set('');
     this.tried.set(false);
-    this.editing.set({ reason: r, text: r.text, action: r.action, active: r.active });
+    this.editing.set({ reason: r, text: r.text, action: r.action, active: r.active, remarksRequired: !!r.remarksRequired });
   }
 
   /** The wording's rules (as the server's); null when fine. */
@@ -253,6 +263,7 @@ export class RejectionReasonsPage {
       text: e.text.trim(),
       action: e.action,
       active: e.active,
+      remarksRequired: e.remarksRequired,
     };
     const reasons = e.reason ? d.reasons.map((r) => (r.id === e.reason!.id ? reason : r)) : [...d.reasons, reason];
     this.busy.set(true);

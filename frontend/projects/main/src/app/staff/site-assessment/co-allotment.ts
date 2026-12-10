@@ -13,7 +13,7 @@ import { ChipFilter, FilterChip } from '../chip-filter';
 import { RowMenu, RowMenuItem } from '../row-menu';
 import { ConfirmAsk, ConfirmDialog, ConfirmResult } from '../confirm-dialog';
 import { AssessmentApi, RejectionReason } from '../assessment/assessment.api';
-import { REJECT_REMARKS_MAX, rejectionOf } from '../assessment/da-allot-actions';
+import { REJECT_REMARKS_MAX, rejectionOf, remarksRequiredFor } from '../assessment/da-allot-actions';
 import { ToastService } from '../toast';
 import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
@@ -243,10 +243,12 @@ export class CoAllotmentPage {
     return milestoneReviewLink(this.str(s['ZedId']), this.str(s['Certification']), this.str(s['NcCount']));
   }
 
-  /** The row menu: the details, the profile, and Reject (before the first allotment, once). */
+  /**
+   * The row menu: the profile, and Reject (before the first allotment, once). 2026-12-10 (the user: "Why two view details are
+   * there?"): no View details here, the row's button opens them.
+   */
   protected menu(s: Row): RowMenuItem[] {
     const items: RowMenuItem[] = [
-      { key: 'details', label: t('staff.coAllotment.menu.details.label', 'View details'), icon: 'eye' },
       { key: 'profile', label: t('staff.coAllotment.menu.profile.label', 'View MSME profile'), icon: 'people' },
     ];
     if (!s['SiteAssessorId'] && !s['ReasonForRejection']) items.push({ key: 'reject', label: t('staff.coAllotment.menu.reject.label', 'Reject'), danger: true });
@@ -303,8 +305,7 @@ export class CoAllotmentPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') this.newTab.open(this.detailsLink(s));
-    else if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
+    if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
     else if (key === 'reject') this.openReject(s);
   }
 
@@ -317,10 +318,22 @@ export class CoAllotmentPage {
       danger: true,
       choice: {
         label: t('staff.coAllotment.reject.reasonLabel', 'Reason for rejection'),
-        options: this.reasons().map((r) => ({ value: r.id, label: r.text })),
+        // 2026-12-10: under the drop-down, where the milestone goes with the reason picked.
+        options: this.reasons().map((r) => ({
+          value: r.id,
+          label: r.text,
+          note: r.autoReallot
+            ? t('staff.coAllotment.reject.autoNote', 'It goes at once to another Consultant Organisation by round robin.')
+            : t('staff.coAllotment.reject.masterAdminNote', 'It waits for the Master Admin to re-allot it.'),
+        })),
         requiredMessage: t('staff.coAllotment.reject.reasonSelect.message', 'Please select the reason for rejection.'),
       },
-      reason: { label: t('staff.coAllotment.reject.remarksLabel', 'Remarks'), required: false, maxLength: REJECT_REMARKS_MAX },
+      reason: {
+        label: t('staff.coAllotment.reject.remarksLabel', 'Remarks'), required: false, maxLength: REJECT_REMARKS_MAX,
+        // 2026-12-10: "Other" (and any reason the Admin marks "Remarks required") needs the remarks.
+        requiredFor: remarksRequiredFor(this.reasons()),
+        requiredMessage: t('staff.coAllotment.reject.remarksRequired.message', 'Please enter the remarks for this reason.'),
+      },
     };
   }
 

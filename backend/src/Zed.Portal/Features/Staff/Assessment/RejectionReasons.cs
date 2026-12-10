@@ -1,13 +1,15 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Zed.Core.Data;
+using Zed.Core.Http;
 
 namespace Zed.Portal.Features.Staff.Assessment;
 
 /// <summary>A reason an agency picks when it rejects a unit allotted to it, and what then happens to the unit.</summary>
 /// <param name="Action"><see cref="RejectionReasons.Auto"/>: the unit goes to another agency by round robin
 /// (<see cref="AgencyRejections"/>); <see cref="RejectionReasons.MasterAdmin"/>: it waits on the Master Admin's Allot list.</param>
-public sealed record RejectionReason(string Id, string Text, string Action, bool Active = true)
+/// <param name="RemarksRequired">2026-12-10: the remarks must be typed with this reason (e.g. "Other"); the Admin ticks it.</param>
+public sealed record RejectionReason(string Id, string Text, string Action, bool Active = true, bool RemarksRequired = false)
 {
     public bool AutoReallot => Action == RejectionReasons.Auto;
 }
@@ -28,6 +30,8 @@ public static partial class RejectionReasons
 
     public const int MaxReasons = 40;
     public const int MaxText = 150;
+    /// <summary>The saved list's JSON at most (dbo.V4Settings.SettingValue: nvarchar(2000) on main, 0051; nvarchar(max) elsewhere, 0158).</summary>
+    public const int MaxStored = 2000;
     /// <summary>MsmeCertifications.RejectionRemarks (migration 0103).</summary>
     public const int MaxRemarks = 1000;
 
@@ -41,26 +45,49 @@ public static partial class RejectionReasons
         new("other", "Other", MasterAdmin),
     ];
 
+    /// <summary>
+    /// 2026-12-10 (the user: "make it similar to assessment rejection by assessment agency"): the standard reasons of a Consultant
+    /// Organisation rejecting a handholding milestone (Consultancy, while the Admin has not saved a list). Location mismatch waits
+    /// on the Master Admin (as the rejections made before); "Other" needs the remarks.
+    /// </summary>
+    public static readonly IReadOnlyList<RejectionReason> ConsultancyDefaults =
+    [
+        new("location-mismatch", "Location mismatch", MasterAdmin),
+        new("outside-scope", "Unit outside our states / sectors", Auto),
+        new("capacity-full", "Capacity full: cannot take more units now", Auto),
+        new("conflict", "Conflict of interest with the unit", Auto),
+        new("not-reachable", "Unit not reachable", MasterAdmin),
+        new("other", "Other", MasterAdmin, RemarksRequired: true),
+    ];
+
+    /// <summary>The standard reasons of a system: <see cref="ConsultancyDefaults"/> for Consultancy, else <see cref="Defaults"/>.</summary>
+    public static IReadOnlyList<RejectionReason> DefaultsFor(PortalSystem system) =>
+        system == PortalSystem.Consultancy ? ConsultancyDefaults : Defaults;
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>The saved reasons in their order, or the defaults (also when the saved text cannot be read).</summary>
-    public static async Task<IReadOnlyList<RejectionReason>> LoadAsync(IPortalSettings settings, CancellationToken ct)
+    /// <summary>The saved reasons in their order, or the system's defaults (also when the saved text cannot be read).</summary>
+    public static async Task<IReadOnlyList<RejectionReason>> LoadAsync(IPortalSettings settings, CancellationToken ct,
+        PortalSystem system = PortalSystem.Main)
     {
+        var defaults = DefaultsFor(system);
         var text = await settings.GetAsync(Key, ct);
-        if (string.IsNullOrWhiteSpace(text)) return Defaults;
+        if (string.IsNullOrWhiteSpace(text)) return defaults;
         try
         {
             var list = JsonSerializer.Deserialize<List<RejectionReason>>(text, Json);
-            return list is { Count: > 0 } ? list.Select(Clean).ToList() : Defaults;
+            return list is { Count: > 0 } ? list.Select(Clean).ToList() : defaults;
         }
         catch (JsonException)
         {
-            return Defaults;
+            return defaults;
         }
     }
 
     public static Task SaveAsync(IPortalSettings settings, IReadOnlyList<RejectionReason> reasons, string userId, CancellationToken ct) =>
-        settings.SetAsync(Key, JsonSerializer.Serialize(reasons.Select(Clean), Json), userId, ct);
+        settings.SetAsync(Key, Serialize(reasons), userId, ct);
+
+    private static string Serialize(IReadOnlyList<RejectionReason> reasons) => JsonSerializer.Serialize(reasons.Select(Clean), Json);
 
     /// <summary>An active reason by its key.</summary>
     public static RejectionReason? Find(IReadOnlyList<RejectionReason> reasons, string? id)
@@ -88,6 +115,7 @@ public static partial class RejectionReasons
             if (!Actions.Contains(r.Action?.Trim() ?? "", StringComparer.OrdinalIgnoreCase))
                 return $"\"{text}\": choose Auto re-allot or Master Admin allots.";
         }
+        if (Serialize(reasons).Length > MaxStored) return "The reasons are too long to save together. Please shorten or remove some.";
         return null;
     }
 
@@ -100,11 +128,16 @@ public static partial class RejectionReasons
     }
 
     /// <summary>Remarks as stored (trimmed, empty → null), or an error.</summary>
-    public static bool TryRemarks(string? value, out string? remarks, out string? error)
+    /// <param name="required">The reason picked needs the remarks (<see cref="RejectionReason.RemarksRequired"/>).</param>
+    public static bool TryRemarks(string? value, out string? remarks, out string? error, bool required = false)
     {
         remarks = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         error = null;
-        if (remarks is null) return true;
+        if (remarks is null)
+        {
+            if (required) error = "Please enter the remarks for this reason.";
+            return error is null;
+        }
         if (remarks.Length > MaxRemarks) error = $"The remarks can be at most {MaxRemarks} characters.";
         else if (remarks.Any(c => char.IsControl(c) && c is not '\r' and not '\n' and not '\t')) error = "Please enter valid remarks.";
         return error is null;

@@ -199,6 +199,8 @@ export interface RejectionReason {
   id: string;
   text: string;
   autoReallot: boolean;
+  /** 2026-12-10: the remarks must be typed with this reason (Admin → Rejection reasons, "Remarks required"). */
+  remarksRequired?: boolean;
 }
 
 /** What the agency sends with a rejection (desktop and site allotment): the reason picked and its optional remarks. */

@@ -25,7 +25,7 @@ describe('RejectionReasonsPage', () => {
   const response = (customised = false): RejectionReasonsResponse => ({
     reasons: [
       { id: 'no-assessor', text: 'No assessor available', action: 'Auto', active: true },
-      { id: 'conflict', text: 'Conflict of interest', action: 'MasterAdmin', active: true },
+      { id: 'conflict', text: 'Conflict of interest', action: 'MasterAdmin', active: true, remarksRequired: true },
       { id: 'other', text: 'Other', action: 'MasterAdmin', active: false },
     ],
     actions: ['Auto', 'MasterAdmin'],
@@ -61,6 +61,8 @@ describe('RejectionReasonsPage', () => {
       expect([...el.querySelectorAll('tbody tr')].map((r) => r.getAttribute('data-id'))).toEqual(['no-assessor', 'conflict', 'other']);
       expect(row('no-assessor')).toContain('Auto re-allot (round robin)');
       expect(row('conflict')).toContain('Master Admin allots');
+      expect(row('conflict')).toContain('Remarks required');
+      expect(row('no-assessor')).not.toContain('Remarks required');
       expect(row('other')).toContain('Off');
       expect(el.textContent).toContain('Standard reasons (not changed yet).');
       expect(button(el, 'Reset to standard reasons').disabled).toBe(true);
@@ -84,11 +86,13 @@ describe('RejectionReasonsPage', () => {
       action.value = 'Auto';
       action.dispatchEvent(new Event('change'));
       (dialog.querySelector('#rejectionReasonActive') as HTMLInputElement).click();
+      // 2026-12-10: the remarks can be made required with the reason.
+      (dialog.querySelector('#rejectionReasonRemarks') as HTMLInputElement).click();
       await settle(fixture);
       button(dialog, 'Save').click();
       await settle(fixture);
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === url);
-      expect(put.request.body.reasons[2]).toEqual({ id: 'other', text: 'Unit outside our region', action: 'Auto', active: true });
+      expect(put.request.body.reasons[2]).toEqual({ id: 'other', text: 'Unit outside our region', action: 'Auto', active: true, remarksRequired: true });
       put.flush({ message: 'Rejection reasons saved.' });
       await reload(true);
       expect(el.querySelector('.alert-success')!.textContent).toContain('Rejection reasons saved.');
@@ -111,7 +115,7 @@ describe('RejectionReasonsPage', () => {
       await settle(fixture);
       const put = http.expectOne((r) => r.method === 'PUT' && r.url === url);
       expect(put.request.body.reasons).toHaveLength(4);
-      expect(put.request.body.reasons[3]).toEqual({ id: 'assessors-on-leave', text: 'Assessors on leave', action: 'MasterAdmin', active: true });
+      expect(put.request.body.reasons[3]).toEqual({ id: 'assessors-on-leave', text: 'Assessors on leave', action: 'MasterAdmin', active: true, remarksRequired: false });
       put.flush({ message: 'Rejection reasons saved.' });
       await reload(true);
     });

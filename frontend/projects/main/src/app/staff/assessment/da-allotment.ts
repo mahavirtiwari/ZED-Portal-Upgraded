@@ -244,17 +244,19 @@ export class DaAllotmentPage {
     return this.surveillance ? num(s, 'CertificationStatus') < 2 : !!text(s, 'DesktopReasonForRejection') || !flag(s, 'DesktopAccepted');
   }
 
-  /** The row menu: the details, the profile, and Reject (as the old REJECT button: before allotment or after the assessor rejected). */
+  /**
+   * The row menu: the profile, and Reject (as the old REJECT button: before allotment or after the assessor rejected). 2026-12-10:
+   * View details is the row's button only.
+   */
   protected menu(s: Row): RowMenuItem[] {
-    const items: RowMenuItem[] = [{ key: 'details', label: t('staff.daAllotment.menu.detailsLabel', 'View details'), icon: 'eye' },
+    const items: RowMenuItem[] = [
       { key: 'profile', label: t('staff.daAllotment.menu.profileLabel', 'View MSME profile'), icon: 'people' }];
     if (!text(s, 'DesktopAssessorId') || text(s, 'DesktopReasonForRejection')) items.push({ key: 'reject', label: t('staff.daAllotment.menu.rejectLabel', 'Reject'), danger: true });
     return items;
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') this.newTab.open(this.detailsLink(s));
-    else if (key === 'profile') this.newTab.open('/' + this.legacy.profile(text(s, 'ZedId')));
+    if (key === 'profile') this.newTab.open('/' + this.legacy.profile(text(s, 'ZedId')));
     else if (key === 'reject') this.openReject(s);
   }
 

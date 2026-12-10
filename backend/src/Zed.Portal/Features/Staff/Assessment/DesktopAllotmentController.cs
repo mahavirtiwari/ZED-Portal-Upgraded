@@ -138,7 +138,7 @@ public sealed class DesktopAllotmentController(ISqlExecutor db, PortalHost host,
         if (!AssessmentInput.IsId(req.ZedId) || level is null) return this.Problem400("Invalid request.");
         if (RejectionReasons.Find(await rejections.ReasonsAsync(ct), req.ReasonId) is not { } picked)
             return this.Problem400("Please select the reason for rejection.");
-        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError)) return this.Problem400(remarksError!);
+        if (!RejectionReasons.TryRemarks(req.Remarks, out var remarks, out var remarksError, picked.RemarksRequired)) return this.Problem400(remarksError!);
         var reason = RejectionReasons.LegacyText(picked, remarks);
 
         var row = (await List(db, UserId, RoleId, "DA", req.ZedId, Filter.None with { Certification = level }, ct))[0]

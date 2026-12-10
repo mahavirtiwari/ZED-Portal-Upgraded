@@ -119,7 +119,7 @@ describe('SaAllotmentPage', () => {
     expect(el.querySelector('#MeetingLink')).toBeNull();
   });
 
-  it('View details on every row and in its menu, with the profile and Reject (2026-11-18)', async () => {
+  it('View details on every row (not again in its menu), with the profile and Reject in the menu (2026-11-18, 2026-12-10)', async () => {
     const links = [...el.querySelectorAll<HTMLAnchorElement>('tbody a.sa-view')];
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       '/staff/assessment/da-details/ZEDMSME000001/Silver', '/staff/assessment/da-details/ZEDMSME000002/Gold', '/staff/assessment/da-details/ZEDMSME000003/Gold',
@@ -132,14 +132,14 @@ describe('SaAllotmentPage', () => {
       return [...tr.querySelectorAll<HTMLButtonElement>('.rm-item')];
     };
     const first = await menuOf(0);
-    expect(first.map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile', 'Reject']);
+    expect(first.map((b) => b.textContent!.trim())).toEqual(['View MSME profile', 'Reject']);
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     first.find((b) => b.textContent!.trim() === 'View MSME profile')!.click();
     await settle(fixture);
     expect(open).toHaveBeenCalledWith('/staff/msme-profile/ZEDMSME000001', '_blank', 'noopener');
     // Allotted to a site assessor, or rejected already: no Reject.
-    expect((await menuOf(1)).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
-    expect((await menuOf(2)).map((b) => b.textContent!.trim())).toEqual(['View details', 'View MSME profile']);
+    expect((await menuOf(1)).map((b) => b.textContent!.trim())).toEqual(['View MSME profile']);
+    expect((await menuOf(2)).map((b) => b.textContent!.trim())).toEqual(['View MSME profile']);
   });
 
   it('rejects a waiting unit with a reason of the list and remarks, then reloads with the server message (2026-11-19)', async () => {

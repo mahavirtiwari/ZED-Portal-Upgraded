@@ -251,10 +251,9 @@ export class SaAllotmentPage {
     return `/staff/assessment/da-details/${encodeURIComponent(this.str(s['ZedId']))}/${encodeURIComponent(this.str(s['Certification']))}`;
   }
 
-  /** The row menu: the details, the profile, and Reject (before a site assessor is allotted, once). */
+  /** The row menu: the profile, and Reject (before a site assessor is allotted, once); 2026-12-10: View details is the row's button only. */
   protected menu(s: Row): RowMenuItem[] {
     const items: RowMenuItem[] = [
-      { key: 'details', label: t('staff.saAllotment.menu.details.label', 'View details'), icon: 'eye' },
       { key: 'profile', label: t('staff.saAllotment.menu.profile.label', 'View MSME profile'), icon: 'people' },
     ];
     if (!s['SiteAssessorId'] && !s['ReasonForRejection']) items.push({ key: 'reject', label: t('staff.saAllotment.menu.reject.label', 'Reject'), danger: true });
@@ -262,8 +261,7 @@ export class SaAllotmentPage {
   }
 
   protected act(s: Row, key: string): void {
-    if (key === 'details') this.newTab.open(this.detailsLink(s));
-    else if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
+    if (key === 'profile') this.newTab.open(`/staff/msme-profile/${encodeURIComponent(this.str(s['ZedId']))}`);
     else if (key === 'reject') void this.openReject(s);
   }
 
