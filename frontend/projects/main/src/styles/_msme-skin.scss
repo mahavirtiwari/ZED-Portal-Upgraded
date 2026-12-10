@@ -96,8 +96,8 @@
 // gradient head with a dark title, a bare close icon, grey info strips and the level badge on a grey bar. Every pop-up now
 // has the staff pop-ups' look: a dimmed, slightly blurred page; a white card with 16px corners and a soft shadow; a white head
 // with a teal accent line, the title in dark teal and the close button in a grey square; a roomy body; a light foot with the
-// buttons on the right. Pop-ups with a design of their own keep theirs: registration's .reg-modal and the dashboard's
-// information pop-ups with their dark title bar (.dp-head, approved 2026-11-15).
+// buttons on the right. Registration's .reg-modal keeps its own design. The dashboard's information pop-ups (.dp-head)
+// lost their dark title bar the same day (the owner: 'redesign the dashboard pop-ups the same way').
 .modal-backdrop.show { background: #0f2326; opacity: .55; }
 .modal.d-block { backdrop-filter: blur(2px); }
 .modal .modal-content:not(.reg-modal) {
@@ -107,8 +107,8 @@
   background: #fff;
   box-shadow: 0 24px 60px rgb(15 35 38 / 28%), 0 2px 8px rgb(15 35 38 / 10%);
 }
-.modal .modal-content:not(.reg-modal) > .modal-header:not(.dp-head),
-.modal .modal-content:not(.reg-modal) > * > .modal-header:not(.dp-head) {
+.modal .modal-content:not(.reg-modal) > .modal-header,
+.modal .modal-content:not(.reg-modal) > * > .modal-header {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -117,7 +117,7 @@
   border-bottom: 1px solid #e3ebeb;
   box-shadow: inset 0 3px 0 var(--zb-main, #1f5c61);
 }
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) :is(.modal-title, .registration-title) {
+.modal .modal-content:not(.reg-modal) .modal-header :is(.modal-title, .registration-title) {
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
@@ -128,7 +128,7 @@
   text-transform: none;
   letter-spacing: 0;
 }
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) > :is(.btn-link, .close, .btn-close, button:last-child) {
+.modal .modal-content:not(.reg-modal) .modal-header > :is(.btn-link, .close, .btn-close, button:last-child) {
   flex: none;
   width: 32px;
   height: 32px;
@@ -143,8 +143,8 @@
   opacity: 1;
   line-height: 1;
 }
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) > :is(.btn-link, .close, .btn-close, button:last-child):hover { background: #e2eaea; }
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) > :is(.btn-link, .close, .btn-close, button:last-child) > img {
+.modal .modal-content:not(.reg-modal) .modal-header > :is(.btn-link, .close, .btn-close, button:last-child):hover { background: #e2eaea; }
+.modal .modal-content:not(.reg-modal) .modal-header > :is(.btn-link, .close, .btn-close, button:last-child) > img {
   width: 14px;
   height: 14px;
   padding: 0;
@@ -152,12 +152,13 @@
   background: none;
   border-radius: 0;
 }
-// Bootstrap's .btn-close draws its X as a background picture: the dark X on the grey square.
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) > .btn-close {
+// Bootstrap's .btn-close draws its X as a background picture: the dark X on the grey square (.btn-close twice to win over
+// the close-button rule above, whose button:last-child counts an element).
+.modal .modal-content:not(.reg-modal) .modal-header > .btn-close.btn-close {
   background: #eef3f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317373b' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / 16px no-repeat;
   filter: none;
 }
-.modal .modal-content:not(.reg-modal) .modal-header:not(.dp-head) > .btn-close:hover { background-color: #e2eaea; }
+.modal .modal-content:not(.reg-modal) .modal-header > .btn-close.btn-close:hover { background-color: #e2eaea; }
 .modal .modal-content:not(.reg-modal) .modal-body {
   padding: 20px;
   color: #2b3a3c;
@@ -212,8 +213,8 @@
 .modal .app-pop-badge { flex: none; width: 76px; height: 76px; object-fit: contain; }
 .modal .app-pop-badge-row .modal-info { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 575.98px) {
-  .modal .modal-content:not(.reg-modal) > .modal-header:not(.dp-head),
-  .modal .modal-content:not(.reg-modal) > * > .modal-header:not(.dp-head) { padding: 14px 16px; }
+  .modal .modal-content:not(.reg-modal) > .modal-header,
+  .modal .modal-content:not(.reg-modal) > * > .modal-header { padding: 14px 16px; }
   .modal .modal-content:not(.reg-modal) .modal-body { padding: 16px; }
   .modal .modal-content:not(.reg-modal) .modal-footer { padding: 12px 16px; }
   .modal .app-pop-badge { width: 60px; height: 60px; }

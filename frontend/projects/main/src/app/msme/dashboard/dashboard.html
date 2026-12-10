@@ -135,7 +135,7 @@
 
 <!-- Information pop-ups (#CertificationDetails, #CertificationInfo, #JoiningReward, #FinancialAssistance, #TechnologyUpgradation) -->
 @if (modal(); as m) {
-  <!-- 2026-11-15 (design approved): a dark title bar (with "Availed" once availed), the amount in large type, the facts as
+  <!-- 2026-11-15 (design approved), head white since 2026-12-10 like every applicant pop-up: the title (with "Availed" once availed), the amount in large type, the facts as
        tiles or rows, and a Close button. -->
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="dashPopTitle" (click)="modal.set(null)">
     <div class="modal-dialog modal-md modal-popup modal-certification-info dash-pop" (click)="$event.stopPropagation()">
@@ -152,7 +152,7 @@
             }
             @if (availed(m.kind)) { <span class="dp-chip">{{ 'Availed' | t: 'msme.dashboard.popup.availedChip' }}</span> }
           </h3>
-          <button type="button" class="btn-close btn-close-white" [attr.aria-label]="'Close' | t: 'msme.dashboard.popup.closeAria'" (click)="modal.set(null)"></button>
+          <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'msme.dashboard.popup.closeAria'" (click)="modal.set(null)"></button>
         </div>
         <div class="modal-body dp-body">
           @switch (m.kind) {
