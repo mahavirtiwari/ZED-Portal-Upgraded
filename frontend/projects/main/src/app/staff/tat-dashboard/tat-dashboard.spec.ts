@@ -266,6 +266,12 @@ describe('TatDashboardPage', () => {
 
   it('flags the areas of concern red, amber and green and opens a stage or a state from them', async () => {
     await open(data({ insights: insights() }));
+    // 2026-12-10: the areas of concern are their own tab, after the stage review (not on the open cases).
+    expect(el.querySelector('[data-concern]')).toBeNull();
+    expect([...el.querySelectorAll('[role="tab"]')].map((b) => b.textContent!.trim()))
+      .toEqual(['Open cases', 'Completed steps', 'Stage review and agencies', 'Areas of concern']);
+    tab('Areas of concern').click();
+    await settle();
     const rows = [...el.querySelectorAll<HTMLElement>('[data-concern]')];
     expect(rows.map((r) => r.dataset['tone'])).toEqual(['red', 'red', 'amber', 'amber', 'red', 'green']);
     const text = (kind: string) => el.querySelector(`[data-concern="${kind}"]`)!.textContent!.replace(/\s+/g, ' ');

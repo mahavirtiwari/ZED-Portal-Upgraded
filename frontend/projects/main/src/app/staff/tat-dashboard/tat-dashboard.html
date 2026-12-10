@@ -67,7 +67,7 @@
                 [attr.aria-controls]="'td-panel'" (click)="view.set(v.key)">{{ v.label() }}</button>
       }
     </div>
-    @if (view() !== 'open' && filter().owner) {
+    @if (view() !== 'open' && view() !== 'concerns' && filter().owner) {
       <p class="td-note" data-owner-note>{{ 'The owner filter applies to the open cases only; these figures cover every owner.' | t: 'staff.tatDashboard.view.ownerNote' }}</p>
     }
   }
@@ -78,11 +78,10 @@
   } @else if (view() === 'stage' && d.insights) {
     <zed-tat-stage-review [stages]="d.insights.stages" [agencies]="d.insights.agencies" [bands]="d.insights.bands" [query]="query()"
       [version]="d.generatedAt" [(selected)]="stage" />
-  } @else {
-  <!-- 2026-12-09: the areas of concern first (the user's choice), then the headline figures of every module together. -->
-  @if (d.insights) {
+  } @else if (view() === 'concerns' && d.insights) {
+    <!-- 2026-12-10 (the user): the areas of concern in their own tab, after the stage review. -->
     <zed-tat-concerns [insights]="d.insights" [stateFilter]="filter().state" (review)="reviewStage($event)" (state)="set('state', $event)" />
-  }
+  } @else {
   <!-- 2026-12-09: the headline figures of every module together; each opens its cases. -->
   <div class="td-kpis" role="group" [attr.aria-label]="'All modules' | t: 'staff.tatDashboard.kpi.aria'">
     @let k = total();

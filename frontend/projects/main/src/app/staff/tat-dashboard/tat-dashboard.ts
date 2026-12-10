@@ -21,7 +21,7 @@ import {
 interface Drill { title: string; subtitle: string; query: Record<string, string> }
 
 /** 2026-12-05: the page's views — the open cases (today's cards), the completed steps, the stage review and agencies. */
-export type TatView = 'open' | 'steps' | 'stage';
+export type TatView = 'open' | 'steps' | 'stage' | 'concerns';
 
 /**
  * 2026-12-03 (approved TAT dashboard): the turnaround times of the four modules (Assessment, Handholding, Surveillance, Incentives) on
@@ -58,6 +58,8 @@ export class TatDashboardPage {
     { key: 'open', label: () => t('staff.tatDashboard.view.open', 'Open cases') },
     { key: 'steps', label: () => t('staff.tatDashboard.view.steps', 'Completed steps') },
     { key: 'stage', label: () => t('staff.tatDashboard.view.stage', 'Stage review and agencies') },
+    // 2026-12-10 (the user: "shift the position"): the areas of concern in their own tab, after the stage review.
+    { key: 'concerns', label: () => t('staff.tatDashboard.view.concerns', 'Areas of concern') },
   ];
 
   protected readonly moduleName = tatModuleName;

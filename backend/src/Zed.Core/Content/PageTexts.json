@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12215,
+  "count": 12216,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -143857,6 +143857,18 @@
       "placeholders": [],
       "files": [
         "staff/tat-dashboard/tat-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.tatDashboard.view.concerns",
+      "standard": "Areas of concern",
+      "kind": "text",
+      "portal": "staff",
+      "page": "tatDashboard",
+      "pageName": "Tat dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/tat-dashboard/tat-dashboard.ts"
       ]
     },
     {
