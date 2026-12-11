@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12333,
+  "count": 12339,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30285,6 +30285,20 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.allCount",
+      "standard": "{total} in all",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "total"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.allotAgencyButton",
       "standard": "Allot to agency",
       "kind": "button",
@@ -30404,6 +30418,20 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.chip.poCasesLeft",
+      "standard": "PO: {count} cases left",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.chip.poLeft",
       "standard": "PO: {count} left",
       "kind": "label",
@@ -30420,30 +30448,6 @@
     {
       "key": "staff.allot.dialog.chip.poUsedUp",
       "standard": "PO used up",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.dialog.chooseAgencyLabel",
-      "standard": "Choose the assessment agency",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.dialog.chooseCoLabel",
-      "standard": "Choose the consultant organisation",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -30614,6 +30618,21 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.matchCount",
+      "standard": "{count} of {total} match",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "count",
+        "total"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.milestoneLabel",
       "standard": "Milestone {milestone}",
       "kind": "label",
@@ -30623,6 +30642,30 @@
       "placeholders": [
         "milestone"
       ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.noMatchAgency",
+      "standard": "No agency matches.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.noMatchCo",
+      "standard": "No CO matches.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]
@@ -30688,6 +30731,20 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.openHeading",
+      "standard": "Can be allotted ({count})",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.paidOn",
       "standard": "Paid on {date}",
       "kind": "text",
@@ -30741,6 +30798,30 @@
       "key": "staff.allot.dialog.searchCoPlaceholder",
       "standard": "Search CO name or ID",
       "kind": "placeholder",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.selectAgencyLabel",
+      "standard": "Select agency",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.selectCoLabel",
+      "standard": "Select CO",
+      "kind": "label",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",

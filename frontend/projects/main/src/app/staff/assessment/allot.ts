@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, HostListener, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -123,6 +123,9 @@ export const BULK_LIMIT = 100;
  * place of the centred pop-up. The unit card on top (its mode of assessment, waiting time and the SPOC's e-mail on its own line),
  * the agencies that may be allotted as cards, and the ones that may not (no purchase order, or a used-up one) grouped below with
  * the PO message. No "Covers <state>" on each agency: every agency offered covers the unit's state, so the note says it once.</p>
+ * <p>2026-12-11 (the user: 50+ agencies meant a long scroll): the agency cards became one "Select agency" drop-down with its own
+ * search box. Agencies that can be allotted first (PO tag), those that cannot greyed out below with the PO message; the picked
+ * one is repeated in a card under the drop-down.</p>
  */
 @Component({
   selector: 'zed-allot-dialog',
@@ -167,40 +170,71 @@ export const BULK_LIMIT = 100;
           </ul>
         }
 
-        <label class="ad-lab" for="adSearch">{{ chooseLabel() }}</label>
-        <div class="ad-q">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
-                 [ngModel]="q()" (ngModelChange)="q.set($event)" />
-        </div>
-        @if (!loading() && agencies().length) {
-          <p class="ad-note" data-note>{{ note() }}</p>
-        }
-        <div class="ad-list" role="radiogroup" [attr.aria-label]="chooseLabel()">
-          @for (a of open(); track a.userId) {
-            <label class="ad-opt" [class.on]="choice() === a.userId">
-              <input type="radio" name="adAgency" [value]="a.userId" [checked]="choice() === a.userId" (change)="choice.set(a.userId)" />
-              <span class="ad-name"><b>{{ a.userName }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small></span>
-              @if (a.poLeft !== null) { <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} left' | t: 'staff.allot.dialog.chip.poLeft' : { count: a.poLeft } }}</span> }
-              @if (units().length > 1) {
-                <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span>
-              }
-            </label>
-          } @empty {
-            <p class="ad-mute ad-none">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : noneText() }}</p>
+        <!-- 2026-12-11 (the user: "more than 50 agencies … a lot of scroll"): one "Select agency" drop-down with its own search. -->
+        <span class="ad-lab" id="adSelectLabel">{{ selectLabel() }}</span>
+        <div class="ad-dd" #dd>
+          <button type="button" class="ad-box" [class.open]="menuOpen()" aria-haspopup="listbox" [attr.aria-expanded]="menuOpen()" aria-labelledby="adSelectLabel"
+                  [disabled]="loading()" (click)="toggleMenu()" data-select>
+            @if (picked(); as a) { <span class="ad-val"><b>{{ a.userName }}</b> <small>{{ a.userId }}</small></span> }
+            @else { <span class="ad-ph">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : selectLabel() }}</span> }
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+          </button>
+          @if (menuOpen()) {
+            <div class="ad-menu" data-menu>
+              <div class="ad-q">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                <input #adSearch id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" role="combobox" aria-controls="adItems" aria-expanded="true"
+                       [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
+                       [ngModel]="q()" (ngModelChange)="search($event)" (keydown)="menuKey($event)" />
+              </div>
+              <div class="ad-items" id="adItems" role="listbox" [attr.aria-labelledby]="'adSelectLabel'">
+                @if (open().length) {
+                  <div class="ad-grp" role="presentation">{{ 'Can be allotted ({count})' | t: 'staff.allot.dialog.openHeading' : { count: open().length } }}</div>
+                  @for (a of open(); track a.userId; let i = $index) {
+                    <div class="ad-it" role="option" [class.hi]="i === active()" [class.sel]="choice() === a.userId" [attr.aria-selected]="choice() === a.userId"
+                         (click)="pick(a)" (mouseenter)="active.set(i)" data-option>
+                      @let n = parts(a.userName); @let d = parts(a.userId);
+                      <span class="ad-name"><b>{{ n[0] }}<mark>{{ n[1] }}</mark>{{ n[2] }}</b>
+                        <small>{{ d[0] }}<mark>{{ d[1] }}</mark>{{ d[2] }}@if (isCurrent(a)) { · {{ current() }} }</small></span>
+                      @if (units().length > 1) {
+                        <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span>
+                      } @else if (a.poLeft !== null) {
+                        <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} left' | t: 'staff.allot.dialog.chip.poLeft' : { count: a.poLeft } }}</span>
+                      }
+                    </div>
+                  }
+                }
+                @if (blocked().length) {
+                  <div class="ad-grp" role="presentation">{{ 'Cannot be allotted ({count})' | t: 'staff.allot.dialog.blockedHeading' : { count: blocked().length } }}</div>
+                  @for (a of blocked(); track a.userId) {
+                    <div class="ad-it off" role="option" aria-disabled="true" aria-selected="false" data-blocked>
+                      @let n = parts(a.userName);
+                      <span class="ad-name"><b>{{ n[0] }}<mark>{{ n[1] }}</mark>{{ n[2] }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small>
+                        @if (a.poMessage) { <span class="ad-msg">{{ a.poMessage }}</span> }</span>
+                      <span class="chip is-bad">{{ a.poLeft === null ? ('No PO' | t: 'staff.allot.dialog.chip.noPo') : ('PO used up' | t: 'staff.allot.dialog.chip.poUsedUp') }}</span>
+                    </div>
+                  }
+                }
+                @if (!open().length && !blocked().length) {
+                  <p class="ad-mute ad-none">{{ agencies().length ? (consultancy ? ('No CO matches.' | t: 'staff.allot.dialog.noMatchCo') : ('No agency matches.' | t: 'staff.allot.dialog.noMatchAgency')) : noneText() }}</p>
+                }
+              </div>
+              <div class="ad-cnt">{{ q().trim() ? ('{count} of {total} match' | t: 'staff.allot.dialog.matchCount' : { count: open().length + blocked().length, total: agencies().length })
+                : ('{total} in all' | t: 'staff.allot.dialog.allCount' : { total: agencies().length }) }}</div>
+            </div>
           }
         </div>
-        @if (blocked().length) {
-          <p class="ad-lab ad-grp">{{ 'Cannot be allotted ({count})' | t: 'staff.allot.dialog.blockedHeading' : { count: blocked().length } }}</p>
-          <div class="ad-list">
-            @for (a of blocked(); track a.userId) {
-              <div class="ad-opt off" data-blocked>
-                <span class="ad-name"><b>{{ a.userName }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small>
-                  @if (a.poMessage) { <span class="ad-msg">{{ a.poMessage }}</span> }</span>
-                <span class="chip is-bad">{{ a.poLeft === null ? ('No PO' | t: 'staff.allot.dialog.chip.noPo') : ('PO used up' | t: 'staff.allot.dialog.chip.poUsedUp') }}</span>
-              </div>
-            }
+        @if (picked(); as a) {
+          <div class="ad-chosen" data-chosen>
+            <b>{{ a.userName }}</b> <span class="ad-mute">{{ a.userId }}</span>
+            <div class="ad-meta">
+              @if (units().length > 1) { <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span> }
+              @if (a.poLeft !== null) { <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} cases left' | t: 'staff.allot.dialog.chip.poCasesLeft' : { count: a.poLeft } }}</span> }
+            </div>
           </div>
+        }
+        @if (!loading()) {
+          <p class="ad-note" data-note>{{ agencies().length ? note() : noneText() }}</p>
         }
         @if (error()) { <div class="alert alert-danger mt-3" role="alert">{{ error() }}</div> }
       }
@@ -225,27 +259,36 @@ export const BULK_LIMIT = 100;
     .ad-spoc { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3ecec; font-size: 13px; line-height: 1.6; }
     .ad-spoc span { display: block; overflow-wrap: anywhere; }
     .ad-lab { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #3d5559; }
-    .ad-grp { margin-top: 20px; }
-    .ad-q { position: relative; }
-    .ad-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; stroke-linecap: round; }
+    .ad-dd { position: relative; }
+    .ad-box { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #cfdcdd; border-radius: 8px; background: #fff; text-align: left; color: #17373b; }
+    .ad-box.open { border-color: var(--zt-dark, #1f5c61); box-shadow: 0 0 0 3px rgba(31, 92, 97, .15); }
+    .ad-box svg { flex: none; width: 16px; fill: none; stroke: #3d5559; stroke-width: 2; stroke-linecap: round; }
+    .ad-ph { flex: 1; color: #6f8487; }
+    .ad-val { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ad-val small, .ad-chosen > .ad-mute { margin-left: 8px; color: #6f8487; font-size: 12px; }
+    .ad-menu { margin-top: 6px; background: #fff; border: 1px solid #cfdcdd; border-radius: 10px; box-shadow: 0 12px 28px rgba(16, 61, 64, .18); overflow: hidden; }
+    .ad-q { position: relative; padding: 10px; border-bottom: 1px solid #e3ecec; }
+    .ad-q svg { position: absolute; left: 22px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; stroke-linecap: round; }
     .ad-q input { padding-left: 36px; background-image: none !important; }
+    .ad-items { max-height: min(300px, 42vh); overflow: auto; }
+    .ad-grp { position: sticky; top: 0; padding: 7px 14px 5px; background: #f4f8f8; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #5f6f70; }
+    .ad-it { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #eef3f3; cursor: pointer; }
+    .ad-it.hi { background: #eef7f6; } .ad-it.sel { background: #e3f1ef; }
+    .ad-it.off { cursor: not-allowed; color: #7d8b8c; } .ad-it.off .ad-name b { color: #6f7d7e; font-weight: 600; }
+    .ad-it mark { padding: 0; background: #fff1c2; color: inherit; }
+    .ad-it mark:empty { display: none; }
+    .ad-cnt { padding: 7px 14px; border-top: 1px solid #e3ecec; background: #fbfdfd; font-size: 12px; color: #6f8487; }
+    .ad-chosen { margin-top: 12px; padding: 11px 14px; border: 2px solid var(--zt-dark, #1f5c61); border-radius: 12px; background: #f4faf9; font-size: 13px; overflow-wrap: anywhere; }
     .ad-note { margin: 8px 0 0; font-size: 12.5px; color: #5f6f70; }
-    .ad-list { display: grid; gap: 8px; margin-top: 10px; }
-    .ad-opt { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea; border-radius: 12px; cursor: pointer; font-weight: 400; }
-    .ad-opt.on { border: 2px solid var(--zt-dark, #1f5c61); padding: 11px 13px; background: #f4faf9; }
-    .ad-opt.off { cursor: default; background: #fafafa; color: #7d8b8c; }
-    .ad-opt input { flex: none; width: 18px; height: 18px; accent-color: var(--zt-dark, #1f5c61); }
-    .ad-opt .chip { flex: none; padding: 3px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; }
+    .chip { flex: none; padding: 3px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; }
     .chip.is-good { background: #e3f4ea; color: #1f7a45; }
     .chip.is-warn { background: #fdf1dc; color: #7a4f05; }
     .chip.is-bad { background: #fbe7e5; color: #a8372c; }
     .ad-name { flex: 1; min-width: 0; }
     .ad-name b, .ad-name small, .ad-units small, .ad-res small { display: block; overflow-wrap: anywhere; }
-    .ad-name b { color: var(--zt-ink, #173f44); }
-    .ad-opt.off .ad-name b { color: #5f6f70; }
+    .ad-name b { color: var(--zt-ink, #173f44); font-weight: 600; }
     .ad-name small, .ad-units small { color: #5f6f70; font-size: 12px; }
-    .ad-msg { display: block; margin-top: 4px; font-size: 12px; color: #a8372c; overflow-wrap: anywhere; }
-    .ad-none { margin: 8px 0; }
+    .ad-msg { display: block; margin-top: 3px; font-size: 12px; color: #a8372c; overflow-wrap: anywhere; }
+    .ad-none { margin: 0; padding: 12px 14px; }
     .ad-sum { font-weight: 700; }
     .ad-units, .ad-res { list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; }
     .ad-units li, .ad-res li { padding: 6px 0; border-bottom: 1px solid #eef3f3; }
@@ -253,7 +296,7 @@ export const BULK_LIMIT = 100;
     .ad-res li.no::before { content: '✕ '; color: #c0392b; }
     .ad-res li.no small { color: #c0392b; }
     .ad-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
-    .ad-foot small { margin-right: auto; font-size: 12px; }
+    .ad-foot small { flex: 1 1 0; min-width: 120px; font-size: 12px; }
     .ad-foot .btn { min-height: 40px; padding: 0 22px; font-weight: 700; }
     .ad-foot .ad-cancel { background: #e7eeee; border-color: #e7eeee; color: #17373b; }
   `,
@@ -303,8 +346,14 @@ export class AllotDialog {
     return this.stage() ? `${line} · ${this.stage()}` : line;
   });
   protected readonly current = computed(() => this.consultancy ? t('staff.allot.dialog.currentCoTag', 'current CO') : t('staff.allot.dialog.currentAgencyTag', 'current agency'));
-  protected readonly chooseLabel = computed(() => this.consultancy ? t('staff.allot.dialog.chooseCoLabel', 'Choose the consultant organisation')
-    : t('staff.allot.dialog.chooseAgencyLabel', 'Choose the assessment agency'));
+  /** 2026-12-11 (the user: a drop-down with search, headed "Select agency", for 50+ agencies). */
+  protected readonly selectLabel = computed(() => this.consultancy ? t('staff.allot.dialog.selectCoLabel', 'Select CO') : t('staff.allot.dialog.selectAgencyLabel', 'Select agency'));
+  protected readonly menuOpen = signal(false);
+  /** The highlighted row of the open list (arrow keys / mouse), an index into open(). */
+  protected readonly active = signal(0);
+  protected readonly picked = computed(() => this.agencies().find((a) => a.userId === this.choice() && a.takes > 0) ?? null);
+  private readonly dd = viewChild<ElementRef<HTMLElement>>('dd');
+  private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('adSearch');
   /** No agency may take the unit(s). */
   protected readonly noneText = computed(() => {
     const many = this.units().length > 1;
@@ -345,7 +394,63 @@ export class AllotDialog {
 
   @HostListener('document:keydown.escape')
   protected escape(): void {
-    this.close();
+    if (this.menuOpen()) this.menuOpen.set(false);
+    else this.close();
+  }
+
+  /** A click outside the drop-down closes its list. */
+  @HostListener('document:click', ['$event'])
+  protected outside(e: Event): void {
+    if (this.menuOpen() && !this.dd()?.nativeElement.contains(e.target as Node)) this.menuOpen.set(false);
+  }
+
+  protected toggleMenu(): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+      return;
+    }
+    this.q.set('');
+    const i = this.open().findIndex((a) => a.userId === this.choice());
+    this.active.set(Math.max(0, i));
+    this.menuOpen.set(true);
+    setTimeout(() => {
+      const box = this.searchBox()?.nativeElement;
+      box?.focus();
+      // The list opens in the panel's flow: bring all of it into view above the panel's footer.
+      box?.closest('[data-menu]')?.scrollIntoView?.({ block: 'nearest' });
+    });
+  }
+
+  protected search(v: string): void {
+    this.q.set(v);
+    this.active.set(0);
+  }
+
+  protected pick(a: Choice): void {
+    if (a.takes <= 0) return;
+    this.choice.set(a.userId);
+    this.error.set('');
+    this.menuOpen.set(false);
+  }
+
+  /** Arrow keys move through the agencies that can be allotted, Enter picks, Esc closes (the document listener). */
+  protected menuKey(e: KeyboardEvent): void {
+    const n = this.open().length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (n) this.active.set((this.active() + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const a = this.open()[this.active()];
+      if (a) this.pick(a);
+    }
+  }
+
+  /** [before, match, after] of a name for the search highlight. */
+  protected parts(v: string): [string, string, string] {
+    const q = this.q().trim().toLowerCase();
+    const i = q ? v.toLowerCase().indexOf(q) : -1;
+    return i < 0 ? [v, '', ''] : [v.slice(0, i), v.slice(i, i + q.length), v.slice(i + q.length)];
   }
 
   protected close(): void {

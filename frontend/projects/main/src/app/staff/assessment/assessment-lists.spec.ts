@@ -33,6 +33,19 @@ describe('assessment list pages', () => {
     );
   }
 
+  /** 2026-12-11: opens the "Select agency" drop-down of the allot side panel. */
+  async function openMenu(fixture: ComponentFixture<unknown>, el: HTMLElement) {
+    if (!el.querySelector('[data-menu]')) el.querySelector<HTMLButtonElement>('[data-drawer="allot-drawer"] [data-select]')!.click();
+    await settle(fixture);
+  }
+
+  /** Picks the first agency that can be allotted from the drop-down. */
+  async function chooseFirst(fixture: ComponentFixture<unknown>, el: HTMLElement) {
+    await openMenu(fixture, el);
+    el.querySelector<HTMLElement>('[data-menu] [data-option]')!.click();
+    await settle(fixture);
+  }
+
   async function create<T>(type: Type<T>) {
     const fixture = TestBed.createComponent(type);
     await settle(fixture);
@@ -87,7 +100,8 @@ describe('assessment list pages', () => {
     await settle(fixture);
     // 2026-12-11 (side panel, option A): the stopped agency is grouped under "Cannot be allotted" with its PO message, no radio.
     const panel = el.querySelector<HTMLElement>('[data-drawer="allot-drawer"]')!;
-    const opts = [...panel.querySelectorAll<HTMLElement>('label.ad-opt')];
+    await openMenu(fixture, el);
+    const opts = [...panel.querySelectorAll<HTMLElement>('[data-option]')];
     expect(opts.length).toBe(1);
     expect(opts[0].textContent).toContain('Agency Two');
     expect(opts[0].textContent).toContain('PO: 4 left');
@@ -96,7 +110,22 @@ describe('assessment list pages', () => {
     expect(blocked.textContent).toContain('Agency One');
     expect(blocked.textContent).toContain('PO used up');
     expect(blocked.textContent).toContain('has stopped');
-    expect(blocked.querySelector('input')).toBeNull();
+    blocked.click();
+    await settle(fixture);
+    expect(panel.querySelector('[data-chosen]')).toBeNull();
+    // Search narrows the list and marks the match; Enter picks the highlighted agency.
+    const box = panel.querySelector<HTMLInputElement>('#adSearch')!;
+    box.value = 'two';
+    box.dispatchEvent(new Event('input'));
+    await settle(fixture);
+    expect(panel.querySelectorAll('[data-option]').length).toBe(1);
+    expect(panel.querySelectorAll('[data-blocked]').length).toBe(0);
+    expect(panel.querySelector('[data-option] mark')!.textContent).toBe('Two');
+    expect(panel.querySelector('[data-menu]')!.textContent).toContain('1 of 2 match');
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await settle(fixture);
+    expect(panel.querySelector('[data-menu]')).toBeNull();
+    expect(buttons(el, 'Allot to Agency Two').length).toBe(1);
     expect(panel.querySelector('[data-note]')!.textContent).toContain('1 can be allotted');
   });
 
@@ -128,8 +157,7 @@ describe('assessment list pages', () => {
     agencies.flush([{ userId: 'AGENCY1', userName: 'Agency One' }]);
     await settle(fixture);
     expect(el.querySelector('[data-drawer="allot-drawer"]')!.textContent).toContain('Pune, Maharashtra');
-    const radio = el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!;
-    radio.click();
+    await chooseFirst(fixture, el);
     await settle(fixture);
     const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
     buttons(el, 'Allot to Agency One')[0].click();
@@ -281,14 +309,20 @@ describe('assessment list pages', () => {
     expect(panel.textContent).toContain('11 days');
     expect([...panel.querySelectorAll('[data-spoc] span')].map((s) => s.textContent!.trim())).toContain('owner.mail@example.com');
     expect(panel.querySelector('[data-note]')!.textContent).toContain('3 agencies cover Karnataka for this level · 1 can be allotted.');
+    await openMenu(fixture, el);
     const blocked = [...panel.querySelectorAll<HTMLElement>('[data-blocked]')].map((b) => b.textContent!.replace(/\s+/g, ' '));
     expect(blocked[0]).toContain('Mahavir Agency');
     expect(blocked[0]).toContain('No PO');
     expect(blocked[1]).toContain('current agency');
     expect(blocked[1]).toContain('PO used up');
     expect(panel.textContent).not.toContain('Covers Karnataka');
-    panel.querySelector<HTMLInputElement>('input[type=radio]')!.click();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(fixture);
+    expect(panel.querySelector('[data-menu]')).toBeNull();
+    expect(el.querySelector('[data-drawer="allot-drawer"]')).not.toBeNull();
+    await chooseFirst(fixture, el);
+    expect(panel.querySelector('[data-select]')!.textContent).toContain('QCI');
+    expect(panel.querySelector('[data-chosen]')!.textContent).toContain('PO: 40 cases left');
     expect(buttons(el, 'Allot to QCI').length).toBe(1);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle(fixture);
@@ -311,10 +345,11 @@ describe('assessment list pages', () => {
     lists[0].flush([{ userId: 'AG1', userName: 'Agency One' }, { userId: 'AG2', userName: 'Agency Two' }]);
     lists[1].flush([{ userId: 'AG1', userName: 'Agency One' }]);
     await settle(fixture);
-    const options = [...el.querySelectorAll('label.ad-opt')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+    await openMenu(fixture, el);
+    const options = [...el.querySelectorAll('[data-option]')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
     expect(options[0]).toContain('May take 2 of 2');
     expect(options[1]).toContain('May take 1 of 2');
-    el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!.click();
+    await chooseFirst(fixture, el);
     await settle(fixture);
     buttons(el, 'Allot to Agency One')[0].click();
     await settle(fixture);
@@ -697,7 +732,7 @@ describe('assessment list pages', () => {
     expect(agencies.request.params.get('zedId')).toBe('ZEDMSME000001');
     agencies.flush([{ userId: 'AG2', userName: 'Agency Two' }]);
     await settle(fixture);
-    el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!.click();
+    await chooseFirst(fixture, el);
     await settle(fixture);
     buttons(el, 'Allot to Agency Two')[0].click();
     await settle(fixture);
