@@ -295,16 +295,17 @@ export function escapeIsForDropDown(target: Element | null, dialog: HTMLElement)
     @media (min-width: 992px) {
       .zed-navbar .navbar-brand { display: none; }
       /* Home starts at the page's left edge (its text, not its padding); no bottom margin (mb-2). */
-      .zed-navbar .navbar-collapse > .nav { flex: 1 1 auto; margin: 0 0 0 -13.5px !important; }
+      .zed-navbar .navbar-collapse > .nav { flex: 1 1 auto; margin: 0 0 0 -12px !important; }
       .zed-navbar .nav { align-items: stretch; }
-      /* The designs' tabs: 13.5px medium, no separators, the current one bold and white with a 4px light-green line. */
+      /* The designs' tabs: 13.5px medium, no separators (2026-12-11: 12px side padding, so the Consultancy Master Admin's five entries fit at
+         1536px without a "More" holding only Documents), the current one bold and white with a 4px light-green line. */
       .zed-navbar .nav > li > a.nav-link, .zed-navbar .nav > li > button.nav-link {
-        position: relative; display: flex; align-items: center; height: 48px; margin: 0; padding: 0 13.5px; color: #d3e6e8; font-size: 13.5px;
+        position: relative; display: flex; align-items: center; height: 48px; margin: 0; padding: 0 12px; color: #d3e6e8; font-size: 13.5px;
         font-weight: 500; line-height: 1.2; border: 0; border-radius: 0; background: transparent; opacity: 1;
       }
       .zed-navbar .nav > li > a.nav-link:hover, .zed-navbar .nav > li > button.nav-link:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
       .zed-navbar .nav > li > a.nav-link.active, .zed-navbar .nav > li > button.nav-link.active { color: #fff; font-weight: 700; border: 0; }
-      .zed-navbar .nav > li > .nav-link.active::before { content: ''; position: absolute; left: 9.5px; right: 9.5px; bottom: 0; height: 4px; border-radius: 2px;
+      .zed-navbar .nav > li > .nav-link.active::before { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 4px; border-radius: 2px;
         background: #9fe0a8; }
       /* A drop-down's chevron (not the filled caret). */
       .zed-navbar .nav > li > .dropdown-toggle::after { flex: none; width: 5px; height: 5px; margin: -3px -1px 0 10px; border: solid currentColor;
