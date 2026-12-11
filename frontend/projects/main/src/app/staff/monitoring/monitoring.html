@@ -10,7 +10,8 @@
   <button type="button" class="btn btn-primary mo-hb" [disabled]="!shown().length || exporting()" [attr.aria-busy]="exporting()" (click)="exportList()"><zed-dash-icon name="download" [size]="16" />{{ exporting() ? ('Exporting…' | t: 'staff.monitoring.exportingButton') : ('Export' | t: 'staff.monitoring.exportButton') }}</button>
   <button type="button" class="btn btn-primary mo-hb" (click)="load()"><zed-dash-icon name="refresh" [size]="16" />{{ 'Refresh' | t: 'staff.monitoring.refreshButton' }}</button>
 </zed-page-head>
-<zed-list-counts class="mo-stages" [subRows]="true" [counts]="stageCounts()" [selected]="status() === null ? null : '' + status()" [label]="'Stages' | t: 'staff.monitoring.stages.aria'" (pick)="pickStage($event.key)" />
+<!-- 2026-12-11 (the user, approved design): small filled stage tiles, "Name (total)", no Desktop/Site split (the tabs below have it). -->
+<zed-list-counts class="mo-stages" [compact]="true" [counts]="stageCounts()" [selected]="status() === null ? null : '' + status()" [label]="'Stages' | t: 'staff.monitoring.stages.aria'" (pick)="pickStage($event.key)" />
 
 <div class="mo-sec">
 <div class="mo-tabs" role="tablist" [attr.aria-label]="'Sub-sections' | t: 'staff.monitoring.tracks.aria'">

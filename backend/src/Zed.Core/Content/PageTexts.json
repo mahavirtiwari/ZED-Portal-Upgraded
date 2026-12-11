@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12324,
+  "count": 12320,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -100828,39 +100828,6 @@
       ]
     },
     {
-      "key": "staff.monitoring.stage.milestones.sub",
-      "standard": "M1 {m1} · M2 {m2} · M3 {m3}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "m1",
-        "m2",
-        "m3"
-      ],
-      "files": [
-        "staff/monitoring/monitoring.ts"
-      ]
-    },
-    {
-      "key": "staff.monitoring.stage.milestonesDelayed.sub",
-      "standard": "M1 {m1} · M2 {m2} · M3 {m3} · {delayed} delayed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "m1",
-        "m2",
-        "m3",
-        "delayed"
-      ],
-      "files": [
-        "staff/monitoring/monitoring.ts"
-      ]
-    },
-    {
       "key": "staff.monitoring.stage.nc.label",
       "standard": "Non-conformance",
       "kind": "label",
@@ -100904,37 +100871,6 @@
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.ts"
-      ]
-    },
-    {
-      "key": "staff.monitoring.stage.tracks.sub",
-      "standard": "Desktop {desktop} · Site {site}",
-      "kind": "note",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "desktop",
-        "site"
-      ],
-      "files": [
-        "staff/monitoring/monitoring.ts"
-      ]
-    },
-    {
-      "key": "staff.monitoring.stage.tracksDelayed.sub",
-      "standard": "Desktop {desktop} · Site {site} · {delayed} delayed",
-      "kind": "note",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [
-        "desktop",
-        "site",
-        "delayed"
-      ],
       "files": [
         "staff/monitoring/monitoring.ts"
       ]

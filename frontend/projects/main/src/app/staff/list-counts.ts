@@ -14,6 +14,8 @@ export interface ListCount {
   delta?: string | number | null;
   /** Names the tile for `selected` and `pick` (default: its label). */
   key?: string;
+  /** With <code>compact</code>: the tile's soft fill (2026-12-11, Monitoring stages). */
+  fill?: 'blue' | 'teal' | 'purple' | 'amber' | 'red';
 }
 
 /**
@@ -27,18 +29,23 @@ export interface ListCount {
   imports: [NgTemplateOutlet],
   host: { class: 'd-block' },
   template: `
-    <div class="lc" [class.lc-sub-rows]="subRows()" [attr.role]="buttons() ? 'group' : 'list'" [attr.aria-label]="label()">
+    <div class="lc" [class.lc-sub-rows]="subRows()" [class.lc-compact]="compact()" [attr.role]="buttons() ? 'group' : 'list'" [attr.aria-label]="label()">
       @for (c of counts(); track c.key ?? c.label) {
         @if (buttons()) {
-          <button type="button" class="lc-item lc-btn" [class.on]="isOn(c)" [attr.aria-pressed]="isOn(c)" (click)="pick.emit(c)">
+          <button type="button" class="lc-item lc-btn" [class.on]="isOn(c)" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null" [attr.aria-pressed]="isOn(c)" (click)="pick.emit(c)">
             <ng-container *ngTemplateOutlet="body; context: { $implicit: c }" />
           </button>
         } @else {
-          <div class="lc-item" role="listitem"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div>
+          <div class="lc-item" role="listitem" [attr.data-fill]="compact() ? (c.fill ?? 'teal') : null"><ng-container *ngTemplateOutlet="body; context: { $implicit: c }" /></div>
         }
       }
     </div>
     <ng-template #body let-c>
+      @if (compact()) {
+        <!-- 2026-12-11 (the user, Monitoring): small filled tiles, the name in bold with the total in brackets, no breakdown. -->
+        <span class="lc-cname">{{ c.label }} ({{ c.value }})</span>
+        @if (buttons()) {<span class="lc-chev" aria-hidden="true"></span>}
+      } @else {
       <b [class]="c.tone ? 'is-' + c.tone : ''">{{ c.value }}</b>&ngsp;
       @if (subRows() && c.sub) {
         <!-- 2026-11-26 (the user, Monitoring: the stacked "M1 0 / M2 0 / M3 0" lines were "not looking good"): one row of chips. -->
@@ -49,6 +56,7 @@ export interface ListCount {
       }
       @if (c.delta !== null && c.delta !== undefined && c.delta !== '') {
         <span class="lc-delta" [class.down]="('' + c.delta).startsWith('-')">{{ c.delta }}</span>
+      }
       }
     </ng-template>
   `,
@@ -81,6 +89,20 @@ export interface ListCount {
     .lc-item .lc-chip.zero b, .lc-chip.zero .lc-chip-k { color: #8a9a9c; }
     .lc-delta { position: absolute; right: 16px; bottom: 14px; font-size: 12px; font-weight: 700; color: #2f9e58; }
     .lc-delta.down { color: #c8473c; }
+    /* 2026-12-11 (the user, approved design): compact filled tiles: about a third of the height, one soft colour per tile,
+       the chosen one a deeper fill with a dark border. */
+    .lc-compact { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .lc-compact .lc-item, .lc-compact .lc-btn.on { min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 12px; border-radius: 8px; box-shadow: none; border: 1.5px solid var(--lc-bg); background: var(--lc-bg); color: var(--lc-fg); }
+    .lc-compact .lc-btn:hover { background: var(--lc-on); border-color: var(--lc-on); }
+    .lc-compact .lc-btn.on { background: var(--lc-on); border-color: var(--lc-fg); }
+    .lc-cname { font-size: 13px; font-weight: 700; line-height: 1.3; overflow-wrap: break-word; min-width: 0; }
+    .lc-chev { flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); opacity: 0.7; }
+    .lc-compact [data-fill='blue'] { --lc-bg: #e6f1fb; --lc-on: #b5d4f4; --lc-fg: #0c447c; }
+    .lc-compact [data-fill='teal'] { --lc-bg: #e1f5ee; --lc-on: #9fe1cb; --lc-fg: #085041; }
+    .lc-compact [data-fill='purple'] { --lc-bg: #eeedfe; --lc-on: #cecbf6; --lc-fg: #3c3489; }
+    .lc-compact [data-fill='amber'] { --lc-bg: #faeeda; --lc-on: #fac775; --lc-fg: #633806; }
+    .lc-compact [data-fill='red'] { --lc-bg: #fcebeb; --lc-on: #f7c1c1; --lc-fg: #791f1f; }
     @media (max-width: 575.98px) {
       .lc { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
       .lc-item { min-height: 68px; }
@@ -107,6 +129,8 @@ export class ListCounts {
 
   /** The line's parts as chips on one row ("Desktop 1", "Site 0"), without the dots between them. */
   readonly subRows = input(false);
+  /** Small filled tiles: "Name (total)" on one line, each in its <code>fill</code> colour; no number block, no line. */
+  readonly compact = input(false);
 
   readonly counts = input.required<ListCount[]>();
   /** The tiles are buttons that filter the list (also when `selected` is given). */

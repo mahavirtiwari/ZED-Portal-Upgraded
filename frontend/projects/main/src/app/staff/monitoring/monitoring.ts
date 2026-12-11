@@ -66,11 +66,7 @@ const DEFAULT_STATUS = 3;
   templateUrl: './monitoring.html',
   styles: `
     .mo-hb { display: inline-flex; align-items: center; gap: 8px; }
-    /* 2026-11-21 (UI audit L2): room for the chevron also on the chosen tile, and the tracks on their own line. */
-    .mo-stages ::ng-deep .lc-btn, .mo-stages ::ng-deep .lc-btn.on { padding-right: 36px !important; }
-    .mo-stages ::ng-deep .lc-sub { display: block; margin: 2px 0 0; }
-    .mo-stages ::ng-deep .lc-btn:not(:last-child)::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
-      border: solid #9aadaf; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
+    /* 2026-12-11: the stage tiles are compact (list-counts), with their own chevron. */
     .mo-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 14px; }
     .mo-filters > * { flex: 0 1 170px; min-width: 0; }
     /* 2026-11-27 (UI review: the consultancy placeholder was cut): the search takes the room left in the row. */
@@ -186,24 +182,14 @@ export class MonitoringPage {
   protected readonly delayClass = delayClass;
   protected readonly dateLabel = computed(() => dateLabel(this.status(), this.system));
   /** The stage tiles (clickable: they choose the stage), with their sub-sections and delayed cases. */
+  /** 2026-12-11 (the user, approved design): each stage's total only, in its own colour; the Desktop/Site split is on the tabs below. */
   protected readonly stageCounts = computed<ListCount[]>(() => {
     const c = this.counts();
     const stages = this.stages();
-    const tone: Partial<Record<keyof MonitoringCounts, ListCount['tone']>> = { Nc: 'warn', Rj: 'bad' };
+    const fill: Record<keyof MonitoringCounts, ListCount['fill']> = { NotStarted: 'blue', InProgress: 'teal', Qc: 'purple', Nc: 'amber', Rj: 'red' };
     return this.tabs.map((tab) => {
       const s = stages?.find((x) => x.status === tab.status);
-      let sub: string | null = null;
-      if (s) {
-        const delayed = tab.status === 5 && s.delayed ? s.delayed : 0;
-        const m = { m1: s.tracks['m1'] ?? 0, m2: s.tracks['m2'] ?? 0, m3: s.tracks['m3'] ?? 0, delayed };
-        const d = { desktop: s.tracks['desktop'] ?? 0, site: s.tracks['site'] ?? 0, delayed };
-        sub = this.consultancy
-          ? delayed ? t('staff.monitoring.stage.milestonesDelayed.sub', 'M1 {m1} · M2 {m2} · M3 {m3} · {delayed} delayed', m)
-            : t('staff.monitoring.stage.milestones.sub', 'M1 {m1} · M2 {m2} · M3 {m3}', m)
-          : delayed ? t('staff.monitoring.stage.tracksDelayed.sub', 'Desktop {desktop} · Site {site} · {delayed} delayed', d)
-            : t('staff.monitoring.stage.tracks.sub', 'Desktop {desktop} · Site {site}', d);
-      }
-      return { key: String(tab.status), label: this.stageLabel(tab.status), value: s ? s.total : (c[tab.count] ?? 0), tone: tone[tab.count], sub };
+      return { key: String(tab.status), label: this.stageLabel(tab.status), value: s ? s.total : (c[tab.count] ?? 0), fill: fill[tab.count] };
     });
   });
   /** Agencies and modes of the loaded list, for the filters. */

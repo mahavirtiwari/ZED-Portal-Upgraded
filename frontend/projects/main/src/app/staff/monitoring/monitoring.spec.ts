@@ -312,7 +312,11 @@ describe('MonitoringPage', () => {
     });
     await settle();
     // 2026-11-21 (audit item 7): each count on its own row at every width.
-    expect([...tile('Quality check').querySelectorAll('.lc-chip')].map((p) => p.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Desktop 2', 'Site 3', '4 delayed']);
+    // 2026-12-11 (the user, approved design): "Name (total)" only, no Desktop/Site chips, each stage in its own fill.
+    expect(tile('Quality check').querySelector('.lc-chip')).toBeNull();
+    expect(tile('Quality check').textContent!.replace(/\s+/g, ' ').trim()).toMatch(/^Quality check \(\d+\)$/);
+    expect(tile('Quality check').getAttribute('data-fill')).toBe('purple');
+    expect(tile('Rejected').getAttribute('data-fill')).toBe('red');
     expect(tile('Assessment in progress').textContent).toContain('4');
     expect(tab('desktop').textContent).toContain('1');
     expect(tab('site').textContent).toContain('2');
@@ -652,7 +656,8 @@ describe('MonitoringPage per system', () => {
       stages: [{ status: 2, total: 0, delayed: 0, tracks: {} }, { status: 3, total: 2, delayed: 1, tracks: { m1: 1, m2: 1 } }, { status: 5, total: 0, delayed: 0, tracks: {} }],
     });
     await settle();
-    expect([...tile('Consultancy in progress').querySelectorAll('.lc-chip')].map((p) => p.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['M1 1', 'M2 1', 'M3 0']);
+    // 2026-12-11: the stage total only; the milestone split is on the tabs below.
+    expect(tile('Consultancy in progress').textContent!.replace(/\s+/g, ' ').trim()).toBe('Consultancy in progress (2)');
     const tabs = [...el.querySelectorAll('[data-track]')].map((t) => t.textContent!.replace(/\s+/g, ' ').trim());
     expect(tabs).toEqual(['All milestones 2', 'Milestone 1 1', 'Milestone 2 1', 'Milestone 3 0']);
     expect(el.querySelectorAll('tbody tr').length).toBe(2);
