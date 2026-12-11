@@ -266,7 +266,7 @@ describe('DaDetailsPage', () => {
     expect(button('Final Submit')).toBeUndefined();
     expect(el.querySelector('input[type=radio]')).toBeNull();
     // 2026-11-21 (UI audit C1): Home › Assessment details › the unit (no "Desktop verification" for other logins).
-    expect([...el.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'Assessment details', 'ZEDMSME000001']);
+    expect([...el.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep):not(.zc-lvl)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'Assessment details', 'ZEDMSME000001']);
   });
 
   // 2026-12-07 (ZEDM000037 Bronze 2.1: "I have done the entire assessment but not able to submit").
@@ -489,7 +489,7 @@ describe('DaDetailsPage', () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '13 Nov 2026', DocVerifiAllot: '13 Nov 2026', CompletedOn: '14 Nov 2026',
       CertificationStatus: 6, NcCount: 2, SecNcCount: 2, Nc1Raised: '14 Nov 2026', Nc1Submitted: '14 Nov 2026', Nc2Raised: '14 Nov 2026', Nc2Submitted: '14 Nov 2026',
       IsCertified: true } }));
-    expect([...el.querySelectorAll('zed-case-header [data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Certified', 'ZEDMSME000001', 'Desktop']);
+    expect([...el.querySelectorAll('zed-case-header [data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Desktop', 'Certified']);
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.classList).toContain('good');
     // 2026-12-11 (the user): no facts strip and no status line in the header; the Assessment card has them.
     expect(el.querySelector('zed-case-header .zc-facts')).toBeNull();

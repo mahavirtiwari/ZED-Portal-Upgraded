@@ -255,6 +255,9 @@ $zc-teal: var(--zt-dark, #24666b);
 .zc-lvl[data-level='gold'] { background: #fbf1d6; color: #7a5800; border-color: #ecd48e; }
 .zc-lvl[data-level='silver'] { background: #eef1f4; color: #46525e; border-color: #cdd5dd; }
 .zc-lvl[data-level='bronze'] { background: #f8eadf; color: #7b4518; border-color: #e3c2a6; }
+// 2026-12-11: the mode chip beside the unit name, the level badge in the breadcrumb (sized to its 13px line).
+.zc-title .zc-mode { font-size: 12px; line-height: 18px; padding: 3px 11px; }
+.zc-crumb .zc-lvl { font-size: 11px; padding: 1px 8px; line-height: 16px; margin-left: 2px; }
 .zc-res { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 12px; padding: 3px 11px; line-height: 18px; background: #ecf0f0; color: $zc-muted; }
 .zc-res.good { background: #e3f4e8; color: #1f7a41; }
 .zc-res.warn { background: #fdf1d9; color: #875300; }
@@ -282,6 +285,9 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .zc-kv tr:last-child th, .zc-kv tr:last-child td { border-bottom: 0; }
 .zc-kv th { width: 21%; background: #f4f9f9; color: #2f5357; font-weight: 600; font-size: 13.5px; }
 .zc-kv td { width: 29%; color: $zc-ink; }
+// 2026-12-11 (the user: "the system is using 2 types of font"): the old site's `table tbody tr td` (16px, black) outweighed the
+// values' 14px, so labels and values looked like two fonts; one size and ink for both, wherever the old sheet applies.
+.zed-legacy table.zc-kv tbody tr td { font-size: 14px; color: $zc-ink; }
 .zc-kv td + th { border-left: 1px solid #e8efef; }
 .zc-kv th.zc-kv-empty { background: #fbfdfd; }
 .zc-kv .zc-strong { font-weight: 700; }

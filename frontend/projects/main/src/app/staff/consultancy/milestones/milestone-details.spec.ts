@@ -463,7 +463,7 @@ describe('MilestoneDetailsPage', () => {
     const head = el.querySelector('zed-case-header')!;
     expect(head.querySelector('h2')!.textContent).toContain('ACME');
     // 2026-12-06 (approved design): the result chip by the title, then the others; the facts strip; the milestones in the Timeline.
-    expect([...head.querySelectorAll('[data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Milestone 2 in progress', 'ZEDMSME000836', 'Handholding']);
+    expect([...head.querySelectorAll('[data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Handholding', 'Milestone 2 in progress']);
     // 2026-12-11 (the user): no facts strip and no status line in the header; the overview cards have them.
     expect(head.querySelector('.zc-facts')).toBeNull();
     expect(head.querySelector('.zc-status')).toBeNull();

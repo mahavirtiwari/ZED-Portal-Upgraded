@@ -147,10 +147,13 @@ export function headFacts(cards: CaseCard[], keys?: string[]): CaseCell[] {
             @if (c.link && !last) { <a [routerLink]="c.link" [fragment]="c.fragment">{{ c.label }}</a> } @else { <span [attr.aria-current]="last ? 'page' : null">{{ c.label }}</span> }
             @if (!last) { <span class="zc-sep" aria-hidden="true">›</span> }
           }
+          <!-- 2026-12-11 (the user, approved design): the level badge beside the ZED ID of the breadcrumb. -->
+          @if (parts().level; as lv) { <span class="zc-lvl" [attr.data-level]="lv.toLowerCase()">{{ lv }}</span> }
         </nav>
+        <!-- 2026-12-11 (the user, approved design): the mode in the level's old place beside the unit name, then the result. -->
         <h2 class="zc-title">
           <span>{{ parts().name }}</span>
-          @if (parts().level; as lv) { <span class="zc-lvl" [attr.data-level]="lv.toLowerCase()">{{ lv }}</span> }
+          @for (c of modeChips(); track $index) { <span [class]="'zc-chip zc-mode ' + (c.tone || 'plain')" [attr.data-chip]="c.key || null">{{ c.label }}</span> }
           @for (c of resultChips(); track $index) { <span [class]="'zc-res ' + (c.tone || 'plain')" [attr.data-chip]="c.key || null">{{ c.label }}</span> }
         </h2>
         @if (subChips().length) {
@@ -200,9 +203,16 @@ export class CaseHeader {
   readonly facts = input<CaseCell[]>([]);
   protected readonly name = computed(() => this.label() || t('common.stepTracker.aria', 'Progress'));
   protected readonly parts = computed(() => titleParts(this.title()));
-  /** The result beside the title; the other chips (ZED ID, mode) on the line under it. */
+  /**
+   * The mode and the result beside the title; the other chips on the line under it. 2026-12-11 (the user, approved design):
+   * no ZED ID chip when the breadcrumb already ends with it.
+   */
   protected readonly resultChips = computed(() => this.chips().filter((c) => c.key === 'result'));
-  protected readonly subChips = computed(() => this.chips().filter((c) => c.key !== 'result'));
+  protected readonly modeChips = computed(() => this.chips().filter((c) => c.key === 'mode'));
+  protected readonly subChips = computed(() => {
+    const inCrumbs = new Set(this.crumbs().map((c) => c.label));
+    return this.chips().filter((c) => c.key !== 'result' && c.key !== 'mode' && !(c.key === 'zed-id' && inCrumbs.has(c.label)));
+  });
   protected state(i: number): 'done' | 'now' | 'next' {
     return stepState(i, this.current());
   }

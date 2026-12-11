@@ -80,18 +80,21 @@ describe('Case overview (2026-12-02, approved redesign of every case details pag
   afterEach(() => http.verify());
 
   describe('header card', () => {
-    it('shows the breadcrumb, the unit with its level badge and result, the other chips under it and the page buttons (2026-12-06)', () => {
+    it('shows the breadcrumb with the level badge, the unit with its mode and result, no ZED ID chip and the page buttons (2026-12-11)', () => {
       const head = el.querySelector('zed-case-header')!;
       expect(head.classList).toContain('zc-head');
-      expect([...head.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'ZEDMSME000005']);
+      // 2026-12-11 (the user, approved design): Bronze / Silver / Gold beside the ZED ID of the breadcrumb, the mode in its old
+      // place beside the unit name, and no ZED ID chip (the breadcrumb has it).
+      expect([...head.querySelectorAll('.zc-crumb a, .zc-crumb span:not(.zc-sep):not(.zc-lvl)')].map((c) => c.textContent!.trim())).toEqual(['Home', 'ZEDMSME000005']);
+      const lvl = head.querySelector('.zc-crumb .zc-lvl')!;
+      expect(lvl.textContent!.trim()).toBe('Silver');
+      expect(lvl.getAttribute('data-level')).toBe('silver');
       const title = head.querySelector('h2.zc-title')!;
       expect(title.firstElementChild!.textContent!.trim()).toBe('Pump Engineers');
-      expect(title.querySelector('.zc-lvl')!.textContent!.trim()).toBe('Silver');
-      expect(title.querySelector('.zc-lvl')!.getAttribute('data-level')).toBe('silver');
+      expect(title.querySelector('.zc-lvl')).toBeNull();
+      expect([...title.querySelectorAll('[data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Desktop', 'NC 1 open']);
       expect(title.querySelector('.zc-res.warn')!.textContent!.trim()).toBe('NC 1 open');
-      const chips = [...head.querySelectorAll('.zc-chips .zc-chip')];
-      expect(chips.map((c) => c.textContent!.trim())).toEqual(['ZEDMSME000005', 'Desktop']);
-      expect(chips[0].classList).toContain('plain');
+      expect(head.querySelector('.zc-chips')).toBeNull();
       expect(head.querySelector('.zc-actions button.back')).not.toBeNull();
     });
 

@@ -162,7 +162,7 @@ describe('SaDetailsPage', () => {
     await open(details({ msme: { ...details().msme, BasicInfoStatus: '01 Nov 2026', DesktopVerificationCompleted: '03 Nov 2026', AssessmentDate: '10 Nov 2026',
       CertificationStatus: 16, NcCount: 1, Nc1Raised: '11 Nov 2026', Nc1Submitted: '12 Nov 2026', CompletedOn: '14 Nov 2026', IsCertified: true, PlantAddress: 'Plot 4' } }));
     expect(el.querySelector('zed-case-header h2 > span')!.textContent!.trim()).toBe('Unit 1');
-    expect(el.querySelector('zed-case-header h2 .zc-lvl')!.textContent!.trim()).toBe('Silver');
+    expect(el.querySelector('zed-case-header .zc-crumb .zc-lvl')!.textContent!.trim()).toBe('Silver');
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Certified');
     expect(el.querySelector('zed-step-tracker, zed-page-head')).toBeNull();
     // 2026-12-06 (approved design): the facts strip in the header; the stages as the overview's timeline.
