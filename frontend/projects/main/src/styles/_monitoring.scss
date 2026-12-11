@@ -46,6 +46,13 @@
   .mo-ib { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: #3d5a5e; color: #fff; }
   .mo-ib:hover { background: #2c4346; }
   .mo-ib:focus-visible { outline: 2px solid #2a8a8c; outline-offset: 2px; }
+  // 2026-12-11: the NC actions under the icons (Master Admin, NC stage): dark filled, the label wraps (never cut off).
+  .mo-rb { display: block; width: 100%; min-width: 130px; max-width: 170px; margin-top: 6px; margin-left: auto; padding: 5px 8px; border: 0; border-radius: 6px;
+    background: #1f5f62; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; white-space: normal; }
+  .mo-rb:hover { background: #174a4c; }
+  .mo-rb-danger { background: #9b2c2c; }
+  .mo-rb-danger:hover { background: #7f2222; }
+  .mo-rb:focus-visible { outline: 2px solid #2a8a8c; outline-offset: 2px; }
   .mo-ib svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   tr.mo-row:hover > td.mo-act, tr.mo-picked > td.mo-act { background: #f2f8f8; }
   // the dates: the label beside the date (one line each)

@@ -20,7 +20,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { StaffRole } from '../staff-menu';
 import { RowMenuItem } from '../row-menu';
 import { ToastService } from '../toast';
-import { daysUntil, shortDate } from '../assessment/allot';
+import { daysUntil, shortDate, toDate } from '../assessment/allot';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { TextPipe, t } from '../../content/page-text';
 import { cleanAddress } from '../address';
@@ -165,7 +165,8 @@ export class MonitoringPage {
         { status: 7, count: 'Rj' },
       ];
   /** "No. of Days to Extend": 0 to 30, 0 chosen first, as the old pop-up. */
-  protected readonly extendDays = Array.from({ length: 31 }, (_, i) => i);
+  /** 2026-12-11: 1 to 30 days (the old list's 0 changed nothing); the pop-up opens on "Select". */
+  protected readonly extendDays = Array.from({ length: 30 }, (_, i) => i + 1);
 
   /** '' = every level. */
   protected readonly certification = signal('');
@@ -587,6 +588,24 @@ export class MonitoringPage {
   /** The panel's further actions (the Master Admin's per stage): the row menu without details and profile. */
   protected moreActions(r: Row): RowMenuItem[] {
     return this.menu(r).filter((m) => m.key !== 'details' && m.key !== 'profile');
+  }
+
+  /**
+   * 2026-12-11 (the user: the old page's "Extend NC Final Closure Date" / "Step back to NC0" buttons on the NC row): the NC actions
+   * stay on the row too, under the two icons (Master Admin only, as the side panel's).
+   */
+  protected rowActions(r: Row): RowMenuItem[] {
+    return this.moreActions(r).filter((m) => m.key === 'extend' || m.key === 'stepBack');
+  }
+
+  /** The NC final closure date after extending it by the chosen days ('' until days are chosen or without a date). */
+  protected extendedDate(a: Action): string {
+    if (a.kind !== 'extend' || !(Number(a.days) >= 1)) return '';
+    const d = toDate(a.unit['NcFinalClosureDt']);
+    if (!d) return '';
+    d.setDate(d.getDate() + Number(a.days));
+    // As shortDate, from the local date (toISOString would give the day before in India).
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
   /** Main only: the re-allocation procedure is missing in the consultancy and surveillance databases. */

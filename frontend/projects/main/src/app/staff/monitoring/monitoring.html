@@ -173,6 +173,10 @@
               <button type="button" class="mo-ib" data-act="details" [title]="detailsLabel()" [attr.aria-label]="'{action}: {zedId}' | t: 'staff.monitoring.row.actionAria' : { action: detailsLabel(), zedId: s['ZedId'] }" (click)="act(s, 'details')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></svg></button>
               <button type="button" class="mo-ib" data-act="profile" [title]="'View MSME profile' | t: 'staff.monitoring.menu.profile.label'" [attr.aria-label]="'MSME profile of {zedId}' | t: 'staff.monitoring.row.profileAria' : { zedId: s['ZedId'] }" (click)="act(s, 'profile')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6" /></svg></button>
             </div>
+            <!-- 2026-12-11 (the user): the NC actions on the row as the old page had them (Master Admin, NC stage). -->
+            @for (m of rowActions(s); track m.key) {
+              <button type="button" class="mo-rb" [class.mo-rb-danger]="m.danger" [attr.data-act]="m.key" (click)="act(s, m.key)">{{ m.label }}</button>
+            }
           </td>
         </tr>
       } @empty {
@@ -273,7 +277,7 @@
         @if (more.length) {
           <div class="mc-row">
             @for (m of more; track m.key) {
-              <button type="button" class="btn" [class.btn-outline-danger]="m.danger" [class.btn-outline-primary]="!m.danger" [attr.data-panel-act]="m.key" (click)="act(s, m.key)">{{ m.label }}</button>
+              <button type="button" class="btn" [class.btn-danger]="m.danger" [class.btn-primary]="!m.danger" [attr.data-panel-act]="m.key" (click)="act(s, m.key)">{{ m.label }}</button>
             }
           </div>
         }
@@ -290,26 +294,33 @@
           <h5 class="modal-title" id="monitoring-action-title">
             @switch (a.kind) {
               @case ('extend') { {{ 'Extend NC final closure date' | t: 'staff.monitoring.extend.title' }} }
-              @case ('stepBack') { {{ 'Step back the NC round' | t: 'staff.monitoring.stepBack.title' }} }
+              @case ('stepBack') { {{ 'Step back to NC{round}' | t: 'staff.monitoring.stepBack.toTitle' : { round: num(a.unit, 'NcCount') - 1 } }} }
               @case ('sendBack') { {{ 'Send back to the agency' | t: 'staff.monitoring.sendBack.title' }} }
             }
           </h5>
           <button type="button" class="btn-close" [attr.aria-label]="'Close' | t: 'staff.monitoring.action.closeAria'" (click)="close()"></button>
         </div>
         <div class="modal-body">
-          <p class="mb-2"><strong>{{ a.unit['ZedId'] }}</strong> ({{ a.unit['Certification'] }})</p>
+          <p class="mb-2"><strong>{{ a.unit['ZedId'] }}</strong> ({{ a.unit['Certification'] }})@if (a.kind !== 'sendBack' && num(a.unit, 'NcCount') > 0) { · {{ 'NC round {round}' | t: 'staff.monitoring.action.round' : { round: num(a.unit, 'NcCount') } }} }</p>
           @switch (a.kind) {
             @case ('extend') {
-              <div class="alert alert-warning">{{ 'NC final closure date:' | t: 'staff.monitoring.extend.date.label' }} <strong>{{ a.unit['NcFinalClosureDt'] }}</strong></div>
-              <label class="form-label" for="noOfDays">{{ 'No. of days to extend' | t: 'staff.monitoring.extend.days.label' }}</label>
+              <div class="alert alert-warning">{{ 'Current NC final closure date:' | t: 'staff.monitoring.extend.current.label' }} <strong>{{ shortDate(a.unit['NcFinalClosureDt']) || a.unit['NcFinalClosureDt'] }}</strong></div>
+              <label class="form-label" for="noOfDays">{{ 'Number of days to extend' | t: 'staff.monitoring.extend.number.label' }}</label>
               <select id="noOfDays" class="form-select" [(ngModel)]="a.days">
+                <option [ngValue]="0">{{ 'Select' | t: 'staff.monitoring.extend.select' }}</option>
                 @for (d of extendDays; track d) {
                   <option [ngValue]="d">{{ d }}</option>
                 }
               </select>
+              @if (extendedDate(a); as next) {
+                <div class="alert alert-info mt-3 mb-0" data-new-date>{{ 'New NC final closure date:' | t: 'staff.monitoring.extend.new.label' }} <strong>{{ next }}</strong></div>
+              }
             }
             @case ('stepBack') {
-              <div class="alert alert-warning mb-0">{{ 'Are you sure you want to step back to NC{round}?' | t: 'staff.monitoring.stepBack.message' : { round: num(a.unit, 'NcCount') - 1 } }}</div>
+              <div class="alert alert-warning mb-0">{{ 'Are you sure you want to step back to NC{round}?' | t: 'staff.monitoring.stepBack.message' : { round: num(a.unit, 'NcCount') - 1 } }}
+                {{ num(a.unit, 'NcCount') > 1
+                  ? ('NC round {current} is withdrawn and the case goes back to NC round {round}.' | t: 'staff.monitoring.stepBack.toRound' : { current: num(a.unit, 'NcCount'), round: num(a.unit, 'NcCount') - 1 })
+                  : ('NC round 1 is withdrawn and the case goes back to the assessor, who can raise the non-conformances again.' | t: 'staff.monitoring.stepBack.toAssessor') }}</div>
             }
             @case ('sendBack') {
               <div class="alert alert-warning mb-0">{{ 'Are you sure you want to send it back to the agency for re-allocation?' | t: 'staff.monitoring.sendBack.message' }}</div>
@@ -321,7 +332,13 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-light" (click)="close()">{{ 'Cancel' | t: 'staff.monitoring.action.cancelButton' }}</button>
-          <button type="button" class="btn btn-primary" [disabled]="loading()" (click)="submit(a)">{{ 'Submit' | t: 'staff.monitoring.action.submitButton' }}</button>
+          <button type="button" class="btn" [class.btn-danger]="a.kind !== 'extend'" [class.btn-primary]="a.kind === 'extend'" [disabled]="loading()" (click)="submit(a)">
+            @switch (a.kind) {
+              @case ('extend') { {{ 'Extend' | t: 'staff.monitoring.extend.submitButton' }} }
+              @case ('stepBack') { {{ 'Step back' | t: 'staff.monitoring.stepBack.submitButton' }} }
+              @default { {{ 'Submit' | t: 'staff.monitoring.action.submitButton' }} }
+            }
+          </button>
         </div>
       </div>
     </div>

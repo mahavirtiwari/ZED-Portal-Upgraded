@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12396,
+  "count": 12403,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44211,7 +44211,8 @@
       "pageName": "Cp answer",
       "placeholders": [],
       "files": [
-        "staff/assessment/cp-answer.ts"
+        "staff/assessment/cp-answer.ts",
+        "staff/assessment/cp-card.ts"
       ]
     },
     {
@@ -99648,6 +99649,20 @@
       ]
     },
     {
+      "key": "staff.monitoring.action.round",
+      "standard": "NC round {round}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "round"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.action.submitButton",
       "standard": "Submit",
       "kind": "button",
@@ -100558,20 +100573,8 @@
       ]
     },
     {
-      "key": "staff.monitoring.extend.date.label",
-      "standard": "NC final closure date:",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
-      ]
-    },
-    {
-      "key": "staff.monitoring.extend.days.label",
-      "standard": "No. of days to extend",
+      "key": "staff.monitoring.extend.current.label",
+      "standard": "Current NC final closure date:",
       "kind": "label",
       "portal": "staff",
       "page": "monitoring",
@@ -100591,6 +100594,54 @@
       "placeholders": [],
       "files": [
         "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.extend.new.label",
+      "standard": "New NC final closure date:",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.extend.number.label",
+      "standard": "Number of days to extend",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.extend.select",
+      "standard": "Select",
+      "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.extend.submitButton",
+      "standard": "Extend",
+      "kind": "button",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
       ]
     },
     {
@@ -101749,13 +101800,54 @@
       ]
     },
     {
-      "key": "staff.monitoring.stepBack.title",
-      "standard": "Step back the NC round",
-      "kind": "heading",
+      "key": "staff.monitoring.stepBack.submitButton",
+      "standard": "Step back",
+      "kind": "button",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
       "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.stepBack.toAssessor",
+      "standard": "NC round 1 is withdrawn and the case goes back to the assessor, who can raise the non-conformances again.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.stepBack.toRound",
+      "standard": "NC round {current} is withdrawn and the case goes back to NC round {round}.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "current",
+        "round"
+      ],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.stepBack.toTitle",
+      "standard": "Step back to NC{round}",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [
+        "round"
+      ],
       "files": [
         "staff/monitoring/monitoring.html"
       ]

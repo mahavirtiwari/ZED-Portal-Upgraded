@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monitoring – NC row actions for Master Admin (design, 2026-12-11)</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: #eef3f3; color: #17373b; font-size: 14px; }
+  .wrap { max-width: 1294px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  p.lead { margin: 0 0 16px; color: #48605f; }
+  .card { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); padding: 16px; }
+  .stages { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .stage { padding: 8px 14px; border-radius: 8px; background: #e3eeee; font-size: 13px; }
+  .stage.on { background: #1f6f72; color: #fff; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { background: #1f7a7d; color: #fff; text-align: left; font-size: 12.5px; padding: 10px; font-weight: 600; }
+  tbody td { border-bottom: 1px solid #e1eaea; padding: 10px; vertical-align: top; font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #e3eeee; margin-right: 4px; }
+  .chip { display: inline-block; font-size: 11.5px; padding: 3px 8px; border-radius: 4px; }
+  .chip.warn { background: #fff1d6; color: #7a4b00; }
+  .chip.bad { background: #fde2e1; color: #8c1d18; }
+  small { color: #6f8487; font-size: 11.5px; }
+  .act { width: 168px; }
+  .icons { display: flex; gap: 6px; }
+  .ib { width: 32px; height: 32px; border-radius: 8px; background: #3d5a5e; color: #fff; display: grid; place-items: center; font-size: 15px; }
+  .rb { display: block; width: 100%; margin-top: 6px; border: 0; border-radius: 6px; padding: 6px 8px; font-size: 12px; line-height: 1.3; font-weight: 600; color: #fff; background: #1f5f62; text-align: center; white-space: normal; }
+  .rb.danger { background: #9b2c2c; }
+  .new { outline: 3px dashed #e08a00; outline-offset: 3px; border-radius: 6px; }
+  .note { margin-top: 10px; background: #fffbea; border-left: 4px solid #e0a800; padding: 10px 12px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .modal { background: #fff; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); max-width: 520px; }
+  .mh { padding: 14px 16px; border-bottom: 1px solid #e1eaea; font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; }
+  .mb { padding: 16px; }
+  .mf { padding: 12px 16px; border-top: 1px solid #e1eaea; display: flex; justify-content: flex-end; gap: 8px; }
+  .alert { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; }
+  .alert.warn { background: #fff4d6; color: #6b4a00; }
+  .alert.info { background: #e3f1f1; color: #134e50; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+  select { width: 100%; padding: 7px 8px; border: 1px solid #b9cccc; border-radius: 6px; font-size: 14px; }
+  .btn { border: 0; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 600; }
+  .btn.light { background: #e7eded; color: #17373b; }
+  .btn.dark { background: #1f5f62; color: #fff; }
+  .btn.red { background: #9b2c2c; color: #fff; }
+  ul.rules { margin: 8px 0 0 18px; padding: 0; }
+  ul.rules li { margin: 4px 0; }
+  .panel { background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); max-width: 420px; }
+  .panel .ph { background: #1f7a7d; color: #fff; padding: 12px 16px; border-radius: 10px 10px 0 0; font-weight: 600; }
+  .panel .pf { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .panel .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .panel .row .btn { flex: 1 1 0; min-width: 150px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Assessment Monitoring – "Extend NC final closure date" and "Step back to NC…" on the row</h1>
+  <p class="lead">Today both actions exist, but only inside the case side panel (click a row, then the panel's footer), so they are easy to miss.
+    This design puts them back on the row, under the two icons, as the old portal had them. Master Admin only, Non-conformance stage only.
+    The dashed orange outline marks what is new.</p>
+
+  <div class="card">
+    <div class="stages">
+      <span class="stage">Not started (12)</span><span class="stage">In progress (40)</span>
+      <span class="stage on">Non-conformance (9)</span><span class="stage">Quality check (6)</span><span class="stage">Rejected (3)</span>
+    </div>
+    <table>
+      <thead><tr><th>Unit</th><th>Agency / assessors</th><th>Dates</th><th>Due</th><th class="act">Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><b>M/S Nilam Bag Nirman</b><br><small>ZEDMSME037877</small><br><span class="tag">Silver</span><span class="tag">Desktop + Onsite</span><span class="tag">NC1</span></td>
+          <td>KBS Certifications Services Limited<br><small>Vivek Upadhyay · Kasif Adil</small></td>
+          <td><small>Assessment</small> 03 Dec 2026<br><small>NC closure by</small> <b>11 Feb 2027</b></td>
+          <td><span class="chip warn">62 days left</span></td>
+          <td class="act">
+            <div class="icons"><span class="ib" title="Assessment details">&#128065;</span><span class="ib" title="View MSME profile">&#128100;</span></div>
+            <div class="new">
+              <button class="rb">Extend NC final closure date</button>
+              <button class="rb danger">Step back to NC0</button>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td><b>OM Enterprises</b><br><small>ZEDMSME1131835</small><br><span class="tag">Silver</span><span class="tag">Desktop + Onsite</span><span class="tag">NC1</span></td>
+          <td>BCI Management Systems Private Limited<br><small>Jaypal Singh</small></td>
+          <td><small>Assessment</small> 10 Dec 2026<br><small>NC closure by</small> <b>11 Feb 2027</b></td>
+          <td><span class="chip warn">62 days left</span></td>
+          <td class="act">
+            <div class="icons"><span class="ib">&#128065;</span><span class="ib">&#128100;</span></div>
+            <div class="new">
+              <button class="rb">Extend NC final closure date</button>
+              <button class="rb danger">Step back to NC0</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">Agencies, operation admins and every other stage see the row as today (two icons only). The side panel keeps the same two
+      buttons, now dark filled (dark buttons on staff pages).</div>
+  </div>
+
+  <h2>The two pop-ups</h2>
+  <div class="grid">
+    <div class="modal">
+      <div class="mh"><span>Extend NC final closure date</span><span>&times;</span></div>
+      <div class="mb">
+        <p style="margin:0 0 10px"><b>ZEDMSME037877</b> (Silver) · NC round 1</p>
+        <div class="alert warn">Current NC final closure date: <b>11 Feb 2027</b></div>
+        <label for="d">Number of days to extend</label>
+        <select id="d"><option>Select</option><option>1</option><option>…</option><option selected>15</option><option>…</option><option>30</option></select>
+        <div class="alert info" style="margin:12px 0 0">New NC final closure date: <b>26 Feb 2027</b></div>
+      </div>
+      <div class="mf"><button class="btn light">Cancel</button><button class="btn dark">Extend</button></div>
+    </div>
+
+    <div class="modal">
+      <div class="mh"><span>Step back to NC0</span><span>&times;</span></div>
+      <div class="mb">
+        <p style="margin:0 0 10px"><b>ZEDMSME037877</b> (Silver) · NC round 1</p>
+        <div class="alert warn" style="margin:0">Are you sure you want to step back to <b>NC0</b>? NC round 1 is withdrawn and the case goes back
+          to the assessor, who can raise the non-conformances again.</div>
+      </div>
+      <div class="mf"><button class="btn light">Cancel</button><button class="btn red">Step back</button></div>
+    </div>
+  </div>
+
+  <h2>Rules (same as the old portal)</h2>
+  <div class="card">
+    <ul class="rules">
+      <li><b>Who:</b> Master Admin only (the server refuses everyone else). Main and Surveillance. Consultancy has no NC stage, so neither action there (the old consultancy page never showed them either).</li>
+      <li><b>Where:</b> rows of the Non-conformance stage. On Surveillance, "Extend" also on the Rejected stage, as the old surveillance page did.</li>
+      <li><b>Extend:</b> as the old pop-up, a number of days, 1 to 30 (the old list started at 0, which changed nothing). The pop-up shows the new date before you confirm, so it is always later than the current one.</li>
+      <li><b>Step back:</b> confirmation only (the old pop-up asked no remarks). NC<i>n</i> goes back to NC<i>n-1</i>; from NC1 the case goes back to the assessor (NC0).</li>
+      <li><b>After:</b> a line in the case History (who, which round, how many days), a message, and the list reloads: an extended case stays in Non-conformance with its new date; a stepped-back case leaves the Non-conformance list (back with the assessor) or shows the earlier round.</li>
+      <li>No e-mail: the old portal sent none for either action.</li>
+    </ul>
+  </div>
+
+  <h2>Side panel footer (row clicked)</h2>
+  <div class="panel">
+    <div class="ph">M/S Nilam Bag Nirman</div>
+    <div class="pf">
+      <div class="row"><button class="btn dark">Assessment details</button><button class="btn dark">View MSME profile</button></div>
+      <div class="row new"><button class="btn dark">Extend NC final closure date</button><button class="btn red">Step back to NC0</button></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

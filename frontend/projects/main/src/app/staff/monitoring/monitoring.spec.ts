@@ -199,16 +199,19 @@ describe('MonitoringPage', () => {
     const row = el.querySelector('tbody tr')!;
     expect(await openMenu(row)).toEqual(['Assessment details', 'View MSME profile', 'Extend NC final closure date', 'Step back to NC1']);
     await pick('Extend NC');
-    expect(el.querySelector('.modal')!.textContent).toContain('October 30, 2026');
+    expect(el.querySelector('.modal')!.textContent).toContain('Current NC final closure date: 30 Oct 2026');
+    expect(el.querySelector('.modal')!.textContent).toContain('NC round 2');
     const days = el.querySelector('#noOfDays') as HTMLSelectElement;
-    // As the old pop-up: 0 to 30 days, 0 first.
-    expect([...days.options].map((o) => o.text.trim())).toEqual(Array.from({ length: 31 }, (_, i) => String(i)));
-    expect(days.options[days.selectedIndex].text.trim()).toBe('0');
+    // 2026-12-11: as the old pop-up, 1 to 30 days (its 0 changed nothing), on "Select" first; the new date shows once days are chosen.
+    expect([...days.options].map((o) => o.text.trim())).toEqual(['Select', ...Array.from({ length: 30 }, (_, i) => String(i + 1))]);
+    expect(days.options[days.selectedIndex].text.trim()).toBe('Select');
+    expect(el.querySelector('[data-new-date]')).toBeNull();
     days.value = [...days.options].find((o) => o.text.trim() === '7')!.value;
     days.dispatchEvent(new Event('change'));
     await settle();
+    expect(el.querySelector('[data-new-date]')!.textContent).toContain('New NC final closure date: 06 Nov 2026');
     const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
-    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Submit')!).click();
+    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Extend')!).click();
     await settle();
     const req = http.expectOne('/api/staff/monitoring/extend-nc-closure');
     expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver', noOfDays: 7 });
@@ -225,10 +228,47 @@ describe('MonitoringPage', () => {
     await openNcTab(true);
     await openMenu(el.querySelector('tbody tr')!);
     await pick('Extend NC');
-    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Submit')!).click();
+    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Extend')!).click();
     await settle();
     http.expectNone('/api/staff/monitoring/extend-nc-closure');
     expect(el.querySelector('.modal .alert-danger')!.textContent).toContain('1 to 30');
+  });
+
+  it('2026-12-11: the NC row itself has "Extend NC final closure date" and "Step back to NC…" for master admin, as the old page', async () => {
+    await setup();
+    await openNcTab(true, [unit(1, { NcCount: 1 }), unit(2)]);
+    const rows = el.querySelectorAll('tbody tr');
+    const labels = (row: Element) => [...row.querySelectorAll('.mo-rb')].map((b) => b.textContent!.trim());
+    expect(labels(rows[0])).toEqual(['Extend NC final closure date', 'Step back to NC0']);
+    expect(labels(rows[1])).toEqual(['Extend NC final closure date', 'Step back to NC1']);
+    expect(rows[0].querySelector('.mo-rb-danger')!.textContent!.trim()).toBe('Step back to NC0');
+    // The row's button opens the pop-up straight away (no side panel under it).
+    (rows[0].querySelector('[data-act="stepBack"]') as HTMLButtonElement).click();
+    await settle();
+    expect(el.querySelector('[data-drawer="monitoring-case"]')).toBeNull();
+    expect(el.querySelector('.modal-title')!.textContent!.trim()).toBe('Step back to NC0');
+    expect(el.querySelector('.modal')!.textContent).toContain('NC round 1 is withdrawn and the case goes back to the assessor');
+    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Step back')!).click();
+    await settle();
+    const req = http.expectOne('/api/staff/monitoring/step-back-nc');
+    expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver' });
+    req.flush({ message: 'Stepped back to the previous NC.' });
+    await settle();
+    listRequest().flush({ units: [unit(2)], counts, canManage: true });
+    await settle();
+    expect(el.querySelector('.modal')).toBeNull();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('2026-12-11: no NC buttons on the row for an agency, nor on other stages', async () => {
+    await setup();
+    await openNcTab(false);
+    expect(el.querySelector('.mo-rb')).toBeNull();
+    tile('Quality check').click();
+    await settle();
+    listRequest().flush({ units: [unit(1, { CertificationStatus: 5 })], counts, canManage: true });
+    await settle();
+    expect(el.querySelector('.mo-rb')).toBeNull();
   });
 
   it('shows the API message when an action is refused', async () => {
@@ -236,7 +276,9 @@ describe('MonitoringPage', () => {
     await openNcTab(true);
     await openMenu(el.querySelector('tbody tr')!);
     await pick('Step back to NC1');
-    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Submit')!).click();
+    expect(el.querySelector('.modal-title')!.textContent!.trim()).toBe('Step back to NC1');
+    expect(el.querySelector('.modal')!.textContent).toContain('NC round 2 is withdrawn and the case goes back to NC round 1.');
+    ([...el.querySelectorAll<HTMLButtonElement>('.modal button')].find((b) => b.textContent!.trim() === 'Step back')!).click();
     await settle();
     http.expectOne('/api/staff/monitoring/step-back-nc').flush({ title: 'Invalid Details.' }, { status: 400, statusText: 'Bad Request' });
     await settle();
@@ -589,7 +631,7 @@ describe('MonitoringPage per system', () => {
     days.value = [...days.options].find((o) => o.text.trim() === '1')!.value;
     days.dispatchEvent(new Event('change'));
     await settle();
-    ([...el.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'Submit') as HTMLButtonElement).click();
+    ([...el.querySelectorAll('.modal button')].find((b) => b.textContent!.trim() === 'Extend') as HTMLButtonElement).click();
     await settle();
     const req = http.expectOne('/api/staff/monitoring/extend-nc-closure');
     expect(req.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Silver', noOfDays: 1 });
