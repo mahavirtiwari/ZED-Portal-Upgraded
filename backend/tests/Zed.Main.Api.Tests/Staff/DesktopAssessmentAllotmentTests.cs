@@ -563,6 +563,27 @@ public sealed class DesktopAssessmentAllotmentTests : IDisposable
     }
 
     [Fact]
+    public async Task Allot_rows_carry_the_flow_their_case_keeps()
+    {
+        // 2026-12-11 (the user: "Mode of assessment" column): the newest row of the unit and level gives the case's flow.
+        _host.Sql.Procs["SP_ASSESSMENT_ALLOT_LIST"] = _ => FakeSql.Sets([
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", CertificationStatus = 2, CertificationBodyUserId = "AGENCY1" },
+            new { ZedId = "ZEDMSME000002", Certification = "Silver", CertificationStatus = 2, CertificationBodyUserId = (string?)null },
+        ], []);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.Assessment.AssessmentAllotmentController.FlowSql] = _ =>
+        [
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", Flow = "Desktop" },
+            new { ZedId = "ZEDMSME000001", Certification = "Bronze", Flow = "DesktopRemote" },
+        ];
+        var client = await DaTestUsers.SignInAsync(_host, "MADMIN");
+        var rows = (await client.GetFromJsonAsync<JsonElement>("/api/staff/assessment/allot")).GetProperty("rows");
+        var first = rows.EnumerateArray().Single(r => r.GetProperty("ZedId").GetString() == "ZEDMSME000001");
+        Assert.Equal("DesktopRemote", first.GetProperty("AssessmentFlow").GetString());
+        var second = rows.EnumerateArray().Single(r => r.GetProperty("ZedId").GetString() == "ZEDMSME000002");
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("AssessmentFlow").ValueKind);
+    }
+
+    [Fact]
     public async Task Bulk_allotment_applies_the_single_rules_to_each_unit_and_answers_per_unit()
     {
         // ZEDMSME000001 waits on the list (Bronze: AGENCY1 is eligible); ZEDMSME000099 is not on it.

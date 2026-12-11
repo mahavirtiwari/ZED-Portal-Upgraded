@@ -68,6 +68,7 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         var rows = AllotmentLists.Pick(await ScopeFilter.ApplyAsync(HttpContext, listed, ct), [.. AllotmentLists.ListFields, .. extra, .. place]);
         await AddPaidOnAsync(rows, ct);
         await AddAllottedOnAsync(rows, ct);
+        if (host.System == PortalSystem.Main) await AddFlowAsync(rows, ct);
         // 2026-12-01: Consultancy too (a Consultant Organisation's rejection by reason and remarks, migration 0122).
         await AddRemarksAsync(rows, ct);
         if (host.System == PortalSystem.Consultancy)
@@ -249,6 +250,38 @@ public sealed class AssessmentAllotmentController(ISqlExecutor db, PortalHost ho
         ") x GROUP BY x.ZedId, x.Certification, x.Milestone, x.AgencyId;";
 
     public sealed record AllottedRow(string? ZedId, string? Certification, string? Milestone, string? AgencyId, DateTime? AllottedOn);
+
+    /// <summary>
+    /// 2026-12-11 (the user, "Mode of assessment" column): main's AssessmentFlow, the flow the unit's case keeps (migration 0117,
+    /// dbo.FN_V4_FLOW_OF: the case's stored flow, else its level's): Desktop, DesktopRemote, DesktopOnsite, Remote or Onsite. The newest
+    /// row of the unit and level (as FN_V4_CASE_FLOW). Null when it cannot be read: the page then shows no mode rather than a guess.
+    /// </summary>
+    internal const string FlowSql =
+        "SELECT LTRIM(RTRIM(ZedId)) AS ZedId, LTRIM(RTRIM(Certification)) AS Certification, dbo.FN_V4_FLOW_OF(AssessmentFlow, Certification) AS Flow " +
+        "FROM dbo.MsmeCertifications WHERE ZedId IN @ZedIds ORDER BY Id;";
+
+    public sealed record FlowRow(string? ZedId, string? Certification, string? Flow);
+
+    private async Task AddFlowAsync(List<Dictionary<string, object?>> rows, CancellationToken ct)
+    {
+        foreach (var r in rows) r["AssessmentFlow"] = null;
+        var ids = rows.Select(r => r.Text("ZedId").Trim()).Where(AssessmentInput.IsId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (ids.Count == 0) return;
+        var flows = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var chunk in ids.Chunk(1000))
+                foreach (var f in await db.QuerySqlAsync<FlowRow>(FlowSql, new { ZedIds = chunk }, ct))
+                    if (!string.IsNullOrWhiteSpace(f.Flow)) flows[PaidKey(f.ZedId, f.Certification, null)] = f.Flow.Trim();   // newest row last
+        }
+        catch (System.Data.Common.DbException ex)
+        {
+            log.LogWarning(ex, "Assessment flows of the allot list could not be read");
+            return;
+        }
+        foreach (var r in rows)
+            if (flows.TryGetValue(PaidKey(r.Text("ZedId"), r.Text("Certification"), null), out var f)) r["AssessmentFlow"] = f;
+    }
 
     /// <summary>Agencies that may be given this record (GetCb), filtered as the old pop-up did.</summary>
     [HttpGet("allot/agencies")]

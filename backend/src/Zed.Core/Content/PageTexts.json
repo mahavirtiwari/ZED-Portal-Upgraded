@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12308,
+  "count": 12324,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30165,6 +30165,18 @@
       ]
     },
     {
+      "key": "staff.allot.column.mode",
+      "standard": "Mode of assessment",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.column.paidOn",
       "standard": "Paid on",
       "kind": "label",
@@ -30297,9 +30309,51 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.allotToButton",
+      "standard": "Allot to {name}",
+      "kind": "button",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.allotted.text",
       "standard": "{count} allotted",
       "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.allottedOn",
+      "standard": "Allotted on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.blockedHeading",
+      "standard": "Cannot be allotted ({count})",
+      "kind": "heading",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -30323,20 +30377,6 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.chip.covers",
-      "standard": "Covers {state}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [
-        "state"
-      ],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
       "key": "staff.allot.dialog.chip.mayTake",
       "standard": "May take {count} of {total}",
       "kind": "label",
@@ -30347,6 +30387,18 @@
         "count",
         "total"
       ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.chip.noPo",
+      "standard": "No PO",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]
@@ -30366,8 +30418,8 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.chip.poStopped",
-      "standard": "PO used up — allotment stopped",
+      "key": "staff.allot.dialog.chip.poUsedUp",
+      "standard": "PO used up",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -30402,18 +30454,6 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.closeAria",
-      "standard": "Close",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
       "key": "staff.allot.dialog.closeButton",
       "standard": "Close",
       "kind": "button",
@@ -30438,9 +30478,73 @@
       ]
     },
     {
+      "key": "staff.allot.dialog.consultancyReallotTitle",
+      "standard": "Re-allot consultancy",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.dialog.consultancyTitle",
       "standard": "Allot consultancy",
       "kind": "heading",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.currentAgency",
+      "standard": "Current agency: {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.currentAgencyTag",
+      "standard": "current agency",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.currentCo",
+      "standard": "Current CO: {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.currentCoTag",
+      "standard": "current CO",
+      "kind": "text",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -30498,18 +30602,6 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.levelLabel",
-      "standard": "Level",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
       "key": "staff.allot.dialog.loading.text",
       "standard": "Loading…",
       "kind": "note",
@@ -30550,9 +30642,69 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.paidOnLabel",
-      "standard": "Paid on",
-      "kind": "label",
+      "key": "staff.allot.dialog.note.agency",
+      "standard": "{total} agencies offered · {count} can be allotted.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "total",
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.note.agencyState",
+      "standard": "{total} agencies cover {state} for this level · {count} can be allotted.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "total",
+        "state",
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.note.co",
+      "standard": "{total} COs offered · {count} can be allotted.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "total",
+        "count"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.paidOn",
+      "standard": "Paid on {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.dialog.reallotTitle",
+      "standard": "Re-allot assessment",
+      "kind": "heading",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -30564,18 +30716,6 @@
     {
       "key": "staff.allot.dialog.resultAllottedLabel",
       "standard": "Allotted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.dialog.samePanLabel",
-      "standard": "Same PAN",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -30636,8 +30776,8 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.sizeLabel",
-      "standard": "MSME size",
+      "key": "staff.allot.dialog.spocLabel",
+      "standard": "SPOC",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -30648,9 +30788,9 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.spocLabel",
-      "standard": "SPOC",
-      "kind": "label",
+      "key": "staff.allot.dialog.surveillanceReallotTitle",
+      "standard": "Re-allot surveillance",
+      "kind": "heading",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
@@ -30684,37 +30824,15 @@
       ]
     },
     {
-      "key": "staff.allot.dialog.unitHeading",
-      "standard": "Unit",
+      "key": "staff.allot.dialog.unitsCountHeading",
+      "standard": "Units ({count})",
       "kind": "heading",
       "portal": "staff",
       "page": "allot",
       "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.dialog.unitsHeading",
-      "standard": "Units",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.dialog.waitingLabel",
-      "standard": "Waiting",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
+      "placeholders": [
+        "count"
+      ],
       "files": [
         "staff/assessment/allot.ts"
       ]
@@ -30794,6 +30912,18 @@
     {
       "key": "staff.allot.filter.allStatesLabel",
       "standard": "All states",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.filter.allStatusesLabel",
+      "standard": "All statuses",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -30974,6 +31104,78 @@
       ]
     },
     {
+      "key": "staff.allot.filter.statusAria",
+      "standard": "Status",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.flow.desktop",
+      "standard": "Desktop only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.flow.desktopOnsite",
+      "standard": "Desktop + Onsite",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.flow.desktopRemote",
+      "standard": "Desktop + Remote",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.flow.onsite",
+      "standard": "Onsite only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.flow.remote",
+      "standard": "Remote only",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.loading.text",
       "standard": "Loading…",
       "kind": "note",
@@ -31086,18 +31288,6 @@
     {
       "key": "staff.allot.row.chip.duplicate",
       "standard": "Duplicate Udyam",
-      "kind": "label",
-      "portal": "staff",
-      "page": "allot",
-      "pageName": "Allot",
-      "placeholders": [],
-      "files": [
-        "staff/assessment/allot.ts"
-      ]
-    },
-    {
-      "key": "staff.allot.row.chip.noAnswer",
-      "standard": "No answer in 72 hours",
       "kind": "label",
       "portal": "staff",
       "page": "allot",
@@ -31386,8 +31576,32 @@
       ]
     },
     {
+      "key": "staff.allot.stage.rejectedAssessor",
+      "standard": "Rejected by the desktop assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.stage.rejectedCo",
       "standard": "Rejected by the CO",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.stage.rejectedConsultant",
+      "standard": "Rejected by the consultant",
       "kind": "text",
       "portal": "staff",
       "page": "allot",

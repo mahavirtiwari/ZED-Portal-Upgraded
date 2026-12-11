@@ -20,6 +20,7 @@ import { TextPipe, t } from '../../content/page-text';
 import { NewTab } from '../new-tab';
 import { PersonLink } from '../linkage/person-link';
 import { SamePanCount } from '../msme-profile/same-pan';
+import { SideDrawer } from '../side-drawer';
 
 // ---------------------------------------------------------------- dates (shared with the results and monitoring pages)
 
@@ -66,7 +67,24 @@ export function place(s: Row): string {
   return parts.length ? parts.join(', ') : text(s, 'UnitAddress');
 }
 
-// ---------------------------------------------------------------- the allot pop-up
+// ---------------------------------------------------------------- the case's flow
+
+/**
+ * 2026-12-11 (the user: "Mode of assessment" column): the flow the case keeps (the API's AssessmentFlow, migration 0117), as Admin →
+ * Certification Levels names it. '' when the row has none.
+ */
+export function flowLabel(flow: unknown): string {
+  switch (String(flow ?? '').trim()) {
+    case 'Desktop': return t('staff.allot.flow.desktop', 'Desktop only');
+    case 'DesktopRemote': return t('staff.allot.flow.desktopRemote', 'Desktop + Remote');
+    case 'DesktopOnsite': return t('staff.allot.flow.desktopOnsite', 'Desktop + Onsite');
+    case 'Remote': return t('staff.allot.flow.remote', 'Remote only');
+    case 'Onsite': return t('staff.allot.flow.onsite', 'Onsite only');
+    default: return '';
+  }
+}
+
+// ---------------------------------------------------------------- the allot side panel
 
 export interface BulkResult {
   zedId: string;
@@ -86,7 +104,7 @@ interface Choice {
   userName: string;
   /** How many of the chosen units this agency may take (the API's list for each unit). */
   takes: number;
-  /** 2026-11-18 (expenditure monitoring): its PO for the level is used up: allotment stopped (why: `poMessage`). */
+  /** 2026-11-18 (expenditure monitoring): its PO for the level is used up, or (2026-12-11) it has none: allotment stopped (why: `poMessage`). */
   stopped: boolean;
   poMessage: string | null;
   /** The PO's cases left (null: no PO, no limit). */
@@ -100,155 +118,152 @@ export const BULK_LIMIT = 100;
  * 2026-11-17 (approved popup-05): "Allot assessment" for one unit or several (bulk). The agencies are the ones the API offers
  * for each unit (allot/agencies: active, of the unit's state and sector, allowed for the level); for several units each
  * agency says how many of them it may take. One unit posts the single allotment (POST allot); several post allot/bulk, which
- * applies the same checks to each unit and answers per unit. The design's suggested agency, open load, due date and note
- * are not shown: the API has none of them.
- * <p>2026-11-18 (the user: staff pages 'not aligned with SVG files'): popup-05's search with its icon on the left, "Covers
- * <state>" on each agency (the API offers only agencies of the unit's state), the 32px grey close button, 40px title-case footer
- * buttons and "The agency SPOC is told by e-mail."</p>
+ * applies the same checks to each unit and answers per unit.
+ * <p>2026-12-11 (the user picked option A of allot-dialog-options.html): the History-style right side panel (zed-side-drawer) in
+ * place of the centred pop-up. The unit card on top (its mode of assessment, waiting time and the SPOC's e-mail on its own line),
+ * the agencies that may be allotted as cards, and the ones that may not (no purchase order, or a used-up one) grouped below with
+ * the PO message. No "Covers <state>" on each agency: every agency offered covers the unit's state, so the note says it once.</p>
  */
 @Component({
   selector: 'zed-allot-dialog',
-  imports: [FormsModule, TextPipe, SamePanCount],
+  imports: [FormsModule, TextPipe, SamePanCount, SideDrawer, LevelMedal],
   template: `
-    <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="allotTitle">
-      <div class="modal-dialog modal-dialog-centered ad">
-        <div class="modal-content">
-          <div class="modal-header ad-head">
-            <span class="ad-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6" /></svg></span>
-            <div class="ad-title">
-              <h2 id="allotTitle">{{ title() }}</h2>
-              @if (one(); as u) {
-                <p>{{ col(u, 'ZedId') }} · {{ col(u, 'PUnitName') }}@if (place(u)) { · {{ place(u) }} }</p>
-              } @else {
-                <p>{{ '{count} units selected' | t: 'staff.allot.dialog.selected.text' : { count: units().length } }}</p>
-              }
+    <zed-side-drawer id="allot-drawer" [title]="title()" [subtitle]="subtitle()" (closed)="close()">
+      @if (results(); as r) {
+        <p class="ad-sum">{{ '{count} allotted' | t: 'staff.allot.dialog.allotted.text' : { count: count(r, true) } }} · {{ '{count} not allotted' | t: 'staff.allot.dialog.notAllotted.text' : { count: count(r, false) } }}</p>
+        <ul class="ad-res">
+          @for (x of r; track x.zedId + x.certification) {
+            <li [class.no]="!x.allotted"><b>{{ x.zedId }}</b> {{ x.certification }}<small>{{ x.allotted ? ('Allotted' | t: 'staff.allot.dialog.resultAllottedLabel') : x.message }}</small></li>
+          }
+        </ul>
+      } @else {
+        @if (one(); as u) {
+          <div class="ad-unit">
+            <b class="ad-uname">{{ col(u, 'PUnitName') }}</b>
+            <div class="ad-meta">
+              <span class="ad-id">{{ col(u, 'ZedId') }}</span><zed-level-medal [level]="col(u, 'Certification')" />
+              @if (consultancy) { <span>{{ 'Milestone {milestone}' | t: 'staff.allot.dialog.milestoneLabel' : { milestone: col(u, 'NcCount') } }}</span> }
+              @if (col(u, 'EnterpriseTypee')) { <span>{{ col(u, 'EnterpriseTypee') }}</span> }
+              @if (flow(u)) { <span data-flow>{{ flow(u) }}</span> }
             </div>
-            <button type="button" class="ad-x" [attr.aria-label]="'Close' | t: 'staff.allot.dialog.closeAria'" (click)="closed.emit()">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
-          </div>
-
-          @if (results(); as r) {
-            <div class="modal-body">
-              <p class="ad-sum">{{ '{count} allotted' | t: 'staff.allot.dialog.allotted.text' : { count: count(r, true) } }} · {{ '{count} not allotted' | t: 'staff.allot.dialog.notAllotted.text' : { count: count(r, false) } }}</p>
-              <ul class="ad-res">
-                @for (x of r; track x.zedId + x.certification) {
-                  <li [class.no]="!x.allotted"><b>{{ x.zedId }}</b> {{ x.certification }}<small>{{ x.allotted ? ('Allotted' | t: 'staff.allot.dialog.resultAllottedLabel') : x.message }}</small></li>
-                }
-              </ul>
-            </div>
-            <div class="modal-footer ad-foot"><button type="button" class="btn btn-primary" (click)="closed.emit()">{{ 'Close' | t: 'staff.allot.dialog.closeButton' }}</button></div>
-          } @else {
-            <div class="modal-body ad-body">
-              <div class="ad-pick">
-                <label class="form-label" for="adSearch">{{ chooseLabel() }}</label>
-                <div class="ad-q">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-                  <input id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
-                         [ngModel]="q()" (ngModelChange)="q.set($event)" />
-                </div>
-                <div class="ad-list" role="radiogroup" [attr.aria-label]="chooseLabel()">
-                  @for (a of shown(); track a.userId) {
-                    <label class="ad-opt" [class.on]="choice() === a.userId" [attr.title]="a.poMessage">
-                      <input type="radio" name="adAgency" [value]="a.userId" [checked]="choice() === a.userId" [disabled]="a.stopped && !a.takes" (change)="choice.set(a.userId)" />
-                      <span class="ad-name"><b>{{ a.userName }}</b><small>{{ a.userId }}</small></span>
-                      @if (one() && col(one()!, 'PStateName')) { <span class="chip is-good">{{ 'Covers {state}' | t: 'staff.allot.dialog.chip.covers' : { state: col(one()!, 'PStateName') } }}</span> }
-                      @if (a.stopped) { <span class="chip is-bad">{{ 'PO used up — allotment stopped' | t: 'staff.allot.dialog.chip.poStopped' }}</span> }
-                      @else if (a.poLeft !== null && a.poLeft <= 10) { <span class="chip is-warn">{{ 'PO: {count} left' | t: 'staff.allot.dialog.chip.poLeft' : { count: a.poLeft } }}</span> }
-                      @if (units().length > 1) {
-                        <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span>
-                      }
-                    </label>
-                  } @empty {
-                    <p class="muted ad-none">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : noneText() }}</p>
-                  }
-                </div>
+            @if (place(u) || since(u)) {
+              <div class="ad-meta ad-mute">@if (place(u)) { <span>{{ place(u) }}</span> } @if (since(u)) { <span>{{ since(u) }}</span> }</div>
+            }
+            @if (consultancy && num(u, 'SamePanCount') > 0) {
+              <div class="ad-meta"><zed-same-pan-count variant="pan" [zedId]="col(u, 'ZedId')" [count]="num(u, 'SamePanCount')" /></div>
+            }
+            @if (col(u, 'UnitSpocName') || col(u, 'UnitSpocMobileNo') || col(u, 'UnitSpocEmailId')) {
+              <div class="ad-spoc" data-spoc>
+                <span><b>{{ 'SPOC' | t: 'staff.allot.dialog.spocLabel' }}</b>@if (col(u, 'UnitSpocName')) { · {{ col(u, 'UnitSpocName') }} }</span>
+                @if (col(u, 'UnitSpocMobileNo')) { <span>{{ col(u, 'UnitSpocMobileNo') }}</span> }
+                @if (col(u, 'UnitSpocEmailId')) { <span>{{ col(u, 'UnitSpocEmailId') }}</span> }
               </div>
-              <aside class="ad-side">
-                @if (one(); as u) {
-                  <h3>{{ 'Unit' | t: 'staff.allot.dialog.unitHeading' }}</h3>
-                  <dl>
-                    <dt>{{ 'Level' | t: 'staff.allot.dialog.levelLabel' }}</dt><dd>{{ levelName(col(u, 'Certification')) }}@if (consultancy) { · {{ 'Milestone {milestone}' | t: 'staff.allot.dialog.milestoneLabel' : { milestone: col(u, 'NcCount') } }} }</dd>
-                    @if (col(u, 'EnterpriseTypee')) { <dt>{{ 'MSME size' | t: 'staff.allot.dialog.sizeLabel' }}</dt><dd>{{ col(u, 'EnterpriseTypee') }}</dd> }
-                    @if (consultancy && num(u, 'SamePanCount') > 0) {
-                      <dt>{{ 'Same PAN' | t: 'staff.allot.dialog.samePanLabel' }}</dt><dd><zed-same-pan-count variant="pan" [zedId]="col(u, 'ZedId')" [count]="num(u, 'SamePanCount')" /></dd>
-                    }
-                    @if (paid(u)) { <dt>{{ 'Paid on' | t: 'staff.allot.dialog.paidOnLabel' }}</dt><dd>{{ paid(u) }}</dd><dt>{{ 'Waiting' | t: 'staff.allot.dialog.waitingLabel' }}</dt><dd class="warn">{{ waiting(u) }}</dd> }
-                    @if (col(u, 'UnitSpocName')) {
-                      <dt>{{ 'SPOC' | t: 'staff.allot.dialog.spocLabel' }}</dt><dd>{{ col(u, 'UnitSpocName') }}<small>{{ col(u, 'UnitSpocMobileNo') }}</small><small>{{ col(u, 'UnitSpocEmailId') }}</small></dd>
-                    }
-                  </dl>
-                } @else {
-                  <h3>{{ 'Units' | t: 'staff.allot.dialog.unitsHeading' }}</h3>
-                  <ul class="ad-units">
-                    @for (u of units(); track col(u, 'ZedId') + col(u, 'Certification')) { <li><b>{{ col(u, 'ZedId') }}</b> {{ levelName(col(u, 'Certification')) }}<small>{{ col(u, 'PUnitName') }}</small></li> }
-                  </ul>
-                }
-              </aside>
-            </div>
-            @if (error()) { <div class="alert alert-danger mx-3" role="alert">{{ error() }}</div> }
-            <div class="modal-footer ad-foot">
-              <small class="muted">{{ consultancy ? ('The CO SPOC is told by e-mail.' | t: 'staff.allot.dialog.coMailNote') : ('The agency SPOC is told by e-mail.' | t: 'staff.allot.dialog.agencyMailNote') }}</small>
-              <button type="button" class="btn btn-light ad-cancel" (click)="closed.emit()">{{ 'Cancel' | t: 'staff.allot.dialog.cancelButton' }}</button>
-              <button type="button" class="btn btn-primary" [disabled]="busy() || loading()" (click)="allot()">{{ consultancy ? ('Allot to CO' | t: 'staff.allot.dialog.allotCoButton') : ('Allot to agency' | t: 'staff.allot.dialog.allotAgencyButton') }}</button>
-            </div>
+            }
+          </div>
+        } @else {
+          <p class="ad-lab">{{ 'Units ({count})' | t: 'staff.allot.dialog.unitsCountHeading' : { count: units().length } }}</p>
+          <ul class="ad-units">
+            @for (u of units(); track col(u, 'ZedId') + col(u, 'Certification')) { <li><b>{{ col(u, 'ZedId') }}</b> {{ levelName(col(u, 'Certification')) }}<small>{{ col(u, 'PUnitName') }}</small></li> }
+          </ul>
+        }
+
+        <label class="ad-lab" for="adSearch">{{ chooseLabel() }}</label>
+        <div class="ad-q">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input id="adSearch" type="search" class="form-control" maxlength="60" autocomplete="off" [placeholder]="consultancy ? ('Search CO name or ID' | t: 'staff.allot.dialog.searchCoPlaceholder') : ('Search agency name or ID' | t: 'staff.allot.dialog.searchAgencyPlaceholder')"
+                 [ngModel]="q()" (ngModelChange)="q.set($event)" />
+        </div>
+        @if (!loading() && agencies().length) {
+          <p class="ad-note" data-note>{{ note() }}</p>
+        }
+        <div class="ad-list" role="radiogroup" [attr.aria-label]="chooseLabel()">
+          @for (a of open(); track a.userId) {
+            <label class="ad-opt" [class.on]="choice() === a.userId">
+              <input type="radio" name="adAgency" [value]="a.userId" [checked]="choice() === a.userId" (change)="choice.set(a.userId)" />
+              <span class="ad-name"><b>{{ a.userName }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small></span>
+              @if (a.poLeft !== null) { <span class="chip" [class.is-warn]="a.poLeft <= 10" [class.is-good]="a.poLeft > 10">{{ 'PO: {count} left' | t: 'staff.allot.dialog.chip.poLeft' : { count: a.poLeft } }}</span> }
+              @if (units().length > 1) {
+                <span class="chip" [class.is-good]="a.takes === units().length" [class.is-warn]="a.takes < units().length">{{ 'May take {count} of {total}' | t: 'staff.allot.dialog.chip.mayTake' : { count: a.takes, total: units().length } }}</span>
+              }
+            </label>
+          } @empty {
+            <p class="ad-mute ad-none">{{ loading() ? ('Loading…' | t: 'staff.allot.dialog.loading.text') : noneText() }}</p>
           }
         </div>
+        @if (blocked().length) {
+          <p class="ad-lab ad-grp">{{ 'Cannot be allotted ({count})' | t: 'staff.allot.dialog.blockedHeading' : { count: blocked().length } }}</p>
+          <div class="ad-list">
+            @for (a of blocked(); track a.userId) {
+              <div class="ad-opt off" data-blocked>
+                <span class="ad-name"><b>{{ a.userName }}</b><small>{{ a.userId }}@if (isCurrent(a)) { · {{ current() }} }</small>
+                  @if (a.poMessage) { <span class="ad-msg">{{ a.poMessage }}</span> }</span>
+                <span class="chip is-bad">{{ a.poLeft === null ? ('No PO' | t: 'staff.allot.dialog.chip.noPo') : ('PO used up' | t: 'staff.allot.dialog.chip.poUsedUp') }}</span>
+              </div>
+            }
+          </div>
+        }
+        @if (error()) { <div class="alert alert-danger mt-3" role="alert">{{ error() }}</div> }
+      }
+      <div drawer-foot class="ad-foot">
+        @if (results()) {
+          <button type="button" class="btn btn-primary ms-auto" (click)="closed.emit()">{{ 'Close' | t: 'staff.allot.dialog.closeButton' }}</button>
+        } @else {
+          <small class="ad-mute">{{ consultancy ? ('The CO SPOC is told by e-mail.' | t: 'staff.allot.dialog.coMailNote') : ('The agency SPOC is told by e-mail.' | t: 'staff.allot.dialog.agencyMailNote') }}</small>
+          <button type="button" class="btn ad-cancel" (click)="close()">{{ 'Cancel' | t: 'staff.allot.dialog.cancelButton' }}</button>
+          <button type="button" class="btn btn-primary" [disabled]="busy() || loading()" (click)="allot()">{{ allotLabel() }}</button>
+        }
       </div>
-    </div>
-    <div class="modal-backdrop show"></div>
+    </zed-side-drawer>
   `,
   styles: `
-    .ad { max-width: 900px; }
-    .ad .modal-content { border: 0; border-radius: 14px; }
-    .ad-head { align-items: flex-start; gap: 14px; padding: 18px 22px; }
-    .ad-icon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--zt-soft, #d4ebe6); }
-    .ad-icon svg { width: 20px; fill: none; stroke: var(--zt-dark, #1f5c61); stroke-width: 1.8; }
-    .ad-title { flex: 1; min-width: 0; }
-    .ad-title h2 { margin: 0; font-size: 18px; font-weight: 700; color: #17373b; }
-    .ad-title p { margin: 2px 0 0; font-size: 12.5px; color: #6f8487; overflow-wrap: anywhere; }
-    .ad-x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 8px; background: #eef3f3; display: grid; place-items: center; }
-    .ad-x svg, .ad-q svg { width: 16px; fill: none; stroke: #17373b; stroke-width: 2; stroke-linecap: round; }
+    .ad-unit { margin-bottom: 18px; padding: 14px 16px; border: 1px solid #dfe9ea; border-radius: 12px; background: #f8fbfb; }
+    .ad-uname { display: block; font-size: 15px; color: #17373b; overflow-wrap: anywhere; }
+    .ad-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; font-size: 13px; color: #3d5559; }
+    .ad-meta span { overflow-wrap: anywhere; }
+    .ad-id { font-weight: 700; color: #24666b; }
+    .ad-mute { color: #6f8487; }
+    .ad-spoc { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e3ecec; font-size: 13px; line-height: 1.6; }
+    .ad-spoc span { display: block; overflow-wrap: anywhere; }
+    .ad-lab { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; color: #3d5559; }
+    .ad-grp { margin-top: 20px; }
     .ad-q { position: relative; }
-    .ad-q svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); stroke: #6f8487; }
+    .ad-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; stroke-linecap: round; }
     .ad-q input { padding-left: 36px; background-image: none !important; }
-    .ad-body { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0; padding: 0; }
-    .ad-pick { padding: 18px 22px; }
-    .ad-list { display: grid; gap: 10px; margin-top: 12px; max-height: 340px; overflow: auto; }
+    .ad-note { margin: 8px 0 0; font-size: 12.5px; color: #5f6f70; }
+    .ad-list { display: grid; gap: 8px; margin-top: 10px; }
     .ad-opt { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border: 1px solid #dfe9ea; border-radius: 12px; cursor: pointer; font-weight: 400; }
-    .ad-opt .chip { flex: none; padding: 3px 10px; border-radius: 11px; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
-    .ad-opt .chip.is-good { background: #e5f5ea; color: #2f9e58; }
-    .ad-opt .chip.is-warn { background: #fdf2dc; color: #9a5f06; }
     .ad-opt.on { border: 2px solid var(--zt-dark, #1f5c61); padding: 11px 13px; background: #f4faf9; }
-    .ad-opt input { accent-color: var(--zt-dark, #1f5c61); }
+    .ad-opt.off { cursor: default; background: #fafafa; color: #7d8b8c; }
+    .ad-opt input { flex: none; width: 18px; height: 18px; accent-color: var(--zt-dark, #1f5c61); }
+    .ad-opt .chip { flex: none; padding: 3px 10px; border-radius: 11px; font-size: 12px; font-weight: 600; }
+    .chip.is-good { background: #e3f4ea; color: #1f7a45; }
+    .chip.is-warn { background: #fdf1dc; color: #7a4f05; }
+    .chip.is-bad { background: #fbe7e5; color: #a8372c; }
     .ad-name { flex: 1; min-width: 0; }
-    .ad-name b, .ad-name small, dd small, .ad-units small, .ad-res small { display: block; }
+    .ad-name b, .ad-name small, .ad-units small, .ad-res small { display: block; overflow-wrap: anywhere; }
     .ad-name b { color: var(--zt-ink, #173f44); }
-    .ad-name small, dd small, .ad-units small { color: #5f6f70; font-size: 12px; }
-    .ad-side { padding: 18px 22px; border-left: 1px solid #e6eeee; }
-    .ad-side h3 { font-size: 12px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; color: var(--zt-ink, #173f44); }
-    dl { display: grid; grid-template-columns: auto 1fr; margin: 0; font-size: 13px; }
-    dt, dd { margin: 0; padding: 7px 0; border-bottom: 1px solid #eef3f3; }
-    dt { color: #5f6f70; font-weight: 400; }
-    dd { text-align: right; overflow-wrap: anywhere; }
-    dd.warn { color: #b26a00; font-weight: 700; }
-    .ad-units, .ad-res { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow: auto; font-size: 13px; }
+    .ad-opt.off .ad-name b { color: #5f6f70; }
+    .ad-name small, .ad-units small { color: #5f6f70; font-size: 12px; }
+    .ad-msg { display: block; margin-top: 4px; font-size: 12px; color: #a8372c; overflow-wrap: anywhere; }
+    .ad-none { margin: 8px 0; }
+    .ad-sum { font-weight: 700; }
+    .ad-units, .ad-res { list-style: none; margin: 0 0 18px; padding: 0; font-size: 13px; }
     .ad-units li, .ad-res li { padding: 6px 0; border-bottom: 1px solid #eef3f3; }
     .ad-res li::before { content: '✓ '; color: #1e8a4c; font-weight: 700; }
     .ad-res li.no::before { content: '✕ '; color: #c0392b; }
     .ad-res li.no small { color: #c0392b; }
-    .ad-foot { gap: 12px; padding: 14px 28px; }
+    .ad-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
+    .ad-foot small { margin-right: auto; font-size: 12px; }
     .ad-foot .btn { min-height: 40px; padding: 0 22px; font-weight: 700; }
-    .ad-foot .ad-cancel { min-width: 110px; background: #e7eeee; border-color: #e7eeee; color: #17373b; }
-    .ad-foot small { margin-right: auto; }
-    .ad-none { margin: 8px 0; }
-    @media (max-width: 767.98px) { .ad-body { grid-template-columns: minmax(0, 1fr); } .ad-side { border-left: 0; border-top: 1px solid #e6eeee; } }
+    .ad-foot .ad-cancel { background: #e7eeee; border-color: #e7eeee; color: #17373b; }
   `,
 })
 export class AllotDialog {
   /** The units to allot (one, or several for a bulk allotment). */
   readonly units = input.required<Row[]>();
-  /** Some units were allotted (the page reloads its list); the pop-up may stay open with the per-unit results. */
+  /** 2026-12-11: the unit's stage on the list ("Desktop done · remote assessor to be allotted"), shown with its current agency. */
+  readonly stage = input('');
+  /** Some units were allotted (the page reloads its list); the panel may stay open with the per-unit results. */
   readonly changed = output<number>();
   readonly closed = output<void>();
 
@@ -257,16 +272,6 @@ export class AllotDialog {
   private readonly toast = inject(ToastService);
   protected readonly consultancy = inject(ASSESSMENT_SYSTEM) === 'consultancy';
   private readonly surveillance = inject(ASSESSMENT_SYSTEM) === 'surveillance';
-  protected readonly title = computed(() => this.consultancy ? t('staff.allot.dialog.consultancyTitle', 'Allot consultancy')
-    : this.surveillance ? t('staff.allot.dialog.surveillanceTitle', 'Allot surveillance') : t('staff.allot.dialog.title', 'Allot assessment'));
-  protected readonly chooseLabel = computed(() => this.consultancy ? t('staff.allot.dialog.chooseCoLabel', 'Choose the consultant organisation')
-    : t('staff.allot.dialog.chooseAgencyLabel', 'Choose the assessment agency'));
-  /** No agency may take the unit(s). */
-  protected readonly noneText = computed(() => {
-    const many = this.units().length > 1;
-    if (this.consultancy) return many ? t('staff.allot.dialog.empty.noCoMany', 'No CO may take these units.') : t('staff.allot.dialog.empty.noCo', 'No CO may take this unit.');
-    return many ? t('staff.allot.dialog.empty.noAgencyMany', 'No agency may take these units.') : t('staff.allot.dialog.empty.noAgency', 'No agency may take this unit.');
-  });
   protected readonly col = text;
   protected readonly num = num;
   protected readonly place = place;
@@ -280,9 +285,55 @@ export class AllotDialog {
   protected readonly error = signal('');
   protected readonly results = signal<BulkResult[] | null>(null);
   protected readonly one = computed(() => (this.units().length === 1 ? this.units()[0] : null));
-  protected readonly shown = computed(() => {
+  /** The unit's current agency / CO (one unit already allotted), '' otherwise. */
+  private readonly currentId = computed(() => text(this.one(), 'CertificationBodyUserId').trim().toUpperCase());
+
+  protected readonly title = computed(() => {
+    const re = !!this.currentId();
+    if (this.consultancy) return re ? t('staff.allot.dialog.consultancyReallotTitle', 'Re-allot consultancy') : t('staff.allot.dialog.consultancyTitle', 'Allot consultancy');
+    if (this.surveillance) return re ? t('staff.allot.dialog.surveillanceReallotTitle', 'Re-allot surveillance') : t('staff.allot.dialog.surveillanceTitle', 'Allot surveillance');
+    return re ? t('staff.allot.dialog.reallotTitle', 'Re-allot assessment') : t('staff.allot.dialog.title', 'Allot assessment');
+  });
+  protected readonly subtitle = computed(() => {
+    const u = this.one();
+    if (!u) return t('staff.allot.dialog.selected.text', '{count} units selected', { count: this.units().length });
+    if (!this.currentId()) return '';
+    const who = `${text(u, 'AgencyName') || text(u, 'CertificationBodyUserId')} (${text(u, 'CertificationBodyUserId')})`;
+    const line = this.consultancy ? t('staff.allot.dialog.currentCo', 'Current CO: {name}', { name: who }) : t('staff.allot.dialog.currentAgency', 'Current agency: {name}', { name: who });
+    return this.stage() ? `${line} · ${this.stage()}` : line;
+  });
+  protected readonly current = computed(() => this.consultancy ? t('staff.allot.dialog.currentCoTag', 'current CO') : t('staff.allot.dialog.currentAgencyTag', 'current agency'));
+  protected readonly chooseLabel = computed(() => this.consultancy ? t('staff.allot.dialog.chooseCoLabel', 'Choose the consultant organisation')
+    : t('staff.allot.dialog.chooseAgencyLabel', 'Choose the assessment agency'));
+  /** No agency may take the unit(s). */
+  protected readonly noneText = computed(() => {
+    const many = this.units().length > 1;
+    if (this.consultancy) return many ? t('staff.allot.dialog.empty.noCoMany', 'No CO may take these units.') : t('staff.allot.dialog.empty.noCo', 'No CO may take this unit.');
+    return many ? t('staff.allot.dialog.empty.noAgencyMany', 'No agency may take these units.') : t('staff.allot.dialog.empty.noAgency', 'No agency may take this unit.');
+  });
+  private readonly matching = computed(() => {
     const q = this.q().trim().toLowerCase();
     return q ? this.agencies().filter((a) => (a.userName + ' ' + a.userId).toLowerCase().includes(q)) : this.agencies();
+  });
+  /** The agencies that may take at least one of the units. */
+  protected readonly open = computed(() => this.matching().filter((a) => a.takes > 0));
+  /** 2026-12-11: those that may take none (no PO, or a used-up one), with the PO message. */
+  protected readonly blocked = computed(() => this.matching().filter((a) => a.takes === 0));
+  /** "4 agencies offered for this unit · 2 can be allotted." (the API offers only agencies of the unit's state, sector and level). */
+  protected readonly note = computed(() => {
+    const all = this.agencies().length;
+    const ok = this.agencies().filter((a) => a.takes > 0).length;
+    const state = text(this.one(), 'PStateName');
+    return this.consultancy
+      ? t('staff.allot.dialog.note.co', '{total} COs offered · {count} can be allotted.', { total: all, count: ok })
+      : state
+        ? t('staff.allot.dialog.note.agencyState', '{total} agencies cover {state} for this level · {count} can be allotted.', { total: all, state, count: ok })
+        : t('staff.allot.dialog.note.agency', '{total} agencies offered · {count} can be allotted.', { total: all, count: ok });
+  });
+  protected readonly allotLabel = computed(() => {
+    const a = this.agencies().find((x) => x.userId === this.choice());
+    if (a) return t('staff.allot.dialog.allotToButton', 'Allot to {name}', { name: a.userName });
+    return this.consultancy ? t('staff.allot.dialog.allotCoButton', 'Allot to CO') : t('staff.allot.dialog.allotAgencyButton', 'Allot to agency');
   });
 
   constructor() {
@@ -294,16 +345,29 @@ export class AllotDialog {
 
   @HostListener('document:keydown.escape')
   protected escape(): void {
+    this.close();
+  }
+
+  protected close(): void {
     if (!this.busy()) this.closed.emit();
   }
 
-  protected paid(u: Row): string {
-    return shortDate(u['PaidOn']);
+  protected flow(u: Row): string {
+    return flowLabel(u['AssessmentFlow']);
   }
 
-  protected waiting(u: Row): string {
-    const d = daysUntil(u['PaidOn']);
-    return d === null ? '' : dayCount(Math.max(0, -d));
+  protected isCurrent(a: Choice): boolean {
+    return !!this.currentId() && a.userId.trim().toUpperCase() === this.currentId();
+  }
+
+  /** "Allotted on 30 Nov 2026 · 11 days" (re-allotment) or "Paid on … · 3 days"; '' without the date. */
+  protected since(u: Row): string {
+    const field = this.currentId() ? 'AllottedOn' : 'PaidOn';
+    const date = shortDate(u[field]);
+    if (!date) return '';
+    const d = daysUntil(u[field]);
+    const wait = d === null ? '' : ' · ' + dayCount(Math.max(0, -d));
+    return (field === 'AllottedOn' ? t('staff.allot.dialog.allottedOn', 'Allotted on {date}', { date }) : t('staff.allot.dialog.paidOn', 'Paid on {date}', { date })) + wait;
   }
 
   protected count(r: BulkResult[], allotted: boolean): number {
@@ -328,7 +392,7 @@ export class AllotDialog {
           all.set(key, c);
         }
       }
-      this.agencies.set([...all.values()].sort((a, b) => Number(a.stopped && !a.takes) - Number(b.stopped && !b.takes) || b.takes - a.takes || a.userName.localeCompare(b.userName)));
+      this.agencies.set([...all.values()].sort((a, b) => b.takes - a.takes || a.userName.localeCompare(b.userName)));
       this.choice.set('');
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -338,7 +402,7 @@ export class AllotDialog {
   }
 
   protected async allot(): Promise<void> {
-    const agency = this.agencies().find((a) => a.userId === this.choice());
+    const agency = this.agencies().find((a) => a.userId === this.choice() && a.takes > 0);
     if (!agency) {
       this.error.set(t('staff.allot.dialog.selectError', 'Please select valid data.'));
       return;
@@ -378,6 +442,10 @@ export class AllotDialog {
 
 type Tab = 'allot' | 'reallot';
 
+/** 2026-12-11: the stages of status(), in the Status filter's order. */
+const STAGE_ORDER = ['waiting', 'rejected', 'assessorRejected', 'accepted', 'remoteToAllot', 'siteToAllot', 'desktopDoneRemote', 'desktopDoneSite', 'pending'] as const;
+type StageKey = (typeof STAGE_ORDER)[number];
+
 /**
  * Master admin: allot MSMEs to assessment agencies. Port of Views/Assessment/Allot.cshtml
  * (Assessment/GetList, GetCb, AllotCb). Profile and site-assessment pages still open on the current portal.
@@ -407,7 +475,7 @@ type Tab = 'allot' | 'reallot';
       <button type="button" class="btn btn-link al-sort" (click)="newestFirst.set(!newestFirst())">{{ newestFirst() ? ('Newest first' | t: 'staff.allot.sort.newestButton') : ('Oldest first' | t: 'staff.allot.sort.oldestButton') }}</button>
     </div>
 
-    <div class="zed-card al-filters" [class.al-m]="consultancy">
+    <div class="zed-card al-filters" [class.al-m]="consultancy" [class.al-s]="!consultancy && tab() === 'reallot'">
       <div class="al-q">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
         <input type="search" id="allotSearch" class="form-control" maxlength="50" [placeholder]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))" [attr.aria-label]="emails.placeholder(('Search ZED ID, unit or SPOC' | t: 'staff.allot.search.placeholder'), ('Search ZED ID, unit, SPOC or e-mail' | t: 'staff.allot.search.placeholderWithEmail'))"
@@ -439,6 +507,13 @@ type Tab = 'allot' | 'reallot';
         <option value="female">{{ 'Female' | t: 'staff.allot.filter.femaleLabel' }}</option>
         <option value="Others">{{ 'Others' | t: 'staff.allot.filter.othersLabel' }}</option>
       </select>
+      <!-- 2026-12-11 (the user): To re-allot by the stage chip under the agency (the stages its rows have). -->
+      @if (tab() === 'reallot') {
+        <select class="form-select al-st" id="allotStatus" [attr.aria-label]="'Status' | t: 'staff.allot.filter.statusAria'" [ngModel]="stage()" (ngModelChange)="stage.set($event)">
+          <option value="">{{ 'All statuses' | t: 'staff.allot.filter.allStatusesLabel' }}</option>
+          @for (o of stages(); track o.key) { <option [value]="o.key">{{ o.label }}</option> }
+        </select>
+      }
     </div>
 
     @if (picked().length) {
@@ -458,6 +533,7 @@ type Tab = 'allot' | 'reallot';
               <th>{{ 'Unit' | t: 'staff.allot.column.unit' }}</th>
               <th>{{ consultancy ? ('Level / Milestone' | t: 'staff.allot.column.levelMilestone') : surveillance ? ('Level / Surveillance No' | t: 'staff.allot.column.levelSurveillance') : ('Level' | t: 'staff.allot.column.level') }}</th>
               <th>{{ 'Size' | t: 'staff.allot.column.size' }}</th>
+              @if (main) { <th class="al-mode">{{ 'Mode of assessment' | t: 'staff.allot.column.mode' }}</th> }
               <!-- 2026-12-10 (the user, approved): To re-allot shows the date of the allotment to the agency / CO, and Waiting counts from it. -->
               <th>{{ tab() === 'allot' ? ('Paid on' | t: 'staff.allot.column.paidOn') : ('Allotted on' | t: 'staff.allot.column.allottedOn') }}</th>
               <th>{{ 'Waiting' | t: 'staff.allot.column.waiting' }}</th>
@@ -468,7 +544,7 @@ type Tab = 'allot' | 'reallot';
           </thead>
           <tbody>
             @for (s of view.page(); track key(s)) {
-              <tr [class.al-on]="isPicked(s)" [class.al-flag]="!!col(s, 'ReasonForRejection') || !!col(s, 'TimeDuration')">
+              <tr [class.al-on]="isPicked(s)" [class.al-flag]="!!reason(s)">
                 <td class="al-ck"><input type="checkbox" class="form-check-input" [attr.aria-label]="'Select {zedId}' | t: 'staff.allot.row.selectAria' : { zedId: col(s, 'ZedId') }" [checked]="isPicked(s)" (change)="toggle(s)" /></td>
                 <td class="unit-cell">
                   <b>{{ col(s, 'PUnitName') }}</b>
@@ -484,6 +560,7 @@ type Tab = 'allot' | 'reallot';
                   @if (surveillance) { <small class="sub">{{ col(s, 'SurveillanceNo') }}</small> }
                 </td>
                 <td>{{ col(s, 'EnterpriseTypee') }}</td>
+                @if (main) { <td class="al-mode" data-mode>{{ flow(s) }}</td> }
                 <td class="text-nowrap">@if (dateOf(s)) { {{ dateOf(s) }} } @else if (tab() === 'reallot') { <span class="al-none">{{ 'Not recorded' | t: 'staff.allot.row.allottedNone' }}</span> }</td>
                 <td>@if (waitDays(s); as w) { <span class="chip" [class.is-warn]="w.days >= 5 && w.days < 10" [class.is-bad]="w.days >= 10">{{ w.label }}</span> }</td>
                 @if (tab() === 'allot') {
@@ -497,20 +574,20 @@ type Tab = 'allot' | 'reallot';
                       <small class="al-aid">{{ col(s, 'CertificationBodyUserId') }}</small></div>
                     <span class="al-stage" [attr.data-tone]="status(s).tone" data-stage>{{ status(s).label }}</span>
                     @if (coAllot(s); as how) { <span class="chip al-how" [class.is-warn]="how.warn" data-testid="co-allot">{{ how.label }}</span> }
-                    @if (col(s, 'TimeDuration')) { <span class="chip is-warn">{{ 'No answer in 72 hours' | t: 'staff.allot.row.chip.noAnswer' }}</span> }
                     @if (surveillance && col(s, 'CertificationBodyUserId') && col(s, 'AutoAllocationDate')) {
                       <small class="sub">{{ 'Auto Alloted on: {date}' | t: 'staff.allot.row.autoAllottedLabel' : { date: col(s, 'AutoAllocationDate') } }}</small>
                     }
                   </td>
                   <td class="al-reason">
-                    @if (col(s, 'ReasonForRejection'); as reason) {
+                    <!-- 2026-12-11: or the desktop assessor's reason (zedv3 ZEDM000033: it was blank). -->
+                    @if (reason(s); as reason) {
                       <div [class.clamp-3]="!more.has(key(s))" [title]="reason">{{ reason }}</div>
                       @if (reason.length > 120) {
                         <button type="button" class="btn btn-link btn-sm p-0" (click)="more.toggle(key(s))">{{ more.has(key(s)) ? ('less' | t: 'staff.allot.row.lessButton') : ('more' | t: 'staff.allot.row.moreButton') }}</button>
                       }
                     }
                     <!-- 2026-11-19 (rejection reasons, approved): the agency's optional remarks under the reason it picked. -->
-                    @if (col(s, 'RejectionRemarks'); as remarks) { <small class="al-remarks">{{ remarks }}</small> }
+                    @if (col(s, 'ReasonForRejection') && col(s, 'RejectionRemarks'); as remarks) { <small class="al-remarks">{{ remarks }}</small> }
                   </td>
                 }
                 <td class="text-end text-nowrap">
@@ -519,7 +596,7 @@ type Tab = 'allot' | 'reallot';
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="9" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.allot.loading.text') : tab() === 'allot' ? ('No unit is waiting for allotment.' | t: 'staff.allot.empty.allot') : ('No unit to re-allot.' | t: 'staff.allot.empty.reallot') }}</div></td></tr>
+              <tr><td [attr.colspan]="columns()" style="padding: 0"><div class="no-data">{{ loading() ? ('Loading…' | t: 'staff.allot.loading.text') : tab() === 'allot' ? ('No unit is waiting for allotment.' | t: 'staff.allot.empty.allot') : ('No unit to re-allot.' | t: 'staff.allot.empty.reallot') }}</div></td></tr>
             }
           </tbody>
         </table>
@@ -528,7 +605,7 @@ type Tab = 'allot' | 'reallot';
     </div>
 
     @if (dialog(); as units) {
-      <zed-allot-dialog [units]="units" (changed)="allotted()" (closed)="dialog.set(null)" />
+      <zed-allot-dialog [units]="units" [stage]="units.length === 1 && tab() === 'reallot' ? status(units[0]).label : ''" (changed)="allotted()" (closed)="dialog.set(null)" />
     }
   `,
   styles: `
@@ -538,6 +615,9 @@ type Tab = 'allot' | 'reallot';
     .al-tabs ::ng-deep .cf-label { display: none; }
     .al-filters { display: grid; grid-template-columns: 320px 190px 170px 150px 150px; gap: 12px; padding: 12px 14px; margin-bottom: 12px; }
     .al-filters.al-m { grid-template-columns: repeat(5, minmax(0, 1fr)); } .al-m .al-q { grid-column: 1 / -1; }
+    /* 2026-12-11: To re-allot adds the Status drop-down, wide enough for its longest stage. */
+    .al-filters.al-s { grid-template-columns: minmax(180px, 1fr) 160px 140px 120px 130px 375px; }
+    .al-mode { min-width: 96px; max-width: 120px; }
     .al-q { position: relative; }
     .al-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
     .al-q input { padding-left: 36px; background-image: none !important; }
@@ -576,7 +656,7 @@ type Tab = 'allot' | 'reallot';
     .al-act { min-width: 82px; margin-right: 6px; font-weight: 600; }
     .al-act.re-allot { background: #fff1d6; border-color: #fff1d6; color: #7a4700; }
     .al-act.re-allot:hover { background: #ffe6b5; border-color: #ffe6b5; }
-    @media (max-width: 1199.98px) { .al-filters, .al-filters.al-m { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-q { grid-column: 1 / -1; } }
+    @media (max-width: 1199.98px) { .al-filters, .al-filters.al-m, .al-filters.al-s { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-q, .al-st { grid-column: 1 / -1; } }
   `,
 })
 export class AllotPage {
@@ -618,6 +698,8 @@ export class AllotPage {
   protected readonly milestone = signal('');
   protected readonly milestones = ['1', '2', '3'];
   private readonly inMilestone = (r: Row) => !this.milestone() || text(r, 'NcCount') === this.milestone();
+  /** 2026-12-11 (the user): To re-allot's Status filter, a stage key of status() ('' every one). */
+  protected readonly stage = signal('');
   protected readonly newestFirst = signal(false);
   private readonly selected = signal<ReadonlySet<string>>(new Set());
   protected readonly loading = signal(false);
@@ -637,7 +719,8 @@ export class AllotPage {
   protected readonly shown = computed(() => {
     const reallot = this.tab() === 'reallot';
     const q = this.search().trim().toLowerCase();
-    const list = this.rows().filter((r) => this.hasAgency(r) === reallot && this.inMilestone(r) &&
+    const stage = reallot ? this.stage() : '';
+    const list = this.rows().filter((r) => this.hasAgency(r) === reallot && this.inMilestone(r) && (!stage || this.status(r).key === stage) &&
       (!q || Object.values(r).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(q)) || this.emails.matches(r)));
     const dir = this.newestFirst() ? -1 : 1;
     const at = (r: Row) => toDate(r[reallot ? 'AllottedOn' : 'PaidOn'])?.getTime() ?? null;
@@ -646,6 +729,14 @@ export class AllotPage {
       return x === y ? 0 : x === null ? 1 : y === null ? -1 : (x - y) * dir;
     });
   });
+  /** The stages of the To re-allot rows (in the milestone chosen), in status() order, for the Status filter. */
+  protected readonly stages = computed(() => {
+    const seen = new Map<string, string>();
+    for (const r of this.rows()) if (this.hasAgency(r) && this.inMilestone(r)) { const s = this.status(r); seen.set(s.key, s.label); }
+    return STAGE_ORDER.filter((k) => seen.has(k)).map((key) => ({ key, label: seen.get(key)! }));
+  });
+  /** The table's columns (the empty row spans them). */
+  protected readonly columns = computed(() => 7 + (this.main ? 1 : 0) + (this.tab() === 'reallot' ? 1 : 0));
   protected readonly view = new PagedView(() => this.shown(), 10);
   protected readonly picked = computed(() => this.shown().filter((r) => this.selected().has(this.key(r))));
   protected readonly allOnPage = computed(() => {
@@ -681,6 +772,7 @@ export class AllotPage {
 
   protected setTab(tab: Tab): void {
     this.tab.set(tab);
+    this.stage.set('');
     this.clearSelection();
   }
 
@@ -736,28 +828,43 @@ export class AllotPage {
       (this.consultancy && text(s, 'DesktopAssessorId')));
   }
 
+  /** 2026-12-11: the case's flow ("Desktop + Remote"), main only. */
+  protected flow(s: Row): string {
+    return flowLabel(s['AssessmentFlow']);
+  }
+
+  /** The agency's reason, else (2026-12-11, zedv3 ZEDM000033) its desktop assessor's. */
+  protected reason(s: Row): string {
+    return text(s, 'ReasonForRejection') || text(s, 'DesktopReasonForRejection');
+  }
+
   /**
    * The row's stage. 2026-12-10 (the user, approved): sentence-case chips in tones by stage on To re-allot (amber: waiting for the
    * agency / CO; blue: an assessor to be allotted; green: desktop done or accepted; red: rejected); To allot keeps its status badge.
+   * <p>2026-12-11 (the user): a rejection comes before "Accepted": a case whose desktop assessor turned it down (DesktopReasonForRejection,
+   * its assessor kept) said "Accepted by the agency" (zedv3 ZEDM000033), as did one rejected at the site step with its desktop
+   * assessor. The key is the Status filter's.</p>
    */
-  protected status(s: Row): { label: string; cls: string; tone: 'warn' | 'info' | 'good' | 'bad' } {
-    if (!text(s, 'CertificationBodyUserId')) return { label: t('staff.allot.status.pendingLabel', 'Allotment Pending'), cls: 'is-pending', tone: 'warn' };
+  protected status(s: Row): { key: StageKey; label: string; cls: string; tone: 'warn' | 'info' | 'good' | 'bad' } {
+    if (!text(s, 'CertificationBodyUserId')) return { key: 'pending', label: t('staff.allot.status.pendingLabel', 'Allotment Pending'), cls: 'is-pending', tone: 'warn' };
     const co = this.consultancy;
     // 2026-12-02 (zedv3 ZEDM000005): the desktop assessment is done and approved; the agency has not yet allotted the visit's assessor.
     if (text(s, 'SitePending') === 'Remote')
-      return { label: t('staff.allot.stage.desktopDoneRemote', 'Desktop done · remote assessor to be allotted'), cls: 'is-info', tone: 'good' };
+      return { key: 'desktopDoneRemote', label: t('staff.allot.stage.desktopDoneRemote', 'Desktop done · remote assessor to be allotted'), cls: 'is-info', tone: 'good' };
     if (text(s, 'SitePending'))
-      return { label: t('staff.allot.stage.desktopDoneSite', 'Desktop done · site assessor to be allotted'), cls: 'is-info', tone: 'good' };
-    if (text(s, 'DesktopAssessorId'))
-      return { label: co ? t('staff.allot.stage.acceptedCo', 'Accepted by the CO') : t('staff.allot.stage.acceptedAgency', 'Accepted by the agency'), cls: 'is-success', tone: 'good' };
+      return { key: 'desktopDoneSite', label: t('staff.allot.stage.desktopDoneSite', 'Desktop done · site assessor to be allotted'), cls: 'is-info', tone: 'good' };
     if (text(s, 'ReasonForRejection'))
-      return { label: co ? t('staff.allot.stage.rejectedCo', 'Rejected by the CO') : t('staff.allot.stage.rejectedAgency', 'Rejected by the agency'), cls: 'is-rejected', tone: 'bad' };
+      return { key: 'rejected', label: co ? t('staff.allot.stage.rejectedCo', 'Rejected by the CO') : t('staff.allot.stage.rejectedAgency', 'Rejected by the agency'), cls: 'is-rejected', tone: 'bad' };
+    if (text(s, 'DesktopReasonForRejection'))
+      return { key: 'assessorRejected', label: co ? t('staff.allot.stage.rejectedConsultant', 'Rejected by the consultant') : t('staff.allot.stage.rejectedAssessor', 'Rejected by the desktop assessor'), cls: 'is-rejected', tone: 'bad' };
+    if (text(s, 'DesktopAssessorId'))
+      return { key: 'accepted', label: co ? t('staff.allot.stage.acceptedCo', 'Accepted by the CO') : t('staff.allot.stage.acceptedAgency', 'Accepted by the agency'), cls: 'is-success', tone: 'good' };
     // 2026-11-26 (the user): an Onsite / Remote only unit is with its agency, which has not yet allotted the visit's assessor.
     if (text(s, 'DesktopSkipped') === 'Remote')
-      return { label: t('staff.allot.stage.remoteToAllot', 'Remote assessor to be allotted'), cls: 'is-info', tone: 'info' };
+      return { key: 'remoteToAllot', label: t('staff.allot.stage.remoteToAllot', 'Remote assessor to be allotted'), cls: 'is-info', tone: 'info' };
     if (text(s, 'DesktopSkipped'))
-      return { label: t('staff.allot.stage.siteToAllot', 'Site assessor to be allotted'), cls: 'is-info', tone: 'info' };
-    return { label: co ? t('staff.allot.stage.waitingCo', 'Waiting for the CO to accept') : t('staff.allot.stage.waitingAgency', 'Waiting for the agency to accept'), cls: 'is-info', tone: 'warn' };
+      return { key: 'siteToAllot', label: t('staff.allot.stage.siteToAllot', 'Site assessor to be allotted'), cls: 'is-info', tone: 'info' };
+    return { key: 'waiting', label: co ? t('staff.allot.stage.waitingCo', 'Waiting for the CO to accept') : t('staff.allot.stage.waitingAgency', 'Waiting for the agency to accept'), cls: 'is-info', tone: 'warn' };
   }
 
   /**

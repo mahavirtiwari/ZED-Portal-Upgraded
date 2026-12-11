@@ -85,12 +85,19 @@ describe('assessment list pages', () => {
       { userId: 'AGENCY2', userName: 'Agency Two', poStopped: false, poLeft: 4 },
     ]);
     await settle(fixture);
-    const opts = [...el.querySelectorAll<HTMLElement>('.modal .ad-opt')];
+    // 2026-12-11 (side panel, option A): the stopped agency is grouped under "Cannot be allotted" with its PO message, no radio.
+    const panel = el.querySelector<HTMLElement>('[data-drawer="allot-drawer"]')!;
+    const opts = [...panel.querySelectorAll<HTMLElement>('label.ad-opt')];
+    expect(opts.length).toBe(1);
     expect(opts[0].textContent).toContain('Agency Two');
     expect(opts[0].textContent).toContain('PO: 4 left');
-    expect(opts[1].textContent).toContain('PO used up — allotment stopped');
-    expect(opts[1].querySelector<HTMLInputElement>('input[type=radio]')!.disabled).toBe(true);
-    expect(opts[1].getAttribute('title')).toContain('has stopped');
+    expect(panel.textContent).toContain('Cannot be allotted (1)');
+    const blocked = panel.querySelector<HTMLElement>('[data-blocked]')!;
+    expect(blocked.textContent).toContain('Agency One');
+    expect(blocked.textContent).toContain('PO used up');
+    expect(blocked.textContent).toContain('has stopped');
+    expect(blocked.querySelector('input')).toBeNull();
+    expect(panel.querySelector('[data-note]')!.textContent).toContain('1 can be allotted');
   });
 
   it('Allot: two tabs with counts, oldest payment first, the eligible agencies and the single allotment', async () => {
@@ -120,12 +127,12 @@ describe('assessment list pages', () => {
     expect(agencies.request.params.get('certification')).toBe('Bronze');
     agencies.flush([{ userId: 'AGENCY1', userName: 'Agency One' }]);
     await settle(fixture);
-    expect(el.querySelector('.modal')!.textContent).toContain('Pune, Maharashtra');
-    const radio = el.querySelector<HTMLInputElement>('.modal input[type=radio]')!;
+    expect(el.querySelector('[data-drawer="allot-drawer"]')!.textContent).toContain('Pune, Maharashtra');
+    const radio = el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!;
     radio.click();
     await settle(fixture);
     const toast = vi.spyOn(TestBed.inject(ToastService), 'success');
-    buttons(el, 'Allot to agency')[0].click();
+    buttons(el, 'Allot to Agency One')[0].click();
     await settle(fixture);
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/assessment/allot');
     expect(post.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Bronze', agencyUserId: 'AGENCY1' });
@@ -135,7 +142,7 @@ describe('assessment list pages', () => {
     http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: allotRows() });
     await settle(fixture);
     expect(toast).toHaveBeenCalled();
-    expect(el.querySelector('.modal')).toBeNull();
+    expect(el.querySelector('[data-drawer="allot-drawer"]')).toBeNull();
 
     // The re-allot tab: the agency, its rejection and the reason.
     chip(el, 'To re-allot').click();
@@ -191,6 +198,103 @@ describe('assessment list pages', () => {
     expect(row('ZEDM000005').querySelector('.al-act')!.textContent!.trim()).toBe('Re-allot');
   });
 
+  it('Allot: a desktop assessor\'s rejection is a rejection, with its reason; no 72-hour chip (2026-12-11, zedv3 ZEDM000033)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [
+      { ZedId: 'ZEDM000033', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0081', AgencyName: 'QCI',
+        DesktopAssessorId: 'DA1', DesktopReasonForRejection: 'DONT WANT TO DO,', TimeDuration: 'Reallot', AssessmentFlow: 'DesktopRemote' },
+      { ZedId: 'ZEDM000040', Certification: 'Silver', CertificationStatus: 6, CertificationBodyUserId: 'ZEDAA0080', AgencyName: 'Mahavir Agency',
+        DesktopAssessorId: 'DA2', ReasonForRejection: 'No site assessor', AssessmentFlow: 'DesktopOnsite' },
+    ] });
+    await settle(fixture);
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    const rows = [...el.querySelectorAll('tbody tr')];
+    const row = (id: string) => rows.find((r) => r.textContent!.includes(id))!;
+    expect(row('ZEDM000033').querySelector('[data-stage]')!.textContent!.trim()).toBe('Rejected by the desktop assessor');
+    expect(row('ZEDM000033').querySelector('.al-reason')!.textContent).toContain('DONT WANT TO DO,');
+    expect(row('ZEDM000033').classList).toContain('al-flag');
+    expect(row('ZEDM000040').querySelector('[data-stage]')!.textContent!.trim()).toBe('Rejected by the agency');
+    expect(el.textContent).not.toContain('Accepted by the agency');
+    expect(el.textContent).not.toContain('No answer in 72 hours');
+  });
+
+  it('Allot: "Mode of assessment" column and the Status filter of To re-allot (2026-12-11)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [
+      { ZedId: 'ZEDM000024', Certification: 'Bronze', CertificationStatus: 6, CertificationBodyUserId: 'ZEDAA0083', AgencyName: 'WTC Agency',
+        DesktopAssessorId: 'DA1', SitePending: 'Remote', AssessmentFlow: 'DesktopRemote' },
+      { ZedId: 'ZEDM000028', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0080', AgencyName: 'Mahavir Agency', AssessmentFlow: 'Desktop' },
+      { ZedId: 'ZEDM000025', Certification: 'Bronze', CertificationStatus: 2, CertificationBodyUserId: 'ZEDAA0081', AgencyName: 'QCI', AssessmentFlow: 'Onsite' },
+      { ZedId: 'ZEDM000030', Certification: 'Gold', CertificationStatus: 2, AssessmentFlow: 'DesktopOnsite' },
+    ] });
+    await settle(fixture);
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toContain('Mode of assessment');
+    expect(el.querySelector('[data-mode]')!.textContent!.trim()).toBe('Desktop + Onsite');
+    expect(el.querySelector('#allotStatus')).toBeNull();
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    const select = el.querySelector<HTMLSelectElement>('#allotStatus')!;
+    expect([...select.options].map((o) => o.textContent!.trim())).toEqual(['All statuses', 'Waiting for the agency to accept', 'Desktop done · remote assessor to be allotted']);
+    expect(el.querySelectorAll('tbody tr').length).toBe(3);
+    select.value = 'waiting';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    const ids = () => [...el.querySelectorAll('tbody tr')].map((r) => r.querySelector('.al-id')!.textContent!.trim()).sort();
+    expect(ids()).toEqual(['ZEDM000025', 'ZEDM000028']);
+    expect([...el.querySelectorAll('[data-mode]')].map((m) => m.textContent!.trim()).sort()).toEqual(['Desktop only', 'Onsite only']);
+    // The tab counts stay whole; leaving the tab clears the filter.
+    expect(chip(el, 'To re-allot').textContent!.replace(/\s+/g, ' ').trim()).toBe('To re-allot 3');
+    chip(el, 'To allot').click();
+    await settle(fixture);
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    expect(el.querySelectorAll('tbody tr').length).toBe(3);
+  });
+
+  it('Allot: the side panel shows the unit, its mode and current agency, the SPOC e-mail on its own line (2026-12-11)', async () => {
+    const fixture = await create(AllotPage);
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [
+      { ZedId: 'ZEDM000024', Certification: 'Bronze', PUnitName: 'SRI LAKSHMI METAL FINISHERS', CertificationStatus: 6, CertificationBodyUserId: 'ZEDAA0083',
+        AgencyName: 'WTC Agency', DesktopAssessorId: 'DA1', SitePending: 'Remote', AssessmentFlow: 'DesktopRemote', PDistrictName: 'Bengaluru Urban',
+        PStateName: 'Karnataka', EnterpriseTypee: 'Micro', UnitSpocName: 'Owner', UnitSpocMobileNo: '9800000010', UnitSpocEmailId: 'owner.mail@example.com',
+        AllottedOn: daysAgo(11) },
+    ] });
+    await settle(fixture);
+    chip(el, 'To re-allot').click();
+    await settle(fixture);
+    (el.querySelector('tbody tr .al-act') as HTMLButtonElement).click();
+    await settle(fixture);
+    http.expectOne((r) => r.url === '/api/staff/assessment/allot/agencies').flush([
+      { userId: 'ZEDAA0083', userName: 'WTC Agency', poStopped: true, poMessage: 'The purchase order is used up.', poLeft: 0 },
+      { userId: 'ZEDAA0080', userName: 'Mahavir Agency', poStopped: true, poMessage: 'No purchase order for Bronze.', poLeft: null },
+      { userId: 'ZEDAA0081', userName: 'QCI', poStopped: false, poLeft: 40 },
+    ]);
+    await settle(fixture);
+    const panel = el.querySelector<HTMLElement>('[data-drawer="allot-drawer"]')!;
+    expect(panel.querySelector('h3')!.textContent!.trim()).toBe('Re-allot assessment');
+    expect(panel.querySelector('.sd-head small')!.textContent).toContain('Current agency: WTC Agency (ZEDAA0083) · Desktop done · remote assessor to be allotted');
+    expect(panel.querySelector('[data-flow]')!.textContent!.trim()).toBe('Desktop + Remote');
+    expect(panel.textContent).toContain('11 days');
+    expect([...panel.querySelectorAll('[data-spoc] span')].map((s) => s.textContent!.trim())).toContain('owner.mail@example.com');
+    expect(panel.querySelector('[data-note]')!.textContent).toContain('3 agencies cover Karnataka for this level · 1 can be allotted.');
+    const blocked = [...panel.querySelectorAll<HTMLElement>('[data-blocked]')].map((b) => b.textContent!.replace(/\s+/g, ' '));
+    expect(blocked[0]).toContain('Mahavir Agency');
+    expect(blocked[0]).toContain('No PO');
+    expect(blocked[1]).toContain('current agency');
+    expect(blocked[1]).toContain('PO used up');
+    expect(panel.textContent).not.toContain('Covers Karnataka');
+    panel.querySelector<HTMLInputElement>('input[type=radio]')!.click();
+    await settle(fixture);
+    expect(buttons(el, 'Allot to QCI').length).toBe(1);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle(fixture);
+    expect(el.querySelector('[data-drawer="allot-drawer"]')).toBeNull();
+  });
+
   it('Allot: bulk allotment of the ticked units to one agency, with the refused ones and their reason', async () => {
     const fixture = await create(AllotPage);
     const el: HTMLElement = fixture.nativeElement;
@@ -207,12 +311,12 @@ describe('assessment list pages', () => {
     lists[0].flush([{ userId: 'AG1', userName: 'Agency One' }, { userId: 'AG2', userName: 'Agency Two' }]);
     lists[1].flush([{ userId: 'AG1', userName: 'Agency One' }]);
     await settle(fixture);
-    const options = [...el.querySelectorAll('.ad-opt')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
+    const options = [...el.querySelectorAll('label.ad-opt')].map((o) => o.textContent!.replace(/\s+/g, ' ').trim());
     expect(options[0]).toContain('May take 2 of 2');
     expect(options[1]).toContain('May take 1 of 2');
-    el.querySelector<HTMLInputElement>('.modal input[type=radio]')!.click();
+    el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!.click();
     await settle(fixture);
-    buttons(el, 'Allot to agency')[0].click();
+    buttons(el, 'Allot to Agency One')[0].click();
     await settle(fixture);
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/assessment/allot/bulk');
     expect(post.request.body).toEqual({
@@ -230,11 +334,11 @@ describe('assessment list pages', () => {
     flushAttention();
     http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [] });
     await settle(fixture);
-    expect(el.querySelector('.modal')!.textContent).toContain('This assessment can no longer be allotted.');
+    expect(el.querySelector('[data-drawer="allot-drawer"]')!.textContent).toContain('This assessment can no longer be allotted.');
     expect(el.querySelector('.al-bar')).toBeNull();
     buttons(el, 'Close')[0].click();
     await settle(fixture);
-    expect(el.querySelector('.modal')).toBeNull();
+    expect(el.querySelector('[data-drawer="allot-drawer"]')).toBeNull();
   });
 
   it('DA Allotment: offers Bronze assessors for Bronze records and posts the choice', async () => {
@@ -593,9 +697,9 @@ describe('assessment list pages', () => {
     expect(agencies.request.params.get('zedId')).toBe('ZEDMSME000001');
     agencies.flush([{ userId: 'AG2', userName: 'Agency Two' }]);
     await settle(fixture);
-    el.querySelector<HTMLInputElement>('.modal input[type=radio]')!.click();
+    el.querySelector<HTMLInputElement>('[data-drawer="allot-drawer"] input[type=radio]')!.click();
     await settle(fixture);
-    buttons(el, 'Allot to agency')[0].click();
+    buttons(el, 'Allot to Agency Two')[0].click();
     await settle(fixture);
     const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/assessment/allot');
     expect(post.request.body).toEqual({ zedId: 'ZEDMSME000001', certification: 'Bronze', agencyUserId: 'AG2' });
@@ -604,7 +708,7 @@ describe('assessment list pages', () => {
     flushAttention();
     http.expectOne((r) => r.url === '/api/staff/assessment/allot').flush({ rows: [] });
     await settle(fixture);
-    expect(el.querySelector('.modal')).toBeNull();
+    expect(el.querySelector('[data-drawer="allot-drawer"]')).toBeNull();
     expect(buttons(el, 'Re-allot').length).toBe(0);
   });
 

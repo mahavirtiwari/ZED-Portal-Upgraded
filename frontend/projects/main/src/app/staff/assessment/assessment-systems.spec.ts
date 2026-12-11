@@ -175,7 +175,8 @@ describe('assessment pages per system', () => {
     const row = el.querySelector('tbody tr')!;
     expect(row.classList).toContain('al-flag');
     expect(row.textContent).not.toContain('Duplicate Udyam');
-    expect(row.textContent).toContain('No answer in 72 hours');
+    // 2026-12-11 (the user): no "No answer in 72 hours" chip (the legacy rule needs a rejection, already shown).
+    expect(row.textContent).not.toContain('No answer in 72 hours');
     expect(row.querySelector('.al-act.re-allot')!.textContent!.trim()).toBe('Re-allot');
   });
 

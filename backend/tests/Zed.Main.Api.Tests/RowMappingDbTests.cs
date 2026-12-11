@@ -43,6 +43,16 @@ public sealed class RowMappingDbTests
         }
     }
 
+    /// <summary>2026-12-11 ("Mode of assessment" on Allot Assessment): the case flows read on main's database.</summary>
+    [Fact]
+    public async Task The_case_flows_of_the_allot_list_read_on_main()
+    {
+        if (Db() is not { } db) return;
+        var rows = await db.QuerySqlAsync<Zed.Portal.Features.Staff.Assessment.AssessmentAllotmentController.FlowRow>(
+            Zed.Portal.Features.Staff.Assessment.AssessmentAllotmentController.FlowSql, new { ZedIds = (await SomeZedIdsAsync(db)).DefaultIfEmpty("NONE").ToArray() });
+        Assert.All(rows, r => Assert.Contains(r.Flow, new[] { "Desktop", "Remote", "Onsite", "DesktopRemote", "DesktopOnsite" }));
+    }
+
     /// <summary>
     /// 2026-12-03: the Certification Requirements PDF: the unit's certified levels (RequirementPdfs.CertifiedSql) and the designed
     /// PDF drawn from the real questionnaire procedures and checkpoint columns.
