@@ -5,6 +5,8 @@ export interface FilterChip {
   key: string;
   label: string;
   count?: number | null;
+  /** 2026-12-11 (the user, Monitoring): a light fill for the chip when not chosen. */
+  tint?: 'blue' | 'purple' | 'green' | 'amber' | 'red';
 }
 
 /**
@@ -18,7 +20,7 @@ export interface FilterChip {
     <div class="cf" role="group" [attr.aria-label]="label()">
       <span class="cf-label" aria-hidden="true">{{ label() }}</span>
       @for (c of chips(); track c.key) {
-        <button type="button" class="cf-chip" [class.on]="c.key === value()" [attr.aria-pressed]="c.key === value()" (click)="value.set(c.key)">
+        <button type="button" class="cf-chip" [class.on]="c.key === value()" [attr.data-tint]="c.tint ?? null" [attr.aria-pressed]="c.key === value()" (click)="value.set(c.key)">
           {{ c.label }}@if (c.count !== null && c.count !== undefined) {&ngsp;<span class="cf-n">{{ c.count }}</span> }
         </button>
       }
@@ -38,6 +40,15 @@ export interface FilterChip {
     .cf-n { min-width: 26px; height: 20px; margin-right: -6px; padding: 0 7px; border-radius: 10px; background: #ecf0f0; color: #6f8487; font-size: 11px;
       font-weight: 700; line-height: 20px; text-align: center; }
     .cf-chip.on .cf-n { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    /* 2026-12-11 (approved Monitoring design): light tinted chips, the chosen one stays solid teal. */
+    .cf-chip[data-tint]:not(.on) { background: var(--cf-bg); border-color: var(--cf-bg); color: var(--cf-fg); }
+    .cf-chip[data-tint]:hover:not(.on) { border-color: var(--cf-fg); background: var(--cf-bg); }
+    .cf-chip[data-tint]:not(.on) .cf-n { background: rgba(255, 255, 255, 0.7); color: var(--cf-fg); }
+    [data-tint='blue'] { --cf-bg: #e6f1fb; --cf-fg: #0c447c; }
+    [data-tint='purple'] { --cf-bg: #eeedfe; --cf-fg: #3c3489; }
+    [data-tint='green'] { --cf-bg: #eaf3de; --cf-fg: #27500a; }
+    [data-tint='amber'] { --cf-bg: #faeeda; --cf-fg: #633806; }
+    [data-tint='red'] { --cf-bg: #fcebeb; --cf-fg: #791f1f; }
   `,
 })
 export class ChipFilter {

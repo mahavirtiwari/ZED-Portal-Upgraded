@@ -58,6 +58,11 @@ const DEFAULT_STATUS = 3;
  * man-days), the row showing its steps. Quality check: delay chips from the Admin's TAT (Administration → TAT), rows highlighted
  * by delay and listed most delayed first; the Due column shows the TAT wherever a rule applies. Excel export of the filtered list.</p>
  */
+/** 2026-12-11 (approved design): the progress chips' light fills, by step. */
+const CHIP_TINT: Record<string, FilterChip['tint']> = { distributed: 'blue', opening: 'purple', submitted: 'green', pending: 'amber' };
+/** The delay chips' light fills (on time green, then amber to red). */
+const DELAY_TINT: Record<string, FilterChip['tint']> = { 'on-time': 'green', lt1: 'amber', '1-5': 'amber', '5-10': 'red', gt10: 'red' };
+
 @Component({
   selector: 'zed-staff-monitoring',
   imports: [FormsModule, PagerComponent, PageHead, ListCounts, DashIcon, ChipFilter, SamePanCount, TextPipe, PersonLink, SideDrawer],
@@ -73,9 +78,16 @@ const DEFAULT_STATUS = 3;
     .mo-filters .mo-q { flex: 1 1 320px; position: relative; }
     .mo-q svg { position: absolute; left: 12px; top: 50%; width: 16px; transform: translateY(-50%); fill: none; stroke: #6f8487; stroke-width: 2; }
     .mo-q input { padding-left: 36px; background-image: none !important; }
-    .mo-filters .mo-ag { flex-basis: 250px; }
-    .mo-filters .mo-md { flex-basis: 160px; }
-    /* 2026-12-07 (the user: the NC closure date and its Search ran past the card): the pair keeps its own width and wraps whole. */
+    /* 2026-12-11 (approved design): the drop-downs boxed with their name and an arrow; the dates in one box with a calendar icon. */
+    .mo-sel { display: flex; align-items: center; margin: 0; min-height: 38px; border: 1px solid #c9d6d8; border-radius: 8px; background: #fff; padding-left: 10px; }
+    .mo-sel:focus-within { border-color: var(--zt-mid2, #2a8a8c); box-shadow: 0 0 0 3px rgba(42, 138, 140, 0.15); }
+    .mo-pre { flex: none; font-size: 12.5px; font-weight: 600; color: #6f8487; }
+    .mo-sel select.form-select { flex: 1 1 auto; min-width: 0; border: 0 !important; box-shadow: none !important; background-color: transparent; font-weight: 500; padding-left: 6px;
+      padding-right: 30px; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2324666b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+      background-repeat: no-repeat !important; background-position: right 10px center !important; background-size: 12px 12px !important; }
+    .mo-filters .mo-lv { flex: 0 1 170px; }
+    .mo-filters .mo-ag { flex: 0 1 270px; }
+    .mo-filters .mo-md { flex: 0 1 170px; }
     .mo-filters .mo-nc { display: flex; gap: 6px; flex: 0 0 auto; }
     .mo-nc input { width: 160px; }
     .mo-nc .btn { flex: none; }
@@ -95,9 +107,11 @@ const DEFAULT_STATUS = 3;
     .mo-empty { padding: 28px 12px; text-align: center; color: #5f6f70; }
     .mo-chips { margin-bottom: 10px; }
     .mo-sec .mo-filters { padding: 0; margin: 0; }
-    .mo-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 auto !important; }
-    .mo-range label { font-size: 12.5px; font-weight: 600; color: #6f8487; margin: 0; }
-    .mo-range input { width: 150px; }
+    .mo-range { display: flex; align-items: center; gap: 4px; flex: 0 1 auto !important; min-height: 38px; border: 1px solid #c9d6d8; border-radius: 8px; background: #fff; padding: 0 6px 0 10px; }
+    .mo-range:focus-within { border-color: var(--zt-mid2, #2a8a8c); box-shadow: 0 0 0 3px rgba(42, 138, 140, 0.15); }
+    .mo-range svg { flex: none; width: 16px; fill: none; stroke: #6f8487; stroke-width: 1.8; }
+    .mo-range input { width: 132px; border: 0 !important; box-shadow: none !important; padding: 4px 4px; background: transparent; }
+    .mo-dash { color: #6f8487; }
     .mo-clear { border: 0; background: none; font-weight: 700; font-size: 13px; color: var(--zt-dark, #24666b); margin-left: auto; }
     .mo-pend { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; color: #c8473c; }
     .mo-rule { display: block; font-size: 11px; color: #6f8487; margin-top: 2px; }
@@ -225,21 +239,21 @@ export class MonitoringPage {
   protected readonly stepFilter = computed<FilterChip[]>(() => {
     const rows = this.trackRows();
     return [{ key: '', label: t('staff.monitoring.stepChip.all.chip', 'All'), count: rows.length },
-      ...stepChips(this.system).map((c) => ({ ...c, count: rows.filter((r) => this.inStep(r, c.key)).length }))];
+      ...stepChips(this.system).map((c) => ({ ...c, tint: CHIP_TINT[c.key], count: rows.filter((r) => this.inStep(r, c.key)).length }))];
   });
   /** Quality check: the delay chips (TAT). */
   protected readonly showDelays = computed(() => this.status() === 5);
   protected readonly delayFilter = computed<FilterChip[]>(() => {
     const rows = this.trackRows();
-    return [{ key: '', label: t('staff.monitoring.delay.all.chip', 'All'), count: rows.length }, ...delayChips().map((c) => ({ ...c, count: rows.filter((r) => r['TatBucket'] === c.key).length }))];
+    return [{ key: '', label: t('staff.monitoring.delay.all.chip', 'All'), count: rows.length }, ...delayChips().map((c) => ({ ...c, tint: DELAY_TINT[c.key], count: rows.filter((r) => r['TatBucket'] === c.key).length }))];
   });
   /** 2026-12-04 (the user: "Add NC filters: Response Submitted by Applicant and Response Pending by Applicant"). */
   protected readonly showNcResponse = computed(() => !this.consultancy && this.status() === 4);
   protected readonly ncResponseFilter = computed<FilterChip[]>(() => {
     const rows = this.trackRows();
     return [{ key: '', label: t('staff.monitoring.ncResponse.all.chip', 'All'), count: rows.length },
-      { key: 'submitted', label: t('staff.monitoring.ncResponse.submitted.chip', 'Response submitted by applicant'), count: rows.filter((r) => r['NcResponse'] === 'submitted').length },
-      { key: 'pending', label: t('staff.monitoring.ncResponse.pending.chip', 'Response pending by applicant'), count: rows.filter((r) => r['NcResponse'] === 'pending').length }];
+      { key: 'submitted', tint: 'green' as const, label: t('staff.monitoring.ncResponse.submitted.chip', 'Response submitted by applicant'), count: rows.filter((r) => r['NcResponse'] === 'submitted').length },
+      { key: 'pending', tint: 'amber' as const, label: t('staff.monitoring.ncResponse.pending.chip', 'Response pending by applicant'), count: rows.filter((r) => r['NcResponse'] === 'pending').length }];
   });
   protected readonly filtered = computed(() => !!(this.search() || this.certification() || this.agency() || this.modeFilter() || this.from() || this.to() || this.step() || this.delay() || this.ncResponse()));
   protected readonly shown = computed(() => {

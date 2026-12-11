@@ -97,6 +97,9 @@ describe('MonitoringPage', () => {
     // 2026-12-11 (the user): no "Waiting for agency acceptance" button on Monitoring (those units are on Allot Assessment).
     expect(el.querySelector('zed-acceptance-waiting')).toBeNull();
     expect(el.textContent).not.toContain('Waiting for agency acceptance');
+    // 2026-12-11 (approved design): the drop-downs carry their name; the date range is one box without the long label.
+    expect(el.querySelector('.mo-lv .mo-pre')!.textContent!.trim()).toBe('Level:');
+    expect(el.querySelector('label[for="monitoringFrom"]')).toBeNull();
   });
 
   it('the header bell opens the asked stage (?status=4)', async () => {
@@ -343,6 +346,10 @@ describe('MonitoringPage', () => {
     await settle();
     expect(chip('Parameters distributed').textContent).toContain('1');
     expect(chip('Submission pending through mobile app').textContent).toContain('1');
+    // 2026-12-11 (approved design): light fills per step; "All" (chosen) stays solid.
+    expect(chip('Parameters distributed').getAttribute('data-tint')).toBe('blue');
+    expect(chip('Opening meeting conducted').getAttribute('data-tint')).toBe('purple');
+    expect(chip('Submission pending through mobile app').getAttribute('data-tint')).toBe('amber');
     expect(el.querySelector('thead')!.textContent).toContain('Progress');
     // 2026-12-08 (option A): the steps as dots; Step is the last step done, so the next one is the one waited for.
     const steps = [...el.querySelectorAll('tbody tr')[1].querySelectorAll('.mo-dots > i')].map((x) => x.className);
@@ -406,12 +413,12 @@ describe('MonitoringPage', () => {
     await setup();
     listRequest().flush({ units: [], counts, canManage: false, stages });
     await settle();
-    expect(el.querySelector('label[for="monitoringFrom"]')!.textContent).toBe('Assessment between');
+    expect(el.querySelector('.mo-range')!.getAttribute('aria-label')).toBe('Assessment between');
     tile('Quality check').click();
     await settle();
     listRequest().flush({ units: [], counts, canManage: false, stages });
     await settle();
-    expect(el.querySelector('label[for="monitoringFrom"]')!.textContent).toBe('Submitted between');
+    expect(el.querySelector('.mo-range')!.getAttribute('aria-label')).toBe('Submitted between');
     const from = el.querySelector('#monitoringFrom') as HTMLInputElement;
     from.value = '2026-11-01';
     from.dispatchEvent(new Event('input'));

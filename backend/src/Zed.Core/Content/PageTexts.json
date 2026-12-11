@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12339,
+  "count": 12342,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -99114,6 +99114,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.agency.prefix",
+      "standard": "Agency:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.assessorRole.both",
       "standard": "Desktop & site",
       "kind": "text",
@@ -99225,6 +99237,18 @@
       "key": "staff.monitoring.co.ariaLabel",
       "standard": "Consultant Organisation",
       "kind": "label",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
+      "key": "staff.monitoring.co.prefix",
+      "standard": "Organisation:",
+      "kind": "text",
       "portal": "staff",
       "page": "monitoring",
       "pageName": "Monitoring",
@@ -100048,6 +100072,18 @@
       ]
     },
     {
+      "key": "staff.monitoring.level.prefix",
+      "standard": "Level:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
+      ]
+    },
+    {
       "key": "staff.monitoring.loading.text",
       "standard": "Loading…",
       "kind": "note",
@@ -100180,6 +100216,18 @@
       "placeholders": [],
       "files": [
         "staff/monitoring/monitoring.ts"
+      ]
+    },
+    {
+      "key": "staff.monitoring.mode.prefix",
+      "standard": "Mode:",
+      "kind": "text",
+      "portal": "staff",
+      "page": "monitoring",
+      "pageName": "Monitoring",
+      "placeholders": [],
+      "files": [
+        "staff/monitoring/monitoring.html"
       ]
     },
     {
@@ -100544,18 +100592,6 @@
       "placeholders": [],
       "files": [
         "staff/monitoring/monitoring-tat.ts"
-      ]
-    },
-    {
-      "key": "staff.monitoring.range.to.label",
-      "standard": "to",
-      "kind": "label",
-      "portal": "staff",
-      "page": "monitoring",
-      "pageName": "Monitoring",
-      "placeholders": [],
-      "files": [
-        "staff/monitoring/monitoring.html"
       ]
     },
     {

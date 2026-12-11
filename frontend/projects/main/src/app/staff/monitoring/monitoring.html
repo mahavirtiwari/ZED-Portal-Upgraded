@@ -36,25 +36,29 @@
            [placeholder]="consultancy ? emails.placeholder(('Search ZED ID, unit, organisation or consultant' | t: 'staff.monitoring.search.consultancy.placeholderFull'), ('Search ZED ID, unit, e-mail or consultant' | t: 'staff.monitoring.search.consultancy.placeholderFullWithEmail')) : emails.placeholder(('Search ZED ID, unit, agency or assessor' | t: 'staff.monitoring.search.placeholder'), ('Search ZED ID, unit, e-mail or assessor' | t: 'staff.monitoring.search.placeholderWithEmail'))"
            [ngModel]="search()" (ngModelChange)="search.set($event)" />
   </div>
-  <select id="certification" class="form-select mo-lv" [attr.aria-label]="consultancy ? ('Level' | t: 'staff.monitoring.level.consultancy.aria') : ('Certification level' | t: 'staff.monitoring.level.aria')"
+  <!-- 2026-12-11 (the user, approved design): each drop-down boxed with its name ("Level:") and an arrow, so it reads as a filter. -->
+  <label class="mo-sel mo-lv"><span class="mo-pre">{{ 'Level:' | t: 'staff.monitoring.level.prefix' }}</span>
+  <select id="certification" class="form-select" [attr.aria-label]="consultancy ? ('Level' | t: 'staff.monitoring.level.consultancy.aria') : ('Certification level' | t: 'staff.monitoring.level.aria')"
           [ngModel]="certification()" (ngModelChange)="setCertification($event)">
     <option value="">{{ 'All levels' | t: 'staff.monitoring.level.all.label' }}</option>
     @for (l of levels(); track l) {
       <option [value]="l">{{ levelName(l) }}</option>
     }
-  </select>
+  </select></label>
   <!-- 2026-11-21 (audit item 7): an agency login only ever sees its own units: no agency filter, no Agency column. -->
   @if (!ownUnitsOnly) {
-  <select id="monitoringAgency" class="form-select mo-ag" [attr.aria-label]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ('Agency' | t: 'staff.monitoring.agency.aria')" [title]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ''" [ngModel]="agency()" (ngModelChange)="agency.set($event)">
+  <label class="mo-sel mo-ag"><span class="mo-pre">{{ consultancy ? ('Organisation:' | t: 'staff.monitoring.co.prefix') : ('Agency:' | t: 'staff.monitoring.agency.prefix') }}</span>
+  <select id="monitoringAgency" class="form-select" [attr.aria-label]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ('Agency' | t: 'staff.monitoring.agency.aria')" [title]="consultancy ? ('Consultant Organisation' | t: 'staff.monitoring.co.ariaLabel') : ''" [ngModel]="agency()" (ngModelChange)="agency.set($event)">
     <option value="">{{ consultancy ? ('All consultant organisations' | t: 'staff.monitoring.co.allOrganisations.label') : ('All agencies' | t: 'staff.monitoring.agency.all.label') }}</option>
     @for (a of agencies(); track a[0]) { <option [value]="a[0]">{{ a[1] }}</option> }
-  </select>
+  </select></label>
   }
   @if (!consultancy && track() === 'site') {
-    <select id="monitoringMode" class="form-select mo-md" [attr.aria-label]="'Mode of assessment' | t: 'staff.monitoring.mode.aria'" [ngModel]="modeFilter()" (ngModelChange)="modeFilter.set($event)">
+    <label class="mo-sel mo-md"><span class="mo-pre">{{ 'Mode:' | t: 'staff.monitoring.mode.prefix' }}</span>
+    <select id="monitoringMode" class="form-select" [attr.aria-label]="'Mode of assessment' | t: 'staff.monitoring.mode.aria'" [ngModel]="modeFilter()" (ngModelChange)="modeFilter.set($event)">
       <option value="">{{ 'All modes' | t: 'staff.monitoring.mode.all.label' }}</option>
       @for (m of modes(); track m[0]) { <option [value]="m[0]">{{ m[1] }}</option> }
-    </select>
+    </select></label>
   }
   @if (!consultancy && status() === 4) {
     <div class="mo-nc">
@@ -62,10 +66,11 @@
       <button type="button" class="btn btn-outline-primary" [attr.aria-label]="'Filter by NC closure date' | t: 'staff.monitoring.ncDate.searchAria'" (click)="load()">{{ 'Search' | t: 'staff.monitoring.ncDate.searchButton' }}</button>
     </div>
   }
-  <div class="mo-range">
-    <label for="monitoringFrom">{{ dateLabel() }}</label>
+  <!-- 2026-12-11 (the user: "Assessment between" took room): one box, a calendar icon, from – to; the range's name on hover and for screen readers. -->
+  <div class="mo-range" role="group" [attr.aria-label]="dateLabel()" [title]="dateLabel()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
     <input type="date" id="monitoringFrom" class="form-control" [attr.aria-label]="'{range} (from)' | t: 'staff.monitoring.range.fromAria' : { range: dateLabel() }" [ngModel]="from()" (ngModelChange)="setRange('from', $event)" />
-    <label for="monitoringTo">{{ 'to' | t: 'staff.monitoring.range.to.label' }}</label>
+    <span class="mo-dash" aria-hidden="true">–</span>
     <input type="date" id="monitoringTo" class="form-control" [attr.aria-label]="'{range} (to)' | t: 'staff.monitoring.range.toAria' : { range: dateLabel() }" [min]="from()" [ngModel]="to()" (ngModelChange)="setRange('to', $event)" />
   </div>
   @if (filtered()) { <button type="button" class="mo-clear" (click)="clearAll()">{{ 'Clear All' | t: 'staff.monitoring.clearAllButton' }}</button> }
