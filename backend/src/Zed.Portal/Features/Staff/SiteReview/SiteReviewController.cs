@@ -95,6 +95,22 @@ public sealed class SiteReviewController(
     internal const string AgencyNamesSql = "SELECT UserId, UserName FROM dbo.Users WHERE RoleId = 2 AND UserId IN @UserIds";
 
     private sealed record UserNameRow(string? UserId, string? UserName);
+    private sealed record NcClosureRow(DateTime? NcFinalClosureDt);
+
+    internal const string NcClosureSql = "SELECT NcFinalClosureDt FROM dbo.MsmeCertifications WHERE Id = @Id;";
+
+    /// <summary>The case's NC final closure date (null without one, or on a database without the column).</summary>
+    private async Task<DateTime?> NcClosureAsync(long id, CancellationToken ct)
+    {
+        try
+        {
+            return (await db.QuerySqlAsync<NcClosureRow>(NcClosureSql, new { Id = id }, ct)).FirstOrDefault()?.NcFinalClosureDt;
+        }
+        catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
+        {
+            return null;
+        }
+    }
 
     public sealed record Photo(long? Id, string? Name, string? Url, string? CreatedDate, string? IsVerified, string? AssessorRemarks)
     {
@@ -289,6 +305,8 @@ public sealed class SiteReviewController(
         msme["CertificationStatusDate"] = record.IsCertified ? Value(main, "DaVerificationDate") : null;
         // 2026-11-30: the stage tracker follows the case's own flow (no "Desktop verified" for an Onsite or Remote only case).
         msme["AssessmentFlow"] = CertLevels.CaseFlows.Stored(record.AssessmentFlow) ?? await CertLevels.LevelFlows.FlowAsync(db, level, log, ct);
+        // 2026-12-11 (NC tab design): the day the unit's NC reply is due (the NC final closure date), on the open round's line.
+        msme["NcFinalClosureDt"] = await NcClosureAsync(record.Id, ct);
         if (!qc)
         {
             foreach (var f in StaffNameFields) msme[f] = Value(main, f);

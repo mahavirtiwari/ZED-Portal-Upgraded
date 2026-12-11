@@ -657,11 +657,17 @@ describe('SaDetailsPage', () => {
     await settle();
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-round .zp-nav-item'));
     expect(items.map((i) => i.querySelector('.zp-nav-name')!.textContent!.trim())).toEqual(['Leadership', 'Safety']);
-    expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Pending', 'Yes']);
+    expect(items.map((i) => i.querySelector('.zp-chip')!.textContent!.trim())).toEqual(['Open', 'Closed']);
     const card = el.querySelector('.zp-round .zp-req')!;
-    expect(el.querySelector('.zp-round .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC1 · 1 of 2 closed');
-    // 2026-12-06 (approved design): the round's four numbers over the parameter list.
-    expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['2', '2', '1 of 2', '1 of 2']);
+    expect(el.querySelector('.zp-round .zp-nav-head')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 · 1 of 2 closed');
+    // 2026-12-11 (approved NC design): no count cards; the list filters All / Open / Closed with their counts.
+    expect(el.querySelector('[data-nc-summary]')).toBeNull();
+    expect([...el.querySelectorAll('[data-nc-filter] b')].map((b) => b.textContent!.trim())).toEqual(['2', '1', '1']);
+    el.querySelector<HTMLButtonElement>('[data-nc-filter="closed"]')!.click();
+    await settle();
+    expect([...el.querySelectorAll('.zp-round .zp-nav-item .zp-nav-name')].map((n) => n.textContent!.trim())).toEqual(['Safety']);
+    el.querySelector<HTMLButtonElement>('[data-nc-filter="all"]')!.click();
+    await settle();
     // The conversation: the assessor's NC with the site photo it was raised on, then the unit's reply with a picture and a PDF.
     const messages = Array.from(card.querySelectorAll<HTMLElement>('.zp-chat .zp-msg'));
     expect(messages.map((m) => m.getAttribute('data-from'))).toEqual(['assessor', 'msme']);
@@ -677,7 +683,7 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.modal img')!.getAttribute('src')).toBe(FILES + 'nc/2.jpg');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle();
-    items[1].click();
+    el.querySelectorAll<HTMLButtonElement>('.zp-round .zp-nav-item')[1].click();
     await settle();
     expect(el.querySelector('.zp-round .zp-head h5')!.textContent).toContain('Safety');
     expect(el.querySelector('.zp-round .zp-req .zp-code')!.textContent!.trim()).toBe('2.1');
@@ -886,7 +892,36 @@ describe('SaDetailsPage', () => {
     await settle();
     expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 1');
     expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('10');
-    expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['1', '1', '0 of 1', '0 of 1']);
+    expect([...el.querySelectorAll('[data-nc-filter] b')].map((b) => b.textContent!.trim())).toEqual(['1', '1', '0']);
+  });
+
+  it('shows the NC round checkpoints with the answer that raised them next to the review (2026-12-11)', async () => {
+    const round = { ncCount: 1, products: [], oldProducts: [], photos: [], options: [], subOptions: [], commentsId: 81, assessorComments: null,
+      sections: [{ Id: 41, SectionCode: '1', SectionName: 'Leadership' }],
+      requirements: [{ Id: 211, SectionCode: '1', RequirementCode: '2', RequirementName: 'Quality policy', SaConformance: null, PreviousAssessorRemarks: 'Not displayed', MsmeComments: 'Done' }],
+      evidences: [{ Id: 1, SectionCode: '1', RequirementCode: '2', EvidenceName: 'Notice board', NcCount: 1, SyncedDate: 'May 3', FileUrl: FILES + 'nc/2.pdf' }] };
+    const cp = (id: number, req: number, site: Checkpoint['site']): Checkpoint => ({ id, requirementId: req, optionCode: '1', text: 'Policy displayed', actions: ['Put it on the notice board'], evidences: [],
+      desktop: null, site, baseline: null, review1: null, review2: null });
+    await open(details({
+      msme: { ...details().msme, NcCount: 1, Nc1Raised: '2026-12-04', NcFinalClosureDt: '2027-02-02' },
+      ncRounds: [round] as SaDetails['ncRounds'],
+      checkpoints: [cp(601, 11, { value: 'No', actions: ['Put it on the notice board'], remarks: null }), cp(602, 211, null)],
+    }));
+    tab('NC rounds');
+    await settle();
+    expect(el.querySelector('[data-nc-strip]')!.textContent).toContain('NC 1 raised');
+    expect(el.querySelector('[data-nc-due]')!.textContent).toContain('Reply due');
+    const card = el.querySelector('.zp-round [data-checkpoint]')!;
+    const raised = card.querySelector('[data-side="desktop"]')!;
+    const review = card.querySelector('[data-side="site"]')!;
+    expect(raised.querySelector('.cpk-st-h')!.textContent).toContain('Raised · NC 1');
+    expect(raised.querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
+    expect(raised.querySelector('[data-action-items]')!.textContent).toContain('Put it on the notice board');
+    expect(review.querySelector('.cpk-st-h')!.textContent).toContain('NC 1 review');
+    expect(review.querySelector('[data-evidence-row] .cpk-evn')!.textContent).toContain('Notice board');
+    expect(review.querySelector('[data-not-answered]')).not.toBeNull();
+    // The requirement's conformance comes from its checkpoints: no conformance box under it.
+    expect(el.querySelector('.zp-round .zp-conf')).toBeNull();
   });
 
   it('lands the lead assessor on an answered NC round with its review actions', async () => {
@@ -901,9 +936,11 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('.sa-review-nc')).toBeNull();
     expect(el.querySelector('.sa-nc-validate-product')).not.toBeNull();
     expect(el.querySelector('.sa-nc-final-submit')!.classList).toContain('btn-dark');
-    // A requirement with checkpoints is answered in the checkpoint pop-up (as the old Review NC page).
-    const answer = el.querySelector<HTMLButtonElement>('.sa-nc-validate-requirement')!;
-    expect(answer.textContent!.trim()).toBe('Answer');
+    // 2026-12-11 (approved NC design): a requirement with checkpoints is answered on its checkpoint cards (the round's review side).
+    expect(el.querySelector('.sa-nc-validate-requirement')).toBeNull();
+    const review = el.querySelector('.zp-round [data-checkpoint] [data-side="site"]')!;
+    expect(review.querySelector('.cpk-st-h')!.textContent).toContain('NC 1 review');
+    expect(review.querySelectorAll('[data-answer]').length).toBe(3);
     el.querySelector<HTMLButtonElement>('.sa-nc-validate-product')!.click();
     await settle();
     el.querySelector<HTMLInputElement>('.modal input[name=choice][value=Yes]')!.click();

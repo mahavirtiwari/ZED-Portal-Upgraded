@@ -168,6 +168,18 @@ public sealed class SiteReviewTests : IDisposable
         Assert.False(esg[0].TryGetProperty("Secret", out _));
     }
 
+    /// <summary>2026-12-11 (approved NC design): the NC final closure date comes with the record, for the open round's "Reply due".</summary>
+    [Fact]
+    public async Task The_nc_final_closure_date_comes_with_the_record()
+    {
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.Equal(JsonValueKind.Null, json.GetProperty("msme").GetProperty("NcFinalClosureDt").ValueKind);
+
+        _host.Sql.Queries[SiteReviewController.NcClosureSql] = _ => [new { NcFinalClosureDt = (DateTime?)new DateTime(2027, 2, 2) }];
+        json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        Assert.StartsWith("2027-02-02", json.GetProperty("msme").GetProperty("NcFinalClosureDt").GetString());
+    }
+
     [Fact]
     public async Task Review_page_returns_shown_columns_and_authorised_addresses()
     {

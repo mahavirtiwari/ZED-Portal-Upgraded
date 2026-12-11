@@ -30,6 +30,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DashIcon } from '../../msme/dashboard/dash-icon';
 import { staffCrumbs } from '../staff-crumbs';
 import { UNIT_VIEW_STYLES, ncLines, siteStage, unitResult } from '../assessment/da-details.layout';
+import { shortDay } from '../assessment/da-details.overview';
 import { NewTab } from '../new-tab';
 import { BasicField as RemoteBasicField, RemoteApi, RemoteDetails } from '../remote/remote.api';
 import { SaAssessor } from './sa-assessor';
@@ -421,17 +422,80 @@ export class SaDetailsPage {
     const rd = this.round(this.ncRoundNumber());
     return (rd?.sections ?? []).filter((s) => this.requirementsOf(s, rd?.requirements).length > 0);
   });
-  /** 2026-12-06 (approved design): the four numbers of the NC round shown. */
-  protected readonly ncSummary = computed(() => {
-    const reqs = this.round(this.ncRoundNumber())?.requirements;
-    const raised = this.ncSections().flatMap((s) => this.requirementsOf(s, reqs));
-    return {
-      parameters: this.ncSections().length,
-      raised: raised.length,
-      replied: raised.filter((r) => text(r, 'MsmeComments').trim()).length,
-      closed: this.rn.complete(),
-    };
+  /** 2026-12-11 (approved NC design): the round chips with each round's state (Open / Replied / Closed). */
+  protected readonly ncChips = computed(() => this.ncTabs().map((r) => ({ round: r, state: this.ncList().find((l) => l.round === r)?.state ?? null })));
+  /** The line under the chips: when the round was raised, when the unit replied and (open round only) the reply's last day. */
+  protected readonly ncStrip = computed(() => {
+    const nc = this.ncRoundNumber();
+    const line = this.ncList().find((l) => l.round === nc);
+    const open = nc === num(this.msme(), 'NcCount') && !!line && line.state !== 'Closed';
+    return { raised: line?.raised ?? '', replied: line?.replied ?? '', due: open ? shortDay(text(this.msme(), 'NcFinalClosureDt')) : '' };
   });
+  /** The NC list's filter: every parameter, the ones still open, the closed ones. */
+  protected readonly ncFilter = signal<'all' | 'open' | 'closed'>('all');
+  protected readonly ncCounts = computed(() => {
+    const all = this.ncSections();
+    const closed = all.filter((s) => this.ncParamClosed(s)).length;
+    return { all: all.length, open: all.length - closed, closed };
+  });
+  protected readonly ncParamList = computed(() => {
+    const f = this.ncFilter();
+    return this.ncSections().filter((s) => f === 'all' || (f === 'closed') === this.ncParamClosed(s));
+  });
+  /** A requirement of the round is closed when its conformance in the round is Yes. */
+  protected ncReqClosed(r: Row): boolean {
+    return requirementStatus(r['SaConformance']) === 'Yes';
+  }
+  protected ncClosedOf(s: Row): { done: number; total: number } {
+    const reqs = this.requirementsOf(s, this.round(this.ncRoundNumber())?.requirements);
+    return { done: reqs.filter((r) => this.ncReqClosed(r)).length, total: reqs.length };
+  }
+  protected ncParamClosed(s: Row): boolean {
+    const c = this.ncClosedOf(s);
+    return c.total > 0 && c.done === c.total;
+  }
+  /** The requirement's first row (the assessment that raised the NC), with its checkpoints. */
+  private ncOrigin(r: Row): Row | undefined {
+    const same = (x: Row) => text(x, 'SectionCode') === text(r, 'SectionCode') && text(x, 'RequirementCode') === text(r, 'RequirementCode');
+    return (this.data()?.requirements ?? []).find(same);
+  }
+  /**
+   * The NC round's checkpoint as the card shows it: the "Raised" side (the card's desktop side) holds the answer that raised the
+   * NC (the site answer, or the desktop one where the NC came from the desktop assessment); the review side is the round's answer.
+   */
+  protected ncCard(r: Row, c: Checkpoint): Checkpoint {
+    const o = this.ncOrigin(r);
+    const first = o ? this.checkpointsOf(o).find((x) => x.optionCode === c.optionCode) : undefined;
+    return { ...c, desktop: first?.site?.value ? first.site : (first?.desktop ?? null) };
+  }
+  /** The "Raised" side's evidence: the site photos of the requirement, or the desktop files where the NC came from the desktop. */
+  protected ncRaisedEvidence(r: Row, c: Checkpoint): CpEvidence[] {
+    const o = this.ncOrigin(r);
+    if (!o) return [];
+    const cps = this.checkpointsOf(o);
+    const first = cps.find((x) => x.optionCode === c.optionCode);
+    if (first?.site?.value) return this.cpPhotos(o);
+    return first ? checkpointFiles(first, cps, this.cpFiles(o)) : [];
+  }
+  /** The unit's reply in round `nc`: the round's files of the requirement (kept per requirement: every checkpoint lists them). */
+  protected ncReplyEvidence(r: Row, nc: number): CpEvidence[] {
+    return this.evidencesOf(r, this.round(nc)?.evidences)
+      .filter((e) => {
+        const k = num(e, 'NcCount');
+        return k === nc || k < 1 || k > nc;
+      })
+      .filter((e) => !!text(e, 'FileUrl'))
+      .map((e) => ({
+        name: text(e, 'EvidenceName') || t('staff.saDetails.ncRound.reply.file', 'File sent by the unit'),
+        detail: text(e, 'SyncedDate') ? t('staff.saDetails.ncRound.reply.sent', 'Sent {date}', { date: text(e, 'SyncedDate') }) : t('staff.saDetails.ncRound.reply.sentByUnit', 'Sent by the unit'),
+        url: text(e, 'FileUrl'),
+        photo: false,
+      }));
+  }
+  /** The site exterior photo of an NC round as an evidence row (place, distance from the unit, time). */
+  protected ncPhotoRow(p: SaPhoto, n: number): CpEvidence {
+    return { ...photoEvidence(p, this.unitPoint()), name: t('staff.saDetails.exterior.photo.label', 'Site Exterior Photo {number}', { number: n }) };
+  }
   /** NC tabs: the round's parameter list (status from the round's site conformance) and the selected parameter. */
   protected readonly rn = new ParameterNav<Row, Row>({
     sections: () => this.ncSections(),

@@ -100,3 +100,17 @@ $cpk-line: #e1eaeb;
 .cpk-view.cpk-opened::before { content: '\2713\00a0'; color: #1f7a41; }
 .cpk-retired { display: block; }
 .cpk-retired small { display: block; margin: -2px 0 4px 22px; font-size: 12px; color: $cpk-muted; }
+
+// 2026-12-11 (approved NC design): round chips with their state, the round's dates on one line, the round items card.
+.zc-round-state { font-size: 12px; font-weight: 500; opacity: 0.85; }
+.zc-strip { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; padding: 9px 14px; border: 1px solid #dde7e8; border-radius: 10px; background: #f6fafa; font-size: 13px; color: $cpk-muted; }
+.zc-strip b { color: $cpk-ink; font-weight: 600; }
+.zc-ri { margin-top: 12px; border: 1px solid #d5e3e4; border-radius: 12px; background: #fff; overflow: hidden; }
+.zc-ri-h { padding: 9px 14px; background: #e3f1f1; color: #1d5257; font-size: 14px; font-weight: 700; }
+.zc-ri-b { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 14px; padding: 12px 14px; }
+.zc-ri-c { min-width: 0; }
+.zc-ri-c:only-child { grid-column: 1 / -1; }
+.zc-ri-c .cpk-lbl { display: block; margin-bottom: 6px; }
+.zc-ri-kv { margin-top: 8px; }
+.zc-ri-kv .cpk-kvv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 991px) { .zc-ri-b { grid-template-columns: minmax(0, 1fr); } }
