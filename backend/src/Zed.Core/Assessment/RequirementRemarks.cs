@@ -47,14 +47,21 @@ public static class RequirementRemarks
     public static string UpdateSql(bool site) =>
         $"UPDATE dbo.MsmeRequirements SET {Column(site)} = @Remarks WHERE Id = @Id AND ZedId = @ZedId AND SectionType = @Certification;";
 
-    /// <summary>"1.2" of the round's requirements whose conformance is decided but which have no remarks.</summary>
+    /// <summary>
+    /// "1.2" of the round's requirements whose conformance is decided but which have no remarks. 2026-12-11 (the user, Parameters
+    /// redesign: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers, action items
+    /// and remarks; only a requirement without checkpoints still needs its own remarks.
+    /// </summary>
     public static string MissingSql(bool site) => $"""
-        SELECT LTRIM(RTRIM(SectionCode)) + '.' + LTRIM(RTRIM(RequirementCode)) AS Code
-        FROM dbo.MsmeRequirements
-        WHERE ZedId = @ZedId AND SectionType = @Certification AND ISNULL(NcCount, 0) = @NcCount
-          AND NULLIF(LTRIM(RTRIM({ConformanceColumn(site)})), '') IS NOT NULL
-          AND NULLIF(LTRIM(RTRIM(ISNULL({Column(site)}, ''))), '') IS NULL
-        ORDER BY TRY_CAST(SectionCode AS int), TRY_CAST(RequirementCode AS int), SectionCode, RequirementCode;
+        SELECT LTRIM(RTRIM(r.SectionCode)) + '.' + LTRIM(RTRIM(r.RequirementCode)) AS Code
+        FROM dbo.MsmeRequirements r
+        WHERE r.ZedId = @ZedId AND r.SectionType = @Certification AND ISNULL(r.NcCount, 0) = @NcCount
+          AND NULLIF(LTRIM(RTRIM(r.{ConformanceColumn(site)})), '') IS NOT NULL
+          AND NULLIF(LTRIM(RTRIM(ISNULL(r.{Column(site)}, ''))), '') IS NULL
+          AND NOT EXISTS (SELECT 1 FROM dbo.MsmeOptions o
+              WHERE o.ZedId = r.ZedId AND o.SectionType = r.SectionType
+                AND LTRIM(RTRIM(o.SectionCode)) = LTRIM(RTRIM(r.SectionCode)) AND LTRIM(RTRIM(o.RequirementCode)) = LTRIM(RTRIM(r.RequirementCode)))
+        ORDER BY TRY_CAST(r.SectionCode AS int), TRY_CAST(r.RequirementCode AS int), r.SectionCode, r.RequirementCode;
         """;
 
     public static async Task<string?> ReadAsync(ISqlExecutor db, long id, string zedId, string level, bool site, CancellationToken ct) =>

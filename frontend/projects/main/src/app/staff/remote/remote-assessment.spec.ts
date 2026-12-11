@@ -248,7 +248,7 @@ describe('RemoteAssessmentPage', () => {
   });
 
   // 2026-12-02 (the user: "keep it check point wise. if all are yes requirement will automatically conform").
-  it('answers each checkpoint on its row beside the desktop answer; the site conformance and its remarks follow', async () => {
+  it('answers each checkpoint on its card beside the desktop answer; the site conformance follows, no requirement remarks', async () => {
     const checkpoint = {
       id: 701, requirementId: 51, optionCode: '1', text: 'Policy on display', actions: ['Display the policy'], evidences: [],
       desktop: { value: 'Yes' as const, actions: [], remarks: null }, site: null, baseline: null, review1: null, review2: null,
@@ -256,12 +256,14 @@ describe('RemoteAssessmentPage', () => {
     await create({ ...details(), checkpoints: [checkpoint] });
     await openTab('Parameters');
     const card = () => el.querySelector('.zp-main .zp-req')!;
-    expect(card().querySelector('.cp-chip')!.textContent!.trim()).toBe('DA: Yes');
+    // 2026-12-11 (approved design): the checkpoint as a card, desktop (read only) and remote side by side.
+    expect(card().querySelector('[data-checkpoint="701"] [data-side="desktop"] [data-answer-chip]')!.textContent!.trim()).toBe('Yes');
+    expect(card().querySelector('[data-checkpoint="701"] [data-side="site"] .cpk-st-h')!.textContent!.trim()).toBe('Onsite assessment');
     expect(card().querySelector('.validate-requirement')).toBeNull();
-    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Pending');
-    card().querySelector<HTMLButtonElement>('[data-answer="Partial"]')!.click();
+    expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Pending');
+    card().querySelector<HTMLButtonElement>('[data-side="site"] [data-answer="Partial"]')!.click();
     await settle(fixture);
-    card().querySelector<HTMLInputElement>('[data-actions-box] input[type=checkbox]')!.click();
+    card().querySelector<HTMLInputElement>('[data-side="site"] [data-actions-box] input[type=checkbox]')!.click();
     await settle(fixture);
     const req = http.expectOne(BASE + '/requirements/51/checkpoints/701');
     expect(req.request.body).toEqual({ answer: 'Partial', actions: ['Display the policy'], remarks: null });
@@ -269,21 +271,9 @@ describe('RemoteAssessmentPage', () => {
     const decided = { ...details(), checkpoints: [{ ...checkpoint, site: { value: 'Partial' as const, actions: ['Display the policy'], remarks: null } }] };
     decided.requirements = decided.requirements.map((r) => (r['Id'] === 51 ? { ...r, SaConformance: 'No', SaAssessorRemarks: null } : r));
     await reload(decided);
-    expect(card().querySelector('[data-auto]')!.textContent!.trim()).toBe('Does not conform');
     expect(card().querySelector('[data-req-status]')!.textContent!.trim()).toBe('Does not conform');
-    expect(card().querySelector('.zp-sa [data-remarks-required]')).not.toBeNull();
-    card().querySelector<HTMLButtonElement>('.zp-sa [data-edit-remarks]')!.click();
-    await settle(fixture);
-    const area = card().querySelector('.zp-sa .brm-edit textarea') as HTMLTextAreaElement;
-    area.value = '• Policy not on display';
-    area.dispatchEvent(new Event('input'));
-    await settle(fixture);
-    card().querySelector<HTMLButtonElement>('.zp-sa [data-save-remarks]')!.click();
-    await settle(fixture);
-    const remarks = http.expectOne(BASE + '/requirements/51/assessor-remarks');
-    expect(remarks.request.body).toEqual({ remarks: 'Policy not on display' });
-    remarks.flush({ message: 'Data Updated' });
-    await reload(decided);
+    // 2026-12-11 (the user: "Drop the remarks check"): no requirement remarks box for a requirement with checkpoints.
+    expect(card().querySelector('[data-remarks], [data-remarks-required]')).toBeNull();
   });
 
   it('takes only a JPEG upload and saves it under the name given', async () => {

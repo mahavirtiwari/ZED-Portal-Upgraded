@@ -266,7 +266,8 @@
       @if (tab() === 9) {
         <div class="tab-pane fade show active" role="tabpanel">
           @let cur = pn.active();
-          <div class="zp-layout">
+          <!-- 2026-12-11 (the user, approved Parameters design): the list, heads and numbered checkpoint cards of the other pages. -->
+          <div class="zp-layout zp-v3">
             <nav class="zp-nav" aria-labelledby="msParamNavTitle">
               <div class="zp-nav-head" id="msParamNavTitle">{{ 'Parameters · {done} of {total} complete' | t: 'staff.milestoneDetails.parameters.navTitle' : { done: pn.complete(), total: d.sections.length } }}</div>
               <div class="zp-nav-list">
@@ -332,17 +333,22 @@
                                   stage="Baseline" [busy]="busy()" [error]="checkpointErrorOf(r)" (saved)="saveCheckpoints($event, r)" />
                               } @else {
                                 @for (o of optionsOf(r); track $index) {
-                                  <div class="zp-cp">
-                                    <div class="zp-cp-text">
-                                      {{ t(o, 'OptionName') }}
-                                      @if (subOptionsOf(o).length) {
-                                        <ul>@for (so of subOptionsOf(o); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
-                                      }
+                                  <section class="cpk-card" data-ms-checkpoint>
+                                    <div class="cpk-head">
+                                      <span class="cpk-num">{{ no(s) }}.{{ t(r, 'RequirementCode') }}.{{ $index + 1 }}</span>
+                                      <span class="cpk-text">{{ t(o, 'OptionName') }}
+                                        @if (subOptionsOf(o).length) {
+                                          <ul class="cpk-subs">@for (so of subOptionsOf(o); track $index) { <li>{{ t(so, 'SubOptionName') }}</li> }</ul>
+                                        }
+                                      </span>
                                     </div>
-                                    <div class="zp-cp-answer">
-                                      @for (a of answersOf(r, o); track a.label) { <span class="cp-chip" [attr.data-v]="a.value">{{ a.label }}: {{ a.value }}</span> }
-                                    </div>
-                                  </div>
+                                    @if (answersOf(r, o).length) {
+                                      <div class="cpk-kvr" data-answer-row>
+                                        <span class="cpk-lbl">{{ 'Answer' | t: 'staff.cpCard.answer' }}</span>
+                                        <span class="cpk-kvv">@for (a of answersOf(r, o); track a.label) { <span class="cp-chip" [attr.data-v]="a.value">{{ a.label }}: {{ a.value }}</span> }</span>
+                                      </div>
+                                    }
+                                  </section>
                                 } @empty {
                                   <div class="zp-block-empty">{{ 'No checkpoints.' | t: 'staff.milestoneDetails.parameters.checkpointsEmpty' }}</div>
                                 }

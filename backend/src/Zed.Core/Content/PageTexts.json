@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12378,
+  "count": 12396,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -44239,6 +44239,263 @@
       ]
     },
     {
+      "key": "staff.cpCard.actions",
+      "standard": "Action items",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.answer",
+      "standard": "Answer",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts",
+        "staff/consultancy/milestones/milestone-details.html"
+      ]
+    },
+    {
+      "key": "staff.cpCard.desktop",
+      "standard": "Desktop assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.evidences",
+      "standard": "Evidences",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.mandatory",
+      "standard": "Mandatory",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.noEvidence",
+      "standard": "No evidence",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.noLocation",
+      "standard": "Location not recorded",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.notAnswered",
+      "standard": "Not answered",
+      "kind": "note",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.notSent",
+      "standard": "Not sent by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.opened",
+      "standard": "Opened",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.photo",
+      "standard": "Photo taken on site",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.remarks",
+      "standard": "Remarks",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.saveRemarks",
+      "standard": "Save remarks",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.site",
+      "standard": "Site assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.tickNeeded",
+      "standard": "Tick at least one action to save this answer.",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.tickOne",
+      "standard": "Actions needed · tick at least one",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.uploaded",
+      "standard": "Uploaded {date}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [
+        "date"
+      ],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.uploadedByUnit",
+      "standard": "Uploaded by the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.view",
+      "standard": "View",
+      "kind": "button",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
+      "key": "staff.cpCard.whatNeeded",
+      "standard": "What is needed",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "cpCard",
+      "pageName": "Cp card",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/cp-card.ts"
+      ]
+    },
+    {
       "key": "staff.daAllotment.actions.acceptTitle",
       "standard": "Accept assessment",
       "kind": "heading",
@@ -45807,7 +46064,8 @@
       "pageName": "Da details",
       "placeholders": [],
       "files": [
-        "staff/assessment/da-details.html"
+        "staff/assessment/da-details.html",
+        "staff/assessment/da-details.ts"
       ]
     },
     {
@@ -121213,6 +121471,30 @@
       ]
     },
     {
+      "key": "staff.remote.params.stage.onsite",
+      "standard": "Onsite assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
+      "key": "staff.remote.params.stage.remote",
+      "standard": "Remote assessment",
+      "kind": "text",
+      "portal": "staff",
+      "page": "remote",
+      "pageName": "Remote",
+      "placeholders": [],
+      "files": [
+        "staff/remote/remote-assessment.ts"
+      ]
+    },
+    {
       "key": "staff.remote.participant.error",
       "standard": "Please enter the participant's name and designation.",
       "kind": "message",
@@ -126540,6 +126822,42 @@
       ]
     },
     {
+      "key": "staff.saDetails.esg.empty",
+      "standard": "No ESG answers were captured in the desktop assessment.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.html"
+      ]
+    },
+    {
+      "key": "staff.saDetails.esg.esg.heading",
+      "standard": "ESG Check List",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.esg.social.heading",
+      "standard": "Social/OHS Check List",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.exterior.alt",
       "standard": "Site exterior",
       "kind": "tooltip",
@@ -127588,7 +127906,8 @@
         "number"
       ],
       "files": [
-        "staff/site-review/sa-details.html"
+        "staff/site-review/sa-details.html",
+        "staff/site-review/sa-details.ts"
       ]
     },
     {
@@ -127712,18 +128031,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.filter.differ",
-      "standard": "Differ",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.params.filter.empty",
       "standard": "No parameter matches this filter.",
       "kind": "note",
@@ -127820,20 +128127,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.params.nav.desktop",
-      "standard": "D: {value}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "value"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.params.nav.exempted.label",
       "standard": "Exempted",
       "kind": "label",
@@ -127870,20 +128163,6 @@
       "placeholders": [
         "done",
         "total"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.nav.site",
-      "standard": "S: {value}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "value"
       ],
       "files": [
         "staff/site-review/sa-details.html"
@@ -128133,80 +128412,6 @@
       "key": "staff.saDetails.params.stage.site.title",
       "standard": "Site assessment",
       "kind": "heading",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.desktopYes",
-      "standard": "Desktop: conforms",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.differ",
-      "standard": "Desktop and site differ",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.done",
-      "standard": "Parameters done",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.exempted",
-      "standard": "Exempted",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.of",
-      "standard": "of {total}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "total"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.params.sum.siteYes",
-      "standard": "Site: conforms",
-      "kind": "label",
       "portal": "staff",
       "page": "saDetails",
       "pageName": "Sa details",
@@ -129381,6 +129586,18 @@
     {
       "key": "staff.saDetails.tabTitle.closeMeeting.title",
       "standard": "Closing Meeting",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.tabTitle.esg.title",
+      "standard": "ESG compliance",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",

@@ -40,6 +40,8 @@ import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/
 import { paramNo } from '../../msme/shared/parameter-number';
 import { ExemptionProof, exemptionOf } from '../assessment/exemption-proof';
 import { EditLeaseBanner, pageEditGuard } from '../edit-guard';
+import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
+import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 
 /** 2026-12-03: an OFI point of a parameter: a checkpoint not answered Yes, with its action items (or the remark when none). */
 export interface OfiPoint { code: string; text: string; answer: string; items: string[] }
@@ -58,6 +60,7 @@ export function saTabTitle(id: number): string {
     case 6: return t('staff.saDetails.tabTitle.params.title', 'Parameters');
     case 7: return t('staff.saDetails.tabTitle.closeMeeting.title', 'Closing Meeting');
     case 13: return t('staff.saDetails.tabTitle.attendance.title', 'Attendance');
+    case 14: return t('staff.saDetails.tabTitle.esg.title', 'ESG compliance');
     default: return id >= 8 && id <= 12 ? t('staff.saDetails.tabTitle.nc.title', 'NC {round}', { round: id - 7 }) : '';
   }
 }
@@ -78,7 +81,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard, EsgChecklists, CpCard],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -391,11 +394,25 @@ export class SaDetailsPage {
   /** 2026-12-03 (assessor UI check): the tab's place in the row (Attendance read 13, its id): 1-7, the NC rounds, then Attendance. */
   protected tabNumber(id: number): number {
     // 2026-12-11 (the user): Attendance third, between Assessment Plan and Opening Meeting; the NC rounds (one tab) last.
+    // 2026-12-11 (the user: "ESG section is also missing"): ESG compliance (id 14, main only) after Basic Information.
+    const esg = this.surveillance ? 0 : 1;
     if (id <= 2) return id;
     if (id === 13) return 3;
-    return id <= 7 ? id + 1 : 9;
+    if (id === 14) return 6;
+    if (id <= 4) return id + 1;
+    return id <= 7 ? id + 1 + esg : 9 + esg;
   }
   /** 2026-12-11: selfies the face check did not match (the red count on the Attendance tab; Admin and Master Admin get the check). */
+  /** The tabs in their order: ESG compliance only on main (the desktop assessment's check list). */
+  protected readonly tabIds = computed(() => (this.surveillance ? [1, 2, 13, 3, 4, 5, 6, 7] : [1, 2, 13, 3, 4, 14, 5, 6, 7]));
+  /** 2026-12-11: the desktop assessment's ESG and Social/OHS check lists, read only. */
+  protected readonly esgLists = computed<EsgList[]>(() => {
+    const rows = this.data()?.esgCheckList ?? [];
+    return [
+      { key: 'esg', title: t('staff.saDetails.esg.esg.heading', 'ESG Check List'), rows: rows.filter((r) => text(r, 'CheckListType') === 'ESG') },
+      { key: 'social', title: t('staff.saDetails.esg.social.heading', 'Social/OHS Check List'), rows: rows.filter((r) => text(r, 'CheckListType') === 'SOCIAL/OHS') },
+    ];
+  });
   protected readonly faceMismatches = computed(() => faceMismatchCount(this.data()?.attendance));
   /** NC tab shown (tabs 8..12 are NC1..NC5), 0 elsewhere. */
   protected readonly ncRoundNumber = computed(() => (this.tab() >= 8 && this.tab() <= 12 ? this.tab() - 7 : 0));
@@ -558,6 +575,28 @@ export class SaDetailsPage {
     return this.assessor()?.checkpoints?.find((x) => x.id === c.id)?.siteApp ?? null;
   }
 
+  // ------------------------------------------------------------------ 2026-12-11 (approved Parameters design): checkpoint cards
+  /** The requirement's unit documents (MsmeEvidences rows) for the checkpoint cards. */
+  protected cpFiles(r: Row): CpFile[] {
+    return this.evidencesOf(r, this.data()?.evidences).map((e) => ({ name: text(e, 'EvidenceName'), url: text(e, 'FileUrl') || null, date: text(e, 'SyncedDate') }));
+  }
+  /** The requirement's site photos as evidence rows (kept per requirement: every checkpoint lists them). */
+  protected cpPhotos(r: Row): CpEvidence[] {
+    return this.requirementPhotos(r).map((p) => photoEvidence(p, this.unitPoint()));
+  }
+  protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
+    return checkpointFiles(c, all, files);
+  }
+  protected siteEvidenceOf(docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
+    return [...docs, ...photos];
+  }
+  protected cpFallback(n: number): string {
+    return t('staff.saDetails.params.checkpoints.number', 'Checkpoint {number}', { number: n });
+  }
+  protected subNames(r: Row, c: Checkpoint, options: Row[] | undefined, subOptions: Row[] | undefined): string[] {
+    return this.subPointsOf(r, c, options, subOptions).map((x) => text(x, 'SubOptionName')).filter(Boolean);
+  }
+
   /** The checkpoint's text, or '' when it only repeats the requirement's name (the name is in the requirement's title). */
   protected checkpointText(r: Row, c: Checkpoint): string {
     const same = (a: string) => a.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -590,7 +629,8 @@ export class SaDetailsPage {
 
   /** While the lead assessor assesses (not an NC round), a decided requirement needs the site remarks to be complete. */
   protected remarksRequired(r: Row): boolean {
-    return this.canAssess() && !!text(r, 'SaConformance') && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+    // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
+    return this.canAssess() && !!text(r, 'SaConformance') && !this.checkpointsOf(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
   }
 
   /**

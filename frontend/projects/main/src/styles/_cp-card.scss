@@ -1,0 +1,102 @@
+// 2026-12-11 (the user, approved Parameters design, read only and assessor view): staff Parameters tabs (site details, remote
+// assessment, desktop assessment details, surveillance, handholding milestones).
+// - .zp-v3 on the layout: the parameter list with a line between the parameters and the numbers in their own column, the chosen
+//   parameter's head filled teal, each requirement's head light teal with a dark "+ Observation" button.
+// - zed-cp-card (app/staff/assessment/cp-card.ts): a checkpoint as its own card, its desktop and site side by side with the same
+//   sections (Evidences, Answer, Action items, Remarks), every row level with the other side's (CSS subgrid).
+
+$cpk-ink: #17373b;
+$cpk-muted: #5c7072;
+$cpk-teal: #1f5c61;
+$cpk-line: #e1eaeb;
+
+// ------------------------------------------------------------------ the list, the parameter head, the requirement head
+.zp-v3 {
+  .zp-nav-item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: start; column-gap: 8px; padding: 10px 12px; }
+  .zp-nav-item .zp-num, .zp-nav-item.active .zp-num, .zp-nav-item[data-v='No'] .zp-num { width: auto; min-width: 0; height: auto; background: none; color: #1b6b72;
+    font-size: 13.5px; font-weight: 700; text-align: right; line-height: 1.4; border-radius: 0; display: block; }
+  .zp-nav-body { display: flex; flex-direction: column; min-width: 0; }
+  .zp-nav-name { font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+  .zp-nav-item > .zp-chip { margin-left: 0; align-self: start; }
+  .zp-nav-item.active { background: $cpk-teal; box-shadow: none; border-radius: 8px; border-bottom-color: transparent; }
+  .zp-nav-item.active .zp-num, .zp-nav-item.active .zp-nav-name { color: #fff; }
+  .zp-nav-item.active .zp-nav-meta { color: #d5e8e9; }
+
+  .zp-head { background: $cpk-teal; border-color: $cpk-teal; color: #fff; }
+  .zp-head .zp-num { background: #fff; color: $cpk-teal; }
+  .zp-head-title h5 { color: #fff; }
+  .zp-head .zp-info-i { background: transparent; color: #fff; border-color: #cde3e4; }
+  .zp-head .zp-tag { background: #fff; }
+  .zp-head-status { background: transparent; border: 0; padding: 0; }
+  .zp-head-status .zp-label { color: #fff; }
+
+  .zp-req-title { background: #e8f3f3; border-bottom: 1px solid #d5e6e7; border-radius: 12px 12px 0 0; }
+  .zp-req .qo-add { border: 0; border-radius: 8px; background: $cpk-ink; color: #fff; font-size: 13px; font-weight: 700; padding: 6px 14px; text-decoration: none; }
+  .zp-req .qo-add:hover, .zp-req .qo-add:focus { background: #0f2a2d; color: #fff; }
+  .zp-cps-label { margin: 12px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #4d6467; }
+}
+
+// ------------------------------------------------------------------ the checkpoint card
+.cpk-card { margin-top: 10px; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; background: #fff; }
+.cpk-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 10px; padding: 9px 14px; background: #f4f9f9; border-bottom: 1px solid $cpk-line;
+  font-size: 14px; font-weight: 600; line-height: 1.45; color: $cpk-ink; }
+.cpk-num { font-weight: 700; color: #1b6b72; }
+.cpk-text { min-width: 0; overflow-wrap: anywhere; }
+.cpk-subs { margin: 4px 0 0; padding-left: 18px; font-weight: 400; font-size: 13.5px; }
+.cpk-stages { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px; align-items: stretch; }
+.cpk-stages.cpk-one { grid-template-columns: minmax(0, 1fr); }
+// Each side spans the five rows (head, evidences, answer, action items, remarks), shared with the other side.
+.cpk-stage { grid-row: span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; border: 1px solid #dfe9ea; border-radius: 10px; overflow: hidden; min-width: 0; }
+.cpk-st-h { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 13px; font-weight: 700; }
+.cpk-st-h svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; }
+.cpk-da .cpk-st-h { background: #eaf1fb; color: #24467a; border-bottom: 2px solid #3d6bb3; }
+.cpk-sa .cpk-st-h { background: #e8f5ec; color: #1f6a3b; border-bottom: 2px solid #2f8a4f; }
+.cpk-blk { padding: 10px 12px; border-bottom: 1px solid #eef3f3; min-width: 0; }
+.cpk-lbl { font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #4d6467; }
+.cpk-evl { margin-top: 6px; background: #f3f8f8; border: 1px solid #dbe8e9; border-radius: 8px; }
+.cpk-evr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding: 8px 10px; border-bottom: 1px solid #e2eded; font-size: 13.5px; }
+.cpk-evr:last-child { border-bottom: 0; }
+.cpk-evn { font-weight: 600; color: $cpk-ink; overflow-wrap: anywhere; line-height: 1.45; }
+.cpk-evn small { display: block; font-weight: 400; font-size: 12px; color: $cpk-muted; }
+.cpk-evn small.cpk-far { color: #875300; font-weight: 600; }
+.cpk-tag { margin-left: 6px; font-size: 11px; font-weight: 700; color: #875300; background: #fdf1d9; border-radius: 8px; padding: 1px 7px; }
+.cpk-view { display: inline-block; border: 0; border-radius: 6px; background: $cpk-ink; color: #fff !important; font-size: 12.5px; font-weight: 700; padding: 5px 14px;
+  text-decoration: none !important; white-space: nowrap; }
+.cpk-view:hover, .cpk-view:focus { background: #0f2a2d; }
+.cpk-view:disabled { background: #9fb0b2; }
+.cpk-none { margin: 6px 0 0; font-size: 13px; color: $cpk-muted; }
+.cpk-kvr { display: grid; grid-template-columns: 110px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 8px 12px; border-bottom: 1px solid #eef3f3; min-width: 0; }
+.cpk-kvr:last-child { border-bottom: 0; }
+.cpk-kvr .cpk-lbl { padding-top: 3px; }
+.cpk-kvv { font-size: 13.5px; line-height: 1.5; color: $cpk-ink; overflow-wrap: anywhere; min-width: 0; }
+.cpk-muted { font-size: 13px; color: $cpk-muted; }
+.cpk-kvv .cpk-muted { margin-left: 6px; }
+.cpk-kvv > .cpk-muted:first-child { margin-left: 0; }
+.cpk-list { margin: 0; padding-left: 16px; }
+.cpk-chip { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 10px; padding: 1px 9px; }
+.cpk-chip.cpk-yes { background: #e3f4e8; color: #1f7a41; }
+.cpk-chip.cpk-partial { background: #fdf1d9; color: #875300; }
+.cpk-chip.cpk-no { background: #fde4e1; color: #a3271b; }
+.cpk-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid #b9cdce; border-radius: 8px; overflow: hidden; background: #fff; vertical-align: middle; }
+.cpk-opt { border: 0; background: #fff; padding: 4px 14px; font-size: 13px; font-weight: 700; color: #2f5357; }
+.cpk-opt + .cpk-opt { border-left: 1px solid #b9cdce; }
+.cpk-opt.on.cpk-yes { background: #1f7a41; color: #fff; }
+.cpk-opt.on.cpk-partial { background: #b7791f; color: #fff; }
+.cpk-opt.on.cpk-no { background: #b8392f; color: #fff; }
+.cpk-opt:disabled { color: #a9b8b9; background: #f3f5f5; cursor: not-allowed; }
+.cpk-opt.on:disabled { opacity: 0.7; }
+.cpk-hint { display: block; font-size: 12px; font-weight: 600; color: #875300; margin-bottom: 2px; }
+.cpk-ck { display: flex; gap: 8px; align-items: flex-start; margin: 3px 0; font-size: 13.5px; font-weight: 400; line-height: 1.45; }
+.cpk-ck input { margin-top: 3px; flex: none; }
+.cpk-retired { color: $cpk-muted; }
+.cpk-err { display: block; font-size: 12px; color: #a3271b; }
+.cpk-ta { display: block; width: 100%; box-sizing: border-box; min-height: 56px; border: 1px solid #c9d8d9; border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
+.cpk-sv { display: flex; justify-content: flex-end; margin-top: 6px; }
+@media (max-width: 991px) {
+  .cpk-stages { grid-template-columns: minmax(0, 1fr); }
+  .cpk-stage { grid-row: auto; grid-template-rows: none; display: block; }
+}
+.cpk-view.cpk-opened { background: #fff; color: $cpk-ink !important; box-shadow: inset 0 0 0 1px #9fb5b7; }
+.cpk-view.cpk-opened::before { content: '\2713\00a0'; color: #1f7a41; }
+.cpk-retired { display: block; }
+.cpk-retired small { display: block; margin: -2px 0 4px 22px; font-size: 12px; color: $cpk-muted; }

@@ -436,7 +436,8 @@
         <!-- ===================================================== parameters -->
         @if (tab() === 'parameters') {
           @let cur = pn.active();
-          <div class="zp-layout mt-3">
+          <!-- 2026-12-11 (the user, approved Parameters design): checkpoints as cards, desktop and site side by side. -->
+          <div class="zp-layout zp-v3 mt-3">
             <nav class="zp-nav" aria-labelledby="raParamNavTitle">
               <div class="zp-nav-head" id="raParamNavTitle">{{ 'Parameters · {done} of {total} complete' | t: 'staff.remote.params.nav.heading' : { done: pn.complete(), total: d.sections.length } }}</div>
               <div class="zp-nav-list">
@@ -504,6 +505,54 @@
                         }
                       </div>
 
+                      @let cps = siteCheckpoints(r);
+                      @if (cps.length) {
+                        <!-- 2026-12-11 (approved design): each checkpoint as a card, the desktop and the remote / onsite side by side
+                             with the same rows; the requirement's own conformance and remarks only where it has no checkpoints. -->
+                        <div class="zp-req-body">
+                          @let files = cpFiles(r);
+                          @let pics = cpPhotos(r);
+                          <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.remote.params.checkpoints.heading' }}</div>
+                          @for (c of cps; track c.id) {
+                            @let docs = cpDocs(c, cps, files);
+                            <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c)"
+                              [site]="!pn.exempted(s)" [siteTitle]="siteStageTitle()" [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)"
+                              [siteEditable]="canAssess()" [busy]="busy()" [app]="c.siteApp ?? null"
+                              (saveSite)="answerCheckpoint(r, c, $event)" (open)="preview.set($event)" (doc)="docOpened($event)" />
+                          }
+                        @if (!pn.exempted(s) && (!cps.length || canAddEvidence())) {
+                          <div class="zp-block zp-site-photos">
+                            <div class="zp-block-head">{{ onsiteMode() ? ('Photos (onsite assessment)' | t: 'staff.remote.params.photos.onsiteHeading') : ('Photos (remote assessment)' | t: 'staff.remote.params.photos.remoteHeading') }}</div>
+                            <div class="zp-block-body">
+                              @if (photosOf(r).length) {
+                                <div class="zp-photos">
+                                  @for (pp of photosOf(r); track pp.id) {
+                                    <div class="zp-photo">
+                                      @if (pp.url) { <button type="button" class="btn btn-link p-0" (click)="preview.set(pp.url)"><img [src]="pp.url" [alt]="'Evidence photo' | t: 'staff.remote.params.photo.alt'" /></button> }
+                                      <span>
+                                        <zed-photo-name [name]="pp.name" />
+                                        @if (pp.deletable) { <button type="button" class="btn btn-link text-danger p-0 ms-1" [attr.aria-label]="'Remove photo' | t: 'staff.remote.photo.removeAria'" (click)="removePhoto(pp)">&times;</button> }
+                                      </span>
+                                      <zed-photo-meta [taken]="pp.createdDate" [lat]="pp.latitude" [lng]="pp.longitude" />
+                                    </div>
+                                  }
+                                </div>
+                              } @else {
+                                <span class="zp-muted">{{ 'No photos.' | t: 'staff.remote.params.photos.empty' }}</span>
+                              }
+                              @if (canAddEvidence() && photosOf(r).length < 5) {
+                                <div class="zp-row mt-2">
+                                  @if (!meetingMode()) {
+                                    <label class="btn btn-primary btn-sm zp-btn capture">{{ 'Upload Photo' | t: 'staff.remote.photo.uploadButton' }}<input type="file" class="d-none" accept="image/jpeg" [attr.aria-label]="'Evidence photo' | t: 'staff.remote.params.photo.uploadAria'" (change)="pickPhoto('Requirement', id(r), 'Evidence Photo', false, $any($event.target))" /></label>
+                                  }
+                                  <button type="button" class="btn btn-outline-primary btn-sm zp-btn from-tour" (click)="fromTourFor.set(id(r))">{{ 'From Site Tour' | t: 'staff.remote.params.fromTourButton' }}</button>
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                        </div>
+                      } @else {
                       <!-- 2026-12-02 (the user: "keep it check point wise"): the lead assessor answers each checkpoint on its row; the
                            site conformance is automatic and the site remarks are required, as points; documents as PDF chips. -->
                       <div class="zp-req-body">
@@ -623,6 +672,7 @@
                           </div>
                         }
                       </div>
+                      }
                     </article>
                   } @empty {
                     <p class="zp-muted">{{ 'No requirements in this parameter.' | t: 'staff.remote.params.req.empty' }}</p>

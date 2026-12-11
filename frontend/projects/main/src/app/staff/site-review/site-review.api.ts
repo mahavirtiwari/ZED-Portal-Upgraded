@@ -132,6 +132,8 @@ export interface SaDetails {
   permissions: SaPermissions;
   /** 2026-12-03: the checkpoints of the unit's requirement rows (first assessment and NC rounds) with the desktop and site answers. */
   checkpoints?: Checkpoint[];
+  /** 2026-12-11: the desktop assessment's ESG / Social-OHS check list (shown read only in the ESG tab). */
+  esgCheckList?: Record<string, unknown>[];
   /** Surveillance portal only: meeting link and recording links of the surveillance; the original certification is at original(). */
   surveillance?: SaSurveillance | null;
 }

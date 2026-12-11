@@ -232,3 +232,5 @@ html:has(.zed-legacy.zed-v4) { scrollbar-gutter: stable; }
 
 // Parameters layout of the assessment pages (left parameter list, requirement cards): one look on every page, "zp-" classes.
 @include meta.load-css('styles/zed-parameters');
+// 2026-12-11: the approved Parameters design on the staff pages (checkpoint cards, .zp-v3 list and heads).
+@include meta.load-css('styles/cp-card');

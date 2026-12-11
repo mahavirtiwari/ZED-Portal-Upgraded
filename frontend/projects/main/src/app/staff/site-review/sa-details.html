@@ -128,7 +128,7 @@
   <div class="zed-tabs">
     <ul class="nav nav-tabs uv-tabs" role="tablist">
       <!-- 2026-12-11 (the user): Attendance between Assessment Plan and Opening Meeting; a red count when a selfie did not match. -->
-      @for (id of [1, 2, 13, 3, 4, 5, 6, 7]; track id) {
+      @for (id of tabIds(); track id) {
         <li class="nav-item" role="presentation">
           <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabTitle(id) }}@if (id === 13 && faceMismatches()) { <span class="ab-tab-alert" data-mismatch-count>{{ faceMismatches() }}</span> }</button>
         </li>
@@ -470,6 +470,17 @@
         </div>
       }
 
+      <!-- ================================================= ESG compliance (2026-12-11, the desktop assessment's answers) -->
+      @if (tab() === 14 && !surveillance) {
+        <div class="tab-pane fade show active" role="tabpanel" data-esg-tab>
+          @if (d.esgCheckList?.length) {
+            <zed-esg-checklists [lists]="esgLists()" />
+          } @else {
+            <p class="zp-muted">{{ 'No ESG answers were captured in the desktop assessment.' | t: 'staff.saDetails.esg.empty' }}</p>
+          }
+        </div>
+      }
+
       <!-- ================================================= site tour -->
       @if (tab() === 5 && !surveillance) {
         <div class="tab-pane fade show active" role="tabpanel">
@@ -497,21 +508,14 @@
         <div class="tab-pane fade show active" role="tabpanel">
           @let cur = pn.active();
           @let pc = paramCounts();
-          <!-- 2026-12-06 (the user, approved design): the counts on top, desktop against site. -->
-          <dl class="zc-psum" data-param-counts>
-            <div><dt>{{ 'Parameters done' | t: 'staff.saDetails.params.sum.done' }}</dt><dd>{{ pc.done }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.total } }}</em></dd></div>
-            <div><dt>{{ 'Desktop: conforms' | t: 'staff.saDetails.params.sum.desktopYes' }}</dt><dd>{{ pc.desktopYes }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.total } }}</em></dd></div>
-            <div><dt>{{ 'Site: conforms' | t: 'staff.saDetails.params.sum.siteYes' }}</dt><dd>{{ pc.siteYes }} <em>{{ 'of {total}' | t: 'staff.saDetails.params.sum.of' : { total: pc.assessed } }}</em></dd></div>
-            <div><dt>{{ 'Desktop and site differ' | t: 'staff.saDetails.params.sum.differ' }}</dt><dd [class.zc-bad]="pc.differ > 0">{{ pc.differ }}</dd></div>
-            <div><dt>{{ 'Exempted' | t: 'staff.saDetails.params.sum.exempted' }}</dt><dd>{{ pc.exempted }}</dd></div>
-          </dl>
-          <div class="zp-layout">
+          <!-- 2026-12-11 (the user, approved Parameters design): no count cards, no "Differs"; checkpoints as cards. -->
+          <div class="zp-layout zp-v3">
             <nav class="zp-nav" aria-labelledby="saParamNavTitle">
               <div class="zp-nav-head" id="saParamNavTitle">{{ 'Parameters · {done} of {total} complete' | t: 'staff.saDetails.params.nav.heading' : { done: pn.complete(), total: d.sections.length } }}</div>
               <div class="zc-pfilters" role="group" [attr.aria-label]="'Show parameters' | t: 'staff.saDetails.params.filter.aria'">
-                @for (f of [{ k: 'all', n: pc.total }, { k: 'differ', n: pc.differ }, { k: 'no', n: pc.no }, { k: 'pending', n: pc.pending }]; track f.k) {
+                @for (f of [{ k: 'all', n: pc.total }, { k: 'no', n: pc.no }, { k: 'pending', n: pc.pending }]; track f.k) {
                   <button type="button" class="zc-pfilter" [class.on]="paramFilter() === f.k" [attr.aria-pressed]="paramFilter() === f.k" [attr.data-param-filter]="f.k" (click)="paramFilter.set($any(f.k))">
-                    {{ f.k === 'all' ? ('All' | t: 'staff.saDetails.params.filter.all') : f.k === 'differ' ? ('Differ' | t: 'staff.saDetails.params.filter.differ') : f.k === 'no' ? ('Not conforming' | t: 'staff.saDetails.params.filter.no') : ('Pending' | t: 'staff.saDetails.params.filter.pending') }} <b>{{ f.n }}</b>
+                    {{ f.k === 'all' ? ('All' | t: 'staff.saDetails.params.filter.all') : f.k === 'no' ? ('Not conforming' | t: 'staff.saDetails.params.filter.no') : ('Pending' | t: 'staff.saDetails.params.filter.pending') }} <b>{{ f.n }}</b>
                   </button>
                 }
               </div>
@@ -525,12 +529,6 @@
                       <span class="zp-nav-name">{{ t(s, 'SectionName') }}</span>
                       <span class="zp-nav-meta">{{ pn.exempted(s) ? ('Exempted' | t: 'staff.saDetails.params.nav.exempted.label') : ('{done} of {total} requirements' | t: 'staff.saDetails.params.nav.reqDone.label' : { done: pg.done, total: pg.total }) }}</span>
                       <span class="zp-bar" aria-hidden="true"><span [style.width.%]="pn.exempted(s) ? 100 : pg.percent"></span></span>
-                      <!-- 2026-12-06: the desktop (D) and site (S) result of the parameter, and a mark when they differ. -->
-                      <span class="zc-ds" data-param-ds>
-                        <span class="zp-chip zc-mini" [attr.data-v]="dn.chip(s)">{{ 'D: {value}' | t: 'staff.saDetails.params.nav.desktop' : { value: chipText(dn.chip(s)) } }}</span>
-                        @if (!pn.exempted(s)) { <span class="zp-chip zc-mini" [attr.data-v]="st">{{ 'S: {value}' | t: 'staff.saDetails.params.nav.site' : { value: chipText(st) } }}</span> }
-                        @if (paramDiffers(s)) { <span class="zp-chip zc-mini zc-differs" data-differs>{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
-                      </span>
                     </span>
                     <span class="zp-chip" [attr.data-v]="st">{{ chipText(st) }}</span>
                   </button>
@@ -563,7 +561,6 @@
                         <span class="zp-label">{{ 'Site' | t: 'staff.saDetails.params.head.site.label' }}</span>
                         <span class="zp-chip" [attr.data-v]="sst">{{ chipText(sst) }}</span>
                       }
-                      @if (paramDiffers(s)) { <span class="zp-chip zc-differs">{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
                     </div>
                   </div>
 
@@ -591,7 +588,6 @@
                         <span class="zp-code">{{ no(s) }}.{{ t(r, 'RequirementCode') }}</span>
                         <span class="zp-req-text">{{ t(r, 'RequirementName') || ('Requirement' | t: 'staff.saDetails.params.req.fallback.label') }}</span>
                         <zed-requirement-video [url]="t(r, 'VideoUrl')" [code]="no(s) + '.' + t(r, 'RequirementCode')" [compact]="true" />
-                        @if (!pn.exempted(s) && reqDiffers(r)) { <span class="zp-chip zc-differs" data-req-differs>{{ 'Differs' | t: 'staff.saDetails.params.differs' }}</span> }
                         @if (canAssess() && checkpointsOf(r).length) {
                           @let hc = autoOf(r);
                           <span class="zp-chip zp-req-status" [attr.data-v]="hc.status" data-req-status>{{ autoText(hc.status) }}</span>
@@ -602,6 +598,21 @@
                       </div>
 
                       <div class="zp-req-body">
+                        @let cps = checkpointsOf(r);
+                        @if (cps.length) {
+                          <!-- 2026-12-11 (approved design): each checkpoint with its desktop and site side by side; the requirement's
+                               own conformance and remarks only where it has no checkpoints. -->
+                          @let files = cpFiles(r);
+                          @let pics = cpPhotos(r);
+                          <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.saDetails.params.checkpoints.heading' }}</div>
+                          @for (c of cps; track c.id) {
+                            @let docs = cpDocs(c, cps, files);
+                            <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)"
+                              [text]="checkpointText(r, c) || cpFallback($index + 1)" [subs]="subNames(r, c, d.options, d.subOptions)" [site]="!pn.exempted(s)"
+                              [desktopEvidence]="docs" [siteEvidence]="siteEvidenceOf(docs, pics)" [siteEditable]="canAssess()" [busy]="!!sa()?.busy()" [app]="appAnswer(c)"
+                              (saveSite)="sa()?.answerCheckpoint(r['Id'], c.id, $event)" (open)="openImage($event)" />
+                          }
+                        } @else {
                         <ng-container [ngTemplateOutlet]="cpList" [ngTemplateOutletContext]="{ $implicit: r, options: d.options, subOptions: d.subOptions, editable: canAssess() }" />
 
                         <!-- 2026-11-30 (the owner's option A): the desktop and the site assessment of the requirement side by side, each half
@@ -701,6 +712,7 @@
                             </section>
                           }
                         </div>
+                        }
                       </div>
                     </article>
                   } @empty {

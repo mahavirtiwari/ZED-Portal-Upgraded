@@ -182,6 +182,9 @@ public sealed class SiteReviewController(
         /// before migration 0039.
         /// </summary>
         public IReadOnlyList<CheckpointAnswers.Checkpoint> Checkpoints { get; init; } = [];
+
+        /// <summary>2026-12-11: the desktop assessment's ESG / Social-OHS check list (CheckListType "ESG" or "SOCIAL/OHS").</summary>
+        public IReadOnlyList<Dictionary<string, object?>> EsgCheckList { get; init; } = [];
     }
 
     /// <summary>
@@ -414,7 +417,23 @@ public sealed class SiteReviewController(
         {
             SiteTourSections = siteTourGroups,
             Checkpoints = checkpoints,
+            EsgCheckList = EsgOf(da, level, surveillance),
         };
+    }
+
+    /// <summary>The ESG / Social-OHS answers of the desktop assessment (as on the desktop assessment page).</summary>
+    private static readonly string[] EsgFields = ["Code", "Question", "Answer", "IfYesQuestion", "IfYesAnswer", "IfNoQuestion", "IfNoAnswer", "CheckListType"];
+
+    /// <summary>
+    /// 2026-12-11 (the user: "ESG section is also missing. The data captured during DA should be visible here"): the ESG check list
+    /// of SP_ASSESSMENT_DA_DETAILS, found as the desktop assessment page finds it (after the screenshots set: 21 for a level with a
+    /// visit, 10 for Bronze's sets; one more on Surveillance).
+    /// </summary>
+    internal static List<Dictionary<string, object?>> EsgOf(Zed.Core.Data.ResultSets da, string level, bool surveillance)
+    {
+        var visitSets = level != "Bronze" || da.Count > 21;
+        var index = (visitSets ? 21 : 10) + (surveillance ? 2 : 1);
+        return Pick(da[index], EsgFields);
     }
 
     private static List<Dictionary<string, object?>> WithVideos(List<Dictionary<string, object?>> rows, RequirementVideos.Map videos)

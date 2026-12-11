@@ -8,6 +8,7 @@ import { AuthService as QoAuth } from '@zed/shared';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ContentTextComponent } from '../../content/content-text';
 import { TextPipe, t } from '../../content/page-text';
+import { CpCard, CpEvidence, CpFile, checkpointFiles } from './cp-card';
 import { ReviewActionsBar, ReviewRemarksDialog, RemarksTarget } from '../monitoring/review-actions';
 import { NO_REVIEW, RemarksKind } from '../monitoring/review.api';
 import { AppFormValuesPanel } from './app-form-values';
@@ -93,7 +94,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; remarks: string; confirmed:
  */
 @Component({
   selector: 'zed-staff-da-details',
-  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [ExemptionPanel, ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, NgTemplateOutlet, RouterLink, ReviewActionsBar, ReviewRemarksDialog, ContentTextComponent, AppFormValuesPanel, FormChecksPanel, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, EsgChecklists, SubmitGate, CheckpointAnswerRow, BulletRemarks, DashIcon, DaAllotmentBanner, TextPipe, EditLeaseBanner, SubmitSummaryPanel, CpCard],
   templateUrl: './da-details.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES, UNIT_VIEW_STYLES],
   styleUrls: ['./da-details.css', './da-details.params.css', './da-details.basic.css', './da-details.nc.css'],
@@ -687,7 +688,8 @@ export class DaDetailsPage {
   /** While the desktop assessment is open (first round), a decided requirement needs the assessor's remarks to be complete. */
   protected readonly remarksRule = computed(() => this.currentRound() === 0 && this.status() <= 3 && !this.previewMode());
   protected remarksRequired(r: Row): boolean {
-    return this.remarksRule() && !!text(r, 'Conformance') && !remarkPoints(text(r, 'AssessorRemarks')).length;
+    // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
+    return this.remarksRule() && !!text(r, 'Conformance') && !checkpointsOf(this.data()?.checkpoints, r['Id']).length && !remarkPoints(text(r, 'AssessorRemarks')).length;
   }
   /** The conformance that counts for completeness (none while the required remarks are missing). */
   private decided(r: Row): string {
@@ -861,6 +863,28 @@ export class DaDetailsPage {
   }
 
   /** The checkpoint of an option row of a requirement row (migration 0039), when the requirement has checkpoints. */
+  // ------------------------------------------------------------------ 2026-12-11 (approved Parameters design): checkpoint cards
+  protected cpList(r: Row): Checkpoint[] {
+    return checkpointsOf(this.data()?.checkpoints, r['Id']);
+  }
+  protected cpFiles(r: Row, rows: Row[] | undefined): CpFile[] {
+    const notAsked = t('staff.daDetails.evidenceTable.notAsked.chip', 'Not asked from the unit');
+    return this.evidencesOf(r, rows).map((e) => ({
+      name: text(e, 'EvidenceName'), url: text(e, 'FileUrl') || null, date: text(e, 'SyncedDate'), id: text(e, 'Id'), row: e,
+      opened: flag(e, 'Opened'), tags: flag(e, 'NotAsked') ? [notAsked] : [],
+    }));
+  }
+  protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
+    return checkpointFiles(c, all, files);
+  }
+  protected subNames(r: Row, c: Checkpoint, options: Row[] | undefined, subOptions: Row[] | undefined): string[] {
+    const o = this.optionsOf(r, options).find((x) => text(x, 'OptionCode').trim() === c.optionCode);
+    return o ? this.subOptionsOf(o, subOptions).map((x) => text(x, 'SubOptionName')).filter(Boolean) : [];
+  }
+  /** A unit document opened from a checkpoint card: recorded as the evidence list records it (answers open after every document). */
+  protected docOpened(e: CpEvidence): void {
+    if (e.row) this.markOpened('Evidence', e.row);
+  }
   protected checkpointOf(r: Row, o: Row): Checkpoint | undefined {
     return checkpointsOf(this.data()?.checkpoints, r['Id']).find((c) => c.optionCode === text(o, 'OptionCode').trim());
   }

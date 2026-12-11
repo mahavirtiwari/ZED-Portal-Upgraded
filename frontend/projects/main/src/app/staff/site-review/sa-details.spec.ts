@@ -101,13 +101,35 @@ describe('SaDetailsPage', () => {
     http.verify();
   });
 
+  // 2026-12-11 (the user: "ESG section is also missing. The data captured during DA should be visible here").
+  it('shows the desktop assessment\'s ESG and Social / OHS answers in the ESG compliance tab, read only', async () => {
+    await open(details({ esgCheckList: [
+      { Code: 'E1', Question: 'Is there a waste policy?', Answer: 'Yes', CheckListType: 'ESG' },
+      { Code: 'S1', Question: 'Are workers given safety gear?', Answer: 'No', CheckListType: 'SOCIAL/OHS' },
+    ] }));
+    tab('ESG compliance');
+    await settle();
+    const pane = el.querySelector('[data-esg-tab]')!;
+    expect(pane.querySelector('zed-esg-checklists')).not.toBeNull();
+    expect(pane.textContent).toContain('Is there a waste policy?');
+    expect(pane.textContent).toContain('Are workers given safety gear?');
+    expect(pane.querySelector('input, textarea, select')).toBeNull();
+    fixture.destroy();
+    fixture = TestBed.createComponent(SaDetailsPage);
+    el = fixture.nativeElement;
+    await open(details());
+    tab('ESG compliance');
+    await settle();
+    expect(el.querySelector('[data-esg-tab]')!.textContent).toContain('No ESG answers were captured in the desktop assessment.');
+  });
+
   it('shows the overview, the tabs of the old page and only authorised photo addresses', async () => {
     await open(details());
     const text = el.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('Agency SV');
     expect(text).toContain('AGENCYSV');
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
-      'Assessment Overview', 'Assessment Plan', 'Attendance', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds',
+      'Assessment Overview', 'Assessment Plan', 'Attendance', 'Opening Meeting', 'Basic Information', 'ESG compliance', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds',
     ]);
     tab('Site Tour');
     await settle();
@@ -572,14 +594,11 @@ describe('SaDetailsPage', () => {
     await settle();
     const items = Array.from(el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item'));
     expect(items.map((i) => i.querySelector(':scope > .zp-chip')!.textContent!.trim())).toEqual(['Yes', 'No', 'Exempt']);
-    // 2026-12-06 (the user: "the desktop and on-site comparison also"): each parameter's desktop and site result, a mark when
-    // they differ, the counts on top and the list's filters.
-    expect(items.map((i) => [...i.querySelectorAll('[data-param-ds] .zp-chip')].map((c) => c.textContent!.trim()).join(' | ')))
-      .toEqual(['D: Yes | S: Yes', 'D: Partial | S: No | Differs', 'D: Pending']);
-    expect([...el.querySelectorAll('[data-param-counts] dd')].map((d) => d.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['2 of 3', '1 of 3', '1 of 2', '1', '1']);
-    el.querySelector<HTMLButtonElement>('[data-param-filter="differ"]')!.click();
-    await settle();
-    expect([...el.querySelectorAll('.zp-nav .zp-nav-name')].map((n) => n.textContent!.trim())).toEqual(['Safety']);
+    // 2026-12-11 (the user, approved Parameters design): no count cards, no D / S line, no "Differ" filter.
+    expect(el.querySelector('[data-param-ds]')).toBeNull();
+    expect(el.querySelector('[data-param-counts]')).toBeNull();
+    expect(el.querySelector('[data-param-filter="differ"]')).toBeNull();
+    expect(el.querySelector('.zp-layout.zp-v3')).not.toBeNull();
     el.querySelector<HTMLButtonElement>('[data-param-filter="pending"]')!.click();
     await settle();
     expect(el.querySelectorAll('.zp-nav .zp-nav-item').length).toBe(0);
@@ -611,9 +630,8 @@ describe('SaDetailsPage', () => {
     el.querySelectorAll<HTMLButtonElement>('.zp-nav .zp-nav-item')[1].click();
     await settle();
     expect(el.querySelector('.zp-head h5')!.textContent).toContain('Safety');
-    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Partial', 'Site', 'No', 'Differs']);
-    expect(el.querySelector('[data-requirement="12"] [data-req-differs]')).not.toBeNull();
-    expect(el.querySelector('[data-requirement="13"] [data-req-differs]')).toBeNull();
+    expect([...el.querySelectorAll('[data-param-head] > span')].map((x) => x.textContent!.trim())).toEqual(['Desktop', 'Partial', 'Site', 'No']);
+    expect(el.querySelector('[data-req-differs]')).toBeNull();
     expect(Array.from(el.querySelectorAll('.zp-main .zp-req .zp-code')).map((c) => c.textContent!.trim())).toEqual(['2.1', '2.2']);
     expect(el.querySelector('.zp-main')!.textContent).not.toContain('Has a quality policy');
   });
@@ -732,19 +750,22 @@ describe('SaDetailsPage', () => {
     const card = el.querySelector('.zp-main .zp-req')!;
     const rows = Array.from(card.querySelectorAll<HTMLElement>('[data-checkpoint]'));
     expect(rows.map((r) => r.getAttribute('data-checkpoint'))).toEqual(['501', '502']);
-    // The requirement's name is not repeated under the checkpoints.
-    expect(rows[0].querySelector('.zp-cp-text')!.textContent).not.toContain('Quality policy');
-    expect(rows[0].querySelector('.zp-cp-text')!.textContent).toContain('Checkpoint 1');
-    expect(rows[1].querySelector('.zm-cp-name')!.textContent!.trim()).toBe('Policy displayed');
-    // The desktop answer and its action items; the site answer as a segmented control (editable) with its action items.
-    expect(rows[0].querySelector('[data-desktop-answer] .cpa-chip')!.textContent!.trim()).toBe('Yes');
-    expect(rows[1].querySelector('[data-desktop-actions]')!.textContent).toContain('Put it on the notice board');
-    expect(rows[0].querySelector('.cpa-seg')).not.toBeNull();
-    expect(rows[1].querySelector('.cpa-opt.on')!.getAttribute('data-answer')).toBe('No');
-    // 2026-12-06: desktop against site once both answered (checkpoint 1 has no site answer yet).
-    expect(rows[0].querySelector('[data-match]')).toBeNull();
-    expect(rows[1].querySelector('[data-match] .zp-chip')!.textContent!.trim()).toBe('Differs');
-    expect(rows[1].classList).toContain('zc-cp-diff');
+    // 2026-12-11 (approved design): each checkpoint a card numbered parameter.requirement.checkpoint; the requirement's name is
+    // not repeated under the checkpoints.
+    expect(rows.map((r) => r.querySelector('.cpk-num')!.textContent!.trim())).toEqual(['1.2.1', '1.2.2']);
+    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent).not.toContain('Quality policy');
+    expect(rows[0].querySelector('.cpk-head .cpk-text')!.textContent).toContain('Checkpoint 1');
+    expect(rows[1].querySelector('.cpk-head .cpk-text')!.textContent!.trim()).toBe('Policy displayed');
+    // The desktop side read only (answer and action items); the site side as a segmented control with its action items.
+    const desk = (r: HTMLElement) => r.querySelector('[data-side="desktop"]')!;
+    const site = (r: HTMLElement) => r.querySelector('[data-side="site"]')!;
+    expect(desk(rows[0]).querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('Yes');
+    expect(desk(rows[1]).querySelector('[data-action-items]')!.textContent).toContain('Put it on the notice board');
+    expect(desk(rows[0]).querySelector('.cpk-seg')).toBeNull();
+    expect(site(rows[0]).querySelector('.cpk-seg')).not.toBeNull();
+    expect(site(rows[1]).querySelector('.cpk-opt.on')!.getAttribute('data-answer')).toBe('No');
+    // No "Differs" anywhere (the user: "do not show differ").
+    expect(card.textContent).not.toContain('Differs');
     // The OFI block lists the checkpoint not answered Yes with its action items.
     const ofi = card.closest('.zp-section')!.querySelector('[data-ofi-points]')!;
     expect(Array.from(ofi.querySelectorAll('[data-ofi]')).map((o) => o.getAttribute('data-ofi'))).toEqual(['1.2.2']);
@@ -763,7 +784,7 @@ describe('SaDetailsPage', () => {
     await settle();
     http.expectOne(REMOTE).flush(remote());
     await settle();
-    expect(el.querySelector('[data-checkpoint="501"] [data-site-actions]')!.textContent).toContain('---');
+    expect(el.querySelector('[data-checkpoint="501"] [data-side="site"] .cpk-opt.on')!.getAttribute('data-answer')).toBe('Yes');
   });
 
   /** 2026-12-04 (migration 0133): the ZED SA app's No cannot be made Yes in the onsite review; its Yes can be lowered. */
@@ -773,9 +794,10 @@ describe('SaDetailsPage', () => {
     await settle();
     const [first, second] = Array.from(el.querySelectorAll<HTMLElement>('.zp-main .zp-req [data-checkpoint]'));
     expect(first.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.disabled).toBe(false);
-    expect(first.querySelector('[data-app-locked]')).toBeNull();
+    expect(first.querySelector('[data-answer="Yes"]')!.getAttribute('title')).toBeNull();
     expect(second.querySelector<HTMLButtonElement>('[data-answer="Yes"]')!.disabled).toBe(true);
-    expect(second.querySelector('[data-app-locked]')!.textContent!.trim()).toBe('ZED SA app answer: No. It cannot be changed to Yes here.');
+    // 2026-12-11 (approved design): the reason on hovering Yes (no note line).
+    expect(second.querySelector('[data-answer="Yes"]')!.getAttribute('title')).toBe('ZED SA app answer: No. It cannot be changed to Yes here.');
     expect(second.querySelector<HTMLButtonElement>('[data-answer="Partial"]')!.disabled).toBe(false);
   });
 
@@ -787,9 +809,9 @@ describe('SaDetailsPage', () => {
     await settle();
     const rows = Array.from(el.querySelectorAll<HTMLElement>('.zp-main [data-checkpoint]'));
     expect(rows.length).toBe(2);
-    expect(el.querySelector('.cpa-seg')).toBeNull();
-    expect(rows[1].querySelector('[data-answer-chip]')!.textContent!.trim()).toBe('No');
-    expect(rows[1].querySelector('[data-action-items]')!.textContent).toContain('Put it on the notice board');
+    expect(el.querySelector('.cpk-seg')).toBeNull();
+    expect(rows[1].querySelector('[data-side="site"] [data-answer-chip]')!.textContent!.trim()).toBe('No');
+    expect(rows[1].querySelector('[data-side="site"] [data-action-items]')!.textContent).toContain('Put it on the notice board');
     expect(el.querySelector('.sa-final-submit, .sa-edit-ofi, .sa-validate-requirement')).toBeNull();
   });
 
@@ -863,7 +885,7 @@ describe('SaDetailsPage', () => {
     el.querySelector<HTMLButtonElement>('[data-round="1"]')!.click();
     await settle();
     expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 1');
-    expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('9');
+    expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('10');
     expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['1', '1', '0 of 1', '0 of 1']);
   });
 

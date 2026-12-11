@@ -47,7 +47,10 @@ public sealed class SiteReviewTests : IDisposable
                 new[] { new { Id = 61, PhotoId = "777", PhotoType = "SiteExteriorPhotos", IsVerified = "Yes", AssessorRemarks = "ok", Latitude = "28.6" } },
                 new[] { new { Latitude = "28.6", Longitude = "77.2", SaLatitude = "28.7", SaLongitude = "77.3" } },
             };
-            while (sets.Count < 23) sets.Add([]);
+            while (sets.Count < 22) sets.Add([]);
+            // Set 22: the ESG check list (after the screenshots, set 21, for a level with a visit).
+            sets.Add([new { Code = "E1", Question = "Waste policy?", Answer = "Yes", IfYesQuestion = "Since when?", IfYesAnswer = "2024", CheckListType = "ESG", Secret = "x" },
+                      new { Code = "S1", Question = "Safety gear?", Answer = "No", IfYesQuestion = (string?)null, IfYesAnswer = (string?)null, CheckListType = "SOCIAL/OHS", Secret = "x" }]);
             sets.Add([new { ConsultantId = "ASSESSORSV", RowNumber = 1, TimeStamps = new DateTime(2026, 10, 1), LoginTime = "10:00:00", LogoutTime = "18:00:00", NoOfHours = 8, NoOfMinutes = 0,
                 LoginPhotoId1 = "55", LoginPhotoId = $"{Host}/mobileapi/Attendance/{Zed}/Silver/55.jpg", LogoutPhotoId1 = (string?)null, LogoutPhotoId = $"{Host}/mobileapi/Attendance/{Zed}/Silver/.jpg" }]);
             sets.Add([new { ConsultantId = "ASSESSORSV", AssessorType = "Assessor" }]);
@@ -150,6 +153,19 @@ public sealed class SiteReviewTests : IDisposable
         Assert.Equal("Unit Entrance & Signage", sections[0].GetProperty("title").GetString());
         // "Shop floor" and "Foreign" name no section: the page lists them under "Other photos".
         Assert.All(sections.EnumerateArray(), s => Assert.Empty(s.GetProperty("photoIds").EnumerateArray()));
+    }
+
+    /// <summary>2026-12-11 (the user: "ESG section is also missing. The data captured during DA should be visible here").</summary>
+    [Fact]
+    public async Task The_desktop_assessments_esg_check_list_comes_with_the_page()
+    {
+        var json = await (await As("AGENCYSV")).GetFromJsonAsync<JsonElement>(Base);
+        var esg = json.GetProperty("esgCheckList");
+        Assert.Equal(2, esg.GetArrayLength());
+        Assert.Equal("Waste policy?", esg[0].GetProperty("Question").GetString());
+        Assert.Equal("2024", esg[0].GetProperty("IfYesAnswer").GetString());
+        Assert.Equal("SOCIAL/OHS", esg[1].GetProperty("CheckListType").GetString());
+        Assert.False(esg[0].TryGetProperty("Secret", out _));
     }
 
     [Fact]

@@ -30,6 +30,7 @@ import { SubmitChecklist, allTicked } from '../quality/submit-checklist';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoSection, QoTarget } from '../quality/quality.api';
 import { TextPipe, t } from '../../content/page-text';
+import { CpCard, CpEvidence, CpFile, checkpointFiles, photoEvidence } from '../assessment/cp-card';
 import { GateItem, RefusedSubmit, SubmitGate, liveGate } from '../case-overview/submit-gate';
 import { CheckpointAnswerRow, CheckpointAnswerSave } from '../assessment/cp-answer';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -125,7 +126,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard, CpCard],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -763,6 +764,30 @@ export class RemoteAssessmentPage {
   protected siteCheckpoints(r: Row): Checkpoint[] {
     return checkpointsOf(this.data()?.checkpoints, r['Id']);
   }
+  // ------------------------------------------------------------------ 2026-12-11 (approved Parameters design): checkpoint cards
+  protected cpFiles(r: Row): CpFile[] {
+    return this.evidencesOf(r).map((e) => ({ name: text(e, 'EvidenceName'), url: text(e, 'FileUrl') || null, date: text(e, 'SyncedDate'), id: text(e, 'Id'), row: e }));
+  }
+  protected cpPhotos(r: Row): CpEvidence[] {
+    return this.photosOf(r).map((p) => photoEvidence(p, this.unitPoint()));
+  }
+  protected cpDocs(c: Checkpoint, all: Checkpoint[], files: CpFile[]): CpEvidence[] {
+    return checkpointFiles(c, all, files);
+  }
+  protected siteEvidenceOf(docs: CpEvidence[], photos: CpEvidence[]): CpEvidence[] {
+    return [...docs, ...photos];
+  }
+  protected subNames(r: Row, c: Checkpoint): string[] {
+    const o = this.optionsOf(r).find((x) => text(x, 'OptionCode').trim() === c.optionCode);
+    return o ? this.subOptionsOf(o).map((x) => text(x, 'SubOptionName')).filter(Boolean) : [];
+  }
+  protected siteStageTitle(): string {
+    return this.onsiteMode() ? t('staff.remote.params.stage.onsite', 'Onsite assessment') : t('staff.remote.params.stage.remote', 'Remote assessment');
+  }
+  /** A unit document opened from a checkpoint card: recorded as the evidence list records it. */
+  protected docOpened(e: CpEvidence): void {
+    if (e.row) this.markOpened('Evidence', e.row);
+  }
   protected siteCheckpointOf(r: Row, o: Row): Checkpoint | undefined {
     return this.siteCheckpoints(r).find((x) => x.optionCode === text(o, 'OptionCode').trim());
   }
@@ -778,7 +803,8 @@ export class RemoteAssessmentPage {
   }
   /** While the assessment (not an NC round) is open, a decided requirement needs the site remarks to be complete. */
   protected remarksRequired(r: Row): boolean {
-    return this.canAssess() && !!text(r, 'SaConformance') && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
+    // 2026-12-11 (the user: "Drop the remarks check"): a requirement with checkpoints is complete with its checkpoints' answers.
+    return this.canAssess() && !!text(r, 'SaConformance') && !this.siteCheckpoints(r).length && !remarkPoints(text(r, 'SaAssessorRemarks')).length;
   }
   protected answerCheckpoint(r: Row, cp: Checkpoint, a: CheckpointAnswerSave): void {
     void this.run(this.api.checkpoint(this.zedId, this.certification, this.id(r), cp.id, a), () => undefined, false);

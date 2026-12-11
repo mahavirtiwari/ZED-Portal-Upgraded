@@ -288,7 +288,8 @@
         <div class="tab-pane fade show active" role="tabpanel" aria-labelledby="da-tab-3">
           <!-- 2026-12-02: the "Click on the uploaded documents (PDFs) to validate" note went with the per-document validate. -->
           @let cur = activeSection();
-          <div class="zp-layout">
+          <!-- 2026-12-11 (the user, approved Parameters design): checkpoints as cards. -->
+          <div class="zp-layout zp-v3">
             <nav class="zp-nav" aria-labelledby="daParamNavTitle">
               <!-- 2026-11-18 (staff-14b): "Parameters" with "N of M complete", a progress bar and the conform / does-not counts. -->
               <div class="zp-nav-head" id="daParamNavTitle">{{ 'Parameters' | t: 'staff.daDetails.params.nav.heading' }} <span class="zp-nav-done">{{ previewMode() ? ('{count} parameters' | t: 'staff.daDetails.params.nav.count.label' : { count: d.sections.length }) : ('{done} of {total} complete' | t: 'staff.daDetails.params.nav.done.label' : { done: completeCount(), total: d.sections.length }) }}</span></div>
@@ -403,6 +404,21 @@
                            answered on its own row (Yes | Partial | No, the actions needed for Partial / No under it), its documents as
                            a list of PDF chips (no Verified / Source / Screenshots columns, no per-document Validate); the conformance
                            is automatic (every checkpoint Yes: conforms) and the assessor's remarks are required, as points. -->
+                      @if (withCheckpoints) {
+                        <!-- 2026-12-11 (approved design): each checkpoint as a card with its documents (open each one first) and the
+                             Yes / Partial / No answer, its actions or remarks; no requirement conformance or remarks box. -->
+                        <div class="zp-req-body">
+                          @let cps = cpList(r);
+                          @let files = cpFiles(r, d.evidences);
+                          <div class="zp-cps-label">{{ 'Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading' }}</div>
+                          @if (openFirst(r)) { <p class="zp-open-first" data-open-first>{{ 'Open every uploaded document of this requirement to answer its checkpoints.' | t: 'staff.daDetails.params.req.openFirst' }}</p> }
+                          @for (c of cps; track c.id) {
+                            <zed-cp-card [cp]="c" [no]="no(s) + '.' + t(r, 'RequirementCode') + '.' + ($index + 1)" [text]="c.text" [subs]="subNames(r, c, d.options, d.subOptions)"
+                              [site]="false" [desktopEvidence]="cpDocs(c, cps, files)" [desktopEditable]="!previewMode() && canAnswer(r)" [busy]="busy()"
+                              (saveDesktop)="answerCheckpoint(r, c, $event)" (doc)="docOpened($event)" />
+                          }
+                        </div>
+                      } @else {
                       <div class="zp-req-body">
                         @if (optionsOf(r, d.options).length) {
                           <div class="zp-cp-label">{{ withCheckpoints && canAnswer(r) ? ('Checkpoints · answer each one' | t: 'staff.daDetails.params.req.answerEach.label') : ('Checkpoints' | t: 'staff.daDetails.params.req.checkpoints.heading') }}</div>
@@ -443,8 +459,9 @@
                           <ng-container *ngTemplateOutlet="evidenceTable; context: { $implicit: loose }" />
                         }
                       </div>
+                      }
 
-                      @if (!previewMode()) {
+                      @if (!previewMode() && !withCheckpoints) {
                       <div class="zp-foot">
                         <div class="zp-conf" data-conformance>
                           @if (withCheckpoints) {
