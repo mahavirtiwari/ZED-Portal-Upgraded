@@ -32,7 +32,7 @@ $teal: #24666b;
 
 .pr-filters { padding: 12px 14px; margin-bottom: 12px; }
 .pr-filters .form-label { font-size: 11.5px; font-weight: 600; color: $grey; }
-.pr-filters .filter { flex: 0 1 160px; }
+.pr-filters .filter { flex: 0 1 200px; min-width: 180px; }
 .pr-filters .filter.pr-search { order: -1; flex: 1 1 340px; max-width: 100%; position: relative; }
 .pr-search .pr-ico { position: absolute; left: 12px; bottom: 12px; color: $grey; }
 .pr-search input { padding-left: 36px; background-image: none !important; }
@@ -63,19 +63,25 @@ td .sub { display: block; font-size: 11.5px; font-weight: 500; color: $grey; }
 
 // The side panel.
 .pr-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-zed-side-drawer h4 { margin: 16px 0 6px; font-size: 12px; font-weight: 700; color: $grey; }
-.pr-lines { width: 100%; font-size: 13px; color: $mid; }
-.pr-lines td { padding: 4px 0; }
+zed-side-drawer h4 { margin: 18px 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2f7c83; }
+.pr-lines, .pr-dl { border: 1px solid $line; border-radius: 10px; background: #fbfdfd; }
+.pr-lines { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; color: $mid; }
+.pr-lines td { padding: 7px 14px; }
 .pr-lines .num { text-align: right; white-space: nowrap; }
 .pr-lines .l-total td, .pr-lines .l-unitShare td { border-top: 1px solid $line; font-weight: 700; color: $ink; }
 .pr-lines .l-subsidy .num { color: #2f9e58; }
 .pr-lines .l-tds .num { color: #9a5f06; }
-.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding-top: 6px; font-size: 15px; font-weight: 800; color: $ink; }
-.pr-dl { display: grid; grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.pr-lines .l-paid td { border-top: 2px solid #2f7c83; padding: 10px 14px; font-size: 15px; font-weight: 800; color: $ink; background: #eef6f6; }
+.pr-lines .l-paid td:first-child { border-bottom-left-radius: 10px; }
+.pr-lines .l-paid td:last-child { border-bottom-right-radius: 10px; }
+.pr-dl { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); margin: 0; font-size: 13px; }
+.pr-dl dt, .pr-dl dd { padding: 7px 14px; border-top: 1px solid $line; }
+.pr-dl dt:first-of-type, .pr-dl dt:first-of-type + dd { border-top: 0; }
 .pr-dl dt { font-weight: 500; color: $grey; }
-.pr-dl dd { margin: 0; text-align: right; color: $ink; overflow-wrap: anywhere; }
-.pr-note { margin: 14px 0 0; font-size: 12px; color: $grey; }
-.pr-foot { flex-wrap: wrap; justify-content: flex-start !important; }
+.pr-dl dd { margin: 0; color: $ink; font-weight: 600; overflow-wrap: anywhere; }
+.pr-dl dd.none { color: $grey; font-weight: 400; font-style: italic; }
+.pr-note { margin: 14px 0 0; padding: 10px 14px; border-radius: 8px; background: #fff7e8; font-size: 12px; color: #8a5a00; }
+.pr-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start !important; }
 
 @media (max-width: 1199.98px) { .pr-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767.98px) {

@@ -150,8 +150,8 @@
       </dl>
       <h4>{{ 'Unit' | t: 'staff.paymentsReceived.column.unit' }}</h4>
       <dl class="pr-dl">
-        <dt>{{ 'GSTIN' | t: 'staff.paymentsReceived.export.column.gstin' }}</dt><dd>{{ d.payment.gstinNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
-        <dt>{{ 'TAN' | t: 'staff.paymentsReceived.export.column.tan' }}</dt><dd>{{ d.payment.tanNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
+        <dt>{{ 'GSTIN' | t: 'staff.paymentsReceived.export.column.gstin' }}</dt><dd [class.none]="!d.payment.gstinNumber">{{ d.payment.gstinNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
+        <dt>{{ 'TAN' | t: 'staff.paymentsReceived.export.column.tan' }}</dt><dd [class.none]="!d.payment.tanNumber">{{ d.payment.tanNumber || ('Not given' | t: 'staff.paymentsReceived.tax.empty') }}</dd>
         <dt>{{ 'E-mail' | t: 'staff.paymentsReceived.drawer.email' }}</dt><dd>{{ d.email || '—' }}</dd>
         <dt>{{ 'Mobile' | t: 'staff.paymentsReceived.drawer.mobile' }}</dt><dd>{{ d.mobileNo || '—' }}</dd>
         <dt>{{ 'Size · Gender · Category' | t: 'staff.paymentsReceived.column.sizeGender' }}</dt><dd>{{ join(' · ', d.payment.size, d.payment.gender, d.payment.category) || '—' }}</dd>

@@ -115,7 +115,8 @@ export class PaymentsReceivedPage {
   protected readonly rows = signal<PaymentRow[]>([]);
   protected readonly summary = signal<PaymentsSummary | null>(null);
   protected readonly paidRanges = PAID_RANGES;
-  protected readonly modeFilter = MODE_FILTER;
+  /** 2026-12-11 (the user: "show the relevant part only in relevant modules"): "Paid at milestone 1" is the Handholding portal's only. */
+  protected readonly modeFilter = MODE_FILTER.filter((m) => m.value !== 'milestone1' || this.consultancy);
   /** The period ('' any date); "This financial year" first. */
   protected readonly paid = signal('fy');
   protected readonly paidStart = signal('');

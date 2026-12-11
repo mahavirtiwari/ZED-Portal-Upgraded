@@ -104,6 +104,8 @@ describe('PaymentsReceivedPage (2026-12-10 approved redesign)', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
 
     const mode = el.querySelector('#pr-mode') as HTMLSelectElement;
+    // 2026-12-11 (the user): "Paid at milestone 1" is the Handholding portal's only, not the certification portal's.
+    expect([...mode.options].map((o) => o.value)).toEqual(['', 'online', 'neft', 'zero']);
     mode.value = 'neft';
     mode.dispatchEvent(new Event('change'));
     await settle();
@@ -194,6 +196,8 @@ describe('PaymentsReceivedPage (2026-12-10 approved redesign)', () => {
     expect(drawer.textContent).toContain('accounts@lakshmi.test');
     expect(drawer.textContent).toContain('9822014537');
     expect(drawer.textContent).toContain('Open receipt');
+    // The buttons of the footer side by side with a gap (2026-12-11: they touched).
+    expect(getComputedStyle(drawer.querySelector('.pr-foot')!).display).toBe('flex');
     expect(drawer.textContent).toContain('Tax invoice ZED/26-27/04412: the file is not stored yet.');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await settle();
