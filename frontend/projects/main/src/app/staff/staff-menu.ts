@@ -227,7 +227,8 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'Financial Support', legacyPath: '/Dashboard/FinancialSupport', route: '/staff/financial-support', roles: [R.CitizenFeedback] },
   { label: 'Reports', legacyPath: '/DynamicReports/Index', route: '/staff/reports', roles: [R.CitizenFeedback, R.Ministry, R.Agency, R.StateCoordinator] },
   // 2026-12-09 (approved Financial dashboard): a Ministry login and an MSME DFO, their own states (the API keeps them to them).
-  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator] },
+  // 2026-12-11: with at least one tab ticked in User Management (the sign-in's sub-role).
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.Ministry, R.StateCoordinator], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE] },
   // 2026-12-08 (approved design docs/design/master-admin-menu-regroup-2026-12-08.html): the Master Admin of ZED Certification has
   // three drop-downs (Dashboards, Certification, Agencies & Assessors) and two links (Expenditure, Documents), nothing under "More";
   // the Incentives Master Admin's entries (INCENTIVES_ONLY) stay as they were.
@@ -464,6 +465,8 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-11 (module tabs): the Financial dashboard's own tab (Handholding / Surveillance), when the Admin gave it.
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Consultancy: the case work in the order a case moves, then the checks.
@@ -567,6 +570,8 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'Dashboard', route: '/staff/dashboard', roles: [R.MasterAdmin], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-11 (module tabs): the Financial dashboard's own tab (Handholding / Surveillance), when the Admin gave it.
+  { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Surveillance: the case work in the order a case moves, then the checks.

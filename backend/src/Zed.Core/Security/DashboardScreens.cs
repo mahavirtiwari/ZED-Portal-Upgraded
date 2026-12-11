@@ -58,6 +58,21 @@ public static class DashboardScreens
     /// </summary>
     public const string Financial = "financial";
 
+    /// <summary>
+    /// 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): a Dashboard Admin is given the Financial
+    /// dashboard tab by tab ("main:financial-certification", ...). The single "main:financial" stored before the split means every tab
+    /// (<see cref="Parse"/> reads it so). Staff/FinancialDashboard/FinancialDashboardTabs.
+    /// </summary>
+    public const string LegacyFinancial = "main:" + Financial;
+
+    public static readonly IReadOnlyList<(string Key, string Label, string Hint)> FinancialTabs =
+    [
+        ("financial-certification", "Certification fees and subsidy", "ZED Certification fee subsidy (and agency payouts)"),
+        ("financial-handholding", "Handholding fees and subsidy", "Handholding fee subsidy, central and state share"),
+        ("financial-surveillance", "Surveillance", "Surveillance fee subsidy (and agency payouts)"),
+        ("financial-incentives", "Incentives and schemes", "Financial Assistance, TU and every incentive scheme"),
+    ];
+
     /// <summary>2026-12-03: a permission of the MIS dashboard (Admin → MIS Targets: goals, indicators, owners, targets, entries for owners without a login), not a dashboard screen.</summary>
     public const string MisEdit = "mis-edit";
 
@@ -100,9 +115,10 @@ public static class DashboardScreens
         // 2026-12-03 (approved MIS module): the scorecard, heat-map and notes, and its printable report.
         new(MisDashboard, "MIS dashboard", "Dashboards", "Goals, targets and achievement by indicator and state", [PortalSystem.Main],
             ["/api/staff/mis-dashboard"], ["/staff/mis-dashboard", "/staff/mis-report"]),
-        // 2026-12-09 (approved Financial dashboard): subsidies, reimbursements and incentives module by module (view only).
-        new(Financial, "Financial dashboard", "Dashboards", "Fee subsidies, reimbursements and incentives, module by module", [PortalSystem.Main],
-            ["/api/staff/financial-dashboard"], ["/staff/financial-dashboard"]),
+        // 2026-12-09 (approved Financial dashboard): subsidies, reimbursements and incentives module by module (view only); 2026-12-11 one
+        // tick per module tab.
+        .. FinancialTabs.Select(t => new DashboardScreen(t.Key, t.Label, "Financial dashboard", t.Hint, [PortalSystem.Main],
+            ["/api/staff/financial-dashboard"], ["/staff/financial-dashboard"])),
         // 2026-12-09: the feedback answers and the ratings, view only (Feedback/FeedbackViewAccess).
         new(Feedback, "Feedback", "Dashboards", "The units' feedback answers, summary and Excel (view only)", [PortalSystem.Main],
             ["/api/staff/feedback/responses"], ["/staff/settings/feedback"]),
@@ -122,9 +138,15 @@ public static class DashboardScreens
     public static string KeyOf(PortalSystem system) => system.ToString().ToLowerInvariant();
 
     /// <summary>The ticked "{portal}:{key}" entries of a stored value (null = no limit).</summary>
-    public static IReadOnlySet<string>? Parse(string? stored) =>
-        stored is null ? null
-            : stored.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlySet<string>? Parse(string? stored)
+    {
+        if (stored is null) return null;
+        var set = stored.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // 2026-12-11: the Financial dashboard's single tick of before the split = every tab (a Dashboard Admin's; the tick itself is kept,
+        // as a Master Admin's "main:financial" in dbo.Users.DashboardAccess is its one tick).
+        if (set.Contains(LegacyFinancial)) foreach (var t in FinancialTabs) set.Add("main:" + t.Key);
+        return set;
+    }
 
     public static bool IsLimited(ZedUser user) => user.RoleId == (int)UserRole.SuperAdmin && user.Screens is not null;
 

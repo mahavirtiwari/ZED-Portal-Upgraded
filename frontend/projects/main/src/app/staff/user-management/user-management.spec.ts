@@ -264,6 +264,8 @@ describe('User management', () => {
       expect(box.querySelector('[data-feedback-ticks]')).toBeNull();   // the units' feedback is main's
       (box.querySelector('input[name="acc-tat-dashboard"]') as HTMLInputElement).click();
       (box.querySelector('input[name="acc-mis-dashboard"]') as HTMLInputElement).click();
+      // 2026-12-11 (module tabs): the Financial dashboard's Handholding tab, on this portal too.
+      (box.querySelector('input[name="acc-financial-dashboard"]') as HTMLInputElement).click();
       type('#acc-id', 'MASTERC2');
       type('#acc-name', 'Master Consultancy');
       type('#acc-email', 'c@zed.test');
@@ -272,11 +274,47 @@ describe('User management', () => {
       submit();
       await settle();
       const post = http.expectOne((r) => r.method === 'POST' && r.url === '/api/staff/accounts');
-      expect(post.request.body).toMatchObject({ tatDashboard: true, misDashboard: true, misEdit: false });
+      expect(post.request.body).toMatchObject({ tatDashboard: true, misDashboard: true, misEdit: false, financialDashboard: true });
+      expect(post.request.body.feedbackView).toBeUndefined();
       post.flush({ message: 'Master Admin login MASTERC2 created.' });
       await settle();
       http.expectOne('/api/staff/accounts').flush(dash);
       await settle();
+    });
+
+    // 2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like dashboard admin").
+    it('ticks the Financial dashboard tabs of a Ministry login', async () => {
+      const dash = {
+        ...list,
+        types: [{ roleId: 8, label: 'Ministry', needsState: false, hasScope: true, hasFinancialTabs: true }],
+        accounts: [
+          { userId: 'MIN1', userName: 'Ministry One', roleId: 8, email: 'min@zed.test', mobileNo: '9999999999', stateCode: null, isActive: true, financialTabs: ['incentives'] },
+          { userId: 'MIN2', userName: 'Ministry Two', roleId: 8, email: 'min2@zed.test', mobileNo: '9999999998', stateCode: null, isActive: true, financialTabs: null },
+        ],
+      };
+      await create(AccountsPage);
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+      const ticks = () => [...el.querySelectorAll('[data-financial-tabs] input')] as HTMLInputElement[];
+      [...el.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Edit')[0].click();
+      await settle();
+      expect(el.querySelector('[data-financial-tick]')).toBeNull();
+      expect(ticks().map((i) => i.checked)).toEqual([false, false, false, true]);
+      ticks()[0].click();
+      await settle();
+      submit();
+      await settle();
+      const put = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/staff/accounts/MIN1');
+      expect(put.request.body).toMatchObject({ financialTabs: ['certification', 'incentives'] });
+      expect(put.request.body.tatDashboard).toBeUndefined();
+      put.flush({ message: 'Login updated.' });
+      await settle();
+      http.expectOne('/api/staff/accounts').flush(dash);
+      await settle();
+      // Never set: every tab ticked.
+      [...el.querySelectorAll('button')].filter((b) => b.textContent!.trim() === 'Edit')[1].click();
+      await settle();
+      expect(ticks().map((i) => i.checked)).toEqual([true, true, true, true]);
     });
 
     it('creates one Dashboard Admin with the screens ticked per portal (2026-11-07)', async () => {

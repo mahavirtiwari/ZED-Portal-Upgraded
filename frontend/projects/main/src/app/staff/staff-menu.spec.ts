@@ -23,7 +23,8 @@ describe('staff menu', () => {
   });
 
   it('gives state coordinators the NEFT screens and reports only', () => {
-    expect(labels(StaffRole.StateCoordinator, ['DesktopVerification', 'SiteVerification', 'FinancialVerification'])).toEqual([
+    // 2026-12-11: the Financial Dashboard with a tab ticked in User Management (the sign-in's sub-role).
+    expect(labels(StaffRole.StateCoordinator, ['DesktopVerification', 'SiteVerification', 'FinancialVerification', FINANCIAL_DASHBOARD_SUB_ROLE])).toEqual([
       'Reports',
       // 2026-12-09 (approved Financial dashboard): its own states.
       'Financial Dashboard',
@@ -170,7 +171,13 @@ describe('staff menu', () => {
       expect(maSections('Dashboards', [FINANCIAL_DASHBOARD_SUB_ROLE])).toEqual(['Dashboards: Dashboard, Financial Dashboard']);
       expect(bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, FINANCIAL_DASHBOARD_SUB_ROLE])).toContain('Financial Dashboard');
       expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.MasterAdmin, [], 'main')).toBe(false);
-      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.StateCoordinator, [], 'main')).toBe(true);
+      // 2026-12-11 (module tabs): the Ministry and the MSME DFO with a tab ticked; the Consultancy / Surveillance Master Admin its own tab.
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.StateCoordinator, [], 'main')).toBe(false);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.StateCoordinator, [FINANCIAL_DASHBOARD_SUB_ROLE], 'main')).toBe(true);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.Ministry, [FINANCIAL_DASHBOARD_SUB_ROLE], 'main')).toBe(true);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.MasterAdmin, [], 'consultancy')).toBe(false);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.MasterAdmin, [FINANCIAL_DASHBOARD_SUB_ROLE], 'consultancy')).toBe(true);
+      expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.MasterAdmin, [FINANCIAL_DASHBOARD_SUB_ROLE], 'surveillance')).toBe(true);
       expect(menuScreenAllows('/staff/financial-dashboard', StaffRole.Agency, [], 'main')).toBe(false);
       // The Incentives Master Admin's menu as it was.
       const incentives = bar(StaffRole.MasterAdmin, 'main', [INCENTIVES_SUB_ROLE, TAT_DASHBOARD_SUB_ROLE]);
@@ -398,7 +405,8 @@ describe('staff menu', () => {
         expect(menuEntries(menuFor(StaffRole.CitizenFeedback, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label)))
           .toEqual(['Registered MSMEs', 'Financial Support', 'Reports', 'Documents']);
         expect(menuEntries(menuFor(StaffRole.QC, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Documents']);
-        expect(menuEntries(menuFor(StaffRole.Ministry, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Financial Dashboard', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.Ministry, [FINANCIAL_DASHBOARD_SUB_ROLE], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Financial Dashboard', 'Documents']);
+        expect(menuEntries(menuFor(StaffRole.Ministry, [], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toEqual(['Registered MSMEs', 'Reports', 'Documents']);
         expect(menuEntries(menuFor(StaffRole.Ministry, [MIS_OWNER_SUB_ROLE], 'main')).map((e) => ('group' in e ? e.group : e.item.label))).toContain('My Targets');
         // The route guards still find the Dashboard Admin's entries.
         for (const r of ['/staff/registered-msme', '/staff/incentives/submissions', '/staff/documents', '/staff/settings/ratings', '/staff/incentives/dashboard'])

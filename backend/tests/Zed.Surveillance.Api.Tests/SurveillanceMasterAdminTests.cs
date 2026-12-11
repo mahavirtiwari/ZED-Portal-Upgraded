@@ -136,4 +136,36 @@ public sealed class SurveillanceMasterAdminTests : IDisposable
         var assessor = await SurveillanceLogin.SignInAsync(_host, "ASSESSOR1");
         Assert.Equal(HttpStatusCode.Forbidden, (await assessor.GetAsync("/api/staff/agency-tat")).StatusCode);
     }
+
+    // 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): the Financial dashboard's surveillance tab.
+    [Fact]
+    public async Task The_master_admin_the_admin_gave_the_financial_dashboard_sees_only_the_surveillance_tab()
+    {
+        var thisFy = new DateTime(Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardSettings.FyOf(DateTime.Today), 4, 1);
+        _host.Sql.Queries[Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardData.FeesSql(Zed.Core.Http.PortalSystem.Surveillance)] = _ =>
+        [
+            new { Id = 1L, ZedId = "ZEDT1", Level = "Bronze", PaidOn = thisFy.AddDays(5), Fee = 30000m, UnitPaid = 5000m, StateShare = 10000m, Milestone = (int?)1,
+                  StateCode = "9", UnitName = "Unit One" },
+        ];
+        const string url = "/api/staff/financial-dashboard";
+        var master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url)).StatusCode);
+
+        GiveDashboards("main:financial");
+        master = await SurveillanceLogin.SignInAsync(_host, "MASTER1");
+        var json = await master.GetFromJsonAsync<JsonElement>(url);
+        Assert.Equal(["surveillance"], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal("surveillance", json.GetProperty("tab").GetString());
+        Assert.Equal(15000m, json.GetProperty("summary").GetProperty("cards").GetProperty("total").GetDecimal());
+        Assert.Equal(["fee-surveillance"], json.GetProperty("summary").GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("key").GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url + "?tab=certification")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url + "?tab=incentives")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await master.GetAsync(url + "/cases?kind=total")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await master.GetAsync(url + "/settings")).StatusCode);
+        // Only its own tab is read: no certification fee, no incentive claim.
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardData.FeesSql(Zed.Core.Http.PortalSystem.Main));
+        Assert.DoesNotContain(_host.Sql.Calls, c => c.Name == Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardData.ClaimsSql);
+        var me = (await master.GetFromJsonAsync<JsonElement>("/api/auth/me")).ToString();
+        Assert.Contains(Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardAccess.SubRole, me);
+    }
 }

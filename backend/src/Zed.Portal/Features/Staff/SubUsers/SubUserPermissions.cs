@@ -137,8 +137,9 @@ public static class SubUserPermissions
             [Mis.MisAccess.DashboardRoute, Mis.MisAccess.ReportRoute], [Mis.MisAccess.DashboardApi]),
         new("mis-targets", "MIS targets", UserRole.MasterAdmin, Main, [Mis.MisAccess.EditSubRole],
             [Mis.MisAccess.TargetsRoute], [Mis.MisAccess.TargetsApi]),
-        // 2026-12-09 (approved Financial dashboard): when the Admin gave it to the Master Admin / Incentives Master Admin (FinancialDashboardAccess).
-        new("financial-dashboard", "Financial dashboard", UserRole.MasterAdmin, Main, [FinancialDashboard.FinancialDashboardAccess.SubRole],
+        // 2026-12-09 (approved Financial dashboard): when the Admin gave it to the Master Admin / Incentives Master Admin (FinancialDashboardAccess);
+        // 2026-12-11 (module tabs) the Consultancy / Surveillance Master Admin's too (its Handholding / Surveillance tab).
+        new("financial-dashboard", "Financial dashboard", UserRole.MasterAdmin, All, [FinancialDashboard.FinancialDashboardAccess.SubRole],
             [FinancialDashboard.FinancialDashboardAccess.Route], [FinancialDashboard.FinancialDashboardAccess.Api]),
         // 2026-12-09: the feedback answers and the ratings, view only, when the Admin gave them to the Master Admin (Feedback/FeedbackViewAccess).
         new("feedback", "Feedback", UserRole.MasterAdmin, Main, [Feedback.FeedbackViewAccess.FeedbackSubRole],

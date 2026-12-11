@@ -64,6 +64,8 @@ describe('FinancialDashboardPage', () => {
     scopeStates: null,
     unavailable: [],
     hideNames: false,
+    tabs: ['certification', 'handholding', 'surveillance', 'incentives'],
+    tab: 'all',
     ...over,
   });
 
@@ -179,6 +181,41 @@ describe('FinancialDashboardPage', () => {
       250000, 250000, 0, 'Sanctioned, payout pending']);
     post.flush(new Blob());
     await settle();
+  });
+
+  // 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules").
+  it('shows the login module tabs, opens one and keeps the cases to it', async () => {
+    await open();
+    const tabs = [...el.querySelectorAll('[data-fin-tabs] [role="tab"]')] as HTMLButtonElement[];
+    expect(tabs.map((b) => b.textContent!.trim())).toEqual(['All modules', 'Certification fees and subsidy', 'Handholding fees and subsidy', 'Surveillance', 'Incentives and schemes']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    // A module filter of the tab left is dropped.
+    const s = el.querySelector('#fd-module') as HTMLSelectElement;
+    s.value = 'fa';
+    s.dispatchEvent(new Event('change'));
+    await settle();
+    dashboard().flush(data());
+    await settle();
+    tabs[4].click();
+    await settle();
+    const req = dashboard();
+    expect(req.request.params.get('tab')).toBe('incentives');
+    expect(req.request.params.has('module')).toBe(false);
+    req.flush(data({ tab: 'incentives', kinds: ['reimbursement', 'incentive'] }));
+    await settle();
+    expect(el.querySelector('#fd-tab-incentives')!.getAttribute('aria-selected')).toBe('true');
+    (el.querySelector('[data-card="pending"]') as HTMLButtonElement).click();
+    await settle();
+    const casesReq = http.expectOne((r) => r.url === `${FIN_DASHBOARD_API}/cases`);
+    expect(casesReq.request.params.get('tab')).toBe('incentives');
+    casesReq.flush({ rows: [], total: 0, shown: 0, sum: 0, hideNames: false });
+    await settle();
+  });
+
+  it('shows no tab bar to a login with one tab, its name in the title', async () => {
+    await open(data({ tabs: ['handholding'], tab: 'handholding' }));
+    expect(el.querySelector('[data-fin-tabs]')).toBeNull();
+    expect(el.querySelector('h1')!.textContent).toContain('Financial Dashboard · Handholding fees and subsidy');
   });
 
   it('formats the amounts in each unit', () => {

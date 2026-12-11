@@ -10,6 +10,7 @@ using Zed.Portal.Features.Staff.TatDashboard;
 using Zed.Portal.Features.Staff.Users;
 using static Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardSettings;
 using S = Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardSummary;
+using Tabs = Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardTabs;
 
 namespace Zed.Main.Api.Tests.Staff;
 
@@ -28,6 +29,7 @@ public sealed class FinancialDashboardTests : IDisposable
     private string? _masterStates;
     private string? _superScreens;
     private string? _masterScreenAccess;
+    private string? _ministryAccess;
     private readonly Dictionary<string, string> _settings = new();
 
     public FinancialDashboardTests()
@@ -39,9 +41,12 @@ public sealed class FinancialDashboardTests : IDisposable
             ? FakeSql.Sets([new { UserId = "MIN1", UserName = "Ministry", RoleId = 8, Email = "min1@zed.test", StateCode = "9" }], [new { ERRORMSG = "SUCCESS" }])
             : users(args);
         var q = _host.Sql.Queries;
-        q[TatDashboardAccess.AccessSql] = args => FakeSql.Arg(args, "RoleId") == "7"
-            ? [new { DashboardAccess = _masterAccess, DashboardStates = _masterStates }]
-            : [new { DashboardAccess = (string?)null, DashboardStates = (string?)null }];
+        q[TatDashboardAccess.AccessSql] = args => FakeSql.Arg(args, "RoleId") switch
+        {
+            "7" => [new { DashboardAccess = _masterAccess, DashboardStates = _masterStates }],
+            "8" => [new { DashboardAccess = _ministryAccess, DashboardStates = (string?)null }],
+            _ => [new { DashboardAccess = (string?)null, DashboardStates = (string?)null }],
+        };
         q[DashboardAdmins.ScreensSql] = _ => [new { ScreenAccess = _superScreens }];
         q[IncentivesAdmins.ScreenAccessSql] = _ => [new IncentivesAdmins.ScreenRow(_masterScreenAccess)];
         q["SELECT SettingKey, SettingValue FROM dbo.V4Settings"] = _ =>
@@ -101,7 +106,7 @@ public sealed class FinancialDashboardTests : IDisposable
     private static FinFilter F(string? fy = "2026-27", string? period = null, string? measure = null, string? module = null, string? state = null) =>
         S.Filter(fy, period, measure, module, state, null, null, null, null, null, null, 2026, out var problem) ?? throw new InvalidOperationException(problem);
 
-    private static readonly FinScope All = new(null, [], Kinds);
+    private static readonly FinScope All = new(null, [], Tabs.All);
 
     [Fact]
     public void Paid_amounts_of_the_year_split_into_subsidies_reimbursements_and_incentives()
@@ -188,18 +193,18 @@ public sealed class FinancialDashboardTests : IDisposable
     }
 
     [Fact]
-    public void The_scope_limits_the_states_levels_and_kinds()
+    public void The_scope_limits_the_states_levels_and_tabs()
     {
-        // The Incentives Master Admin: reimbursements and incentives only.
-        var incentives = S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(null, [], [Reimbursement, Incentive]), Now);
+        // The Incentives tab: reimbursements and incentives only.
+        var incentives = S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(null, [], [Tabs.Incentives]), Now);
         Assert.Equal((70000m, 0m), (incentives.Cards.Total, incentives.Cards.Subsidies));
         Assert.All(incentives.Modules, m => Assert.NotEqual(Subsidy, m.Kind));
         // Maharashtra only.
-        var mh = S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(["27"], [], Kinds), Now);
+        var mh = S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(["27"], [], Tabs.All), Now);
         Assert.Equal((20000m, 250000m), (mh.Cards.Total, mh.Cards.Pending));
         Assert.Equal(["27"], mh.States.Select(r => r.Code));
         // Bronze only (the two fees).
-        Assert.Equal(35000, S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(null, ["Bronze"], Kinds), Now).Cards.Total);
+        Assert.Equal(35000, S.Build(Set(), Catalogue, Defaults(), F(), new FinScope(null, ["Bronze"], Tabs.All), Now).Cards.Total);
     }
 
     [Fact]
@@ -362,6 +367,17 @@ public sealed class FinancialDashboardTests : IDisposable
         Assert.Equal(["MAHARASHTRA"], json.GetProperty("scopeStates").EnumerateArray().Select(s => s.GetString()!.ToUpperInvariant()));
         Assert.Contains(FinancialDashboardAccess.SubRole, JsonDocument.Parse(await client.GetStringAsync("/api/auth/me")).RootElement.ToString());
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "/settings")).StatusCode);
+        // 2026-12-11: the certification Master Admin's tab only; the other tabs are refused, a made-up one is a bad request.
+        Assert.Equal([Tabs.Certification], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(Tabs.Certification, json.GetProperty("tab").GetString());
+        Assert.Equal([FeeAssessment], json.GetProperty("summary").GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("key").GetString()));
+        Assert.Equal([Subsidy, Payout], json.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "?tab=incentives")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "/cases?tab=handholding")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(Url + "?tab=everything")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Url + "?tab=all")).StatusCode);
+        // Its pending TU (an incentive) is not counted: only the certification tab was read.
+        Assert.Equal(0m, json.GetProperty("summary").GetProperty("cards").GetProperty("pending").GetDecimal());
     }
 
     [Fact]
@@ -374,6 +390,8 @@ public sealed class FinancialDashboardTests : IDisposable
         var cards = json.GetProperty("summary").GetProperty("cards");
         Assert.Equal((70000m, 0m), (cards.GetProperty("total").GetDecimal(), cards.GetProperty("subsidies").GetDecimal()));
         Assert.Equal([Reimbursement, Incentive], json.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
+        Assert.Equal([Tabs.Incentives], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "?tab=certification")).StatusCode);
         Assert.DoesNotContain(json.GetProperty("summary").GetProperty("modules").EnumerateArray(), m => m.GetProperty("kind").GetString() == Subsidy);
     }
 
@@ -398,11 +416,138 @@ public sealed class FinancialDashboardTests : IDisposable
     [Fact]
     public void The_screen_is_in_the_catalogues()
     {
-        Assert.Contains(DashboardScreens.Screens, s => s.Key == DashboardScreens.Financial && s.Routes.Contains(FinancialDashboardAccess.Route));
+        // 2026-12-11: one Dashboard Admin screen per tab, named as the tabs.
+        Assert.Equal(Tabs.All.Select(Tabs.ScreenKey), DashboardScreens.FinancialTabs.Select(t => t.Key));
+        Assert.All(Tabs.All, t => Assert.Contains(DashboardScreens.Screens, s => s.Key == Tabs.ScreenKey(t) && s.Routes.Contains(FinancialDashboardAccess.Route)));
+        Assert.DoesNotContain(DashboardScreens.Screens, s => s.Key == DashboardScreens.Financial);
         static bool Has(params string[] subRoles) =>
             SubUserPermissions.For((int)UserRole.MasterAdmin, subRoles, PortalSystem.Main).Any(p => p.Key == "financial-dashboard");
         Assert.False(Has());
         Assert.True(Has(FinancialDashboardAccess.SubRole));
+        // The Consultancy and Surveillance Master Admins pass it on too (their own tab).
+        Assert.True(SubUserPermissions.For((int)UserRole.MasterAdmin, [FinancialDashboardAccess.SubRole], PortalSystem.Consultancy).Any(p => p.Key == "financial-dashboard"));
         Assert.Equal([FinancialDashboardAccess.Route], FinancialDashboardAccess.Routes([FinancialDashboardAccess.SubRole]));
+    }
+
+    // ------------------------------------------------------------------ 2026-12-11: the module tabs
+
+    [Fact]
+    public void Each_module_and_amount_has_its_tab()
+    {
+        Assert.Equal([Tabs.Certification], Tabs.OfModule(FeeAssessment));
+        Assert.Equal([Tabs.Handholding], Tabs.OfModule(FeeHandholding));
+        Assert.Equal([Tabs.Handholding], Tabs.OfModule(PayoutConsultant));
+        Assert.Equal([Tabs.Surveillance], Tabs.OfModule(FeeSurveillance));
+        Assert.Equal([Tabs.Certification, Tabs.Surveillance], Tabs.OfModule(PayoutAgency));
+        Assert.All([Fa, Tu, "scheme:" + Scheme], m => Assert.Equal([Tabs.Incentives], Tabs.OfModule(m)));
+        // An agency payout's tab is the portal it was read from.
+        var payout = Claim(PayoutAgency, "F", "9", 5000, new DateTime(2026, 10, 1));
+        Assert.Equal(Tabs.Certification, Tabs.Of(payout));
+        Assert.Equal(Tabs.Surveillance, Tabs.Of(payout with { Source = PortalSystem.Surveillance }));
+        Assert.Equal([Subsidy, Payout], Tabs.KindsOf([Tabs.Handholding]));
+        Assert.Equal([Reimbursement, Incentive], Tabs.KindsOf([Tabs.Incentives]));
+        Assert.Equal(Kinds, Tabs.KindsOf(Tabs.All));
+
+        // Each tab of the figures holds only its modules.
+        var payouts = Defaults(change: m => m.Key == PayoutAgency ? m with { On = true } : m);
+        var hh = S.Build(Set(), Catalogue, payouts, F(), new FinScope(null, [], [Tabs.Handholding]), Now);
+        Assert.Equal((20000m, 0m), (hh.Cards.Total, hh.Cards.Pending));
+        Assert.Equal([FeeHandholding], hh.Modules.Select(m => m.Key));
+        var surveillance = S.Build(Set(), Catalogue, payouts, F(measure: "sanctioned"), new FinScope(null, [], [Tabs.Surveillance]), Now);
+        Assert.Equal([FeeSurveillance, PayoutAgency], surveillance.Modules.Select(m => m.Key));
+        Assert.Equal(0m, surveillance.Cards.Payouts);   // main's payout is not here
+        var certification = S.Build(Set(), Catalogue, payouts, F(measure: "sanctioned"), new FinScope(null, [], [Tabs.Certification]), Now);
+        Assert.Equal((15000m, 5000m), (certification.Cards.Subsidies, certification.Cards.Payouts));
+    }
+
+    [Fact]
+    public void Each_login_sees_only_its_tabs()
+    {
+        static ZedUser User(int role, IReadOnlyList<string>? subRoles = null, string? screens = null) =>
+            new("U1", "User", role, null, null, null, null, SubRoles: subRoles, Screens: screens);
+        var ma = User((int)UserRole.MasterAdmin, [FinancialDashboardAccess.SubRole]);
+        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.Admin), PortalSystem.Main));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Admin), PortalSystem.Consultancy));
+        Assert.Equal([Tabs.Certification], FinancialDashboardAccess.Tabs(ma, PortalSystem.Main));
+        Assert.Equal([Tabs.Incentives], FinancialDashboardAccess.Tabs(ma with { SubRoles = [FinancialDashboardAccess.SubRole, IncentivesAdmins.SubRole] }, PortalSystem.Main));
+        Assert.Equal([Tabs.Handholding], FinancialDashboardAccess.Tabs(ma, PortalSystem.Consultancy));
+        Assert.Equal([Tabs.Surveillance], FinancialDashboardAccess.Tabs(ma, PortalSystem.Surveillance));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.MasterAdmin), PortalSystem.Consultancy));   // not given by the Admin
+        // The Dashboard Admin: every screen (NULL), the single tick of before the split, or the ticked tabs.
+        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin), PortalSystem.Main));
+        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin, screens: "main:financial,main:reports"), PortalSystem.Main));
+        Assert.Equal([Tabs.Handholding, Tabs.Incentives], FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin,
+            screens: "main:financial-incentives,main:financial-handholding"), PortalSystem.Main));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.SuperAdmin, screens: "main:reports"), PortalSystem.Main));
+        // Ministry and MSME DFO: their ticks (never set = every tab; none ticked = none).
+        Assert.Equal(Tabs.All, FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry), PortalSystem.Main));
+        Assert.Equal([Tabs.Surveillance], FinancialDashboardAccess.Tabs(User((int)UserRole.StateCoordinator), PortalSystem.Main, "main:financial-surveillance"));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Ministry), PortalSystem.Main, Tabs.StoredNone));
+        Assert.Empty(FinancialDashboardAccess.Tabs(User((int)UserRole.Agency), PortalSystem.Main));
+
+        Assert.Equal("main:financial-certification,main:financial-incentives", Tabs.ToStored(["incentives", " Certification ", "nonsense"]));
+        Assert.Equal(Tabs.StoredNone, Tabs.ToStored([]));
+        Assert.Equal([Tabs.Certification, Tabs.Incentives], Tabs.FromStored("main:financial-certification,main:financial-incentives"));
+
+        // The tab shown: "all" with two or more, else the only one; a tab the login does not have is not shown.
+        Assert.Equal((Tabs.AllTab, 2), FinancialDashboardController.Shown(null, [Tabs.Certification, Tabs.Incentives]) is { } a ? (a.Key, a.Tabs.Count) : default);
+        Assert.Equal(Tabs.Handholding, FinancialDashboardController.Shown("all", [Tabs.Handholding])!.Value.Key);
+        Assert.Equal([Tabs.Incentives], FinancialDashboardController.Shown("Incentives", [Tabs.Certification, Tabs.Incentives])!.Value.Tabs);
+        Assert.Null(FinancialDashboardController.Shown("surveillance", [Tabs.Certification]));
+    }
+
+    [Fact]
+    public async Task The_admin_opens_each_tab()
+    {
+        var client = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var all = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
+        Assert.Equal(Tabs.All, all.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(Tabs.AllTab, all.GetProperty("tab").GetString());
+
+        var certification = JsonDocument.Parse(await client.GetStringAsync(Url + "?tab=certification")).RootElement;
+        Assert.Equal(Tabs.Certification, certification.GetProperty("tab").GetString());
+        Assert.Equal(35000m, certification.GetProperty("summary").GetProperty("cards").GetProperty("total").GetDecimal());
+        Assert.Equal([FeeAssessment], certification.GetProperty("options").GetProperty("modules").EnumerateArray().Select(m => m.GetProperty("key").GetString()));
+
+        var incentives = JsonDocument.Parse(await client.GetStringAsync(Url + "?tab=incentives")).RootElement;
+        var cards = incentives.GetProperty("summary").GetProperty("cards");
+        Assert.Equal((70000m, 0m, 250000m), (cards.GetProperty("total").GetDecimal(), cards.GetProperty("subsidies").GetDecimal(), cards.GetProperty("pending").GetDecimal()));
+        // The cases of a tab are the tab's.
+        var cases = JsonDocument.Parse(await client.GetStringAsync(Url + "/cases?tab=certification&kind=total")).RootElement;
+        Assert.Equal(["ZEDF2", "ZEDF1"], cases.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("zedId").GetString()));
+        // The incentives tab reads no fee.
+        var fees = _host.Sql.Calls.Count(c => c.Name == FinancialDashboardData.FeesSql(PortalSystem.Main));
+        await client.GetStringAsync(Url + "?tab=incentives&fresh=true");
+        Assert.Equal(fees, _host.Sql.Calls.Count(c => c.Name == FinancialDashboardData.FeesSql(PortalSystem.Main)));
+    }
+
+    [Fact]
+    public async Task A_dashboard_admin_sees_the_tabs_ticked_for_it()
+    {
+        _superScreens = "main:financial-incentives,main:financial-surveillance";
+        var client = await UsersMastersLogin.SignInAsync(_host, "SUPER1");
+        var json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
+        Assert.Equal([Tabs.Surveillance, Tabs.Incentives], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(Tabs.AllTab, json.GetProperty("tab").GetString());
+        Assert.Equal(0m, json.GetProperty("summary").GetProperty("cards").GetProperty("subsidies").GetDecimal());   // no main fee
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "?tab=certification")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Url + "?tab=incentives")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_ministry_login_sees_the_tabs_the_admin_ticked()
+    {
+        _ministryAccess = "main:financial-certification";
+        var client = await UsersMastersLogin.SignInAsync(_host, "MIN1");
+        Assert.Contains(FinancialDashboardAccess.SubRole, JsonDocument.Parse(await client.GetStringAsync("/api/auth/me")).RootElement.ToString());
+        var json = JsonDocument.Parse(await client.GetStringAsync(Url)).RootElement;
+        Assert.Equal([Tabs.Certification], json.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()));
+        Assert.Equal(15000m, json.GetProperty("summary").GetProperty("cards").GetProperty("total").GetDecimal());   // its state's fee only
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url + "?tab=incentives")).StatusCode);
+
+        _ministryAccess = Tabs.StoredNone;
+        client = await UsersMastersLogin.SignInAsync(_host, "MIN1");
+        Assert.DoesNotContain(FinancialDashboardAccess.SubRole, JsonDocument.Parse(await client.GetStringAsync("/api/auth/me")).RootElement.ToString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync(Url)).StatusCode);
     }
 }

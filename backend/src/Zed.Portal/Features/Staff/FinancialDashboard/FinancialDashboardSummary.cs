@@ -13,8 +13,16 @@ namespace Zed.Portal.Features.Staff.FinancialDashboard;
 public sealed record FinFilter(int? Fy, string? Period, string Measure, string? Module, string? State, string? District, string? Level, string? Size,
     string? Gender, string? Category, string? Scheme);
 
-/// <summary>Who looks: the states (null = all India), the levels (empty = every level) and the kinds of module the login may see.</summary>
-public sealed record FinScope(IReadOnlyList<string>? States, IReadOnlyList<string> Levels, IReadOnlyList<string> Kinds);
+/// <summary>Who looks: the states (null = all India), the levels (empty = every level) and the module tabs shown.</summary>
+/// <param name="Tabs">2026-12-11: the module tabs (<see cref="FinancialDashboardTabs"/>) the login may see, or the one tab it opened.</param>
+public sealed record FinScope(IReadOnlyList<string>? States, IReadOnlyList<string> Levels, IReadOnlyList<string> Tabs)
+{
+    /// <summary>The kinds of module (chart colours) of the tabs.</summary>
+    public IReadOnlyList<string> Kinds => FinancialDashboardTabs.KindsOf(Tabs);
+
+    /// <summary>A module shows on one of the tabs.</summary>
+    public bool Shows(string module) => FinancialDashboardTabs.OfModule(module).Any(Tabs.Contains);
+}
 
 /// <summary>A pick of the drill-down: the bar, column, card or age band clicked.</summary>
 /// <param name="Month">"yyyy-MM" (a month of the year) or "2025-26" (a year, all years shown).</param>
@@ -130,7 +138,7 @@ public static partial class FinancialDashboardSummary
         foreach (var e in set.Entries)
         {
             if (!kinds.TryGetValue(e.Module, out var kind) || s.Of(e.Module) is not { On: true }) continue;
-            if (!scope.Kinds.Contains(kind)) continue;
+            if (!scope.Tabs.Contains(FinancialDashboardTabs.Of(e))) continue;
             if (scope.States is { } states && (e.StateCode is null || !states.Contains(e.StateCode))) continue;
             if (scope.Levels.Count > 0 && (e.Level is null || !scope.Levels.Any(l => Zed.Portal.Features.Staff.Users.LoginScope.BaseLevel(e.Level) is { } b
                 && string.Equals(b, l, StringComparison.OrdinalIgnoreCase)))) continue;
@@ -167,7 +175,7 @@ public static partial class FinancialDashboardSummary
             pending.Sum(p => p.Amount), pending.Count);
 
         var labels = catalogue.ToDictionary(d => d.Key, d => s.Of(d.Key)?.Label ?? d.DefaultLabel);
-        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.FirstOrDefault(d => d.Key == m.Key)).Where(d => d is not null && scope.Kinds.Contains(d.Kind))
+        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.FirstOrDefault(d => d.Key == m.Key)).Where(d => d is not null && scope.Shows(d.Key))
             .Where(d => f.Module is null || string.Equals(d!.Key, f.Module, StringComparison.OrdinalIgnoreCase))
             .Select(d => new ModuleBar(d!.Key, labels[d.Key], d.Kind, counted.Where(c => c.Entry.Module == d.Key).Sum(c => c.Amount),
                 counted.Count(c => c.Entry.Module == d.Key), pending.Where(p => p.Entry.Module == d.Key).Sum(p => p.Amount)))

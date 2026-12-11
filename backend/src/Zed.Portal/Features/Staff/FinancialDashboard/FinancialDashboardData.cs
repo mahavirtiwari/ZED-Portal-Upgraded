@@ -22,25 +22,30 @@ namespace Zed.Portal.Features.Staff.FinancialDashboard;
 /// <param name="HasReference">The payment's reference (NEFT / UTR) is recorded.</param>
 /// <param name="PaidAmount">The amount paid (the NEFT amount, else the approved amount).</param>
 /// <param name="PartyId">A payout: the agency or consultant organisation.</param>
+/// <param name="Source">2026-12-11: the portal it was read from (an agency payout's tab: <see cref="FinancialDashboardTabs.Of"/>).</param>
 public sealed record FinEntry(
     string Module, long Id, string ZedId, string? Unit, string? StateCode, string? District, string? Level, string? Size, string? Gender, string? Category,
     string? Scheme, decimal Govt, decimal StateShare, bool IsSanctioned, decimal SanctionedAmount, DateTime? SanctionedOn, bool StatusPaid, bool HasReference,
-    decimal PaidAmount, DateTime? PaidOn, string? PartyId = null, string? PartyName = null, int? Milestone = null);
+    decimal PaidAmount, DateTime? PaidOn, string? PartyId = null, string? PartyName = null, int? Milestone = null, PortalSystem Source = PortalSystem.Main);
 
 /// <summary>The amounts of every module that could be read, and the sources that could not (their database not reachable).</summary>
-public sealed record FinSet(DateTime GeneratedAt, IReadOnlyList<FinEntry> Entries, IReadOnlyList<string> Unavailable, bool WithPayouts);
+/// <param name="Tabs">2026-12-11: the module tabs read (<see cref="FinancialDashboardTabs"/>).</param>
+public sealed record FinSet(DateTime GeneratedAt, IReadOnlyList<FinEntry> Entries, IReadOnlyList<string> Unavailable, bool WithPayouts,
+    IReadOnlyList<string>? Tabs = null);
 
 /// <summary>
 /// 2026-12-09 (approved Financial dashboard): reads the amounts, one set-based query per source (ZEDCS_V2_LIVE: the assessment fees, the
 /// Financial Assistance and every incentive scheme application; ZED_CONSULTANT: the handholding fees and the technology upgradation
 /// claims; ZED_SURVEILLANCE: the surveillance fees, through the read-only connections of <see cref="SystemDatabases"/>, as the TAT
 /// dashboard), and keeps them for <see cref="Keep"/>. The payouts (Expenditure) are read only while a payout module is switched on.
+/// 2026-12-11 (module tabs): only the tabs the login sees are read, so the Consultancy portal's Handholding Master Admin reads its own
+/// database only, and the main database (its <c>ConnectionStrings:Main</c>, as the MIS dashboard) only for a tab that needs it.
 /// Read only: nothing here writes.
 /// </summary>
 public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCache cache, ILogger<FinancialDashboardData> log)
 {
     public static readonly TimeSpan Keep = TimeSpan.FromMinutes(3);
-    private const string CacheKey = "financial-dashboard:set";
+    private const string CacheKey = "financial-dashboard:set:";
 
     /// <summary>One row per unit: its state (LGD code), plant district, size and name.</summary>
     internal const string Units =
@@ -178,12 +183,17 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
         public string? UserName { get; init; }
     }
 
-    /// <summary>The kept amounts (read again after <see cref="Keep"/>, on <paramref name="fresh"/>, or when payouts are wanted and not read).</summary>
-    public async Task<FinSet> GetAsync(bool fresh, bool withPayouts, CancellationToken ct)
+    /// <summary>
+    /// The kept amounts of the tabs (read again after <see cref="Keep"/>, on <paramref name="fresh"/>, or when payouts are wanted and not
+    /// read). Kept per set of tabs.
+    /// </summary>
+    public async Task<FinSet> GetAsync(bool fresh, bool withPayouts, IReadOnlyCollection<string> tabs, CancellationToken ct)
     {
-        if (!fresh && cache.TryGetValue(CacheKey, out FinSet? kept) && kept is not null && (kept.WithPayouts || !withPayouts)) return kept;
-        var set = await LoadAsync(withPayouts, ct);
-        cache.Set(CacheKey, set, Keep);
+        var read = FinancialDashboardTabs.Ordered(tabs);
+        var key = CacheKey + string.Join(',', read);
+        if (!fresh && cache.TryGetValue(key, out FinSet? kept) && kept is not null && (kept.WithPayouts || !withPayouts)) return kept;
+        var set = await LoadAsync(withPayouts, read, ct);
+        cache.Set(key, set, Keep);
         return set;
     }
 
@@ -192,31 +202,41 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
     public const string ConsultancySource = "Handholding";
     public const string SurveillanceSource = "Surveillance";
 
-    private async Task<FinSet> LoadAsync(bool withPayouts, CancellationToken ct)
+    private async Task<FinSet> LoadAsync(bool withPayouts, IReadOnlyList<string> tabs, CancellationToken ct)
     {
-        var main = services.GetRequiredService<ISqlExecutor>();
+        // The main database: this portal's own on main, else the read-only connection to it (null when not configured).
+        var main = SystemDatabases.Open(services, PortalSystem.Main);
         var consultancy = SystemDatabases.Open(services, PortalSystem.Consultancy);
         var surveillance = SystemDatabases.Open(services, PortalSystem.Surveillance);
-        var tasks = new List<Task<(string Source, List<FinEntry>? Entries)>>
+        var tasks = new List<Task<(string Source, List<FinEntry>? Entries)>>();
+        if (tabs.Contains(FinancialDashboardTabs.Certification))
         {
-            Read(MainSource, main, db => FeesAsync(db, PortalSystem.Main, ct)),
-            Read(MainSource, main, db => ClaimsAsync(db, ClaimsSql, null, ct)),
-            Read(ConsultancySource, consultancy, db => FeesAsync(db, PortalSystem.Consultancy, ct)),
-            Read(ConsultancySource, consultancy, db => ClaimsAsync(db, TuSql, Tu, ct)),
-            Read(SurveillanceSource, surveillance, db => FeesAsync(db, PortalSystem.Surveillance, ct)),
-        };
-        if (withPayouts)
+            tasks.Add(Read(MainSource, main, db => FeesAsync(db, PortalSystem.Main, ct)));
+            if (withPayouts) tasks.Add(Read(MainSource, main, db => PayoutsAsync(db, db, AgencyCasesSql, PayoutAgency, PortalSystem.Main, ct)));
+        }
+        if (tabs.Contains(FinancialDashboardTabs.Handholding))
         {
-            tasks.Add(Read(MainSource, main, db => PayoutsAsync(db, main, AgencyCasesSql, PayoutAgency, ct)));
-            tasks.Add(Read(SurveillanceSource, surveillance, db => PayoutsAsync(db, main, AgencyCasesSql, PayoutAgency, ct)));
-            tasks.Add(Read(ConsultancySource, consultancy, db => PayoutsAsync(db, db, ConsultantCasesSql, PayoutConsultant, ct)));
+            tasks.Add(Read(ConsultancySource, consultancy, db => FeesAsync(db, PortalSystem.Consultancy, ct)));
+            if (withPayouts) tasks.Add(Read(ConsultancySource, consultancy, db => PayoutsAsync(db, db, ConsultantCasesSql, PayoutConsultant, PortalSystem.Consultancy, ct)));
+        }
+        if (tabs.Contains(FinancialDashboardTabs.Surveillance))
+        {
+            tasks.Add(Read(SurveillanceSource, surveillance, db => FeesAsync(db, PortalSystem.Surveillance, ct)));
+            // The surveillance agencies' invoices are kept in the main database (Expenditure).
+            if (withPayouts && main is not null)
+                tasks.Add(Read(SurveillanceSource, surveillance, db => PayoutsAsync(db, main, AgencyCasesSql, PayoutAgency, PortalSystem.Surveillance, ct)));
+        }
+        if (tabs.Contains(FinancialDashboardTabs.Incentives))
+        {
+            tasks.Add(Read(MainSource, main, db => ClaimsAsync(db, ClaimsSql, null, ct)));
+            tasks.Add(Read(ConsultancySource, consultancy, db => ClaimsAsync(db, TuSql, Tu, ct)));
         }
         var results = await Task.WhenAll(tasks);
         var entries = results.Where(r => r.Entries is not null).SelectMany(r => r.Entries!).ToList();
         var unavailable = results.Where(r => r.Entries is null).Select(r => r.Source).Distinct().ToList();
-        log.LogInformation("Financial dashboard read: {Entries} amounts ({Unavailable} unavailable)", entries.Count,
+        log.LogInformation("Financial dashboard read ({Tabs}): {Entries} amounts ({Unavailable} unavailable)", string.Join(", ", tabs), entries.Count,
             unavailable.Count == 0 ? "none" : string.Join(", ", unavailable));
-        return new FinSet(DateTime.Now, entries, unavailable, withPayouts);
+        return new FinSet(DateTime.Now, entries, unavailable, withPayouts, tabs);
     }
 
     private async Task<(string Source, List<FinEntry>? Entries)> Read(string source, ISqlExecutor? db, Func<ISqlExecutor, Task<List<FinEntry>>> read)
@@ -239,15 +259,15 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
     {
         var module = system switch { PortalSystem.Consultancy => FeeHandholding, PortalSystem.Surveillance => FeeSurveillance, _ => FeeAssessment };
         var rows = await db.QuerySqlAsync<FeeRow>(FeesSql(system), null, ct);
-        return rows.Where(r => !string.IsNullOrWhiteSpace(r.ZedId)).Select(r => FromFee(module, r)).ToList();
+        return rows.Where(r => !string.IsNullOrWhiteSpace(r.ZedId)).Select(r => FromFee(module, r, system)).ToList();
     }
 
-    internal static FinEntry FromFee(string module, FeeRow r)
+    internal static FinEntry FromFee(string module, FeeRow r, PortalSystem source = PortalSystem.Main)
     {
         var state = Math.Max(0, r.StateShare);
         var govt = Math.Max(0, r.Fee - Math.Max(0, r.UnitPaid) - state);
         return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), Blank(r.Level), Blank(r.Size), Blank(r.Gender),
-            Blank(r.Category), null, govt, state, true, govt + state, r.PaidOn, true, true, govt + state, r.PaidOn, Milestone: r.Milestone);
+            Blank(r.Category), null, govt, state, true, govt + state, r.PaidOn, true, true, govt + state, r.PaidOn, Milestone: r.Milestone, Source: source);
     }
 
     private static async Task<List<FinEntry>> ClaimsAsync(ISqlExecutor db, string sql, string? module, CancellationToken ct)
@@ -269,7 +289,7 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
             paid ? Math.Max(0, paidAmount) : 0, paid ? r.PaidDate ?? r.SanctionedOn : null);
     }
 
-    private static async Task<List<FinEntry>> PayoutsAsync(ISqlExecutor db, ISqlExecutor invoicesDb, string sql, string module, CancellationToken ct)
+    private static async Task<List<FinEntry>> PayoutsAsync(ISqlExecutor db, ISqlExecutor invoicesDb, string sql, string module, PortalSystem source, CancellationToken ct)
     {
         var rows = await db.QuerySqlAsync<CaseRow>(sql, null, ct);
         var invoices = await invoicesDb.QuerySqlAsync<InvoiceRow>(InvoicesSql, null, ct);
@@ -285,7 +305,7 @@ public sealed class FinancialDashboardData(IServiceProvider services, IMemoryCac
             var paid = approved.TryGetValue((party.ToUpperInvariant(), on.Year, on.Month), out var reviewed);
             return new FinEntry(module, r.Id, r.ZedId!, r.UnitName, Code(r.StateCode), Blank(r.District), Blank(r.Level), Blank(r.Size), Blank(r.Gender),
                 Blank(r.Category), null, 0, 0, true, Math.Max(0, r.Rate), on, paid, paid, paid ? Math.Max(0, r.Rate) : 0, paid ? reviewed ?? on : null,
-                party, names.GetValueOrDefault(party), r.Milestone);
+                party, names.GetValueOrDefault(party), r.Milestone, source);
         }).ToList();
     }
 

@@ -51,7 +51,12 @@ interface AccountType {
   noMisEdit?: boolean;
   /** 2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" ticks (main's units). */
   noFeedbackViews?: boolean;
+  /** 2026-12-11: the Ministry and the MSME DFO (main): the Financial dashboard's tabs, ticked as a Dashboard Admin's. */
+  hasFinancialTabs?: boolean;
 }
+
+/** 2026-12-11 (approved design): the Financial dashboard's module tabs (FinancialDashboardTabs), in order. */
+const FINANCIAL_TABS = ['certification', 'handholding', 'surveillance', 'incentives'];
 
 interface StateDistricts {
   stateCode: string;
@@ -99,8 +104,10 @@ interface Account {
   /** 2026-12-09 (the user: "Feedback and rating is missing"): a Master Admin type given the units' feedback / the ratings, view only. */
   feedbackView?: boolean;
   ratingsView?: boolean;
-  /** 2026-12-09 (approved Financial dashboard): a Master Admin type given the Financial dashboard (main portal). */
+  /** 2026-12-09 (approved Financial dashboard): a Master Admin type given the Financial dashboard (its module's tab, on its own portal). */
   financialDashboard?: boolean;
+  /** 2026-12-11: a Ministry login's / an MSME DFO's Financial dashboard tabs (never set = every tab). */
+  financialTabs?: string[] | null;
 }
 
 interface AccountsResponse {
@@ -134,6 +141,7 @@ interface AccountForm {
   feedbackView: boolean;
   ratingsView: boolean;
   financialDashboard: boolean;
+  financialTabs: string[];
 }
 
 const API = '/api/staff/accounts';
@@ -602,15 +610,31 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                             </label>
                           </div>
                         </div>
-                        <!-- 2026-12-09 (approved Financial dashboard): fee subsidies, reimbursements and incentives (the Incentives Master Admin: its parts only). -->
-                        <div class="acc-scope-row" data-financial-tick>
-                          <span class="acc-scope-label">{{ 'Financial dashboard' | t: 'staff.userManagement.form.financialLabel' }}</span>
-                          <label class="acc-level" [class.on]="f.financialDashboard">
-                            <input type="checkbox" class="form-check-input" name="acc-financial-dashboard" [checked]="f.financialDashboard" (change)="patch('financialDashboard', !f.financialDashboard)" />
-                            {{ 'Can open the Financial dashboard' | t: 'staff.userManagement.form.financialTick' }}
-                          </label>
-                        </div>
                       }
+                      <!-- 2026-12-09 (approved Financial dashboard); 2026-12-11 (module tabs): the tab of its module only (Certification, Handholding,
+                           Surveillance or Incentives and schemes), on every portal. -->
+                      <div class="acc-scope-row" data-financial-tick>
+                        <span class="acc-scope-label">{{ 'Financial dashboard' | t: 'staff.userManagement.form.financialLabel' }}</span>
+                        <label class="acc-level" [class.on]="f.financialDashboard">
+                          <input type="checkbox" class="form-check-input" name="acc-financial-dashboard" [checked]="f.financialDashboard" (change)="patch('financialDashboard', !f.financialDashboard)" />
+                          {{ 'Can open the Financial dashboard (its own module)' | t: 'staff.userManagement.form.financialTick' }}
+                        </label>
+                      </div>
+                    }
+                    @if (dt.hasFinancialTabs) {
+                      <!-- 2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like dashboard admin"). -->
+                      <div class="acc-scope-row" data-financial-tabs>
+                        <span class="acc-scope-label">{{ 'Financial dashboard tabs' | t: 'staff.userManagement.form.financialTabsLabel' }}
+                          <small class="muted d-block">{{ 'None ticked = no Financial dashboard' | t: 'staff.userManagement.form.financialTabsNote' }}</small></span>
+                        <div class="acc-levels">
+                          @for (tb of financialTabOptions; track tb.key) {
+                            <label class="acc-level" [class.on]="f.financialTabs.includes(tb.key)">
+                              <input type="checkbox" class="form-check-input" [name]="'acc-fin-tab-' + tb.key" [checked]="f.financialTabs.includes(tb.key)" (change)="toggleFinancialTab(tb.key)" />
+                              {{ tb.label() }}
+                            </label>
+                          }
+                        </div>
+                      </div>
                     }
                     @if (dt.hasDashboardStates) {
                       <div class="acc-scope-row acc-scope-states">
@@ -620,7 +644,11 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                                           (valueChange)="patch('dashboardStates', $event)" />
                       </div>
                     }
-                    <p class="acc-scope-note">{{ "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT or MIS dashboard see the same." | t: 'staff.userManagement.form.dashboardsNote' }}</p>
+                    @if (dt.hasTatDashboard || dt.hasDashboardStates) {
+                      <p class="acc-scope-note">{{ "The dashboards show only these states' cases, within the login's own scope. The Operation Admins it gives the TAT or MIS dashboard see the same." | t: 'staff.userManagement.form.dashboardsNote' }}</p>
+                    } @else {
+                      <p class="acc-scope-note">{{ "The Financial dashboard shows only the login's own states. A change applies at the user's next sign-in." | t: 'staff.userManagement.form.financialTabsScopeNote' }}</p>
+                    }
                   </section>
                 }
                 </div>
@@ -827,8 +855,23 @@ export class AccountsPage {
   /** 2026-12-03: the chosen type when it has the TAT dashboard tick or the dashboards' states. */
   protected readonly dashboardType = computed(() => {
     const type = this.types().find((x) => x.roleId === this.form()?.roleId);
-    return type?.hasTatDashboard || type?.hasDashboardStates ? type : null;
+    return type?.hasTatDashboard || type?.hasDashboardStates || type?.hasFinancialTabs ? type : null;
   });
+  /** 2026-12-11: the Financial dashboard's tabs a Ministry login / an MSME DFO is ticked for. */
+  protected readonly financialTabOptions = [
+    { key: 'certification', label: () => t('staff.finDashboard.tab.certification', 'Certification fees and subsidy') },
+    { key: 'handholding', label: () => t('staff.finDashboard.tab.handholding', 'Handholding fees and subsidy') },
+    { key: 'surveillance', label: () => t('staff.finDashboard.tab.surveillance', 'Surveillance') },
+    { key: 'incentives', label: () => t('staff.finDashboard.tab.incentives', 'Incentives and schemes') },
+  ];
+
+  protected toggleFinancialTab(key: string): void {
+    const f = this.form();
+    if (!f) return;
+    const on = f.financialTabs.includes(key) ? f.financialTabs.filter((x) => x !== key) : [...f.financialTabs, key];
+    this.patch('financialTabs', FINANCIAL_TABS.filter((x) => on.includes(x)));
+  }
+
   /** The screens by portal, then by group (Dashboard tabs, Modules, Privacy). */
   protected readonly screenPortals = computed(() => {
     const byPortal = new Map<string, { portal: string; name: string; groups: { name: string; options: ScreenOption[] }[] }>();
@@ -977,6 +1020,7 @@ export class AccountsPage {
       // One login type (the NEFT Admins page): chosen already.
       userId: '', roleId: this.filter() || (this.addableTypes().length === 1 ? this.addableTypes()[0].roleId : null), userName: '', email: '', mobileNo: '', stateCode: '', sectorActivity: 'Both', levels: this.allLevels(), states: [],
       screens: this.defaultScreens(), districts: [], neftLists: ['main', 'consultancy'], tatDashboard: false, dashboardStates: [], misDashboard: false, misEdit: false, feedbackView: false, ratingsView: false, financialDashboard: false,
+      financialTabs: [...FINANCIAL_TABS],
     });
   }
 
@@ -993,6 +1037,7 @@ export class AccountsPage {
       neftLists: a.roleId === 6 ? (a.screens?.filter((x) => x.endsWith(':neft')).map((x) => x.split(':')[0]) ?? ['main']) : [],
       tatDashboard: !!a.tatDashboard, dashboardStates: [...(a.dashboardStates ?? [])], misDashboard: !!a.misDashboard, misEdit: !!a.misEdit, feedbackView: !!a.feedbackView, ratingsView: !!a.ratingsView,
       financialDashboard: !!a.financialDashboard,
+      financialTabs: a.financialTabs ? [...a.financialTabs] : [...FINANCIAL_TABS],
     });
     void this.loadDistricts(a.states ?? []);
   }
@@ -1043,7 +1088,7 @@ export class AccountsPage {
       revealError(document.querySelector('.modal .acc-content'), '.alert-danger');
       return;
     }
-    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, feedbackView, ratingsView, financialDashboard, ...details } = f;
+    const { sectorActivity, levels, states, screens, districts, neftLists, tatDashboard, dashboardStates, misDashboard, misEdit, feedbackView, ratingsView, financialDashboard, financialTabs, ...details } = f;
     const dash = this.dashboardType();
     const type = this.types().find((x) => x.roleId === f.roleId);
     const body = {
@@ -1057,11 +1102,14 @@ export class AccountsPage {
       ...(this.screensType() ? { screens } : {}),
       ...(dfo ? { districts, neftLists } : {}),
       // 2026-12-03: the TAT dashboard tick and the dashboards' states (both sent: the API stores them together).
-      ...(dash ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
+      ...(dash && (dash.hasTatDashboard || dash.hasDashboardStates) ? { tatDashboard: !!dash.hasTatDashboard && tatDashboard, dashboardStates: dash.hasDashboardStates ? dashboardStates : [] } : {}),
       // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
       ...(dash?.hasTatDashboard ? { misDashboard, misEdit: !dash.noMisEdit && misEdit } : {}),
       // 2026-12-09: the Feedback / Ratings view ticks, kept with them.
-      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView, financialDashboard } : {}),
+      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView } : {}),
+      // 2026-12-11 (module tabs): every Master Admin type (its module's tab, on its own portal); the Ministry's / MSME DFO's tabs.
+      ...(dash?.hasTatDashboard ? { financialDashboard } : {}),
+      ...(dash?.hasFinancialTabs ? { financialTabs } : {}),
     };
     await this.run(
       () => (id ? this.http.put<MessageResponse>(`${this.api}/${encodeURIComponent(id)}`, body) : this.http.post<MessageResponse>(this.api, body)),

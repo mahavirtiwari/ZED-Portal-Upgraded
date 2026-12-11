@@ -15,12 +15,16 @@ namespace Zed.Portal.Features.Staff.FinancialDashboard;
 /// dashboard — headline cards, module-wise bars, month by month, top states, pending payouts by age, every figure opening its cases —
 /// and Admin → Settings → Financial dashboard (<see cref="Settings"/>, <see cref="Save"/>). The dashboard only reads; who sees what:
 /// <see cref="FinancialDashboardAccess"/>.
+/// <para>2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): module tabs
+/// (<see cref="FinancialDashboardTabs"/>); the API reads and returns only the tabs the login may see (<c>?tab=</c> one of them, or "all").
+/// Served on the Consultancy and Surveillance portals too, for their Master Admins' Handholding / Surveillance tab: the Admin's settings
+/// are then read from the main database (its read-only connection, as the MIS dashboard there).</para>
 /// </summary>
 [Route(FinancialDashboardAccess.Api)]
 [StaffRoles(UserRole.Admin, UserRole.SuperAdmin, UserRole.MasterAdmin, UserRole.Ministry, UserRole.StateCoordinator)]
-[PortalSystems(PortalSystem.Main)]
+[PortalSystems(PortalSystem.Main, PortalSystem.Consultancy, PortalSystem.Surveillance)]
 public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashboardData data, IPortalSettings portalSettings, SchemeStore schemes,
-    ILogger<FinancialDashboardController> log) : StaffApiController
+    PortalHost host, ILogger<FinancialDashboardController> log) : StaffApiController
 {
     public sealed record Option(string Code, string Name);
 
@@ -35,9 +39,15 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
     /// <param name="Kinds">The kinds of module this login sees (the Incentives Master Admin: reimbursements and incentives).</param>
     /// <param name="ScopeStates">The state names the login covers; null = all India.</param>
     /// <param name="Unavailable">Sources whose amounts could not be read now.</param>
+    /// <param name="Tabs">2026-12-11: the module tabs this login may see, in order ("all" is offered when there are two or more).</param>
+    /// <param name="Tab">The tab shown: one of <paramref name="Tabs"/>, or "all".</param>
     public sealed record DashboardResponse(DateTime GeneratedAt, string Fy, string? Period, string Measure, string Unit, IReadOnlyList<string> Panels,
         IReadOnlyList<string> Kinds, FinancialDashboardSummary.Summary Summary, Options Options, IReadOnlyList<string>? ScopeStates,
-        IReadOnlyList<string> Unavailable, bool HideNames);
+        IReadOnlyList<string> Unavailable, bool HideNames)
+    {
+        public IReadOnlyList<string> Tabs { get; init; } = [];
+        public string Tab { get; init; } = FinancialDashboardTabs.AllTab;
+    }
 
     /// <param name="Party">A payout's agency or consultant organisation; null when names are hidden.</param>
     public sealed record CaseRow(string ZedId, string? Unit, string Module, string Kind, string? Level, string? Scheme, string State, string? District,
@@ -45,33 +55,37 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
 
     public sealed record CasesResponse(IReadOnlyList<CaseRow> Rows, int Total, int Shown, decimal Sum, bool HideNames);
 
-    /// <summary>GET api/staff/financial-dashboard?fy=&amp;period=&amp;measure=&amp;module=&amp;state=&amp;district=&amp;level=&amp;size=&amp;gender=&amp;category=&amp;scheme=&amp;fresh=</summary>
+    /// <summary>GET api/staff/financial-dashboard?tab=&amp;fy=&amp;period=&amp;measure=&amp;module=&amp;state=&amp;district=&amp;level=&amp;size=&amp;gender=&amp;category=&amp;scheme=&amp;fresh=</summary>
     [HttpGet]
-    public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
+    public async Task<ActionResult<DashboardResponse>> Get([FromQuery] string? tab, [FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
         [FromQuery] string? module, [FromQuery] string? state, [FromQuery] string? district, [FromQuery] string? level, [FromQuery] string? size,
         [FromQuery] string? gender, [FromQuery] string? category, [FromQuery] string? scheme, [FromQuery] bool fresh, CancellationToken ct)
     {
-        if (!FinancialDashboardAccess.CanView(CurrentUser)) return Refused();
-        var (catalogue, s) = await SettingsAsync(ct);
+        var tabs = await TabsAsync(ct);
+        if (tabs.Count == 0) return Refused();
+        if (Shown(tab, tabs) is not { } shown) return Blank(tab) is { } t && (t == FinancialDashboardTabs.AllTab || FinancialDashboardTabs.All.Contains(t)) ? Refused(t) : this.Problem400("Invalid tab.");
+        var (catalogue, s) = await SettingsAsync(shown.Tabs, ct);
         if (FinancialDashboardSummary.Filter(fy, period, measure, module, state, district, level, size, gender, category, scheme, DefaultFy(s), out var problem) is not { } f)
             return this.Problem400(problem!);
-        var scope = await ScopeAsync(ct);
-        var set = await data.GetAsync(fresh, WantsPayouts(s, scope), ct);
+        var scope = await ScopeAsync(shown.Tabs, ct);
+        var set = await data.GetAsync(fresh, WantsPayouts(s, scope), scope.Tabs, ct);
         var summary = FinancialDashboardSummary.Build(set, catalogue, s, f, scope, DateTime.Now);
         return new DashboardResponse(set.GeneratedAt, f.Fy is { } y ? FyName(y) : AllYears, f.Period, f.Measure, s.Unit, s.Panels, scope.Kinds, summary,
             OptionsOf(set, catalogue, s, f, scope), scope.States?.Where(c => c != "-").Select(FinancialDashboardSummary.StateName).Order(StringComparer.Ordinal).ToList(),
-            set.Unavailable, FinancialDashboardAccess.HidesNames(CurrentUser));
+            set.Unavailable, FinancialDashboardAccess.HidesNames(CurrentUser)) { Tabs = tabs, Tab = shown.Key };
     }
 
     /// <summary>GET api/staff/financial-dashboard/cases?(the page's filters)&amp;pickModule=&amp;kind=&amp;month=&amp;pickState=&amp;age=: the cases behind a figure.</summary>
     [HttpGet("cases")]
-    public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
+    public async Task<ActionResult<CasesResponse>> Cases([FromQuery] string? tab, [FromQuery] string? fy, [FromQuery] string? period, [FromQuery] string? measure,
         [FromQuery] string? module, [FromQuery] string? state, [FromQuery] string? district, [FromQuery] string? level, [FromQuery] string? size,
         [FromQuery] string? gender, [FromQuery] string? category, [FromQuery] string? scheme, [FromQuery] string? pickModule, [FromQuery] string? kind,
         [FromQuery] string? month, [FromQuery] string? pickState, [FromQuery] string? age, CancellationToken ct)
     {
-        if (!FinancialDashboardAccess.CanView(CurrentUser)) return Refused();
-        var (catalogue, s) = await SettingsAsync(ct);
+        var tabs = await TabsAsync(ct);
+        if (tabs.Count == 0) return Refused();
+        if (Shown(tab, tabs) is not { } shown) return Blank(tab) is { } t && (t == FinancialDashboardTabs.AllTab || FinancialDashboardTabs.All.Contains(t)) ? Refused(t) : this.Problem400("Invalid tab.");
+        var (catalogue, s) = await SettingsAsync(shown.Tabs, ct);
         if (FinancialDashboardSummary.Filter(fy, period, measure, module, state, district, level, size, gender, category, scheme, DefaultFy(s), out var problem) is not { } f)
             return this.Problem400(problem!);
         if (Blank(pickModule) is { } pm && catalogue.All(d => d.Key != pm)) return this.Problem400("Invalid module.");
@@ -79,8 +93,8 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         if (Blank(age) is { } a && !FinancialDashboardSummary.AgeBands.Contains(a)) return this.Problem400("Invalid age.");
         if (Blank(month) is { Length: not 7 }) return this.Problem400("Invalid month.");
         if (Blank(pickState) is { } ps && ps != "-" && Neft.NeftController.NormaliseState(ps) is null) return this.Problem400("Invalid state.");
-        var scope = await ScopeAsync(ct);
-        var set = await data.GetAsync(false, WantsPayouts(s, scope), ct);
+        var scope = await ScopeAsync(shown.Tabs, ct);
+        var set = await data.GetAsync(false, WantsPayouts(s, scope), scope.Tabs, ct);
         var pick = new FinPick(Blank(pickModule), Blank(kind), Blank(month), Blank(pickState) is { } st && st != "-" ? Neft.NeftController.NormaliseState(st) : Blank(pickState), Blank(age));
         var (rows, total, sum) = FinancialDashboardSummary.Cases(set, catalogue, s, f, scope, pick, DateTime.Now);
         var hide = FinancialDashboardAccess.HidesNames(CurrentUser);
@@ -106,8 +120,8 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
     [HttpGet("settings")]
     public async Task<ActionResult<SettingsResponse>> Settings(CancellationToken ct)
     {
-        if (!IsRole(UserRole.Admin)) return Refused();
-        var (catalogue, s) = await SettingsAsync(ct);
+        if (!IsRole(UserRole.Admin) || host.System != PortalSystem.Main) return Refused();
+        var (catalogue, s) = await SettingsAsync(FinancialDashboardTabs.All, ct);
         return SettingsOf(catalogue, s);
     }
 
@@ -115,7 +129,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
     [HttpPut("settings")]
     public async Task<ActionResult<MessageResponse>> Save(SaveRequest req, CancellationToken ct)
     {
-        if (!IsRole(UserRole.Admin)) return Refused();
+        if (!IsRole(UserRole.Admin) || host.System != PortalSystem.Main) return Refused();
         var catalogue = await CatalogueAsync(ct);
         var (s, problem) = Validate(catalogue, req);
         if (s is null) return this.Problem400(problem!);
@@ -150,11 +164,37 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         return Catalogue(all.Select(d => (d.Code, d.Name)));
     }
 
-    private async Task<(IReadOnlyList<ModuleDef> Catalogue, FinSettings Settings)> SettingsAsync(CancellationToken ct)
+    /// <summary>
+    /// The catalogue and the Admin's settings. The incentive schemes (main's) are read only for the Incentives tab. On the Consultancy and
+    /// Surveillance portals the settings are main's (Admin → Settings → Financial dashboard), through the read-only connection.
+    /// </summary>
+    private async Task<(IReadOnlyList<ModuleDef> Catalogue, FinSettings Settings)> SettingsAsync(IReadOnlyCollection<string> tabs, CancellationToken ct)
     {
-        var catalogue = await CatalogueAsync(ct);
-        return (catalogue, await ReadAsync(portalSettings, catalogue, ct));
+        var catalogue = tabs.Contains(FinancialDashboardTabs.Incentives) ? await CatalogueAsync(ct) : Catalogue([]);
+        var settings = portalSettings;
+        if (host.System != PortalSystem.Main)
+        {
+            if (Zed.Portal.Features.Documents.SystemDatabases.Open(HttpContext.RequestServices, PortalSystem.Main) is { } main)
+                settings = new PortalSettings(main, HttpContext.RequestServices.GetRequiredService<ILogger<PortalSettings>>());
+            else
+                log.LogWarning("Financial dashboard on the {System} portal: ConnectionStrings:Main is not configured, the default settings are used", host.System);
+        }
+        return (catalogue, await ReadAsync(settings, catalogue, ct));
     }
+
+    /// <summary>The tab shown and the tabs it covers ("all": every tab of the login); null when <paramref name="tab"/> is not one of them.</summary>
+    internal static (string Key, IReadOnlyList<string> Tabs)? Shown(string? tab, IReadOnlyList<string> tabs)
+    {
+        var t = Blank(tab)?.ToLowerInvariant();
+        if (t is null) return tabs.Count > 1 ? (FinancialDashboardTabs.AllTab, tabs) : (tabs[0], tabs);
+        if (t == FinancialDashboardTabs.AllTab) return (tabs.Count > 1 ? t : tabs[0], tabs);
+        return tabs.Contains(t) ? (t, [t]) : null;
+    }
+
+    /// <summary>The login's tabs on this portal (a Ministry login's and an MSME DFO's ticks read from dbo.Users).</summary>
+    private async Task<IReadOnlyList<string>> TabsAsync(CancellationToken ct) =>
+        FinancialDashboardAccess.Tabs(CurrentUser, host.System,
+            FinancialDashboardAccess.HasTabTicks(RoleId) ? await FinancialDashboardAccess.StoredTicksAsync(db, UserId, RoleId, log, ct) : null);
 
     private static int? DefaultFy(FinSettings s)
     {
@@ -170,10 +210,9 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
     /// The login's states (null = all India) and levels: the Admin none; a Dashboard Admin or a Master Admin its dashboard states within
     /// its login scope (as the TAT dashboard); a Ministry login or an MSME DFO its login scope (a Ministry login's own state).
     /// </summary>
-    private async Task<FinScope> ScopeAsync(CancellationToken ct)
+    private async Task<FinScope> ScopeAsync(IReadOnlyList<string> tabs, CancellationToken ct)
     {
-        var kinds = FinancialDashboardAccess.Kinds(CurrentUser);
-        if (IsRole(UserRole.Admin)) return new FinScope(null, [], kinds);
+        if (IsRole(UserRole.Admin)) return new FinScope(null, [], tabs);
         var scope = await HttpContext.LoginScopeAsync(ct);
         IReadOnlyList<string>? states;
         if (IsRole(UserRole.SuperAdmin, UserRole.MasterAdmin))
@@ -187,7 +226,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
             states = scope.StateCodes.Count == 0 ? null : own.Count == 0 ? ["-"] : own;
         }
         var levels = scope.Levels.Select(l => LoginScope.BaseLevel(l) ?? l).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return new FinScope(states, levels, kinds);
+        return new FinScope(states, levels, tabs);
     }
 
     private static Options OptionsOf(FinSet set, IReadOnlyList<ModuleDef> catalogue, FinSettings s, FinFilter f, FinScope scope)
@@ -198,7 +237,7 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
         var years = mine.SelectMany(e => new[] { e.SanctionedOn, e.PaidOn }).Where(d => d is not null).Select(d => FyOf(d!.Value))
             .Append(thisFy).Append(thisFy - 1).Distinct().OrderByDescending(y => y).Select(y => new Option(FyName(y), FyName(y))).ToList();
         var labels = catalogue.ToDictionary(d => d.Key, d => s.Of(d.Key)?.Label ?? d.DefaultLabel);
-        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.First(d => d.Key == m.Key)).Where(d => scope.Kinds.Contains(d.Kind))
+        var modules = s.Modules.Where(m => m.On).Select(m => catalogue.First(d => d.Key == m.Key)).Where(d => scope.Shows(d.Key))
             .Select(d => new ModuleOption(d.Key, labels[d.Key], d.Kind)).ToList();
         var states = mine.Select(e => e.StateCode).Where(c => c is not null).Select(c => c!).Distinct()
             .Select(c => new Option(c, FinancialDashboardSummary.StateName(c))).OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -212,9 +251,9 @@ public sealed class FinancialDashboardController(ISqlExecutor db, FinancialDashb
             Distinct(mine.Select(e => e.Gender)), Distinct(mine.Select(e => e.Category)), schemeOptions);
     }
 
-    private ObjectResult Refused()
+    private ObjectResult Refused(string? tab = null)
     {
-        log.LogInformation("Financial dashboard refused to {UserId} (role {RoleId})", ActorId, RoleId);
+        log.LogInformation("Financial dashboard{Tab} refused to {UserId} (role {RoleId}) on the {System} portal", tab is null ? "" : " tab " + tab, ActorId, RoleId, host.System);
         return new(new ProblemDetails { Title = IncentivesAdminFilter.NoAccess, Status = StatusCodes.Status403Forbidden }) { StatusCode = StatusCodes.Status403Forbidden };
     }
 

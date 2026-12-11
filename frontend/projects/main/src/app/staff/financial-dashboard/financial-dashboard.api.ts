@@ -10,6 +10,24 @@ export type FinKind = 'subsidy' | 'reimbursement' | 'incentive' | 'payout';
 export const FIN_KINDS: FinKind[] = ['subsidy', 'reimbursement', 'incentive', 'payout'];
 export type FinMeasure = 'paid' | 'sanctioned' | 'pending';
 
+/**
+ * 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): the module tabs (FinancialDashboardTabs).
+ * The API sends only the tabs the login may see; 'all' is the combined view of a login with two or more.
+ */
+export type FinTab = 'all' | 'certification' | 'handholding' | 'surveillance' | 'incentives';
+
+/** A tab's name (Admin → Texts). */
+export function finTabName(tab: string): string {
+  switch (tab) {
+    case 'all': return t('staff.finDashboard.tab.all', 'All modules');
+    case 'certification': return t('staff.finDashboard.tab.certification', 'Certification fees and subsidy');
+    case 'handholding': return t('staff.finDashboard.tab.handholding', 'Handholding fees and subsidy');
+    case 'surveillance': return t('staff.finDashboard.tab.surveillance', 'Surveillance');
+    case 'incentives': return t('staff.finDashboard.tab.incentives', 'Incentives and schemes');
+    default: return tab;
+  }
+}
+
 export interface FinModuleBar { key: string; label: string; kind: FinKind; amount: number; cases: number; pending: number }
 export interface FinCards { total: number; subsidies: number; reimbursements: number; incentives: number; payouts: number; pending: number; pendingCases: number }
 export interface FinColumn { key: string; subsidy: number; reimbursement: number; incentive: number; payout: number }
@@ -42,6 +60,10 @@ export interface FinDashboardResponse {
   scopeStates: string[] | null;
   unavailable: string[];
   hideNames: boolean;
+  /** 2026-12-11: the login's module tabs, in order. */
+  tabs: string[];
+  /** The tab shown: one of tabs, or 'all'. */
+  tab: string;
 }
 
 export interface FinCaseRow {

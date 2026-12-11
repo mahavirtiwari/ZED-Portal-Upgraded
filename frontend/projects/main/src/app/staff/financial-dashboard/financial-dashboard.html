@@ -1,4 +1,4 @@
-<zed-page-head [crumbs]="crumbs()" [title]="'Financial Dashboard' | t: 'staff.finDashboard.title'" [subtitle]="updated()" [level]="1">
+<zed-page-head [crumbs]="crumbs()" [title]="('Financial Dashboard' | t: 'staff.finDashboard.title') + (data() && !tabs().length ? ' · ' + tabName(shownTab()) : '')" [subtitle]="updated()" [level]="1">
   <button type="button" class="btn btn-primary fd-btn" [disabled]="loading()" (click)="load(true)">
     <zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.finDashboard.refreshButton' }}
   </button>
@@ -7,6 +7,16 @@
 @if (error()) {
   <div class="alert alert-danger" role="alert">
     {{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.finDashboard.tryAgainButton' }}</button>
+  </div>
+}
+
+<!-- 2026-12-11: the module tabs the login may see (none with one tab: its name is in the title). -->
+@if (tabs().length) {
+  <div class="fd-tabs" role="tablist" [attr.aria-label]="'Modules' | t: 'staff.finDashboard.tab.aria'" data-fin-tabs>
+    @for (tb of tabs(); track tb) {
+      <button type="button" role="tab" class="fd-tab" [id]="'fd-tab-' + tb" [class.on]="shownTab() === tb" [attr.aria-selected]="shownTab() === tb"
+              [disabled]="loading()" (click)="setTab(tb)">{{ tabName(tb) }}</button>
+    }
   </div>
 }
 

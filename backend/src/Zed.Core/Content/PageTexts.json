@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12320,
+  "count": 12329,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -70646,6 +70646,82 @@
       ],
       "files": [
         "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.all",
+      "standard": "All modules",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.aria",
+      "standard": "Modules",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.html"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.certification",
+      "standard": "Certification fees and subsidy",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.handholding",
+      "standard": "Handholding fees and subsidy",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.incentives",
+      "standard": "Incentives and schemes",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.finDashboard.tab.surveillance",
+      "standard": "Surveillance",
+      "kind": "label",
+      "portal": "staff",
+      "page": "finDashboard",
+      "pageName": "Fin dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/financial-dashboard/financial-dashboard.api.ts",
+        "staff/user-management/accounts.ts"
       ]
     },
     {
@@ -151575,8 +151651,44 @@
       ]
     },
     {
+      "key": "staff.userManagement.form.financialTabsLabel",
+      "standard": "Financial dashboard tabs",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.form.financialTabsNote",
+      "standard": "None ticked = no Financial dashboard",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.form.financialTabsScopeNote",
+      "standard": "The Financial dashboard shows only the login's own states. A change applies at the user's next sign-in.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
       "key": "staff.userManagement.form.financialTick",
-      "standard": "Can open the Financial dashboard",
+      "standard": "Can open the Financial dashboard (its own module)",
       "kind": "label",
       "portal": "staff",
       "page": "userManagement",

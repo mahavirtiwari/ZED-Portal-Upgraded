@@ -11,7 +11,7 @@ import { staffCrumbs } from '../staff-crumbs';
 import { FinCasesDrawer } from './fin-cases-drawer';
 import {
   FIN_DASHBOARD_API, FIN_KINDS, FinColumn, FinDashboardResponse, FinFilter, FinKind, FinMeasure, FinPick, NO_FIN_FILTER,
-  finAmount, finAmountText, finKindName, finQuery, finUnitName,
+  finAmount, finAmountText, finKindName, finQuery, finTabName, finUnitName,
 } from './financial-dashboard.api';
 
 /** The drill-down open now: its title and query. */
@@ -28,6 +28,10 @@ const TOP_STATES = 8;
  * month; top states with the full state table; pending payouts by age. Every figure opens its cases in the right panel, with Excel.
  * What is shown (modules, labels, amounts, cards and charts, unit, default period) is the Admin's: Settings → Financial dashboard.
  * The API keeps each login to its states and kinds (the Incentives Master Admin: reimbursements and incentives).
+ * 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): module tabs — All modules, Certification
+ * fees and subsidy, Handholding fees and subsidy, Surveillance, Incentives and schemes — only those the login may see (the API decides:
+ * each Master Admin its module's, the Admin every one, a Dashboard Admin / Ministry / MSME DFO the ones ticked in User Management). A
+ * login with one tab sees no tab bar, the tab's name under the title. Also served on the Consultancy and Surveillance portals.
  */
 @Component({
   selector: 'zed-financial-dashboard',
@@ -44,6 +48,17 @@ export class FinancialDashboardPage {
   protected readonly loading = signal(false);
   protected readonly error = signal('');
   protected readonly drill = signal<Drill | null>(null);
+  /** The tab asked for ('' = the API's default: "all" with two tabs or more, else the only one). */
+  protected readonly tab = signal('');
+
+  protected readonly tabName = finTabName;
+  /** The tab bar: "All modules" then the login's tabs; none with one tab. */
+  protected readonly tabs = computed(() => {
+    const list = this.data()?.tabs ?? [];
+    return list.length > 1 ? ['all', ...list] : [];
+  });
+  /** The tab shown (the API's answer). */
+  protected readonly shownTab = computed(() => this.data()?.tab ?? this.tab());
 
   protected readonly kindName = finKindName;
   protected readonly measures: { key: FinMeasure; label: () => string }[] = [
@@ -146,7 +161,7 @@ export class FinancialDashboardPage {
     this.loading.set(true);
     this.error.set('');
     try {
-      const params = { ...finQuery(this.filter()), ...(fresh ? { fresh: 'true' } : {}) };
+      const params = { ...finQuery(this.filter()), ...(this.tab() ? { tab: this.tab() } : {}), ...(fresh ? { fresh: 'true' } : {}) };
       this.data.set(await firstValueFrom(this.http.get<FinDashboardResponse>(FIN_DASHBOARD_API, { params })));
     } catch (err) {
       this.error.set(apiErrorMessage(err));
@@ -161,6 +176,14 @@ export class FinancialDashboardPage {
     if (key === 'fy') next.period = '';
     if (key === 'state') next.district = '';
     this.filter.set(next);
+    void this.load();
+  }
+
+  /** Another tab: the module and scheme filters belong to the tab left. */
+  protected setTab(tab: string): void {
+    if (tab === this.shownTab()) return;
+    this.tab.set(tab);
+    this.filter.set({ ...this.filter(), module: '', scheme: '' });
     void this.load();
   }
 
@@ -180,7 +203,7 @@ export class FinancialDashboardPage {
   /** Opens the cases behind a figure. */
   protected open(title: string, pick: FinPick, amount: number): void {
     if (!amount) return;
-    this.drill.set({ title, subtitle: this.drillSubtitle(pick), query: finQuery(this.filter(), pick) });
+    this.drill.set({ title, subtitle: this.drillSubtitle(pick), query: { ...finQuery(this.filter(), pick), tab: this.shownTab() } });
   }
 
   protected openCard(kind: NonNullable<FinPick['kind']>, amount: number): void {
@@ -200,6 +223,7 @@ export class FinancialDashboardPage {
     const d = this.data();
     const measure = pick.kind === 'pending' || pick.age ? 'pending' : f.measure;
     const parts = [
+      this.tabs().length ? finTabName(this.shownTab()) : '',
       this.measures.find((m) => m.key === measure)?.label() ?? '',
       this.fy() === 'all' ? t('staff.finDashboard.allYears', 'All years') : t('staff.finDashboard.fyShort', 'FY {fy}', { fy: this.fy() }),
       f.period ? (this.periods().find((p) => p.code === f.period)?.name ?? f.period) : '',

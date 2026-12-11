@@ -550,6 +550,14 @@ const SYSTEM_COMMON_STAFF_CHILDREN: Routes = [
     canActivate: [staffMenuGuard('/staff/mis-dashboard')],
     loadComponent: () => import('./staff/mis/mis-dashboard').then((m) => m.MisDashboardPage),
   },
+  // 2026-12-11 (approved design; the user: "Split the dashboard as per the roles and modules"): the Financial dashboard's Handholding /
+  // Surveillance tab, when the Admin gave it to the Master Admin (the API keeps it to its tab).
+  {
+    path: 'financial-dashboard',
+    title: 'ZED | Financial Dashboard',
+    canActivate: [staffMenuGuard('/staff/financial-dashboard')],
+    loadComponent: () => import('./staff/financial-dashboard/financial-dashboard').then((m) => m.FinancialDashboardPage),
+  },
   // 2026-12-06 (the product owner, after the Consultant Organisation audit): the organisation's own milestones against the TAT; the same
   // day (Surveillance audit) the surveillance agency's own cases.
   {

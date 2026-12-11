@@ -144,4 +144,32 @@ public sealed class StaffAccountsTests : IDisposable
         Assert.Single(Sql("UPDATE Users SET Password"));
         Assert.Equal("dfo@zed.test", Assert.Single(_host.Email.Sent).To);
     }
+
+    [Fact]
+    public async Task The_admin_ticks_the_financial_dashboard_tabs_of_a_ministry_login_and_an_msme_dfo()
+    {
+        // 2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like dashboard admin").
+        var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
+        var list = (await admin.GetFromJsonAsync<StaffAccountsController.AccountsResponse>("/api/staff/accounts"))!;
+        Assert.Equal(["Ministry", "MSME DFO"], list.Types.Where(t => t.HasFinancialTabs).Select(t => t.Label));
+        // Never set: every tab (as before the split).
+        Assert.Equal(Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardTabs.All, Assert.Single(list.Accounts).FinancialTabs);
+
+        object Dfo(string[]? tabs) => new
+        {
+            userName = "DFO Kanpur", email = "dfo@zed.test", mobileNo = "9876543210", sectorActivity = "Both", states = new[] { "9" }, neftLists = new[] { "main" },
+            financialTabs = tabs,
+        };
+        (await admin.PutAsJsonAsync("/api/staff/accounts/DFO9", Dfo(["incentives", "certification"]))).EnsureSuccessStatusCode();
+        var save = Sql("UPDATE Users SET DashboardAccess").Last();
+        Assert.Equal(("DFO9", "main:financial-certification,main:financial-incentives"), (FakeSql.Arg(save.Args, "UserId"), FakeSql.Arg(save.Args, "DashboardAccess")));
+        // None ticked is kept as none (not "every tab").
+        (await admin.PutAsJsonAsync("/api/staff/accounts/DFO9", Dfo([]))).EnsureSuccessStatusCode();
+        Assert.Equal("main:financial-none", FakeSql.Arg(Sql("UPDATE Users SET DashboardAccess").Last().Args, "DashboardAccess"));
+        // An older page that sends no tabs leaves them as they are.
+        var before = Sql("UPDATE Users SET DashboardAccess").Count;
+        (await admin.PutAsJsonAsync("/api/staff/accounts/DFO9", Dfo(null))).EnsureSuccessStatusCode();
+        Assert.Equal(before, Sql("UPDATE Users SET DashboardAccess").Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync("/api/staff/accounts/DFO9", Dfo(["everything"]))).StatusCode);
+    }
 }

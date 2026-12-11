@@ -9,6 +9,8 @@ using Zed.Portal.Features.Staff.SubUsers;
 using Zed.Portal.Templates;
 using TatAccess = Zed.Portal.Features.Staff.TatDashboard.TatDashboardAccess;
 using MisAccess = Zed.Portal.Features.Staff.Mis.MisAccess;
+using FinTabs = Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardTabs;
+using FinAccess = Zed.Portal.Features.Staff.FinancialDashboard.FinancialDashboardAccess;
 
 namespace Zed.Portal.Features.Staff.Users;
 
@@ -47,9 +49,12 @@ public sealed class StaffAccountsController(
     /// <param name="NoMisEdit">2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards (migration 0145) but not the editing of
     /// the MIS targets (main's).</param>
     /// <param name="NoFeedbackViews">2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" view ticks (main's).</param>
+    /// <param name="HasFinancialTabs">2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like
+    /// dashboard admin"): the Ministry login and the MSME DFO on main: the Financial dashboard's tabs ticked (dbo.Users.DashboardAccess,
+    /// <see cref="FinTabs"/>).</param>
     public sealed record AccountType(int RoleId, string Label, bool NeedsState, PortalSystem[] Systems, bool HasScope = false, bool HasStateScope = false,
         bool HasScreens = false, bool CanAdd = true, bool HasLevels = true, bool HasDistricts = false, bool HasNeftLists = false, bool IncentivesOnly = false,
-        bool HasTatDashboard = false, bool HasDashboardStates = false, bool NoMisEdit = false, bool NoFeedbackViews = false)
+        bool HasTatDashboard = false, bool HasDashboardStates = false, bool NoMisEdit = false, bool NoFeedbackViews = false, bool HasFinancialTabs = false)
     {
         /// <summary>The type's id in the page (the role, but <see cref="IncentivesAdmins.TypeId"/> for the Incentives Master Admin).</summary>
         public int TypeId => IncentivesOnly ? IncentivesAdmins.TypeId : RoleId;
@@ -64,10 +69,10 @@ public sealed class StaffAccountsController(
         // 2026-11-24 (approved design): a Master Admin of the incentive screens only; the incentives are on the main portal only.
         new((int)UserRole.MasterAdmin, IncentivesAdmins.Label, false, [PortalSystem.Main], HasScope: true, HasStateScope: true, IncentivesOnly: true,
             HasTatDashboard: true, HasDashboardStates: true),
-        new((int)UserRole.Ministry, "Ministry", false, All, HasScope: true),
+        new((int)UserRole.Ministry, "Ministry", false, All, HasScope: true, HasFinancialTabs: true),
         // One MSME DFO for Financial Assistance and Handholding (2026-11-07): category, states and districts; added on main.
         new((int)UserRole.StateCoordinator, "MSME DFO", false, [PortalSystem.Main, PortalSystem.Consultancy],
-            HasScope: true, HasStateScope: true, HasLevels: false, HasDistricts: true, HasNeftLists: true),
+            HasScope: true, HasStateScope: true, HasLevels: false, HasDistricts: true, HasNeftLists: true, HasFinancialTabs: true),
         // One Dashboard Admin (2026-11-07) instead of Super Admin, Citizen Feedback and QC (migration 0058 turned those into it).
         new((int)UserRole.SuperAdmin, "Dashboard Admin", false, All, HasScope: true, HasStateScope: true, HasScreens: true, HasDashboardStates: true),
     ];
@@ -105,6 +110,9 @@ public sealed class StaffAccountsController(
 
         /// <summary>2026-12-09 (approved Financial dashboard): a Master Admin type given the Financial dashboard (dbo.Users.DashboardAccess).</summary>
         public bool FinancialDashboard { get; init; }
+
+        /// <summary>2026-12-11: a Ministry login's / an MSME DFO's Financial dashboard tabs (never set = every tab); null for other logins.</summary>
+        public IReadOnlyList<string>? FinancialTabs { get; init; }
     }
 
     public sealed record LevelOption(string Code, string Name);
@@ -132,7 +140,8 @@ public sealed class StaffAccountsController(
     public sealed record AccountRequest(string? UserId, int RoleId, string? UserName, string? Email, string? MobileNo, string? StateCode,
         string? SectorActivity = null, List<string>? Levels = null, List<string>? States = null, List<string>? Screens = null,
         List<string>? Districts = null, List<string>? NeftLists = null, int? TypeId = null, bool? TatDashboard = null, List<string>? DashboardStates = null,
-        bool? MisDashboard = null, bool? MisEdit = null, bool? FeedbackView = null, bool? RatingsView = null, bool? FinancialDashboard = null);
+        bool? MisDashboard = null, bool? MisEdit = null, bool? FeedbackView = null, bool? RatingsView = null, bool? FinancialDashboard = null,
+        List<string>? FinancialTabs = null);
 
     public sealed record CreatedAccountResponse(string Message, string UserId);
 
@@ -140,6 +149,8 @@ public sealed class StaffAccountsController(
     private IReadOnlyList<AccountType> Mine =>
         Types.Where(t => t.Systems.Contains(host.System))
             .Select(t => (t.HasScreens || t.HasNeftLists) && host.System != PortalSystem.Main ? t with { CanAdd = false } : t)
+            // 2026-12-11: the Ministry's / MSME DFO's Financial dashboard tabs are main's (the dashboard is served to them there).
+            .Select(t => t.HasFinancialTabs && host.System != PortalSystem.Main ? t with { HasFinancialTabs = false } : t)
             // 2026-12-03: the TAT dashboard is the main portal's (it reads the other portals from there).
             // 2026-12-06 (the product owner): and the Consultancy Master Admin's (its handholding cases), with the MIS dashboard (read only).
             .Select(t => host.System == PortalSystem.Main ? t
@@ -172,7 +183,10 @@ public sealed class StaffAccountsController(
             FeedbackView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Feedback),
             RatingsView = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Ratings),
             FinancialDashboard = r.RoleId == (int)UserRole.MasterAdmin && MisAccess.HasTick(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess, DashboardScreens.Financial),
-            Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc) ? DashboardScreens.Parse(sc)!.ToList() : null,
+            FinancialTabs = host.System == PortalSystem.Main && FinAccess.HasTabTicks(r.RoleId)
+                ? FinTabs.FromStored(dashboards.GetValueOrDefault(r.UserId)?.DashboardAccess) : null,
+            Screens = r.RoleId is (int)UserRole.SuperAdmin or (int)UserRole.StateCoordinator && screens.TryGetValue(r.UserId, out var sc)
+                ? DashboardScreens.Parse(sc)!.Where(k => !string.Equals(k, DashboardScreens.LegacyFinancial, StringComparison.OrdinalIgnoreCase)).ToList() : null,
             Districts = r.RoleId == (int)UserRole.StateCoordinator && scopes.TryGetValue(r.UserId, out var sd) ? LoginScope.Split(sd.ScopeDistricts) : [],
         }).ToList()) { Levels = LevelOptions, Screens = ScreenOptions, BlockEnds = await StaffBlockStore.UntilAsync(db, log, ct) };
     }
@@ -259,7 +273,7 @@ public sealed class StaffAccountsController(
     // ---- the TAT dashboard and the dashboards' states (migration 0127, main portal) ---------------------------------
 
     internal const string DashboardsSql =
-        "SELECT UserId, DashboardAccess, DashboardStates FROM Users WHERE RoleId IN (7, 10) AND (DashboardAccess IS NOT NULL OR DashboardStates IS NOT NULL);";
+        "SELECT UserId, DashboardAccess, DashboardStates FROM Users WHERE RoleId IN (6, 7, 8, 10) AND (DashboardAccess IS NOT NULL OR DashboardStates IS NOT NULL);";
     internal const string SaveDashboardsSql =
         "UPDATE Users SET DashboardAccess = @DashboardAccess, DashboardStates = @DashboardStates WHERE UserId = @UserId AND RoleId = @RoleId;";
 
@@ -287,6 +301,14 @@ public sealed class StaffAccountsController(
     {
         // 2026-12-03 (approved MIS module): the same box has the "MIS dashboard" and "Edit MIS targets" ticks, stored in DashboardAccess
         // with the TAT dashboard's (comma-separated "main:{key}").
+        // 2026-12-11: a Ministry login's / an MSME DFO's Financial dashboard tabs (null = unchanged; none ticked is stored as none).
+        if (type.HasFinancialTabs)
+        {
+            if (req.FinancialTabs is null) return (true, null, null, null);
+            var tabs = req.FinancialTabs.Select(x => x?.Trim().ToLowerInvariant() ?? "").ToList();
+            if (tabs.Any(x => !FinTabs.All.Contains(x))) return (false, null, null, "Please choose the Financial dashboard tabs from the list.");
+            return (false, FinTabs.ToStored(tabs), null, null);
+        }
         if (!(type.HasTatDashboard || type.HasDashboardStates)
             || (req.TatDashboard is null && req.DashboardStates is null && req.MisDashboard is null && req.MisEdit is null
                 && req.FeedbackView is null && req.RatingsView is null && req.FinancialDashboard is null)) return (true, null, null, null);
@@ -305,8 +327,9 @@ public sealed class StaffAccountsController(
         // 2026-12-09: the feedback answers and the ratings, view only (main).
         if (type.HasTatDashboard && !type.NoFeedbackViews && req.FeedbackView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Feedback));
         if (type.HasTatDashboard && !type.NoFeedbackViews && req.RatingsView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Ratings));
-        // 2026-12-09 (approved Financial dashboard): main's (not the Consultancy / Surveillance Master Admin's).
-        if (type.HasTatDashboard && !type.NoFeedbackViews && req.FinancialDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Financial));
+        // 2026-12-09 (approved Financial dashboard). 2026-12-11 (module tabs): the Consultancy / Surveillance Master Admin's too (its
+        // Handholding / Surveillance tab, served on its own portal).
+        if (type.HasTatDashboard && req.FinancialDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Financial));
         var access = ticks.Count > 0 ? string.Join(',', ticks) : null;
         return (false, access, LoginScope.Join(states), null);
     }
