@@ -272,7 +272,8 @@ $zc-teal: var(--zt-dark, #24666b);
   .zc-fact:nth-child(n + 3) { border-top: 1px solid #e3ecec; }
 }
 
-.zc-ov { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+// 2026-12-11 (the user: "the size of timeline box can be reduced in width", approved): 260px (was 360px); the cards get the rest.
+.zc-ov { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
 .zc-ov.zc-ov-one { grid-template-columns: minmax(0, 1fr); }
 .zc-ov-main { display: grid; gap: 16px; min-width: 0; }
 @media (max-width: 1099.98px) { .zc-ov { grid-template-columns: minmax(0, 1fr); } }

@@ -15,7 +15,7 @@ import { CHECKPOINT_CHIP_STYLES, Checkpoint, CheckpointDialog, CheckpointSaveReq
 import { BulletType, MilestoneBullet, MilestoneDetails, MilestoneMeeting, MilestonePhoto, MilestonesApi, Row, milestoneLevel } from './milestones.api';
 import { RequirementVideo } from '../../../msme/shared/requirement-video';
 import { ParameterNav } from '../../../msme/shared/parameter-status';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../../case-overview/case-overview';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../../case-overview/case-overview';
 import { BeforeAccept } from '../../case-overview/before-accept';
 import { DashIcon } from '../../../msme/dashboard/dash-icon';
 import { TrackerStep } from '../../../msme/shared/step-tracker';
@@ -433,8 +433,6 @@ export class MilestoneDetailsPage {
     ];
   });
 
-  /** 2026-12-06 (the approved design): the header facts strip: the organisation, the consultants and the current milestone. */
-  protected readonly facts = computed(() => headFacts(this.summaryCards(), ['agency', 'assessor', 'co-consultant', 'milestone', 'completed']));
 
   constructor() {
     effect(() => {

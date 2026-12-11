@@ -8,8 +8,8 @@
 <!-- 2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
      with the ZED ID, mode and status chips and the three milestones as one slim centred status line (it replaced the unit facts
      strip; the facts are in the overview's two cards). -->
-<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [facts]="facts()" [label]="'Milestones of the handholding' | t: 'staff.milestoneDetails.stageAria'">
+<!-- 2026-12-11 (the user: "can be removed as the same is already there in Assessment section"): no facts strip and no status line in the header; the overview cards and the Timeline carry them. -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [label]="'Milestones of the handholding' | t: 'staff.milestoneDetails.stageAria'">
   @if (qo.shown()) {
     <!-- 2026-11-22 (the product owner): the observations as the History-style side panel. -->
     <zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" />

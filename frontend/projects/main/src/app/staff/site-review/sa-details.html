@@ -1,8 +1,9 @@
 <!-- 2026-11-17 (the user's staff design 14, site variant): the shared header with the unit, its level and the result.
      2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
      with the ZED ID, mode and result chips and the stage as one slim centred status line on every tab. -->
-<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [facts]="facts()" [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
+<!-- 2026-12-11 (the user: "can be removed as the same is already there in Assessment section"): no facts strip and no status line in the header; the overview cards and the Timeline carry them. On the surveillance portal the strip stays: it is the only place of the original certificate. -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()"
+  [facts]="surveillance ? facts() : []" [label]="'Stage of the assessment' | t: 'staff.saDetails.tracker.aria'">
   <button type="button" class="btn btn-primary" (click)="goBack()"><zed-dash-icon name="arrow" [size]="16" class="zc-back" /> {{ 'Back' | t: 'staff.saDetails.backButton' }}</button>
   <button type="button" class="btn btn-primary refresh-link" (click)="refresh()"><zed-dash-icon name="refresh" [size]="16" /> {{ 'Refresh' | t: 'staff.saDetails.refreshButton' }}</button>
   <!-- 2026-12-03 (the product owner: "One page"): the lead assessor's Review NC and Final Submit on the page itself. -->

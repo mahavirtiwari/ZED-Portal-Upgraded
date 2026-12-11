@@ -104,7 +104,8 @@ describe('SaDetailsPage', () => {
   it('shows the overview, the tabs of the old page and only authorised photo addresses', async () => {
     await open(details());
     const text = el.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('Agency SV AGENCYSV');
+    expect(text).toContain('Agency SV');
+    expect(text).toContain('AGENCYSV');
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
       'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds', 'Attendance',
     ]);
@@ -165,7 +166,9 @@ describe('SaDetailsPage', () => {
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.textContent!.trim()).toBe('Certified');
     expect(el.querySelector('zed-step-tracker, zed-page-head')).toBeNull();
     // 2026-12-06 (approved design): the facts strip in the header; the stages as the overview's timeline.
-    expect([...el.querySelectorAll('zed-case-header .zc-fact dt')].map((x) => x.textContent!.trim())).toEqual(['Assessment agency', 'Site assessment date', 'Site assessment completed']);
+    // 2026-12-11 (the user): no facts strip and no status line in the header on main; the Assessment card has them.
+    expect(el.querySelector('zed-case-header .zc-facts')).toBeNull();
+    expect(el.querySelector('zed-case-header .zc-status')).toBeNull();
     const steps = Array.from(el.querySelectorAll('zed-case-summary .zc-tl li'));
     expect(steps.map((s) => s.querySelector('.zc-tl-t')!.textContent!.trim())).toEqual(['Documents submitted', 'Desktop verified', 'Site visit', 'NCs closed', 'Certified']);
     expect(steps.every((s) => s.classList.contains('zc-tl-done'))).toBe(true);

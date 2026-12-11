@@ -464,7 +464,9 @@ describe('MilestoneDetailsPage', () => {
     expect(head.querySelector('h2')!.textContent).toContain('ACME');
     // 2026-12-06 (approved design): the result chip by the title, then the others; the facts strip; the milestones in the Timeline.
     expect([...head.querySelectorAll('[data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Milestone 2 in progress', 'ZEDMSME000836', 'Handholding']);
-    expect([...head.querySelectorAll('.zc-fact dt')].map((d) => d.textContent!.trim()).length).toBeGreaterThan(0);
+    // 2026-12-11 (the user): no facts strip and no status line in the header; the overview cards have them.
+    expect(head.querySelector('.zc-facts')).toBeNull();
+    expect(head.querySelector('.zc-status')).toBeNull();
     const steps = [...el.querySelectorAll('.zc-tl li')];
     expect(steps.map((s) => s.querySelector('.zc-tl-t')!.textContent!.trim())).toEqual(['Milestone 1', 'Milestone 2', 'Milestone 3']);
     expect(steps.map((s) => s.className.match(/zc-tl-(done|now|next)/)![1])).toEqual(['done', 'now', 'next']);

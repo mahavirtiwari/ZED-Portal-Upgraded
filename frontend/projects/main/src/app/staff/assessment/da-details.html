@@ -3,8 +3,8 @@
      five tabs in a white card with their counts and "Desktop · assessor · agency" at the right; the NC tabs are one tab. -->
 <!-- 2026-12-02 (the user approved the overview redesign for every module, "Place the status bar in center"): one header card
      with the ZED ID, mode and result chips and the stage as one slim centred status line (it replaced the wide stepper card). -->
-<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [steps]="data() ? stage().steps : []" [current]="stage().current"
-  [facts]="facts()" [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
+<!-- 2026-12-11 (the user: "can be removed as the same is already there in Assessment section"): no facts strip and no status line in the header; the overview cards and the Timeline carry them. -->
+<zed-case-header [crumbs]="headCrumbs()" [title]="headTitle()" [chips]="headChips()" [label]="'Stage of the assessment' | t: 'staff.daDetails.overview.stageAria'">
   @if (data() && historyLink()) { <a class="btn btn-primary history-link" routerLink="/staff/history" [queryParams]="{ zedId: data()!.zedId }" target="_blank" rel="noopener">{{ 'ZED ID history' | t: 'staff.daDetails.summary.historyLink' }}</a> }
   <!-- 2026-12-03 (assessor UI check): a case gone on from the desktop to its remote / onsite visit opens its site page from here
        (the MSME profile's "Assessment details" and the Completed list open this page). -->

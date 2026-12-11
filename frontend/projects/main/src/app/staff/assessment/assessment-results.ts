@@ -456,7 +456,7 @@ export class AssessmentResultsPage {
    * Paged by the procedure, as the old pages: main 20 per page (up to 200), consultancy and surveillance 10 (up to 100).
    */
   // 2026-11-21 (UI audit C4): 10 / 20 / 50 / 100 on every portal, as the other staff lists (200 is no longer offered).
-  protected readonly sizes = [10, 20, 50, 100];
+  protected readonly sizes = [10, 20, 50, 100, 200];
   /** 2026-11-18: 10 per page everywhere, as the designs and the other lists. */
   protected readonly pager = new ServerPager(10, () => void this.load());
   /** The count cards' figures for the current filter (null until loaded or when the counts could not be read). */

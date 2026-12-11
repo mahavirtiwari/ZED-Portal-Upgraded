@@ -294,6 +294,10 @@ describe('assessment list pages', () => {
     await settle(fixture);
     chip(el, 'To re-allot').click();
     await settle(fixture);
+    // 2026-12-11 (legacy comparison): the SPOC column as the old Allot page showed it, in full.
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).toContain('SPOC details');
+    const spoc = el.querySelector<HTMLElement>('tbody tr [data-spoc-cell]')!;
+    expect([...spoc.querySelectorAll('b, span')].map((x) => x.textContent!.trim())).toEqual(['Owner', '9800000010', 'owner.mail@example.com']);
     (el.querySelector('tbody tr .al-act') as HTMLButtonElement).click();
     await settle(fixture);
     http.expectOne((r) => r.url === '/api/staff/assessment/allot/agencies').flush([
@@ -613,6 +617,8 @@ describe('assessment list pages', () => {
     const heads = [...el.querySelectorAll('thead th')].map((h) => h.textContent!.trim());
     expect(heads).toContain('Assessment allocated on');
     expect(heads).not.toContain('Assessor');
+    // 2026-12-11 (legacy comparison): Rows per page goes up to 200, as the old Completed / Rejected pages.
+    expect([...el.querySelectorAll<HTMLOptionElement>('.zp-size select option')].map((o) => o.value)).toEqual(['10', '20', '50', '100', '200']);
     expect(el.textContent).toContain('May 1, 2024');
     // 2026-11-21 (Assessor UI audit): a certified Bronze unit's completion falls back to the date it was certified, and the
     // assessor opens its own unit read-only from the row menu.

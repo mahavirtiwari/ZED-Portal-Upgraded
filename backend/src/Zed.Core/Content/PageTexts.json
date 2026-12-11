@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12368,
+  "count": 12370,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -30213,6 +30213,18 @@
       ]
     },
     {
+      "key": "staff.allot.column.spoc",
+      "standard": "SPOC details",
+      "kind": "label",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
       "key": "staff.allot.column.status",
       "standard": "Status",
       "kind": "label",
@@ -31452,6 +31464,18 @@
       "placeholders": [
         "zedId"
       ],
+      "files": [
+        "staff/assessment/allot.ts"
+      ]
+    },
+    {
+      "key": "staff.allot.row.spocNone",
+      "standard": "Not given",
+      "kind": "text",
+      "portal": "staff",
+      "page": "allot",
+      "pageName": "Allot",
+      "placeholders": [],
       "files": [
         "staff/assessment/allot.ts"
       ]

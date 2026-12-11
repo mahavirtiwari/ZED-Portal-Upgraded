@@ -636,6 +636,8 @@ type StageKey = (typeof STAGE_ORDER)[number];
             <tr>
               <th class="al-ck"><input type="checkbox" class="form-check-input" [attr.aria-label]="'Select the units of this page' | t: 'staff.allot.selectPageAria'" [checked]="allOnPage()" (change)="selectPage($any($event.target).checked)" /></th>
               <th>{{ 'Unit' | t: 'staff.allot.column.unit' }}</th>
+              <!-- 2026-12-11 (the user, legacy comparison): the unit's SPOC as the old Allot page showed it (name, mobile, e-mail). -->
+              <th class="al-spoc">{{ 'SPOC details' | t: 'staff.allot.column.spoc' }}</th>
               <th>{{ consultancy ? ('Level / Milestone' | t: 'staff.allot.column.levelMilestone') : surveillance ? ('Level / Surveillance No' | t: 'staff.allot.column.levelSurveillance') : ('Level' | t: 'staff.allot.column.level') }}</th>
               <th>{{ 'Size' | t: 'staff.allot.column.size' }}</th>
               @if (main) { <th class="al-mode">{{ 'Mode of assessment' | t: 'staff.allot.column.mode' }}</th> }
@@ -658,6 +660,13 @@ type StageKey = (typeof STAGE_ORDER)[number];
                   @if (main && col(s, 'UdyamStatus') === 'Duplicate') { <span class="chip is-warn">{{ 'Duplicate Udyam' | t: 'staff.allot.row.chip.duplicate' }}</span> }
                   <!-- 2026-12-10 (Handholding): the other ZED units of the unit's PAN, as the Consultant Organisation sees them. -->
                   @if (consultancy && num(s, 'SamePanCount') > 0) { <zed-same-pan-count class="al-pan" variant="pan" [zedId]="col(s, 'ZedId')" [count]="num(s, 'SamePanCount')" /> }
+                </td>
+                <td class="al-spoc" data-spoc-cell>
+                  @if (col(s, 'UnitSpocName') || col(s, 'UnitSpocMobileNo') || col(s, 'UnitSpocEmailId')) {
+                    @if (col(s, 'UnitSpocName')) { <b>{{ col(s, 'UnitSpocName') }}</b> }
+                    @if (col(s, 'UnitSpocMobileNo')) { <span>{{ col(s, 'UnitSpocMobileNo') }}</span> }
+                    @if (col(s, 'UnitSpocEmailId')) { <span class="al-mail">{{ col(s, 'UnitSpocEmailId') }}</span> }
+                  } @else { <span class="al-none">{{ 'Not given' | t: 'staff.allot.row.spocNone' }}</span> }
                 </td>
                 <td>
                   <zed-level-medal [level]="col(s, 'Certification')" />
@@ -738,6 +747,8 @@ type StageKey = (typeof STAGE_ORDER)[number];
     .al-id { display: block; font-size: 11.5px; font-weight: 700; color: #24666b; }
     .al-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 260px; }
     .unit-cell { min-width: 200px; }
+    .al-spoc { min-width: 150px; max-width: 200px; font-size: 13px; line-height: 1.45; }
+    .al-spoc b, .al-spoc span { display: block; overflow-wrap: anywhere; } .al-spoc b { font-weight: 600; color: #17373b; } .al-spoc .al-mail { color: #4d6467; }
     .al-pan { display: flex; margin-top: 4px; }
     .al-reason { min-width: 160px; max-width: 260px; white-space: pre-wrap; }
     /* 2026-12-07 (the user: "fit in one page"): the agency's stage wraps under its name, so the row with its Re-allot button
@@ -841,7 +852,7 @@ export class AllotPage {
     return STAGE_ORDER.filter((k) => seen.has(k)).map((key) => ({ key, label: seen.get(key)! }));
   });
   /** The table's columns (the empty row spans them). */
-  protected readonly columns = computed(() => 7 + (this.main ? 1 : 0) + (this.tab() === 'reallot' ? 1 : 0));
+  protected readonly columns = computed(() => 8 + (this.main ? 1 : 0) + (this.tab() === 'reallot' ? 1 : 0));
   protected readonly view = new PagedView(() => this.shown(), 10);
   protected readonly picked = computed(() => this.shown().filter((r) => this.selected().has(this.key(r))));
   protected readonly allOnPage = computed(() => {

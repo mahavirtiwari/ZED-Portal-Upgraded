@@ -97,7 +97,8 @@ describe('DaDetailsPage', () => {
     await open(details());
     const text = el.textContent!.replace(/\s+/g, ' ');
     expect(text).toContain('ZEDMSME000001');
-    expect(text).toContain('Agency One AGENCY1');
+    expect(text).toContain('Agency One');
+    expect(text).toContain('AGENCY1');
     // 2026-11-21 (audit item 10): every tab has its name, and and the level shows no "Z" medal.
     expect([...el.querySelectorAll('[role="tab"]')].every((b) => !!b.getAttribute('aria-label'))).toBe(true);
     expect(el.querySelector('#da-tab-3')!.getAttribute('aria-label')).toBe('Parameters');
@@ -490,7 +491,8 @@ describe('DaDetailsPage', () => {
       IsCertified: true } }));
     expect([...el.querySelectorAll('zed-case-header [data-chip]')].map((c) => c.textContent!.trim())).toEqual(['Certified', 'ZEDMSME000001', 'Desktop']);
     expect(el.querySelector('zed-case-header [data-chip="result"]')!.classList).toContain('good');
-    expect([...el.querySelectorAll('zed-case-header .zc-fact dt')].map((x) => x.textContent!.trim())).toEqual(['Assessment agency', 'Documents submitted', 'Completed']);
+    // 2026-12-11 (the user): no facts strip and no status line in the header; the Assessment card has them.
+    expect(el.querySelector('zed-case-header .zc-facts')).toBeNull();
     expect(el.querySelector('zed-case-header .zc-status')).toBeNull();
     const steps = Array.from(el.querySelectorAll('zed-case-summary .zc-tl li'));
     expect(steps.map((s) => s.querySelector('.zc-tl-t')!.textContent!.trim())).toEqual(['Documents submitted', 'Allotted', 'NCs closed', 'Verified', 'Certified']);

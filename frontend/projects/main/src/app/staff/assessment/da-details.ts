@@ -18,7 +18,7 @@ import { AssessmentApi, DaDetails, FinalSubmitCheck, NcRound, OpenedType, Row, c
 import { RequirementVideo } from '../../msme/shared/requirement-video';
 import { ThreadMessage, hasContent, message } from '../../msme/shared/nc-thread';
 import { ParameterChip, ParameterNav, ParameterProgress, ParameterStatus, parameterChip, parameterComplete, parameterProgress, parameterStatus, requirementStatus } from '../../msme/shared/parameter-status';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
+import { CaseCard, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, SA_FORM, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { EsgChecklists, EsgList } from '../case-overview/esg-checklists';
@@ -319,8 +319,6 @@ export class DaDetailsPage {
     ];
   });
 
-  /** 2026-12-06 (the approved design): the header facts strip: the agency, the desktop assessor and the dates. */
-  protected readonly facts = computed(() => headFacts(this.summaryCards(), ['agency', 'assessor', 'submitted', 'completed']));
 
   // ------------------------------------------------------------------ 2026-11-18: the new staff-14 series
 
