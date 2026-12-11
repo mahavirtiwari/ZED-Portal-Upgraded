@@ -52,12 +52,12 @@ describe('StaffDashboardPage', () => {
     fixture.detectChanges();
   }
 
-  async function create(system?: PortalSystem, roleId?: number) {
+  async function create(system?: PortalSystem, roleId?: number, more: { permissionRoutes?: string[] } = {}) {
     await TestBed.configureTestingModule({
       imports: [StaffDashboardPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), ...(system ? [{ provide: STAFF_SYSTEM, useValue: system }] : [])],
     }).compileComponents();
-    if (roleId) TestBed.inject(AuthService).setUser({ userId: 'U1', userName: 'User', roleId, role: 'Role' });
+    if (roleId) TestBed.inject(AuthService).setUser({ userId: 'U1', userName: 'User', roleId, role: 'Role', ...more });
     fixture = TestBed.createComponent(StaffDashboardPage);
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
@@ -66,8 +66,11 @@ describe('StaffDashboardPage', () => {
 
   // 2026-12-04 (agency acceptance window): a Master Admin's dashboard also asks for the agencies' acceptance counts.
   const acceptanceUrl = '/api/staff/monitoring/agency-acceptance/agencies';
+  // 2026-12-11: and the agencies and assessors lists for the people tiles.
+  const agenciesUrl = '/api/staff/users/agencies';
+  const assessorsUrl = '/api/staff/users/assessors';
   afterEach(() => {
-    for (const r of http.match((x) => x.url === acceptanceUrl)) r.flush([]);
+    for (const r of http.match((x) => x.url === acceptanceUrl || x.url === agenciesUrl || x.url === assessorsUrl)) r.flush([]);
     http.verify();
   });
 
@@ -164,7 +167,7 @@ describe('StaffDashboardPage', () => {
     // 2026-11-18: "13-Manufacture of textiles" as "13 Textiles" (staff-00).
     expect(text(el.querySelectorAll('.an-ranks zed-rank-list')[2].querySelector('.rk-label'))).toBe('13 Textiles');
     expect([...el.querySelectorAll('.an-ranks .rk-title')].map(text)).toEqual(['Top states', 'Top districts', 'Top sectors (two-digit activity)']);
-    // Two states only: no View All (it opens the full list in the card; there is no separate page).
+    // Two states only: no View All (it opens every row in the side panel).
     expect(el.querySelector('.an-ranks .rk-more')).toBeNull();
     expect((el.querySelector('#an-district') as HTMLSelectElement).disabled).toBe(true);
 
@@ -308,14 +311,14 @@ describe('StaffDashboardPage', () => {
 
   it('consultancy: handholding figures, Silver, Gold and ZED-X milestones (no Technology Intervention)', async () => {
     await create('consultancy');
-    // The consultant tiles come from the summary (MasterAdmin only); the cards from the filtered figures.
-    http.expectOne('/api/staff/dashboard').flush({ AssessmentAgencies: 4, SiteAssessors: 9, SilverTotal: 99 });
+    // 2026-12-11: no separate summary call (the old consultant tiles became the people tiles); the cards from the filtered figures.
+    http.expectNone('/api/staff/dashboard');
     analyticsCall().flush(analytics('registered', {
       totals: { registered: 300, certified: 12, bronze: 80, silver: 60, gold: 15, zedx: 5 },
       statusCards: { SilverTotal: 60, SilverM1PaymentDone: 45, SilverCompleted: 30, SaSilverCompleted: 12, GoldTotal: 15, ZEDXTotal: 5, ZEDXM1PaymentDone: 5, FaTotal: 8, FaCompleted: 2, FaPending: 6 },
     }));
     await settle();
-    expect(el.querySelector('[data-field="AssessmentAgencies"]')!.textContent).toBe('4');
+    expect(el.querySelector('[data-field="AssessmentAgencies"]')).toBeNull();
     expect([...el.querySelectorAll('.an-kpi')].map((k) => `${text(k.querySelector('.an-kpi-label'))}: ${text(k.querySelector('.an-kpi-value'))}`))
       .toEqual(['Registered units: 300', 'Handholding completed: 12', 'Applications: 80', 'Silver applications: 60', 'Gold applications: 15', 'ZED-X applications: 5']);
     expect([...(el.querySelector('#an-cert') as HTMLSelectElement).options].map((o) => o.textContent!.trim())).toEqual(['All', 'Silver', 'Gold', 'ZED-X']);
@@ -340,21 +343,35 @@ describe('StaffDashboardPage', () => {
     await settle();
   });
 
-  it('main portal: the top five of each ranking, View all with the sort', async () => {
+  // 2026-12-11 (the user: the whole list in the card was "too long"; option B approved): View All opens the side panel.
+  it('main portal: the top five of each ranking; View All opens every row in the side panel with search, sort and export', async () => {
     await create('main');
     const states = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((s, i) => ({ label: `STATE ${s}`, total: 100 - i * 10 }));
-    analyticsCall().flush(analytics('registered', { states }));
+    const activities = [1, 2, 3, 4, 5, 6].map((n) => ({ label: `1${n}-Manufacture of thing ${n}`, total: 10 - n }));
+    analyticsCall().flush(analytics('registered', { states, activities }));
     await settle();
     const list = el.querySelector('.an-ranks zed-rank-list')!;
-    const rows = () => [...list.querySelectorAll('.rk-list li')].map((li) => `${text(li.querySelector('.rk-rank'))} ${text(li.querySelector('.rk-label'))}`);
-    expect(rows()).toEqual(['1 STATE A', '2 STATE B', '3 STATE C', '4 STATE D', '5 STATE E']);
+    const cardRows = () => [...list.querySelectorAll('.rk-list li')].map((li) => `${text(li.querySelector('.rk-rank'))} ${text(li.querySelector('.rk-label'))}`);
+    expect(cardRows()).toEqual(['1 STATE A', '2 STATE B', '3 STATE C', '4 STATE D', '5 STATE E']);
     expect(list.querySelector('.rk-sort')).toBeNull();
-    (list.querySelector('.rk-more') as HTMLButtonElement).click();
+    const more = list.querySelector('.rk-more') as HTMLButtonElement;
+    expect(text(more)).toBe('View All');
+    more.click();
     await settle();
+    // The card keeps its five rows; the panel has them all, the search box first.
+    expect(cardRows().length).toBe(5);
+    const panel = () => document.querySelector('[data-drawer="rank-panel-states"]') as HTMLElement;
+    expect(panel()).not.toBeNull();
+    expect(text(panel().querySelector('h3'))).toBe('All states');
+    expect(text(panel().querySelector('.sd-head small'))).toBe('Registered units, with the filters set on the dashboard');
+    const rows = () => [...panel().querySelectorAll('.rp-list li')].map((li) => `${text(li.querySelector('.rp-rank'))} ${text(li.querySelector('.rp-label'))}`);
     expect(rows().length).toBe(7);
+    expect(text(panel().querySelector('.rp-count'))).toBe('7 in the list · 490 registered');
+    const search = panel().querySelector('.rp-search input') as HTMLInputElement;
+    expect(document.activeElement).toBe(search);
     // Every row, sortable by count or name; the rank stays the rank by count.
     const sortBy = async (v: string) => {
-      const select = list.querySelector('.rk-sort select') as HTMLSelectElement;
+      const select = panel().querySelector('.rp-sort select') as HTMLSelectElement;
       select.value = v;
       select.dispatchEvent(new Event('change'));
       await settle();
@@ -363,7 +380,41 @@ describe('StaffDashboardPage', () => {
     expect(rows()[0]).toBe('7 STATE G');
     await sortBy('name');
     expect(rows()[0]).toBe('1 STATE A');
-    expect(text(list.querySelector('.rk-more'))).toBe('Show Top 5');
+    search.value = 'state f';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(rows()).toEqual(['6 STATE F']);
+    expect(text(panel().querySelector('.rp-count'))).toBe('1 of 7 match · 50 registered');
+    search.value = 'kerala';
+    search.dispatchEvent(new Event('input'));
+    await settle();
+    expect(text(panel().querySelector('.rp-list'))).toBe('Nothing matches "kerala".');
+    // Esc closes it and the focus goes back to View All.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(more);
+
+    // The sectors' panel exports the rows shown with the names in full ("13-Manufacture ..." for "13 Thing 3").
+    const sectors = el.querySelectorAll('.an-ranks zed-rank-list')[2];
+    (sectors.querySelector('.rk-more') as HTMLButtonElement).click();
+    await settle();
+    const sp = document.querySelector('[data-drawer="rank-panel-sectors"]') as HTMLElement;
+    const sectorSearch = sp.querySelector('.rp-search input') as HTMLInputElement;
+    sectorSearch.value = 'manufacture of thing 2';
+    sectorSearch.dispatchEvent(new Event('input'));
+    await settle();
+    expect([...sp.querySelectorAll('.rp-label')].map(text)).toEqual(['12 Thing 2']);
+    const xlsx = vi.spyOn(TestBed.inject(TableExport), 'xlsx').mockResolvedValue();
+    (sp.querySelector('.rp-export') as HTMLButtonElement).click();
+    await settle();
+    expect(xlsx).toHaveBeenCalledTimes(1);
+    expect(xlsx).toHaveBeenCalledWith('zed-sectors', [{
+      name: 'Sectors', columns: ['Rank', 'Sector (two-digit activity)', 'Registered units'], rows: [[2, '12-Manufacture of thing 2', 8]],
+    }]);
+    (sp.querySelector('.rp-foot .btn-outline-secondary') as HTMLButtonElement).click();
+    await settle();
+    expect(document.querySelector('[data-drawer="rank-panel-sectors"]')).toBeNull();
   });
 
   it("main portal: this month's registrations and certifications on the first two tiles when the range reaches this month", async () => {
@@ -425,19 +476,76 @@ describe('StaffDashboardPage', () => {
     expect(el.querySelector('[data-agency-acceptance]')).toBeNull();
   });
 
+  // 2026-12-11 (the user: "number of assessment agency and assessors are not visible" on the Master Admin's dashboard).
+  it('main Master Admin: the agencies and assessors with the active ones above Needs your attention, each a link to its list', async () => {
+    await create('main', 7);
+    analyticsCall().flush(analytics());
+    const agencies = http.expectOne(agenciesUrl);
+    const assessors = http.expectOne((r) => r.url === assessorsUrl);
+    expect(assessors.request.params.keys()).toEqual([]);
+    agencies.flush([{ IsActive: true }, { IsActive: true }, { IsActive: false }]);
+    assessors.flush([...Array(1200)].map((_, i) => ({ IsActive: i % 10 !== 0 })));
+    http.expectOne('/api/staff/attention').flush({ total: 1, items: [{ key: 'allot', label: 'Units awaiting allotment', count: 1, link: '/staff/assessment/allot', query: null, tone: 'warn', icon: 'people' }] });
+    await settle();
+    const row = el.querySelector('zed-people-row section')!;
+    expect(text(row.querySelector('h2'))).toBe('Assessment agencies and assessors');
+    const tiles = [...row.querySelectorAll('a.pr-item')];
+    expect(tiles.map((a) => text(a))).toEqual(['3Assessment agencies · 2 active', '1,200Assessors · 1,080 active']);
+    expect(tiles.map((a) => a.getAttribute('href'))).toEqual(['/staff/users/agencies', '/staff/users/assessors']);
+    expect(tiles.map((a) => a.getAttribute('aria-label'))).toEqual(['3 Assessment agencies, 2 active', '1,200 Assessors, 1,080 active']);
+    // Right above Needs your attention.
+    expect(!!(row.compareDocumentPosition(el.querySelector('zed-attention-row section')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    expect(!!(el.querySelector('.an-kpis')!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    // Refresh reads them again; a list that cannot be read shows a dash and says so.
+    (el.querySelector('.dash-refresh') as HTMLButtonElement).click();
+    await settle();
+    analyticsCall().flush(analytics());
+    http.expectOne((r) => r.url === '/api/staff/attention').flush({ total: 0, items: [] });
+    http.expectOne(agenciesUrl).flush([{ IsActive: true }]);
+    http.expectOne((r) => r.url === assessorsUrl).flush({ message: 'down' }, { status: 500, statusText: 'Error' });
+    await settle();
+    expect([...el.querySelectorAll('zed-people-row a.pr-item')].map((a) => text(a))).toEqual(['1Assessment agencies · 1 active', '–Assessors · could not be counted']);
+  });
+
+  it('Consultancy Master Admin: consultant organisations and consultants (the old summary tiles are gone)', async () => {
+    await create('consultancy', 7);
+    analyticsCall().flush(analytics());
+    http.expectNone('/api/staff/dashboard');
+    http.expectOne(agenciesUrl).flush([{ IsActive: true }, { IsActive: true }]);
+    http.expectOne((r) => r.url === assessorsUrl).flush([{ IsActive: true }, { IsActive: false }, { IsActive: true }]);
+    for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
+    await settle();
+    expect(text(el.querySelector('zed-people-row h2'))).toBe('Consultant organisations and consultants');
+    expect([...el.querySelectorAll('zed-people-row a.pr-item')].map((a) => text(a))).toEqual(['2Consultant organisations · 2 active', '3Consultants · 2 active']);
+    expect(el.querySelector('.panel-empanel')).toBeNull();
+  });
+
+  it('an operation admin sees only the lists it was given; an agency sees none', async () => {
+    await create('main', 7, { permissionRoutes: ['/staff/dashboard', '/staff/users/assessors'] });
+    analyticsCall().flush(analytics());
+    http.expectNone(agenciesUrl);
+    http.expectOne((r) => r.url === assessorsUrl).flush([{ IsActive: true }]);
+    for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
+    await settle();
+    expect([...el.querySelectorAll('zed-people-row a.pr-item')].map((a) => a.getAttribute('data-key'))).toEqual(['assessors']);
+  });
+
   it('an agency sees its level cards as "under your charge" (its own allotments; 2026-11-26)', async () => {
     await create('main', 2);
     analyticsCall().flush(analytics());
     for (const r of http.match((x) => x.url === '/api/staff/attention')) r.flush({ total: 0, items: [] });
     await settle();
     expect(text(el.querySelector('.an-status h5'))).toBe('Applications under your charge');
+    expect(el.querySelector('zed-people-row section')).toBeNull();
+    http.expectNone(agenciesUrl);
   });
 
   // 2026-12-03 (the user: "In assessor login, highlighted sections are not required").
   for (const system of ['main', 'consultancy', 'surveillance'] as PortalSystem[]) {
     it(`${system}: an assessor sees no date-basis switch, no Export and no headline tiles; the dates are registration dates`, async () => {
       await create(system, 3);
-      if (system === 'consultancy') http.expectOne('/api/staff/dashboard').flush({ SilverTotal: 2 });
+      http.expectNone('/api/staff/dashboard');
       const first = analyticsCall();
       expect(first.request.params.get('view')).toBe('registered');
       first.flush(analytics());

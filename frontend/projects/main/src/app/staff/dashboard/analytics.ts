@@ -7,6 +7,7 @@ import { ChartItem, GroupedColumnChart, LEVEL_COLORS, RankList, StackedBar, Tren
 import { Analytics, AnalyticsFilter, AnalyticsView, CountItem, DashboardApi, Row } from './dashboard.api';
 import { CERTIFICATIONS, SIZES, STATE_NAMES } from './dashboard-filters';
 import { KeyedSheet, sharePercent } from './dashboard-export';
+import { RankPanelInfo } from './rank-panel';
 import { PortalSystem } from '../../portal-system';
 import { levelCodes, levelName } from '../../msme/shared/levels';
 import { STAFF_SYSTEM, StaffRole } from '../staff-menu';
@@ -124,7 +125,7 @@ const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
  * 2026-11-17 (approved staff redesign): filters in one row in a card with Clear all; six headline tiles with this month's
  * figures when the range reaches this month; what the page projects with [anAttention] (Needs your attention), then the status
  * cards (the page's content); the monthly / yearly trend beside "Who is registering" (size, gender and social category as
- * stacked bars); the top states, districts and two-digit activities with View all.
+ * stacked bars); the top states, districts and two-digit activities with View all (2026-12-11: in the side panel, rank-panel.ts).
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files'): as staff-00: the filters in one 38px row (State 210,
  * District 210, Certification 190, two 150 dates, More Filters 150, Clear All at the right, always shown); 80px headline
  * tiles in the design's colours with this month's figure (green, "+312 this month") right-aligned on the label line; the
@@ -288,9 +289,9 @@ const TREND_COLORS = ['#3ba3ad', '#2f9e58'];
         </div>
 
         <div class="an-ranks" data-export="tables">
-          <zed-rank-list [heading]="'Top states' | t: 'staff.dashboard.analytics.rank.statesHeading'" [valueHeading]="unitWord()" [items]="ranked(d.states)" />
-          <zed-rank-list [heading]="'Top districts' | t: 'staff.dashboard.analytics.rank.districtsHeading'" [valueHeading]="unitWord()" [items]="ranked(d.districts)" />
-          <zed-rank-list [heading]="'Top sectors (two-digit activity)' | t: 'staff.dashboard.analytics.rank.sectorsHeading'" [valueHeading]="unitWord()" [items]="ranked(d.activities, true)" />
+          <zed-rank-list [heading]="'Top states' | t: 'staff.dashboard.analytics.rank.statesHeading'" [valueHeading]="unitWord()" [items]="ranked(d.states)" [panel]="panels().states" />
+          <zed-rank-list [heading]="'Top districts' | t: 'staff.dashboard.analytics.rank.districtsHeading'" [valueHeading]="unitWord()" [items]="ranked(d.districts)" [panel]="panels().districts" />
+          <zed-rank-list [heading]="'Top sectors (two-digit activity)' | t: 'staff.dashboard.analytics.rank.sectorsHeading'" [valueHeading]="unitWord()" [items]="ranked(d.activities, true)" [panel]="panels().sectors" />
         </div>
       } @else if (loading()) {
         <div class="an-loading" role="status">{{ 'Loading the figures…' | t: 'staff.dashboard.analytics.loadingText' }}</div>
@@ -498,8 +499,25 @@ export class StaffAnalytics {
 
   /** activity: "10-Manufacture of food products" shown as "10 Food products" (the export keeps the full name). */
   protected ranked(items: CountItem[], activity = false): ChartItem[] {
-    return items.map((it) => ({ label: activity ? activityLabel(it.label) : it.label, value: it.total }));
+    return items.map((it) => ({ label: activity ? activityLabel(it.label) : it.label, value: it.total, ...(activity ? { full: it.label } : {}) }));
   }
+
+  /**
+   * 2026-12-11 (option B approved): the wording of each ranking's side panel ("View All": every row with search, sort and
+   * export); the export's columns are the dashboard export's (tableSheets).
+   */
+  protected readonly panels = computed<Record<'states' | 'districts' | 'sectors', RankPanelInfo>>(() => {
+    const units = this.view() === 'certified' ? this.words.unitsCompleted : t('staff.dashboard.analytics.kpi.registeredLabel', 'Registered units');
+    return {
+      states: { title: t('staff.dashboard.analytics.rank.panel.statesTitle', 'All states'), search: t('staff.dashboard.analytics.rank.panel.statesSearch', 'Search a state'),
+        column: t('staff.dashboard.analytics.chip.state', 'State'), sheet: 'States', units },
+      districts: { title: t('staff.dashboard.analytics.rank.panel.districtsTitle', 'All districts'), search: t('staff.dashboard.analytics.rank.panel.districtsSearch', 'Search a district'),
+        column: t('staff.dashboard.analytics.chip.district', 'District'), sheet: 'Districts', units },
+      sectors: { title: t('staff.dashboard.analytics.rank.panel.sectorsTitle', 'All sectors (two-digit activity)'),
+        search: t('staff.dashboard.analytics.rank.panel.sectorsSearch', 'Search a sector by name or code'),
+        column: t('staff.dashboard.analytics.export.column.sector', 'Sector (two-digit activity)'), sheet: 'Sectors', units },
+    };
+  });
 
   /** The date basis as the head's switch says it. */
   basisLabel(view: AnalyticsView = this.view()): string {

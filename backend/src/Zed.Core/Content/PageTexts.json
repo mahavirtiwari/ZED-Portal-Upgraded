@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12282,
+  "count": 12302,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -48829,7 +48829,8 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/analytics.ts"
+        "staff/dashboard/analytics.ts",
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49283,6 +49284,78 @@
     {
       "key": "staff.dashboard.analytics.rank.districtsHeading",
       "standard": "Top districts",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.districtsSearch",
+      "standard": "Search a district",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.districtsTitle",
+      "standard": "All districts",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.sectorsSearch",
+      "standard": "Search a sector by name or code",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.sectorsTitle",
+      "standard": "All sectors (two-digit activity)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.statesSearch",
+      "standard": "Search a state",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/analytics.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.analytics.rank.panel.statesTitle",
+      "standard": "All states",
       "kind": "heading",
       "portal": "staff",
       "page": "dashboard",
@@ -49781,7 +49854,8 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/charts.ts",
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49815,6 +49889,127 @@
       ]
     },
     {
+      "key": "staff.dashboard.chart.rank.panel.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.countAll",
+      "standard": "{total} in the list · {sum} {units}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "total",
+        "sum",
+        "units"
+      ],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.countMatch",
+      "standard": "{shown} of {total} match · {sum} {units}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "shown",
+        "total",
+        "sum",
+        "units"
+      ],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.export",
+      "standard": "Export to Excel",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.exportError",
+      "standard": "The list could not be exported. Please try again.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.exporting",
+      "standard": "Exporting…",
+      "kind": "button",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.noMatch",
+      "standard": "Nothing matches \"{text}\".",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "text"
+      ],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.search",
+      "standard": "Search",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/charts.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.chart.rank.panel.subtitle",
+      "standard": "{units} units, with the filters set on the dashboard",
+      "kind": "note",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "units"
+      ],
+      "files": [
+        "staff/dashboard/rank-panel.ts"
+      ]
+    },
+    {
       "key": "staff.dashboard.chart.rank.rowTooltip",
       "standard": "{label}: {value} {units}",
       "kind": "tooltip",
@@ -49827,21 +50022,8 @@
         "units"
       ],
       "files": [
-        "staff/dashboard/charts.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.chart.rank.showTopButton",
-      "standard": "Show Top {count}",
-      "kind": "button",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [
-        "count"
-      ],
-      "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/charts.ts",
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49853,7 +50035,7 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49867,7 +50049,7 @@
         "list"
       ],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49879,7 +50061,7 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49891,7 +50073,7 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -49903,7 +50085,8 @@
       "pageName": "Dashboard",
       "placeholders": [],
       "files": [
-        "staff/dashboard/charts.ts"
+        "staff/dashboard/charts.ts",
+        "staff/dashboard/rank-panel.ts"
       ]
     },
     {
@@ -50279,18 +50462,6 @@
       ]
     },
     {
-      "key": "staff.dashboard.loadingText",
-      "standard": "Please wait ...",
-      "kind": "note",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/staff-dashboard.ts"
-      ]
-    },
-    {
       "key": "staff.dashboard.milestone.completedColumn",
       "standard": "Completed",
       "kind": "text",
@@ -50326,6 +50497,134 @@
       "placeholders": [],
       "files": [
         "staff/dashboard/staff-dashboard.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.active",
+      "standard": "{count} active",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.activeSheet",
+      "standard": "{label} (active)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "label"
+      ],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.agencies",
+      "standard": "Assessment agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.assessors",
+      "standard": "Assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.consultancy.agencies",
+      "standard": "Consultant organisations",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.consultancy.assessors",
+      "standard": "Consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.consultancy.heading",
+      "standard": "Consultant organisations and consultants",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.error",
+      "standard": "could not be counted",
+      "kind": "message",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.heading",
+      "standard": "Assessment agencies and assessors",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [],
+      "files": [
+        "staff/dashboard/people-row.ts"
+      ]
+    },
+    {
+      "key": "staff.dashboard.people.itemAria",
+      "standard": "{total} {label}, {active} active",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "dashboard",
+      "pageName": "Dashboard",
+      "placeholders": [
+        "total",
+        "label",
+        "active"
+      ],
+      "files": [
+        "staff/dashboard/people-row.ts"
       ]
     },
     {
@@ -50533,45 +50832,9 @@
       ]
     },
     {
-      "key": "staff.dashboard.tile.consultantsTitle",
-      "standard": "Consultants",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/staff-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.tile.organisationsTitle",
-      "standard": "Empanelled Consultant Organisations",
-      "kind": "heading",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/staff-dashboard.ts"
-      ]
-    },
-    {
       "key": "staff.dashboard.title",
       "standard": "Dashboard",
       "kind": "heading",
-      "portal": "staff",
-      "page": "dashboard",
-      "pageName": "Dashboard",
-      "placeholders": [],
-      "files": [
-        "staff/dashboard/staff-dashboard.ts"
-      ]
-    },
-    {
-      "key": "staff.dashboard.tryAgainButton",
-      "standard": "Try Again",
-      "kind": "button",
       "portal": "staff",
       "page": "dashboard",
       "pageName": "Dashboard",

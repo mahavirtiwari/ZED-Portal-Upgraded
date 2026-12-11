@@ -1,11 +1,14 @@
-import { Component, computed, effect, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, input, signal, untracked, viewChild } from '@angular/core';
 import { TextPipe, t } from '../../content/page-text';
+import { RankPanel, RankPanelInfo, RankRow } from './rank-panel';
 
 /** One mark: a label, its value and, for categorical charts, its colour (slot of CHART_COLORS or a level colour). */
 export interface ChartItem {
   label: string;
   value: number;
   color?: string;
+  /** A ranking's name in full for its export, when the label is shortened ("10 Food products"). */
+  full?: string;
 }
 
 /**
@@ -153,34 +156,23 @@ export class StackedBar {
   }
 }
 
-export type RankSort = 'high' | 'low' | 'name';
-
 /**
  * A ranked list: rank (by count), name, the number and a bar in proportion to the largest. V4 2026-11-17 (approved staff
- * redesign): the top five under the card's title, "View all" opens every row with the sort (by count, highest or lowest
- * first, or by name).
+ * redesign): the top five under the card's title.
  * 2026-11-18 (the user: staff pages 'not aligned with SVG files'): as staff-00: 16/700 title, 12/700 rank, 13/600 name,
- * a 5px light-teal bar; "View All" (title case) opens the full list in the card (there is no separate full-list page).
+ * a 5px light-teal bar.
+ * 2026-12-11 (the user: the whole list in the card was "too long"; option B approved): the card always shows the top five;
+ * "View All" opens every row in the right side panel (zed-rank-panel: search, sort, export) and Esc / Close brings the focus back.
  */
 @Component({
   selector: 'zed-rank-list',
-  imports: [TextPipe],
+  imports: [TextPipe, RankPanel],
   template: `
     <div class="rk">
       <div class="rk-head">
         <span class="rk-title">{{ heading() }}</span>
-        @if (all()) {
-          <label class="rk-sort">
-            <span class="visually-hidden">{{ 'Sort {list}' | t: 'staff.dashboard.chart.rank.sortLabel' : { list: heading() } }}</span>
-            <select [value]="sort()" (change)="sort.set($any($event.target).value)">
-              <option value="high">{{ 'Highest first' | t: 'staff.dashboard.chart.rank.sortHigh' }}</option>
-              <option value="low">{{ 'Lowest first' | t: 'staff.dashboard.chart.rank.sortLow' }}</option>
-              <option value="name">{{ 'A to Z' | t: 'staff.dashboard.chart.rank.sortName' }}</option>
-            </select>
-          </label>
-        }
-        @if (sorted().length > limit()) {
-          <button type="button" class="rk-more no-export" [attr.aria-expanded]="all()" (click)="toggle()">{{ all() ? ('Show Top {count}' | t: 'staff.dashboard.chart.rank.showTopButton' : { count: limit() }) : ('View All' | t: 'staff.dashboard.chart.rank.viewAllButton') }}</button>
+        @if (ranked().length > limit()) {
+          <button #more type="button" class="rk-more no-export" aria-haspopup="dialog" [attr.aria-expanded]="open()" (click)="open.set(true)">{{ 'View All' | t: 'staff.dashboard.chart.rank.viewAllButton' }}</button>
         }
       </div>
       <ol class="rk-list">
@@ -196,12 +188,14 @@ export type RankSort = 'high' | 'low' | 'name';
         }
       </ol>
     </div>
+    @if (open()) {
+      <zed-rank-panel [id]="panelId()" [items]="ranked()" [info]="panelInfo()" [valueHeading]="valueHeading()" (closed)="close()" />
+    }
   `,
   styles: `
     .rk { height: 100%; border-radius: 14px; border: 1px solid #dde7e8; background: #fff; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
     .rk-head { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 24px; border-bottom: 1px solid #dde7e8; }
     .rk-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; color: #17373b; }
-    .rk-sort select { font-size: 12px; border: 1px solid #cbd9da; border-radius: 6px; background: #fff; color: #23474a; padding: 3px 6px; }
     .rk-more { border: 0; background: none; padding: 0; color: #24666b; font-size: 13px; font-weight: 700; white-space: nowrap; }
     .rk-more:hover { text-decoration: underline; }
     .rk-list { list-style: none; margin: 0; padding: 4px 24px 16px; }
@@ -218,28 +212,29 @@ export class RankList {
   readonly heading = input('');
   /** What the numbers count (the rows' tooltip). */
   readonly valueHeading = input('');
+  /** How the side panel is worded (title, search, export); without it the panel is named after the heading. */
+  readonly panel = input<RankPanelInfo | null>(null);
   /** What the numbers count: valueHeading, else "Units". */
   protected units(): string {
     return this.valueHeading() || t('staff.dashboard.chart.rank.unitsLabel', 'Units');
   }
-  /** Rows before "View all". */
+  /** Rows in the card. */
   readonly limit = input(5);
-  protected readonly sort = signal<RankSort>('high');
-  protected readonly all = signal(false);
-  protected readonly shown = computed(() => (this.all() ? this.sorted() : this.sorted().slice(0, this.limit())));
+  /** The side panel with every row is open. */
+  protected readonly open = signal(false);
+  private readonly more = viewChild<ElementRef<HTMLButtonElement>>('more');
   private readonly max = computed(() => Math.max(1, ...this.items().map((i) => i.value)));
-  /** Rows with their rank by count (1 = most), in the chosen order. */
-  protected readonly sorted = computed(() => {
-    const ranked = [...this.items()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)).map((it, i) => ({ ...it, rank: i + 1 }));
-    switch (this.sort()) {
-      case 'low': return [...ranked].reverse();
-      case 'name': return [...ranked].sort((a, b) => a.label.localeCompare(b.label));
-      default: return ranked;
-    }
-  });
-  protected toggle(): void {
-    this.all.update((v) => !v);
-    if (!this.all()) this.sort.set('high');
+  /** Every row with its rank by count (1 = most), highest first. */
+  protected readonly ranked = computed<RankRow[]>(() =>
+    [...this.items()].sort((a, b) => b.value - a.value || a.label.localeCompare(b.label)).map((it, i) => ({ rank: i + 1, label: it.label, value: it.value, full: it.full })),
+  );
+  protected readonly shown = computed(() => this.ranked().slice(0, this.limit()));
+  protected readonly panelInfo = computed<RankPanelInfo>(() => this.panel() ?? { title: this.heading(), search: t('staff.dashboard.chart.rank.panel.search', 'Search'),
+    column: this.heading(), sheet: this.heading() || 'List', units: this.units() });
+  protected readonly panelId = computed(() => 'rank-panel-' + (this.panelInfo().sheet || 'list').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  protected close(): void {
+    this.open.set(false);
+    this.more()?.nativeElement.focus();
   }
   protected width(v: number): number {
     return (v / this.max()) * 100;

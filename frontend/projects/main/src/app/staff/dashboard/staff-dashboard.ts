@@ -1,8 +1,6 @@
 import { DecimalPipe, NgTemplateOutlet, formatDate } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { apiErrorMessage } from '@zed/shared';
-import { firstValueFrom } from 'rxjs';
-import { DashboardApi, Row } from './dashboard.api';
+import { Row } from './dashboard.api';
 import { text } from './dashboard-filters';
 import { PortalSystem } from '../../portal-system';
 import { STAFF_SYSTEM } from '../staff-menu';
@@ -14,6 +12,7 @@ import { PageHead } from '../../msme/shared/page-head';
 import { staffCrumbs } from '../staff-crumbs';
 import { TableExport } from '../table-export';
 import { AttentionRow } from './attention-row';
+import { PeopleRow } from './people-row';
 import { DashboardExportDialog } from './export-dialog';
 import { ExportChoice, ExportSection, KeyedSheet, exportName, flattenSheets, sharePercent } from './dashboard-export';
 import { TextPipe, t } from '../../content/page-text';
@@ -125,12 +124,6 @@ const SURVEILLANCE_CARDS: Card[] = [
 
 export const DASHBOARD_CARDS: Record<PortalSystem, Card[]> = { main: MAIN_CARDS, consultancy: CONSULTANCY_CARDS, surveillance: SURVEILLANCE_CARDS };
 
-/** Consultancy MasterAdmin's tiles ("dashboard-consultant-block"): count only, the number under the title. */
-export const CONSULTANT_TILES = [
-  { css: 'panel-empanel', title: 'Empanelled Consultant Organisations', field: 'AssessmentAgencies' },
-  { css: 'panel-consultant', title: 'Consultants', field: 'SiteAssessors' },
-];
-
 /**
  * 2026-11-19 ("All page wording"): the wording shown for a card's line, title or tile (Admin → Texts → Page wording). The
  * tables above keep the code values (the status colour and the level name are worked out from them).
@@ -153,8 +146,6 @@ const CARD_TEXTS: Readonly<Record<string, () => string>> = {
   'Milestone 3 Payment Received': () => t('staff.dashboard.status.m3PaymentLabel', 'Milestone 3 Payment Received'),
   'Milestone 3 Completed': () => t('staff.dashboard.status.m3CompletedLabel', 'Milestone 3 Completed'),
   'Technology Intervention': () => t('staff.dashboard.card.technologyInterventionTitle', 'Technology Intervention'),
-  'Empanelled Consultant Organisations': () => t('staff.dashboard.tile.organisationsTitle', 'Empanelled Consultant Organisations'),
-  'Consultants': () => t('staff.dashboard.tile.consultantsTitle', 'Consultants'),
 };
 
 /** The wording shown for a card line's label, a card's title or a tile's title (the code value when not listed). */
@@ -177,7 +168,7 @@ export function cardText(label: string): string {
 @Component({
   selector: 'zed-staff-dashboard',
   providers: [dashboardSystemProvider(['dash-registered', 'dash-certified'])],
-  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, DashboardExportDialog, TextPipe],
+  imports: [StaffAnalytics, NgTemplateOutlet, DecimalPipe, DashboardPortalSwitchComponent, PageHead, AttentionRow, PeopleRow, DashboardExportDialog, TextPipe],
   template: `
     <!-- One Dashboard Admin (2026-11-07): the portal of this screen; 2026-12-09: and the Incentives dashboard when ticked. -->
     <zed-dashboard-portal-switch [screens]="['dash-registered', 'dash-certified']" [incentives]="true" />
@@ -203,21 +194,6 @@ export function cardText(label: string): string {
         }
       }
     </zed-page-head>
-    @if (error()) {
-      <div class="alert alert-danger" role="alert">
-        {{ error() }} <button type="button" class="btn btn-link" (click)="load()">{{ 'Try Again' | t: 'staff.dashboard.tryAgainButton' }}</button>
-      </div>
-    }
-    @if (showConsultantTiles()) {
-      <div class="dash-grid" data-export="headline">
-        @for (tile of consultantTiles; track tile.field) {
-          <div class="dash-card dash-tile" [class]="tile.css">
-            <h5>{{ cardText(tile.title) }}</h5>
-            <div class="dash-count" [attr.data-field]="tile.field">{{ value(tile.field, tiles()) }}</div>
-          </div>
-        }
-      </div>
-    }
     <ng-template #statusCards>
       <!-- Per level the total in the band, the share of each status as one bar and its legend (Consultancy: milestones). -->
       <div class="app-grid">
@@ -283,6 +259,8 @@ export function cardText(label: string): string {
 
     <!-- The attention row and the status cards sit inside the figures, below the totals; the cards follow the same filters. -->
     <zed-staff-analytics #figures (statusCards)="summary.set($event)">
+      <!-- 2026-12-11 (the user): the agencies and assessors (Consultancy: organisations and consultants) the login may list. -->
+      <zed-people-row anAttention />
       <zed-attention-row anAttention />
       <!-- 2026-12-07 (the user): no "Agency acceptance" card for the Master Admin and operation admins; the "Not accepted by the
            agency in time" tile of the attention row and Monitoring's list stay. -->
@@ -291,9 +269,6 @@ export function cardText(label: string): string {
     </div>
     @if (exportOpen()) {
       <zed-dashboard-export [filters]="exportFilters()" [busy]="exporting()" [error]="exportError()" (export)="runExport($event)" (close)="closeExport()" />
-    }
-    @if (loading()) {
-      <div class="loadingdiv" style="display: block" role="status" aria-live="polite"><div class="loadingimage"><div class="loader"></div><div class="text-center"><small>{{ 'Please wait ...' | t: 'staff.dashboard.loadingText' }}</small></div></div></div>
     }
   `,
   styles: `
@@ -309,7 +284,7 @@ export function cardText(label: string): string {
     /* Level cards: the level's colour as the band; one bar of the statuses and a legend under it. Status colours: pending
        amber, NC raised orange, certified green, rejected grey (always named). */
     .app-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .app-card, .dash-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
+    .app-card { background: #fff; border: 1px solid #dde7e8; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgba(16, 61, 64, .06); }
     .app-band { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; padding: 5px 18px; color: #fff;
       background: linear-gradient(120deg, var(--a1, var(--accent2, var(--accent))), var(--accent), var(--a3, var(--accent))); }
     .app-level { font-size: 14px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; }
@@ -342,23 +317,15 @@ export function cardText(label: string): string {
     .ms-cell.is-done .ms-bar > span { background: #2f9e58; }
     .dash-export { padding: 4px 2px 10px; }
     /* Consultancy Master Admin's organisation and consultant counts, as the headline tiles. */
-    .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .dash-card { display: flex; flex-direction: column-reverse; gap: 2px; padding: 14px 16px; border-top: 3px solid var(--accent); }
-    .dash-card h5 { font-size: 12.5px; font-weight: 500; color: #3d5559; margin: 0; }
-    .dash-count { font-size: 24px; font-weight: 800; line-height: 1.15; color: var(--accent); }
     /* The bands: staff-00's level gradients (light, level colour, dark). */
     .panel-bronze { --a1: #e9a888; --accent: #c9714f; --a3: #9c4f2e; }
     .panel-silver { --a1: #dfe2e4; --accent: #a5abb0; --a3: #7b838a; }
     .panel-gold { --a1: #f0d98a; --accent: #c9a23f; --a3: #9c7a1d; }
     .panel-zedx { --a1: #7fcbd2; --accent: #3c8f99; --a3: #256b74; }
     .panel-finance { --accent: #5b8a2c; --accent2: #7fae49; }
-    .panel-empanel { --accent: #2f8a46; --accent2: #4fae66; }
-    .panel-consultant { --accent: #24666b; --accent2: #3fa3a8; }
-    .loadingdiv { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 2000; }
     @media (max-width: 575.98px) { .dash-basis { display: flex; width: 100%; } .an-basis-tab { flex: 1 1 0; min-width: 0; padding: 0 8px; } }`,
 })
 export class StaffDashboardPage {
-  private readonly api = inject(DashboardApi);
   private readonly tables = inject(TableExport);
 
   protected readonly crumbs = computed(() => staffCrumbs({ label: t('staff.dashboard.crumb.dashboard', 'Dashboard') }));
@@ -378,6 +345,7 @@ export class StaffDashboardPage {
   /** The figures section, whose date basis, Updated time and Refresh sit in the page head. */
   protected readonly analytics = viewChild<StaffAnalytics>('figures');
   private readonly attention = viewChild(AttentionRow);
+  private readonly people = viewChild(PeopleRow);
   private readonly exportArea = viewChild<ElementRef<HTMLElement>>('exportArea');
   protected readonly updated = computed(() => {
     const at = this.analytics()?.data()?.generatedAt;
@@ -391,6 +359,7 @@ export class StaffDashboardPage {
   protected refresh(): void {
     void this.analytics()?.load(true);
     this.attention()?.refresh();
+    this.people()?.refresh();
   }
 
   protected openExport(): void {
@@ -431,7 +400,8 @@ export class StaffDashboardPage {
     const out: KeyedSheet[] = [an.filterSheet()];
     if (has('headline')) {
       const head = an.headlineSheet();
-      if (this.showConsultantTiles()) head.rows.push(...this.consultantTiles.map((tile) => [cardText(tile.title), this.num(tile.field, this.tiles()), null]));
+      // 2026-12-11: the people tiles (agencies and assessors, or organisations and consultants) the login sees.
+      head.rows.push(...(this.people()?.sheetRows() ?? []));
       out.push(head);
     }
     if (has('levels')) out.push(this.levelSheet());
@@ -466,37 +436,8 @@ export class StaffDashboardPage {
       left.forEach((e) => e.classList.remove(NO_EXPORT));
     }
   }
-  protected readonly consultantTiles = CONSULTANT_TILES;
-
-  /** Consultancy MasterAdmin's tiles, shown when the API sent their columns (it does for MasterAdmin only). */
-  protected showConsultantTiles(): boolean {
-    const row = this.tiles();
-    return row !== null && 'AssessmentAgencies' in row;
-  }
-
   /** The status cards' counts, with the figures' filters (from the analytics section). */
   protected readonly summary = signal<Row | null>(null);
-  /** Consultancy: the unfiltered summary, for MasterAdmin's consultant tiles (not a filter of the figures). */
-  protected readonly tiles = signal<Row | null>(null);
-  protected readonly loading = signal(false);
-  protected readonly error = signal('');
-
-  constructor() {
-    if (this.system === 'consultancy') void this.load();
-  }
-
-  protected async load(): Promise<void> {
-    this.loading.set(true);
-    this.error.set('');
-    try {
-      this.tiles.set(await firstValueFrom(this.api.summary()));
-    } catch (err) {
-      this.error.set(apiErrorMessage(err));
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
   /** "BRONZE CERTIFICATION", "Silver Level" -> "Bronze", "Silver"; other titles as they are. */
   protected levelName(card: Card): string {
     if (card.name) return card.name;
