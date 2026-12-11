@@ -53,6 +53,33 @@ export interface CaseCard {
   icon: 'unit' | 'assessment';
   cells: CaseCell[];
   key?: string;
+  /** 2026-12-11 (the user, approved design): a chip in the card's head (the stage's own result). */
+  badge?: { label: string; tone?: CaseTone } | null;
+  /**
+   * 2026-12-11 (the user: "include Lat long in maps ... the map for DA and SA separately"): the stage's own map under its facts,
+   * its latitude and longitude on the map, and how far it is from the other stage's point. A page whose cards carry their own
+   * maps has no separate Location card.
+   */
+  place?: CasePlace | null;
+  /** 2026-12-11: the line in place of the map when the stage's location was not recorded. */
+  noPlace?: string | null;
+}
+
+/** A stage's point on the map (2026-12-11). */
+export interface CasePlace {
+  title: string;
+  lat: number;
+  lng: number;
+  url: string;
+  distance?: string | null;
+}
+
+/** The place of a point given as two loose values, or null when either is missing or not a number (2026-12-11). */
+export function placeOf(title: string, lat: unknown, lng: unknown, distance?: string | null): CasePlace | null {
+  const a = Number(String(lat ?? '').trim());
+  const b = Number(String(lng ?? '').trim());
+  if (!String(lat ?? '').trim() || !String(lng ?? '').trim() || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return { title, lat: a, lng: b, url: mapLink(a, b), distance: distance ?? null };
 }
 
 /** A cell of the grid, or an empty filler that keeps the last row of a run whole (its separators even). */
@@ -323,6 +350,7 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
                 }
               </span>
               <h3 class="zc-card-title">{{ card.title }}</h3>
+              @if (card.badge; as b) { <span [class]="'zc-res zc-card-badge ' + (b.tone || 'plain')" data-badge>{{ b.label }}</span> }
             </div>
             <table class="zc-kv">
               <tbody>
@@ -349,9 +377,22 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
                 }
               </tbody>
             </table>
+            @if (card.place; as pl) {
+              <div class="zc-place" data-place>
+                <div class="zc-place-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>{{ pl.title }}</div>
+                <div class="zc-map-wrap">
+                  @if (card.frame; as fr) { <iframe class="zc-map-frame" [src]="fr" [title]="pl.title" loading="lazy" referrerpolicy="no-referrer"></iframe> }
+                  <div class="zc-ll" data-latlng><b>{{ 'Latitude, longitude' | t: 'staff.caseOverview.location.latLngLabel' }}</b><span>{{ pl.lat }}, {{ pl.lng }}</span></div>
+                  <a class="zc-map-open" [href]="pl.url" target="_blank" rel="noopener">{{ 'Open in Google Maps' | t: 'staff.caseOverview.location.open' }}</a>
+                  @if (pl.distance) { <span class="zc-map-dist" data-distance>{{ '{distance} from the unit location' | t: 'staff.caseOverview.location.fromUnit' : { distance: pl.distance } }}</span> }
+                </div>
+              </div>
+            } @else if (card.noPlace) {
+              <div class="zc-place-none" data-place-none>{{ card.noPlace }}</div>
+            }
           </section>
         }
-        @if (points().length) {
+        @if (points().length && !ownMaps()) {
           <section class="zc-card zc-loc" [attr.aria-label]="'Location' | t: 'staff.caseOverview.location.title'" data-card="location">
             <div class="zc-card-head">
               <span class="zc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg></span>
@@ -360,7 +401,11 @@ export function mapPoints(cards: CaseCard[]): MapPoint[] {
               <a class="zc-map-link" [href]="points()[0].url" target="_blank" rel="noopener">{{ 'Open in Google Maps' | t: 'staff.caseOverview.location.open' }}</a>
             </div>
             @if (frame(); as fr) {
-              <iframe class="zc-map-frame" [src]="fr" [title]="'Map of the unit' | t: 'staff.caseOverview.location.frameTitle'" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              <!-- 2026-12-11 (the user: "include Lat long in maps"): the point's latitude and longitude on the map. -->
+              <div class="zc-map-wrap">
+                <iframe class="zc-map-frame" [src]="fr" [title]="'Map of the unit' | t: 'staff.caseOverview.location.frameTitle'" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                <div class="zc-ll" data-latlng><b>{{ 'Latitude, longitude' | t: 'staff.caseOverview.location.latLngLabel' }}</b><span>{{ points()[0].lat }}, {{ points()[0].lng }}</span></div>
+              </div>
             }
             <div class="zc-geo">
               @for (p of points(); track $index) {
@@ -397,7 +442,11 @@ export class CaseSummary {
   /** 2026-12-06: the case's stages for the timeline (the header's status steps) and the 0-based current one. */
   readonly steps = input<TrackerStep[]>([]);
   readonly current = input(0);
-  protected readonly tables = computed(() => this.cards().map((c) => ({ ...c, rows: factRows(c.cells) })).filter((c) => c.rows.length));
+  protected readonly tables = computed(() => this.cards()
+    .map((c) => ({ ...c, rows: factRows(c.cells), frame: c.place ? this.embed(c.place.lat, c.place.lng) : null }))
+    .filter((c) => c.rows.length));
+  /** 2026-12-11: the cards carry their own maps (no separate Location card). */
+  protected readonly ownMaps = computed(() => this.cards().some((c) => c.place !== undefined || c.noPlace));
   protected readonly points = computed(() => mapPoints(this.cards()));
   protected readonly apart = computed(() => {
     const [a, b] = this.points();
@@ -406,8 +455,12 @@ export class CaseSummary {
   /** The embedded map of the first point (numbers only in the address). */
   protected readonly frame = computed<SafeResourceUrl | null>(() => {
     const p = this.points()[0];
-    return p ? this.sanitizer.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?q=${p.lat},${p.lng}&z=16&output=embed`) : null;
+    return p ? this.embed(p.lat, p.lng) : null;
   });
+  /** The embedded Google map of a point (numbers only in the address). */
+  private embed(lat: number, lng: number): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(`https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`);
+  }
   protected state(i: number): 'done' | 'now' | 'next' {
     return stepState(i, this.current());
   }

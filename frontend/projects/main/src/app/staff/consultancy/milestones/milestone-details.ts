@@ -2,7 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { PunchFace } from '../../punch-face';
+import { AttendanceBoard, faceMismatchCount } from '../../attendance-board';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
 import { AuthService as QoAuth } from '@zed/shared';
@@ -224,7 +224,7 @@ type Dialog = 'consultantSubmit' | 'coSubmit' | 'sendBack' | 'meetingRemarks' | 
  */
 @Component({
   selector: 'zed-consultancy-milestone-details',
-  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, PunchFace, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, RouterLink, FormsModule, NgTemplateOutlet, DatePipe, ContentTextComponent, CheckpointDialog, RequirementVideo, CaseHeader, CaseSummary, BeforeAccept, DashIcon, ConfirmDialog, TextPipe, MilestoneSiteTour, PhotoName, PhotoMeta, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
   templateUrl: './milestone-details.html',
   host: { '(document:keydown.escape)': 'preview.set(null)' },
   // 2026-12-01 ("not aligned"): the desktop and site review pages' tab bar, cards and facts (UNIT_VIEW_STYLES), this page's own sheet.
@@ -529,6 +529,16 @@ export class MilestoneDetailsPage {
   protected attendanceDate(row: Row): string {
     return text(row, 'TimeStamps').replace(/\s+12:00(:00)?\s*AM$/i, '').trim();
   }
+
+  /** 2026-12-11: the board's day date (attendanceDate), the unit's point (the ZED certification's location) and the selfie mismatches. */
+  protected readonly dayOf = (row: Row) => this.attendanceDate(row);
+  protected readonly unitPoint = computed(() => {
+    const zl = this.data()?.zedLocation;
+    const a = Number(zl?.['ZedSaLatitude']);
+    const b = Number(zl?.['ZedSaLongitude']);
+    return zl?.['ZedSaLatitude'] && zl?.['ZedSaLongitude'] && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+  });
+  protected readonly faceMismatches = computed(() => faceMismatchCount(this.data()?.attendance));
 
   protected attendanceOf(consultant: Row): Row[] {
     return (this.data()?.attendance ?? []).filter((a) => text(a, 'ConsultantId') === text(consultant, 'ConsultantId'));

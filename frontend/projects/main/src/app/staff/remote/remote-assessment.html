@@ -65,7 +65,7 @@
       <ul class="nav nav-tabs" role="tablist">
         @for (x of tabs(); track x.id) {
           <li class="nav-item" role="presentation">
-            <button class="nav-link" type="button" role="tab" [class.active]="tab() === x.id" [attr.aria-selected]="tab() === x.id" (click)="tab.set(x.id)">{{ x.title }}</button>
+            <button class="nav-link" type="button" role="tab" [class.active]="tab() === x.id" [attr.aria-selected]="tab() === x.id" (click)="tab.set(x.id)">{{ x.title }}@if (x.id === 'attendance' && faceMismatches()) { <span class="ab-tab-alert" data-mismatch-count>{{ faceMismatches() }}</span> }</button>
           </li>
         }
         @if (qo.shown()) {
@@ -429,39 +429,8 @@
               @if (punchState() === 'out') { <button type="button" class="btn btn-primary" data-punch-out [disabled]="busy()" (click)="punch('LOGOUT')">{{ 'Punch out' | t: 'staff.remote.attendance.punchOutButton' }}</button> }
             </div>
           }
-          @for (who of d.attendanceAssessors ?? []; track $index) {
-            <h6 class="mt-2">{{ who['AssessorName'] || who['ConsultantId'] }} ({{ who['ConsultantId'] }}) - {{ who['AssessorType'] }}</h6>
-            @if (attendanceOf(who).length) {
-              <div class="table-responsive">
-                <table class="table table-zed">
-                  <thead><tr><th>{{ 'Day' | t: 'staff.remote.attendance.column.day' }}</th><th>{{ 'Date' | t: 'staff.remote.attendance.column.date' }}</th><th>{{ 'Punch-In' | t: 'staff.remote.attendance.column.punchIn' }}</th><th>{{ 'Punch-Out' | t: 'staff.remote.attendance.column.punchOut' }}</th><th>{{ 'No. of Hours' | t: 'staff.remote.attendance.column.hours' }}</th></tr></thead>
-                  <tbody>
-                    @for (a of attendanceOf(who); track $index) {
-                      <tr data-attendance-row>
-                        <td>{{ 'Day {number}' | t: 'staff.remote.attendance.day.label' : { number: a['RowNumber'] } }}</td>
-                        <td>{{ a['TimeStamps'] }}</td>
-                        <td>
-                          {{ a['LoginTime'] || ('Not punched in' | t: 'staff.remote.attendance.notIn.text') }}
-                          @if (a['LoginPhotoUrl']) { <button type="button" class="btn btn-link p-0 ms-1" (click)="preview.set($any(a['LoginPhotoUrl']))"><img [src]="a['LoginPhotoUrl']" [alt]="'Punch-in selfie' | t: 'staff.remote.attendance.inSelfie.alt'" width="44" height="44" /></button> }
-                          @if (placeUrl(a['LoginLocation'])) { <a class="ms-1" [href]="placeUrl(a['LoginLocation'])" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.remote.attendance.mapLink' }}</a> }
-                        </td>
-                        <td>
-                          {{ a['LogoutTime'] || ('Not punched out' | t: 'staff.remote.attendance.notOut.text') }}
-                          @if (a['LogoutPhotoUrl']) { <button type="button" class="btn btn-link p-0 ms-1" (click)="preview.set($any(a['LogoutPhotoUrl']))"><img [src]="a['LogoutPhotoUrl']" [alt]="'Punch-out selfie' | t: 'staff.remote.attendance.outSelfie.alt'" width="44" height="44" /></button> }
-                          @if (placeUrl(a['LogoutLocation'])) { <a class="ms-1" [href]="placeUrl(a['LogoutLocation'])" target="_blank" rel="noopener">{{ 'Map' | t: 'staff.remote.attendance.mapLink' }}</a> }
-                        </td>
-                        <td>{{ a['NoOfHours'] ? ('{hours} h {minutes} m' | t: 'staff.remote.attendance.hoursMinutes.text' : { hours: a['NoOfHours'], minutes: a['NoOfMinutes'] }) : a['NoOfMinutes'] ? ('{minutes} m' | t: 'staff.remote.attendance.minutes.text' : { minutes: a['NoOfMinutes'] }) : '-' }}</td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <p class="text-muted" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.remote.attendance.empty' }}</p>
-            }
-          } @empty {
-            <p class="text-muted" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.remote.attendance.empty' }}</p>
-          }
+          <!-- 2026-12-11 (the user: "do the same in other modules also"): the shared attendance board. -->
+          <zed-attendance-board [people]="d.attendanceAssessors ?? []" [rows]="d.attendance ?? []" [unit]="unitPoint()" (image)="preview.set($event)" />
         }
 
         <!-- ===================================================== parameters -->

@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { SamePanUnits } from '../msme-profile/same-pan';
 import { SiteTourCards } from '../site-tour-cards';
 import { EVIDENCE_NAME_MAX, PhotoMeta, PhotoName } from '../photo-caption';
@@ -76,24 +77,24 @@ export type RemoteTab = 'instructions' | 'overview' | 'openMeeting' | 'basicInfo
 // The tab titles and row labels are getters: they read the Admin's wording (Administration → Texts → Page wording) when shown.
 export const TABS: { id: RemoteTab; no: number; readonly title: string }[] = [
   { id: 'overview', no: 1, get title() { return t('staff.remote.tab.overview.title', 'Assessment Overview'); } },
+  { id: 'attendance', no: 2, get title() { return t('staff.remote.tab.attendance.title', 'Attendance'); } },
   { id: 'openMeeting', no: 3, get title() { return t('staff.remote.tab.openMeeting.title', 'Opening Meeting'); } },
   { id: 'basicInfo', no: 4, get title() { return t('staff.remote.tab.basicInfo.title', 'Basic Info'); } },
-  { id: 'siteTour', no: 2, get title() { return t('staff.remote.tab.siteTour.title', 'Site Tour'); } },
-  { id: 'parameters', no: 5, get title() { return t('staff.remote.tab.parameters.title', 'Parameters'); } },
-  { id: 'closeMeeting', no: 6, get title() { return t('staff.remote.tab.closeMeeting.title', 'Closing Meeting'); } },
-  { id: 'attendance', no: 7, get title() { return t('staff.remote.tab.attendance.title', 'Attendance'); } },
+  { id: 'siteTour', no: 5, get title() { return t('staff.remote.tab.siteTour.title', 'Site Tour'); } },
+  { id: 'parameters', no: 6, get title() { return t('staff.remote.tab.parameters.title', 'Parameters'); } },
+  { id: 'closeMeeting', no: 7, get title() { return t('staff.remote.tab.closeMeeting.title', 'Closing Meeting'); } },
 ];
 
 /** Surveillance (that portal's Remote/Index.cshtml): an Instructions tab first, the site tour as "Assessment Evidence". */
 export const SURVEILLANCE_TABS: { id: RemoteTab; no: number; readonly title: string }[] = [
   { id: 'instructions', no: 1, get title() { return t('staff.remote.tab.instructions.title', 'Instructions'); } },
   { id: 'overview', no: 2, get title() { return t('staff.remote.tab.overview.title', 'Assessment Overview'); } },
-  { id: 'openMeeting', no: 3, get title() { return t('staff.remote.tab.openMeeting.title', 'Opening Meeting'); } },
-  { id: 'basicInfo', no: 4, get title() { return t('staff.remote.tab.basicInfo.title', 'Basic Info'); } },
-  { id: 'siteTour', no: 5, get title() { return t('staff.remote.tab.evidence.title', 'Assessment Evidence'); } },
-  { id: 'parameters', no: 6, get title() { return t('staff.remote.tab.parameters.title', 'Parameters'); } },
-  { id: 'closeMeeting', no: 7, get title() { return t('staff.remote.tab.closeMeeting.title', 'Closing Meeting'); } },
-  { id: 'attendance', no: 8, get title() { return t('staff.remote.tab.attendance.title', 'Attendance'); } },
+  { id: 'attendance', no: 3, get title() { return t('staff.remote.tab.attendance.title', 'Attendance'); } },
+  { id: 'openMeeting', no: 4, get title() { return t('staff.remote.tab.openMeeting.title', 'Opening Meeting'); } },
+  { id: 'basicInfo', no: 5, get title() { return t('staff.remote.tab.basicInfo.title', 'Basic Info'); } },
+  { id: 'siteTour', no: 6, get title() { return t('staff.remote.tab.evidence.title', 'Assessment Evidence'); } },
+  { id: 'parameters', no: 7, get title() { return t('staff.remote.tab.parameters.title', 'Parameters'); } },
+  { id: 'closeMeeting', no: 8, get title() { return t('staff.remote.tab.closeMeeting.title', 'Closing Meeting'); } },
 ];
 
 interface Capture { target: PhotoTarget; targetId: number | null; image: string; name: string; fixedName: boolean }
@@ -124,7 +125,7 @@ interface FinalSubmitEdit { check: FinalSubmitCheck; comments: string; confirmed
  */
 @Component({
   selector: 'zed-staff-remote-assessment',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, SubmitChecklist, FormsModule, RouterLink, ContentTextComponent, CheckpointDialog, RequirementVideo, PageHead, UnitFacts, FormChecksPanel, AppFormValuesPanel, SamePanUnits, ConfirmDialog, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SubmitGate, CheckpointAnswerRow, BulletRemarks, EditLeaseBanner, SubmitSummaryPanel, AttendanceBoard],
   templateUrl: './remote-assessment.html',
   styles: [DETAILS_STYLES, CHECKPOINT_CHIP_STYLES],
   styleUrl: './remote-assessment.css',
@@ -227,6 +228,14 @@ export class RemoteAssessmentPage {
     this.joinSent = true;
     this.api.joined(d.zedId, d.certification).subscribe({ error: () => (this.joinSent = false) });
   }
+
+  /** 2026-12-11: the unit's point (distance of each punch) and the selfies the face check did not match (red count on the tab). */
+  protected readonly unitPoint = computed(() => {
+    const a = Number(this.coords().lat);
+    const b = Number(this.coords().lng);
+    return this.coords().lat && this.coords().lng && Number.isFinite(a) && Number.isFinite(b) ? { lat: a, lng: b } : null;
+  });
+  protected readonly faceMismatches = computed(() => faceMismatchCount(this.data()?.attendance));
 
   /** 2026-11-16: an assessor's days of the Attendance tab (ids compared trimmed, ignoring case). */
   protected attendanceOf(assessor: Row): Row[] {

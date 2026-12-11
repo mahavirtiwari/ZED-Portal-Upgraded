@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12370,
+  "count": 12364,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -40454,6 +40454,440 @@
       ]
     },
     {
+      "key": "staff.attendance.dayLabel",
+      "standard": "Day {number} · {date}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "number",
+        "date"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.empty",
+      "standard": "No attendance recorded yet.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.fromUnit",
+      "standard": "{distance} from the unit",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.inSelfieAlt",
+      "standard": "Punch-in selfie",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.map",
+      "standard": "Map",
+      "kind": "button",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.milestoneDayLabel",
+      "standard": "Milestone {milestone} · {day}",
+      "kind": "label",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "milestone",
+        "day"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.mismatch.lineIn",
+      "standard": "{name}, {day}: punch-in at {time}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "name",
+        "day",
+        "time"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.mismatch.lineOut",
+      "standard": "{name}, {day}: punch-out at {time}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "name",
+        "day",
+        "time"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.mismatch.many",
+      "standard": "{count} selfies did not match the registered photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.mismatch.one",
+      "standard": "1 selfie did not match the registered photo",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.mismatch.retakes",
+      "standard": "({count} retakes)",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.notIn",
+      "standard": "Not punched in",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.notOut",
+      "standard": "Not punched out",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.outSelfieAlt",
+      "standard": "Punch-out selfie",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.pair",
+      "standard": "Pair {n}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "n"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.personMismatch",
+      "standard": "Mismatch",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.personTotal",
+      "standard": "Total hours, {name}",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "name"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.punchIn",
+      "standard": "Punch-in",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.punchOut",
+      "standard": "Punch-out",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.referenceAlt",
+      "standard": "Registered photo",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.referenceTag",
+      "standard": "Registered",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.retakes",
+      "standard": "{count} retakes",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [
+        "count"
+      ],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.selfieTag",
+      "standard": "Selfie",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.assessor",
+      "standard": "Assessor",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.assessors",
+      "standard": "Assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.consultant",
+      "standard": "Consultant",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.consultants",
+      "standard": "Consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.day",
+      "standard": "Day",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.days",
+      "standard": "Days",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.mismatches",
+      "standard": "Selfie mismatches",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.pairs",
+      "standard": "Punch-in / punch-out pairs",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.total",
+      "standard": "Total hours",
+      "kind": "note",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.totalAll",
+      "standard": "Total hours, all assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
+      "key": "staff.attendance.sum.totalAllConsultants",
+      "standard": "Total hours, all consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "attendance",
+      "pageName": "Attendance",
+      "placeholders": [],
+      "files": [
+        "staff/attendance-board.ts"
+      ]
+    },
+    {
       "key": "staff.attention.bellCountAria",
       "standard": "Needs your attention, {count} waiting",
       "kind": "tooltip",
@@ -41881,6 +42315,32 @@
       "key": "staff.caseOverview.location.frameTitle",
       "standard": "Map of the unit",
       "kind": "heading",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.location.fromUnit",
+      "standard": "{distance} from the unit location",
+      "kind": "text",
+      "portal": "staff",
+      "page": "caseOverview",
+      "pageName": "Case overview",
+      "placeholders": [
+        "distance"
+      ],
+      "files": [
+        "staff/case-overview/case-overview.ts"
+      ]
+    },
+    {
+      "key": "staff.caseOverview.location.latLngLabel",
+      "standard": "Latitude, longitude",
+      "kind": "label",
       "portal": "staff",
       "page": "caseOverview",
       "pageName": "Case overview",
@@ -90650,227 +91110,6 @@
       ]
     },
     {
-      "key": "staff.milestoneDetails.attendance.column.date",
-      "standard": "Date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.day",
-      "standard": "Day",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.hours",
-      "standard": "No. of Hours",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.in",
-      "standard": "Punch-In",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.inSelfie",
-      "standard": "Punch-In Selfie",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.milestone",
-      "standard": "Milestone",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.out",
-      "standard": "Punch-Out",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.column.outSelfie",
-      "standard": "Punch-Out Selfie",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.consultantType",
-      "standard": "Consultant",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.dayText",
-      "standard": "Day {n}",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "n"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.empty",
-      "standard": "No attendance recorded yet.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.grand.label",
-      "standard": "Total hours, all consultants",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.hoursText",
-      "standard": "{hours} Hours ({minutes} Minutes)",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [
-        "hours",
-        "minutes"
-      ],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.inSelfieAlt",
-      "standard": "Login Selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.notIn",
-      "standard": "Not punched in",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.notOut",
-      "standard": "Not punched out",
-      "kind": "text",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.outSelfieAlt",
-      "standard": "Logout Selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
-      "key": "staff.milestoneDetails.attendance.total.label",
-      "standard": "Total",
-      "kind": "label",
-      "portal": "staff",
-      "page": "milestoneDetails",
-      "pageName": "Milestone details",
-      "placeholders": [],
-      "files": [
-        "staff/consultancy/milestones/milestone-details.html"
-      ]
-    },
-    {
       "key": "staff.milestoneDetails.backButton",
       "standard": "Back",
       "kind": "button",
@@ -118497,181 +118736,6 @@
       ]
     },
     {
-      "key": "staff.remote.attendance.column.date",
-      "standard": "Date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.column.day",
-      "standard": "Day",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.column.hours",
-      "standard": "No. of Hours",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.column.punchIn",
-      "standard": "Punch-In",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.column.punchOut",
-      "standard": "Punch-Out",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.day.label",
-      "standard": "Day {number}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [
-        "number"
-      ],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.empty",
-      "standard": "No attendance recorded yet.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.hoursMinutes.text",
-      "standard": "{hours} h {minutes} m",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [
-        "hours",
-        "minutes"
-      ],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.inSelfie.alt",
-      "standard": "Punch-in selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.mapLink",
-      "standard": "Map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.minutes.text",
-      "standard": "{minutes} m",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [
-        "minutes"
-      ],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.notIn.text",
-      "standard": "Not punched in",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.notOut.text",
-      "standard": "Not punched out",
-      "kind": "note",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
-      "key": "staff.remote.attendance.outSelfie.alt",
-      "standard": "Punch-out selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "remote",
-      "pageName": "Remote",
-      "placeholders": [],
-      "files": [
-        "staff/remote/remote-assessment.html"
-      ]
-    },
-    {
       "key": "staff.remote.attendance.punch.doneText",
       "standard": "You have punched in and out today.",
       "kind": "text",
@@ -126173,229 +126237,6 @@
       ]
     },
     {
-      "key": "staff.saDetails.attendance.column.date",
-      "standard": "Date",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.column.day",
-      "standard": "Day",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.column.hours",
-      "standard": "No. of Hours",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.column.punchIn",
-      "standard": "Punch-In",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.column.punchOut",
-      "standard": "Punch-Out",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.day.label",
-      "standard": "Day {number}",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "number"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.empty",
-      "standard": "No attendance recorded yet.",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.grand.label",
-      "standard": "Total hours, all assessors",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.hoursMinutes.text",
-      "standard": "{hours} h {minutes} m",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "hours",
-        "minutes"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.inMap.tooltip",
-      "standard": "Where the punch-in was made",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.inSelfie.alt",
-      "standard": "Punch-in selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.mapLink",
-      "standard": "Map",
-      "kind": "button",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.minutes.text",
-      "standard": "{minutes} m",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [
-        "minutes"
-      ],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.notIn.text",
-      "standard": "Not punched in",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.notOut.text",
-      "standard": "Not punched out",
-      "kind": "note",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.outMap.tooltip",
-      "standard": "Where the punch-out was made",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.outSelfie.alt",
-      "standard": "Punch-out selfie",
-      "kind": "tooltip",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
-      "key": "staff.saDetails.attendance.total.label",
-      "standard": "Total",
-      "kind": "label",
-      "portal": "staff",
-      "page": "saDetails",
-      "pageName": "Sa details",
-      "placeholders": [],
-      "files": [
-        "staff/site-review/sa-details.html"
-      ]
-    },
-    {
       "key": "staff.saDetails.backButton",
       "standard": "Back",
       "kind": "button",
@@ -126660,6 +126501,18 @@
     {
       "key": "staff.saDetails.fact.desktopCompleted.label",
       "standard": "Desktop verification completed",
+      "kind": "label",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.fact.distance.label",
+      "standard": "Distance from the unit location",
       "kind": "label",
       "portal": "staff",
       "page": "saDetails",
@@ -128224,6 +128077,42 @@
       ]
     },
     {
+      "key": "staff.saDetails.place.none",
+      "standard": "Location not recorded.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.place.site.title",
+      "standard": "Site assessment location (the site assessor's punch-in)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.place.unit.title",
+      "standard": "Unit location (from the documents in the ZED MSME app)",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
       "key": "staff.saDetails.plan.column.assessor",
       "standard": "Assessor",
       "kind": "label",
@@ -128412,6 +128301,54 @@
     {
       "key": "staff.saDetails.summary.assessmentCard.title",
       "standard": "Assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.summary.desktopCard.title",
+      "standard": "Desktop assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.summary.desktopVerified",
+      "standard": "Verified",
+      "kind": "text",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.summary.onsiteCard.title",
+      "standard": "Onsite assessment",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "saDetails",
+      "pageName": "Sa details",
+      "placeholders": [],
+      "files": [
+        "staff/site-review/sa-details.ts"
+      ]
+    },
+    {
+      "key": "staff.saDetails.summary.remoteCard.title",
+      "standard": "Remote assessment",
       "kind": "heading",
       "portal": "staff",
       "page": "saDetails",

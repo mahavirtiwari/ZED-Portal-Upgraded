@@ -55,7 +55,7 @@
     <ul class="nav nav-tabs uv-tabs ms-tabs" role="tablist">
       @for (id of tabIds(); track id) {
         <li class="nav-item" role="presentation">
-          <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabs[id] }}</button>
+          <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabs[id] }}@if (id === 3 && faceMismatches()) { <span class="ab-tab-alert" data-mismatch-count>{{ faceMismatches() }}</span> }</button>
         </li>
       }
     </ul>
@@ -162,64 +162,9 @@
       <!-- ================================================= attendance -->
       @if (tab() === 3) {
         <div class="tab-pane fade show active" role="tabpanel">
-          @for (c of d.attendanceConsultants; track $index) {
-            <section class="uv-card">
-              <!-- 2026-11-21 (UI audit): the consultant's name (the ID beside it), not only the ID. -->
-              <div class="uv-card-head">
-                <span class="uv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></svg></span>
-                <h4>{{ t(c, 'AssessorName') || t(c, 'ConsultantId') }}@if (t(c, 'AssessorName')) { <small class="att-id">({{ t(c, 'ConsultantId') }})</small> }</h4>
-                <span class="uv-chip info">{{ t(c, 'AssessorType') === 'Consultant' ? ('Consultant' | t: 'staff.milestoneDetails.attendance.consultantType') : t(c, 'AssessorType') }}</span>
-              </div>
-              <table class="table ms-table ms-stack att-table">
-                <thead>
-                  <tr><th>{{ 'Milestone' | t: 'staff.milestoneDetails.attendance.column.milestone' }}</th><th>{{ 'Day' | t: 'staff.milestoneDetails.attendance.column.day' }}</th><th>{{ 'Date' | t: 'staff.milestoneDetails.attendance.column.date' }}</th><th>{{ 'Punch-In' | t: 'staff.milestoneDetails.attendance.column.in' }}</th><th>{{ 'Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out' }}</th><th>{{ 'No. of Hours' | t: 'staff.milestoneDetails.attendance.column.hours' }}</th><th>{{ 'Punch-In Selfie' | t: 'staff.milestoneDetails.attendance.column.inSelfie' }}</th><th>{{ 'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie' }}</th></tr>
-                </thead>
-                <tbody>
-                  @for (a of attendanceOf(c); track $index) {
-                    <tr>
-                      <td [attr.data-label]="'Milestone' | t: 'staff.milestoneDetails.attendance.column.milestone'">{{ t(a, 'MileStoneNo') }}</td>
-                      <td [attr.data-label]="'Day' | t: 'staff.milestoneDetails.attendance.column.day'">{{ 'Day {n}' | t: 'staff.milestoneDetails.attendance.dayText' : { n: t(a, 'RowNumber') } }}</td>
-                      <td [attr.data-label]="'Date' | t: 'staff.milestoneDetails.attendance.column.date'">{{ attendanceDate(a) }}</td>
-                      <td [attr.data-label]="'Punch-In' | t: 'staff.milestoneDetails.attendance.column.in'">{{ t(a, 'LoginTime') || ('Not punched in' | t: 'staff.milestoneDetails.attendance.notIn') }}</td>
-                      <td [attr.data-label]="'Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out'">{{ t(a, 'LogoutTime') || ('Not punched out' | t: 'staff.milestoneDetails.attendance.notOut') }}</td>
-                      <!-- 2026-11-21 (UI audit): no duration without both punches (as sa-details), never a negative one. -->
-                      <td [attr.data-label]="'No. of Hours' | t: 'staff.milestoneDetails.attendance.column.hours'">{{ t(a, 'NoOfMinutes') !== '' && n(a, 'NoOfMinutes') >= 0 && n(a, 'NoOfHours') >= 0 ? ('{hours} Hours ({minutes} Minutes)' | t: 'staff.milestoneDetails.attendance.hoursText' : { hours: t(a, 'NoOfHours'), minutes: t(a, 'NoOfMinutes') }) : '-' }}</td>
-                      <td [attr.data-label]="'Punch-In Selfie' | t: 'staff.milestoneDetails.attendance.column.inSelfie'">
-                        @if (a['LoginPhotoUrl']) {
-                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LoginPhotoUrl']))"><img class="selfie" [src]="a['LoginPhotoUrl']" [alt]="'Login Selfie' | t: 'staff.milestoneDetails.attendance.inSelfieAlt'" width="48" height="48" /></button>
-                        } @else { <span class="muted">—</span> }
-                        <!-- 2026-12-04: the selfie's face check (Admin and Master Admin only; the API sends it to them alone). -->
-                        <zed-punch-face [status]="t(a, 'LoginFaceStatus')" [score]="a['LoginFaceScore']" [attempts]="a['LoginFaceAttempts']" [selfieUrl]="t(a, 'LoginPhotoUrl')"
-                                        [referenceUrl]="t(c, 'ReferencePhotoUrl')" [subtitle]="(t(c, 'AssessorName') || t(c, 'ConsultantId')) + ' · ' + ('Punch-In' | t: 'staff.milestoneDetails.attendance.column.in') + ' ' + t(a, 'LoginTime') + ', ' + attendanceDate(a)" />
-                      </td>
-                      <td [attr.data-label]="'Punch-Out Selfie' | t: 'staff.milestoneDetails.attendance.column.outSelfie'">
-                        @if (a['LogoutPhotoUrl']) {
-                          <button type="button" class="btn btn-link p-0" (click)="openImage($any(a['LogoutPhotoUrl']))"><img class="selfie" [src]="a['LogoutPhotoUrl']" [alt]="'Logout Selfie' | t: 'staff.milestoneDetails.attendance.outSelfieAlt'" width="48" height="48" /></button>
-                        } @else { <span class="muted">—</span> }
-                        <zed-punch-face [status]="t(a, 'LogoutFaceStatus')" [score]="a['LogoutFaceScore']" [attempts]="a['LogoutFaceAttempts']" [selfieUrl]="t(a, 'LogoutPhotoUrl')"
-                                        [referenceUrl]="t(c, 'ReferencePhotoUrl')" [subtitle]="(t(c, 'AssessorName') || t(c, 'ConsultantId')) + ' · ' + ('Punch-Out' | t: 'staff.milestoneDetails.attendance.column.out') + ' ' + t(a, 'LogoutTime') + ', ' + attendanceDate(a)" />
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-                @if (attendanceOf(c).length) {
-                  <tfoot>
-                    <tr class="uv-att-total" data-attendance-total>
-                      <th colspan="5" class="text-end">{{ 'Total' | t: 'staff.milestoneDetails.attendance.total.label' }}</th>
-                      <th [attr.data-label]="'Total' | t: 'staff.milestoneDetails.attendance.total.label'">{{ hoursText(attendanceMinutes(c)) }}</th>
-                      <th colspan="2"></th>
-                    </tr>
-                  </tfoot>
-                }
-              </table>
-            </section>
-          } @empty {
-            <p class="ms-empty">{{ 'No attendance recorded yet.' | t: 'staff.milestoneDetails.attendance.empty' }}</p>
-          }
-          @if (d.attendanceConsultants.length > 1) {
-            @let grand = attendanceGrand(d.attendanceConsultants);
-            <p class="zc-att-grand" data-attendance-grand><span>{{ 'Total hours, all consultants' | t: 'staff.milestoneDetails.attendance.grand.label' }}</span><b>{{ grand.total }}</b><small>{{ grand.each }}</small></p>
-          }
+          <!-- 2026-12-11 (the user: "do the same in other modules also"): the shared attendance board, by milestone and day. -->
+          <zed-attendance-board [people]="d.attendanceConsultants" [rows]="d.attendance" [unit]="unitPoint()" [consultants]="true" [milestones]="true"
+                                [dateOf]="dayOf" (image)="openImage($event)" />
         </div>
       }
 

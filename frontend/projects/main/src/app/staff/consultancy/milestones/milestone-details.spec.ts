@@ -510,9 +510,14 @@ describe('MilestoneDetailsPage', () => {
       attendance: [row('ZEDCC1', 1, 6, 40), row('ZEDCC1', 2, 2, 30), row('ZEDCC2', 1, 0, 45), { ConsultantId: 'ZEDCC2', MileStoneNo: 2, RowNumber: 1, TimeStamps: '03 Dec 2026', LoginTime: '09:00 AM', NoOfMinutes: null }],
     }));
     await tab('Attendance');
-    expect([...el.querySelectorAll('[data-attendance-total] th:nth-child(2)')].map((x) => x.textContent!.trim())).toEqual(['9 h 10 m', '45 m']);
+    expect([...el.querySelectorAll('[data-attendance-total] b')].map((x) => x.textContent!.trim())).toEqual(['9 h 10 m', '45 m']);
     expect(el.querySelector('[data-attendance-grand] b')!.textContent!.trim()).toBe('9 h 55 m');
-    expect(el.querySelector('[data-attendance-grand] small')!.textContent!.trim()).toBe('ZEDCC1 9 h 10 m · ZEDCC2 45 m');
+    expect(el.querySelector('[data-attendance-grand] small')!.textContent!.trim()).toBe('Lead 9 h 10 m · Co 45 m');
+    // 2026-12-11: the days by milestone; the open pair shows no time.
+    expect([...el.querySelectorAll('[data-attendance-day]')].map((x) => x.firstChild!.textContent!.trim()))
+      .toEqual(['Milestone 1 · Day 1 · 02 Dec 2026', 'Milestone 2 · Day 1 · 02 Dec 2026', 'Milestone 1 · Day 1 · 02 Dec 2026', 'Milestone 2 · Day 1 · 03 Dec 2026']);
+    expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['6 h 40 m', '2 h 30 m', '45 m', '-']);
+    expect(el.querySelector('[data-attendance-summary]')!.textContent).toContain('Consultants');
   });
 
   it('shows the basic information by section and milestone', async () => {

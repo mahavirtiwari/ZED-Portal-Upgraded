@@ -301,6 +301,19 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
 }
 .zc-loc .zc-card-head .zc-map-link { margin-left: auto; font-size: 13px; }
 .zc-map-frame { display: block; width: 100%; height: 220px; border: 0; background: #e8efe9; }
+// 2026-12-11 (the user: "include Lat long in maps", DA and SA maps apart): the point's latitude and longitude on its map, the
+// stage's own map under its facts with the distance from the unit location, the stage's result in the card head.
+.zc-map-wrap { position: relative; }
+.zc-ll { position: absolute; left: 12px; top: 12px; background: #fff; border: 1px solid #cfdcdc; border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.zc-ll b { display: block; font-size: 11px; font-weight: 700; color: #4d6467; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 1px; }
+.zc-ll span { font-weight: 700; color: $zc-ink; font-variant-numeric: tabular-nums; }
+.zc-map-open { position: absolute; right: 12px; top: 12px; background: #fff; border: 1px solid #cfdcdc; border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; color: #1b6b72; text-decoration: none; }
+.zc-map-open:hover { text-decoration: underline; }
+.zc-map-dist { position: absolute; left: 12px; bottom: 12px; background: #fdf1d9; color: #875300; border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 700; }
+.zc-place-head { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 13.5px; font-weight: 600; color: #2f5357; background: #f4f9f9; border-top: 1px solid #e8efef; }
+.zc-place-head svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
+.zc-place-none { padding: 10px 16px; font-size: 13px; color: $zc-muted; border-top: 1px solid #e8efef; }
+.zc-card-head .zc-card-badge { margin-left: auto; }
 .zc-geo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); border-top: 1px solid #e3ecec; }
 .zc-geo > div { padding: 9px 16px; font-size: 13px; color: #4d6164; display: flex; flex-direction: column; gap: 2px; }
 .zc-geo > div + div { border-left: 1px solid #e3ecec; }
@@ -376,3 +389,5 @@ table.zc-kv { width: 100%; border-collapse: collapse; table-layout: fixed; }
   .zc-psum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .zc-psum > div { border-left: 0 !important; border-top: 1px solid #e1eaeb; }
 }
+// 2026-12-11 (the user, Attendance v2): the red count on the Attendance tab when a selfie did not match the registered photo.
+.ab-tab-alert { display: inline-block; margin-left: 6px; min-width: 18px; background: #b8392f; color: #fff; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 18px; padding: 0 5px; text-align: center; vertical-align: 1px; }

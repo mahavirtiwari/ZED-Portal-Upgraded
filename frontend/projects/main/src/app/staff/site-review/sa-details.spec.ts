@@ -107,7 +107,7 @@ describe('SaDetailsPage', () => {
     expect(text).toContain('Agency SV');
     expect(text).toContain('AGENCYSV');
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
-      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds', 'Attendance',
+      'Assessment Overview', 'Assessment Plan', 'Attendance', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds',
     ]);
     tab('Site Tour');
     await settle();
@@ -177,10 +177,22 @@ describe('SaDetailsPage', () => {
     expect(value('address')).toContain('Plot 4');
     expect(value('completed')).toBe('14 Nov 2026');
     expect(el.querySelector('[data-cell="same-pan"] zed-same-pan-count')).not.toBeNull();
-    // The two location boxes are gone: the desktop and site locations are the location card's points, with the distance.
     expect(el.querySelector('.locations')).toBeNull();
-    expect([...el.querySelectorAll('[data-card="location"] .zc-geo span')].map((x) => x.textContent!.trim())).toEqual(['Unit address', 'Site assessment location']);
-    expect(el.querySelector('[data-card="location"] [data-apart]')).not.toBeNull();
+    // 2026-12-11 (the user, approved design): one card per mode, each with its result in the head and its own map (latitude and
+    // longitude on it); the site map says how far it is from the unit location; no separate Location card, no Mode row.
+    expect([...el.querySelectorAll('zed-case-summary [data-card] .zc-card-title')].map((x) => x.textContent!.trim()))
+      .toEqual(['Unit', 'Desktop assessment', 'Onsite assessment', 'Timeline']);
+    expect(el.querySelector('[data-card="location"]')).toBeNull();
+    expect(el.querySelector('[data-cell="mode"]')).toBeNull();
+    expect(el.querySelector('[data-card="desktop"] [data-badge]')!.textContent!.trim()).toBe('Verified');
+    expect(el.querySelector('[data-card="site"] [data-badge]')!.textContent!.trim()).toBe('Certified');
+    expect(el.querySelector('[data-card="desktop"] [data-cell="agency"]')).not.toBeNull();
+    expect(el.querySelector('[data-card="site"] [data-cell="sa-date"]')).not.toBeNull();
+    const maps = [...el.querySelectorAll('[data-place]')];
+    expect(maps.length).toBe(2);
+    expect(maps.every((m) => !!m.querySelector('iframe') && /\d+(\.\d+)?, \d+(\.\d+)?/.test(m.querySelector('[data-latlng] span')!.textContent!))).toBe(true);
+    expect(el.querySelector('[data-card="site"] [data-distance]')!.textContent).toContain('from the unit location');
+    expect(value('distance')).toMatch(/(m|km)$/);
     expect(el.querySelector('[data-nc-card] li')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('NC 1 Raised 11 Nov 2026 · Unit replied 12 Nov 2026 Closed');
   });
 
@@ -253,14 +265,16 @@ describe('SaDetailsPage', () => {
     tab('Attendance');
     await settle();
     const text = el.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('R Sharma SA1 · Lead Assessor');
+    expect(text).toContain('R Sharma');
+    expect(text).toContain('SA1 · Lead Assessor');
     expect(el.querySelectorAll('[data-attendance-row]').length).toBe(1);
     expect(text).toContain('09:42 AM');
     expect(text).toContain('Not punched out');
     // The co-assessor has not punched in.
     expect(el.querySelectorAll('[data-attendance-empty]').length).toBe(1);
     expect(el.querySelector<HTMLAnchorElement>('[data-attendance-row] a')!.href).toBe('https://www.google.com/maps?q=17.38,78.48');
-    el.querySelector<HTMLButtonElement>('[data-attendance-row] button')!.click();
+    expect(el.querySelector('[data-attendance-row] [data-latlng]')!.textContent).toContain('17.38, 78.48');
+    el.querySelector<HTMLButtonElement>('[data-attendance-row] .ab-pics button')!.click();
     await settle();
     expect(Array.from(el.querySelectorAll<HTMLImageElement>('img')).filter((i) => i.getAttribute('src') === selfie).length).toBe(2);
   });
@@ -275,7 +289,36 @@ describe('SaDetailsPage', () => {
     tab('Attendance');
     await settle();
     expect(el.querySelectorAll('[data-attendance-row]').length).toBe(2);
-    expect(el.querySelector('[data-attendance-total] th:last-child')!.textContent!.trim()).toBe('7 h 10 m');
+    expect(el.querySelector('[data-attendance-total] b')!.textContent!.trim()).toBe('7 h 10 m');
+    expect([...el.querySelectorAll('[data-attendance-pair-time]')].map((x) => x.textContent!.trim())).toEqual(['3 h 40 m', '3 h 30 m']);
+    expect(el.querySelectorAll('[data-attendance-day]').length).toBe(1);
+    expect(el.querySelector('[data-attendance-day] span')!.textContent!.trim()).toBe('7 h 10 m');
+    expect(el.querySelector('[data-attendance-sum-total]')!.textContent!.trim()).toBe('7 h 10 m');
+  });
+
+  it('highlights a selfie the face check did not match: banner, summary, tab count, red pair with the registered photo (2026-12-11)', async () => {
+    const ref = FILES + 'mobileapi/Reference/SA1.jpg';
+    const selfie = FILES + 'mobileapi/Attendance/ZEDMSME000001/Silver/56.jpg';
+    await open(details({
+      location: { Latitude: '17.38', Longitude: '78.48' },
+      consultants: [{ ConsultantId: 'SA1', AssessorType: 'Lead Assessor', AssessorName: 'R Sharma', ReferencePhotoUrl: ref }],
+      attendance: [{ ConsultantId: 'SA1', RowNumber: 2, TimeStamps: '08 Dec 2026', LoginTime: '09:58 AM', LogoutTime: '04:28 PM', NoOfHours: 6, NoOfMinutes: 30,
+        LoginPhotoUrl: selfie, LogoutPhotoUrl: null, LoginLocation: '17.3856,78.4856', LogoutLocation: '17.38,78.48',
+        LoginFaceStatus: 'Mismatch', LoginFaceAttempts: 3, LogoutFaceStatus: 'Match' }],
+    }));
+    expect(el.querySelector('[data-mismatch-count]')!.textContent!.trim()).toBe('1');
+    expect(el.querySelector('[data-mismatch-count]')!.closest('.nav-link')!.textContent!.trim()).toBe('Attendance1');
+    el.querySelector<HTMLButtonElement>('[data-mismatch-count]')!.closest<HTMLButtonElement>('.nav-link')!.click();
+    await settle();
+    expect(el.querySelector('[data-attendance-mismatch]')!.textContent!.replace(/\s+/g, ' ')).toContain('R Sharma, Day 2 · 08 Dec 2026: punch-in at 09:58 AM (3 retakes)');
+    expect(el.querySelector('[data-attendance-sum-mismatch] b')!.textContent!.trim()).toBe('1');
+    const pair = el.querySelector('[data-attendance-row]')!;
+    expect(pair.classList).toContain('ab-flag');
+    const pin = pair.querySelector('[data-punch="in"]')!;
+    expect(pin.classList).toContain('ab-mis');
+    expect([...pin.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual([ref, selfie]);
+    expect(pin.querySelector('.ab-far')).not.toBeNull(); // about 800 m from the unit
+    expect(pair.querySelector('[data-punch="out"]')!.classList).not.toContain('ab-mis');
   });
 
   it('adds the total hours of every assessor after their tables (2026-12-06)', async () => {
@@ -289,7 +332,8 @@ describe('SaDetailsPage', () => {
     await settle();
     const grand = el.querySelector('[data-attendance-grand]')!;
     expect(grand.querySelector('b')!.textContent!.trim()).toBe('24 h 27 m');
-    expect(grand.querySelector('small')!.textContent!.trim()).toBe('SAX1 16 h 17 m · SAX2 8 h 10 m');
+    expect(grand.querySelector('small')!.textContent!.trim()).toBe('Lead 16 h 17 m · Co 8 h 10 m');
+    expect([...el.querySelectorAll('[data-attendance-person-total]')].map((x) => x.textContent!.trim())).toEqual(['16 h 17 m', '8 h 10 m']);
   });
 
   it('shows a meeting as remarks, participants and the photo with its latitude and longitude, Edit only on the remarks (2026-12-03)', async () => {
@@ -768,7 +812,7 @@ describe('SaDetailsPage', () => {
     el.querySelector<HTMLButtonElement>('[data-round="1"]')!.click();
     await settle();
     expect(el.querySelector('.zc-round.on')!.textContent!.trim()).toBe('Round 1');
-    expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('8');
+    expect(el.querySelector('.tab-title .numberCircle')!.textContent!.trim()).toBe('9');
     expect([...el.querySelectorAll('[data-nc-summary] dd')].map((d) => d.textContent!.trim())).toEqual(['1', '1', '0 of 1', '0 of 1']);
   });
 
@@ -956,7 +1000,7 @@ describe('SaDetailsPage (surveillance)', () => {
   it('shows the agency the surveillance next to the original certification, without the original blocks', async () => {
     await open(surveillanceDetails());
     expect(Array.from(el.querySelectorAll('.nav-link')).map((b) => b.textContent!.trim())).toEqual([
-      'Assessment Overview', 'Assessment Plan', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds', 'Attendance',
+      'Assessment Overview', 'Assessment Plan', 'Attendance', 'Opening Meeting', 'Basic Information', 'Site Tour', 'Parameters', 'Closing Meeting', 'NC rounds',
     ]);
     const overview = rows();
     expect(overview).toContain('Unit Name Original Unit');

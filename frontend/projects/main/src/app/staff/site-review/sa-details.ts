@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormChecksPanel } from '../assessment/form-checks';
-import { PunchFace } from '../punch-face';
+import { AttendanceBoard, faceMismatchCount } from '../attendance-board';
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '@zed/shared';
@@ -22,7 +22,7 @@ import { QoButton } from '../quality/qo-button';
 import { QualityObservationsPanel } from '../quality/quality-observations-panel';
 import { ChecklistRecords } from '../quality/checklist-records';
 import { QoTarget } from '../quality/quality.api';
-import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, hoursText } from '../case-overview/case-overview';
+import { CaseCard, headFacts, CaseCell, CaseChip, CaseHeader, CaseSummary, coords, mapLink, placeOf, distanceM, distanceText } from '../case-overview/case-overview';
 import { BasicCellTemplate, BasicCompare, BasicInfo, BasicInfoApi, BasicRow, MSME_FORM, SA_COLUMNS, basicRows } from '../case-overview/basic-compare';
 import { BeforeAccept } from '../case-overview/before-accept';
 import { BulletRemarks, remarkPoints } from '../assessment/bullet-remarks';
@@ -78,7 +78,7 @@ export function saTabTitle(id: number): string {
  */
 @Component({
   selector: 'zed-staff-sa-details',
-  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, PunchFace, EditLeaseBanner],
+  imports: [ExemptionProof, QualityObservationsPanel, QoButton, ChecklistRecords, RouterLink, ReviewActionsBar, ReviewRemarksDialog, SaSurveillanceTab, RequirementVideo, FormChecksPanel, CaseHeader, CaseSummary, BeforeAccept, BasicCompare, BasicCellTemplate, BulletRemarks, NgTemplateOutlet, DashIcon, TextPipe, SiteTourCards, PhotoMeta, PhotoName, SaAssessor, CheckpointAnswerRow, SubmitGate, EditLeaseBanner, AttendanceBoard],
   templateUrl: './sa-details.html',
   styles: [DETAILS_STYLES, UNIT_VIEW_STYLES],
   host: { '(document:keydown.escape)': 'preview.set(null)' },
@@ -188,6 +188,58 @@ export class SaDetailsPage {
     // 2026-12-05 (agency audit, zedv3: a remote case read "Site assessor", "Site assessment date" and "Site assessment location —"):
     // a remote case names its remote assessor and dates, and has no site location.
     const remote = v('ModeOfAssessment') === 'Remote Assessment';
+    // 2026-12-11 (the user, approved design): a case that had its desktop stage shows it apart from the site / remote stage, one
+    // card each with its own result and its own map (latitude and longitude on it); the Mode row goes, the titles say it.
+    if (!this.surveillance && (v('DesktopAssessorId') || v('DesktopVerificationCompleted'))) {
+      const notYet = t('staff.caseOverview.notYet', 'Not yet');
+      const unitPlace = placeOf(t('staff.saDetails.place.unit.title', 'Unit location (from the documents in the ZED MSME app)'), loc?.['Latitude'], loc?.['Longitude']);
+      const site = remote ? null : placeOf(t('staff.saDetails.place.site.title', "Site assessment location (the site assessor's punch-in)"), loc?.['SaLatitude'], loc?.['SaLongitude']);
+      const apart = unitPlace && site ? distanceText(distanceM(unitPlace, site)) : null;
+      const sitePlace = site && apart ? { ...site, distance: apart } : site;
+      const none = t('staff.saDetails.place.none', 'Location not recorded.');
+      const desk: CaseCell[] = [];
+      if (!this.isQc()) {
+        desk.push(
+          { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
+          { label: t('staff.saDetails.fact.desktopAssessor.label', 'Desktop assessor'), ...named('DesktopAssessorId', 'DesktopAssessorName'), key: 'desktop-assessor' },
+        );
+      }
+      desk.push(
+        { label: t('staff.saDetails.fact.submitted.label', 'Documents submitted'), value: v('BasicInfoStatus'), key: 'submitted' },
+        { label: t('staff.saDetails.fact.allotted.label', 'Allotted'), value: v('DocVerifiAllot'), key: 'allotted' },
+        { label: t('staff.saDetails.fact.desktopCompleted.label', 'Desktop verification completed'), value: v('DesktopVerificationCompleted') || notYet, key: 'desktop-completed' },
+      );
+      const visit: CaseCell[] = [];
+      if (!this.isQc()) {
+        visit.push({ label: remote ? t('staff.saDetails.fact.remoteAssessor.label', 'Remote assessor') : t('staff.saDetails.fact.siteAssessor.label', 'Site assessor'),
+          ...named('SiteAssessorId', 'SiteAssessorName'), key: 'assessor' });
+      }
+      visit.push({ label: remote ? t('staff.saDetails.fact.remoteDate.label', 'Remote assessment date') : t('staff.saDetails.fact.saDate.label', 'Site assessment date'), value: v('AssessmentDate'), key: 'sa-date' });
+      if (!this.isQc() && v('CoAssessorId')) visit.push({ label: t('staff.saDetails.fact.coAssessor.label', 'Co-assessor'), ...named('CoAssessorId', 'CoAssessorName'), key: 'co-assessor' });
+      visit.push(
+        { label: t('staff.saDetails.fact.openMeeting.label', 'Opening meeting'), value: d?.openMeeting?.heldOn || notYet, key: 'open-meeting' },
+        { label: t('staff.saDetails.fact.closeMeeting.label', 'Closing meeting'), value: d?.closeMeeting?.heldOn || notYet, key: 'close-meeting' },
+        { label: remote ? t('staff.saDetails.fact.remoteCompleted.label', 'Remote assessment completed') : t('staff.saDetails.fact.siteCompleted.label', 'Site assessment completed'), value: v('CompletedOn') || notYet, key: 'completed' },
+      );
+      if (apart) visit.push({ label: t('staff.saDetails.fact.distance.label', 'Distance from the unit location'), value: apart, key: 'distance' });
+      if (d?.surveillance?.meetingLink) {
+        visit.push({ label: t('staff.saDetails.fact.meetingLink.label', 'Meeting link'), value: '', link: { label: t('staff.saDetails.fact.joinButton', 'Click here to Join'), url: d.surveillance.meetingLink }, key: 'meeting' });
+      }
+      const verified = !!v('DesktopVerificationCompleted');
+      return [
+        { title: t('staff.saDetails.summary.unitCard.title', 'Unit'), icon: 'unit', cells: unit.map((c) => (c.key === 'address' ? { ...c, map: null } : c)), key: 'unit' },
+        {
+          title: t('staff.saDetails.summary.desktopCard.title', 'Desktop assessment'), icon: 'assessment', cells: desk, key: 'desktop',
+          badge: verified ? { label: t('staff.saDetails.summary.desktopVerified', 'Verified'), tone: 'good' } : { label: notYet, tone: 'plain' },
+          place: unitPlace, noPlace: unitPlace ? null : none,
+        },
+        {
+          title: remote ? t('staff.saDetails.summary.remoteCard.title', 'Remote assessment') : t('staff.saDetails.summary.onsiteCard.title', 'Onsite assessment'),
+          icon: 'assessment', cells: visit, key: 'site', badge: { label: this.result().label, tone: this.result().tone },
+          place: sitePlace, noPlace: remote || sitePlace ? null : none,
+        },
+      ];
+    }
     if (!this.isQc()) {
       work.push(
         { label: t('staff.saDetails.fact.agency.label', 'Assessment agency'), ...named('CertificationBodyUserId', 'AgencyName'), key: 'agency' },
@@ -317,10 +369,13 @@ export class SaDetailsPage {
   protected readonly ncTabs = computed(() => (this.data()?.ncRounds ?? []).map((r) => r.ncCount).filter((nc) => num(this.msme(), 'NcCount') > nc - 1));
   /** 2026-12-03 (assessor UI check): the tab's place in the row (Attendance read 13, its id): 1-7, the NC rounds, then Attendance. */
   protected tabNumber(id: number): number {
-    if (id <= 7) return id;
-    // 2026-12-06: the NC rounds are one tab (8), then Attendance.
-    return id === 13 ? 8 + (this.ncTabs().length ? 1 : 0) : 8;
+    // 2026-12-11 (the user): Attendance third, between Assessment Plan and Opening Meeting; the NC rounds (one tab) last.
+    if (id <= 2) return id;
+    if (id === 13) return 3;
+    return id <= 7 ? id + 1 : 9;
   }
+  /** 2026-12-11: selfies the face check did not match (the red count on the Attendance tab; Admin and Master Admin get the check). */
+  protected readonly faceMismatches = computed(() => faceMismatchCount(this.data()?.attendance));
   /** NC tab shown (tabs 8..12 are NC1..NC5), 0 elsewhere. */
   protected readonly ncRoundNumber = computed(() => (this.tab() >= 8 && this.tab() <= 12 ? this.tab() - 7 : 0));
   /** Parameters of the NC round shown that have requirements in that round. */
@@ -648,30 +703,6 @@ export class SaDetailsPage {
   /** Earlier rounds of an NC product, then the product itself (the old page's two rows). */
   protected productRows(p: SaNcProduct, nc: number): SaNcProduct[] {
     return [...this.oldProductsOf(p, nc), p];
-  }
-
-  protected attendanceOf(consultant: Row): Row[] {
-    const id = text(consultant, 'ConsultantId').trim().toUpperCase();
-    return (this.data()?.attendance ?? []).filter((a) => text(a, 'ConsultantId').trim().toUpperCase() === id);
-  }
-
-  /** 2026-12-03: the assessor's minutes over all their punch-in / punch-out rows (a row without both counts nothing). */
-  protected attendanceMinutes(consultant: Row): number {
-    return this.attendanceOf(consultant).reduce((sum, a) => sum + (num(a, 'NoOfHours') || 0) * 60 + (num(a, 'NoOfMinutes') || 0), 0);
-  }
-
-  /** 2026-12-06 (the user: "add total hours in last"): every assessor's hours together, and each one's. */
-  protected attendanceGrand(people: Row[]): { total: string; each: string } {
-    const each = people.map((p) => ({ id: text(p, 'ConsultantId'), minutes: this.attendanceMinutes(p) }));
-    return { total: hoursText(each.reduce((s, e) => s + e.minutes, 0)), each: each.map((e) => `${e.id} ${hoursText(e.minutes)}`).join(' · ') };
-  }
-
-  protected readonly hoursText = hoursText;
-
-  /** "lat,lng" of a punch (server-built) → a map link. */
-  protected placeUrl(place: unknown): string {
-    const [lat, lng] = String(place ?? '').split(',');
-    return this.mapUrl(lat, lng);
   }
 
   protected mapUrl(lat: unknown, lng: unknown): string {

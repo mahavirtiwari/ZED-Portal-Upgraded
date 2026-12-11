@@ -127,9 +127,10 @@
 
   <div class="zed-tabs">
     <ul class="nav nav-tabs uv-tabs" role="tablist">
-      @for (id of [1, 2, 3, 4, 5, 6, 7]; track id) {
+      <!-- 2026-12-11 (the user): Attendance between Assessment Plan and Opening Meeting; a red count when a selfie did not match. -->
+      @for (id of [1, 2, 13, 3, 4, 5, 6, 7]; track id) {
         <li class="nav-item" role="presentation">
-          <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabTitle(id) }}</button>
+          <button class="nav-link" [class.active]="tab() === id" type="button" role="tab" [attr.aria-selected]="tab() === id" (click)="tab.set(id)">{{ tabTitle(id) }}@if (id === 13 && faceMismatches()) { <span class="ab-tab-alert" data-mismatch-count>{{ faceMismatches() }}</span> }</button>
         </li>
       }
       <!-- 2026-12-06 (the user, approved design): one "NC rounds" tab with a round switch, instead of NC1 to NC5 tabs. -->
@@ -138,9 +139,6 @@
           <button class="nav-link" [class.active]="ncRoundNumber() > 0" type="button" role="tab" [attr.aria-selected]="ncRoundNumber() > 0" (click)="tab.set(ncTabs()[ncTabs().length - 1] + 7)">{{ 'NC rounds' | t: 'staff.saDetails.tab.ncRounds.label' }}</button>
         </li>
       }
-      <li class="nav-item" role="presentation">
-        <button class="nav-link" [class.active]="tab() === 13" type="button" role="tab" [attr.aria-selected]="tab() === 13" (click)="tab.set(13)">{{ tabTitle(13) }}</button>
-      </li>
       @if (qo.shown()) {
         <!-- 2026-11-22 (the product owner): the observations open as the History-style side panel (no right rail). -->
         <li class="uv-qo" role="presentation"><zed-qo-button [open]="qo.openCount()" (opened)="qoOpen.set(true)" /></li>
@@ -978,56 +976,8 @@
       <!-- ================================================= attendance -->
       @if (tab() === 13) {
         <div class="tab-pane fade show active" role="tabpanel">
-          @for (att of d.consultants; track $index) {
-            <h5 class="zm-att-h">{{ t(att, 'AssessorName') || t(att, 'ConsultantId') }} <span class="zm-muted">{{ t(att, 'ConsultantId') }} · {{ t(att, 'AssessorType') }}</span></h5>
-            @if (attendanceOf(att).length) {
-              <div class="table-responsive">
-              <table class="table table-zed">
-                <thead><tr><th class="text-center">{{ 'Day' | t: 'staff.saDetails.attendance.column.day' }}</th><th class="text-center">{{ 'Date' | t: 'staff.saDetails.attendance.column.date' }}</th><th class="text-center">{{ 'Punch-In' | t: 'staff.saDetails.attendance.column.punchIn' }}</th><th class="text-center">{{ 'Punch-Out' | t: 'staff.saDetails.attendance.column.punchOut' }}</th><th class="text-center">{{ 'No. of Hours' | t: 'staff.saDetails.attendance.column.hours' }}</th></tr></thead>
-                <tbody>
-                  @for (a of attendanceOf(att); track $index) {
-                    <tr data-attendance-row>
-                      <td class="text-center">{{ 'Day {number}' | t: 'staff.saDetails.attendance.day.label' : { number: t(a, 'RowNumber') } }}</td>
-                      <td class="text-center">{{ t(a, 'TimeStamps') }}</td>
-                      <td class="text-center">
-                        {{ t(a, 'LoginTime') || ('Not punched in' | t: 'staff.saDetails.attendance.notIn.text') }}
-                        @if (t(a, 'LoginPhotoUrl')) { <button type="button" class="btn btn-link p-0 ms-1" (click)="openImage(t(a, 'LoginPhotoUrl'))"><img [src]="t(a, 'LoginPhotoUrl')" [alt]="'Punch-in selfie' | t: 'staff.saDetails.attendance.inSelfie.alt'" width="44" height="44" /></button> }
-                        <!-- 2026-12-04: the selfie's face check (Admin and Master Admin only; the API sends it to them alone). -->
-                        <zed-punch-face [status]="t(a, 'LoginFaceStatus')" [score]="a['LoginFaceScore']" [attempts]="a['LoginFaceAttempts']" [selfieUrl]="t(a, 'LoginPhotoUrl')"
-                                        [referenceUrl]="t(att, 'ReferencePhotoUrl')" [subtitle]="(t(att, 'AssessorName') || t(att, 'ConsultantId')) + ' · ' + ('Punch-In' | t: 'staff.saDetails.attendance.column.punchIn') + ' ' + t(a, 'LoginTime') + ', ' + t(a, 'TimeStamps')" />
-                        @if (placeUrl(a['LoginLocation'])) { <a class="ms-1" [href]="placeUrl(a['LoginLocation'])" target="_blank" rel="noopener" [title]="'Where the punch-in was made' | t: 'staff.saDetails.attendance.inMap.tooltip'">{{ 'Map' | t: 'staff.saDetails.attendance.mapLink' }}</a> }
-                      </td>
-                      <td class="text-center">
-                        {{ t(a, 'LogoutTime') || ('Not punched out' | t: 'staff.saDetails.attendance.notOut.text') }}
-                        @if (t(a, 'LogoutPhotoUrl')) { <button type="button" class="btn btn-link p-0 ms-1" (click)="openImage(t(a, 'LogoutPhotoUrl'))"><img [src]="t(a, 'LogoutPhotoUrl')" [alt]="'Punch-out selfie' | t: 'staff.saDetails.attendance.outSelfie.alt'" width="44" height="44" /></button> }
-                        <zed-punch-face [status]="t(a, 'LogoutFaceStatus')" [score]="a['LogoutFaceScore']" [attempts]="a['LogoutFaceAttempts']" [selfieUrl]="t(a, 'LogoutPhotoUrl')"
-                                        [referenceUrl]="t(att, 'ReferencePhotoUrl')" [subtitle]="(t(att, 'AssessorName') || t(att, 'ConsultantId')) + ' · ' + ('Punch-Out' | t: 'staff.saDetails.attendance.column.punchOut') + ' ' + t(a, 'LogoutTime') + ', ' + t(a, 'TimeStamps')" />
-                        @if (placeUrl(a['LogoutLocation'])) { <a class="ms-1" [href]="placeUrl(a['LogoutLocation'])" target="_blank" rel="noopener" [title]="'Where the punch-out was made' | t: 'staff.saDetails.attendance.outMap.tooltip'">{{ 'Map' | t: 'staff.saDetails.attendance.mapLink' }}</a> }
-                      </td>
-                      <td class="text-center">{{ t(a, 'NoOfHours') ? ('{hours} h {minutes} m' | t: 'staff.saDetails.attendance.hoursMinutes.text' : { hours: t(a, 'NoOfHours'), minutes: t(a, 'NoOfMinutes') }) : t(a, 'NoOfMinutes') ? ('{minutes} m' | t: 'staff.saDetails.attendance.minutes.text' : { minutes: t(a, 'NoOfMinutes') }) : '-' }}</td>
-                    </tr>
-                  }
-                </tbody>
-                <!-- 2026-12-03 (the user): the assessor's total time over every punch-in / punch-out. -->
-                <tfoot>
-                  @let total = attendanceMinutes(att);
-                  <tr class="uv-att-total" data-attendance-total>
-                    <th colspan="4" class="text-end">{{ 'Total' | t: 'staff.saDetails.attendance.total.label' }}</th>
-                    <th class="text-center">{{ total >= 60 ? ('{hours} h {minutes} m' | t: 'staff.saDetails.attendance.hoursMinutes.text' : { hours: (total - total % 60) / 60, minutes: total % 60 }) : ('{minutes} m' | t: 'staff.saDetails.attendance.minutes.text' : { minutes: total }) }}</th>
-                  </tr>
-                </tfoot>
-              </table>
-              </div>
-            } @else {
-              <p class="text-muted" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.saDetails.attendance.empty' }}</p>
-            }
-          } @empty {
-            <p class="text-muted" data-attendance-empty>{{ 'No attendance recorded yet.' | t: 'staff.saDetails.attendance.empty' }}</p>
-          }
-          @if (d.consultants.length > 1) {
-            @let grand = attendanceGrand(d.consultants);
-            <p class="zc-att-grand" data-attendance-grand><span>{{ 'Total hours, all assessors' | t: 'staff.saDetails.attendance.grand.label' }}</span><b>{{ grand.total }}</b><small>{{ grand.each }}</small></p>
-          }
+          <!-- 2026-12-11 (the user, approved design "Attendance v2"): the shared attendance board (summary, per-assessor cards, days, pairs, selfie mismatches). -->
+          <zed-attendance-board [people]="d.consultants" [rows]="d.attendance" [unit]="unitPoint()" (image)="openImage($event)" />
         </div>
       }
     </div>

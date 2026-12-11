@@ -142,7 +142,8 @@ describe('RemoteAssessmentPage', () => {
     });
     await openTab('Attendance');
     const text = el.textContent!.replace(/\s+/g, ' ');
-    expect(text).toContain('R Sharma (SA1) - Lead Assessor');
+    expect(text).toContain('R Sharma');
+    expect(text).toContain('SA1 · Lead Assessor');
     expect(text).toContain('8 h 13 m');
     expect(el.querySelectorAll('[data-attendance-row] img').length).toBe(1);
   });
