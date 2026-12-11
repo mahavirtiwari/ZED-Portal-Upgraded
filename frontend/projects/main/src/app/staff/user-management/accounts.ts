@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { PortalSwitchComponent } from '../admin-portal';
+import { FeedbackAccessPanel } from './feedback-access';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MessageResponse, apiErrorMessage } from '@zed/shared';
@@ -185,7 +186,7 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
 
 @Component({
   selector: 'zed-staff-accounts',
-  imports: [FormsModule, PagerComponent, PortalSwitchComponent, MultiSelect, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, TestRecordTick, TextPipe],
+  imports: [FormsModule, PagerComponent, PortalSwitchComponent, MultiSelect, ReasonDialog, PageHead, ListCounts, RowMenu, ConfirmDialog, TestRecordTick, TextPipe, FeedbackAccessPanel],
   template: `
     @if (neft) {
       <!-- 2026-11-17 (approved staff-07): the page head with the main action, the counts, an empty state, the list with a row menu. -->
@@ -200,11 +201,14 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
           <p class="page-sub">{{ 'Master Admin, Ministry, MSME DFO and dashboard logins; the password is generated and e-mailed to the user.' | t: 'staff.userManagement.subtitle' }}</p>
         </div>
         <div class="page-actions">
+          <!-- 2026-12-11 (approved mock-up): which of this portal's agencies and people see their own feedback and ratings. -->
+          <button type="button" class="btn btn-secondary" (click)="feedbackAccess.set(true)">{{ 'Feedback and ratings' | t: 'staff.userManagement.feedbackAccess.button' }}</button>
           <button type="button" class="btn btn-primary" (click)="add()">{{ '+ Add Login' | t: 'staff.userManagement.addButton' }}</button>
         </div>
       </div>
       <!-- One Admin (V4): the portal whose settings these are (each portal has its own logins). -->
       <zed-portal-switch />
+      @if (feedbackAccess()) { <zed-feedback-access (closed)="feedbackAccess.set(false)" /> }
     }
     @if (error()) {
       <div class="alert alert-danger" role="alert">{{ error() }}</div>
@@ -595,8 +599,8 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                           }
                         </div>
                       </div>
-                      @if (!dt.noFeedbackViews) {
-                        <!-- 2026-12-09 (the user): the units' feedback answers and the ratings, view only (forms, weights and allotment stay the Admin's). -->
+                      <!-- 2026-12-09 (the user): the units' feedback answers and the ratings, view only (forms, weights and allotment stay the Admin's).
+                           2026-12-11 (approved mock-up): every Master Admin, each for its own module (the Consultancy / Surveillance ones too). -->
                         <div class="acc-scope-row" data-feedback-ticks>
                           <span class="acc-scope-label">{{ 'Feedback and ratings' | t: 'staff.userManagement.form.feedbackLabel' }}</span>
                           <div class="acc-levels">
@@ -610,7 +614,6 @@ export function neftFieldErrors(f: { userName: string; email: string; mobileNo: 
                             </label>
                           </div>
                         </div>
-                      }
                       <!-- 2026-12-09 (approved Financial dashboard); 2026-12-11 (module tabs): the tab of its module only (Certification, Handholding,
                            Surveillance or Incentives and schemes), on every portal. -->
                       <div class="acc-scope-row" data-financial-tick>
@@ -887,6 +890,8 @@ export class AccountsPage {
   protected readonly stateOptions = computed(() => this.states().map((st) => ({ value: st.code, label: st.name })));
   protected readonly sectorScopes = SECTOR_SCOPES;
   protected readonly busy = signal(false);
+  /** 2026-12-11: the "Feedback and ratings" side panel (the chosen portal's people types). */
+  protected readonly feedbackAccess = signal(false);
   protected readonly error = signal('');
   protected readonly formError = signal('');
   /** 2026-11-21 (UI audit F5): the NEFT admin form's own checks, by field, before anything is sent. */
@@ -1106,9 +1111,8 @@ export class AccountsPage {
       // 2026-12-03 (approved MIS module): the MIS ticks, kept with the TAT dashboard's.
       ...(dash?.hasTatDashboard ? { misDashboard, misEdit: !dash.noMisEdit && misEdit } : {}),
       // 2026-12-09: the Feedback / Ratings view ticks, kept with them.
-      ...(dash?.hasTatDashboard && !dash.noFeedbackViews ? { feedbackView, ratingsView } : {}),
-      // 2026-12-11 (module tabs): every Master Admin type (its module's tab, on its own portal); the Ministry's / MSME DFO's tabs.
-      ...(dash?.hasTatDashboard ? { financialDashboard } : {}),
+      // 2026-12-11: every Master Admin type (its module's feedback, ratings and Financial dashboard tab, on its own portal); the Ministry's / MSME DFO's tabs.
+      ...(dash?.hasTatDashboard ? { feedbackView, ratingsView, financialDashboard } : {}),
       ...(dash?.hasFinancialTabs ? { financialTabs } : {}),
     };
     await this.run(

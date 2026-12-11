@@ -142,9 +142,10 @@ public static class SubUserPermissions
         new("financial-dashboard", "Financial dashboard", UserRole.MasterAdmin, All, [FinancialDashboard.FinancialDashboardAccess.SubRole],
             [FinancialDashboard.FinancialDashboardAccess.Route], [FinancialDashboard.FinancialDashboardAccess.Api]),
         // 2026-12-09: the feedback answers and the ratings, view only, when the Admin gave them to the Master Admin (Feedback/FeedbackViewAccess).
-        new("feedback", "Feedback", UserRole.MasterAdmin, Main, [Feedback.FeedbackViewAccess.FeedbackSubRole],
+        // 2026-12-11 (approved mock-up): on every portal (the Consultancy / Surveillance Master Admin's module).
+        new("feedback", "Feedback", UserRole.MasterAdmin, All, [Feedback.FeedbackViewAccess.FeedbackSubRole],
             [Feedback.FeedbackViewAccess.FeedbackRoute], [Feedback.FeedbackViewAccess.FeedbackApi]),
-        new("ratings", "Ratings", UserRole.MasterAdmin, Main, [Feedback.FeedbackViewAccess.RatingsSubRole],
+        new("ratings", "Ratings", UserRole.MasterAdmin, All, [Feedback.FeedbackViewAccess.RatingsSubRole],
             [Feedback.FeedbackViewAccess.RatingsRoute], [Feedback.FeedbackViewAccess.RatingsApi, Feedback.FeedbackViewAccess.RatingsCardApi]),
 
         // Agencies, consultant organisations and surveillance agencies

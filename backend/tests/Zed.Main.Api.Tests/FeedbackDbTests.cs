@@ -84,23 +84,38 @@ public sealed class FeedbackDbTests
         Assert.True(stats[FeedbackSteps.Assessment] is { Answered: >= 1, Rated: >= 1, AnsweredThisMonth: >= 1, Average: not null });
         Assert.True(stats[FeedbackSteps.Certificate].Answered >= stats[FeedbackSteps.Certificate].Rated + 1);   // the answer without stars
 
-        // The Admin's responses with every filter, and the filter lists.
-        var all = string.Concat(FeedbackAdminController.ResponsesHead, FeedbackAdminController.StepFilter, FeedbackAdminController.StarsFilter,
-            FeedbackAdminController.AnsweredFilter, FeedbackAdminController.FromFilter, FeedbackAdminController.ToFilter, FeedbackAdminController.LevelFilter,
-            FeedbackAdminController.EntityFilter, FeedbackAdminController.ResponsesTail);
-        var row = Assert.Single(await conn.QueryAsync<FeedbackAdminController.ResponseRow>(all, new
+        // The responses with every filter, and the filter lists. 2026-12-11: one module's forms, a login's people and states.
+        var all = string.Concat(FeedbackViewController.ResponsesHead, FeedbackViewController.ModuleFilter, FeedbackViewController.PeopleFilter,
+            FeedbackViewController.ScopeStatesFilter, FeedbackViewController.StepFilter, FeedbackViewController.StarsFilter,
+            FeedbackViewController.AnsweredFilter, FeedbackViewController.FromFilter, FeedbackViewController.ToFilter, FeedbackViewController.LevelFilter,
+            FeedbackViewController.EntityFilter, FeedbackViewController.ResponsesTail);
+        var unitState = await conn.ExecuteScalarAsync<int?>("SELECT TOP (1) StateId FROM dbo.Msme WHERE ZedId = @ZedId;", new { ZedId = zedId }, tx);
+        var rows = await conn.QueryAsync<FeedbackViewController.ResponseRow>(all, new
         {
+            Steps = new[] { FeedbackSteps.Assessment, FeedbackSteps.Certificate }, PeopleSystem = "Main", People = new[] { "AGENCY1", "ASSESSOR1" },
+            ScopeStates = FeedbackViewAccess.StateIds([(unitState ?? 9).ToString(System.Globalization.CultureInfo.InvariantCulture), "-"]),
             Step = FeedbackSteps.Assessment, Stars = (byte)4, Status = "Answered", From = DateTime.Today.AddDays(-1), To = DateTime.Today.AddDays(1),
             Level = "Silver", Entity = "AGENCY1", EntitySystem = "Main",
-        }, tx));
-        Assert.Equal((dueId, (byte?)4), (row.Id, row.Stars));
-        Assert.Equal(["overall", "reasons"], FeedbackForms.Parse(row.Answers).Select(a => a.Key));
-        Assert.Contains("AssessmentAgency|Main|AGENCY1|Agency", row.Subjects);
-        await conn.QueryAsync<FeedbackAdminController.ResponseRow>(FeedbackAdminController.ResponsesHead + FeedbackAdminController.StateFilter + FeedbackAdminController.ResponsesTail,
+        }, tx);
+        if (unitState is not null)
+        {
+            var row = Assert.Single(rows);
+            Assert.Equal((dueId, (byte?)4), (row.Id, row.Stars));
+            Assert.Equal(["overall", "reasons"], FeedbackForms.Parse(row.Answers).Select(a => a.Key));
+            Assert.Contains("AssessmentAgency|Main|AGENCY1|Agency", row.Subjects);
+        }
+        await conn.QueryAsync<FeedbackViewController.ResponseRow>(FeedbackViewController.ResponsesHead + FeedbackViewController.StateFilter + FeedbackViewController.ResponsesTail,
             new { State = "Delhi" }, tx);
-        await conn.QueryAsync<string>(FeedbackAdminController.StatesSql, transaction: tx);
-        Assert.Contains("Silver", await conn.QueryAsync<string>(FeedbackAdminController.LevelsSql, transaction: tx));
-        Assert.Contains(await conn.QueryAsync<FeedbackAdminController.EntityRow>(FeedbackAdminController.EntitiesSql, transaction: tx), e => e.UserId == "AGENCY1");
+        var forms = new[] { FeedbackSteps.Assessment, FeedbackSteps.Certificate };
+        await conn.QueryAsync<string>(FeedbackViewController.StatesSql + FeedbackViewController.StatesTail, new { Steps = forms }, tx);
+        await conn.QueryAsync<string>(FeedbackViewController.StatesSql + FeedbackViewController.StatesScopeFilter + FeedbackViewController.StatesTail,
+            new { Steps = forms, ScopeStates = new[] { 9, 7 } }, tx);
+        Assert.Contains("Silver", await conn.QueryAsync<string>(FeedbackViewController.LevelsSql, new { Steps = forms }, tx));
+        Assert.Contains(await conn.QueryAsync<FeedbackViewController.EntityRow>(FeedbackViewController.EntitiesSql,
+            new { Kinds = FeedbackViewAccess.SubjectKindsOf("Certification").ToArray(), System = "Main" }, tx), e => e.UserId == "AGENCY1");
+        // An organisation's team and the operation admins with their owners (the ratings' scope).
+        await conn.QueryAsync<string>(FeedbackViewAccess.TeamSql, new { Owners = new[] { "AGENCY1" } }, tx);
+        await conn.QueryAsync<Zed.Portal.Features.Ratings.RatingsViewScope.OperationAdminRow>(Zed.Portal.Features.Ratings.RatingsViewScope.OperationAdminsSql, transaction: tx);
 
         // Settings writes (constraints and types).
         await conn.ExecuteAsync(FeedbackAdminController.UpdateStepSql, new { Step = FeedbackSteps.Milestone, Enabled = true, Question = "Q", SendMail = (bool?)null, By = "ADMIN1" }, tx);

@@ -48,7 +48,8 @@ public sealed class StaffAccountsController(
     /// <param name="HasDashboardStates">2026-12-03: the dashboards' states (dbo.Users.DashboardStates; none ticked = all India), on main.</param>
     /// <param name="NoMisEdit">2026-12-06: the Consultancy Master Admin: the TAT and MIS dashboards (migration 0145) but not the editing of
     /// the MIS targets (main's).</param>
-    /// <param name="NoFeedbackViews">2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" view ticks (main's).</param>
+    /// <param name="NoFeedbackViews">2026-12-09: the Consultancy / Surveillance Master Admin: no "Feedback" / "Ratings" view ticks (main's). 2026-12-11:
+    /// it has them (its own module) and the Financial dashboard tick (its own tab): nothing is refused it any more.</param>
     /// <param name="HasFinancialTabs">2026-12-11 (the user: "In case of ministry, MSME DFO. The tabs clicked and ticked should be there, like
     /// dashboard admin"): the Ministry login and the MSME DFO on main: the Financial dashboard's tabs ticked (dbo.Users.DashboardAccess,
     /// <see cref="FinTabs"/>).</param>
@@ -324,9 +325,10 @@ public sealed class StaffAccountsController(
         if (type.HasTatDashboard && req.TatDashboard == true) ticks.Add(TatAccess.Stored);
         if (type.HasTatDashboard && req.MisDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisDashboard));
         if (type.HasTatDashboard && !type.NoMisEdit && req.MisEdit == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.MisEdit));
-        // 2026-12-09: the feedback answers and the ratings, view only (main).
-        if (type.HasTatDashboard && !type.NoFeedbackViews && req.FeedbackView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Feedback));
-        if (type.HasTatDashboard && !type.NoFeedbackViews && req.RatingsView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Ratings));
+        // 2026-12-09: the feedback answers and the ratings, view only. 2026-12-11 (approved mock-up): the Consultancy / Surveillance
+        // Master Admin's too (its own module's tab; FeedbackViewAccess).
+        if (type.HasTatDashboard && req.FeedbackView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Feedback));
+        if (type.HasTatDashboard && req.RatingsView == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Ratings));
         // 2026-12-09 (approved Financial dashboard). 2026-12-11 (module tabs): the Consultancy / Surveillance Master Admin's too (its
         // Handholding / Surveillance tab, served on its own portal).
         if (type.HasTatDashboard && req.FinancialDashboard == true) ticks.Add(MisAccess.StoredOf(DashboardScreens.Financial));

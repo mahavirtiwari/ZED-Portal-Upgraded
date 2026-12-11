@@ -10,6 +10,7 @@ import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { RateTeam } from './rate-team';
 import { RatingDrawer } from './rating-drawer';
+import { FeedbackModuleTabs } from '../feedback/module-tabs';
 import {
   ALLOT_KINDS, AllotSetting, LeaderRow, LeaderboardResponse, MeasureSetting, RATINGS_ADMIN_API, RATING_TYPES, RatingEntity, WeightSetting,
   allotKindName, lastMonths, ratingMeasureHint, ratingMeasureName, ratingMonthLabel, ratingSystemName, ratingTypeName, score,
@@ -26,7 +27,7 @@ type Tab = 'leaderboard' | 'weights' | 'allotment' | 'rate';
  */
 @Component({
   selector: 'zed-admin-ratings',
-  imports: [PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer],
+  imports: [PageHead, TextPipe, FormsModule, RateTeam, RatingDrawer, FeedbackModuleTabs],
   templateUrl: './admin-ratings.html',
   styleUrl: './admin-ratings.scss',
 })
@@ -55,7 +56,12 @@ export class AdminRatingsPage {
   protected readonly score = score;
 
   // ----- leaderboard
-  protected readonly type = signal<string>(RATING_TYPES[0]);
+  protected readonly type = signal<string>('');
+  /** 2026-12-11 (approved mock-up): the module tab shown (the server gives each login only its own module's tab). */
+  protected readonly module = signal('');
+  protected readonly moduleTabs = computed(() => this.board()?.modules ?? []);
+  /** The tab's types the login sees (an agency: itself and its team, no operation admins). */
+  protected readonly boardTypes = computed(() => this.board()?.types ?? RATING_TYPES);
   protected readonly month = signal(this.months[0]);
   protected readonly state = signal('');
   protected readonly board = signal<LeaderboardResponse | null>(null);
@@ -88,6 +94,22 @@ export class AdminRatingsPage {
 
   // ------------------------------------------------------------------ leaderboard
 
+  /** A module tab: its first type, every state. */
+  protected pickModule(module: string): void {
+    if (module === this.module()) return;
+    this.module.set(module);
+    this.type.set('');
+    this.state.set('');
+    void this.loadBoard();
+  }
+
+  /** A type's name in the tab (the Surveillance portal's agencies and assessors are its surveillance agencies and assessors). */
+  protected boardTypeName(type: string): string {
+    if (this.module() === 'Surveillance' && type === 'AssessmentAgency') return t('staff.ratings.type.surveillanceAgency', 'Surveillance agencies');
+    if (this.module() === 'Surveillance' && type === 'Assessor') return t('staff.ratings.type.surveillanceAssessor', 'Surveillance assessors');
+    return ratingTypeName(type);
+  }
+
   protected setFilter(key: 'type' | 'month' | 'state', value: string): void {
     if (key === 'type') {
       this.type.set(value);
@@ -100,8 +122,13 @@ export class AdminRatingsPage {
   protected async loadBoard(): Promise<void> {
     this.error.set('');
     try {
-      const params: Record<string, string> = { type: this.type(), month: this.month(), ...(this.state() ? { state: this.state() } : {}) };
-      this.board.set(await firstValueFrom(this.http.get<LeaderboardResponse>(`${RATINGS_ADMIN_API}/leaderboard`, { params })));
+      const params: Record<string, string> = {
+        month: this.month(), ...(this.module() ? { module: this.module() } : {}), ...(this.type() ? { type: this.type() } : {}), ...(this.state() ? { state: this.state() } : {}),
+      };
+      const b = await firstValueFrom(this.http.get<LeaderboardResponse>(`${RATINGS_ADMIN_API}/leaderboard`, { params }));
+      this.board.set(b);
+      this.module.set(b.module ?? this.module());
+      this.type.set(b.type);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     }

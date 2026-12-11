@@ -55,7 +55,10 @@ export interface LeaderRow {
   feedback: number | null; feedbackCount: number; performance: number | null; supervisor: number | null; frozen: boolean; measures: RatingMeasure[];
 }
 
-export interface LeaderboardResponse { type: string; month: string; frozen: boolean; states: string[]; rows: LeaderRow[] }
+/** 2026-12-11: the module tab shown, the login's tabs and the tab's types it sees (agencies and their people: no operation admins). */
+export interface LeaderboardResponse {
+  type: string; month: string; frozen: boolean; states: string[]; rows: LeaderRow[]; module?: string | null; modules?: string[]; types?: string[];
+}
 
 export interface MeasureSetting { key: string; enabled: boolean; weight: number }
 

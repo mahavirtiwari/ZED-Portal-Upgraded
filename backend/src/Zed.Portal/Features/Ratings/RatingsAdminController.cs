@@ -22,41 +22,7 @@ public sealed class RatingsAdminController(ISqlExecutor db, IPortalSettings port
     /// <summary>2026-12-09: the weights, the allotment and the recalculation stay the Admin's (the view tick opens the leaderboard and comments).</summary>
     private bool IsAdmin => CurrentUser.RoleId == (int)UserRole.Admin;
 
-    // ------------------------------------------------------------------ leaderboard
-
-    public sealed record LeaderRow(int Rank, string Type, string System, string Id, string Name, string? StateName, decimal? Overall, decimal? Feedback,
-        int FeedbackCount, decimal? Performance, decimal? Supervisor, bool Frozen, IReadOnlyList<MeasureResult> Measures);
-
-    public sealed record LeaderboardResponse(string Type, string Month, bool Frozen, IReadOnlyList<string> States, IReadOnlyList<LeaderRow> Rows);
-
-    /// <summary>GET api/staff/ratings/admin/leaderboard?type=&amp;month=yyyy-MM&amp;state= — the type's month, best first ("not enough data" last).</summary>
-    [HttpGet("leaderboard")]
-    public async Task<ActionResult<LeaderboardResponse>> Leaderboard([FromQuery] string? type, [FromQuery] string? month, [FromQuery] string? state,
-        CancellationToken ct)
-    {
-        if (!Feedback.FeedbackViewAccess.CanViewRatings(CurrentUser)) return Feedback.FeedbackViewAccess.Refused();
-        type = RatingCatalog.IsType(type) ? type! : RatingCatalog.AssessmentAgency;
-        var m = RatingMath.ParseMonth(month) ?? ThisMonth;
-        var rows = (await db.QuerySqlAsync<RatingScoreRow>(RatingStore.TeamMonthSql, new { Month = m, Types = new[] { type } }, ct)).ToList();
-        var states = rows.Select(r => r.StateName?.Trim()).Where(s => !string.IsNullOrEmpty(s)).Select(s => s!)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-        if (!string.IsNullOrWhiteSpace(state))
-            rows = rows.Where(r => string.Equals(r.StateName?.Trim(), state.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
-        var ordered = rows.OrderBy(r => r.Overall is null).ThenByDescending(r => r.Overall).ThenByDescending(r => r.FeedbackCount)
-            .ThenBy(r => r.EntityName ?? r.EntityId, StringComparer.OrdinalIgnoreCase).ToList();
-        var result = new List<LeaderRow>();
-        int rank = 0, position = 0;
-        decimal? previous = null;
-        foreach (var r in ordered)
-        {
-            position++;
-            if (r.Overall is not null && r.Overall != previous) rank = position;
-            previous = r.Overall;
-            result.Add(new LeaderRow(r.Overall is null ? 0 : rank, r.EntityType, r.EntitySystem, r.EntityId.Trim(), r.EntityName ?? r.EntityId.Trim(), r.StateName,
-                r.Overall, r.FeedbackScore, r.FeedbackCount, r.PerformanceScore, r.SupervisorScore, r.Frozen, RatingStore.ParseMeasures(r.Measures)));
-        }
-        return new LeaderboardResponse(type, RatingMath.MonthKey(m), rows.Count > 0 && rows.All(r => r.Frozen), states, result);
-    }
+    // 2026-12-11: the leaderboard and the comments moved to RatingsViewController (module tabs, every portal, scoped per login).
 
     // ------------------------------------------------------------------ weights and measures
 
@@ -153,30 +119,5 @@ public sealed class RatingsAdminController(ISqlExecutor db, IPortalSettings port
         var count = await engine.ComputeAsync(month, ct);
         log.LogInformation("Ratings: {By} recalculated {Month:yyyy-MM} ({Count} entities)", ActorId, month, count);
         return new RecalculateResponse(RatingMath.MonthKey(month), count);
-    }
-
-    // ------------------------------------------------------------------ comments (the Admin only)
-
-    public sealed record FeedbackComment(int? Stars, string Comment, DateTime AnsweredOn);
-
-    public sealed record SupervisorComment(string Month, int Stars, string? Comment, string? RatedByName, DateTime RatedOn);
-
-    public sealed record CommentsResponse(IReadOnlyList<FeedbackComment> Feedback, IReadOnlyList<SupervisorComment> Supervisor);
-
-    /// <summary>GET api/staff/ratings/admin/comments?type=&amp;system=&amp;id= — the last 12 months' comments about an entity (no unit named).</summary>
-    [HttpGet("comments")]
-    public async Task<ActionResult<CommentsResponse>> Comments([FromQuery] string? type, [FromQuery] string? system, [FromQuery] string? id, CancellationToken ct)
-    {
-        if (!Feedback.FeedbackViewAccess.CanViewRatings(CurrentUser)) return Feedback.FeedbackViewAccess.Refused();
-        if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
-        var from = ThisMonth.AddMonths(-11);
-        var feedback = new List<FeedbackComment>();
-        if (RatingCatalog.FeedbackKind(type!, system!) is { } kind)
-            feedback = (await db.QuerySqlAsync<RatingStore.FeedbackCommentRow>(RatingStore.FeedbackCommentsSql,
-                    new { Kind = kind, System = system, UserId = id.Trim(), From = from.AddMinutes(-RatingEngine.IstMinutes) }, ct))
-                .Select(r => new FeedbackComment(r.Stars, r.Comment!.Trim(), r.AnsweredOn.AddMinutes(RatingEngine.IstMinutes))).ToList();
-        var supervisor = (await db.QuerySqlAsync<RatingSupervisorRow>(RatingStore.SupervisorEntitySql, new { Type = type, System = system, EntityId = id.Trim(), From = from }, ct))
-            .Select(r => new SupervisorComment(RatingMath.MonthKey(r.RatingMonth), r.Stars, r.Comment, r.RatedByName, r.RatedOn)).ToList();
-        return new CommentsResponse(feedback, supervisor);
     }
 }

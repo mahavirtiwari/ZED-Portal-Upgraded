@@ -18,6 +18,9 @@
 @switch (tab()) {
   @case ('responses') {
     <div class="zed-card list-card">
+      <!-- 2026-12-11 (approved mock-up): one module at a time; the server gives each login only its own module's tab. -->
+      <zed-feedback-module-tabs [modules]="moduleTabs()" [selected]="module()" (pick)="pickModule($event)" />
+      @if (anonymous()) { <p class="fa-note">{{ 'The units\' names are not shown: feedback stays anonymous to the people it is about.' | t: 'staff.feedback.anonymousNote' }}</p> }
       <form class="fa-filters" (ngSubmit)="loadResponses()">
         <label>{{ 'Step' | t: 'staff.feedback.filter.step' }}
           <select class="form-select" name="fStep" [(ngModel)]="fStep">
@@ -41,24 +44,29 @@
         </label>
         <label>{{ 'From' | t: 'staff.feedback.filter.from' }}<input type="date" class="form-control" name="fFrom" [(ngModel)]="fFrom" /></label>
         <label>{{ 'To' | t: 'staff.feedback.filter.to' }}<input type="date" class="form-control" name="fTo" [(ngModel)]="fTo" /></label>
-        <label>{{ 'State' | t: 'staff.feedback.filter.state' }}
-          <select class="form-select" name="fState" [(ngModel)]="fState">
-            <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
-            @for (s of options().states; track s) { <option [value]="s">{{ s }}</option> }
-          </select>
-        </label>
+        @if (!anonymous()) {
+          <label>{{ 'State' | t: 'staff.feedback.filter.state' }}
+            <select class="form-select" name="fState" [(ngModel)]="fState">
+              <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
+              @for (s of options().states; track s) { <option [value]="s">{{ s }}</option> }
+            </select>
+          </label>
+        }
         <label>{{ 'Level or scheme' | t: 'staff.feedback.filter.level' }}
           <select class="form-select" name="fLevel" [(ngModel)]="fLevel">
             <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
             @for (l of options().levels; track l) { <option [value]="l">{{ levelLabel(l) }}</option> }
           </select>
         </label>
-        <label class="fa-wide">{{ 'Agency or person' | t: 'staff.feedback.filter.entity' }}
-          <select class="form-select" name="fEntity" [(ngModel)]="fEntity">
-            <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
-            @for (e of options().entities; track e.subjectSystem + e.subjectKind + e.userId) { <option [value]="e.subjectSystem + '|' + e.userId">{{ entityLabel(e) }}</option> }
-          </select>
-        </label>
+        <!-- 2026-12-11: only the login's own people are listed (an assessor alone has no choice to make). -->
+        @if (options().entities.length > 1) {
+          <label class="fa-wide">{{ 'Agency or person' | t: 'staff.feedback.filter.entity' }}
+            <select class="form-select" name="fEntity" [(ngModel)]="fEntity">
+              <option value="">{{ 'All' | t: 'staff.feedback.filter.all' }}</option>
+              @for (e of options().entities; track e.subjectSystem + e.subjectKind + e.userId) { <option [value]="e.subjectSystem + '|' + e.userId">{{ entityLabel(e) }}</option> }
+            </select>
+          </label>
+        }
         <div class="fa-filter-actions">
           <button type="submit" class="btn btn-primary" [disabled]="loadingRows()">{{ 'Show' | t: 'staff.feedback.filter.showButton' }}</button>
           <button type="button" class="btn btn-secondary" (click)="clearFilters()">{{ 'Clear' | t: 'staff.feedback.filter.clearButton' }}</button>
@@ -92,7 +100,7 @@
           <thead>
             <tr>
               <th>{{ 'Date' | t: 'staff.feedback.col.date' }}</th>
-              <th>{{ 'Unit' | t: 'staff.feedback.col.unit' }}</th>
+              @if (!anonymous()) { <th>{{ 'Unit' | t: 'staff.feedback.col.unit' }}</th> }
               <th>{{ 'Step' | t: 'staff.feedback.col.step' }}</th>
               <th>{{ 'Stars' | t: 'staff.feedback.col.stars' }}</th>
               <th>{{ 'Answers' | t: 'staff.feedback.col.answers' }}</th>
@@ -104,7 +112,7 @@
             @for (r of rows(); track r.id) {
               <tr>
                 <td class="fa-nowrap">{{ r.createdOn | indianTime: 'dd-MM-yyyy' }}</td>
-                <td><b>{{ r.zedId }}</b><br />{{ r.unitName }}@if (r.stateName) { <br /><small class="text-muted">{{ r.stateName }}</small> }</td>
+                @if (!anonymous()) { <td><b>{{ r.zedId }}</b><br />{{ r.unitName }}@if (r.stateName) { <br /><small class="text-muted">{{ r.stateName }}</small> }</td> }
                 <td>{{ stepLabel(r.stepKey) }}@if (about(r)) { <br /><small class="text-muted">{{ about(r) }}</small> }</td>
                 <td class="fa-nowrap">@if (r.stars) { <span class="fa-stars" [attr.aria-label]="'{n} of 5 stars' | t: 'staff.feedback.starsAria' : { n: r.stars }">{{ r.stars }} / 5</span> }</td>
                 <td class="fa-answers">
@@ -117,7 +125,7 @@
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="7" class="no-data">{{ loadingRows() ? ('Loading…' | t: 'staff.feedback.loading') : ('No feedback yet' | t: 'staff.feedback.empty') }}</td></tr>
+              <tr><td [attr.colspan]="anonymous() ? 6 : 7" class="no-data">{{ loadingRows() ? ('Loading…' | t: 'staff.feedback.loading') : ('No feedback yet' | t: 'staff.feedback.empty') }}</td></tr>
             }
           </tbody>
         </table>

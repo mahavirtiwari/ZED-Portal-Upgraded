@@ -50,16 +50,22 @@ describe('AdminFeedbackPage', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    http.expectOne('/api/staff/feedback/responses').flush({
+    // 2026-12-11: the module tab's lists first (no tab chosen: the login's first), then its answers.
+    http.expectOne('/api/staff/feedback/responses/options').flush({
+      states: ['Gujarat'], levels: ['BRONZE'],
+      entities: [{ subjectKind: 'Assessor', subjectSystem: 'main', userId: 'AS1', userName: 'Ravi Kumar' }, { subjectKind: 'Assessor', subjectSystem: 'main', userId: 'AS2', userName: 'Sita Rao' }],
+      modules: ['Certification', 'Handholding', 'Surveillance', 'Incentives'], module: 'Certification', anonymous: false,
+    });
+    await settle();
+    const first = http.expectOne((r) => r.url === '/api/staff/feedback/responses');
+    expect(first.request.params.get('module')).toBe('Certification');
+    first.flush({
       rows: [row(1, 'assessment', 5), row(2, 'assessment', 3), row(3, 'certificate', 4), row(4, 'certificate', null),
         row(5, 'milestone', 4, { answers: JSON.stringify([
           { key: 'overall', label: 'How helpful?', type: 'rating', value: '4' },
           { key: 'again', label: 'Again?', type: 'yesno', value: 'Yes' },
           { key: 'best', label: 'Best part', type: 'multichoice', values: ['Visits', 'Guidance'] },
         ]) })], capped: false,
-    });
-    http.expectOne('/api/staff/feedback/responses/options').flush({
-      states: ['Gujarat'], levels: ['BRONZE'], entities: [{ subjectKind: 'Assessor', subjectSystem: 'main', userId: 'AS1', userName: 'Ravi Kumar' }],
     });
     await settle();
   });
@@ -93,11 +99,53 @@ describe('AdminFeedbackPage', () => {
     http = TestBed.inject(HttpTestingController);
     el = fixture.nativeElement;
     fixture.detectChanges();
-    http.expectOne('/api/staff/feedback/responses').flush({ rows: [row(1, 'assessment', 5)], capped: false });
-    http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [] });
+    http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [], modules: ['Certification'], module: 'Certification' });
     await settle();
-    expect(el.querySelectorAll('[role=tab]').length).toBe(0);
+    http.expectOne((r) => r.url === '/api/staff/feedback/responses').flush({ rows: [row(1, 'assessment', 5)], capped: false, module: 'Certification' });
+    await settle();
+    // No Responses / Feedback forms tabs; its one module tab only (2026-12-11).
+    expect([...el.querySelectorAll('[role=tab]')].map((b) => b.textContent!.trim())).toEqual(['Certification']);
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
+    roleId = 1;
+  });
+
+  it('shows the module tabs and opens another module with its own lists and answers (2026-12-11)', async () => {
+    const tabs = [...el.querySelectorAll('zed-feedback-module-tabs button')].map((b) => b.textContent!.trim());
+    expect(tabs).toEqual(['Certification', 'Handholding', 'Surveillance', 'Incentives']);
+    ([...el.querySelectorAll('zed-feedback-module-tabs button')][1] as HTMLButtonElement).click();
+    await settle();
+    const options = http.expectOne((r) => r.url === '/api/staff/feedback/responses/options');
+    expect(options.request.params.get('module')).toBe('Handholding');
+    options.flush({ states: [], levels: [], entities: [], modules: ['Certification', 'Handholding', 'Surveillance', 'Incentives'], module: 'Handholding' });
+    await settle();
+    const answers = http.expectOne((r) => r.url === '/api/staff/feedback/responses');
+    expect(answers.request.params.get('module')).toBe('Handholding');
+    answers.flush({ rows: [row(9, 'milestone', 4)], capped: false, module: 'Handholding' });
+    await settle();
+    expect(el.querySelectorAll('tbody tr').length).toBe(1);
+  });
+
+  it('hides the unit from an agency and its people (anonymous)', async () => {
+    roleId = 2;   // an agency the Admin switched on
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AdminFeedbackPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), { provide: AuthService, useValue: { currentUser: () => ({ roleId }) } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(AdminFeedbackPage);
+    http = TestBed.inject(HttpTestingController);
+    el = fixture.nativeElement;
+    fixture.detectChanges();
+    http.expectOne('/api/staff/feedback/responses/options').flush({ states: [], levels: [], entities: [], modules: ['Certification'], module: 'Certification', anonymous: true });
+    await settle();
+    http.expectOne((r) => r.url === '/api/staff/feedback/responses').flush({
+      rows: [row(1, 'assessment', 5, { zedId: '', unitName: null, stateName: null })], capped: false, module: 'Certification', anonymous: true,
+    });
+    await settle();
+    expect(el.querySelectorAll('zed-feedback-module-tabs button').length).toBe(1);
+    expect(el.querySelector('select[name=fState]')).toBeNull();
+    expect([...el.querySelectorAll('thead th')].map((th) => th.textContent!.trim())).not.toContain('Unit');
+    expect(el.textContent).toContain('feedback stays anonymous');
     roleId = 1;
   });
 

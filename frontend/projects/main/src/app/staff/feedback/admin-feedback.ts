@@ -11,6 +11,7 @@ import { SideDrawer } from '../side-drawer';
 import { StaffRole } from '../staff-menu';
 import { TableExport } from '../table-export';
 import { IndianTimePipe, indianTime } from '../utc-time';
+import { FeedbackModuleTabs, feedbackModuleLabel } from './module-tabs';
 
 export interface ResponseRow {
   id: number;
@@ -59,6 +60,10 @@ interface OptionsResponse {
   levels: string[];
   entities: EntityRow[];
   forms?: FormName[];
+  /** 2026-12-11: the login's module tabs, the tab these lists are of, and whether the unit is hidden (agencies and their people). */
+  modules?: string[];
+  module?: string | null;
+  anonymous?: boolean;
 }
 
 /**
@@ -182,7 +187,7 @@ interface Trend {
  */
 @Component({
   selector: 'zed-admin-feedback',
-  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard],
+  imports: [FormsModule, SideDrawer, TextPipe, IndianTimePipe, FeedbackCard, FeedbackModuleTabs],
   templateUrl: './admin-feedback.html',
   styleUrl: './admin-feedback.scss',
 })
@@ -191,11 +196,17 @@ export class AdminFeedbackPage implements OnInit {
   private readonly exporter = inject(TableExport);
   private readonly auth = inject(AuthService);
 
-  /** Every form for the step filter: the standard five and the added ones (deleted ones too, for their answers). */
+  /** Every form of the module tab for the step filter: its standard and added ones (deleted ones too, for their answers). */
   protected readonly steps = computed(() => {
-    const added = (this.options().forms ?? []).filter((f) => f.custom).map((f) => f.stepKey);
-    return [...STEPS, ...added];
+    const forms = this.options().forms;
+    if (!forms) return STEPS;
+    return [...STEPS.filter((s) => forms.some((f) => f.stepKey === s)), ...forms.filter((f) => f.custom).map((f) => f.stepKey)];
   });
+  /** 2026-12-11 (approved mock-up): the login's module tabs (the Admin all four, every other login its own) and the one shown. */
+  protected readonly moduleTabs = computed(() => this.options().modules ?? []);
+  protected readonly module = signal('');
+  /** Agencies and their people: the unit's name, ZED ID and state are not shown (feedback stays anonymous to the rated). */
+  protected readonly anonymous = computed(() => !!this.options().anonymous);
   protected readonly modules = MODULES;
   protected readonly fieldTypes = FIELD_TYPES;
   /** The forms and settings are the Admin's; a login given the Feedback tick sees the responses only. */
@@ -300,8 +311,28 @@ export class AdminFeedbackPage implements OnInit {
   protected readonly levelChoices = computed(() => this.settings()?.modules?.find((x) => x.key === 'Certification')?.levels ?? []);
 
   ngOnInit(): void {
-    void this.loadResponses();
-    this.http.get<OptionsResponse>('/api/staff/feedback/responses/options').subscribe({ next: (o) => this.options.set(o), error: () => undefined });
+    void this.loadModule('');
+  }
+
+  /** A module tab: its filter lists, then its answers (the filters start again). */
+  protected async pickModule(module: string): Promise<void> {
+    if (module === this.module()) return;
+    this.fStep = this.fStars = this.fStatus = this.fFrom = this.fTo = this.fState = this.fLevel = this.fEntity = '';
+    await this.loadModule(module);
+  }
+
+  private async loadModule(module: string): Promise<void> {
+    this.rows.set([]);
+    try {
+      const params = module ? new HttpParams().set('module', module) : new HttpParams();
+      const o = await firstValueFrom(this.http.get<OptionsResponse>('/api/staff/feedback/responses/options', { params }));
+      this.options.set(o);
+      this.module.set(o.module ?? module);
+    } catch (e) {
+      this.error.set(apiErrorMessage(e));
+      return;
+    }
+    await this.loadResponses();
   }
 
   protected show(tab: Tab): void {
@@ -316,7 +347,7 @@ export class AdminFeedbackPage implements OnInit {
   protected async loadResponses(): Promise<void> {
     let params = new HttpParams();
     const set = (k: string, v: string) => { if (v) params = params.set(k, v); };
-    set('step', this.fStep); set('stars', this.fStars); set('status', this.fStatus); set('from', this.fFrom); set('to', this.fTo);
+    set('module', this.module()); set('step', this.fStep); set('stars', this.fStars); set('status', this.fStatus); set('from', this.fFrom); set('to', this.fTo);
     set('state', this.fState); set('level', this.fLevel); set('entity', this.fEntity);
     this.loadingRows.set(true);
     try {
@@ -364,13 +395,7 @@ export class AdminFeedbackPage implements OnInit {
   }
 
   protected moduleLabel(module: string | null | undefined): string {
-    switch (module) {
-      case 'Certification': return t('staff.feedback.module.certification', 'Certification');
-      case 'Handholding': return t('staff.feedback.module.handholding', 'Handholding');
-      case 'Surveillance': return t('staff.feedback.module.surveillance', 'Surveillance');
-      case 'Incentives': return t('staff.feedback.module.incentives', 'Incentives');
-      default: return module ?? '';
-    }
+    return feedbackModuleLabel(module);
   }
 
   /** What asks a form: its module, level and status. */
@@ -465,19 +490,22 @@ export class AdminFeedbackPage implements OnInit {
   }
 
   protected async exportResponses(): Promise<void> {
+    // 2026-12-11: no unit columns for agencies and their people (anonymous); the file is named after the module tab.
+    const unit = !this.anonymous();
     const columns = [
-      t('staff.feedback.export.date', 'Date'), t('staff.feedback.export.zedId', 'ZED ID'), t('staff.feedback.export.unit', 'Unit'),
-      t('staff.feedback.export.state', 'State'), t('staff.feedback.export.step', 'Step'), t('staff.feedback.export.about', 'About'),
+      t('staff.feedback.export.date', 'Date'),
+      ...(unit ? [t('staff.feedback.export.zedId', 'ZED ID'), t('staff.feedback.export.unit', 'Unit'), t('staff.feedback.export.state', 'State')] : []),
+      t('staff.feedback.export.step', 'Step'), t('staff.feedback.export.about', 'About'),
       t('staff.feedback.export.status', 'Status'), t('staff.feedback.export.stars', 'Stars'), t('staff.feedback.export.answers', 'Answers'),
       t('staff.feedback.export.channel', 'Channel'), t('staff.feedback.export.answeredOn', 'Answered on'), t('staff.feedback.export.subjects', 'About whom'),
     ];
     const rows = this.rows().map((r) => [
-      indianTime(r.createdOn, 'dd-MM-yyyy HH:mm'), r.zedId, r.unitName, r.stateName, this.stepLabel(r.stepKey), this.about(r), this.statusLabel(r.status),
+      indianTime(r.createdOn, 'dd-MM-yyyy HH:mm'), ...(unit ? [r.zedId, r.unitName, r.stateName] : []), this.stepLabel(r.stepKey), this.about(r), this.statusLabel(r.status),
       r.stars, this.answersOf(r).map((a) => `${a.label}: ${a.text}`).join('; '), this.channelLabel(r.channel), indianTime(r.answeredOn, 'dd-MM-yyyy HH:mm'),
       this.subjectsOf(r).map((s) => `${s.kind}: ${s.name}`).join('; '),
     ]);
     try {
-      await this.exporter.xlsx('Feedback responses', [{ name: t('staff.feedback.export.sheet', 'Responses'), columns, rows }]);
+      await this.exporter.xlsx(`Feedback responses ${this.module()}`.trim(), [{ name: t('staff.feedback.export.sheet', 'Responses'), columns, rows }]);
     } catch (e) {
       this.error.set(apiErrorMessage(e));
     }

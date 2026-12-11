@@ -4,6 +4,20 @@ import { setAllLevels } from '../msme/shared/levels';
 describe('staff menu', () => {
   const labels = (roleId: number, subRoles: string[]) => menuFor(roleId, subRoles).map((i) => i.label);
 
+  it('gives agencies, assessors and every portal Master Admin the Feedback and Ratings pages only with their views (2026-12-11)', () => {
+    for (const system of ['main', 'consultancy', 'surveillance'] as const) {
+      for (const role of [StaffRole.Agency, StaffRole.DesktopAssessor, StaffRole.MasterAdmin]) {
+        const base = role === StaffRole.Agency ? ['DesktopVerification'] : [];
+        const off = menuFor(role, base, system).map((i) => i.route);
+        expect(off).not.toContain('/staff/settings/feedback');
+        expect(off).not.toContain('/staff/settings/ratings');
+        const on = menuFor(role, [...base, FEEDBACK_VIEW_SUB_ROLE, RATINGS_VIEW_SUB_ROLE], system).map((i) => i.route);
+        expect(on).toContain('/staff/settings/feedback');
+        expect(on).toContain('/staff/settings/ratings');
+      }
+    }
+  });
+
   it('shows agencies only the allotment screens of their sub-roles', () => {
     const desktopOnly = labels(StaffRole.Agency, ['DesktopVerification']);
     expect(desktopOnly).toContain('DA Allotment');

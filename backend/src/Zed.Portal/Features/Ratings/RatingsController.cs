@@ -206,8 +206,9 @@ public sealed class RatingsController(ISqlExecutor db, PortalHost host, IService
     {
         if (!RatingCatalog.IsType(type) || !RatingCatalog.IsSystem(system) || string.IsNullOrWhiteSpace(id) || id.Length > 50) return NotFound();
         var target = new RatedEntity(type!, system!, id.Trim(), id.Trim(), null, null);
-        // 2026-12-09: and whoever has the "Ratings" view tick (Feedback/FeedbackViewAccess), on main.
-        var allowed = Feedback.FeedbackViewAccess.CanViewRatings(CurrentUser) && host.System == PortalSystem.Main;
+        // 2026-12-09: and whoever has the "Ratings" view tick (Feedback/FeedbackViewAccess). 2026-12-11 (approved mock-up): within the
+        // login's module and people, on every portal (RatingsViewScope).
+        var allowed = await RatingsViewScope.FindAsync(HttpContext, CurrentUser, type!, system!, id, ct) is not null;
         if (!allowed && await MeAsync(ct) is { } me && me.Type == type && me.System == system && string.Equals(me.Id, target.Id, StringComparison.OrdinalIgnoreCase))
         {
             allowed = true;

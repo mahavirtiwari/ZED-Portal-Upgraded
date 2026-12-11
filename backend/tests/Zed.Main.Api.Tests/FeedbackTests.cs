@@ -321,10 +321,12 @@ public sealed class FeedbackTests : IDisposable
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         Assert.Equal("Unknown step.", await (await admin.GetAsync("/api/staff/feedback/responses?step=x")).ProblemTitle());
         (await admin.GetAsync("/api/staff/feedback/responses?step=assessment&stars=2&from=2026-12-01&to=2026-12-03&state=Delhi&level=Silver&entity=Main|AGENCY1")).EnsureSuccessStatusCode();
-        var call = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith(FeedbackAdminController.ResponsesHead, StringComparison.Ordinal));
-        Assert.Equal(FeedbackAdminController.ResponsesHead + FeedbackAdminController.StepFilter + FeedbackAdminController.StarsFilter + FeedbackAdminController.FromFilter +
-            FeedbackAdminController.ToFilter + FeedbackAdminController.StateFilter + FeedbackAdminController.LevelFilter + FeedbackAdminController.EntityFilter +
-            FeedbackAdminController.ResponsesTail, call.Name);
+        var call = Assert.Single(_host.Sql.Calls, c => c.Name.StartsWith(FeedbackViewController.ResponsesHead, StringComparison.Ordinal));
+        // 2026-12-11: always one module's forms (no tab chosen: the login's first, the Admin's Certification).
+        Assert.Equal(FeedbackViewController.ResponsesHead + FeedbackViewController.ModuleFilter + FeedbackViewController.StepFilter + FeedbackViewController.StarsFilter +
+            FeedbackViewController.FromFilter + FeedbackViewController.ToFilter + FeedbackViewController.StateFilter + FeedbackViewController.LevelFilter +
+            FeedbackViewController.EntityFilter + FeedbackViewController.ResponsesTail, call.Name);
+        Assert.Equal(["assessment"], ((Dapper.DynamicParameters)call.Args!).Get<List<string>>("Steps"));
         Assert.Equal(("AGENCY1", "Main", "Delhi"), (FakeSql.Arg(call.Args, "Entity"), FakeSql.Arg(call.Args, "EntitySystem"), FakeSql.Arg(call.Args, "State")));
     }
 
@@ -382,7 +384,9 @@ public sealed class FeedbackTests : IDisposable
         Assert.Empty(Keys());
         Assert.Equal(["ratings"], Keys(FeedbackViewAccess.RatingsSubRole));
         Assert.Equal(["feedback", "ratings"], Keys(FeedbackViewAccess.FeedbackSubRole, FeedbackViewAccess.RatingsSubRole));
-        Assert.Empty(SubUserPermissions.For((int)UserRole.MasterAdmin, [FeedbackViewAccess.FeedbackSubRole], PortalSystem.Consultancy).Where(p => p.Key == "feedback"));
+        // 2026-12-11: the Consultancy and Surveillance Master Admins have the views too (their own module), and give them on.
+        Assert.Single(SubUserPermissions.For((int)UserRole.MasterAdmin, [FeedbackViewAccess.FeedbackSubRole], PortalSystem.Consultancy).Where(p => p.Key == "feedback"));
+        Assert.Single(SubUserPermissions.For((int)UserRole.MasterAdmin, [FeedbackViewAccess.RatingsSubRole], PortalSystem.Surveillance).Where(p => p.Key == "ratings"));
         Assert.Equal([FeedbackViewAccess.FeedbackRoute], FeedbackViewAccess.Routes([FeedbackViewAccess.FeedbackSubRole]));
     }
 }

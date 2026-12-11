@@ -119,10 +119,11 @@ public static class DashboardScreens
         // tick per module tab.
         .. FinancialTabs.Select(t => new DashboardScreen(t.Key, t.Label, "Financial dashboard", t.Hint, [PortalSystem.Main],
             ["/api/staff/financial-dashboard"], ["/staff/financial-dashboard"])),
-        // 2026-12-09: the feedback answers and the ratings, view only (Feedback/FeedbackViewAccess).
-        new(Feedback, "Feedback", "Dashboards", "The units' feedback answers, summary and Excel (view only)", [PortalSystem.Main],
-            ["/api/staff/feedback/responses"], ["/staff/settings/feedback"]),
-        new(Ratings, "Ratings", "Dashboards", "Leaderboard, rating cards and comments (view only)", [PortalSystem.Main],
+        // 2026-12-09: the feedback answers and the ratings, view only (Feedback/FeedbackViewAccess). 2026-12-11 (the user: "in dashboard
+        // admin, give the option ... module wise"): one tick per module (the Certification ones keep the 2026-12-09 keys); the pages
+        // show only the ticked modules' tabs.
+        .. ModuleTicks(Feedback, "Feedback (view only)", ["/api/staff/feedback/responses"], ["/staff/settings/feedback"]),
+        .. ModuleTicks(Ratings, "Ratings (view only)",
             ["/api/staff/ratings/admin/leaderboard", "/api/staff/ratings/admin/comments", "/api/staff/ratings/card"], ["/staff/settings/ratings"]),
         // Admin → MIS Targets (goals, indicators, owners, targets, values for owners without a login).
         new(MisEdit, "Edit targets", "Permissions", "MIS targets, owners and values", [PortalSystem.Main],
@@ -130,6 +131,17 @@ public static class DashboardScreens
         new(Edits, "Can make changes", "Permissions", "Resend login details, deactivate an MSME, edit a profile, update a failed payment", All, [], []),
         new(HideNames, "Hide agency and assessor names", "Privacy", "As the QC login did", All, [], []),
     ];
+
+    /// <summary>2026-12-11: the module names of the Feedback and Ratings ticks (FeedbackModules), in the pages' order.</summary>
+    /// <remarks>A property, not a field: <see cref="Screens"/> (above) is built from it while the fields are set in order.</remarks>
+    public static IReadOnlyList<string> FeedbackModules => ["Certification", "Handholding", "Surveillance", "Incentives"];
+
+    /// <summary>A page's tick of one module: "feedback" (Certification), "feedback-handholding", ...</summary>
+    public static string ModuleKey(string page, string module) =>
+        module == "Certification" ? page : page + "-" + module.ToLowerInvariant();
+
+    private static IEnumerable<DashboardScreen> ModuleTicks(string page, string group, string[] apis, string[] routes) =>
+        FeedbackModules.Select(m => new DashboardScreen(ModuleKey(page, m), m, group, null, [PortalSystem.Main], apis, routes));
 
     /// <summary>Calls every Dashboard Admin may make (sign-in, the hand-over, the dashboard's own tiles; an MIS owner's own targets).</summary>
     // 2026-12-10: the lists' "E-mail ID" search (Staff/Search/UnitEmailSearch; the controller checks the role and the login scope).

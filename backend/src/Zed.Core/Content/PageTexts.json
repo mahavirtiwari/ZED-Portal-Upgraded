@@ -1,6 +1,6 @@
 {
   "about": "Page wording the Admin can change (Administration → Texts → Page wording). Written by frontend/tools/extract-texts.mjs (npm run texts): do not edit by hand.",
-  "count": 12342,
+  "count": 12368,
   "texts": [
     {
       "key": "common.alert.errorTitle",
@@ -67956,6 +67956,18 @@
       ]
     },
     {
+      "key": "staff.feedback.anonymousNote",
+      "standard": "The units' names are not shown: feedback stays anonymous to the people it is about.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/admin-feedback.html"
+      ]
+    },
+    {
       "key": "staff.feedback.answer.comment",
       "standard": "Comment",
       "kind": "text",
@@ -69160,7 +69172,7 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "staff/feedback/admin-feedback.ts"
+        "staff/feedback/module-tabs.ts"
       ]
     },
     {
@@ -69172,7 +69184,7 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "staff/feedback/admin-feedback.ts"
+        "staff/feedback/module-tabs.ts"
       ]
     },
     {
@@ -69184,7 +69196,7 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "staff/feedback/admin-feedback.ts"
+        "staff/feedback/module-tabs.ts"
       ]
     },
     {
@@ -69196,7 +69208,19 @@
       "pageName": "Feedback",
       "placeholders": [],
       "files": [
-        "staff/feedback/admin-feedback.ts"
+        "staff/feedback/module-tabs.ts"
+      ]
+    },
+    {
+      "key": "staff.feedback.moduleTabsAria",
+      "standard": "Modules",
+      "kind": "tooltip",
+      "portal": "staff",
+      "page": "feedback",
+      "pageName": "Feedback",
+      "placeholders": [],
+      "files": [
+        "staff/feedback/module-tabs.ts"
       ]
     },
     {
@@ -116766,6 +116790,30 @@
       ]
     },
     {
+      "key": "staff.ratings.type.surveillanceAgency",
+      "standard": "Surveillance agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.ts"
+      ]
+    },
+    {
+      "key": "staff.ratings.type.surveillanceAssessor",
+      "standard": "Surveillance assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "ratings",
+      "pageName": "Ratings",
+      "placeholders": [],
+      "files": [
+        "staff/ratings/admin-ratings.ts"
+      ]
+    },
+    {
       "key": "staff.ratings.type.verificationOfficer",
       "standard": "Verification officers",
       "kind": "text",
@@ -151545,6 +151593,270 @@
       "placeholders": [],
       "files": [
         "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.anonymous",
+      "standard": " names, ZED IDs and states are never shown to them.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.button",
+      "standard": "Feedback and ratings",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/accounts.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.close",
+      "standard": "Close",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.colFeedback",
+      "standard": "Feedback",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.colRatings",
+      "standard": "Ratings",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.colType",
+      "standard": "User type",
+      "kind": "label",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.loading",
+      "standard": "Loading…",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.note",
+      "standard": "Master Admins and the Dashboard Admin are given these on their own login form.",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.save",
+      "standard": "Save",
+      "kind": "button",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.saved",
+      "standard": "Saved. People see the change in their menu when they sign in next.",
+      "kind": "message",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.self",
+      "standard": "Only itself",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.sub",
+      "standard": "Who sees their own feedback and ratings, by user type",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.team",
+      "standard": "Itself and its team",
+      "kind": "note",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.title",
+      "standard": "Feedback and ratings",
+      "kind": "heading",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.assessmentAgency",
+      "standard": "Assessment agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.assessor",
+      "standard": "Assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.consultant",
+      "standard": "Consultants",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.consultantOrganisation",
+      "standard": "Consultant organisations",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.incentiveAgency",
+      "standard": "Incentive agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.surveillanceAgency",
+      "standard": "Surveillance agencies",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.surveillanceAssessor",
+      "standard": "Surveillance assessors",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
+      ]
+    },
+    {
+      "key": "staff.userManagement.feedbackAccess.type.verificationOfficer",
+      "standard": "Verification officers",
+      "kind": "text",
+      "portal": "staff",
+      "page": "userManagement",
+      "pageName": "User management",
+      "placeholders": [],
+      "files": [
+        "staff/user-management/feedback-access.ts"
       ]
     },
     {

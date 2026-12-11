@@ -117,6 +117,11 @@ public sealed class StaffAuthController(ISqlExecutor db, ICaptchaVerifier captch
         // 2026-12-09: the feedback answers / ratings (view only) the Admin gave a Master Admin.
         var feedbackViews = await Feedback.FeedbackViewAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, log, ct);
         subRoles.AddRange(feedbackViews);
+        // 2026-12-11 (approved mock-up): an agency's or assessor's own feedback / ratings, when the Admin switched its type on.
+        if (roleId is (int)UserRole.Agency or (int)UserRole.DesktopAssessor)
+            subRoles.AddRange(Feedback.FeedbackViewAccess.PeopleSubRoles(
+                await HttpContext.RequestServices.GetRequiredService<IPortalSettings>().GetAsync(Feedback.FeedbackViewAccess.PeopleSetting, ct),
+                Feedback.FeedbackViewAccess.PeopleTypeOf(roleId, subRoles, HttpContext.RequestServices.GetRequiredService<PortalHost>().System)));
         // 2026-12-09 (approved Financial dashboard): the Financial dashboard the Admin gave a Master Admin.
         var financial = await FinancialDashboard.FinancialDashboardAccess.SubRolesAsync(db, HttpContext.RequestServices.GetRequiredService<PortalHost>().System, userId, roleId, log, ct);
         subRoles.AddRange(financial);

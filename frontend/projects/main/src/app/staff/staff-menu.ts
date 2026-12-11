@@ -239,8 +239,9 @@ export const MAIN_MENU: StaffMenuItem[] = [
   { label: 'MIS Targets', route: '/staff/mis-targets', roles: [R.MasterAdmin], subRoles: [MIS_EDIT_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   { label: 'My Targets', route: MIS_MY_TARGETS_ROUTE, roles: [R.MasterAdmin], subRoles: [MIS_OWNER_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // 2026-12-09: the units' feedback and the ratings, view only, when the Admin gave them (User Management → Dashboards ticks).
-  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.MasterAdmin], subRoles: [FEEDBACK_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
-  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.MasterAdmin], subRoles: [RATINGS_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
+  // 2026-12-11 (approved mock-up): the Incentives Master Admin's too; each sees only its own module's tab (the API scopes it).
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.MasterAdmin], subRoles: [FEEDBACK_VIEW_SUB_ROLE], agencyKinds: WITH_INCENTIVES, menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.MasterAdmin], subRoles: [RATINGS_VIEW_SUB_ROLE], agencyKinds: WITH_INCENTIVES, menu: 'Dashboards', group: 'Feedback and ratings' },
   // An Operation Admin is rated (the Master Admin itself is not: onlyWithout; 2026-12-09: an Operation Admin given Ratings has its route).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   { label: 'TAT Dashboard', route: '/staff/tat-dashboard', roles: [R.MasterAdmin], subRoles: [TAT_DASHBOARD_SUB_ROLE], agencyKinds: INCENTIVES_ONLY },
@@ -421,6 +422,10 @@ export const MAIN_MENU: StaffMenuItem[] = [
   // An Operation Admin (a Master Admin's sub-user) is rated too; the Master Admin itself is not (no own screens: onlyWithout).
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY, onlyWithout: '/staff/settings/ratings' },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency], agencyKinds: ALL_KINDS },
+  // 2026-12-11 (approved mock-up): an agency's (itself and its team) and an assessor's (itself) feedback and ratings, when the Admin
+  // switched its type on (User Management → Feedback and ratings); the units are not named.
+  { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE], agencyKinds: ALL_KINDS },
+  { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE], agencyKinds: ALL_KINDS },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
   { label: 'Operation Admins', route: '/staff/sub-users', roles: [R.MasterAdmin], agencyKinds: INCENTIVES_ONLY },
@@ -467,6 +472,9 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // 2026-12-11 (module tabs): the Financial dashboard's own tab (Handholding / Surveillance), when the Admin gave it.
   { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-11 (approved mock-up): this portal's module's feedback and ratings, view only, when the Admin gave them.
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.MasterAdmin], subRoles: [FEEDBACK_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.MasterAdmin], subRoles: [RATINGS_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Consultancy: the case work in the order a case moves, then the checks.
@@ -523,6 +531,10 @@ export const CONSULTANCY_MENU: StaffMenuItem[] = [
   // drop-down; a login with one of them a plain link.
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
+  // 2026-12-11 (approved mock-up): an agency's (itself and its team) and an assessor's (itself) feedback and ratings, when the Admin
+  // switched its type on (User Management → Feedback and ratings); the units are not named.
+  { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE] },
+  { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
 ];
@@ -572,6 +584,9 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   { label: 'MIS Dashboard', route: '/staff/mis-dashboard', roles: [R.MasterAdmin], subRoles: [MIS_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
   // 2026-12-11 (module tabs): the Financial dashboard's own tab (Handholding / Surveillance), when the Admin gave it.
   { label: 'Financial Dashboard', route: FINANCIAL_DASHBOARD_ROUTE, roles: [R.MasterAdmin], subRoles: [FINANCIAL_DASHBOARD_SUB_ROLE], menu: 'Dashboards', group: 'Dashboards' },
+  // 2026-12-11 (approved mock-up): this portal's module's feedback and ratings, view only, when the Admin gave them.
+  { label: 'Feedback', route: '/staff/settings/feedback', roles: [R.MasterAdmin], subRoles: [FEEDBACK_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
+  { label: 'Ratings', route: '/staff/settings/ratings', roles: [R.MasterAdmin], subRoles: [RATINGS_VIEW_SUB_ROLE], menu: 'Dashboards', group: 'Feedback and ratings' },
   // An Operation Admin (a Master Admin's sub-user) is rated; the Master Admin itself is not (no own screens: onlyWithout).
   { label: 'My rating', route: RATINGS_ME_ROUTE, roles: [R.MasterAdmin], onlyWithout: '/staff/sub-users', menu: 'Dashboards', group: 'Dashboards' },
   // Surveillance: the case work in the order a case moves, then the checks.
@@ -617,6 +632,10 @@ export const SURVEILLANCE_MENU: StaffMenuItem[] = [
   // drop-down; a login with one of them a plain link.
   { label: 'My rating', route: RATINGS_ME_ROUTE, group: 'Ratings', roles: [R.Agency, R.DesktopAssessor] },
   { label: 'Rate my team', route: '/staff/ratings/team', group: 'Ratings', roles: [R.Agency] },
+  // 2026-12-11 (approved mock-up): an agency's (itself and its team) and an assessor's (itself) feedback and ratings, when the Admin
+  // switched its type on (User Management → Feedback and ratings); the units are not named.
+  { label: 'Feedback', route: '/staff/settings/feedback', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [FEEDBACK_VIEW_SUB_ROLE] },
+  { label: 'Ratings', route: '/staff/settings/ratings', group: 'Ratings', roles: [R.Agency, R.DesktopAssessor], subRoles: [RATINGS_VIEW_SUB_ROLE] },
   { label: 'Quality Observations', route: '/staff/quality-observations', roles: [R.Agency] },
   { label: 'Sub-Users', route: '/staff/sub-users', roles: [R.Agency] },
   // 2026-11-08: the documents and videos the Admin gives to Surveillance accounts.

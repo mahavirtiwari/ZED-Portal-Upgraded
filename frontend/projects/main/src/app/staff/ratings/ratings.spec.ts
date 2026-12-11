@@ -166,8 +166,10 @@ describe('Ratings', () => {
   });
 
   describe('Administration → Ratings', () => {
-    const board = (): LeaderboardResponse => ({
-      type: 'AssessmentAgency', month: '2026-12', frozen: false, states: ['UTTAR PRADESH'],
+    const ALL = ['Certification', 'Handholding', 'Surveillance', 'Incentives'];
+    const board = (modules = ALL, module = 'Certification'): LeaderboardResponse => ({
+      type: 'AssessmentAgency', month: '2026-12', frozen: false, states: ['UTTAR PRADESH'], module, modules,
+      types: ['AssessmentAgency', 'Assessor', 'OperationAdmin'],
       rows: [
         { rank: 1, type: 'AssessmentAgency', system: 'Main', id: 'AG1', name: 'Agency One', stateName: 'UTTAR PRADESH', overall: 4.2, feedback: 4.5, feedbackCount: 6,
           performance: 4, supervisor: 4, frozen: false, measures: [] },
@@ -176,12 +178,14 @@ describe('Ratings', () => {
       ],
     });
 
-    async function page() {
+    async function page(modules = ALL) {
       const { fixture, el } = create(AdminRatingsPage);
       fixture.detectChanges();
+      // 2026-12-11: no tab or type chosen yet: the server gives the login's first module and its first type.
       const req = http.expectOne((r) => r.url === `${RATINGS_ADMIN_API}/leaderboard`);
-      expect(req.request.params.get('type')).toBe('AssessmentAgency');
-      req.flush(board());
+      expect(req.request.params.get('type')).toBeNull();
+      expect(req.request.params.get('module')).toBeNull();
+      req.flush(board(modules));
       await settle(fixture);
       return { fixture, el };
     }
@@ -215,10 +219,26 @@ describe('Ratings', () => {
 
     it('shows a login given the Ratings tick the leaderboard only (2026-12-09: view only)', async () => {
       roleId = 7;   // a Master Admin
-      const { el } = await page();
+      const { el } = await page(['Certification']);
       expect(el.querySelector('[data-row="AG1"]')).not.toBeNull();
-      expect(el.querySelectorAll('[role=tab]').length).toBe(0);
+      // No Leaderboard / Weights / Allotment tabs; its one module tab only (2026-12-11).
+      expect([...el.querySelectorAll('[role=tab]')].map((b) => b.textContent!.trim())).toEqual(['Certification']);
       expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('Recalculate'))).toBe(false);
+    });
+
+    it('opens another module tab with its own types (2026-12-11)', async () => {
+      const { fixture, el } = await page();
+      expect([...el.querySelectorAll('zed-feedback-module-tabs button')].map((b) => b.textContent!.trim())).toEqual(ALL);
+      ([...el.querySelectorAll('zed-feedback-module-tabs button')][2] as HTMLButtonElement).click();
+      await settle(fixture);
+      const req = http.expectOne((r) => r.url === `${RATINGS_ADMIN_API}/leaderboard`);
+      expect(req.request.params.get('module')).toBe('Surveillance');
+      expect(req.request.params.get('type')).toBeNull();
+      req.flush({ ...board(ALL, 'Surveillance'), rows: [] });
+      await settle(fixture);
+      const types = [...el.querySelectorAll<HTMLOptionElement>('select[name="raType"] option')].map((o) => o.textContent!.trim());
+      expect(types.slice(0, 2)).toEqual(['Surveillance agencies', 'Surveillance assessors']);
+      expect(types.length).toBe(3);
     });
 
     it('recalculates this month', async () => {

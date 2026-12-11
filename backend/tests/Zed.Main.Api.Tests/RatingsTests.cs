@@ -311,7 +311,9 @@ public sealed class RatingsTests : IDisposable
         _host.Sql.Queries[RatingStore.TeamMonthSql] = _ =>
         [
             ScoreRow("AssessmentAgency", "Main", "AG1", 3.5m), ScoreRow("AssessmentAgency", "Main", "AG2", null),
-            ScoreRow("AssessmentAgency", "Surveillance", "AG3", 4.25m, "DELHI"), ScoreRow("AssessmentAgency", "Main", "AG4", 3.5m),
+            ScoreRow("AssessmentAgency", "Main", "AG3", 4.25m, "DELHI"), ScoreRow("AssessmentAgency", "Main", "AG4", 3.5m),
+            // 2026-12-11: a surveillance agency is on the Surveillance tab, not the Certification one.
+            ScoreRow("AssessmentAgency", "Surveillance", "SA1", 4.9m),
         ];
         var admin = await UsersMastersLogin.SignInAsync(_host, "ADMIN1");
         var board = await admin.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency");
@@ -321,6 +323,13 @@ public sealed class RatingsTests : IDisposable
 
         var delhi = await admin.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?type=AssessmentAgency&state=DELHI");
         Assert.Equal("AG3", Assert.Single(delhi.GetProperty("rows").EnumerateArray()).GetProperty("id").GetString());
+
+        // 2026-12-11: the Admin's tabs; the Surveillance tab has the surveillance agencies only.
+        Assert.Equal(["Certification", "Handholding", "Surveillance", "Incentives"], board.GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
+        Assert.Equal(["AssessmentAgency", "Assessor", "OperationAdmin"], board.GetProperty("types").EnumerateArray().Select(m => m.GetString()));
+        var surveillance = await admin.GetFromJsonAsync<JsonElement>("/api/staff/ratings/admin/leaderboard?module=Surveillance&type=AssessmentAgency");
+        Assert.Equal("SA1", Assert.Single(surveillance.GetProperty("rows").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Equal("Surveillance", surveillance.GetProperty("module").GetString());
     }
 
     [Fact]

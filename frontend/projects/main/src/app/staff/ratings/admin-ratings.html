@@ -21,10 +21,12 @@
 @switch (tab()) {
   @case ('leaderboard') {
     <div class="zed-card ra-card">
+      <!-- 2026-12-11 (approved mock-up): one module at a time, each login only its own module's tab and people. -->
+      <zed-feedback-module-tabs [modules]="moduleTabs()" [selected]="module()" (pick)="pickModule($event)" />
       <div class="ra-filters">
         <label>{{ 'Type' | t: 'staff.ratings.filter.type' }}
           <select class="form-select" name="raType" [ngModel]="type()" (ngModelChange)="setFilter('type', $event)">
-            @for (ty of types; track ty) { <option [value]="ty">{{ typeName(ty) }}</option> }
+            @for (ty of boardTypes(); track ty) { <option [value]="ty">{{ boardTypeName(ty) }}</option> }
           </select>
         </label>
         <label>{{ 'Month' | t: 'staff.ratings.filter.month' }}
